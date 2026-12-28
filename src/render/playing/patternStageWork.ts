@@ -9,9 +9,8 @@ import { drawDisplayList } from "../canvas/drawCanvas";
 import { recolorPixels } from "./recolorPixels";
 
 /**
- * The drawing of the patterns a line turns into on the start page's tiles, away from the page: by a
- * worker, or, where none may start, by the page itself between two frames (`patternStage.ts`). It
- * holds the canvas a pattern grows on, so the growing never waits for the page nor the page for it.
+ * The drawing of the patterns a line turns into on the start page's tiles, away from the page.
+ * It holds the canvas a pattern grows on, so the growing never waits for the page nor the page for it.
  */
 export type TStageAsk =
 	| { kind: "canvas"; canvas: OffscreenCanvas }

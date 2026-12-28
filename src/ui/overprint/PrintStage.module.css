@@ -1,5 +1,7 @@
-/* The print's room, and under it a line of words and the zoom that lies over the end of that room.
-   The line is a bottom bar to the zoom's controls, which show as much as it has room for. */
+/*
+ * The print's room, and under it a line of words and the zoom that lies over the end of that room.
+ * The line is a bottom bar to the zoom's controls, which show as much as it has room for.
+ */
 .preview {
 	position: relative;
 	container: bottom-bar / inline-size;
@@ -81,8 +83,10 @@
 	transition: none;
 }
 
-/* The picked ink's plate: there while someone points at the print, and gone while it's dragged or
-   just looked at. */
+/*
+ * The picked ink's plate.
+ * There while someone points at the print, and gone while it's dragged or just looked at.
+ */
 .plate {
 	position: absolute;
 	outline: 1px solid var(--accent);

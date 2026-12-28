@@ -3,12 +3,6 @@ import type { IBlockRecipe, TSets } from "./recipe";
 import type { TPlacedBlock } from "./schema";
 import { inVersion, settingsOf, valuesOfPlaced } from "./settings";
 
-/**
- * The light a block brings: a street lamp, a fire, a house with its windows lit. How far it reaches is
- * the block's own; what's set about it on one that's placed (`light`) goes on top of that, and is no part
- * of its image, so a light is turned down without the block being drawn or built again.
- */
-
 type TLit = Pick<TPlacedBlock, "light">;
 
 /** How a placed block's light is, with what isn't said as it starts. */
@@ -34,8 +28,8 @@ export const ownLightOf = (placed: TLit) => {
 const SWITCHES = ["lit", "light"];
 
 /**
- * The block's own setting that lights it, a lamp's On, where it has one: that puts the lamp itself out
- * too. Without one, a fire say, its light alone is turned off (`light.shines`).
+ * The block's own setting that lights it, a lamp's On.
+ * Without one, a fire say, its light alone is turned off (`light.shines`).
  */
 export const lightSwitchOf = (recipe: IBlockRecipe, version?: string) => {
 	const lamps = [inVersion(recipe, version).recipe.lamp ?? []].flat();

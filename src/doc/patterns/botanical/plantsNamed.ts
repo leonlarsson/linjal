@@ -8,8 +8,8 @@ import type {
 } from "#/doc/patterns/botanical/botanicalSchema";
 
 /**
- * Botanical's plants by name, as plain data: the schema itself starts from two of them, so nothing
- * here may read it as it loads.
+ * Botanical's plants by name, as plain data.
+ * The schema itself starts from two of them, so nothing here may read it as it loads.
  */
 
 export const PLANT_NAMES = [
@@ -331,8 +331,9 @@ export const PLANTS: Record<TPlantName, IPlantIn> = {
 export const plantLabelOf = (name: TPlantName) => name.replace(/^./, (c) => c.toUpperCase());
 
 /**
- * One of them as a species. Its leaves are of one color, with some of another among them, so a
- * plant by itself has light and dark in it; every second species has the two the other way round.
+ * One of them as a species.
+ * Its leaves are of one color, with some of another among them.
+ * So a plant by itself has light and dark in it.
  */
 export const plantNamed = (name: TPlantName, id: string, place = 0) => {
 	const plant = PLANTS[name];

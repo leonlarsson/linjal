@@ -4,11 +4,7 @@ import { TAU } from "#/lib/math";
 
 import type { TContext } from "./context";
 
-/**
- * Paths of at least this many pieces are traced once into a `Path2D` and kept with the path, so a
- * frame that draws the same display list again (a pan, a zoom) hands the canvas one object
- * instead of every point anew: a tapered pattern's outlines are a hundred thousand points.
- */
+/** Paths of at least this many pieces are traced once into a `Path2D` and kept with the path,. */
 const KEPT_PATH_PIECES = 256;
 
 /** Rounded marks no wider than this on the canvas are drawn with straight sides, in half the time. */
@@ -125,8 +121,9 @@ const traceRows = (onto: Path2D | TContext, rows: Float32Array) => {
 };
 
 /**
- * Closing a loop has the browser measure all there is of the path so far, so a path of thousands
- * of loops takes far longer than its points do. It's traced a few loops at a time instead.
+ * Closing a loop has the browser measure all there is of the path so far.
+ * So a path of thousands of loops takes far longer than its points do.
+ * It's traced a few loops at a time instead.
  */
 const LOOPS_AT_ONCE = 32;
 
@@ -207,8 +204,9 @@ const ROWS_AT_ONCE = 256;
 const rowParts = new WeakMap<TPath, Path2D[]>();
 
 /**
- * An outline of many level rows in parts, for where it's turned; null for any other. Each begins
- * with the row the one before it ended on, so that nothing shows between the two.
+ * An outline of many level rows in parts, for where it's turned.
+ * Null for any other.
+ * Each begins with the row the one before it ended on, so that nothing shows between the two.
  */
 export const rowPartsOf = (path: TPath): Path2D[] | null => {
 	const [first] = path;

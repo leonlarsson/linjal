@@ -7,13 +7,9 @@ import type { TPattern } from "../patternSchema";
 import { rampOf } from "../shared/parts";
 
 /**
- * Ridgelines: a land seen from the side, drawn in level lines one in front of the other, each
- * rising where the land does and hiding what's behind it.
- *
- * Every line is one height for each place across, and all lines share those places, so where one
- * hides another is found by comparing heights. The land itself is noise on a cylinder: across the
- * picture is along it, and from back to front is round it. A view that travels on for as many
- * lines as there are is once round, back where it started, with no seam to hide.
+ * Ridgelines: a land seen from the side, drawn in level lines one in front of the other.
+ * Every line is one height for each place across, and all lines share those places.
+ * So where one hides another is found by comparing heights.
  */
 
 export type TSettings = TPattern["ridgelines"];

@@ -3,8 +3,9 @@ import { applyMatrix, invert, multiply, radToDeg, type TMatrix, type TVec } from
 import { eachRow, type IPathRun, Rows } from "./follow";
 
 /**
- * Where a thing goes, turns and grows, apart from what it looks like: so that it's drawn once,
- * and what moves is a place, an angle and a size. Things that move as one say it once together.
+ * Where a thing goes, turns and grows, apart from what it looks like.
+ * So that it's drawn once, and what moves is a place, an angle and a size.
+ * Things that move as one say it once together.
  */
 
 /** From how a thing is written to where it is at each moment. */
@@ -60,8 +61,8 @@ const pointsOf = (make: string, row: ArrayLike<number>) => {
 };
 
 /**
- * How a path that keeps its make is moved, turned and resized from its first moment to each of
- * the others, where that's all that happens to it; null when it changes its shape too.
+ * How a path is moved, turned and resized from its first moment to each of the others.
+ * Null when it changes its shape too.
  */
 export const moveOfPath = (
 	{ make, rows }: IPathRun,
@@ -228,8 +229,8 @@ export interface ITurn {
 }
 
 /**
- * The point that stays most still under a move: what a wheel turns round, however it's pushed
- * about while it does. Found by least squares over how each moment differs from the one before.
+ * The point that stays most still under a move: what a wheel turns round.
+ * Found by least squares over how each moment differs from the one before.
  */
 const pivotOf = (matrices: Rows, isUnseen: (at: number) => boolean): TVec => {
 	let [xx, xy, yy, x, y] = [0, 0, 0, 0, 0];
@@ -298,8 +299,7 @@ export const takenApart = (
 				? radToDeg(Math.atan2(-c, d))
 				: last;
 		widest = Math.max(widest, across);
-		// Turned over like a card, a thing goes through nothing and comes out the other way: a
-		// size under 0, not half a turn made in no time.
+		// Turned over like a card, a thing goes through nothing and comes out the other way.
 		const isEdgeOn = Math.min(across, lastAcross) < widest * 0.3;
 		const step = isEdgeOn ? 180 : 360;
 		const steps = Math.round((last - angle) / step);

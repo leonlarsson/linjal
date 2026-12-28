@@ -16,11 +16,9 @@ const eased = (follow: TFollow, way: number) =>
 		: Math.min(Math.max(ease(follow.ease, way, follow.easeCurve), 0), 1);
 
 /**
- * How far along its line something that follows one is at `time`, as a share of the line from
- * 0 to 1. It goes round a whole number of times per loop, so the loop's end meets its start;
- * back and forth, each lap is a trip out and home. The ease paces each trip along the line (or
- * each way, back and forth) in time: slow where the ease is flat, fast where it's steep. It
- * belongs to the line, from its first point to its last, wherever on it the rider starts.
+ * How far along its line something that follows one is at `time`, as a share of the line from 0 to 1.
+ * It goes round a whole number of times per loop, so the loop's end meets its start.
+ * Back and forth, each lap is a trip out and home.
  */
 export const shareAlong = (follow: TFollow, time: number, duration: number) => {
 	const lap = lapOf(follow, time, duration);
@@ -49,10 +47,9 @@ export const isHeadingBack = (follow: TFollow, time: number, duration: number) =
 };
 
 /**
- * Where a rider would have to start to be at `wanted` (a share of its line) at `time`. Where
- * several starts would do (back and forth, one for each way it could be heading), the one
- * nearest where it starts now, so dragging it doesn't flip it. On a closed line the two ends
- * are one place.
+ * Where a rider would have to start to be at `wanted` (a share of its line) at `time`.
+ * Where several starts would do, the one nearest where it starts now, so dragging it doesn't flip it.
+ * On a closed line the two ends are one place.
  */
 export const startFor = (
 	follow: TFollow,
@@ -100,10 +97,7 @@ export const startFor = (
 	return best;
 };
 
-/**
- * How far along a measured line a share of it is, by the rider's pace: a share of its length,
- * or a share of its curves, each curve taking the same time whatever its length.
- */
+/** How far along a measured line a share of it is, by the rider's pace. */
 export const distanceOfShare = (path: TMeasuredPath, share: number, pace: TFollow["pace"]) => {
 	if (pace === "even" || path.lengths.length < 2) {
 		return share * path.total;
@@ -153,12 +147,9 @@ export interface ITrailRun {
 const TRAIL_MOMENT_COUNT = 600;
 
 /**
- * What a rider's trail covers at `time`: the way it has just come, `trail.length` of it, traced
- * back through where it was a moment ago, and a moment before that. That's one stretch behind
- * it, or more where it has turned round (the trail folds back along the line) or started over
- * on an open line (the rest is still at the end it left by, running out there). Oldest first.
- * On a closed line a run's distances may be below zero or past the line's length: it then runs
- * across where the line closes.
+ * What a rider's trail covers at `time`.
+ * That's one stretch behind it, or more where it has turned round or started over on an open line.
+ * Oldest first.
  */
 export const trailRuns = (
 	follow: TFollow,
@@ -185,8 +176,8 @@ export const trailRuns = (
 	let length = follow.trail.length / (lineScale || 1);
 
 	if (follow.trail.stretchesWithSpeed) {
-		// Its speed now against its speed on average: from where it was a moment ago, or where
-		// it'll be a moment on when it has only just started over.
+		// Its speed now against its speed on average.
+		// From where it was a moment ago, or where it'll be a moment on when it has only just started over.
 		const moment = duration / 2000;
 		const since = moved(at(time - moment), head);
 		const speed = Math.abs(isJump(since) ? moved(head, at(time + moment)) : since) / moment;

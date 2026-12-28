@@ -18,15 +18,6 @@ import {
 import { voicesIn } from "./spectrogramLook";
 import { loadOf, loudnessIn, type TSpectrogramVoice } from "./spectrogramSound";
 
-/**
- * Spectrogram: a picture of a sound, time along it and pitch up it, the louder the brighter. It's
- * made as a grid of loudness (`patternSpectrogramSound.ts`) and drawn as a shape to a color, each
- * holding every place at least that loud, so thousands of cells are a dozen shapes.
- *
- * Nothing in it is made again as it moves. Going by, the whole of it slides in a group, with
- * itself after it; a sweep is a gradient laid over it.
- */
-
 type TOptions = Pick<TPattern, "box" | "colors" | "seed" | "size" | "variant"> & {
 	spectrogram: TPattern["spectrogram"];
 };
@@ -122,9 +113,9 @@ const lineBetween = (marks: TMarks, nameOf: (i: number) => string, from: TVec, t
 };
 
 /**
- * The stretches of each row at least as loud as each step, as level lines. Where time goes round
- * (`goesOn`) they run on into the first column once more, so that nothing shows between a picture
- * that goes by and itself after it.
+ * The stretches of each row at least as loud as each step, as level lines.
+ * Where time goes round (`goesOn`) they run on into the first column once more.
+ * So that nothing shows between a picture that goes by and itself after it.
  */
 const rowsOf = (cells: ICells, steps: number, goesOn = false): TMarks[] => {
 	const { columns, rows, left, top, cellWidth, cellHeight, levels } = cells;
@@ -202,10 +193,6 @@ interface IArea {
 
 type TSoundSettings = Pick<TOptions, "seed" | "variant" | "spectrogram">;
 
-/**
- * How many cells of the sound there are across and up in each lane, with cells this large: fewer
- * where there would be very many, or very many voices of very many lines, which take long to lay.
- */
 const gridOf = (settings: TSoundSettings, area: IArea, cell: number) => {
 	const { spectrogram } = settings;
 	const { layout, laneCount, cellStretch } = spectrogram;
@@ -237,10 +224,7 @@ const gridOf = (settings: TSoundSettings, area: IArea, cell: number) => {
 	return { columns, rows };
 };
 
-/**
- * The smallest cells there's room for, in px: a round one, which takes less room, goes finer, and
- * very many voices of very many lines not as fine.
- */
+/** The smallest cells there's room for, in px: a round one. */
 export const finestSoundSize = (settings: TSoundSettings, { width, height }: IArea) => {
 	const { drawnAs, layout, roundSize, cellStretch } = settings.spectrogram;
 	const across = Math.min(width, height) * roundSize;
@@ -546,8 +530,8 @@ const madeOf = (options: TOptions): IMade => {
 };
 
 /**
- * The shapes of a sound in a group, one to a step of loudness, the quietest under the rest. The
- * same points and lines go into every one of them, wherever they are, so they're traced once.
+ * The shapes of a sound in a group, one to a step of loudness, the quietest under the rest.
+ * The same points and lines go into every one of them, wherever they are, so they're traced once.
  */
 const shapesOf = (
 	{ sizes, isDots }: Pick<IMade, "sizes" | "isDots">,
@@ -602,8 +586,9 @@ const FADES = [0.96, 0.86, 0.6, 0.25, 0];
 const COMES_IN = 0.08;
 
 /**
- * A sweep: a line, and ahead of it what it lit the last time round, fading. It comes in from beside
- * the picture and goes out at the other side; round a middle, where there's no beside, it appears.
+ * A sweep: a line, and ahead of it what it lit the last time round, fading.
+ * It comes in from beside the picture and goes out at the other side.
+ * Round a middle, where there's no beside, it appears.
  */
 const sweepShapes = (
 	options: TOptions,

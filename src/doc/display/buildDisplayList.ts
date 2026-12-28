@@ -92,9 +92,9 @@ const docAtRest = (doc: TDoc, sheet: TShape): IInkReading | null => {
 };
 
 /**
- * What a picture's one ink and the colors of its pixels are chosen by when it moves: how it is at
- * rest, however it is just now. A pattern whose settings move takes those along (`withRestKept()`); anything else
- * under the sheet is seen without its keyframes and effects. Null for a picture that's still.
+ * What a picture's one ink and the colors of its pixels are chosen by when it moves.
+ * A pattern whose settings move takes those along (`withRestKept()`).
+ * Anything else under the sheet is seen without its keyframes and effects.
  */
 const pictureAtRest = (doc: TDoc, sheet: TShape, own: IFinishSheet): IInkReading | null => {
 	const finishes = sheet.finish?.finishes ?? [];
@@ -151,12 +151,6 @@ export const finishedList = (list: IDisplayList, shape: TShape): IDisplayList =>
 	};
 };
 
-/**
- * A pattern inside an outline is cut off by it whole. Were each of its shapes cut by itself, the
- * pixels the outline goes through would show a little of what's behind the top one, its ground
- * mostly, as a hairline all along it: seen where two patterns meet, and most where they're the same
- * color there. One that blends is left as it is, since it blends with what's behind the pattern too.
- */
 const cutsAsOne = (doc: TDoc) => {
 	const patterns = doc.groups.filter(({ pattern, isClipped }) => pattern && isClipped);
 	const cuts = new Map(
@@ -207,10 +201,7 @@ const cutsAsOne = (doc: TDoc) => {
 	};
 };
 
-/**
- * Everything to draw for the document at `time`, bottom first. The background ends at the artboard
- * unless it's asked to go on past it by `reach` px, for paper that's cut there; shapes always do.
- */
+/** Everything to draw for the document at `time`, bottom first. */
 export const buildDisplayList = (given: TDoc, time: number, reach = 0): IDisplayList => {
 	const doc = withPatternsAt(given, time);
 	const scene = sceneOf(doc, time);

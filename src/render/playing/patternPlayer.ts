@@ -32,21 +32,9 @@ import { type IKeptFrame, MOST_KEPT, newFrameStore } from "./patternFrameStore";
 import { holdsPlace, placeFor, placeKeyOf, seenOf, wholeAt } from "./patternPlace";
 
 /**
- * Plays the patterns that move in a document: each is shown by a picture of its frame at the
- * playhead, which workers make and draw, so the page has one picture to put on the canvas where
- * it had thousands of outlines to work out. It's asked only while the playhead moves; at rest, and
- * in every export, a pattern is drawn from its shapes as ever.
- *
- * It stands aside while the page can do without it. Once the page has been found too slow for a
- * pattern, pictures of it are made ahead, and they take over as soon as they come to as many frames
- * a second as the page shows by itself. Only a pattern so heavy that the page can't be used while it
- * draws it is taken over at once, with a few it draws itself until the first come.
- *
- * The playhead never waits: until a frame is made the latest one before it is shown, and until
- * there's one of those the last there was. What's made is kept (`patternFrameStore.ts`), so that
- * in the end every frame of the loop is there. Where there's no room for them exactly as they are,
- * they're packed smaller, then made a little coarser, and past that only every second one is kept,
- * or fourth, with those between made each time the playhead comes near them.
+ * Plays the patterns that move in a document.
+ * It's asked only while the playhead moves.
+ * At rest, and in every export, a pattern is drawn from its shapes as ever.
  */
 
 const WIDEST_STEP = 8;
@@ -58,9 +46,8 @@ const OPENED_AHEAD = 12;
 const ZOOM_REST_MS = 150;
 
 /**
- * The page is too slow for a pattern once its frames usually come this many times as far apart as
- * the loop's, so many times running that it's looked at. One that keeps up is left alone: workers
- * would only take from what it has.
+ * The page is too slow once a pattern's frames come this many times as far apart as the loop's.
+ * One that keeps up is left alone, since workers would only take from what it has.
  */
 const LATE_SHARE = 1.25;
 const LATE_LOOKS = 2;
@@ -78,15 +65,15 @@ const WORSE = 0.8;
 /** Where the page takes longer than this for a frame, nothing else can be done there, in ms. */
 const HOLDS_UP = 400;
 /**
- * So many frames in a row tell how long the page takes: the first are slower than those that
- * follow, and so is one now and then.
+ * So many frames in a row tell how long the page takes.
+ * The first are slower than those that follow, and so is one now and then.
  */
 const FRAMES_TO_TELL = 8;
 /** Or fewer, once they've taken this long, in ms. */
 const TIME_TO_TELL = 1000;
 /**
- * Workers that make the page's own frames take longer by more than this are given less to do, but
- * never nothing: one goes on where the page shows most of the frames, else two.
+ * Workers that make the page's own frames take longer by more than this are given less to do.
+ * But never nothing: one goes on where the page shows most of the frames, else two.
  */
 const HELD_BACK = 1.15;
 const FORGOTTEN = 1.01;
@@ -213,10 +200,6 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 	let isPlayingNow = false;
 	let isOn = false;
 	let isShowing = false;
-	/**
-	 * Where the page draws the patterns: how long it took from one frame to the next lately, and
-	 * at its best (it's slower while workers have the machine), and how long to make one, in ms.
-	 */
 	let ownGaps: number[] = [];
 	let ownGap = 0;
 	let ownTook = 0;
@@ -498,8 +481,8 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 
 			return null;
 		};
-		// The first time round there are fewer made than shown: evenly spaced they look like fewer
-		// frames a second, where one after another they'd go by in bursts.
+		// The first time round there are fewer made than shown.
+		// Evenly spaced they look like fewer frames a second, where one after another they'd go by in bursts.
 		const share = (part.trip / perFrame / workers) * parts.size;
 		let step = 1;
 
@@ -580,8 +563,8 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 					isPlayingNow && isCurrent && (at - part.head + part.count) % part.count < part.count / 2;
 
 				if (frame.image && part.isBehind && !isAhead) {
-					// Too late for the playhead, or of settings that have changed since, but still
-					// nearer to it than what's shown.
+					// Too late for the playhead, or of settings that have changed since.
+					// But still nearer to it than what's shown.
 					part.shown = frame;
 				}
 
@@ -700,8 +683,8 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 			}
 		}
 
-		// One more than there are workers, so none waits for the page to ask again. None are asked
-		// for until it's known how the page does without.
+		// One more than there are workers, so none waits for the page to ask again.
+		// None are asked for until it's known how the page does without.
 		const most = isShowing || !isPlayingNow ? workers + 1 : ownGap > 0 ? atOnce : 0;
 
 		for (let turn = 0; inView.length > 0 && inHand.size < most; turn++) {

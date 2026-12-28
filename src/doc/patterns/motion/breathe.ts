@@ -10,8 +10,8 @@ export const grownShareOf = ({ kind, growth, botanical }: TPatternSettings) =>
 	kind === "growth" ? growth.grown : botanical.growth;
 
 /**
- * When in a round of growing what's there stops waiting, has gone back, and sets out again, as shares
- * of the round. It starts and ends in full bloom, which is what a still of its first frame shows.
+ * When in a round of growing what's there stops waiting, has gone back, and sets out again.
+ * It starts and ends in full bloom, which is what a still of its first frame shows.
  */
 const [WAITS, GONE, SETS_OUT] = [0.18, 0.38, 0.41];
 

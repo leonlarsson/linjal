@@ -4,15 +4,12 @@ import { lightnessOf } from "#/lib/color";
 
 import { type IDraft, randomDraft, rowsOfDraft } from "./weaveDrafts";
 
-/**
- * The cloths, canes and ribbons a random Weave is thrown as. Each setting at random would mostly
- * be cloth nobody wove: what makes one is its structure, the order of its colors and the size of
- * its strands together. So each of these is a whole recipe, with room to move in.
- */
-
 type TWeave = TPattern["weave"];
 
-/** Structures no other style's rule gives: a row for each strand across, `1` where the one that runs down is on top. */
+/**
+ * Structures no other style's rule gives.
+ * A row for each strand across, `1` where the one that runs down is on top.
+ */
 export const OWN_DRAFTS: { name: string; rows: string[] }[] = [
 	{ name: "Twill", rows: ["1100", "0110", "0011", "1001"] },
 	{
@@ -333,8 +330,6 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 		},
 		shine: 0,
 	}),
-	// One color turning into another across the cloth: a loom's way, strand by strand, or blended,
-	// which only suits colors with no gray between them.
 	({ between, share, pick, chance }) => {
 		const isFade = chance(0.5);
 

@@ -176,10 +176,9 @@ interface IExampleGalleryProps extends IGalleryProps {
 }
 
 /**
- * Every example, large enough to choose by eye: filtered by family, by still or moving and by
- * a search, one click puts one in hand and closes it. It stays as good with hundreds: a
- * picture is made (by a worker) only once it's in view and then kept, and one example plays
- * at a time.
+ * Every example, large enough to choose by eye.
+ * It stays as good with hundreds.
+ * A picture is made only once it's in view and then kept, and one example plays at a time.
  */
 export const ExampleGallery = ({
 	open,

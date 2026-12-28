@@ -16,10 +16,8 @@ import { throwOfId } from "../shared/parts";
 import { ownRandom, type TCity } from "./cityPlan";
 
 /**
- * What an Isometric city has several sorts of, each a list someone can add to: its trees, what goes
- * by on its streets and its water, its lights, its clouds, and colors of their own for some of its
- * houses. Here is what each sort is called, how another one starts, and how a place in the city
- * is dealt one of them.
+ * What an Isometric city has several sorts of, each a list someone can add to.
+ * Here is what each sort is called.
  */
 
 export type TCityTrees = TCity["trees"][number];
@@ -139,10 +137,7 @@ interface IWeighed {
 	id: string;
 }
 
-/**
- * Which of a list something takes that threw a number from 0 to 1, as often as each one's amount
- * says against the others': its place in the list, or -1 where they come to nothing.
- */
+/** Which of a list something takes that threw a number from 0 to 1. */
 export const dealtOf = <T extends IWeighed>(
 	items: T[],
 	amountOf: (item: T) => number,

@@ -2,13 +2,7 @@ import { clamp, lerp, seededRandom, smoothstep, TAU, type TVec } from "#/lib/mat
 
 import type { TPattern } from "../patternSchema";
 
-/**
- * The plan of an Isometric city: where its streets run, how high it stands at each place, and
- * which blocks are parks or water. All of it is laid out in plots from the middle of the picture,
- * `i` down to the right and `j` down to the left, and every block and plot throws its own numbers
- * by where it is. So a wider picture shows more of the same city, and what someone puts in one
- * place changes nothing in another.
- */
+/** The plan of an Isometric city. */
 
 export type TCity = TPattern["city"];
 export type TCityPlace = TCity["places"][number];

@@ -11,9 +11,8 @@ import { reachScale } from "./pointer";
 import { SNAP_REACH } from "./snapping";
 
 /**
- * The artboard's frame while the Artboard tool is in hand: what's under the pointer, what a
- * drag of it snaps to, and the frame being dragged, for the overlay to draw. The document is
- * only changed once the drag ends.
+ * The artboard's frame while the Artboard tool is in hand.
+ * The document is only changed once the drag ends.
  */
 
 /** How near a press must be to an edge or a corner of the artboard to take hold of it, in screen px. */
@@ -44,8 +43,8 @@ export const artboardPartAt = ([x, y]: TVec): TSide | "inside" | null => {
 	}
 
 	const sideOf = (at: number, size: number): -1 | 0 | 1 => {
-		// On a small artboard both sides are in reach: the nearer one is meant, and a third of it
-		// in the middle is still neither, so it can be moved.
+		// On a small artboard both sides are in reach.
+		// The nearer one is meant, and a third of it in the middle is still neither, so it can be moved.
 		const near = Math.min(reach, size / 3);
 
 		if (at > size / 2) {
@@ -66,7 +65,10 @@ export interface ISnapPlaces {
 	y: number[];
 }
 
-/** With more shapes than this, only the artboard's own edges and middles are snapped to: every place would be near one. */
+/**
+ * With more shapes than this, only the artboard's own edges and middles are snapped to.
+ * Every place would be near one.
+ */
 const MOST_SNAPPED = 400;
 
 const artworkPlaces = (doc: TDoc, time: number): ISnapPlaces => {
@@ -125,9 +127,8 @@ const pullTo = (values: number[], places: number[], reach: number) => {
 };
 
 /**
- * How far to move some values (a side dragged, or both sides and the middle of a frame that's
- * moved) one way: onto a guide or a side of the artwork in reach, else the first of them onto
- * the grid, else onto a whole pixel. Says which place it took.
+ * How far to move some values one way.
+ * Says which place it took.
  */
 export const snapValues = (
 	values: number[],

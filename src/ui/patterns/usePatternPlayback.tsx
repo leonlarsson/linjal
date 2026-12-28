@@ -15,9 +15,8 @@ import { PlayBar } from "../timeline/PlayBar";
 const RESTED_FRAME_RATE = 30;
 
 /**
- * How many of those pass before the page's settings follow the playhead while it plays: about four
- * times a second. Numbers can't be read any faster, and all of the page's fields drawn again for
- * each frame would leave no time for the picture.
+ * How many of those pass before the page's settings follow the playhead while it plays.
+ * Numbers can't be read any faster.
  */
 const FOLLOWED_FRAMES = 8;
 
@@ -60,13 +59,8 @@ const LoopPlayBar = ({ clock, duration, ...bar }: ILoopPlayBarProps) => {
 };
 
 /**
- * A pattern picture that may move, played: where the playhead is, whether it plays, the settings
- * and the picture as they are there (each the very one given while it's still), and the play bar
- * for under it. The patterns page, a short link's view and a playing example go by it. The
- * playhead and the settings are drawn on the page, so while it plays they follow a few times a
- * second; each frame is shown by what draws the `loop` (`usePatternList()`), which goes by its
- * clock. A grid doesn't move yet. It begins `startsAt` seconds into its loop, and
- * is still there until it's played: nothing plays because it was opened.
+ * A pattern picture that may move, played.
+ * The patterns page, a short link's view and a playing example go by it.
  */
 export const usePatternPlayback = (picture: IPatternPicture, startsAt = 0) => {
 	const { settings, grid } = picture;
@@ -106,8 +100,7 @@ export const usePatternPlayback = (picture: IPatternPicture, startsAt = 0) => {
 			}
 		};
 	}, [clock, isPlaying, moves, isHeld, duration]);
-	// The very settings of the time before while nothing in them has changed, as in a pattern that
-	// moves a few steps a second, so its picture isn't drawn again for nothing.
+	// The very settings of the time before while nothing in them has changed.
 	const lastShown = useRef(settings);
 	const shownSettings = useMemo(() => {
 		const now = moves ? settingsAt(settings, motion, playhead) : settings;

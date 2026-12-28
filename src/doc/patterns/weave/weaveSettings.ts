@@ -760,7 +760,10 @@ export const MOST_STRIPES = 48;
 
 export const MOST_AREAS = 8;
 
-/** Another area: a border to begin with, then one like the last in another shape, each a style that shows on the cloth. */
+/**
+ * Another area: a border to begin with.
+ * Then one like the last in another shape, each a style that shows on the cloth.
+ */
 export const newArea = ({ variant, weave, size }: TPatternSettings): TWeaveArea => {
 	const last = weave.areas.at(-1);
 	const under = last?.style ?? weaveStyleOf(variant);

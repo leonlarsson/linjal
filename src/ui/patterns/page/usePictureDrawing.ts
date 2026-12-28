@@ -80,8 +80,8 @@ export const usePictureDrawing = ({
 		scale: zoom * sharpness,
 	};
 	// One pattern is drawn from its shapes each time, so it's sharp however close.
-	// What would take the page long to draw (finishes, a fine weave) is drawn by a worker, and the
-	// page only puts it where it goes; a loop that plays is drawn here, from the lists it's kept as.
+	// What would take the page long to draw is drawn by a worker, and the page only puts it where it goes.
+	// A loop that plays is drawn here, from the lists it's kept as.
 	const isFinished = picture.settings.finishes.length > 0;
 	const painter = usePainter();
 	const canPaint = painter.canPaint && !copies && !isPlaying;
@@ -93,8 +93,8 @@ export const usePictureDrawing = ({
 	const isPlainGrid = isGrid && !isFinished;
 	const isPainted =
 		canPaint && (isFinished || isListHeavy || (!isPlainGrid && (!list || painter.isHeavy)));
-	// All of that's in the list, which comes a moment after the picture: going by the picture too,
-	// each frame of a loop would be drawn twice, first as the frame before.
+	// All of that's in the list, which comes a moment after the picture.
+	// Going by the picture too, each frame of a loop would be drawn twice, first as the frame before.
 	const drawnFrom = isGrid || copies || isPainted ? picture : null;
 	useLayoutEffect(() => {
 		const shown = canvas.current;

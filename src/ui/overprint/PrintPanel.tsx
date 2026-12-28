@@ -50,9 +50,8 @@ interface IPrintPanelProps {
 }
 
 /**
- * What a print is made of, loose beside it on the table: the inks, the paper, what each ink prints
- * and every pattern for the one that's picked, all in view and a click each. The rest is behind the
- * picked plate's button, or More.
+ * What a print is made of, loose beside it on the table.
+ * The rest is behind the picked plate's button, or More.
  */
 export const PrintPanel = ({
 	print,

@@ -4,10 +4,9 @@ import type { TDoc } from "../schema";
 import type { TAnimationClip } from "../schema/animation";
 
 /**
- * A document's animations with names of their own: parts of its loop that can be played and exported
- * alone. A drawing's are kept as times, as keyframes are. A picture made of pixels names runs of its
- * frames (`pixels/clips.ts`), so those go where the frames go. Whoever shows, plays or exports them asks
- * here, and needn't know which it is.
+ * A document's animations with names of their own.
+ * Parts of its loop that can be played and exported alone.
+ * A drawing's are kept as times, as keyframes are.
  */
 export interface IClipTimes {
 	id: string;

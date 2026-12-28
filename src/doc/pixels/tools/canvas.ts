@@ -39,7 +39,10 @@ export interface IToolOptions {
 	seed: number;
 }
 
-/** What a tool draws on: paint that keeps how it takes the light. What it sees is as it looked when the stroke began. */
+/**
+ * What a tool draws on: paint that keeps how it takes the light.
+ * What it sees is as it looked when the stroke began.
+ */
 export interface ICanvas extends ISight {
 	options: IToolOptions;
 	width: number;
@@ -80,8 +83,8 @@ export const newCanvas = (
 	const options = { ...given };
 	const { width, height } = paint;
 	const seen = new Uint8Array(width * height);
-	// Where the ink in hand is already: a wide brush comes to most of its pixels at every dab. A place
-	// has one ink the whole stroke, unless it's mirrored there.
+	// Where the ink in hand is already: a wide brush comes to most of its pixels at every dab.
+	// A place has one ink the whole stroke, unless it's mirrored there.
 	const inked = new Uint8Array(width * height);
 	const remembersInk = options.mirror === "none" && !options.wraps;
 	const texture = options.texture ? textureOf(options.texture) : undefined;

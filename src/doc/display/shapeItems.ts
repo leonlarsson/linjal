@@ -42,8 +42,8 @@ import { isPlainBox, localBoundsOf, unionOf } from "./reach";
 import { rowsOf } from "./rows";
 
 /**
- * A shape's items, in its own space. With `reach` (a box in that space, where a mask lets it
- * show), surfaces, lines and dots wholly outside it are left out before they're built.
+ * A shape's items, in its own space.
+ * With `reach`, surfaces, lines and dots wholly outside it are left out before they're built.
  */
 export const itemsOfShape = (
 	{ shape, topology, index, facetLights, pixelFrameId }: IPosedShape,
@@ -114,8 +114,8 @@ export const itemsOfShape = (
 	const isFilled = shape.fill !== null || Object.values(shape.surfaces).some(Boolean);
 	const surfaces = isFilled ? topology.surfaces : [];
 
-	// A hairline under a fill is for surfaces side by side; a shape whose surfaces share no
-	// edge needs none, and would only be drawn that much larger by it.
+	// A hairline under a fill is for surfaces side by side.
+	// A shape whose surfaces share no edge needs none, and would only be drawn that much larger by it.
 	if (isFilled) {
 		outline.sharesSides ??= hasSharedSides(topology);
 	}
@@ -180,12 +180,10 @@ export const itemsOfShape = (
 		);
 	};
 
-	// Surfaces. Those that share the shape's own fill are drawn as one when the fill doesn't
-	// depend on which surface it's in: one path instead of hundreds, and no seams between them.
 	let together: TPath = [];
 	const sharesOneBox = shape.fill !== null && spanOfPaint(shape.fill) === "shape";
-	// Facets shade the shape's own fill, a plain colour, on each surface by where it lies; a
-	// surface with a fill of its own keeps it.
+	// Facets shade the shape's own fill, a plain colour, on each surface by where it lies.
+	// A surface with a fill of its own keeps it.
 	const facetColors =
 		shape.facets.enabled && shape.fill?.kind === "solid"
 			? facetColorsOf(shape.fill.color, surfaces, index, shapeBox, shape.facets, facetLights)
@@ -387,8 +385,7 @@ export const itemsOfShape = (
 		});
 	} else if (stroke.enabled && stroke.trimEnd > stroke.trimStart) {
 		const styles = new Map<string, TEdge[]>();
-		// Lines outside the reach can be left out only where nothing measures along the whole
-		// line (a trim, dashes, a width that changes).
+		// Lines outside the reach can be left out only where nothing measures along the whole line.
 		const cullsLines =
 			reach !== null &&
 			stroke.trimStart <= 0 &&
@@ -413,8 +410,8 @@ export const itemsOfShape = (
 		const isTrimmed = stroke.trimStart > 0 || stroke.trimEnd < 1;
 
 		if (isTrimmed) {
-			// The trim runs along the whole shape, one line after another: each group of edges
-			// keeps the part of the visible stretch that falls on its own lines.
+			// The trim runs along the whole shape, one line after another.
+			// Each group of edges keeps the part of the visible stretch that falls on its own lines.
 			const lengthOf = (chains: IChain[]) =>
 				chains.reduce(
 					(sum, chain) => sum + chain.curves.reduce((part, curve) => part + curveLength(curve), 0),
@@ -585,8 +582,8 @@ export const patternPath = (background: TBackground, width: number, height: numb
 
 			break;
 		case "hexagons": {
-			// Pointy-top hexagons, `size` across their flats; each draws three of its six sides
-			// and its neighbours draw the rest.
+			// Pointy-top hexagons, `size` across their flats.
+			// Each draws three of its six sides and its neighbours draw the rest.
 			const radius = size / Math.sqrt(3);
 			const rowHeight = radius * 1.5;
 

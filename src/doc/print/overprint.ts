@@ -14,14 +14,6 @@ import { BackgroundSchema, type TDoc, type TGroup } from "../schema";
 import type { TShape } from "../schema/shape";
 import { ColorSchema } from "../schema/values";
 
-/**
- * An overprint: a few patterns printed over each other on one sheet, each in an ink of its own
- * that lets what's under it through, so there are more colors on the sheet than there are inks.
- *
- * It's drawn as a document like any other: a group for each ink, which is still a pattern made from
- * its settings, turned into that one ink (`doc/finishes/finishInk.ts`) and blended with what's under it.
- */
-
 /** The most inks a print can hold; the page offers `INKS_OFFERED`. */
 export const MOST_INKS = 8;
 export const INKS_OFFERED = 4;
@@ -103,8 +95,8 @@ export const OverprintSchema = z
 		/** Whether the inks stop there, but for one that says otherwise; off, they run out to the edge. */
 		clipsToMargin: z.boolean().default(true),
 		/**
-		 * The frames it's saved in, from the sheet outward, each round the last: outside the sheet,
-		 * which stays the size it is. With none, only the wall it hangs on frames it.
+		 * The frames it's saved in, from the sheet outward, each round the last: outside the sheet.
+		 * With none, only the wall it hangs on frames it.
 		 */
 		frames: z.array(OverprintFrameSchema).max(MOST_FRAMES).default([]),
 		width: z.number().int().min(16).max(LARGEST_SIDE).default(1200),
@@ -182,9 +174,9 @@ const liesFree = ({ pattern, prints }: Pick<TOverprintInk, "pattern" | "prints">
 	pattern.center.every((share) => share === 0.5);
 
 /**
- * The margin an ink's plate leaves bare, as a share like the sheet's. One that isn't cut off there
- * is made for the whole sheet, so a tiling or lines go on to the edge; what lies free inside the
- * margin stays as large as it is.
+ * The margin an ink's plate leaves bare, as a share like the sheet's.
+ * One that isn't cut off there is made for the whole sheet, so a tiling or lines go on to the edge.
+ * What lies free inside the margin stays as large as it is.
  */
 export const marginOfPlate = (
 	ink: Pick<TOverprintInk, "pattern" | "prints" | "clipsToMargin">,
@@ -315,9 +307,8 @@ const frameShape = (
 };
 
 /**
- * The print as a document: its paper is the background, and each ink a pattern that can be changed,
- * all in one group cut off by the sheet. A slid plate reaches past it, bare paper and all. `framed`,
- * it's as it's saved: as large as its frames make it, and they're over its edge, each a shape.
+ * The print as a document.
+ * A slid plate reaches past it, bare paper and all.
  */
 export const docOfOverprint = (print: TOverprint, { framed = false } = {}): TDoc => {
 	const { width, height } = print;

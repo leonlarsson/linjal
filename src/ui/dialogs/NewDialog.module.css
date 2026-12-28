@@ -1,6 +1,6 @@
 /*
- * Two columns in two rows: a blank artboard beside the templates, the ways to open a file
- * beside the recent documents. The rows are shared, so the headings line up across.
+ * Two columns in two rows.
+ * The rows are shared, so the headings line up across.
  */
 .screen {
 	display: grid;

@@ -1,15 +1,5 @@
 import { clamp, hundredths, type IBounds, type TVec } from "#/lib/math";
 
-/**
- * What nearer things leave in sight of what's behind them, for a scene that stands on the ground
- * and is seen from above, taken from the front to the back. Whatever stands on the ground hides
- * all that's under its own top edge, so all that has to be known is one line across the picture,
- * how high up it's covered so far: the horizon. What of a face lies over it is seen, exactly.
- *
- * So nothing drawn lies over anything else, and the order it's drawn in stops mattering: a whole
- * city can be gathered by color.
- */
-
 /** Closer than this, in px, two places are one. */
 const HAIR = 1e-4;
 /** What's seen of a face is left out when it's no larger than this, in px². */

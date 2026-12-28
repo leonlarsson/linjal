@@ -15,9 +15,9 @@ import { boxInside } from "./live";
 import { frameInHand } from "./pictures";
 
 /**
- * The frames that are picked in the strip, besides the one at the playhead. What's drawn, wiped, moved or
- * pasted in that one is done in the others too, at the same place: a buckle that was forgotten is drawn
- * once and not in every step of a walk.
+ * The frames that are picked in the strip, besides the one at the playhead.
+ * What's drawn, wiped, moved or pasted in that one is done in the others too, at the same place.
+ * A buckle that was forgotten is drawn once and not in every step of a walk.
  */
 export const usePickedFrames = keepOnHotReload("picked-frames", () =>
 	create<{ ids: readonly string[] }>()(() => ({ ids: [] })),
@@ -73,10 +73,7 @@ export const pickAllFrames = ({ frames }: TPixels, isAll: boolean) =>
 const layerIn = ({ layers }: TPixels, layerId: string) =>
 	layers.find((one): one is TPaintLayer => one.id === layerId && isPaintLayer(one));
 
-/**
- * The other picked frames a layer has a drawing of its own to change in. Frames that hold the same one
- * are named once, and none that holds what the frame in hand does: that's changed already.
- */
+/** The other picked frames a layer has a drawing of its own to change in. */
 export const otherFramesOf = (pixels: TPixels, layerId: string): string[] => {
 	const shown = frameInHand(pixels);
 	const layer = layerIn(pixels, layerId);

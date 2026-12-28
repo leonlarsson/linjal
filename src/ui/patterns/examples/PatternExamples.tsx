@@ -56,9 +56,9 @@ interface IPatternExamplesProps {
 }
 
 /**
- * Examples beside the kinds: a row of the kind in hand's own, never more than four, and the way
- * to the gallery of them all. Searched, it's those found instead. It's no setting, so it's a band of
- * its own between lines, titled as a section is.
+ * Examples beside the kinds.
+ * Searched, it's those found instead.
+ * It's no setting, so it's a band of its own between lines, titled as a section is.
  */
 export const PatternExamples = ({ settings, motion, onPick, onHold }: IPatternExamplesProps) => {
 	const [isOpen, setIsOpen] = useState(false);

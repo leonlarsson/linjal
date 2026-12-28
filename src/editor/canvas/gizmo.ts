@@ -20,10 +20,13 @@ export interface IGizmo {
 /** How far above the box the turn handle floats, in screen pixels. */
 const TURN_GAP = 22;
 
-/** A side shorter than this on screen has no handle at its middle: only the corners, so the shape itself can still be grabbed. */
+/**
+ * A side shorter than this on screen has no handle at its middle: only the corners.
+ * So the shape itself can still be grabbed.
+ */
 export const ROOM_FOR_MIDDLE = 44;
 
-/** The handles of a box on the page: at its corners, at its sides' middles where there's room, and the one that turns. */
+/** The handles of a box on the page. */
 export const gizmoAround = (bounds: IBounds, zoom: number): IGizmo => {
 	const { minX, minY, maxX, maxY } = bounds;
 	const [cx, cy] = centerOf(bounds);
@@ -51,7 +54,10 @@ export const gizmoAround = (bounds: IBounds, zoom: number): IGizmo => {
 	};
 };
 
-/** The frame around the selected shapes with its resize and turn handles; null with nothing selected or while editing points. */
+/**
+ * The frame around the selected shapes with its resize and turn handles.
+ * Null with nothing selected or while editing points.
+ */
 export const gizmoOf = (
 	state: Pick<IEditorState, "doc" | "time" | "selection" | "view" | "isInPixels">,
 ): IGizmo | null => {

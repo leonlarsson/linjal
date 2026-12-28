@@ -1,5 +1,8 @@
-/* The bar across the top of every page. Its first row is the app's row height, border and
-   all, so the mark sits in the same place on every page. */
+/*
+ * The bar across the top of every page.
+ * Its first row is the app's row height, border and all.
+ * So the mark sits in the same place on every page.
+ */
 .bar {
 	position: relative;
 	display: flex;
@@ -21,9 +24,7 @@
 	padding: 0 14px;
 }
 
-/* What's before the middle and what's after it take the same width while there's room, which
-   puts the middle in the middle of the window; in a narrower one each is as wide as what it
-   holds, and the middle has what's left between them, cut short before it runs under either. */
+/* What's before the middle and what's after it take the same width while there's room. */
 .lead,
 .trail {
 	display: flex;
@@ -62,8 +63,10 @@
 	}
 }
 
-/* The trail on a row of its own under the lead, which keeps the first row's height: upright
-   phones and small tablets (`useStackedLayout()`). Held sideways there's no height for it. */
+/*
+ * The trail on a row of its own under the lead.
+ * Held sideways there's no height for it.
+ */
 @media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
 	.bar[data-narrow="stacked"] {
 		flex-wrap: wrap;

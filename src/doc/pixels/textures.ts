@@ -3,11 +3,7 @@ import { mod } from "#/lib/math";
 import { clamp, hashAt, noiseAt } from "./field";
 import type { TMaterial } from "./ramps";
 
-/**
- * A texture is a layout, which says where one brick or stone ends and the next begins, and a finish,
- * which says what each looks like. Both are a few settings, so a hundred textures weigh as much as one
- * small picture, and all of them take the light, any palette and any size of wall.
- */
+/** A texture is a layout. */
 export type TLayout =
 	/** Rows of bricks. `widths` is a row's bricks in turn, a list of lists when rows differ. */
 	| {

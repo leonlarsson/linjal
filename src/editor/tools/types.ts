@@ -44,7 +44,8 @@ export interface ITool {
 
 /**
  * What the tool in hand wants drawn over the artwork: previews and guides, in document space.
- * Tools write it and ask for a redraw; the overlay draws it.
+ * Tools write it and ask for a redraw.
+ * The overlay draws it.
  */
 export interface IToolOverlay {
 	/** Lines and curves not yet part of the document. */
@@ -87,8 +88,8 @@ export interface IToolOverlay {
 	} | null;
 	cursor: string | null;
 	/**
-	 * The colors under the pointer, shown beside it: what the eyedropper would take, or has
-	 * taken (`isTaken`). A null color is none there.
+	 * The colors under the pointer, shown beside it.
+	 * A null color is none there.
 	 */
 	sample: { at: TVec; fill: string | null; stroke: string | null; isTaken: boolean } | null;
 }

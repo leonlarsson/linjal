@@ -5,8 +5,8 @@ import { withLayers } from "./layers";
 import { MOST_PIXELS_ACROSS, type TPixels } from "./schema";
 
 /**
- * Giving a picture another size: more or less room round what's drawn, or the same drawing in more or
- * fewer pixels. Every frame, block and light comes along, and no pixel is ever a mix of two.
+ * Giving a picture another size.
+ * Every frame, block and light comes along, and no pixel is ever a mix of two.
  */
 
 /** The room a picture is given: its size, and where its old top left corner goes in it. */
@@ -138,10 +138,7 @@ export const shapeWithRoom = <T extends TShape & { pixels: TPixels }>(
 	};
 };
 
-/**
- * A picture's shape with its drawing in more or fewer pixels, about as large on the page as it was:
- * where its pixels were whole px, they still are, so it stays sharp there.
- */
+/** A picture's shape with its drawing in more or fewer pixels, about as large on the page as it was. */
 export const shapeWithScale = <T extends TShape & { pixels: TPixels }>(
 	shape: T,
 	size: { width: number; height: number },

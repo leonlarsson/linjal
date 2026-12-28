@@ -45,9 +45,8 @@ const RGB = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+
 const STORED = /^#([0-9a-f]{6}|[0-9a-f]{8})$/i;
 
 /**
- * A color someone else wrote as CSS takes it ("#fff", "tomato", "rgb(255, 0, 0)"), as the app
- * stores it: "#rrggbb", or "#rrggbbaa" when it's see-through. One that's stored that way already
- * comes back as it is, and text that's no color is black, as `parseColor()` has it.
+ * A color someone else wrote as CSS takes it ("#fff", "tomato", "rgb").
+ * One that's stored that way already comes back as it is, and text that's no color is black.
  */
 export const storedColorOf = (text: string): string => {
 	const trimmed = text.trim();

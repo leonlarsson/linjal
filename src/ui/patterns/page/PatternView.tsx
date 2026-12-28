@@ -30,10 +30,8 @@ import { SIZES } from "./sizes";
 import styles from "../PatternPage.module.css";
 
 /**
- * A short link's pattern (`/p/<id>`), open to be looked at as a shared document is: the picture
- * alone under a bar with its name, a line on where it's from, and Export and Open in generator.
- * Nothing is kept in this browser until Open in generator, which opens it there as a long
- * link would (so Back to link brings it back).
+ * A short link's pattern (`/p/<id>`), open to be looked at as a shared document is.
+ * Nothing is kept in this browser until Open in generator, which opens it there as a long link would.
  */
 export const SharedPatternView = ({ id }: { id: string }) => {
 	const navigate = useNavigate();

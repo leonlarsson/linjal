@@ -80,8 +80,8 @@ const drawUnmasked = (ctx: TContext, group: IDrawGroup, view: TMatrix) => {
 		return;
 	}
 
-	// One fill or one line and nothing else fades and blends straight onto the canvas as it would from a
-	// spare one: only overlapping parts (a stroke over its fill, seams) need drawing together.
+	// One fill or one line alone fades and blends straight onto the canvas.
+	// Only overlapping parts need drawing together.
 	const [only] = group.items;
 	const isPlain =
 		!group.glow &&
@@ -111,8 +111,8 @@ const drawUnmasked = (ctx: TContext, group: IDrawGroup, view: TMatrix) => {
 		return;
 	}
 
-	// The group by itself on a spare canvas, so it fades, blends and glows as one thing. The
-	// canvas holds only the part the group reaches, with that part's corner at its own corner.
+	// The group by itself on a spare canvas, so it fades, blends and glows as one thing.
+	// The canvas holds only the part the group reaches, with that part's corner at its own corner.
 	const made = makeLayers(
 		group,
 		view,
@@ -124,11 +124,6 @@ const drawUnmasked = (ctx: TContext, group: IDrawGroup, view: TMatrix) => {
 	stampLayers(ctx, group, rect, layer.canvas, made.blurred, made.shrink, scaleOf(view));
 };
 
-/**
- * How many times smaller what's behind glass is drawn: as small as its blur hides, and never much
- * larger than the canvas. Glass shows what's far to the side of it, which is many windows wide
- * once the view is zoomed far in.
- */
 const smallerBehind = (ctx: TContext, glass: IGlassPane, rect: IRect, view: TMatrix) => {
 	const drawn = ctx.canvas.width * ctx.canvas.height;
 	const most = keeping ? Math.max(drawn * 1.5, Math.min(drawn * 3, KEPT_PIXELS_EACH)) : drawn * 3;
@@ -138,18 +133,11 @@ const smallerBehind = (ctx: TContext, glass: IGlassPane, rect: IRect, view: TMat
 	return Math.max(1, Math.sqrt((rect.width * rect.height) / most), spread / 1.8);
 };
 
-/**
- * Draws shapes in order. Neighbours that share a group drawn as one (`layers[depth]`) go onto
- * a spare canvas together first, which is then faded and blended in as one picture: so a
- * half-see-through group doesn't show its own shapes through each other.
- */
 const drawRun = (ctx: TContext, groups: IDrawGroup[], view: TMatrix, depth: number) => {
 	let at = 0;
 
 	while (at < groups.length) {
 		const layer = groups[at].layers?.[depth];
-		// Pixel art drawn small: rows that meet inside a pixel of the canvas would each cover a part
-		// of it and let what's behind show as lines, so they all go under themselves first, taller.
 		let rows = at;
 
 		while (rows < groups.length && hasSmallRows(groups[rows], view, depth)) {
@@ -349,11 +337,7 @@ const drawGlassByStrips = (
 	}
 };
 
-/**
- * Draws shapes as `drawRun()` does, with those that stand still put back from the frame before.
- * `within` draws inside the artboard: a run is cut off there as it's drawn, not as it's put back,
- * since a canvas smooths edges another way where it cuts.
- */
+/** Draws shapes as `drawRun()` does, with those that stand still put back from the frame before. */
 const drawWithStillRuns = (
 	ctx: TContext,
 	groups: IDrawGroup[],
@@ -448,16 +432,11 @@ interface IDrawOptions {
 	/** Nothing is drawn outside the artboard: what exports want, and the editor doesn't. */
 	clipsToArtboard: boolean;
 	/**
-	 * Where a canvas drawn again and again (the editor's) keeps groups' pieces between frames:
-	 * a group that glows, fades or blends is then put back from them while what it draws and
-	 * the zoom stay the same, as when the view moves or something else is edited or plays.
+	 * Where a canvas drawn again and again keeps groups' pieces between frames.
 	 * Exports draw once and keep nothing.
 	 */
 	keptLayers?: ILayerKeep;
-	/**
-	 * Where a canvas that plays a pattern keeps what stands still in it. Only for playing: put back
-	 * from a picture of its own, an edge's color can come out a few 255ths away.
-	 */
+	/** Where a canvas that plays a pattern keeps what stands still in it. */
 	stillRuns?: IStillRuns;
 }
 

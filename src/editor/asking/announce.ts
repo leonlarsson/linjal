@@ -1,8 +1,8 @@
 import { keepOnHotReload } from "#/lib/hot";
 
 /**
- * What a screen reader is told of what happened and only shows on screen (a file saved, which shape
- * is selected now). A toast is read out by itself, so what one says isn't said here too.
+ * What a screen reader is told of what happened and only shows on screen.
+ * A toast is read out by itself, so what one says isn't said here too.
  */
 const said = keepOnHotReload("announcer", () => ({
 	text: "",

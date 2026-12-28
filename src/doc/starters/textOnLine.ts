@@ -21,11 +21,7 @@ interface ITextOnLineOptions {
 	look?: Partial<Omit<TShape, "id" | "points" | "edges" | "text" | "fill">>;
 }
 
-/**
- * A text set along a line, made without its font: the letters come from the baked lettering
- * (capitals and digits), and the text says where each stands on the line, so it rides the line
- * as it moves and is a text like any other once it's opened in the editor.
- */
+/** A text set along a line, made without its font. */
 export const textOnLine = (
 	line: TShape,
 	{ content, fontId, size, letterSpacing = 0, fill, look = {} }: ITextOnLineOptions,

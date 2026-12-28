@@ -26,8 +26,9 @@ import { glassAsImage } from "./layerPicture";
 import { exportPdf } from "./printExport";
 
 /**
- * Pictures and animations out of a document. Every one of them draws the same display list
- * the editor shows, so what comes out is what was on screen.
+ * Pictures and animations out of a document.
+ * Every one of them draws the same display list the editor shows.
+ * So what comes out is what was on screen.
  */
 
 export type TExportFormat = "png" | "svg" | "pdf" | "gif" | "video" | "animatedSvg" | "spriteSheet";
@@ -209,9 +210,9 @@ export const frameRatesOf = (format: TExportFormat, doc: TDoc): number[] => {
 };
 
 /**
- * The rate a format starts on: the nearest to the document's for a GIF, the smoothest for video,
- * the document's own for the rest. Where only a pixel picture's frames move, one frame of a file is one
- * of those, but for video, which players expect to be smooth.
+ * The rate a format starts on.
+ * Where only a pixel picture's frames move, one frame of a file is one of those.
+ * But for video, which players expect to be smooth.
  */
 export const defaultFrameRateOf = (format: TExportFormat, doc: TDoc) => {
 	const own = doc.animation.framesPerSecond;
@@ -248,9 +249,8 @@ const SEAM_SIZE = 160;
 const LEAST_JUMP = 0.0007;
 
 /**
- * Whether what's drawn at a span's end is what's drawn at its start, so that it can repeat with
- * no jump. The pictures are compared, not the settings: a part of a loop may close by itself (a
- * pulse that beats twice), and what's out of sight or faded out doesn't matter.
+ * Whether what's drawn at a span's end is what's drawn at its start.
+ * So that it can repeat with no jump.
  */
 export const closesOnItself = (doc: TDoc, span: ISpan) => {
 	if (span.playback === "backAndForth") {
@@ -268,8 +268,6 @@ export const closesOnItself = (doc: TDoc, span: ISpan) => {
 		return true;
 	}
 
-	// By how much each place changes as well as how many do: a dot that hops from one side to the
-	// other counts, a petal's outline a shade off or a window's light changing color doesn't.
 	let change = 0;
 
 	for (let i = 0; i < first.length; i += 4) {
@@ -294,10 +292,9 @@ const TURN = 10;
 let lastTurn = 0;
 
 /**
- * Lets the page breathe between frames, so the progress bar moves, the tab doesn't freeze and
- * Cancel can be pressed: an export that was stopped goes no further than this. Small frames share
- * a turn. It waits for a message and not a timer, which a browser holds back for 4 ms each time,
- * and for a second in a tab that isn't in front.
+ * Lets the page breathe between frames, so the progress bar moves.
+ * Small frames share a turn.
+ * It waits for a message and not a timer.
  */
 const breathe = async (signal?: AbortSignal) => {
 	if (performance.now() - lastTurn > TURN) {
@@ -387,8 +384,8 @@ const exportGif = async (
 		done += by;
 		onProgress?.(Math.min(done / work, 1));
 	};
-	// One palette for the whole loop, from a sample of every frame: a palette per frame makes
-	// still areas shimmer.
+	// One palette for the whole loop, from a sample of every frame.
+	// A palette per frame makes still areas shimmer.
 	const colors = gatherColors();
 	await frames.each(
 		"pixels",
@@ -417,8 +414,8 @@ const exportGif = async (
 		repeats: span.playback !== "once",
 		clearIndex: seeThrough ? palette.findIndex((color) => color[3] === 0) : -1,
 	};
-	// Every frame is a whole picture, so its bytes can be put in again wherever the same picture
-	// comes round.
+	// Every frame is a whole picture.
+	// So its bytes can be put in again wherever the same picture comes round.
 	const out: Uint8Array<ArrayBuffer>[] = [];
 	await frames.each(
 		"gifFrame",
@@ -458,8 +455,8 @@ interface IPacket {
 }
 
 /**
- * The loop as a film. The browser's own encoder makes it: MP4 where it can (it plays anywhere),
- * WebM where it can't.
+ * The loop as a film.
+ * The browser's own encoder makes it: MP4 where it can (it plays anywhere), WebM where it can't.
  */
 const exportVideo = async (
 	doc: TDoc,
@@ -548,8 +545,8 @@ const exportVideo = async (
 		const whole = loops > 1 ? new BufferTarget() : target;
 
 		if (loops > 1) {
-			// The loop starts on a frame that needs none before it, as every film does, so it can
-			// follow itself: the frames are only given later times, not drawn or encoded again.
+			// The loop starts on a frame that needs none before it, as every film does, so it can follow itself.
+			// The frames are only given later times, not drawn or encoded again.
 			const longer = new Output({ format, target: whole });
 			const repeated = new EncodedVideoPacketSource(codec);
 			longer.addVideoTrack(repeated, { frameRate: rate });

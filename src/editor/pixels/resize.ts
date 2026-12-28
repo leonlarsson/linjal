@@ -9,8 +9,9 @@ import { selectMask } from "./mask";
 import type { TPixelShape } from "./pictures";
 
 /**
- * Puts a picture that has been given another size in the document, as one step. One that lay over the
- * whole artboard takes the artboard with it, so a sprite's file is still the sprite and nothing else.
+ * Puts a picture that has been given another size in the document, as one step.
+ * One that lay over the whole artboard takes the artboard with it.
+ * So a sprite's file is still the sprite and nothing else.
  */
 export const putResized = (before: TPixelShape, after: TPixelShape) => {
 	const { doc, commit } = useEditor.getState();

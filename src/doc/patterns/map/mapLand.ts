@@ -6,10 +6,9 @@ import type { IContourGrid } from "../shared/marks";
 import { noiseField } from "../shared/parts";
 
 /**
- * The land under a map. It's pushed up where noise says, and rain cuts it down: every place sends
- * its water to its lowest neighbor, and is worn by as much as comes past. So valleys branch and
- * lead somewhere, and rivers, roads, shading and contour lines all agree about them. Worked out
- * with nothing but arithmetic and square roots, so it's the same land in every browser.
+ * The land under a map.
+ * It's pushed up where noise says, and rain cuts it down.
+ * Every place sends its water to its lowest neighbor, and is worn by as much as comes past.
  */
 
 export interface IMapWants {

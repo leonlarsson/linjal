@@ -1,10 +1,6 @@
 import { test } from "@playwright/test";
 
-/**
- * The patterns page: Size dragged quickly over a fine pattern (20 steps, 16 ms apart, at size
- * 10 on a 1920 × 1080 picture), for each kind in `BENCH_KINDS`. Says how long the steps took
- * to go through, when the last one was drawn, and the longest frame meanwhile.
- */
+/** The patterns page: Size dragged quickly over a fine pattern, for each kind in `BENCH_KINDS`. */
 const kinds = (process.env.BENCH_KINDS ?? "hexagons,scales,arches,bricks").split(",");
 
 test("patterns", async ({ page }) => {
@@ -74,10 +70,7 @@ test("patterns", async ({ page }) => {
 	console.log(rows.join("\n"));
 });
 
-/**
- * Every kind of pattern made and laid out on a 1920 × 1080 picture, as it starts and in four
- * random throws, the least of three: the slowest first, to see which one a change made slow.
- */
+/** Every kind of pattern made and laid out on a 1920 × 1080 picture. */
 test("kinds", async ({ page }) => {
 	await page.goto("/patterns/editor");
 	await page.waitForTimeout(1200);

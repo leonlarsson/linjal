@@ -55,9 +55,8 @@ interface IPatternExportMenuProps {
 }
 
 /**
- * Export, a menu of PNG at one, two or four times the size, SVG, Copy as CSS and Copy as PNG, on
- * the patterns page, a shared pattern's view and Explore alike. It turns while the picture is made and ticks once
- * it's saved or copied.
+ * Export, a menu of PNG at one, two or four times the size, SVG, Copy as CSS and Copy as PNG.
+ * It turns while the picture is made and ticks once it's saved or copied.
  */
 export const PatternExportMenu = ({
 	picture,

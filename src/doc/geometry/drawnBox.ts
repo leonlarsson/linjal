@@ -23,9 +23,9 @@ import { pointOnCurve, type TCurve } from "./bezier";
 import { type TPath, withRowsDrawnOut } from "./path";
 
 /**
- * The box around what's drawn, to the pixel: strokes with their joins and caps, glows, and
- * only what masks let show. Fitting the artboard to the artwork goes by it. Quicker, looser
- * boxes (`reachOf()` in the canvas, `boundsOfShape()` for selections) are made elsewhere.
+ * The box around what's drawn, to the pixel.
+ * Strokes with their joins and caps, glows, and only what masks let show.
+ * Fitting the artboard to the artwork goes by it.
  */
 
 const GLOW_REACH = 1.5;

@@ -17,11 +17,7 @@ import { type IPixelTool, type ISight, sightOf, type TToolSets } from "#/doc/pix
 import { layerInHand } from "./pictures";
 import { seenUnder } from "./under";
 
-/**
- * Where a tool that goes by edges finds them, to be shown before one strokes there. It asks the tool
- * itself (`worksAt`), of each thing as a stroke begun on it would see it (`under.ts`, `blockPaint.ts`),
- * and only where that thing is in front.
- */
+/** Where a tool that goes by edges finds them, to be shown before one strokes there. */
 
 interface IAsked {
 	tool: IPixelTool;

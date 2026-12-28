@@ -77,8 +77,8 @@ interface ILive {
 let live: ILive | null = null;
 
 /**
- * Shows `next` in the picture's place, which differs from it in the box `changed` (and in `inHand`'s
- * paint). `isNow` is what differs from what was shown last, where that's known to be less.
+ * Shows `next` in the picture's place.
+ * `isNow` is what differs from what was shown last, where that's known to be less.
  */
 export const showLive = (
 	found: IFound,
@@ -153,9 +153,9 @@ keepOnHotReload("pixels-live", () =>
 );
 
 /**
- * A picture with a layer's paint in the frame in hand as it is now, and the boxes it's kept in. Only
- * what `changed` covers is written again; everything else stays the same objects. Where the layer holds
- * an earlier frame's drawing, that's the one that's drawn on: a background is the same in all of them.
+ * A picture with a layer's paint in the frame in hand as it is now, and the boxes it's kept in.
+ * Only what `changed` covers is written again.
+ * Everything else stays the same objects.
  */
 export const withPaint = (
 	pixels: TPixels,

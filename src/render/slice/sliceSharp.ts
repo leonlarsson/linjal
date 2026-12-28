@@ -25,8 +25,8 @@ const pool = keepOnHotReload("sliceSharpPool", () =>
 );
 
 /**
- * What's in view of a slice drawn from its shapes, once the view and the slice have rested, or null
- * until then. Nothing is asked for without a window: where its pictures are fine enough.
+ * What's in view of a slice drawn from its shapes, once the view and the slice have rested.
+ * Nothing is asked for without a window: where its pictures are fine enough.
  */
 export const useSharpSlice = (slice: TSlice, view: IPrintWindow | null) => {
 	const place = view && Object.values(view).join();

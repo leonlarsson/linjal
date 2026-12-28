@@ -2,14 +2,7 @@ import { APP_URL } from "#/lib/app";
 
 import { env, waitUntil } from "cloudflare:workers";
 
-/**
- * What the server worked out, kept in the cache of the data center that did: each of them has its own.
- * It's kept under what it's drawn by (`vite.config.ts` hashes that code), so a change to it never meets
- * something old, and a deploy that changes something else throws nothing away.
- *
- * What's asked for most is worked out as the site is built (`scripts/drawAhead.ts`), so nobody has to
- * be the first to ask: a file for each key, in `/drawn/`, from the same code as the server's.
- */
+/** What the server worked out, kept in the cache of the data center that did: each of them has its own. */
 
 const DRAWN_BY: string = import.meta.env?.VITE_DRAWN_BY ?? "";
 const PLACE = DRAWN_BY && !import.meta.env.DEV ? `${APP_URL}/kept/${DRAWN_BY}` : null;
@@ -80,8 +73,9 @@ export const keep = (key: string, body: BodyInit, headers: HeadersInit = {}) => 
 };
 
 /**
- * An answer that's always the same for the same address, made once: by its path and the parameters it
- * goes by, so others can't fill the cache. Only one that went well is kept.
+ * An answer that's always the same for the same address, made once.
+ * By its path and the parameters it goes by, so others can't fill the cache.
+ * Only one that went well is kept.
  */
 export const keptAnswer = async (
 	request: Request,

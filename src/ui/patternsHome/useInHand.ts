@@ -28,9 +28,8 @@ const throwOf = ({ settings: { kind, seed, variant } }: IPatternPicture) =>
 	[kind, seed, variant].join();
 
 /**
- * The pattern the start page has on its wall, and what can be done to it there: the visitor's own
- * where they have one in hand, and otherwise the one offered, theirs from the first press. The
- * server sends the offered one; whether there's another is known in the browser.
+ * The pattern the start page has on its wall, and what can be done to it there.
+ * The server sends the offered one.
  */
 export const useInHand = (offered: IPatternPicture, sheet: TSheet) => {
 	const isInBrowser = useHydrated();

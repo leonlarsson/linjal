@@ -1,9 +1,9 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
 
 /**
- * Ctrl+P on a page whose picture can be printed. The browser never gets it, whatever has the
- * keyboard: it would print the page, a dark window full of panels. `print` is null where there's
- * nothing for it to do, as behind a dialog.
+ * Ctrl+P on a page whose picture can be printed.
+ * The browser never gets it, whatever has the keyboard.
+ * It would print the page, a dark window full of panels.
  */
 export const usePrintKey = (print: (() => void) | null) => {
 	useHotkeys(

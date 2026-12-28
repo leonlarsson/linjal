@@ -74,7 +74,7 @@ describe("combining shapes", () => {
 		const lens = areaOf(combined(circles(), "intersect"));
 		const both = areaOf(combined(circles(), "unite"));
 		// The two circles' areas, counted once where they overlap.
-		// (Areas are measured along straight pieces of the curves, so to a few units.)
+		// (Areas are measured along straight pieces of the curves, so to a few units.).
 		expect(Math.abs(both + lens - circle * 2)).toBeLessThan(5);
 		expect(lens).toBeGreaterThan(0);
 		const united = combined(circles(), "unite");

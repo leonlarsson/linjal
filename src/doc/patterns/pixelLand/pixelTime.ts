@@ -2,13 +2,6 @@ import { clamp, mod, TAU } from "#/lib/math";
 
 import type { TPixelThing } from "./pixelThings";
 
-/**
- * How a Pixel land moves. Two settings do it, each back where it was at every whole turn:
- * `flowShift` has the water glint, the clouds drift and the stars twinkle, and
- * `pixelLand.dayShift` takes the hour round through a day and a night. While both are at 0 all
- * here gives what the still picture has.
- */
-
 /** How far into its turn a setting is, from 0 to just under 1. */
 export const turnOf = (shift: number) => {
 	const turn = mod(shift, 1);
@@ -22,10 +15,7 @@ export const LAND_STEPS = 192;
 /** The steps a turn's water moves in: fewer, a few a second. */
 const WATER_STEPS = 64;
 
-/**
- * Something thrown that changes into others and back, `rounds` times a turn, from 0 to 1 or a
- * little over: it goes round a circle through two throws, so it's never still or all alike.
- */
+/** Something thrown that changes into others and back, `rounds` times a turn. */
 export const stirred = (flow: number, rounds: number, at: (again: number) => number) => {
 	if (flow === 0) {
 		return at(0);
@@ -37,8 +27,9 @@ export const stirred = (flow: number, rounds: number, at: (again: number) => num
 };
 
 /**
- * Something thrown over a plane that drifts along it, `way` pixels a turn. Two of it a turn apart
- * go over into each other on the way, so it's back where it was without ever turning round.
+ * Something thrown over a plane that drifts along it, `way` pixels a turn.
+ * Two of it a turn apart go over into each other on the way.
+ * So it's back where it was without ever turning round.
  */
 export const drifting = (flow: number, way: number, at: (shift: number) => number) => {
 	if (flow === 0) {
@@ -95,9 +86,8 @@ const isLight = (one: TPixelThing): one is TPixelThing & { sort: TLightSort } =>
 const ACROSS = 0.36;
 
 /**
- * The things once some of a day has gone by: a sun goes round from where it was put, over the
- * sky, down behind the land and back there a day later. Where there's a sun and no moon, a moon
- * comes up when it's down, and the other way round.
+ * The things once some of a day has gone by.
+ * Where there's a sun and no moon, a moon comes up when it's down, and the other way round.
  */
 export const thingsAtDay = (things: TPixelThing[], sky: ISky): TPixelThing[] => {
 	const { rows, horizon, unit, hour, day } = sky;
@@ -158,9 +148,8 @@ export const thingsAtDay = (things: TPixelThing[], sky: ISky): TPixelThing[] => 
 };
 
 /**
- * How much of something is lit from the right, from 0 to 1: the light goes over it a row or a
- * pixel at a time as the sun passes, and at rest it's lit from one side alone. `rest` and `now`
- * are where the light is of it, as shares of the picture, below 0 to the left.
+ * How much of something is lit from the right, from 0 to 1.
+ * `rest` and `now` are where the light is of it, as shares of the picture, below 0 to the left.
  */
 export const shareFromRight = (rest: number, now: number) => {
 	const HALF = 0.06;

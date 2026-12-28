@@ -43,14 +43,13 @@ const PANELS: TKey[] = [
 ];
 
 /**
- * Edit → Preferences: how the editor behaves for you, saved in this browser for every
- * document and never in one. Each is also where it's used (the options bar, the View menu);
- * here they're all in one place, to search and to put back.
+ * Edit → Preferences.
+ * Each is also where it's used (the options bar, the View menu).
+ * Here they're all in one place, to search and to put back.
  */
 /**
- * Deleting everything the app keeps in this browser, behind two questions: the first says what
- * goes, the second counts the documents and can only be answered after three seconds. Then the
- * page starts over, as on a first visit.
+ * Deleting everything the app keeps in this browser, behind two questions.
+ * Then the page starts over, as on a first visit.
  */
 const askToDeleteEverything = () =>
 	ask({

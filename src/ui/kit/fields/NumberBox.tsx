@@ -41,8 +41,8 @@ const onStep = (value: number, step: number) =>
 	Number((Math.round(value / step) * step).toFixed(6));
 
 /**
- * A press on a box not being typed in: a drag left and right changes the number (Shift for ten
- * steps at a time, Alt for a tenth), and a press let go without moving types, as a click would.
+ * A press on a box not being typed in.
+ * A drag left and right changes the number, and a press let go without moving types, as a click would.
  */
 const dragOnBox = (drag: INumberDrag) => (event: PointerEvent<HTMLInputElement>) => {
 	const input = event.currentTarget;

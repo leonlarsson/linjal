@@ -6,15 +6,13 @@ import type { TResolvedPaint } from "../look/paint";
 import type { TBlend } from "../schema/look";
 
 /**
- * The display list: a document at one moment, as plain things to draw. This is the only place
- * that decides what a document looks like; the canvas and the SVG writer each just draw the
- * list, so the editor, PNG, GIF and SVG can't disagree.
+ * The display list: a document at one moment, as plain things to draw.
+ * This is the only place that decides what a document looks like.
  */
 
 /**
- * Corners sharper than this are cut off flat instead of pointed: how long the point may be, in
- * widths of the line. Said outright everywhere it's drawn, since a canvas and an SVG each have
- * another of their own.
+ * Corners sharper than this are cut off flat instead of pointed.
+ * Said outright everywhere it's drawn, since a canvas and an SVG each have another of their own.
  */
 export const MITER_LIMIT = 10;
 
@@ -22,9 +20,8 @@ export interface IDrawItem {
 	path: TPath;
 	matrix: TMatrix;
 	/**
-	 * Filled with the even-odd rule, or with the nonzero rule where `isNonzero` says so (an
-	 * outline that may fold over itself). `hasSeam` asks for a hairline of the same colour,
-	 * which hides the gaps between surfaces that share an edge.
+	 * Filled with the even-odd rule, or with the nonzero rule where `isNonzero` says so.
+	 * `hasSeam` asks for a hairline of the same colour.
 	 */
 	fill?: { paint: TResolvedPaint; hasSeam: boolean; isNonzero?: boolean };
 	stroke?: {
@@ -57,10 +54,7 @@ export interface IDrawLayer {
 /** How a print of what's drawn differs from it: where it lies, and how light its colors come out. */
 export interface IPrint {
 	matrix: TMatrix;
-	/**
-	 * For red, green and blue, what each value from 0 to 1 becomes: values the same way apart, and
-	 * straight from one to the next. What SVG's own filters read, so both draw the same.
-	 */
+	/** For red, green and blue, what each value from 0 to 1 becomes. */
 	curves: [number[], number[], number[]];
 }
 
@@ -73,8 +67,8 @@ export interface IDrawGroup {
 	blend: TBlend;
 	glow: { color: string | null; radius: number; strength: number } | null;
 	/**
-	 * Masks: the group shows only inside every one of these paths (in the document's space,
-	 * even-odd). From the clipped groups the shape is in.
+	 * Masks: the group shows only inside every one of these paths (in the document's space, even-odd).
+	 * From the clipped groups the shape is in.
 	 */
 	clips?: TPath[];
 	items: IDrawItem[];

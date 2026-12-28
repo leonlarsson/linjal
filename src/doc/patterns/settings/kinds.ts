@@ -2,8 +2,8 @@ import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 
 interface IOwnSetting<T = TPatternSettings> {
 	/**
-	 * Where it is in the settings: `heat.reach`, or `heat.grounds.*.steps` for the first of a list
-	 * the fields show one of (`ownPathIn()`); in one of a list shown whole, in that one: `pull`.
+	 * Where it is in the settings.
+	 * In one of a list shown whole, in that one: `pull`.
 	 */
 	path: string;
 	name: string;
@@ -12,18 +12,14 @@ interface IOwnSetting<T = TPatternSettings> {
 	/** What it's called there, where its whole name would repeat its owner's: "Tint" of Ground tint. */
 	label?: string;
 	/**
-	 * Why it changes nothing just now, or null when it does. One in a list is asked with the whole
-	 * pattern too, where the reason may lie outside it.
+	 * Why it changes nothing just now, or null when it does.
+	 * One in a list is asked with the whole pattern too, where the reason may lie outside it.
 	 */
 	whyOff?: (settings: T, whole?: TPatternSettings) => string | null;
 	/** Whether it has nothing to do here, or one in a list is of a sort without it: it isn't shown. */
 	isLeftOut?: (settings: T) => boolean;
 	/** Moves something along or draws it over time: only Animate shows it. */
 	isForMotion?: boolean;
-	/**
-	 * Says how the kind lays its things out, so once some are someone's own a change to it lays them
-	 * out again (`dealtAnew()`), rather than doing nothing.
-	 */
 	laysOut?: boolean;
 	/** Of one in a list Simple shows too: a finer thing, which only All shows. */
 	isUnderAll?: boolean;

@@ -99,13 +99,6 @@ import {
 	type TShoal,
 } from "./pixelWater";
 
-/**
- * Pixel land: a landscape as pixel art. It's painted from the back to the front on a screen of
- * whole pixels (`patternPixelScreen.ts`), each pixel a step on a ramp of the pattern's own colors,
- * and only then made shapes. The sky and the land's layers come first, each layer knowing where
- * its ground is at every column, so whatever is put in the picture finds the ground it stands on.
- */
-
 const paintMountain = (scene: IScene, mountain: IMountain, depth: number) => {
 	const { screen, columns, rows, options, unit } = scene;
 	const { x, peak, foot } = mountain;
@@ -365,11 +358,6 @@ const seedOfThing = ({ seed }: IScene, { id }: TPixelThing) =>
 /** How far the wind takes a cloud in a turn, as a share of the picture. */
 const CLOUD_WAY = 0.2;
 
-/**
- * A cloud, on its way with the wind: it comes up out of nothing, is whole for a while and is
- * worn away from its ends in, as another takes its place behind it. At rest it's the first alone,
- * whole and where it was put.
- */
 const paintCloud = (scene: IScene, thing: TPixelThing) => {
 	const { screen, columns, rows, unit, hour, seed, flow } = scene;
 	const steps = screen.steps[SKY];
@@ -808,10 +796,6 @@ const paintGlitter = (scene: IScene, light: IScene["lights"][number]) => {
 	}
 };
 
-/**
- * The same on water with a color of its own, which keeps more of it to itself: loose strokes that
- * spread as they come nearer, in the water's lightest tone and only at heart in the light's own.
- */
 const paintColoredGlitter = (scene: IScene, light: IScene["lights"][number]) => {
 	const { screen, columns, rows, horizon, seed, unit, options, flow, day, palette } = scene;
 	const ramp = palette.rampOf("water", 0) ?? SKY;

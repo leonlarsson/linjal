@@ -5,17 +5,7 @@ import type { TPattern } from "../patternSchema";
 
 import type { ICityLight } from "./cityLight";
 
-/**
- * What an Isometric city is colored with, all of it from the pattern's own colors: the first is
- * its streets, the second its lowest quarters and its parks, and from there up to the last, its
- * tallest towers. One light gives every building three tones: its roof, the side the light is on
- * and the side in shade. Which side that is, and how warm or dim it all is, goes by the hour.
- */
-
-/**
- * Which way a face looks: up, to the left (where the light is in the morning) or to the right
- * (in shade then), and the slopes between.
- */
+/** Which way a face looks: up, to the left or to the right, and the slopes between. */
 export type TFacing = "up" | "light" | "shade" | "slopeLight" | "slopeShade" | "slopeBack";
 
 const lightOf = (color: string) => labOf(color)[0];
@@ -94,9 +84,9 @@ export const cityColorsOf = (
 	const paleness = smoothstep(0.5, 0.9, labOf(ground)[0]);
 	const duskHue = Math.atan2(dusk[1], dusk[0]);
 	/**
-	 * A color on its way to the night's blue. A strong one gets there round the circle of hues, as
-	 * a sky does at dusk: yellow through red and purple, green through turquoise. Straight across
-	 * it would be gray halfway, which a pale one may be.
+	 * A color on its way to the night's blue.
+	 * A strong one gets there round the circle of hues.
+	 * Straight across it would be gray halfway, which a pale one may be.
 	 */
 	const towardsNight = (A: number, B: number, lean: number, depth: number, afterglow: number) => {
 		const strong = Math.hypot(A, B);
@@ -121,11 +111,7 @@ export const cityColorsOf = (
 			lerp(straight[1], Math.sin(at) * chroma, round),
 		];
 	};
-	/**
-	 * A color as it is in the light of the hour, on something the sun is on by so much, from 0 to 1:
-	 * a low sun makes gold of what it's on and leaves the rest to the blue of the sky, and after it
-	 * everything goes towards the night's blue, what's far from it the most.
-	 */
+	/** A color as it is in the light of the hour, on something the sun is on by so much, from 0 to 1. */
 	const atHour = (color: string, sunlit = 0.5) => {
 		const [L, A, B] = labOf(color);
 		const strong = Math.hypot(A, B);
@@ -134,8 +120,8 @@ export const cityColorsOf = (
 		// How far its own hue is from the night's, from 0 to 1.
 		const apart = strong < 0.02 ? 0.5 : (1 - (A * dusk[0] + B * dusk[1]) / strong) / 2;
 		const usual = clamp(night * lerp(0.42, 0.82, apart) + blue * lerp(0.16, 0.42, apart), 0, 0.92);
-		// Pale grays and blues have no hues of their own to tell their nights apart by, so the walls
-		// that face where the sun went down keep some of its glow: violet beside blue.
+		// Pale grays and blues have no hues of their own to tell their nights apart by.
+		// So the walls that face where the sun went down keep some of its glow: violet beside blue.
 		const plain = paleness * (1 - smoothstep(0.045, 0.1, strong));
 		const lean = lerp(usual, Math.max(usual, Math.min(night + blue * 0.5, 1) * 0.86), plain);
 		const depth = 0.055 + blue * 0.045 + 0.04 * L;
@@ -159,8 +145,8 @@ export const cityColorsOf = (
 	};
 
 	/**
-	 * The color of a building's shade, from the lowest at 0 to the tallest at 1. It keeps to the
-	 * set's own colors for most of the way, since halfway between two of them is often gray.
+	 * The color of a building's shade, from the lowest at 0 to the tallest at 1.
+	 * It keeps to the set's own colors for most of the way.
 	 */
 	const baseOf = (share: number, set: number) => {
 		const steps = ramps[set] ?? ramp;

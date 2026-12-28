@@ -107,17 +107,9 @@ interface IPaintFieldProps {
 	isForStroke?: boolean;
 	fallbackColor?: string;
 	swatches?: string[];
-	/**
-	 * The paint's keyframe button. A paint is keyframed whole, and two of a kind blend, so the
-	 * same button is shown beside the kind and beside every setting that blends: it's seen where
-	 * the setting is changed that it can move.
-	 */
 	action?: ReactNode;
 	disabled?: boolean;
-	/**
-	 * It paints one surface (a pattern's margin): Fit to and Flat per surface would change
-	 * nothing there, so they're left out.
-	 */
+	/** It paints one surface: Fit to and Flat per surface would change nothing there, so they're left out. */
 	isOneSurface?: boolean;
 	/** Its section is about this paint and nothing else, so its settings aren't set in under it. */
 	isSectionsOwn?: boolean;

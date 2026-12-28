@@ -12,9 +12,8 @@ import { roomOfScanlines } from "#/doc/patterns/scanlines/scanlinesLook";
 import { roomOfStyle } from "#/doc/patterns/spectrogram/spectrogramLook";
 
 /**
- * Version 0 to 1: a link from before Chevrons changed (which came just before shares did), as
- * older copies of other apps still make them. Its Chevrons are the Classic style, which draws
- * them as they were, unless it names Up or Down, which came with the change.
+ * Version 0 to 1: a link from before Chevrons changed, as older copies of other apps still make them.
+ * Its Chevrons are the Classic style.
  */
 const version0To1 = (pattern: Record<string, unknown>): Record<string, unknown> => {
 	const isNewStyle = ["up", "down", "classic"].includes(String(pattern.variant));
@@ -23,11 +22,9 @@ const version0To1 = (pattern: Record<string, unknown>): Record<string, unknown> 
 };
 
 /**
- * Version 1 to 2, when every kind's lines came to follow one model (`linesOf()`):
- * - Contours' Map is Bands with its contour lines on. A Map that also had Outlines, and Bands
- *   with Outlines (a line round each band), keep the styles kept for them, Map and Outlined.
- * - Line color now colours the lines of kinds drawn in lines, which took their colours from the
- *   colors alone; an older link's goes, so they keep those.
+ * Version 1 to 2, when every kind's lines came to follow one model (`linesOf()`).
+ * Contours' Map is Bands with its contour lines on.
+ * Line color now colours the lines of kinds drawn in lines, so an older link's goes.
  */
 const version1To2 = (pattern: Record<string, unknown>): Record<string, unknown> => {
 	const { kind, variant, hasLines } = { ...DEFAULT_PATTERN, ...pattern };
@@ -48,8 +45,8 @@ const version1To2 = (pattern: Record<string, unknown>): Record<string, unknown> 
 };
 
 /**
- * Version 13 to 14, when the height of a wave of Ridgelines' lines came to say how high it is:
- * until then the waves shared out one height, as high in all as those a land starts with.
+ * Version 13 to 14, when the height of a wave of Ridgelines' lines came to say how high it is.
+ * Until then the waves shared out one height, as high in all as those a land starts with.
  */
 const version13To14 = (pattern: Record<string, unknown>): Record<string, unknown> => {
 	const land = pattern.ridgelines as { waves?: unknown } | undefined;
@@ -141,10 +138,7 @@ const STEPS: Record<number, (pattern: Record<string, unknown>) => Record<string,
 /** Parts a link may leave out, which its style then fills in. */
 const SAID = [withLandformsSaid, withPartsSaid, withFormsSaid, withRoomSaid, withScreenSaid];
 
-/**
- * A link's settings as this version draws what they drew in the version it was made for.
- * A change that makes the same settings draw something else raises `PATTERN_LINK_VERSION` and adds its step to `STEPS`.
- */
+/** A link's settings as this version draws what they drew in the version it was made for. */
 export const olderToNow = (version: number, pattern: object): object => {
 	const steps = Object.entries(STEPS).filter(([from]) => Number(from) >= version);
 

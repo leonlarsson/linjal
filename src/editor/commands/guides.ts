@@ -7,9 +7,9 @@ import { requestRedraw } from "../canvas/toolOverlay";
 import { editor, toDoc, useEditor } from "../store/store";
 
 /**
- * Guides: lines dragged out of the rulers to line things up with. They're kept in the document
- * (`doc.guides`) and drawn by the overlay only. Whether they show, hold still and are snapped
- * to are preferences.
+ * Guides: lines dragged out of the rulers to line things up with.
+ * They're kept in the document (`doc.guides`) and drawn by the overlay only.
+ * Whether they show, hold still and are snapped to are preferences.
  */
 
 /** How near a press must be to a guide to take hold of it, in screen px. */
@@ -96,7 +96,8 @@ export const hoverGuide = (guide: TGuide | null) => {
 
 /**
  * Drags a guide until the pointer lets go: one of the document's, or a new one out of a ruler.
- * It lands on whole pixels (with Shift, on the grid); let go off the canvas, it's removed.
+ * It lands on whole pixels (with Shift, on the grid).
+ * Let go off the canvas, it's removed.
  */
 export const startGuideDrag = (
 	target: { id: string } | { axis: TGuide["axis"] },
@@ -233,8 +234,8 @@ const pullOf = (guides: TGuide[], axis: TGuide["axis"], positions: number[], rea
 };
 
 /**
- * A place moved onto the guides within reach: across onto a vertical one, up or down onto a
- * horizontal one, each by itself. Says which of the two it did.
+ * A place moved onto the guides within reach.
+ * Says which of the two it did.
  */
 export const snapToGuides = (at: TVec, guides: TGuide[], reach: number) => {
 	const dx = reach > 0 ? pullOf(guides, "vertical", [at[0]], reach) : null;
@@ -251,10 +252,7 @@ export const snapToGuides = (at: TVec, guides: TGuide[], reach: number) => {
 export const snapPointToGuides = (at: TVec) =>
 	snapToGuides(at, editor().doc.guides, guideSnapReach());
 
-/**
- * A move of a box changed so that one of its sides or its middle lands on a guide in reach:
- * how shapes dragged with the Select tool snap.
- */
+/** A move of a box changed so that one of its sides or its middle lands on a guide in reach. */
 export const snapMoveToGuides = (
 	box: IBounds,
 	move: TVec,
@@ -291,9 +289,9 @@ export interface IFollowingSide {
 const ON_GUIDE = 0.001;
 
 /**
- * The steps `along` to take so that a side lands on a position, or null when it can't be brought
- * there. A shape at an angle doesn't grow by as much as its handle is dragged, so where its side
- * comes is asked for and the step corrected; an upright one is there at the first try.
+ * The steps `along` to take so that a side lands on a position.
+ * A shape at an angle doesn't grow by as much as its handle is dragged.
+ * So where its side comes is asked for and the step corrected.
  */
 const stepOnto = (side: IFollowingSide, from: TVec, position: number) => {
 	const factorsAt = (step: number): TVec => [
@@ -319,9 +317,8 @@ const stepOnto = (side: IFollowingSide, from: TVec, position: number) => {
 };
 
 /**
- * How many times as wide and as tall to make something being resized, changed so that the sides
- * that follow the pointer land on guides in reach. Two sides held together (Shift) go by the one
- * nearest its guide.
+ * How many times as wide and as tall to make something being resized, changed.
+ * Two sides held together (Shift) go by the one nearest its guide.
  */
 export const snapSizeToGuides = (
 	factors: TVec,

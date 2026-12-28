@@ -23,9 +23,9 @@ import { pixelOptions } from "./options";
 import { placeOf } from "./stroke";
 
 /**
- * The handles round the blocks that are picked: a corner makes them larger or smaller, the one over the
- * box turns them. A block is drawn anew at its size, never stretched, so there are no handles along the
- * sides. One drawn from a 3D model turns on the ground it stands on, as its Turn setting has it.
+ * The handles round the blocks that are picked.
+ * A corner makes them larger or smaller, the one over the box turns them.
+ * A block is drawn anew at its size, never stretched, so there are no handles along the sides.
  */
 
 const CORNERS = ["nw", "ne", "se", "sw"] as const;

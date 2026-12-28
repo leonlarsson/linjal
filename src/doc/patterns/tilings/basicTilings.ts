@@ -250,8 +250,8 @@ export const shardsIn = ({ box, size, stray, seed }: TPattern) => {
 	// Never quite even: points in a row all on one circle can't be joined one right way.
 	const reach = 0.12 + stray * 0.42;
 	const cell = Math.min(width / columns, height / rows);
-	// Points that land close together, or close to an edge, make slivers: a point is thrown
-	// again until it keeps this far from the ones before it and from the box's edges.
+	// Points that land close together, or close to an edge, make slivers.
+	// A point is thrown again until it keeps this far from the ones before it and from the box's edges.
 	const apart = cell * 0.5;
 	const fromEdge = cell * 0.4;
 	const isInside = ([x, y]: TVec) =>
@@ -284,8 +284,8 @@ export const shardsIn = ({ box, size, stray, seed }: TPattern) => {
 		}
 	}
 
-	// What's still a sliver after joining has a point all but on the side across from it:
-	// that point is moved off the side, and the points are joined again.
+	// What's still a sliver after joining has a point all but on the side across from it.
+	// That point is moved off the side, and the points are joined again.
 	let triangles = joined(spots);
 
 	for (let pass = 0; pass < 4; pass++) {
@@ -326,8 +326,8 @@ export const shardsIn = ({ box, size, stray, seed }: TPattern) => {
 const SPLINTER_SHARDS = { fewest: 2, most: 7 };
 
 /**
- * Large angular pieces with many corners, some of them bent inward: shards joined a few at
- * a time into one outline each, so hardly any is a triangle.
+ * Large angular pieces with many corners, some of them bent inward.
+ * Shards joined a few at a time into one outline each, so hardly any is a triangle.
  */
 export const splintersIn = (options: TPattern, wrap?: IWrap): TVec[][] => {
 	// A splinter is several shards, so the shards under it are that much smaller.

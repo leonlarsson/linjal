@@ -47,10 +47,9 @@ const holdingStill = (held: Element | null, change: () => void) => {
 };
 
 /**
- * The handle that reorders a row of a list (the colours): dragged to the row the
- * pointer is over, among its siblings marked `data-grip-row`, or moved a row up or down by the arrow
- * keys. The rows go by place, so the item being moved leaves its grip behind: a drag keeps count of
- * where its item has got to, and the keyboard goes along to that row's grip.
+ * The handle that reorders a row of a list.
+ * The rows go by place, so the item being moved leaves its grip behind.
+ * A drag keeps count of where its item has got to, and the keyboard goes along to that row's grip.
  */
 export const RowGrip = ({
 	index,

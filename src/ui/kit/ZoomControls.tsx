@@ -22,8 +22,8 @@ interface IZoomControlsProps {
 }
 
 /**
- * The row of zoom controls under a picture: Fit, Zoom out, the zoom as a menu of levels (with
- * Fit and Actual size), and Zoom in. The keys that go with them are the page's to register.
+ * The row of zoom controls under a picture: Fit, Zoom out, the zoom as a menu of levels, and Zoom in.
+ * The keys that go with them are the page's to register.
  */
 export const ZoomControls = ({
 	zoom,

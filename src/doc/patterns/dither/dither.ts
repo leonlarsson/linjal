@@ -18,9 +18,8 @@ import {
 import { LARGE_MARKS, largeMarksIn } from "./ditherMarks";
 
 /**
- * Dither: a soft picture (clouds, lit balls, ripples) in no more than its few colours, its
- * tones made by how many specks of the next colour lie among those of the last. A speck is a
- * point drawn as a dot, one shape to a colour, so thousands of them stay light and crisp.
+ * Dither: a soft picture in no more than its few colours.
+ * A speck is a point drawn as a dot, one shape to a colour, so thousands of them stay light and crisp.
  */
 
 const MOST_SPECKS = 36_000;
@@ -74,8 +73,8 @@ const thresholdOf = (
 	}
 
 	if (method === "crosshatch") {
-		// One pen's lines, then the other's across them, then both again between, then the rest:
-		// each comes on as the tone reaches the share of the paper those before it cover.
+		// One pen's lines, then the other's across them, then both again between, then the rest.
+		// Each comes on as the tone reaches the share of the paper those before it cover.
 		return (column, row) => {
 			const [one, other] = [(column + row) % 6, (((column - row) % 6) + 6) % 6];
 			const turns = [one === 0, other === 0, one === 3, other === 3, one % 2 === 0, true];
@@ -129,10 +128,7 @@ const SPREADS: Partial<Record<TPattern["dither"]["method"], [number, number, num
 	],
 };
 
-/**
- * How light the picture is at a place, from 0 to 1: `x` and `y` from its middle, in shares of
- * the shorter side, already turned by the angle.
- */
+/** How light the picture is at a place, from 0 to 1. */
 const pictureOf = (options: TPattern): ((x: number, y: number) => number) => {
 	const { variant, seed, count, stray, flowShift, fieldShiftReach } = options;
 	const drift = options.fieldShift - Math.round(options.fieldShift);

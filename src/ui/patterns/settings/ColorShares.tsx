@@ -21,11 +21,7 @@ interface IColorSharesProps {
 	onEven: () => void;
 }
 
-/**
- * How much of a pattern each colour takes, as one strip split into the colours in order: a drag
- * on the line between two colours gives one what the other gives up, as the stops of a gradient
- * move, with hard edges.
- */
+/** How much of a pattern each colour takes. */
 export const ColorShares = ({
 	colors,
 	shares,

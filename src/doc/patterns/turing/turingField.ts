@@ -1,10 +1,9 @@
 import { clamp, type IBounds, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 
 /**
- * The field behind Turing: every place on a grid wants to be as the places close by and unlike
- * those further off, and is asked again and again until it settles. From noise that makes mazes,
- * spots and stripes, by how much ink there is and whether one direction counts for more. It's made
- * once for a pattern as it stands still: what moves is how it's read afterwards.
+ * The field behind Turing.
+ * From noise that makes mazes, spots and stripes.
+ * It's made once for a pattern as it stands still: what moves is how it's read afterwards.
  */
 
 /** Which way ridges run, and how strongly, at a place: `along` 0 is no way at all. */

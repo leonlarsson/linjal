@@ -1,10 +1,6 @@
 import { distance, type TMatrix, type TVec } from "#/lib/math";
 
-/**
- * Stripes run from edge to edge, so there's never a whole one to see where it went. But their
- * sides all lie one way and keep their distances: that says how far they turned and how far they
- * went across. How far they went along themselves can't be seen, by anyone.
- */
+/** Stripes run from edge to edge, so there's never a whole one to see where it went. */
 
 /** Sides lie one way when they're within this of it, in radians, and so much of their length does. */
 const ONE_WAY = 0.002;

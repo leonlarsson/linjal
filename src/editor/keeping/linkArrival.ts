@@ -10,10 +10,8 @@ import type { IViewing } from "../store/store";
 import { editorAddress } from "./docInHand";
 
 /**
- * Links the editor opens from its own address: a template's (`/template/<id>`) and a shared
- * document's (`/d/<id>`). The editor's route is around them and `/` alike, so the address stays
- * the link while it's looked at, and becomes the editor's own (`leaveLinkAddress()`) once it's edited,
- * closed, or couldn't be opened, without the editor starting over.
+ * Links the editor opens from its own address.
+ * The editor's route is around them and `/` alike,.
  */
 
 type TEditorAddress = ReturnType<typeof editorAddress>;
@@ -54,10 +52,7 @@ export const setLinkAddressLeaver = (leave: (to: TEditorAddress) => void) => {
 	address.leave = leave;
 };
 
-/**
- * The editor's own address, now that what's open isn't the link (if it was): the open document's, or
- * the start page's with none.
- */
+/** The editor's own address, now that what's open isn't the link. */
 export const leaveLinkAddress = (to: TEditorAddress = editorAddress()) => {
 	if (linkInAddress()) {
 		address.leave(to);
@@ -75,9 +70,9 @@ export const goOnFromFailedLink = () => {
 };
 
 /**
- * The document the address's link holds, to be looked at, or null when there's no link or it
- * can't be opened. A shared one is fetched (asked again while it may still be on its way); one
- * that fails says why on the screen, and waits for "Go to the editor" before the editor goes on.
+ * The document the address's link holds.
+ * A shared one is fetched (asked again while it may still be on its way).
+ * One that fails says why on the screen, and waits for "Go to the editor" before the editor goes on.
  */
 export const docOfLinkInAddress = async (): Promise<{ doc: TDoc; viewing: IViewing } | null> => {
 	const link = linkInAddress();

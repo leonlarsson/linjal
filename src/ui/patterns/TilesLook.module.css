@@ -5,8 +5,7 @@
 	width: 240px;
 }
 
-/* Beside the size, the views and the zoom, a bar narrower than this has room for the icon alone,
-   its words still read out. */
+/* Beside the size, the views and the zoom, a bar narrower than this has room for the icon alone. */
 @container bottom-bar (max-width: 640px) {
 	button:has(.words) {
 		gap: 0;

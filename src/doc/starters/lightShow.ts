@@ -16,10 +16,9 @@ const LAMPS = [
 ];
 
 /**
- * Several lights on one shape: a crystal of triangles in one slate colour, and three coloured
- * lamps that each ride an orbit of their own across it. Every lamp is a light of the crystal,
- * so the facets under each take its colour, and where two pass they mix. Nothing of the
- * crystal is animated: only the lamps move.
+ * Several lights on one shape.
+ * Every lamp is a light of the crystal.
+ * So the facets under each take its colour, and where two pass they mix.
  */
 export const createLightShowDoc = (): TDoc => {
 	// A hexagon of triangles: points on a three-way grid, kept where they're within RINGS of the middle.

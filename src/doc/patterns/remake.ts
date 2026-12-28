@@ -66,8 +66,8 @@ export interface ICarried {
 }
 
 /**
- * What a pattern's group holds that making it again replaces, bottom first: all but a clipped
- * group's mask, which stays the shape it is.
+ * What a pattern's group holds that making it again replaces, bottom first.
+ * All but a clipped group's mask, which stays the shape it is.
  */
 export const patternShapesOf = (doc: TShapesAndGroups, group: TGroup) =>
 	membersOf(doc, group.id).slice(group.isClipped ? 1 : 0);
@@ -121,8 +121,8 @@ const withFinishesRemade = (
 };
 
 /**
- * The transform, around the page's corner, that takes a pattern as its settings make it to where
- * the one in a document has been moved, turned and resized to; null when it's where it was made.
+ * The transform that takes a pattern as its settings make it to where the one in a document is.
+ * Null when it's where it was made.
  */
 export const transformOfPattern = (doc: TShapesAndGroups, group: TGroup): TTransform | null => {
 	const carried = group.pattern && doneTo(group.pattern, patternShapesOf(doc, group)).carried;
@@ -165,10 +165,7 @@ export const hiddenOfPattern = (doc: TShapesAndGroups, group: TGroup): "none" | 
 const hasOtherColors = (before: TPattern, now: TPattern) =>
 	before.colorOffset !== now.colorOffset || before.colors.join() !== now.colors.join();
 
-/**
- * For each shape just made, the place of the one it is among those the settings before made, or
- * null for one that's new.
- */
+/** For each shape just made, the place of the one it is among those the settings before made. */
 const placesTaken = (
 	old: TShape[],
 	fresh: TShape[],
@@ -185,8 +182,6 @@ const placesTaken = (
 		return places;
 	}
 
-	// What's numbered by its color (Thread 2) has another number once the colors have turned, and
-	// another kind has other names: those left are each other, in order.
 	const taken = new Set(places);
 	const left = [...old.keys()].filter((i) => !taken.has(i));
 	const withoutNumber = ({ name }: TShape) => (isSameStyle ? name.replace(/[\d.]+/g, "") : "");
@@ -237,11 +232,8 @@ const pairedInner = (
 };
 
 /**
- * A document with a pattern's group made again from other settings: everything in it but a
- * clipped group's mask is replaced, where it was, moved, turned and resized as it was, and
- * hidden or locked if it was. What takes a shape's place keeps its id and its facets' lights, so
- * what lights it, what's keyframed on it and what's selected carry over, though others come or go
- * (`pairedPlaces()`). `shown` is how much of one that repeats is made, as for `makePattern()`.
+ * A document with a pattern's group made again from other settings.
+ * `shown` is how much of one that repeats is made, as for `makePattern()`.
  */
 export const withPatternRemade = (
 	doc: TShapesAndGroups,
@@ -283,8 +275,7 @@ export const withPatternRemade = (
 	}
 
 	const gone = new Set(old.map((shape) => shape.id));
-	// Told by what the settings before make, and not by the shapes themselves: anyone can rename
-	// those, as a copy is, or give them other colors, and the settings say the same all along.
+	// Told by what the settings before make, and not by the shapes themselves.
 	const placeOf = new Map(
 		(done?.madeAt ?? [...old.keys()]).flatMap((at, i) => (at === null ? [] : [[at, i]])),
 	);

@@ -17,9 +17,9 @@ import type { TPaint } from "../schema/paint";
 import type { TEdge, TPoint, TShape } from "../schema/shape";
 
 /**
- * Reading SVG geometry: path data, the basic shapes and `transform` lists become subpaths of
- * straight and cubic pieces, which become a shape's points and edges. No DOM here; walking an
- * SVG file's elements is `editor/importing/importSvg.ts`.
+ * Reading SVG geometry.
+ * No DOM here.
+ * Walking an SVG file's elements is `editor/importing/importSvg.ts`.
  */
 
 /** One piece of a subpath: to a point, straight or by the two control points of a cubic. */
@@ -454,10 +454,7 @@ interface INetworkOptions {
 	closesOpenSubpaths: boolean;
 }
 
-/**
- * Subpaths as a shape's points and edges. Pieces that end where the subpath began join its
- * first point rather than making a second one on top of it.
- */
+/** Subpaths as a shape's points and edges. */
 export const networkOfSubpaths = (subpaths: ISubpath[], options: INetworkOptions) => {
 	const points: TPoint[] = [];
 	const edges: TEdge[] = [];
@@ -509,9 +506,8 @@ export const networkOfSubpaths = (subpaths: ISubpath[], options: INetworkOptions
 };
 
 /**
- * Fills a shape made from subpaths the way their fill rule says: a ring is one path with a
- * hole in it: the fill is the shape's own, and the surfaces the rule calls outside are kept
- * empty.
+ * Fills a shape made from subpaths the way their fill rule says: a ring is one path with a hole in it.
+ * The fill is the shape's own, and the surfaces the rule calls outside are kept empty.
  */
 export const fillByRule = (
 	shape: TShape,

@@ -20,10 +20,7 @@ import { editor, type IPreferences, NO_SELECTION } from "../store/store";
 
 import { type ICommand, shortcutCommands } from "./useShortcuts";
 
-/**
- * Everything the command palette can run: the shortcuts, and what has no key of its own
- * (switches of the view, the dialogs, the starters).
- */
+/** Everything the command palette can run: the shortcuts, and what has no key of its own. */
 
 /** A switch among the preferences, as a command that flips it. */
 const flip = (name: string, key: keyof IPreferences): ICommand => ({
@@ -117,9 +114,8 @@ const matches = (text: string, words: string[]) => {
 const LAYER_LIMIT = 40;
 
 /**
- * What the palette offers for what's typed: commands first, then the groups and layers of that
- * name. `drawing` holds the commands that draw, which the interface hands in: nothing here
- * reaches up to `render/`.
+ * What the palette offers for what's typed: commands first, then the groups and layers of that name.
+ * `drawing` holds the commands that draw.
  */
 export const paletteCommands = (
 	query: string,
@@ -186,8 +182,8 @@ export const paletteCommands = (
 			setInspectorQuery(typed);
 		},
 	};
-	// After the commands and the first few layers of that name, which are likelier meant when
-	// they match; a word too short to search for finds no settings.
+	// After the commands and the first few layers of that name, which are likelier meant when they match.
+	// A word too short to search for finds no settings.
 	const shown = typed.length >= 2 ? [settings] : [];
 
 	return [...commands, ...layers.slice(0, 3), ...shown, ...layers.slice(3)];

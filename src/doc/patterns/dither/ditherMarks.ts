@@ -13,8 +13,8 @@ import {
 } from "../shared/parts";
 
 /**
- * What Dither draws its picture with in place of specks: dashes as long as it's light, squares
- * that split where there's more to see, and squares halved across a corner. Each is made for the same `size` as a speck is, some way larger.
+ * What Dither draws its picture with in place of specks.
+ * Each is made for the same `size` as a speck is, some way larger.
  */
 
 /** The marks that aren't specks, by the shape that's picked. */
@@ -187,7 +187,10 @@ const LARGEST_SQUARE = 8;
 /** The least room between them, as a share of the smallest. */
 const HAIRLINE = 0.08;
 
-/** Squares that split into four, and those again, where the picture changes: large where it's even, fine along its edges. */
+/**
+ * Squares that split into four, and those again, where the picture changes.
+ * Large where it's even, fine along its edges.
+ */
 const splitIn = (picture: IDitherPicture): TShape[] => {
 	const { options, marks, toneAt } = picture;
 	const { box, size, cellGap, dither, seed } = options;

@@ -87,8 +87,9 @@ interface IVectorFieldProps {
 	disabled?: boolean;
 	hint?: ReactNode;
 	/**
-	 * A chain between the boxes. Linked, a change to one number changes the other by as much,
-	 * so the two keep the proportion they had.
+	 * A chain between the boxes.
+	 * Linked, a change to one number changes the other by as much.
+	 * So the two keep the proportion they had.
 	 */
 	link?: {
 		isLinked: boolean;
@@ -179,8 +180,8 @@ interface INumbersFieldProps {
 }
 
 /**
- * Numbers on one row that aren't two of the same: the ends of a stretch, or one length told two
- * ways. Each goes by its own rules, and is found by its own name.
+ * Numbers on one row that aren't two of the same: the ends of a stretch, or one length told two ways.
+ * Each goes by its own rules, and is found by its own name.
  */
 export const NumbersField = ({ label, numbers, disabled, hint }: INumbersFieldProps) => {
 	const id = useId();

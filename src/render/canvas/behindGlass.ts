@@ -6,10 +6,6 @@ import { canvasOf, type IRect, spareCanvas, type TContext } from "./context";
 import { isSameView, KEPT_PIXELS_EACH } from "./keptLayers";
 import type { ILayer } from "./layers";
 
-/**
- * What was last drawn to be seen through glass, by how deep that is: a pattern behind glass that's
- * being set, or that moves by itself, is drawn once, and only the glass again and again.
- */
 interface IBehindGlass {
 	groups: IDrawGroup[];
 	view: TMatrix;

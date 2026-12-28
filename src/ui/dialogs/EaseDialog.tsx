@@ -145,8 +145,8 @@ const EaseForm = ({ label, initial, onApply, onClose }: IEaseFormProps) => {
 };
 
 /**
- * The curve between the selected keyframes and the next ones: time runs across, progress up,
- * and two handles shape it. Past the top or under the bottom the value overshoots.
+ * The curve between the selected keyframes and the next ones.
+ * Past the top or under the bottom the value overshoots.
  */
 export const EaseDialog = () => {
 	const dialog = useEditor((s) => s.dialog);

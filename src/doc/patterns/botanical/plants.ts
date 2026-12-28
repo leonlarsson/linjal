@@ -17,10 +17,8 @@ import { flowerLookOf, type IFlowerLook, roomOfLook } from "./flowers";
 import { type IRib, ribAt, tendrilSpots, widthsOf } from "./leaves";
 
 /**
- * Botanical's plants, grown: a style lays its main stems, each sends out what its composition is
- * made of, leaves sit along all of them, and then the widest bare place left gets a twig from the
- * nearest stem, again and again, until it's as full as asked. So a fuller picture is the emptier
- * one with more grown into it.
+ * Botanical's plants, grown.
+ * So a fuller picture is the emptier one with more grown into it.
  */
 
 export type TBotanical = TPattern["botanical"];
@@ -230,10 +228,7 @@ interface IGrowing {
 /** The golden share: steps of it round a whole never come near where they've been. */
 const GOLDEN = 0.6180339887;
 
-/**
- * Less than this between two decides nothing, so it's the first of two alike that's taken, and not
- * the one a last digit favors, which browsers differ in.
- */
+/** Less than this between two decides nothing, so it's the first of two alike that's taken. */
 const HAIR = 1e-6;
 
 const stemNumbers = ({ stems }: IGarden, stem: IStem) =>
@@ -744,8 +739,8 @@ const seedOf = ({ options: { seed }, unit }: IGrowing, [x, y]: TVec) =>
 	Math.round((x / unit) * 900) * 73856093 + Math.round((y / unit) * 900) * 19349663 + seed * 7919;
 
 /**
- * How wide a bare place may stay, as a share of a leaf, by how full it is. Even the emptiest has
- * something wherever a whole plant would fit, or a large one leaves holes.
+ * How wide a bare place may stay, as a share of a leaf, by how full it is.
+ * Even the emptiest has something wherever a whole plant would fit, or a large one leaves holes.
  */
 const bareLeft = (fullness: number) =>
 	fullness < 0.6 ? 0.8 * (0.406 / 0.8) ** (fullness / 0.6) : 1.5 * (0.17 / 1.5) ** fullness;
@@ -1023,10 +1018,6 @@ const scattered: TLay = (growing) => {
 	}
 };
 
-/**
- * How far what a stem ends in reaches past its tip, as a share of a leaf, for the largest it could
- * be: a spike or an umbel stands up from there, a flower lies round it.
- */
 const headOf = ({ flowers }: TSpecies) =>
 	Math.max(
 		0.2,
@@ -1085,8 +1076,8 @@ const meadow: TLay = (growing) => {
 };
 
 /**
- * Stems wound round each other that climb both sides of a round or a frame from its foot, and all
- * but meet. `at` gives a place so far round, from -0.5 to 0.5, and so far out from its middle line.
+ * Stems wound round each other that climb both sides of a round or a frame from its foot.
+ * `at` gives a place so far round, from -0.5 to 0.5, and so far out from its middle line.
  */
 const garland = (
 	growing: IGrowing,

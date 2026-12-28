@@ -116,8 +116,9 @@ interface IOverprintPageProps {
 }
 
 /**
- * Patterns printed over each other: the sheet on a table with what it's made of beside it, and once
- * it's printed, framed on a wall. It's kept in this browser as it changes.
+ * Patterns printed over each other.
+ * The sheet on a table with what it's made of beside it, and once it's printed, framed on a wall.
+ * It's kept in this browser as it changes.
  */
 export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 	const navigate = useNavigate();

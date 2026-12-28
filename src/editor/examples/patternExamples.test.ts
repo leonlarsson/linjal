@@ -189,8 +189,6 @@ describe("the moving pattern examples", () => {
 		},
 	);
 
-	// A ray's outline can touch itself where it meets the box's edge, for a frame: found by looking
-	// at every one, these are where a ray lost its color, or would by leaving the touch out.
 	it.each(MOVING_EXAMPLES.map((one) => one.id))(
 		"%s has the same shapes under the same ids all the way, so what's selected stays so",
 		{ timeout: 60_000 },

@@ -84,11 +84,6 @@ const samePlaceIn = (value: number, [low, high]: [number, number], [to, end]: [n
 	return Math.round(to * (end / to) ** Math.min(Math.max(place, -0.3), 1.3));
 };
 
-/**
- * The layout of a pattern on another. On another kind, its size and count are as large and as
- * many for that one as they were for their own, since a size means something else on each; and
- * the settings only that kind has are its own.
- */
 const withLayoutOf = (from: TPatternSettings, to: TPatternSettings): TPatternSettings => {
 	const kept = { ...from, ...picked(to, KIND_SETTINGS), ...picked(to, COLOR_SETTINGS) };
 	const next = { ...kept, seed: to.seed };
@@ -190,9 +185,9 @@ const withGlowFor = (from: TPatternSettings, to: TPatternSettings): TPatternSett
 };
 
 /**
- * The colors of a pattern on another. How they're laid is a tiling's to say: from a kind that
- * doesn't, a tiling has its own way, but not light on the first color alone, which would lose
- * the others.
+ * The colors of a pattern on another.
+ * How they're laid is a tiling's to say: from a kind that doesn't, a tiling has its own way.
+ * But not light on the first color alone, which would lose the others.
  */
 const colorsOf = (from: TPatternSettings, to: TPatternSettings) => {
 	const kept = picked(from, COLOR_SETTINGS);
@@ -231,9 +226,8 @@ export const withHeld = (
 };
 
 /**
- * A throw for a pattern in hand (its `kind` given, of that one): one that repeats stays a tile
- * laid as it was, so its throw is of a kind that can, in a style that can. What's done to the
- * picture stays too: a throw is of what's under it.
+ * A throw for a pattern in hand (its `kind` given, of that one).
+ * What's done to the picture stays too: a throw is of what's under it.
  */
 export const randomPatternFor = (
 	{
@@ -263,9 +257,9 @@ export const shuffled = <T extends TPatternSettings>(
 ): T => withPlacesDealt(withSkyKeptInSight(settings, { ...settings, seed }, picture));
 
 /**
- * A throw of everything that isn't held: Randomize, or with `keepsKind` Remix. What someone placed
- * goes too, unless the layout is held, so a throw always gives another picture (Undo brings back
- * the one before). In a picture as large as `picture`, which says where the land comes to stand in it.
+ * A throw of everything that isn't held: Randomize, or with `keepsKind` Remix.
+ * What someone placed goes too, unless the layout is held, so a throw always gives another picture.
+ * In a picture as large as `picture`, which says where the land comes to stand in it.
  */
 export const thrownFrom = <T extends TPatternSettings>(
 	settings: T,

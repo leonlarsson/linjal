@@ -34,7 +34,10 @@ export const rowsOfClips = (clips: readonly Pick<IClipTimes, "start" | "end">[])
 	});
 };
 
-/** The animations with a name, as bars over the lanes: a click takes one in hand, a drag moves it or an end of it. */
+/**
+ * The animations with a name, as bars over the lanes.
+ * A click takes one in hand, a drag moves it or an end of it.
+ */
 export const ClipBars = ({ clips, clipId, duration, timeAt }: IClipBarsProps) => {
 	const inOrder = [...clips].sort((one, other) => one.start - other.start);
 	const rows = rowsOfClips(inOrder);

@@ -14,8 +14,8 @@ const arcOf = ([x, y]: TVec, [rx, ry]: TVec, from: number, to: number, count: nu
 	});
 
 /**
- * The outlines of each shape, `wide` across and `long` from its foot at 0 up to `-long`. Those with
- * a hole have two.
+ * The outlines of each shape, `wide` across and `long` from its foot at 0 up to `-long`.
+ * Those with a hole have two.
  */
 const OUTLINES: Record<TLightShape, (wide: number, long: number) => TVec[][]> = {
 	bar: (wide, long) => {

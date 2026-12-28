@@ -34,8 +34,8 @@ export const mixValues = (from: TKeyValue, to: TKeyValue, t: number): TKeyValue 
 };
 
 /**
- * A track's value at `time`: before its first keyframe that one's value, after its last that
- * one's, between two the first's easing takes it to the second. Undefined without keyframes.
+ * A track's value at `time`.
+ * Undefined without keyframes.
  */
 export const sampleTrack = (track: TTrack, time: number): TKeyValue | undefined => {
 	const keys = track.keys;
@@ -109,10 +109,7 @@ export const motionKindsOf = (
 	hasEffects: owners.some((owner) => owner.effects.some((effect) => effect.enabled)),
 });
 
-/**
- * The group as it is at `time`. A group is keyframed like a shape, by the same paths, in tracks
- * that name the group where a shape's name the shape. One with no keyframes comes back as it is.
- */
+/** The group as it is at `time`. */
 export const poseGroup = (doc: Pick<TDoc, "animation">, group: TGroup, time: number): TGroup => {
 	const tracks = tracksOfShape(doc, group.id).filter((track) => track.keys.length > 0);
 
@@ -140,11 +137,7 @@ let lastBackground: {
 	posed: TBackground;
 } | null = null;
 
-/**
- * The document's background at `time`. Its settings are keyframed by their paths
- * (`background.patternSize`) in tracks that name `DOCUMENT_ID`. With no keyframes it comes
- * back as it is, the very object the document holds.
- */
+/** The document's background at `time`. */
 export const poseBackground = (
 	doc: Pick<TDoc, "animation" | "background">,
 	time: number,
@@ -196,8 +189,9 @@ export const isDocAnimated = (doc: TDoc) => {
 };
 
 /**
- * The shape as it is at `time`: its keyframed properties set, then its effects applied. The
- * shape itself isn't touched; a shape with nothing animated comes back as it is.
+ * The shape as it is at `time`: its keyframed properties set, then its effects applied.
+ * The shape itself isn't touched.
+ * A shape with nothing animated comes back as it is.
  */
 export const poseShape = (
 	doc: Pick<TDoc, "animation"> & Partial<Pick<TDoc, "groups">>,
@@ -256,9 +250,8 @@ export const poseShape = (
 const NO_INHERITED: TEffect[] = [];
 
 /**
- * Whether anything in the document moves over its loop: a track with more than one keyframe,
- * an effect that's on, something riding a line, or stamps that flow. A still drawing has no
- * playback to offer (the link preview shows no play button or scrub bar for one).
+ * Whether anything in the document moves over its loop.
+ * A still drawing has no playback to offer.
  */
 export const docMoves = (doc: TDoc) =>
 	doc.animation.tracks.some((track) => track.keys.length > 1) ||

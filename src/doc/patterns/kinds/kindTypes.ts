@@ -24,9 +24,9 @@ export type TPatternSetting =
 	| "heavyLines";
 
 /**
- * How a kind is made, which also groups the kinds where they're picked: a tiling is one shape
- * with a surface per cell; layers are bands one over the next; strewn shapes lie about on a
- * backdrop; lines are drawn, not filled.
+ * How a kind is made, which also groups the kinds where they're picked.
+ * A tiling is one shape with a surface per cell.
+ * Layers are bands one over the next.
  */
 export type TPatternFamily = "mesh" | "layers" | "strewn" | "lines";
 
@@ -41,25 +41,21 @@ export interface IPatternVariant {
 	value: string;
 	label: string;
 	/**
-	 * Kept so older links draw as they did (see `patternFromLink()`): offered like the rest, but
-	 * never thrown by `randomPattern()`, which would change what its seeds throw.
+	 * Kept so older links draw as they did (see `patternFromLink()`): offered like the rest.
+	 * But never thrown by `randomPattern()`, which would change what its seeds throw.
 	 */
 	isForOldLinks?: boolean;
 	/**
-	 * Settings of its kind this style doesn't draw by, each with why in a few words: they show
-	 * greyed with that as their tooltip (`whyLeftOut()`).
+	 * Settings of its kind this style doesn't draw by, each with why in a few words.
+	 * They show greyed with that as their tooltip (`whyLeftOut()`).
 	 */
 	leavesOut?: Partial<Record<TPatternSetting, string>>;
 	/**
-	 * For a style kept for old links that a random pattern used to throw: what it's thrown as
-	 * now, so `randomPattern()` draws its numbers as before and every seed keeps its pattern.
+	 * For a style kept for old links that a random pattern used to throw: what it's thrown as now.
+	 * So `randomPattern()` draws its numbers as before and every seed keeps its pattern.
 	 */
 	thrownAs?: Partial<Omit<TPattern, "box">>;
-	/**
-	 * The style kept for old links that a random throw of this one with its lines on is, since
-	 * that's what such a throw drew before its lines meant something else (and `thrownAs` isn't
-	 * applied then): so every seed, and every grid's tiles, keep their pattern.
-	 */
+	/** The style kept for old links that a random throw of this one with its lines on is. */
 	thrownOutlinedAs?: string;
 	/** Whoever uses it makes it themselves (a draft of their own), so it's no variation to offer. */
 	isMadeByHand?: boolean;
@@ -122,10 +118,6 @@ export interface IPatternKind {
 	marksAddedIn?: Partial<Record<TMarkShape, number>>;
 	randomSizes: [number, number];
 	randomCounts?: [number, number];
-	/**
-	 * Its size and count in its small picture where it's picked, how wide its lines may be there, and
-	 * the gap and the throw that show it best where that isn't no gap and the one the rest have.
-	 */
 	picture: {
 		size: number;
 		count?: number;
@@ -134,14 +126,14 @@ export interface IPatternKind {
 		seed?: number;
 	} & Partial<Pick<TPattern, "engraving" | "spectrogram" | "scanlines">>;
 	/**
-	 * The one amount the Simple settings show (`simpleSettingsOf()`): its size, or how many there
-	 * are where that's what tells one from another. Left out, its size if it has one.
+	 * The one amount the Simple settings show (`simpleSettingsOf()`).
+	 * Left out, its size if it has one.
 	 */
 	simpleAmount?: "size" | "count";
 	simpleOwn?: string[];
 	/**
-	 * The settings, by their paths, whose sliders show the pattern along their tracks as its size and
-	 * its count do. For the one or two a picture says far more of than a word, or it's all pictures.
+	 * The settings, by their paths.
+	 * For the one or two a picture says far more of than a word, or it's all pictures.
 	 */
 	pictured?: string[];
 	/** Its panel leaves out what does nothing just now, where others show it greyed. */
@@ -152,23 +144,15 @@ export interface IPatternKind {
 	sizeRange?: [number, number];
 	/** The steps its Size field goes in, where a whole px is a large one. */
 	sizeStep?: number;
-	/**
-	 * Colors made for it, the first its ground: the panel offers them before the sets any kind
-	 * takes, Reset starts from the first, and a random one is thrown in them oftener than not.
-	 */
 	colorSets?: IColorSet[];
 	/**
-	 * It's a picture of something, whose colors run evenly from one to the next: in any others it
-	 * looks broken, so none are suggested for it but those made for it.
+	 * It's a picture of something, whose colors run evenly from one to the next.
+	 * In any others it looks broken, so none are suggested for it but those made for it.
 	 */
 	suitsOwnColorsAlone?: boolean;
 	takesColors?: (colors: string[]) => string[];
 	/** What it starts with where what any kind starts with doesn't suit it. */
 	startsWith?: Partial<Pick<TPattern, TStartingSetting>>;
-	/**
-	 * It's grown for its size and its angle, and at another it's another picture, not this one a little
-	 * changed: so neither may be sent through a loop, which would flicker.
-	 */
 	growsAnew?: boolean;
 	/** Its colors turn (`colorOffset`) in a way of its own, the backdrop with them, not by blending. */
 	turnsOwnColors?: boolean;
@@ -177,21 +161,15 @@ export interface IPatternKind {
 	/** Of one that turns its own colors: the first stays the backdrop's all the while, as in most kinds. */
 	keepsBackdrop?: boolean;
 	/**
-	 * What's behind its marks, when that isn't its first color: `covered`, nothing that shows, since
-	 * it fills the picture with all of them (as every tiling does); `page`, the page itself.
+	 * What's behind its marks, when that isn't its first color: `covered`, nothing that shows.
+	 * `page`, the page itself.
 	 */
 	ground?: "covered" | "page";
-	/**
-	 * How many cells a square of its size counts for against `MOST_CELLS`, for a kind that goes no
-	 * finer than that allows: below that size (`finestSizeIn()`) it draws the same.
-	 */
+	/** How many cells a square of its size counts for against `MOST_CELLS`. */
 	cellsPerSquare?: number;
 	/** That smallest size itself, in px, for a kind it isn't a number of cells that decides it for. */
 	finestSize?: (options: TPattern) => number;
-	/**
-	 * Which way a mood (`doc/patterns/moods.ts`) moves this kind's settings, where it isn't the way it
-	 * moves them on most: 1 up with it, -1 down, 0 not at all.
-	 */
+	/** Which way a mood (`doc/patterns/moods.ts`) moves this kind's settings. */
 	moods?: Partial<Record<TPatternMood, Partial<Record<TPatternSetting, 1 | -1 | 0>>>>;
 }
 

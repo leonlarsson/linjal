@@ -3,10 +3,8 @@ import { z } from "zod";
 import { ColorSchema, hasOwnIds, ItemIdSchema, OWN_IDS } from "../schema/values";
 
 /**
- * Finishes (`doc/finishes/index.ts`): what's done to a whole picture once it's drawn, so it looks
- * printed, lit or worn. Every length in one is in finish units, of which a picture has 1440 to
- * the side of a square as large as it is: a pixel in a picture of 1920 by 1080, two in one of 4K.
- * So a finish looks the same however large the picture is made.
+ * Finishes (`doc/finishes/index.ts`): what's done to a whole picture once it's drawn.
+ * So it looks printed, lit or worn.
  */
 const FinishIdSchema = z.object({
 	id: ItemIdSchema,
@@ -183,8 +181,9 @@ export const ScreenFinishSchema = FinishIdSchema.extend({
 	/** How far bright strokes light the glass round them. */
 	halo: z.number().min(0).max(1).default(0.4),
 	/**
-	 * Strokes of its own in place of the tube's. On a color tube those that can make red, green and
-	 * blue between them show the picture's colors; any others all show how light it is.
+	 * Strokes of its own in place of the tube's.
+	 * On a color tube those that can make red, green and blue between them show the picture's colors.
+	 * Any others all show how light it is.
 	 */
 	strokes: z.array(ScreenFinishStrokeSchema).max(6).refine(hasOwnIds, OWN_IDS).default([]),
 });
@@ -212,7 +211,7 @@ export const SplitFinishSchema = FinishIdSchema.extend({
 	shift: z.number().min(-100).max(100).default(0),
 });
 
-/** What a picture made of pixels can be drawn in: its own colors, the pattern's alone, or a palette of `doc/pixels/ramps.ts`. */
+/** What a picture made of pixels can be drawn in. */
 export const PIXEL_FINISH_PALETTES = [
 	"own",
 	"set",
@@ -370,8 +369,9 @@ export const MOST_FINISHES = 12;
 export const FinishesSchema = z.array(FinishSchema).max(MOST_FINISHES).refine(hasOwnIds, OWN_IDS);
 
 /**
- * The finishes of what lies under a shape: of the group it's in, or of everything under it where
- * it's in none. The shape itself, a box, says where they show and draws nothing.
+ * The finishes of what lies under a shape.
+ * Of the group it's in, or of everything under it where it's in none.
+ * The shape itself, a box, says where they show and draws nothing.
  */
 export const FinishSheetSchema = z.object({
 	finishes: FinishesSchema.default([]),

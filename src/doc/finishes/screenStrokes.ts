@@ -4,14 +4,9 @@ import { clamp, lerp, thousandths } from "#/lib/math";
 import { type IScreenView, newRowReader, type TScreenLight } from "./screenLight";
 
 /**
- * The strokes an old screen is drawn with: no pixels, but short upright strokes of light in level
- * rows. A brighter one is longer and wider, not only lighter; a dim one is a sliver; a full one all
- * but touches the next. Each color of a cell sits a little lower than the last, so the last one
- * shows under everything.
- *
- * What's on the screen is light (`doc/finishes/screenLight.ts`); this is what becomes of it. The strokes
- * come out sorted by how bright they are into a few steps, since a thousand of one size and color
- * are drawn as one.
+ * The strokes an old screen is drawn with: no pixels.
+ * But short upright strokes of light in level rows.
+ * A brighter one is longer and wider, not only lighter.
  */
 
 /** One of the strokes each cell has. */
@@ -75,8 +70,9 @@ export const sizeOfStep = (look: IStrokeLook, stroke: ICellStroke, step: number)
 };
 
 /**
- * The strokes a screen's light is drawn with. `rowWay` says what's done to a row (a band of light
- * rolling by, a fault); `cellWay`, what becomes of a cell's light (static, a dark edge).
+ * The strokes a screen's light is drawn with.
+ * `rowWay` says what's done to a row (a band of light rolling by, a fault).
+ * `cellWay`, what becomes of a cell's light (static, a dark edge).
  */
 export const strokesOf = (
 	view: IScreenView,
@@ -169,9 +165,8 @@ const laidOver = (under: string, wanted: string, isAdded: boolean) => {
 };
 
 /**
- * The layers of a step's strokes: `count` of them, each a little smaller and lighter than the
- * one under it, in the colors that make those shades laid over each other. `heat` is how pale the
- * middle of the brightest gets, `fade` how dark the ends.
+ * The layers of a step's strokes.
+ * `heat` is how pale the middle of the brightest gets, `fade` how dark the ends.
  */
 export const layersOfStep = (
 	{ color }: ICellStroke,
@@ -241,11 +236,7 @@ const LAYER_WIDTHS = [0, 4, 9];
 const HALO_STEPS = 3;
 const HALO_FROM = 0.3;
 
-/**
- * How much of a stroke's color its halo has where a cell's strokes stand side by side, by how high
- * a row is: a great deal in fine rows, which have to add up to white from afar, and little in
- * coarse ones, whose colors are there to be seen pure.
- */
+/** How much of a stroke's color its halo has where a cell's strokes stand side by side. */
 export const haloShareAt = (row: number) => lerp(2, 0.45, clamp((row - 20) / 90, 0, 1));
 
 /** One lot of strokes that are as wide, as long and as bright as each other, in px. */
@@ -284,8 +275,9 @@ interface IMarksLook {
 }
 
 /**
- * What strokes are drawn as, the lowest first: each step's in its layers, then the halos of the
- * bright ones. `placed` is where each step's are, in px. There are as many lots whatever is lit.
+ * What strokes are drawn as, the lowest first: each step's in its layers.
+ * Then the halos of the bright ones.
+ * `placed` is where each step's are, in px.
  */
 export const strokeMarks = (
 	made: IStrokeStep[],

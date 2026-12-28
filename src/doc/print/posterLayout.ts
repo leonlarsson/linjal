@@ -19,24 +19,12 @@ import {
 } from "./paper";
 import type { IPrintLayout } from "./printLayout";
 
-/**
- * A picture over several sheets of paper, to be cut and glued. Each sheet shows its own part and a
- * strip of the next one's, to the right of it and below. Its left and top edges are cut along the
- * picture and laid over the strips of the sheets before it, just past the dashed lines there. So all that's
- * drawn to help lies in a strip that the next sheet covers, or just outside the picture, where it's
- * cut away, and none of it is seen on the poster.
- */
-
 const LEAST_PRINTED = 10;
 
 const CUT_WIDTH = 0.25;
 const LAY_WIDTH = 0.5;
 /** What's white round a dashed line, so it shows on a picture of any color. */
 const LAY_GROUND = 1.5;
-/**
- * How far past where the next sheet starts its dashed line lies, in mm. Right there, it would show
- * as soon as a sheet is glued a hair off, while the picture goes on under it and shows nothing.
- */
 const LAY_INSET = 1;
 const DASH = 2;
 
@@ -55,7 +43,10 @@ interface IWay {
 	overlap: number;
 }
 
-/** As few sheets as `length` takes. What they cover more than it is left evenly on both sides, so no sheet is a sliver. */
+/**
+ * As few sheets as `length` takes.
+ * What they cover more than it is left evenly on both sides, so no sheet is a sliver.
+ */
 const wayOf = (length: number, printed: number, overlap: number): IWay => {
 	const step = printed - overlap;
 	const count = Math.max(Math.ceil((length - overlap - NEARLY) / step), 1);
@@ -143,10 +134,6 @@ const sizesOf = (drawing: ISize, settings: TPrintSettings, sheets: ISheets) => {
 	return { scale, picture, finished };
 };
 
-/**
- * The way the paper lies: as it's picked, else the way that makes the picture largest, or that
- * takes the fewest sheets where the size is given. When it's all the same, as the picture does.
- */
 const bestSheets = (drawing: ISize, settings: TPrintSettings): ISheets => {
 	const natural = orientationOf(drawing, settings);
 	const other = natural === "portrait" ? "landscape" : "portrait";
@@ -303,8 +290,8 @@ const wordsPath = (text: string) => {
 };
 
 /**
- * A sheet's row and column, small: in the strip the sheet below it covers, or the one to its right,
- * running down it. The last sheet has neither, so its label is right under the picture.
+ * A sheet's row and column, small.
+ * The last sheet has neither, so its label is right under the picture.
  */
 const labelOf = ({ page, shown, next, column, row }: IMarkedSheet): IPrintMarks[] => {
 	const size = LETTER_HEIGHT * POINTS_PER_MM;

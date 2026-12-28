@@ -19,18 +19,15 @@ export const StrokeSchema = z.object({
 	trimStart: z.number().min(0).max(1).default(0),
 	trimEnd: z.number().min(0).max(1).default(1),
 	/**
-	 * How the width changes along each line: stops of [where along it, how much of `width`],
-	 * both 0 to 1, with the width running straight between them. Empty is one width all along.
+	 * How the width changes along each line.
+	 * Empty is one width all along.
 	 * See `doc/geometry/widthProfile.ts`.
 	 */
 	widthProfile: z
 		.array(z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]))
 		.max(16)
 		.default([]),
-	/**
-	 * Whether a line whose points say how wide it is (`widthShare`) is outlined in curves instead of
-	 * short straight pieces: for one that bends gently all along (`doc/geometry/curvedOutline.ts`).
-	 */
+	/** Whether a line whose points say how wide it is. */
 	hasCurvedOutline: z.boolean().optional(),
 });
 
@@ -39,31 +36,28 @@ export type TStroke = z.output<typeof StrokeSchema>;
 export const LightSourceSchema = z.enum(["area", "lines", "middle", "point"]);
 
 /**
- * How a shape shines when another shape's facets take it as a light (`facets.lightIds`). Its
- * colour is its fill's or its stroke's; it gives `strength` of its light, less as it's faded.
+ * How a shape shines when another shape's facets take it as a light (`facets.lightIds`).
+ * Its colour is its fill's or its stroke's.
+ * It gives `strength` of its light, less as it's faded.
  */
 export const LightSchema = z.object({
-	/**
-	 * Where its light leaves it: `area` is all of it (its lines and everything they enclose),
-	 * `lines` its lines alone (a ring lights like a ring, dark in the middle), `middle` the
-	 * middle of its box, `point` one of its points (`pointId`).
-	 */
+	/** Where its light leaves it. */
 	source: LightSourceSchema.default("area"),
 	/** The point it shines from when `source` is `point`; its middle when the point is gone. */
 	pointId: z.string().nullable().default(null),
-	/** Off for now: it lights nothing and has no beam, and the shape itself still shows. Not there for one that shines. */
+	/**
+	 * Off for now: it lights nothing and has no beam, and the shape itself still shows.
+	 * Not there for one that shines.
+	 */
 	isOff: z.boolean().optional(),
 	/** How much of its light it gives, from none to all. */
 	strength: z.number().min(0).max(1).default(1),
 	/**
-	 * How far its light reaches, on the page. Null for as far as each shape it lights says
-	 * (that shape's `facets.lightReach`).
+	 * How far its light reaches, on the page.
+	 * Null for as far as each shape it lights says (that shape's `facets.lightReach`).
 	 */
 	reach: z.number().min(1).nullable().default(null),
-	/**
-	 * A spotlight: it shines only within a cone that opens from its middle (or from its
-	 * point, when `source` is `point`), and turns with the shape.
-	 */
+	/** A spotlight: it shines only within a cone that opens from its middle. */
 	cone: z
 		.object({
 			enabled: z.boolean().default(false),
@@ -74,8 +68,8 @@ export const LightSchema = z.object({
 			/** How much of the cone, from its edge inwards, the light fades out over. */
 			softness: z.number().min(0).max(1).default(0.6),
 			/**
-			 * How much the beam itself shows in the air, in the light's colour: none at 0. It's
-			 * drawn just under the light, as long as the light reaches.
+			 * How much the beam itself shows in the air, in the light's colour: none at 0.
+			 * It's drawn just under the light, as long as the light reaches.
 			 */
 			beam: z.number().min(0).max(1).default(0.25),
 		})
@@ -92,9 +86,8 @@ export const FacetsSchema = z.object({
 	/** How much each surface strays from its neighbours. */
 	variation: z.number().min(0).max(1).default(0.45),
 	/**
-	 * The shapes that are its lights; none for light from `lightAngle`, the same all over. With
-	 * any, a surface is lighter the nearer it is to the middle of a light, wherever that shape
-	 * is at the moment: so a light is moved, keyframed or sent along a line like any shape.
+	 * The shapes that are its lights.
+	 * None for light from `lightAngle`, the same all over.
 	 */
 	lightIds: z.array(z.string()).default([]),
 	/** How much of each light's own colour (its fill's, else its stroke's) shows on what it lights. */
@@ -104,9 +97,9 @@ export const FacetsSchema = z.object({
 	/** Narrows what's lit: 0 grades evenly from the lightest surface to the darkest, 1 leaves a small bright patch. */
 	focus: z.number().min(0).max(1).default(0),
 	/**
-	 * How finely the light is worked out: at each step every surface is shaded in four times
-	 * as many pieces, so light grades across a surface and a light's edge is clean on a coarse
-	 * mesh. The surfaces themselves stay as they are; 0 shades each as one.
+	 * How finely the light is worked out.
+	 * The surfaces themselves stay as they are.
+	 * 0 shades each as one.
 	 */
 	detail: z.number().int().min(0).max(3).default(0),
 });

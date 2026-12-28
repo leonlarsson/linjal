@@ -101,8 +101,7 @@ export const textTool: ITool = {
 			return;
 		}
 
-		// After the click has run its course: a dialog opened in the middle of one loses the
-		// keyboard to the click's own change of focus.
+		// After the click has run its course.
 		const text = textAt(at);
 		setOverlay({ hover: null });
 		setTimeout(() => (text ? editText(text) : askForText(line ? null : at, line?.id ?? null)), 0);

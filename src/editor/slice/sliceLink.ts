@@ -18,12 +18,7 @@ import {
 	settingsToHeld,
 } from "../patterns/patternLink";
 
-/**
- * Which version of slices a link was made for, written into every link as `v`. Links are public,
- * so when a change makes the same picture draw something else, this goes up by one and
- * `sliceOfHeld()` turns an older link's into one that draws what it drew. The patterns in it are
- * versioned by themselves: each says which version of the generator it's of (`patternV`).
- */
+/** Which version of slices a link was made for, written into every link as `v`. */
 export const SLICE_LINK_VERSION = 1;
 
 /** What a link that names only a kind is read as, each as text: worked out once, as every link asks. */
@@ -44,8 +39,8 @@ const unsaidIn = (kind: TPatternSettings["kind"]) => {
 };
 
 /**
- * A pattern's settings without those that are as a link that leaves them out has them, so a picture
- * of several pieces is still a link to send.
+ * A pattern's settings without those that are as a link that leaves them out has them.
+ * So a picture of several pieces is still a link to send.
  */
 const shortened = (pattern: TPatternSettings) => {
 	const unsaid = unsaidIn(pattern.kind);
@@ -57,10 +52,7 @@ const shortened = (pattern: TPatternSettings) => {
 	);
 };
 
-/**
- * How large a piece's pattern is made where a link doesn't say: as large as the picture it lies
- * across, or with a place of its own the usual size.
- */
+/** How large a piece's pattern is made where a link doesn't say. */
 const unsaidSizeOf = ({ frame }: { frame?: unknown }, picture: TSliceSize): TSliceSize =>
 	frame ? SlicePieceSchema.shape.patternSize.parse(undefined) : picture;
 

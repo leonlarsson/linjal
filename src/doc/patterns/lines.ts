@@ -4,10 +4,7 @@ import { LAYER_VARIANTS } from "./kinds/kindParts";
 import { patternKindOf, variantOf } from "./kinds/kinds";
 import type { TPattern } from "./patternSchema";
 
-/**
- * Whether its line width and style shape lines it draws of its own, outlines or not: the kinds
- * that are lines alone, and a contour map, whose bands have their contours drawn over them.
- */
+/** Whether its line width and style shape lines it draws of its own, outlines or not. */
 export const drawsOwnLines = (options: Pick<TPattern, "kind" | "variant">) =>
 	drawsLines(options) || (options.kind === "contours" && variantOf(options) === "map");
 
@@ -30,16 +27,9 @@ export const drawsLines = (options: Pick<TPattern, "kind" | "variant">) => {
 };
 
 /**
- * What a pattern's lines are, the one model every kind's line settings follow: Line width, Line
- * style and Line color shape them, and the switch (`hasLines`) turns them on, except where
- * they're the pattern itself.
- * - `cells`: a tiling's lines between its cells.
- * - `outlines`: a line round each filled shape.
- * - `leaves`: a line round each leaf and flower where nothing lies on it, not round its shades.
- * - `strands`: a line along the edges of a weave's strands, wherever they're on top.
- * - `contours`: contour bands' contour lines, drawn over the bands.
- * - `pattern`: lines are all it is (Truchet's arcs, Flow), always drawn.
- * - `none`: nothing to draw a line along (a colour wash).
+ * What a pattern's lines are, the one model every kind's line settings follow.
+ * Line width, style and color shape them, and the switch (`hasLines`) turns them on.
+ * Where they're the pattern itself they're always on.
  */
 export type TPatternLines =
 	| "cells"

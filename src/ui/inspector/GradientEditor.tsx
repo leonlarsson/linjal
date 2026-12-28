@@ -51,9 +51,8 @@ interface IGradientEditorProps {
 }
 
 /**
- * The gradient editor: a wide strip to zoom into with the wheel and pan, every stop in a list,
- * stops picked one by one, with Shift and Ctrl, or by dragging across the strip, and moved,
- * copied, recoloured and tidied together. Its edits show on the artwork as they're made.
+ * The gradient editor.
+ * Its edits show on the artwork as they're made.
  */
 export const GradientEditor = ({
 	open,
@@ -88,8 +87,9 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 	const order = stopOrder(stops);
 	const rank = order.indexOf(primary);
 
-	// A colour adjustment is worked from the stops as they were when it began, so dragging a
-	// slider back undoes it exactly. Any other edit begins afresh.
+	// A colour adjustment is worked from the stops as they were when it began.
+	// So dragging a slider back undoes it exactly.
+	// Any other edit begins afresh.
 	const [adjustment, setAdjustment] = useState<{
 		base: TGradientStop[] | null;
 		values: IColorAdjustment;
@@ -116,8 +116,8 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 		return () => observer.disconnect();
 	}, []);
 
-	// A recolouring of several stops is worked from them as they were when it began too, so
-	// one drag in the colour picker keeps every stop's own shade however far it goes.
+	// A recolouring of several stops is worked from them as they were when it began too.
+	// So one drag in the colour picker keeps every stop's own shade however far it goes.
 	const [recolorBase, setRecolorBase] = useState<TGradientStop[] | null>(null);
 
 	const change = (next: TGradientStop[]) => {
@@ -153,8 +153,7 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 			setViewStart(clamp(primaryOffset - span / 2, 0, 1 - span));
 		}
 
-		// The list scrolls to its row by itself (the list is the rows' offset parent): scrolling
-		// the row into view would move the dialog too.
+		// The list scrolls to its row by itself: scrolling the row into view would move the dialog too.
 		const box = list.current;
 		const row = box?.querySelector<HTMLElement>(`[data-row="${primary}"]`);
 
@@ -386,8 +385,8 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 
 	const shown = stops
 		.map((stop, i) => ({ stop, i, share: shareOf(stop.offset) }))
-		// Picked handles sit over the rest by their stacking, not their order: moving a handle
-		// in the page would end a drag that has just picked it.
+		// Picked handles sit over the rest by their stacking, not their order.
+		// Moving a handle in the page would end a drag that has just picked it.
 		.filter(({ share }) => share >= -0.02 && share <= 1.02);
 	// The finest step that leaves 70px between labels.
 	const rulerStep =
@@ -556,8 +555,8 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 							data-primary={i === primary || undefined}
 							data-slim={(crowded.has(i) && i !== primary) || undefined}
 							style={{ left: `${share * 100}%`, "--stop-color": stop.color } as CSSProperties}
-							// The list below names every stop and picks it from the keyboard; a handle is
-							// for the pointer, and takes no focus, so the editor's own keys work on it.
+							// The list below names every stop and picks it from the keyboard.
+							// A handle is for the pointer, and takes no focus, so the editor's own keys work on it.
 							aria-hidden
 							onPointerDown={(event) => pressStop(i, event)}
 							onPointerMove={moveStop}

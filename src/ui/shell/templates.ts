@@ -3,9 +3,9 @@ import { STARTERS } from "#/doc/starters";
 import type { ISize } from "#/lib/size";
 
 /**
- * The templates as the start page and File → New show them, the ones that say most about the app
- * first. Their pictures and loops are ready-made (`scripts/bake-start-page.mjs`), so a page full of
- * them costs a laptop no drawing: the document itself is made only when it's opened.
+ * The templates as the start page and File → New show them.
+ * Their pictures and loops are ready-made (`scripts/bake-start-page.mjs`).
+ * So a page full of them costs a laptop no drawing: the document itself is made only when it's opened.
  */
 
 const STILLS = import.meta.glob<string>("../home/pictures/templates/*.webp", {

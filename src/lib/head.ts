@@ -62,8 +62,8 @@ export const GENERATOR_PREVIEW_IMAGE = {
 };
 
 /**
- * What the patterns say of themselves, on their start page and in the generator alike: the start
- * page's own line, with the word people search for.
+ * What the patterns say of themselves, on their start page and in the generator alike.
+ * The start page's own line, with the word people search for.
  */
 export const patternsHead = (kindCount: number, title = "Pattern generator") => ({
 	title,
@@ -85,9 +85,8 @@ interface IPageHead {
 }
 
 /**
- * What a page says about itself to search engines and to whatever draws a preview of a link to
- * it: its title, its description and the one address it's known by. A route's own meta replace
- * the root's of the same name, so a page only gives what differs.
+ * What a page says about itself to search engines and to whatever draws a preview of a link to it.
+ * A route's own meta replace the root's of the same name, so a page only gives what differs.
  */
 export const pageHead = ({ title, wholeTitle, description, path, knownAs, image }: IPageHead) => {
 	const fullTitle =

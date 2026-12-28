@@ -1,8 +1,9 @@
 import { keepOnHotReload } from "#/lib/hot";
 
 /**
- * Whether the timeline is what was pressed last. Select all then means its keyframes, as it
- * means the shapes after a press anywhere else. The timeline says which keyframes it lists.
+ * Whether the timeline is what was pressed last.
+ * Select all then means its keyframes, as it means the shapes after a press anywhere else.
+ * The timeline says which keyframes it lists.
  */
 const held = keepOnHotReload("timelineInHand", () => ({
 	isInHand: false,

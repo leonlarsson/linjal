@@ -230,10 +230,9 @@ const EMPTY: IInHand = {
 };
 
 /**
- * The picture, in all the room there is. A stroke across it cuts it, and what's on the other side
- * shows in the opening behind the pointer; a cut is taken by an end to turn it, and a click picks a
- * piece or a cut. A picked piece's pattern is slid by a drag and sized by the wheel or two fingers,
- * which zoom the picture anywhere else.
+ * The picture, in all the room there is.
+ * A stroke across it cuts it, and what's on the other side shows in the opening behind the pointer.
+ * A cut is taken by an end to turn it, and a click picks a piece or a cut.
  */
 export const SliceStage = ({
 	slice,
@@ -275,8 +274,7 @@ export const SliceStage = ({
 		scale: at.zoom * by,
 	});
 
-	// What a cut would open is made before there's a hand on the picture: for every piece it may start
-	// in, first the one the pointer is over or else the largest, and then what the cut after may.
+	// What a cut would open is made before there's a hand on the picture.
 	const nexts = useMemo(
 		() => new Map(slice.pieces.map(({ id }) => [id, nextIn(slice, id, seed, chosen)])),
 		[slice, seed, chosen],
@@ -1119,8 +1117,6 @@ export const SliceStage = ({
 		drop(isKept);
 	};
 
-	// The keyboard: the arrows go from one piece or cut to the next, Enter takes a line in hand,
-	// and the arrows then move that until Enter lets it go.
 	const all: NonNullable<TSlicePicked>[] = [
 		...slice.pieces.map(({ id }) => ({ kind: "piece" as const, id })),
 		...slice.cuts.map(({ id }) => ({ kind: "cut" as const, id })),

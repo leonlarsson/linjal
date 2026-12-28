@@ -98,10 +98,9 @@ const turnsOf = (doc: TDoc): ITurn[] => {
 };
 
 /**
- * The moments of a part of the loop to look at: its frames, and between them wherever something
- * jumps or turns a corner, so that what's drawn from these moments does it then too and not a
- * frame later. `staysAtEnd` is for a part that's played once and stops on its last moment; one
- * that starts over ends just before that.
+ * The moments of a part of the loop to look at.
+ * `staysAtEnd` is for a part that's played once and stops on its last moment.
+ * One that starts over ends just before that.
  */
 export const momentsOf = (
 	doc: TDoc,

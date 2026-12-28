@@ -155,9 +155,8 @@ interface IBetweenFieldProps {
 }
 
 /**
- * A slider between two words, for something felt rather than measured: no number, and nothing
- * filled in, since neither end is more than the other. The words are where a slider's label and
- * its number are, so it lines up with the sliders round it.
+ * A slider between two words, for something felt rather than measured.
+ * The words are where a slider's label and its number are, so it lines up with the sliders round it.
  */
 export const BetweenField = ({
 	from,

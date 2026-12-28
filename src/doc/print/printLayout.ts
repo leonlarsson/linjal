@@ -17,10 +17,9 @@ import {
 import { layOutPoster, posterOrientationOf } from "./posterLayout";
 
 /**
- * How a picture lies on paper: how large the paper is, how large the picture on it, what goes past
- * the edge for the knife, and the marks that say where to cut. Worked out here once, for the PDF
- * and the preview alike. What's picked is in `paper.ts`, and a picture over several sheets is laid
- * out in `posterLayout.ts`.
+ * How a picture lies on paper.
+ * Worked out here once, for the PDF and the preview alike.
+ * What's picked is in `paper.ts`, and a picture over several sheets is laid out in `posterLayout.ts`.
  */
 
 /** How the picture gets past where the paper is cut. */
@@ -125,8 +124,9 @@ const MARKS: Record<TMarkKind, (trim: IBounds, start: number) => TPath> = {
 };
 
 /**
- * Lays a picture on its paper. `goesOn` says whether the drawing has something to show outside its
- * artboard; if not, a bleed is made by printing it a little larger.
+ * Lays a picture on its paper.
+ * `goesOn` says whether the drawing has something to show outside its artboard.
+ * If not, a bleed is made by printing it a little larger.
  */
 export const layOutPrint = (
 	drawing: ISize,
@@ -237,8 +237,9 @@ export const printOrientationOf = (drawing: ISize, settings: TPrintSettings) =>
 const SHEET_GAP = 0.05;
 
 /**
- * Where every page is when they're all laid out to look at: a poster's sheets in their rows, a
- * little apart, as they'd lie on the floor before they're cut. In points.
+ * Where every page is when they're all laid out to look at.
+ * A poster's sheets in their rows, a little apart, as they'd lie on the floor before they're cut.
+ * In points.
  */
 export const floorOf = ({ pages, poster }: IPrintLayout) => {
 	const [{ width, height }] = pages;

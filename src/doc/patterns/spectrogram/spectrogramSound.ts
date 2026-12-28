@@ -3,12 +3,6 @@ import { clamp, lerp, mod, seededRandom, smooth, TAU } from "#/lib/math";
 
 import { throwOfId } from "../shared/parts";
 
-/**
- * The sound under a Spectrogram: how loud each pitch is at each moment, on a grid of cells, from
- * its voices. Loudness is added up as a real one's is, as energy, and only then made a share of
- * the loudest on a scale by factors: that's what makes lines glow and lets quiet things show.
- */
-
 type TSpectrogram = TPattern["spectrogram"];
 export type TSpectrogramVoice = TSpectrogram["voices"][number];
 
@@ -109,8 +103,8 @@ const flickerOf = (random: () => number, length: number) => {
 };
 
 /**
- * A stretch of line one column long: brightest in its middle row, with a faint glow above and
- * below. A steep one is spread over all the rows it passes in that column, or it would be dots.
+ * A stretch of line one column long: brightest in its middle row, with a faint glow above and below.
+ * A steep one is spread over all the rows it passes in that column, or it would be dots.
  */
 const layLine = (
 	room: IRoom,
@@ -403,8 +397,8 @@ const NOISES: TSpectrogramVoice["sound"][] = ["beat", "hiss", "data"];
 export const isNoise = ({ sound }: Pick<TSpectrogramVoice, "sound">) => NOISES.includes(sound);
 
 /**
- * How many times over the cells of a grid are gone through, about, to lay these voices in it: each
- * line of one with its glow, its breath, a noise's cloud. That's what a picture takes to make.
+ * How many times over the cells of a grid are gone through, about, to lay these voices in it.
+ * That's what a picture takes to make.
  */
 export const loadOf = (
 	voices: TSpectrogramVoice[],
@@ -444,9 +438,9 @@ export interface IStretch {
 }
 
 /**
- * When a sound comes and goes: the one place that says so. All a sound is made of goes by the
- * list alone, so two sounds given the same one keep time. Its stretches may be as uneven as they
- * like; here they come evenly, some of a signal's cut short or left out, as if keyed.
+ * When a sound comes and goes: the one place that says so.
+ * All a sound is made of goes by the list alone, so two sounds given the same one keep time.
+ * Its stretches may be as uneven as they like.
  */
 export const stretchesOf = (voice: TSpectrogramVoice, seed: number): IStretch[] => {
 	const { repeats, sound, length } = voice;
@@ -484,10 +478,6 @@ const layVoice = (room: IRoom, voice: TSpectrogramVoice, seed: number, stretches
 	}
 };
 
-/**
- * Noise as a recording has it, in two parts whose squares are its strength: soft specks, `across`
- * of them along and `up` of them up. It comes round where time does.
- */
 const specksOf = (seed: number, { columns, rows }: ISoundGrid, across: number, up: number) => {
 	const random = seededRandom(seed);
 	const count = across * (up + 2);

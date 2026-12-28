@@ -18,8 +18,9 @@ interface IHsva extends IHsv {
 }
 
 /**
- * A colour string as the picker holds it. A grey has no hue of its own, so it keeps
- * `fallbackHue`: the hue strip stays where it was instead of jumping to red.
+ * A colour string as the picker holds it.
+ * A grey has no hue of its own, so it keeps `fallbackHue`.
+ * The hue strip stays where it was instead of jumping to red.
  */
 const toHsva = (color: string, fallbackHue = 0): IHsva => {
 	const rgba = parseColor(color);
@@ -45,16 +46,12 @@ interface IColorPickerProps {
 }
 
 /**
- * A colour picker: a square for saturation and brightness, a hue strip, an opacity strip, a
- * hex box and optional swatches. About 220px wide; put it in a Popover (ColorField does).
+ * A colour picker: a square for saturation and brightness, a hue strip, an opacity strip.
+ * About 220px wide.
+ * Put it in a Popover (ColorField does).
  */
 export const ColorPicker = ({ value, onChange, swatches }: IColorPickerProps) => {
-	/*
-	 * The picker keeps the colour as hue, saturation and value itself: a hex code can't hold a
-	 * hue once the colour is grey or black, so reading it back from `value` on every change
-	 * would make the hue jump mid-drag. It only takes `value` over when that changed to
-	 * something the picker didn't just send out (`sent`).
-	 */
+	/* The picker keeps the colour as hue, saturation and value itself. */
 	const [model, setModel] = useState(() => ({ hsva: toHsva(value), seen: value, sent: value }));
 	let current = model;
 

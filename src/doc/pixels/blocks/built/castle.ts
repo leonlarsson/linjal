@@ -7,8 +7,9 @@ import { COURSES, FIELDSTONE, LIT, letItSnow, madeOf, ROCK, SMALL_SLATES, SNOW }
 import { fir } from "./nature";
 
 /**
- * A castle, as a king might have dreamed it: seen from the ground, so x runs to the right and
- * its front faces "-y". What's built facing the front is said as how far out, along and up.
+ * A castle, as a king might have dreamed it: seen from the ground.
+ * So x runs to the right and its front faces "-y".
+ * What's built facing the front is said as how far out, along and up.
  */
 
 interface IDress {

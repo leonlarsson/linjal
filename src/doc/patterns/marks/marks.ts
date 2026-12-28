@@ -112,8 +112,8 @@ export const bubblesIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 };
 
 /**
- * Dots in rows, every other row half a step along, growing and changing colour along the
- * angle as in a halftone. One shape for each step of colour.
+ * Dots in rows, growing and changing colour along the angle as in a halftone.
+ * One shape for each step of colour.
  */
 export const dotsIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 	const { box, colors, stray } = options;
@@ -127,8 +127,7 @@ export const dotsIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 	const [low, high] = [Math.min(...spans), Math.max(...spans)];
 	const bands = Math.max(colors.length * 2 - 1, 1);
 	const byBand: { at: TVec; radius: number }[][] = Array.from({ length: bands }, () => []);
-	// On a tile that repeats, an even number of rows, all as long, and a halftone that grows and
-	// shrinks again as it goes round.
+	// On a tile that repeats, an even number of rows, all as long.
 	const grid = wrap && gridAcross(options, wrap, [step / 2, step * 0.866]);
 	const wave = wrap && nearestWave(wrap, options.angle);
 	const rows = grid?.rows ?? Math.max(Math.floor(height / (step * 0.866)), 1);

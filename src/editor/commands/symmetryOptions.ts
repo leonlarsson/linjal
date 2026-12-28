@@ -12,15 +12,11 @@ export interface ISymmetryOptions {
 	copyCount: number;
 	isMirrored: boolean;
 	/**
-	 * Where the center was put on the page; null for the artboard's middle. Read it with
-	 * `symmetryCenterOf()`, since the shape below comes first.
+	 * Where the center was put on the page.
+	 * Null for the artboard's middle.
+	 * Read it with `symmetryCenterOf()`, since the shape below comes first.
 	 */
 	center: TVec | null;
-	/**
-	 * The shape new lines go round with: the last one drawn, or the one that was selected as this
-	 * was switched on. Its center is the center while it's there, so the two stay together when
-	 * the artboard is resized or the whole drawing moved.
-	 */
 	centerShapeId: string | null;
 	/** How far the lines lie from upright, in degrees: only when taken after a shape that's turned. */
 	turn: number;
@@ -30,17 +26,17 @@ export interface ISymmetryOptions {
 	/** New lines turn round the center, each the other way from the one before. */
 	spins: boolean;
 	/**
-	 * The effects new lines get, for a drawing whose lines have some already; a spin among them
-	 * is how `spins` turns them, instead of at its own pace. Another document starts with none.
+	 * The effects new lines get, for a drawing whose lines have some already.
+	 * A spin among them is how `spins` turns them, instead of at its own pace.
+	 * Another document starts with none.
 	 */
 	lineEffects: TEffect[];
 	lineBlend: TBlend;
 }
 
 /**
- * What the next line is to be like, for whoever starts the mode from elsewhere
- * (`drawWithSymmetry()`, `openWithSymmetry()`). Whatever is left out is as the last line in the
- * document that repeats has it, and as the mode and the brush have it when there's none.
+ * What the next line is to be like, for whoever starts the mode from elsewhere.
+ * Whatever is left out is as the last line in the document that repeats has it.
  */
 export interface INextLine {
 	kind?: ISymmetryOptions["kind"];

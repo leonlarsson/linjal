@@ -49,9 +49,8 @@ interface ISimpleBarProps
 }
 
 /**
- * The generator made simple: under a picture that has the window to itself, which pattern it is,
- * its colors, and the three throws, with its kinds, examples, finishes and motions a click away, each
- * on a shelf that stays out while they're tried. On a phone it's all in reach of a thumb.
+ * The generator made simple: under a picture that has the window to itself.
+ * On a phone it's all in reach of a thumb.
  */
 export const SimpleBar = ({
 	settings,

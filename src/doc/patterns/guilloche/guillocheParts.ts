@@ -11,10 +11,7 @@ import { throwOfId } from "../shared/parts";
 
 import { fitOf, type IPlace, placeFrom, placeIn } from "./guillochePlaces";
 
-/**
- * The parts of a guilloche: how one is written, what's added to a picture and where it goes, and
- * what dragging its handles does.
- */
+/** The parts of a guilloche. */
 
 export type TGuilloche = TPattern["guilloche"];
 export type TRosette = TGuilloche["rosettes"][number];
@@ -264,7 +261,7 @@ export interface IPictureOf {
 	size: { width: number; height: number };
 }
 
-/** One px down the picture, as a share of how wide parts are set to be: of its shorter side, for a picture its shape. */
+/** One px down the picture. */
 const shareDown = ({ variant, size: { width, height } }: IPictureOf) =>
 	height / Math.min(width, height) / fitOf(variant, { width, height });
 

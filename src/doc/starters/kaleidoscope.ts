@@ -43,7 +43,10 @@ const around = (copyCount: number, isMirrored = false): TSymmetry => ({
 	isMirrored,
 });
 
-/** A ring that draws nearly nothing: a group turns around the middle of what's in it, and this keeps that middle here. */
+/**
+ * A ring that draws nearly nothing.
+ * A group turns around the middle of what's in it, and this keeps that middle here.
+ */
 const hub = (name: string, groupId: string, reach: number) =>
 	ellipseShape(MIDDLE, MIDDLE, reach, reach, {
 		name,
@@ -70,9 +73,8 @@ const petal = (name: string, from: number, to: number, belly: number, look: Part
 };
 
 /**
- * A mandala out of a handful of drawn parts: each is one petal, shard or line, and symmetry
- * shows it all the way round. The rings are groups that turn against each other by keyframes,
- * the glass mixes in as light, and the middle is a window onto a pattern turning behind it.
+ * A mandala out of a handful of drawn parts.
+ * Each is one petal, shard or line, and symmetry shows it all the way round.
  */
 export const createKaleidoscopeDoc = (): TDoc => {
 	const groups: TGroup[] = [];
@@ -140,8 +142,8 @@ export const createKaleidoscopeDoc = (): TDoc => {
 	turning(rim, 4, -15, rimHub);
 
 	// The glass: see-through shards mixed in as light, so where two overlap they're brighter.
-	// Every other copy is a mirror image, a twelfth of a turn on, so a shard drawn across the
-	// upright fills the ring. The whole ring turns a sixth at a time.
+	// Every other copy is a mirror image, a twelfth of a turn on.
+	// So a shard drawn across the upright fills the ring.
 	const glass = makeGroup("Glass", { blend: "screen" });
 	groups.push(glass);
 	const glassHub = hub("Glass: circle", glass.id, 212);
@@ -223,8 +225,8 @@ export const createKaleidoscopeDoc = (): TDoc => {
 		}),
 	);
 
-	// The eye: a window. Its first shape is the mask, and the pattern turning behind it shows
-	// only inside.
+	// The eye: a window.
+	// Its first shape is the mask, and the pattern turning behind it shows only inside.
 	const eye = makeGroup("Eye", { isClipped: true });
 	groups.push(eye);
 	shapes.push(

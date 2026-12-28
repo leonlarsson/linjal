@@ -18,9 +18,9 @@ import {
 } from "./weaveStripes";
 
 /**
- * Where a Weave's strands are, before any of it is drawn: each way they run is a **lay** (the
- * warp, the weft, cane's diagonals), and where a strand is on top of those it crosses is a
- * **float**. `passesOf()` says in which order they're drawn so that every crossing comes out.
+ * Where a Weave's strands are, before any of it is drawn.
+ * Each way they run is a **lay**, and where a strand is on top of those it crosses is a **float**.
+ * `passesOf()` says in which order they're drawn so that every crossing comes out.
  */
 
 /** No finer than this many crossings, however small the strands are asked for. */
@@ -69,8 +69,9 @@ export interface ILay {
 	from: number;
 	to: number;
 	/**
-	 * What a px of a desktop's picture comes to in this one. What's too small to be worth drawing
-	 * goes by it, so a weave made larger along with its picture is the same drawing, only larger.
+	 * What a px of a desktop's picture comes to in this one.
+	 * What's too small to be worth drawing goes by it.
+	 * So a weave made larger along with its picture is the same drawing, only larger.
 	 */
 	desktopPx: number;
 }
@@ -106,12 +107,9 @@ const FADE_OVER = 0.05;
 type TColoring = Pick<IStrand, "color" | "next">;
 
 /**
- * The colors of a lay's strands, by their place from the middle. `sort` of `sorts` has colors of
- * its own when they're split; the first goes by the warp's settings and the rest by the weft's.
- *
- * As the colors turn (`colorOffset`), every strand takes its next one along itself, from one end
- * to the other and the one beside it the other way, as a shuttle goes. So each is always in the
- * set's own colors, over and under the rest, and never in what lies between two of them.
+ * The colors of a lay's strands, by their place from the middle.
+ * `sort` of `sorts` has colors of its own when they're split.
+ * The first goes by the warp's settings and the rest by the weft's.
  */
 const strandColorsOf = (
 	options: TPattern,
@@ -148,8 +146,8 @@ const strandColorsOf = (
 					return rampOf(own, Math.round(along * BLEND_STEPS) / BLEND_STEPS);
 				}
 
-				// As it's done on a loom, where strands can't be mixed: more and more of them in the
-				// next color, spread as evenly as can be (steps of the golden ratio).
+				// As it's done on a loom, where strands can't be mixed.
+				// More and more of them in the next color, spread as evenly as can be.
 				const at = along * (own.length - 1);
 				const over = (at - Math.floor(at) - mod(band * 0.6180339887, 1)) / FADE_OVER + 0.5;
 				const step = Math.round(clamp(over, 0, 1) * 8) / 8;
@@ -181,8 +179,8 @@ const strandColorsOf = (
 			return { color, next: null };
 		}
 
-		// One that hasn't set off yet, or is done, says where it is too, off either end: a strand is
-		// drawn the same way for the whole step, so nothing comes and goes from frame to frame.
+		// One that hasn't set off yet, or is done, says where it is too, off either end.
+		// A strand is drawn the same way for the whole step, so nothing comes and goes from frame to frame.
 		return {
 			color,
 			next: isBack
@@ -210,20 +208,12 @@ const settFor = (weave: TWeave, sort: number) => {
 	return listed && settOfStripes(listed);
 };
 
-/**
- * How far apart strands are: no closer than leaves few enough crossings to draw, `widths` times
- * as many of them fitting where strands down and across are that much wider than usual.
- */
 const pitchOf = ({ box, size, weave }: Pick<TPattern, "box" | "size" | "weave">, widths = 1) => {
 	const area = (box.maxX - box.minX) * (box.maxY - box.minY);
 
 	return Math.max(size, Math.sqrt(area / weave.weftScale / widths / MOST_CROSSINGS), 2);
 };
 
-/**
- * How a strand is spun, and how wide it is in its place: as its stripe says where that has a
- * finish of its own, else as the last of the weave's `finishes` it's one of, else as the rest.
- */
 const spunAs = (
 	{ weave, seed, stray }: TPattern,
 	{ sort, layIndex, index }: { sort: number; layIndex: number; index: number },

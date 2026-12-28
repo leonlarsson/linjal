@@ -1,11 +1,5 @@
 import { contrastOf, labOf, lightnessOf, mixColors } from "#/lib/color";
 
-/**
- * What the colors of a pattern are good for on the patterns' start page: the loudest of them, the
- * rest for blocks beside it, and words that can be read on any of them, which are the set's own
- * color made darker or lighter until they are (4.5 to 1 is the least for small ones).
- */
-
 const chromaOf = (color: string) => {
 	const [, a, b] = labOf(color);
 
@@ -85,9 +79,9 @@ export const distanceOf = (one: string, other: string) => {
 export const TOLD_APART = 0.12;
 
 /**
- * What a set is known by, in two: its loudest color, and the most colorful of the rest that's well
- * told from it, or the furthest from it in a set with no more colors than one. The same two on any
- * wall, so a set looks the same whatever else is picked; told apart, one of them always shows.
+ * What a set is known by, in two.
+ * The same two on any wall, so a set looks the same whatever else is picked.
+ * Told apart, one of them always shows.
  */
 export const bandsOf = (given: string[]): [string, string] => {
 	const colors = given.map((color) => color.slice(0, 7));

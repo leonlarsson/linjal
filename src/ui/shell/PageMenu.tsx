@@ -18,8 +18,8 @@ interface IPageMenuProps {
 	/** With `at="kind"`: the kind's name. */
 	kindName?: string;
 	/**
-	 * What going to the patterns takes, for the editor, which keeps what's open first. It's handed
-	 * in, so a page without the editor doesn't load it for this menu.
+	 * What going to the patterns takes, for the editor, which keeps what's open first.
+	 * It's handed in, so a page without the editor doesn't load it for this menu.
 	 */
 	onGoToPatterns?: (address: TPatternsAddress) => void;
 	/** On the start page with nothing open: what Editor does there, since it would lead nowhere. */
@@ -64,9 +64,8 @@ export const PatternPageItems = ({ at, onGoTo }: IPatternPageItemsProps) => {
 };
 
 /**
- * Where in the app this is, after its name in each top bar, and a menu from there to every other
- * page: the editor, and what patterns are made and worked on with. Leaving the editor keeps what's
- * open first (`openPatternPage()`), and Editor goes back to the document that was open.
+ * Where in the app this is, after its name in each top bar, and a menu from there to every other page.
+ * Leaving the editor keeps what's open first.
  */
 export const PageMenu = ({
 	at,

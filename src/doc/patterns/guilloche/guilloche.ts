@@ -53,12 +53,6 @@ import {
 } from "./guillocheLines";
 import { acrossOf, alongOf, fitOf, isTall } from "./guillochePlaces";
 
-/**
- * Guilloche: hair-thin lines woven as those of an engraver's lathe are. Fine fields behind,
- * ribbons, rosettes and borders over them, each a stack of rings (`patternGuillocheLines.ts`) laid
- * on a disk or along a band. Lines of one ink in one part are one shape.
- */
-
 type TPart = TRosette | TBorder | TRibbon | TField;
 type TShine = TPattern["guilloche"]["shines"][number];
 
@@ -180,11 +174,6 @@ const layOfBorder = (border: TBorder, frame: IFrame): ILay => {
 	return onPage(lay, frame);
 };
 
-/**
- * The corners of the cubic B-spline that runs exactly through some places. Each place is a sixth of
- * the corner before it, four of its own and one of the next, the ends their own: solved in one go
- * down the row and one back up.
- */
 const throughPlaces = (places: TVec[]): TVec[] => {
 	const corners = places.map(([x, y]): TVec => [x, y]);
 	const last = places.length - 1;
@@ -218,7 +207,6 @@ const layOfRibbon = ({ points, width: share }: TRibbon, frame: IFrame): ILay => 
 		[2 * last[0] - spots[spots.length - 2][0], 2 * last[1] - spots[spots.length - 2][1]] as TVec,
 	];
 	const pieces = spots.length - 1;
-	/** x, y and which way it runs there, of a uniform cubic B-spline: it bends evenly all along, with no sudden turn for the band to fold at. */
 	const found = new Float64Array(4);
 	const splineAt = (t: number) => {
 		const along = t * pieces;
@@ -687,9 +675,9 @@ const SHINE_ON_PAPER = 0.8;
 const millionths = (value: number) => Math.round(value * 1e6) / 1e6;
 
 /**
- * A light across the picture. On a dark ground it's white that brightens what's bright and leaves
- * the dark nearly as it is, so the lines gleam as cut metal does; on paper it's the paper's own
- * color, which the ink pales into. As it leaves at one edge the next comes in at the other.
+ * A light across the picture.
+ * On a dark ground it's white that brightens what's bright and leaves the dark nearly as it is.
+ * So the lines gleam as cut metal does.
  */
 const shineShape = (
 	{ strength, width, angle, place }: TShine,
@@ -739,7 +727,7 @@ const shineShape = (
 	} as Partial<TShape>);
 };
 
-/** How many waves of a part's own length go once along it, none shorter than `finest`: a closed one's four quarters alike. */
+/** How many waves of a part's own length go once along it, none shorter than `finest`. */
 const wavesAlong = (lay: ILay, waveLength: number, finest: number) => {
 	const wanted = lay.lengthAt(0.5) / Math.max(waveLength, finest);
 

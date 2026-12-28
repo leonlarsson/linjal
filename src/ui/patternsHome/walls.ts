@@ -4,10 +4,9 @@ import { distance3 } from "#/lib/vector3";
 import { inkOn } from "./tones";
 
 /**
- * The wall a print hangs on (`PrintRoom.tsx`), for any pattern there can be: in the hue the print is
- * mostly in, either deep behind a light print or quiet behind a dark one, and never the color the
- * print has along its edge, so it stands out all the way round. It's worked out from the print as
- * drawn: a set's colors alone don't say how much there is of each, or where.
+ * The wall a print hangs on (`PrintRoom.tsx`), for any pattern there can be.
+ * It's worked out from the print as drawn.
+ * A set's colors alone don't say how much there is of each, or where.
  */
 
 type TLab = [number, number, number];

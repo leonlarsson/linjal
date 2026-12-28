@@ -7,16 +7,9 @@ import type { TPattern } from "../patternSchema";
 import { boxOf, landViewOf, reachUpOf, type TPictureSize } from "./landforms";
 
 /**
- * Ridgelines' Waves: each line runs in a few waves that add up, each highest at a place of its own
- * (the middle of the land, unless it's moved) and rolling along the lines, or at an angle to them.
- *
- * As `flowShift` goes, every line's waves run along it at a pace of its own, a whole number of
- * lengths for each turn. All the waves of a line go by its one pace, so a crest slides along in one
- * piece, however they differ from line to line: with paces of their own they'd only shimmer where
- * they are. (Waves half as long that pass twice as often keep up with the long ones.) And no line
- * goes at the pace of the ones beside it, or they'd read as sheets moving together. So once a turn
- * all of them are in step, their crests in rows through the land, and between two such moments they
- * cross and tangle; and a whole turn on, each is back where it was.
+ * Ridgelines' Waves: each line runs in a few waves that add up.
+ * As `flowShift` goes, every line's waves run along it at a pace of its own.
+ * All the waves of a line go by its one pace, so a crest slides along in one piece.
  */
 
 /** Smooth noise in space, about -1 to 1. */
@@ -28,10 +21,7 @@ const GOLDEN = (Math.sqrt(5) - 1) / 2;
 const MOST_PACE = 0.75;
 const MOST_LONGER = 0.6;
 
-/**
- * How far a line's pace is from the usual, from -1 to 1: spread evenly over the lines, and never
- * near that of the line beside it.
- */
+/** How far a line's pace is from the usual, from -1 to 1. */
 export const ownPaceOf = (seed: number, label: number) => {
 	const chance = seededRandom(seed * 131 + label * 7919 + 17)();
 
@@ -64,14 +54,7 @@ interface IWavePlaces {
 
 const degrees = Math.PI / 180;
 
-/**
- * A line's own waves. `fill()` gives them at its places from 0 to about 1: as they lie on the land
- * (`rises`, each as high as it is and where it is), and all through (`swells`, sharing out one
- * height), which what stands on the land can be made of wherever it is. `sharesOf()` is how much
- * the land takes of each at places given by how far they are from its middle in times its half:
- * most where the wave is highest, and less and less from there. Those shares stay as they are
- * while the waves run.
- */
+/** A line's own waves. */
 export const lineWavesOf = (
 	options: TPattern,
 	noise: TNoise,
@@ -226,8 +209,9 @@ export const withWaveTip = (
 };
 
 /**
- * One more wave. Put nowhere, it's a finer, lower and quicker one on top of those there; put at a
- * place in the picture, it's one like the first, there alone, with a crest right there.
+ * One more wave.
+ * Put nowhere, it's a finer, lower and quicker one on top of those there.
+ * Put at a place in the picture, it's one like the first, there alone, with a crest right there.
  */
 export const newWave = (
 	{ ridgelines: land, flowShift }: Pick<TPatternSettings, "ridgelines" | "flowShift">,

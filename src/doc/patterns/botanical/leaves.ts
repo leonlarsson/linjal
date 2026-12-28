@@ -492,8 +492,8 @@ export const straight = (from: TVec, to: TVec): TLine => ({
 });
 
 /**
- * A tendril from its stem: out in an easy bow, then round faster and faster into a curl. Some fork,
- * with a smaller curl to the other side.
+ * A tendril from its stem: out in an easy bow, then round faster and faster into a curl.
+ * Some fork, with a smaller curl to the other side.
  */
 export const tendrilSpots = (
 	from: TVec,
@@ -563,11 +563,7 @@ export interface IPetalCut {
 	width: number;
 }
 
-/**
- * Where a flower is and how it's seen. It looks along `heading`, turned `view` away from us: 0 is
- * full face, a quarter turn is from the side, past that from behind. Its petals stand up from its
- * foot by `rise` and by `curl` more at their ends, `reach` px out, so a ring of them is a bowl.
- */
+/** Where a flower is and how it's seen. */
 export interface IFacing {
 	at: TVec;
 	heading: number;
@@ -610,8 +606,8 @@ const PETAL_ENDS: Record<IPetalCut["form"], (v: number) => number> = {
 };
 
 /**
- * One petal from its foot out to its end, `half` of a turn to either side of `angle`: its sides
- * swell out from the foot, and never past the room it has.
+ * One petal from its foot out to its end, `half` of a turn to either side of `angle`.
+ * Its sides swell out from the foot, and never past the room it has.
  */
 export const petalLoop = (
 	facing: IFacing,

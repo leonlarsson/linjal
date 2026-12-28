@@ -14,9 +14,9 @@ import { editor, shapeById } from "../store/store";
 import { sceneShown } from "./shown";
 
 /**
- * A gradient worked on the canvas: which paint is in hand (a shape's fill, or one surface's
- * own), where its line and stops are on the page, and writing it back. The Gradient tool
- * drags these; the overlay draws them.
+ * A gradient worked on the canvas: which paint is in hand.
+ * The Gradient tool drags these.
+ * The overlay draws them.
  */
 
 export type TGradient = TGradientPaint;

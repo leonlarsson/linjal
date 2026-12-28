@@ -1,11 +1,6 @@
 import type { TPaint } from "../schema/paint";
 import type { TShape } from "../schema/shape";
 
-/**
- * Which shape is which when a pattern is made again: one keeps the id of the shape it takes the
- * place of, however many come or go beside it, so what's selected or keyframed stays so.
- */
-
 const MOST_PAIRS = 1_000_000;
 
 const colorOf = (paint: TPaint | null) =>
@@ -23,10 +18,7 @@ const widthOf = ({ stroke }: TShape) => (stroke.enabled ? stroke.width : 0);
 const dotSizesOf = (shapes: TShape[]) =>
 	new Set(shapes.flatMap(({ dots }) => (dots.enabled ? [dots.size.toFixed(2)] : [])));
 
-/**
- * A shape's name, with its dots' size where that tells it from others of its name: where most sizes
- * are there both before and now, each is a shape that comes and goes, and none has grown.
- */
+/** A shape's name, with its dots' size where that tells it from others of its name. */
 export const callingBySize = (old: TShape[], fresh: TShape[]) => {
 	const [before, now] = [dotSizesOf(old), dotSizesOf(fresh)];
 	const kept = [...now].filter((size) => before.has(size)).length;
@@ -76,10 +68,8 @@ const pairedByName = (old: TShape[], fresh: TShape[]) => {
 };
 
 /**
- * For each shape just made, the place among the old ones of the one it is now; null for one that
- * wasn't there. They keep their order, bottom to top, so it's found as two texts are compared: with
- * the most that's alike in both, and the rest come or gone. `isRecolored` says that the colors have
- * moved, and so tell nothing.
+ * For each shape just made, the place among the old ones of the one it is now.
+ * Null for one that wasn't there.
  */
 export const pairedPlaces = (
 	old: TShape[],
@@ -133,8 +123,8 @@ export const pairedPlaces = (
 const POINTS_ASKED = 5;
 
 /**
- * What a shape's outline looks like, wherever the shape has been put and whatever it's called. The
- * sheet its finishes are on is as large as its backdrop, and never is it.
+ * What a shape's outline looks like, wherever the shape has been put and whatever it's called.
+ * The sheet its finishes are on is as large as its backdrop, and never is it.
  */
 const outlineOf = ({ points, edges, finish }: TShape) => {
 	const asked = Math.min(POINTS_ASKED, points.length);
@@ -148,9 +138,9 @@ const outlineOf = ({ points, edges, finish }: TShape) => {
 };
 
 /**
- * For each shape a pattern holds in a document, its place among those its settings make; null for
- * one that isn't of them. Told by their outlines, which stay when they're renamed, copied, put in
- * another order or some are deleted. One whose points were edited is the one after the last.
+ * For each shape a pattern holds in a document, its place among those its settings make.
+ * Null for one that isn't of them.
+ * Told by their outlines.
  */
 export const placesAsMade = (shapes: TShape[], made: TShape[]): (number | null)[] => {
 	const outlines = shapes.map(outlineOf);
@@ -187,11 +177,7 @@ export const placesAsMade = (shapes: TShape[], made: TShape[]): (number | null)[
 
 const wordOf = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
-/**
- * Ids for what a pattern's group gets that wasn't there. Each is made of its name and of how many of
- * that name are up to it, so the same settings give the same ones every time, and what's there at
- * two moments has one id at both, whatever its color is by then.
- */
+/** Ids for what a pattern's group gets that wasn't there. */
 export const newIdsIn = (groupId: string, taken: Iterable<string>) => {
 	const used = new Set(taken);
 	const counts = new Map<string, number>();

@@ -47,13 +47,7 @@ const STILLS = [
 	{ media: "(min-aspect-ratio: 3 / 5)", src: tall },
 ];
 
-/**
- * The slice page, and until its picture is drawn the one the server sent in its place: what a
- * newcomer sees, ready-made (`node scripts/bake-previews.mjs slice`), or for someone with a picture
- * in hand a small one of that (`lib/keptSlice.ts`). The bars are sent with it, and
- * the ones that can be used take their place as soon as there's a script. A hand on the picture puts
- * it away.
- */
+/** The slice page, and until its picture is drawn the one the server sent in its place. */
 export const Slice = () => {
 	const isInBrowser = useHydrated();
 	const [isShown, setIsShown] = useState(false);

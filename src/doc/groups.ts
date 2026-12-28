@@ -5,20 +5,17 @@ import type { TEffect, TTrack } from "./schema/animation";
 import type { TShape } from "./schema/shape";
 
 /**
- * Groups: shapes that belong together in the layer list (a sign's board, tubes and halo),
- * folded, named, hidden, locked and moved as one. A shape names its group (`groupId`), a group
- * names the group it's in (`parentId`), and the document lists the groups. Everything in a
- * group, however deep, lies together in the drawing order.
- *
- * A group can be clipped (`isClipped`): its bottom shape is then a mask, and everything above
- * it in the group shows only inside the areas that shape encloses.
+ * Groups: shapes that belong together in the layer list.
+ * A shape names its group (`groupId`) and a group names the group it's in (`parentId`).
+ * Everything in a group lies together in the drawing order.
  */
 
 type TGrouped = Pick<TDoc, "groups">;
 
 /**
- * The groups by id. A document as the store holds it is frozen, so its list is indexed once
- * and kept for as long as it's that list; one still being changed (a draft) is searched.
+ * The groups by id.
+ * A document as the store holds it is frozen.
+ * So its list is indexed once and kept for as long as it's that list.
  */
 const groupIndexes = new WeakMap<TGroup[], Map<string, TGroup>>();
 
@@ -92,8 +89,9 @@ export const membersOf = (doc: Pick<TDoc, "shapes" | "groups">, groupId: string)
 };
 
 /**
- * The shapes that mask a shape, the outermost group's first: the bottom shape of each clipped
- * group it's in, unless it is that shape. A hidden mask masks nothing.
+ * The shapes that mask a shape, the outermost group's first.
+ * The bottom shape of each clipped group it's in, unless it is that shape.
+ * A hidden mask masks nothing.
  */
 export const masksOf = (doc: Pick<TDoc, "shapes" | "groups">, shape: TShape): TShape[] => {
 	if (shape.groupId === null || !doc.groups.some((group) => group.isClipped)) {
@@ -150,9 +148,8 @@ const newNode = (rest: Partial<INode> = {}): INode => ({
 });
 
 /**
- * Puts the groups right after anything changed the shapes, in place: a shape or group whose
- * group is gone is in none, a group with nothing in it goes, and everything in a group is
- * brought together where its lowest shape is. Leaves a document that's already right untouched.
+ * Puts the groups right after anything changed the shapes, in place.
+ * Leaves a document that's already right untouched.
  */
 export const tidyGroups = (doc: TDoc) => {
 	if (doc.groups.length === 0) {
@@ -251,10 +248,9 @@ export const tidyGroups = (doc: TDoc) => {
 };
 
 /**
- * Gives copies of shapes their place among the groups: copies of a whole group become a
- * group of their own, named after it, with the groups inside it copied too; copies of only
- * some of a group's shapes join it. `copies` are in the order of `originals`, each still
- * naming its original's group. Returns the groups to add to the document.
+ * Gives copies of shapes their place among the groups.
+ * Copies of only some of a group's shapes join it.
+ * `copies` are in the order of `originals`, each still naming its original's group.
  */
 export const groupsForCopies = (doc: TDoc, originals: TShape[], copies: TShape[]): TGroup[] => {
 	const copied = new Set(originals.map((shape) => shape.id));
@@ -310,8 +306,8 @@ export const groupsForCopies = (doc: TDoc, originals: TShape[], copies: TShape[]
 };
 
 /**
- * What a click on `shape` takes while working inside the group `insideId` (null: at the top of
- * the document): the group one step in around the shape, or the shape itself when there's none.
+ * What a click on `shape` takes while working inside the group `insideId`.
+ * The group one step in around the shape, or the shape itself when there's none.
  * Null when the shape isn't inside that group at all, and so can't be picked from there.
  */
 export const unitOf = (
@@ -362,10 +358,7 @@ export const inheritedEffects = (doc: TGrouped, shape: Pick<TShape, "groupId">):
 
 const NO_EFFECTS: TEffect[] = [];
 
-/**
- * Copies of the keyframes that groups made by `groupsForCopies()` had as the groups they were
- * copied from: a copied group moves, turns and fades as its original does.
- */
+/** Copies of the keyframes of groups made by `groupsForCopies()`, so a copy moves as its original does. */
 export const tracksForCopiedGroups = (
 	tracks: TTrack[],
 	copies: TShape[],

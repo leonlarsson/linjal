@@ -19,13 +19,7 @@ import { hasOutline } from "../text/characters";
 import { plainIssues } from "./issues";
 import { unknownKeysIn } from "./unknownKeys";
 
-/**
- * Checking a document written outside the editor (by hand, by a script, by a model) before
- * it's opened. A document that isn't in today's shape doesn't open at all, and one that is can
- * still hold things that are quietly dropped or never drawn: an edge to a point that isn't
- * there, a fill for a surface the lines don't close, keyframes for a property nothing has.
- * `checkDoc()` names each of those in a sentence, so whoever wrote the document can put it right.
- */
+/** Checking a document written outside the editor before it's opened. */
 
 export interface IDocCheck {
 	opens: boolean;

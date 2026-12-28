@@ -8,14 +8,8 @@ import type { TPath } from "./path";
 import { walkPlainLines } from "./plainLines";
 
 /**
- * A stroke whose width changes along its line: thin at the ends, swelling in the middle,
- * tapering to a point. The profile is a list of stops, each a place along the line (0 to 1)
- * and how much of the stroke's width the line has there (0 to 1); between stops the width
- * runs straight from one to the next. No stops is a line of one width.
- *
- * Such a line can't be drawn as a stroke, so its outline is built here and filled, by the
- * nonzero rule: the outline goes down one side of the line and back up the other, and where
- * it folds over itself inside a tight bend the fold is still inside.
+ * A stroke whose width changes along its line.
+ * Thin at the ends, swelling in the middle, tapering to a point.
  */
 export type TWidthStop = [number, number];
 
@@ -305,9 +299,9 @@ const cornerOf = (at: TVec, half: number, last: TVec, normal: TVec, join: string
 };
 
 /**
- * One side of a line, moved sideways by half the width the line has at each spot: to the
- * left of the way it runs for `side` 1, to the right for -1. Outer corners are joined. From the
- * corner `smoothFrom` on, and as far from the end, those that hardly turn are one point.
+ * One side of a line, moved sideways by half the width the line has at each spot.
+ * Outer corners are joined.
+ * From the corner `smoothFrom` on, and as far from the end, those that hardly turn are one point.
  */
 const sideOf = (
 	spots: ISpot[],
@@ -410,9 +404,9 @@ const roomForPlaces = (count: number) => {
 };
 
 /**
- * `spotsOf()` in those rows, a curve at a time, for a line whose points say how wide it is: `from`
- * is how much of its width it has where the curve starts. `count` are there already; says how many
- * are then.
+ * `spotsOf()` in those rows, a curve at a time, for a line whose points say how wide it is.
+ * `count` are there already.
+ * Says how many are then.
  */
 const addPlaces = (count: number, curve: TCurve, from: number, to: number, half: number) => {
 	const [p0, p1, p2, p3] = curve;
@@ -520,9 +514,8 @@ const taperedSide = (count: number, headings: [TVec, TVec], side: 1 | -1, join: 
 };
 
 /**
- * What `profiledPolygons()` gives of a line whose points alone say how wide it is, put straight
- * into a path. A picture drawn in such lines has thousands, and they move from frame to frame.
- * Its places are in those rows; `headings` are the ways it runs where it begins and ends.
+ * What `profiledPolygons()` gives, put straight into a path.
+ * A picture drawn in such lines has thousands, moving from frame to frame.
  */
 const addTapered = (
 	path: TPath,
@@ -570,8 +563,8 @@ const headingAtEnd = (curve: TCurve): TVec => {
 };
 
 /**
- * `profiledOutline()` of a shape that's plain lines (`isPlainLines()`), straight from its points;
- * null where one of its lines is as wide all along, which isn't filled but stroked.
+ * `profiledOutline()` of a shape that's plain lines (`isPlainLines()`), straight from its points.
+ * Null where one of its lines is as wide all along, which isn't filled but stroked.
  */
 export const plainLinesOutline = (
 	shape: Pick<TShape, "points" | "edges">,
@@ -613,9 +606,9 @@ export const plainLinesOutline = (
 };
 
 /**
- * The outline of lines drawn with a width profile, to fill by the nonzero rule. Each line has
- * the profile over its own length; with `dash` it's cut into dashes that keep the width the
- * whole line has where they lie.
+ * The outline of lines drawn with a width profile, to fill by the nonzero rule.
+ * Each line has the profile over its own length.
+ * With `dash` it's cut into dashes that keep the width the whole line has where they lie.
  */
 export const profiledOutline = (
 	chains: IChain[],

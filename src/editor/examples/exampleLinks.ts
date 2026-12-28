@@ -8,10 +8,7 @@ import type { IShownExample } from "../patterns/kindShowcase";
 import { mixedExamples } from "./exampleList";
 import { type IPatternExample, PATTERN_EXAMPLES } from "./patternExamples";
 
-/*
- * Every example has an address, `/patterns/<its kind>/<id>`, which shows it alone to be looked at.
- * Links to it are sent about, so an id never stops working: see `formerIds` in `patternExamples.ts`.
- */
+/* Every example has an address, `/patterns/<its kind>/<id>`, which shows it alone to be looked at. */
 
 /** What a link to it is previewed with, in `public/`, which `scripts/bake-previews.mjs` makes. */
 export const previewOfExample = ({ id }: Pick<IPatternExample, "id">) => `/og-examples/${id}.jpg`;
@@ -38,7 +35,7 @@ export const shownFromOf = (example: IPatternExample): IShownExample => {
 	return { example, opensAt: named?.opensAt, focus: named?.focus };
 };
 
-/** The examples before and after one, going round, in the order the gallery's wall has them unless told of another. */
+/** The examples before and after one, going round. */
 export const examplesBeside = (
 	example: IPatternExample,
 	wall: IPatternExample[] = mixedExamples(PATTERN_EXAMPLES),

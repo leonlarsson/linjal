@@ -4,9 +4,9 @@ import { APP_NAME } from "#/lib/app";
 import type { ISize } from "#/lib/size";
 
 /**
- * The documents kept in this browser, each in a slot of its own in IndexedDB: there's room
- * there for many large ones, which the browser's simpler storage hasn't. Every call can fail
- * (storage full, switched off, a private window): callers say so to the user.
+ * The documents kept in this browser, each in a slot of its own in IndexedDB.
+ * There's room there for many large ones, which the browser's simpler storage hasn't.
+ * Every call can fail (storage full, switched off, a private window): callers say so to the user.
  */
 
 /** A document as it's kept: untrusted when read back, so it goes through `repairDoc`. */
@@ -51,10 +51,7 @@ const run = async <T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) =>
 	});
 };
 
-/**
- * What a list shows of a document, kept beside the documents so that a list of a hundred heavy ones
- * is there at once and none of them is read for it.
- */
+/** What a list shows of a document, kept beside the documents. */
 export interface IDocCard extends ISize {
 	id: string;
 	name: string;
@@ -98,8 +95,9 @@ export const cardsKept = (): IDocCard[] => {
 };
 
 /**
- * Whether it's known at once that no documents are kept here: their cards say so, or the app has
- * never kept anything in this browser. A first visit needn't wait for storage to be set up.
+ * Whether it's known at once that no documents are kept here.
+ * Their cards say so, or the app has never kept anything in this browser.
+ * A first visit needn't wait for storage to be set up.
  */
 export const isKnownEmpty = (): boolean => {
 	try {
@@ -131,8 +129,9 @@ const keepCards = (cards: IDocCard[]) => {
 };
 
 /**
- * A card for every document kept here, the latest changed first. The documents say which there
- * are; only if one has no card yet are they read.
+ * A card for every document kept here, the latest changed first.
+ * The documents say which there are.
+ * Only if one has no card yet are they read.
  */
 export const readCards = async (): Promise<IDocCard[]> => {
 	const ids = new Set(await run("readonly", (store) => store.getAllKeys()));

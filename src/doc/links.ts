@@ -3,9 +3,8 @@ import type { TShape } from "./schema/shape";
 
 /**
  * Linked copies: shapes that name the same `linkId` are one drawing used in several places.
- * Each keeps what's its own (its name, its place, turn and size, its group, whether it's
- * hidden or locked, the line it rides); everything else (the points, the lines, the fills, the
- * stroke, the glow, the effects) is shared, so changing one changes them all.
+ * Each keeps what's its own.
+ * Everything else is shared, so changing one changes them all.
  */
 
 /** What each linked copy keeps for itself. */
@@ -28,8 +27,9 @@ const sharedDiffers = (before: TShape, after: TShape) =>
 	);
 
 /**
- * After a change: where a linked shape's shared part changed, its copies take it. The first
- * changed shape of a link is the one the others follow. Unchanged documents come back as they are.
+ * After a change: where a linked shape's shared part changed, its copies take it.
+ * The first changed shape of a link is the one the others follow.
+ * Unchanged documents come back as they are.
  */
 export const syncLinked = (before: TDoc, next: TDoc): TDoc => {
 	if (before.shapes === next.shapes || !next.shapes.some((shape) => shape.linkId !== null)) {

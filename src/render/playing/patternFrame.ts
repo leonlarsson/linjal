@@ -12,9 +12,8 @@ import { drawDisplayList } from "../canvas/drawCanvas";
 import { reachOfList } from "../canvas/layers";
 
 /**
- * A picture of one frame of a pattern that moves, by itself on nothing: what a canvas that plays
- * a document puts where the pattern is (`patternPlayer.ts`), so that it neither makes nor draws
- * it. A worker makes them, and the page the first one.
+ * A picture of one frame of a pattern that moves, by itself on nothing.
+ * A worker makes them, and the page the first one.
  */
 
 /** Where a picture's pixels lie on the pattern: a place `p` of it is at `p * scale + phase`. */
@@ -217,10 +216,6 @@ export const openFrame = async ({ whole, solid }: IPackedFrame): Promise<ImageBi
 	return canvas.transferToImageBitmap();
 };
 
-/**
- * A pattern made by itself, the sheet its finishes are on called the same every time: what they
- * laid over the frame before is found by that name, and most of it is the same in every frame.
- */
 const madeAlone = (pattern: TPattern) => {
 	const { shapes, groups } = makePattern(pattern);
 

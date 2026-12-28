@@ -32,8 +32,6 @@ export const oneLineKind: IPatternKind = {
 	randomCounts: [2, 9],
 	cellsPerSquare: MOST_CELLS / MOST_SQUARES,
 	picture: { size: 8, count: 3 },
-	// Whole and coarse enough to be followed from end to end: dots carried over from another kind
-	// would be a field of dots, with nothing to say that they're one line.
 	startsWith: { size: 64, lineStyle: "solid" },
 	simpleOwn: ["oneLine.thickness", "oneLine.endDots.*.size", "oneLine.coloring"],
 	pictured: ["oneLine.inset"],

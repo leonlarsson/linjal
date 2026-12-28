@@ -592,10 +592,9 @@ const DWARFS: IWorld[] = [
 const pathAngles = (orbit: IOrbit) => (orbit.stretch ? FROM_NEAREST : undefined);
 
 /**
- * How a group rides its orbit's path, `turnCount` times a loop, with `center` on the line. It
- * takes the same time between each pair of the path's four points: one speed around a round
- * orbit. On a stretched one each lap is eased too, so it hurries past the sun (`paceOnOrbit`).
- * Which path it is, is filled in once all are made (`rideOrbits`).
+ * How a group rides its orbit's path, `turnCount` times a loop, with `center` on the line.
+ * It takes the same time between each pair of the path's four points: one speed around a round orbit.
+ * On a stretched one each lap is eased too, so it hurries past the sun (`paceOnOrbit`).
  */
 const alongOrbit = (
 	orbit: IOrbit,
@@ -795,8 +794,8 @@ const sky = (): IMade => {
 
 	const stars = makeGroup("Stars");
 	groups.push(stars);
-	// Most keep still: a shape that fades is drawn apart from the rest, at the size of all it
-	// covers, so the ones that twinkle are small clusters, each in its own time.
+	// Most keep still: a shape that fades is drawn apart from the rest, at the size of all it covers.
+	// So the ones that twinkle are small clusters, each in its own time.
 	const still: [count: number, size: number, color: string][] = [
 		[170, 1.5, "#ffffffa8"],
 		[110, 2.1, `${CREAM}c8`],
@@ -962,8 +961,8 @@ const plane = (): IMade => {
 	});
 	groups.push(flat, sweep);
 
-	// A group turns around the middle of what's in it, so every beam has one as long straight
-	// across from it: that keeps the middle on the sun.
+	// A group turns around the middle of what's in it.
+	// So every beam has one as long straight across from it: that keeps the middle on the sun.
 	for (let i = 0; i < 10; i++) {
 		const angle = (i / 10) * TAU;
 		const reach = i % 5 === 0 ? 820 : i % 5 === 2 ? 720 : 620;
@@ -1262,9 +1261,8 @@ const comet = (): IMade => {
 		...caption(group.id, [x, y + 34], "COMET", 12, `${INK}cc`),
 	];
 	group.follow = alongOrbit(COMET, start, 1, [x, y], shapes);
-	// Its tails are trails: the stretch of its path just behind it, longer the faster it goes,
-	// so they bend with the path around the tight turn at the sun. Each is left by a speck that
-	// rides the same path under the comet's head: a wide faint one of dust, a thin bright one of gas.
+	// Its tails are trails: the stretch of its path just behind it, longer the faster it goes.
+	// So they bend with the path around the tight turn at the sun.
 	const speck = (name: string, color: string, trail: Partial<TTrail>) =>
 		ellipseShape(x, y, 1.5, 1.5, {
 			name,
@@ -1340,11 +1338,7 @@ const meteors = (): IMade => {
 	return { shapes, groups: [group] };
 };
 
-/**
- * The sun and everything around it, seen at a slant: every planet is a group that keyframes
- * carry around its orbit, with its night side turned from the sun, its name riding along
- * under it, and whatever it has of bands, rings and moons.
- */
+/** The sun and everything around it, seen at a slant. */
 export const createSolarDoc = (): TDoc => {
 	const made = rideOrbits(
 		join(

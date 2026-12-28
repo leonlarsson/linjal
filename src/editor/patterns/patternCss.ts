@@ -21,9 +21,8 @@ export interface IPatternCss {
 }
 
 /**
- * The document whose artboard, laid side by side, is the picture's pattern. A half-drop or a
- * brick is a straight grid too, of tiles twice as wide or tall, which is all CSS and most
- * other things can lay.
+ * The document whose artboard, laid side by side, is the picture's pattern.
+ * A half-drop or a brick is a straight grid too, of tiles twice as wide or tall.
  */
 export const straightTileOf = (picture: IPatternPicture, time: number) => {
 	const { width, height } = picture;
@@ -43,8 +42,9 @@ export const straightTileOf = (picture: IPatternPicture, time: number) => {
 };
 
 /**
- * The picture as CSS: a `background` that holds it as an SVG. One that repeats is its smallest
- * tile, laid over whatever it's given to; any other covers it, from the middle.
+ * The picture as CSS: a `background` that holds it as an SVG.
+ * One that repeats is its smallest tile, laid over whatever it's given to.
+ * Any other covers it, from the middle.
  */
 export const patternCss = (
 	picture: IPatternPicture,

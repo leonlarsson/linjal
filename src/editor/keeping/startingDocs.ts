@@ -8,8 +8,8 @@ import { enterPixels } from "../pixels/pictures";
 import { startDoc } from "./persistence";
 
 /**
- * The ways a document starts that the start page and File → New share. Each leaves what's open in
- * its slot, so nothing asks first.
+ * The ways a document starts that the start page and File → New share.
+ * Each leaves what's open in its slot, so nothing asks first.
  */
 
 export interface IArtboardSize extends ISize {
@@ -52,10 +52,7 @@ export const startPixels = () => {
 	});
 };
 
-/**
- * A blank artboard with the generator open on a pattern at random: Randomize throws another, Add
- * keeps it.
- */
+/** A blank artboard with the generator open on a pattern at random. */
 export const startPattern = ({ width, height }: ISize) =>
 	void startDoc(newDoc({ name: "Pattern", width, height }), {
 		isFresh: true,

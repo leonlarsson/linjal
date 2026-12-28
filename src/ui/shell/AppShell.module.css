@@ -33,12 +33,16 @@
 
 /* ------------------------------------------------------------ the top bar */
 
-/* The document's name, in a field of its own that a click renames it in: set apart from the
-   menus, so it reads as what's open and not as one more menu. */
+/*
+ * The document's name, in a field of its own that a click renames it in: set apart from the menus.
+ * So it reads as what's open and not as one more menu.
+ */
 .docName {
 	flex: 0 1 auto;
-	/* Never squeezed below its field: the bar folds first (useFoldsToFit), so the name stays
-	   readable at any width. A long name still shortens to this with an ellipsis. */
+	/*
+	 * Never squeezed below its field: the bar folds first, so the name stays readable at any width.
+	 * A long name still shortens to this with an ellipsis.
+	 */
 	min-width: 120px;
 	max-width: 28vw;
 	margin: 0 16px;
@@ -96,8 +100,10 @@
 	display: grid;
 	/* The column is the panel's width and no more: left to itself it grows to its widest row. */
 	grid-template-columns: minmax(0, 1fr);
-	/* The layers keep the height they were dragged to, short of squeezing the inspector out: all
-	   its tabs show down its side for as long as the layers can spare the room. */
+	/*
+	 * The layers keep the height they were dragged to, short of squeezing the inspector out.
+	 * All its tabs show down its side for as long as the layers can spare the room.
+	 */
 	grid-template-rows:
 		min(var(--layers-height), max(calc(100% - 270px), min(130px, calc(100% - 160px))))
 		minmax(0, 1fr);
@@ -147,8 +153,10 @@
 	height: auto;
 }
 
-/* At the right of the bar: where the document's latest changes are. A layer's row and this are the
-   shell's own buttons, not the kit's. */
+/*
+ * At the right of the bar: where the document's latest changes are.
+ * A layer's row and this are the shell's own buttons, not the kit's.
+ */
 .saveStatus {
 	display: flex;
 	flex: none;
@@ -177,8 +185,10 @@
 	display: none;
 }
 
-/* A phone's bar: the status says itself with its mark (the warning when it isn't kept); the
-   words stay for screen readers, and the menu says the rest. */
+/*
+ * A phone's bar: the status says itself with its mark (the warning when it isn't kept).
+ * The words stay for screen readers, and the menu says the rest.
+ */
 @media (max-width: 480px) {
 	.saveMark {
 		display: inline-flex;
@@ -235,10 +245,10 @@
 	min-width: 0;
 }
 
-/* ------------------------------------------------------------ narrow windows
-
-   Phones and small tablets (keep in sync with `useNarrowLayout`): the canvas takes the window,
-   the panels share a sheet under it, and the bars scroll sideways rather than cut things off. */
+/*
+ * Phones and small tablets, by the same width as `useNarrowLayout`.
+ * The canvas takes the window, and the panels share a sheet under it.
+ */
 
 .sheet {
 	display: grid;

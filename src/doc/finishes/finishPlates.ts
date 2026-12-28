@@ -23,11 +23,9 @@ import { BARE_GROUND } from "./finishReading";
 import type { TFinish } from "./finishSchema";
 
 /**
- * A misprint: the picture taken apart into the plates it would be printed from, each laid down a
- * little out of place. On light paper every plate darkens what's under it, as ink does; on dark
- * paper every plate lights it, as pale ink on a dark stock does. With the plates in their places
- * they make the very picture again, so what shows is only how far out they are: ink over ink
- * where two meet, a sliver of paper where they part.
+ * A misprint: the picture taken apart into the plates it would be printed from.
+ * On light paper every plate darkens what's under it, as ink does.
+ * On dark paper every plate lights it, as pale ink on a dark stock does.
  */
 
 type TMisprint = Extract<TFinish, { kind: "misprint" }>;
@@ -56,8 +54,9 @@ const isPaper = (color: string) => {
 const MISSED = 0.1;
 
 /**
- * Whether something in a picture would be lost on paper of its ground's color. Ink only darkens, so
- * a cloud would be, in its sky; and pale ink on dark paper only lightens, so a hill would, at night.
+ * Whether something in a picture would be lost on paper of its ground's color.
+ * Ink only darkens, so a cloud would be, in its sky.
+ * And pale ink on dark paper only lightens, so a hill would, at night.
  */
 const losesOn = (ground: string, groups: IDrawGroup[], { colors }: IFinishSheet) => {
 	const light = lightnessOf(ground);
@@ -136,12 +135,6 @@ const offTintsOf = (ink: TTones, tones: TTones) => {
 /** The darkest a plate that prints only a part of a color is taken to be, so its part can be told. */
 const LEAST_TONE = 0.02;
 
-/**
- * What each ink's plate prints of a color: all of it on one plate where the color is that ink, or
- * near it, and shared between those it's as near to, so that together they are it. As a color goes
- * from one ink to another it goes from plate to plate little by little: where it changed over at
- * once, a shaded hill would have a crack along it.
- */
 const ownPlates =
 	(inks: TTones[]) =>
 	(tones: TTones): TTones[] => {
@@ -174,9 +167,8 @@ const wayOf = (tones: TTones): TTones => {
 const QUIET_INKS = ["#2f7f86", "#b5566a", "#c39a3c"].map((color) => wayOf(rgbSharesOf(color)));
 
 /**
- * Three inks for a picture that lean towards the colors it has, those furthest from each other, so
- * what shows where they part is its own colors too. For each, how much of what's kept back of red,
- * green and blue is its share: they add up to all of it, so in their places they make the picture.
+ * Three inks for a picture that lean towards the colors it has, those furthest from each other.
+ * So what shows where they part is its own colors too.
  */
 const threeInks = (inks: TTones[]): TTones[] => {
 	const ways = inks.filter((tones) => Math.min(...tones) < 0.8).map(wayOf);
@@ -221,9 +213,9 @@ const curveOf = (share: number, paper: number, isDark: boolean): number[] =>
 const MOST_PLATES = 8;
 
 /**
- * The paper for a picture: its own ground where that can be paper, or what's seen between its marks
- * where it has none, else a plain one. Which of the two plain ones goes by its colors put together,
- * which stay the same while they turn, so the paper never changes over in the middle of a loop.
+ * The paper for a picture.
+ * Which of the two plain ones goes by its colors put together, which stay the same while they turn.
+ * So the paper never changes over in the middle of a loop.
  */
 const paperFor = (groups: IDrawGroup[], sheet: IFinishSheet, bare: number): string => {
 	const ground = groundOf(groups, sheet) ?? (bare > BARE_GROUND ? sheet.ground : null);
@@ -434,8 +426,7 @@ export const misprinted = (
 	const blend = isDark ? "screen" : "multiply";
 
 	if (!separate) {
-		// The picture as it is, put down in one ink after the other: what each keeps back of a color
-		// goes by red, green and blue alone, so it can be told of what's drawn.
+		// The picture as it is, put down in one ink after the other.
 		const layer: IDrawLayer = {
 			id: `${sheet.id}:${finish.id}`,
 			opacity: 1,

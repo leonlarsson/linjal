@@ -34,10 +34,7 @@ export interface IPlacesFrom {
 	onlyFrameId?: string;
 }
 
-/**
- * A kind of layer: everything a picture asks of one. What's optional is left out by a kind it says
- * nothing about, and a layer of a kind there's none of here is kept as it is and not drawn.
- */
+/** A kind of layer: everything a picture asks of one. */
 export interface ILayerKind<TLayer extends TPixelLayer> {
 	draw: (layer: TLayer, drawing: ILayerDrawing) => void;
 	/** Puts it into a paint, over what's there, as it is before the light works on it. */

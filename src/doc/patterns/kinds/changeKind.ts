@@ -15,8 +15,8 @@ import { patternKindOf, variantOf } from "./kinds";
 import type { TPatternKind, TPatternSettingsLike, TStartingSetting } from "./kindTypes";
 
 /**
- * A pattern whatever its colors: alike for two that differ in nothing else. All of them are given
- * the same two, any two, so it never goes by which set happens to be at hand.
+ * A pattern whatever its colors: alike for two that differ in nothing else.
+ * All of them are given the same two, any two, so it never goes by which set happens to be at hand.
  */
 export const apartFromColors = <TSettings extends Omit<TPattern, "box">>(
 	settings: TSettings,
@@ -25,7 +25,11 @@ export const apartFromColors = <TSettings extends Omit<TPattern, "box">>(
 	...colorSetPatch(settings, { colors: ["#000000", "#ffffff"] }),
 });
 
-/** A kind's own size and count: the middle of the ranges it's thrown between, which look good and make quickly. What else it starts with comes along. */
+/**
+ * A kind's own size and count.
+ * The middle of the ranges it's thrown between, which look good and make quickly.
+ * What else it starts with comes along.
+ */
 export const ownScaleOf = (id: TPatternKind) => {
 	const kind = patternKindOf(id);
 	const middleOf = ([low, high]: [number, number]) => Math.round((low + high) / 2);
@@ -38,10 +42,9 @@ export const ownScaleOf = (id: TPatternKind) => {
 };
 
 /**
- * Settings moved to another kind. What's about the picture stays (colours, lines, angle, the
- * seed); what's the pattern's own scale doesn't carry over, since a size or a count that suits
- * one kind can look wrong on the next, or be slow to make: both go to the new kind's own, and
- * so does whatever else a kind has a start of its own for.
+ * Settings moved to another kind.
+ * What's about the picture stays (colours, lines, angle, the seed).
+ * What's the pattern's own scale doesn't carry over.
  */
 export const withKind = <T extends TPatternSettingsLike>(settings: T, id: TPatternKind): T => {
 	if (settings.kind === id) {

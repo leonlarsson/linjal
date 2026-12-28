@@ -91,17 +91,7 @@ const fading = (
 	};
 };
 
-/**
- * White light taken apart and put together again, as in the old experiment with two prisms.
- * A beam enters a block of facets, each colour is turned by its own amount going in and again
- * coming out (`refract()`, Snell's law), so the colours leave as one fan that starts exactly
- * on the glass; a second block, the first turned half round, gathers the fan into one white
- * beam that goes on the way the first came (the gathering is drawn, not worked out: a real
- * pair sends the colours on side by side). A spark
- * rides each stretch (white in, one per colour across, white out), handing over at the glass,
- * and every spark is a light of both blocks and of the faceted wall behind, which take its
- * colour as it passes. Only the sparks move, and fade where they are one light.
- */
+/** White light taken apart and put together again, as in the old experiment with two prisms. */
 export const createSpectrumDoc = (): TDoc => {
 	// In the layers, what belongs together is kept together, the lights first of all.
 	const groups = {
@@ -176,9 +166,6 @@ export const createSpectrumDoc = (): TDoc => {
 				focus: 0.2,
 			}),
 		});
-		// The glass has a front too, drawn over the lights: the same facets as a see-through
-		// tint, so a light crossing the glass is seen through it, dimmed and cut by the facets'
-		// lines, and not as something passing over it.
 		const front = newShape({
 			name: `${name} front`,
 			groupId: groups.fronts.id,
@@ -213,8 +200,8 @@ export const createSpectrumDoc = (): TDoc => {
 	const top = turned([206, 96]);
 	const left = turned([78, 330]);
 	const right = turned([334, 330]);
-	// The second is the first turned half round about a place between them, so each of its
-	// faces lies parallel to one of the first's, as a matched pair is set.
+	// The second is the first turned half round about a place between them.
+	// So each of its faces lies parallel to one of the first's, as a matched pair is set.
 	const halfRound = (point: TVec): TVec => [2 * 408 - point[0], 2 * 232 - point[1]];
 	const second: [TVec, TVec, TVec] = [halfRound(right), halfRound(top), halfRound(left)];
 
@@ -237,9 +224,6 @@ export const createSpectrumDoc = (): TDoc => {
 	// A matched pair sends the light on the way it came.
 	const gathered = between(second[2], second[1], 0.55);
 	const going = coming;
-	// Light is slower in glass: each colour takes as long through a glass as across the gap
-	// (`byPoints`), and the white light keeps the pace the colours have in the air, on ways
-	// long enough for that which run off the page.
 	const gap = distance(through(bendAt(0.5)).exit, through(bendAt(0.5)).landing);
 	const source = add(entry, coming, -3 * gap);
 	const end = add(gathered, going, 3 * gap);
@@ -297,8 +281,6 @@ export const createSpectrumDoc = (): TDoc => {
 			wedge(`${NAMES[i]} gathering`, gathered, a.landing, b.landing, color, [0, 0.7]),
 		];
 	});
-	// The beam itself inside the first glass: as wide as it came in, measured along the face,
-	// spreading to where the colours leave, and still white for most of the way.
 	const alongFace = unit([left[0] - top[0], left[1] - top[1]]);
 	const core = [
 		add(entry, alongFace, -5),
@@ -346,8 +328,8 @@ export const createSpectrumDoc = (): TDoc => {
 	const middles = BANDS.map((_, i) => {
 		const one = through(bendAt((i + 0.5) / BANDS.length));
 
-		// Each colour's way starts where the white light goes in and ends where it comes out
-		// whole, so the light is seen crossing both glasses instead of jumping over them.
+		// Each colour's way starts where the white light goes in and ends where it comes out whole.
+		// So the light is seen crossing both glasses instead of jumping over them.
 		return pathOf(`${NAMES[i]} path`, entry, one.exit, one.landing, gathered);
 	});
 	const spark = (
@@ -377,18 +359,13 @@ export const createSpectrumDoc = (): TDoc => {
 				}),
 			}),
 		});
-	// All three stretches take the same time, so the white light reaches the first glass just
-	// as the colours set off from that spot, and they meet again just as the white leaves.
 	const sparks = [
 		spark("White light in", "#ffffff", pathIn, 5, "even"),
 		...middles.map((path, i) => spark(`${NAMES[i]} light`, BANDS[i], path, 4.5, "byPoints")),
 		spark("White light out", "#ffffff", pathOut, 5, "even"),
 	];
 	const lightIds = sparks.map((one) => one.id);
-	// Where the colours are still one light, at either end of their way, each gives a share of
-	// it (a faded light shines that much less), so the light neither jumps as it comes apart
-	// nor as it comes together: each grows to its own across the first glass and wanes across
-	// the second.
+	// Where the colours are still one light.
 	const share = 1 / BANDS.length;
 	const lapSeconds = DURATION / LAPS;
 	const tracks: TTrack[] = middles.map((_, i) => {
@@ -416,8 +393,8 @@ export const createSpectrumDoc = (): TDoc => {
 		};
 	});
 
-	// The reflection flares as each white light strikes the glass and dies down after, so it
-	// reads as light thrown back by that strike and not as a stray line.
+	// The reflection flares as each white light strikes the glass and dies down after.
+	// So it reads as light thrown back by that strike and not as a stray line.
 	tracks.push({
 		id: newId(),
 		shapeId: reflection.id,

@@ -4,9 +4,9 @@ import { newPaint, packedPaint } from "./paint";
 import { SHADES } from "./ramps";
 
 /**
- * Paint as a person or a program writes it: rows of characters and what each one stands for. It's read
- * wherever a box of paint is and packed at once, so nothing past the schema knows of it, and a document
- * is always written back packed.
+ * Paint as a person or a program writes it: rows of characters and what each one stands for.
+ * It's read wherever a box of paint is and packed at once.
+ * So nothing past the schema knows of it, and a document is always written back packed.
  */
 
 /** What stands for nothing. */

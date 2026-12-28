@@ -61,9 +61,9 @@ export interface IRoom {
 const LEAST_ROOM = 120;
 
 /**
- * Shows the whole artboard in a part of the canvas: what a panel lying over the rest leaves in
- * view. It's never brought closer than it is. Gives back a way to put the view back, for when
- * the panel goes, which does nothing where the view was moved since.
+ * Shows the whole artboard in a part of the canvas: what a panel lying over the rest leaves in view.
+ * It's never brought closer than it is.
+ * Gives back a way to put the view back, for when the panel goes.
  */
 export const fitArtboardInto = (room: IRoom): (() => void) => {
 	const { doc, view: before, setView } = editor();
@@ -103,10 +103,7 @@ export const fitArtboardInto = (room: IRoom): (() => void) => {
 /** Less of the canvas than this, along the side it's longest on, is too small to work on. */
 const SMALLEST_SHARE = 0.25;
 
-/**
- * Shows the whole artboard when some of it is off the canvas, or when it's only a speck there,
- * and leaves the view alone if not.
- */
+/** Shows the whole artboard when some of it is off the canvas, or when it's only a speck there. */
 export const fitArtboardIfLost = () => {
 	const { doc, view, viewportSize } = editor();
 	const isCut =
@@ -127,10 +124,7 @@ export const fitArtboardIfLost = () => {
 /** The closest Zoom to selection goes: a dot isn't blown up to fill the canvas. */
 const CLOSEST_ON_SELECTION = 8;
 
-/**
- * Brings what's selected to the middle of the canvas, as large as fits with room around it:
- * for finding a layer picked in the list, or getting close to work on one.
- */
+/** Brings what's selected to the middle of the canvas. */
 export const zoomToSelection = () => {
 	const { doc, time, selection, viewportSize, setView } = editor();
 

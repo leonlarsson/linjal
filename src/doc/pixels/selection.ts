@@ -4,10 +4,7 @@ import type { IDrawnPixels } from "./draw";
 import { type IPaint, type IPixelBox, newPaint } from "./paint";
 import type { TOwnColor } from "./schema";
 
-/**
- * Part of a picture, taken by its pixels: which ones (a mask), and what's painted on them (a piece),
- * which can be moved, turned and put down in any picture.
- */
+/** Part of a picture, taken by its pixels: which ones, and what's painted on them. */
 
 export interface IMask {
 	width: number;

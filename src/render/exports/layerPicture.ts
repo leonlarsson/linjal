@@ -10,9 +10,9 @@ export const mostScaleFor = ({ minX, minY, maxX, maxY }: IBounds) =>
 	Math.sqrt(MOST_PIXELS / Math.max((maxX - minX) * (maxY - minY), 1));
 
 /**
- * What's drawn as one and then blurred or seen through glass, as a picture of `box`: for a file
- * that has no other way to say it. `groups` are without that layer and those round it. It's by
- * itself, on nothing: how it's mixed in is the file's to say.
+ * What's drawn as one and then blurred or seen through glass, as a picture of `box`.
+ * For a file that has no other way to say it.
+ * `groups` are without that layer and those round it.
  */
 export const pictureOfLayer = (
 	groups: IDrawGroup[],

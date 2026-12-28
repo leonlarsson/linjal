@@ -1,6 +1,6 @@
 /**
- * What was worked out lately for things that are never changed, the most recent `most` pixels of it:
- * every step of undo keeps its own picture as text, and unpacked they'd fill the memory.
+ * What was worked out lately for things that are never changed, the most recent `most` pixels of it.
+ * Every step of undo keeps its own picture as text, and unpacked they'd fill the memory.
  */
 export const keepLately = <K, V>(most: number) => {
 	const kept = new Map<K, { value: V; size: number }>();

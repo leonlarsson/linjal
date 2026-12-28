@@ -2,8 +2,9 @@ import type { IBlockImage } from "./block";
 import { keepLately } from "./keep";
 
 /**
- * Rough looks of a built block from other angles, made before they're asked for, so turning it shows the
- * next one at once. There are dozens, so they're kept small: each number of a pixel in a byte.
+ * Rough looks of a built block from other angles, made before they're asked for.
+ * So turning it shows the next one at once.
+ * There are dozens, so they're kept small: each number of a pixel in a byte.
  */
 
 interface ISmallImage

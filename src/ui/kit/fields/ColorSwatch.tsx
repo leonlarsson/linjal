@@ -24,8 +24,8 @@ interface IColorSwatchProps extends TPassedDownProps {
 }
 
 /**
- * A small square of one colour to click, e.g. in a palette. See-through colours show the
- * checkerboard behind them.
+ * A small square of one colour to click, e.g. in a palette.
+ * See-through colours show the checkerboard behind them.
  */
 export const ColorSwatch = ({
 	color,

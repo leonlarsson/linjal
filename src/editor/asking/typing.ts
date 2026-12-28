@@ -25,8 +25,9 @@ export const noteClosedPopover = (event: Event) => {
 };
 
 /**
- * Whether a key press is a popover's: it has just closed one, or one is open that will hear of it
- * next. Not asked of what has the keyboard, which needn't be in it after a click there.
+ * Whether a key press is a popover's.
+ * It has just closed one, or one is open that will hear of it next.
+ * Not asked of what has the keyboard, which needn't be in it after a click there.
  */
 export const isForPopover = (event: Event | undefined) =>
 	event !== undefined &&
@@ -34,8 +35,8 @@ export const isForPopover = (event: Event | undefined) =>
 		document.querySelector(`[${POPOVER_ATTRIBUTE}][data-open]`) !== null);
 
 /**
- * A hotkey that decides for itself, by what has the keyboard, whether it's the one meant. When it
- * isn't, the key goes on to whatever else has a use for it (the browser, the editor's shortcuts).
+ * A hotkey that decides for itself, by what has the keyboard, whether it's the one meant.
+ * When it isn't, the key goes on to whatever else has a use for it.
  */
 export const hotkeyWhen = (
 	isMeant: (target: EventTarget | null) => boolean,
@@ -54,10 +55,8 @@ export const hotkeyWhen = (
 });
 
 /**
- * A hotkey that gives way to typing, but not to a slider: one keeps the keyboard after it's
- * dragged, and TanStack Hotkeys' `ignoreInputs` takes it for a field, so Ctrl+Z right after
- * dragging one would do nothing. For Ctrl's keys only: a slider has its own use for arrows, and
- * a button or a switch for Space and Enter, which `ignoreInputs: false` would take from them.
+ * A hotkey that gives way to typing, but not to a slider.
+ * For Ctrl's keys only.
  */
 export const unlessTyping = (callback: (event: KeyboardEvent) => void) =>
 	hotkeyWhen((target) => !isTyping(target), callback);

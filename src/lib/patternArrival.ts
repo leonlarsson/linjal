@@ -1,12 +1,6 @@
 import { APP_NAME } from "./app";
 
-/**
- * What the patterns' start page and the pages about its kinds do before anything of them is drawn,
- * as a script in their head. A pattern after the `#` is for the generator: every long link there
- * is says `/patterns#…`, and a server never sees what's after a `#`, so the page sends it on
- * itself, hidden meanwhile (`data-goes-on`, `styles.css`). And someone with a pattern in hand isn't
- * shown another first (`data-has-pattern`).
- */
+/** What the patterns' start page and the pages about its kinds do before anything of them is drawn. */
 
 /** Where a pattern in hand is kept; `editor/patterns/patternInHand.ts` reads and writes it. */
 export const PATTERN_IN_HAND_KEY = `${APP_NAME.toLowerCase()}:patternPage`;

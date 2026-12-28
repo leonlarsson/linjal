@@ -8,9 +8,9 @@ import type { TPattern } from "../patternSchema";
 import { middleOf, numberedIds } from "../shared/parts";
 
 /**
- * A screen of pixels to draw a picture on, one place in a row of a few colors to a pixel, and
- * what turns it into shapes. Nothing is ever blended: a tone between two colors is some pixels of
- * the one among those of the other, by an ordered grid.
+ * A screen of pixels to draw a picture on, one place in a row of a few colors to a pixel.
+ * Nothing is ever blended.
+ * A tone between two colors is some pixels of the one among those of the other, by an ordered grid.
  */
 
 /** The first two rows of colors, dark to light, a pixel takes its color from: the sky's and the land's. */
@@ -126,9 +126,8 @@ export interface IScreenPlace {
 export const MOST_PIXELS = 170_000;
 
 /**
- * The pixels that cover a box, each a whole number of px. The columns are centered and those at
- * the sides cut off with the picture; the rows stand on the bottom edge, and what's left over it
- * at the top, less than a pixel, is the backdrop's.
+ * The pixels that cover a box, each a whole number of px.
+ * The columns are centered and those at the sides cut off with the picture.
  */
 export const screenPlaceOf = (box: TPattern["box"], size: number): IScreenPlace => {
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
@@ -153,9 +152,9 @@ interface IMadeRows extends Pick<TShape, "points" | "edges"> {
 }
 
 /**
- * The rows of the last picture made, by color, and where it lay. As one moves, about half of them
- * are those of the step before: they're handed on as they are, so whatever was worked out from
- * them is found again, and a loop that's kept holds them once.
+ * The rows of the last picture made, by color, and where it lay.
+ * As one moves, about half of them are those of the step before: they're handed on as they are.
+ * So whatever was worked out from them is found again, and a loop that's kept holds them once.
  */
 let lastMade: { place: string; rows: IMadeRows[] } = { place: "", rows: [] };
 
@@ -164,14 +163,7 @@ const isSameRuns = (one: number[], other: number[]) =>
 
 const LINE = { handleA: null, handleB: null, color: null, width: null, isHidden: false };
 
-/**
- * Pixels as shapes, one to a color: each row's runs of it as lines a pixel wide. The colors are
- * laid over one another in the order given, and each also lies under the pixels of a later one
- * beside its own, so where two meet no sliver of what's under both can show, at any zoom; and a
- * color under a dithered other is one long line, not a hundred short ones. Where the colors are a
- * run of shades, `shadesUnder` lays each under that many after it too: rows of one shade then show
- * the next to it between them, at a zoom that puts them between px, and not whatever is behind.
- */
+/** Pixels as shapes, one to a color: each row's runs of it as lines a pixel wide. */
 export const shapesOfPixels = (
 	pixels: Uint16Array,
 	place: IScreenPlace,

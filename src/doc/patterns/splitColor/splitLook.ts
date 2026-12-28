@@ -99,8 +99,8 @@ export const figuresIn = ({
 	/** How much room so many take beside each other, each as much as it's large. */
 	const upTo = (k: number) =>
 		Array.from({ length: k }, (_, n) => small(n)).reduce((sum, one) => sum + one, 0) * slim;
-	// Beside each other the long way, in as many rows as leave each the most room; going off into
-	// the distance, always in one.
+	// Beside each other the long way, in as many rows as leave each the most room.
+	// Going off into the distance, always in one.
 	const roomIn = (rows: number) =>
 		Math.min((long * 0.93) / upTo(Math.ceil(count / rows)), short / rows) / short;
 	const rows = [1, 2, 3]

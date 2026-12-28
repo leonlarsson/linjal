@@ -11,12 +11,6 @@ import { IconPageButton, PageButton, useDialogInFront } from "#/ui/kit";
 import { generatorLinkTo } from "../generatorLink";
 import { PatternView } from "../page/PatternView";
 
-/**
- * An example alone, as a shared pattern is, with its kind's page and the examples beside it to go on
- * to, by a click, a key or a swipe. Each takes the last one's place in the history, so the
- * browser's Back leads to where the first was opened, and so does the link at the top left where that's
- * the page it names: its kind's, or all the examples.
- */
 const ExampleView = ({ example }: { example: IPatternExample }) => {
 	const navigate = useNavigate();
 	const picture = useMemo(() => pictureOfExample(example), [example]);

@@ -131,10 +131,7 @@ const playerWith = (
 
 		await new Promise((resolve) => setTimeout(resolve, 0));
 	};
-	/**
-	 * Plays so many frames, each answered at once, and says which size of pattern was shown: 0
-	 * where the page draws it itself.
-	 */
+	/** Plays so many frames, each answered at once, and says which size of pattern was shown. */
 	const run = async (doc: TDoc, from: number, count: number) => {
 		const shown: number[] = [];
 		const id = standInIdOf(standingPatternsOf(doc)[0]);

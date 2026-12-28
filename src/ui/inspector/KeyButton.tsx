@@ -20,10 +20,8 @@ interface IKeyToggleProps {
 }
 
 /**
- * The diamond next to an animatable field: hollow while the property has no keyframes, amber
- * when it's animated, and filled when there's a keyframe right at the playhead. Clicking sets
- * a keyframe here, or removes the one that's here. It holds no keyframes itself: the editor's
- * fields give it the document's (`KeyButton`), the patterns page its picture's.
+ * The diamond next to an animatable field.
+ * Clicking sets a keyframe here, or removes the one that's here.
  */
 export const KeyToggle = ({ state, name, onToggle }: IKeyToggleProps) => {
 	const label =

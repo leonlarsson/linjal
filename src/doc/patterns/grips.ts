@@ -10,12 +10,6 @@ import type { IPlacedList } from "./settings/items";
 import { isAngleOfColors, whyNoAngle } from "./settings/whyGreyed";
 import { sizeRangeIn } from "./sizes";
 
-/**
- * What of a pattern can be taken hold of on its picture, read off its kind's entry, so a new kind
- * has all of it with no more code: its size (or how many there are), its angle, its middle and
- * whatever is placed on it.
- */
-
 /** One that does nothing just now says why, and is null where it does. */
 interface IGrip {
 	whyOff: string | null;
@@ -135,8 +129,8 @@ const madeLike = (value: unknown, id: string, likeId: string): unknown => {
 };
 
 /**
- * The settings with one more of a thing placed on the picture, in the same place and in every way
- * like it, and its id. Null where there can't be one more.
+ * The settings with one more of a thing placed on the picture.
+ * Null where there can't be one more.
  */
 export const withPlaceCopied = (
 	settings: TPatternSettings,
@@ -160,10 +154,7 @@ export const withPlaceCopied = (
 	return isOneMore ? { settings: made, id: added } : null;
 };
 
-/**
- * Where a pattern's middle goes when it's dragged there: in whole hundredths, and into the very
- * middle of the picture from within `reach` (shares of it) of that.
- */
+/** Where a pattern's middle goes when it's dragged there. */
 export const centerAt = ([x, y]: TVec, reach: TVec = [0, 0]): TVec => {
 	const at = (share: number, near: number) =>
 		Math.abs(share - 0.5) <= near ? 0.5 : Math.round(clamp(share, 0, 1) * 100) / 100;

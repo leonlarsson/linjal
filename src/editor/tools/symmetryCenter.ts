@@ -15,10 +15,6 @@ const isMoving = () => {
 	return enabled && isMovingCenter;
 };
 
-/**
- * Where the center lands: the artboard's middle or the center of something that repeats
- * already before a guide or the grid, so what's drawn round it goes round with the rest.
- */
 const centerAt = (pointer: IPointer) => {
 	const { doc, view } = editor();
 	const middle: TVec = [doc.width / 2, doc.height / 2];
@@ -56,8 +52,8 @@ const stop = () => {
 };
 
 /**
- * A drawing tool that first lets the center be put somewhere, when that's been asked for. It
- * isn't dragged by itself while drawing, since that's where many lines begin.
+ * A drawing tool that first lets the center be put somewhere, when that's been asked for.
+ * It isn't dragged by itself while drawing, since that's where many lines begin.
  */
 export const withSymmetryCenter = (tool: ITool): ITool => ({
 	...tool,

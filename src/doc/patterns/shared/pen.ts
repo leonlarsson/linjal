@@ -9,9 +9,9 @@ import { clamp, lerp, TAU, type TVec, thousandths } from "#/lib/math";
 import { cutBy, NO_STROKE } from "./parts";
 
 /**
- * A pen for patterns that are drawings of things rather than tilings: thin lines, areas, dots and
- * small type, each in a color. Everything alike that's drawn after the same area is one shape, so
- * a sheet of twenty instruments is a hundred shapes and not thousands.
+ * A pen for patterns that are drawings of things rather than tilings.
+ * Everything alike that's drawn after the same area is one shape.
+ * So a sheet of twenty instruments is a hundred shapes and not thousands.
  */
 
 /** As wide and as far as a shape's line and glow can be (`StrokeSchema`, `GlowSchema`). */
@@ -345,8 +345,8 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 	};
 
 	/**
-	 * Areas of one color, which mustn't cross each other. With `holes`, those outlines (by their
-	 * place in the list) are holes in the ones round them.
+	 * Areas of one color, which mustn't cross each other.
+	 * With `holes`, those outlines (by their place in the list) are holes in the ones round them.
 	 */
 	const area = (
 		outlines: TVec[][],
@@ -482,8 +482,8 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		);
 
 	/**
-	 * Asks for every character that words in a style may come to hold as it moves, so each is a
-	 * shape all the way through, whatever's written at the moment.
+	 * Asks for every character that words in a style may come to hold as it moves.
+	 * So each is a shape all the way through, whatever's written at the moment.
 	 */
 	const ready = (style: IPenText, characters = DIGITS) => {
 		for (const character of characters) {

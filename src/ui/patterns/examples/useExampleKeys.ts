@@ -13,10 +13,7 @@ interface IExampleKeys {
 	enabled?: boolean;
 }
 
-/**
- * A wall of examples by the keyboard: it's one stop for the Tab key, at the example last held, and
- * the arrow keys, Home and End go from one to the next, as Down does out of the search.
- */
+/** A wall of examples by the keyboard. */
 export const useExampleKeys = ({ wall, search, shown, first, enabled = true }: IExampleKeys) => {
 	const [held, setHeld] = useState(first);
 	const tiles = () => [...(wall.current?.querySelectorAll<HTMLElement>("[data-example]") ?? [])];

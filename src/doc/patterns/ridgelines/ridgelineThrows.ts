@@ -251,8 +251,8 @@ export const ridgelinesLook = <T extends TPatternSettings>(
 	const [landform] = RidgelinesSchema.parse({}).landforms;
 	const shape = variant === "crater" ? "crater" : "mountain";
 	const { height = thrown.height } = seen;
-	// One mountain or crater where the land is a plain, and nothing on a land of its own: any more
-	// is for someone to put there.
+	// One mountain or crater where the land is a plain, and nothing on a land of its own.
+	// Any more is for someone to put there.
 	land.landforms = hasMiddle
 		? [{ ...landform, shape, x, y, height, width: widthAtSpread(shape, land.spread) }]
 		: [];

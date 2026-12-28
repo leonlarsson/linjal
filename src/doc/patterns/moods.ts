@@ -370,15 +370,14 @@ const withFollowers = (from: TPatternSettings, to: TPatternSettings): TPatternSe
 	const { uses, moods } = patternKindOf(from.kind);
 	let next = to;
 
-	// Marks are a little smaller the more there are, so they fill more of the picture and still
-	// have room.
+	// Marks are a little smaller the more there are, so they fill more of the picture and still have room.
 	if (uses.includes("size") && moods?.busy?.size === 0 && from.count !== to.count) {
 		const size = from.size * (from.count / to.count) ** 0.35;
 		next = { ...next, size: Math.min(Math.max(Math.round(size), SIZE_LIMITS[0]), SIZE_LIMITS[1]) };
 	}
 
-	// Lines thin out with the cells they're round, or fine cells drown in them, but not so far
-	// that a fine pattern fades away.
+	// Lines thin out with the cells they're round, or fine cells drown in them.
+	// But not so far that a fine pattern fades away.
 	if (
 		uses.includes("size") &&
 		from.size !== next.size &&
@@ -396,8 +395,8 @@ const withFollowers = (from: TPatternSettings, to: TPatternSettings): TPatternSe
 };
 
 /**
- * The pattern with a mood moved to `value` (0 to 1). Everything else about it stays: its kind, its
- * seed, and whatever the mood has no say in.
+ * The pattern with a mood moved to `value` (0 to 1).
+ * Everything else about it stays: its kind, its seed, and whatever the mood has no say in.
  */
 export const withMood = <T extends TPatternSettings>(
 	settings: T,

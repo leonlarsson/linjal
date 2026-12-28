@@ -8,12 +8,6 @@ import { Tooltip } from "./Tooltip";
 
 import styles from "./Menu.module.css";
 
-/*
- * Dropdown menus. The menu library handles focus, arrow keys, type-ahead, submenus and ARIA;
- * this file adds the app's look. Every item keeps a 16px slot before its label (an icon, a
- * tick or nothing), so labels line up down the menu.
- */
-
 type TSide = "top" | "bottom" | "left" | "right";
 
 interface IMenuProps {
@@ -36,8 +30,8 @@ interface IMenuTriggerProps {
 	chevron?: boolean;
 	iconOnly?: boolean;
 	/**
-	 * "sm" with `iconOnly` is the 20px square of a row's own button (a section header's); without, it
-	 * fills the strip it's in (the page switch's).
+	 * "sm" with `iconOnly` is the 20px square of a row's own button (a section header's).
+	 * Without, it fills the strip it's in (the page switch's).
 	 */
 	size?: "md" | "sm";
 	/** A tooltip on hover, for a trigger that is just an icon, or a `button`. */
@@ -45,9 +39,8 @@ interface IMenuTriggerProps {
 	/** Shown greyed, and doesn't open: there's nothing for its menu to act on. */
 	disabled?: boolean;
 	/**
-	 * Looks like the kit's secondary `Button`, its icon first: for a bar's action whose choices are
-	 * in a menu (Export). Its icon ticks and turns as a Button's does (`isDone`, `isBusy`), and
-	 * stands alone where there's no room for the words (`isCompact`).
+	 * Looks like the kit's secondary `Button`, its icon first.
+	 * For a bar's action whose choices are in a menu.
 	 */
 	button?: {
 		icon: TIconName;
@@ -127,9 +120,8 @@ interface ISplitButtonProps {
 }
 
 /**
- * A button with more choices beside it: a click on its main part does the quick, usual thing
- * (Copy link), and the arrow at its end, a part of its own parted by a line, opens a menu of
- * the rest (Share this pattern…). Looks like the kit's secondary `Button`, or its primary one.
+ * A button with more choices beside it.
+ * Looks like the kit's secondary `Button`, or its primary one.
  */
 export const SplitButton = ({
 	children,
@@ -301,8 +293,8 @@ interface IMenuCheckboxItemProps {
 }
 
 /**
- * A setting that is on or off. While on it's ticked: in the slot before the label, or after
- * the label when an icon has that slot.
+ * A setting that is on or off.
+ * While on it's ticked: in the slot before the label, or after the label when an icon has that slot.
  */
 export const MenuCheckboxItem = ({
 	label,

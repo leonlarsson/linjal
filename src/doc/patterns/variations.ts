@@ -50,10 +50,6 @@ export interface IVariationOptions {
 	passed?: string[];
 	/** There's little to see in the pattern in hand, so steps go towards more. */
 	isSparse?: boolean;
-	/**
-	 * For going somewhere: the first is a step like the others, not the same settings arranged anew,
-	 * and none is nearly blank or next to the same as another.
-	 */
 	hasNoShuffle?: boolean;
 	/** The one thing they all differ in. Without it each place has a step of its own. */
 	differsIn?: TVariationWay;
@@ -299,8 +295,6 @@ const stepsFor = (settings: TPatternSettings, options: IVariationOptions) => {
 			),
 			random,
 		);
-		// Light on facets falls on the first color alone: the strongest shows it best, and the usual
-		// first one, the darkest, would leave next to nothing to see.
 		const colors = way.coloring === "facets" ? strongestFirst(settings.colors) : settings.colors;
 
 		return { settings: { ...settings, ...way, colors }, change };
@@ -382,8 +376,8 @@ const stepsFor = (settings: TPatternSettings, options: IVariationOptions) => {
 		};
 	const goingOn = last ? [moodStep([last.mood], 0.3, last)] : [];
 	const places: TStep[][] = [
-		// The first is always the same settings arranged anew, so it's known what's there. Only a
-		// pattern that's arranged the same every time, as plain hexagons are, has a small step instead.
+		// The first is always the same settings arranged anew, so it's known what's there.
+		// Only a pattern that's arranged the same every time, as plain hexagons are, has a small step instead.
 		hasNoShuffle
 			? [
 					oneOf(moodStep(["busy"], 0.4), moodStep(["wild"], 0.45)),
@@ -477,8 +471,8 @@ export const variationAt = (
 	);
 	const steps = places[place];
 
-	// A step that can't be taken gives its turn to the next, so no try is wasted; with
-	// everything held, what's left is another throw of the seed.
+	// A step that can't be taken gives its turn to the next, so no try is wasted.
+	// With everything held, what's left is another throw of the seed.
 	for (let i = 0; i < steps.length; i++) {
 		const made = steps[(attempt + i) % steps.length](random);
 
@@ -521,12 +515,7 @@ const isWhatItSays = ({ variation: { step }, look }: ITried, inHand: IPictureLoo
 			: true;
 };
 
-/**
- * The six, each looked at before it's taken: `lookAt` renders one small and reads it. All the
- * places still open try at once, and are settled in order, near ones first, each as soon as those
- * before it are, so what comes out never depends on which render was done first. `onTaken` hears of each as it's settled. A
- * place nothing else is left for, when all is held and the seed changes nothing, stays null.
- */
+/** The six, each looked at before it's taken: `lookAt` renders one small and reads it. */
 export const pickVariations = async (
 	settings: TPatternSettings,
 	options: IVariationOptions,
@@ -557,8 +546,7 @@ export const pickVariations = async (
 	const isSaid = ({ variation }: ITried) =>
 		!(differsIn === "layout" && SAYS_LITTLE.includes(variation.change)) &&
 		taken.some((other) => other?.variation.change === variation.change);
-	// Going from one to the next, a dull picture leads to six more, and one that's the same as what
-	// it was gone to from is no way on: neither is ever shown, however few others came up.
+	// Going from one to the next, a dull picture leads to six more.
 	// The colors of a few thin lines are still those of a few thin lines.
 	const isAsBlank = !!differsIn && differsIn !== "kind" && isNearlyBlank(inHand);
 	const isWorthGoing = ({ look }: ITried) =>

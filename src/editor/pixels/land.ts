@@ -35,9 +35,9 @@ import { LANDS, pixelOptions, pixelToolOf, tipOf } from "./options";
 import { blockLayerFor, canChange } from "./pictures";
 
 /**
- * Painting pieces of a landscape: what the brush has been over is a cliff, say, with its faces, ledges
- * and trees, drawn again as it grows. It's a block with an outline (`area` among its settings), so it
- * can be painted on, carved, moved and set for good.
+ * Painting pieces of a landscape.
+ * It's a block with an outline (`area` among its settings).
+ * So it can be painted on, carved, moved and set for good.
  */
 
 /** How far past the picture it can be painted, so what goes off its side isn't cut there. */

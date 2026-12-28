@@ -83,9 +83,9 @@ interface IDoneTo {
 export const doneKnown = new WeakMap<TPattern, IDoneTo>();
 
 /**
- * How a pattern in a document has been moved from where its settings put it, as most of its shapes
- * have; null when it's where it was made. It's read off its points and not its transforms alone,
- * since resizing the artboard moves the settings' box along with the shapes.
+ * How a pattern in a document has been moved from where its settings put it.
+ * Null when it's where it was made.
+ * It's read off its points and not its transforms alone.
  */
 const carriedAmong = (
 	made: TShape[],
@@ -159,10 +159,7 @@ export const doneTo = (pattern: TPattern, shapes: TShape[]): IDoneTo => {
 	return done;
 };
 
-/**
- * The transform that carries a shape just made to where the pattern has been moved, over the one
- * it's made with, where it has one.
- */
+/** The transform that carries a shape just made to where the pattern has been moved. */
 export const transformCarried = (
 	{ turn, by }: ICarried,
 	origin: TVec,

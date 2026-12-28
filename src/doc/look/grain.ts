@@ -2,9 +2,9 @@ import { parseColor } from "#/lib/color";
 import { seededRandom } from "#/lib/math";
 
 /**
- * Grain: specks of one colour, each its own strength, over a background or nothing. Its pixels
- * come from one square tile, the same for the same seed, repeated across the page; the canvas
- * and SVG both draw that tile, so they agree speck for speck.
+ * Grain: specks of one colour, each its own strength, over a background or nothing.
+ * Its pixels come from one square tile, the same for the same seed, repeated across the page.
+ * The canvas and SVG both draw that tile, so they agree speck for speck.
  */
 
 /** How many specks along each side of the tile. */
@@ -12,11 +12,7 @@ export const GRAIN_TILE = 256;
 
 const strengthsBySeed = new Map<number, Float32Array>();
 
-/**
- * Each speck's strength, from 0 to 1, row by row: random, softened a little with its neighbours
- * (so a speck is a grain rather than one hard square), then spread evenly again from 0 to 1, and
- * squared, so most specks are faint and a few are strong, as grain on paper is.
- */
+/** Each speck's strength, from 0 to 1, row by row. */
 export const grainStrengths = (seed: number): Float32Array => {
 	const known = strengthsBySeed.get(seed);
 
@@ -172,8 +168,8 @@ export const pngAround = (zlib: Uint8Array, width: number, height: number): Uint
 };
 
 /**
- * RGBA pixels as a PNG, for an SVG to carry: no browser needed. Its data is stored, not
- * squeezed (grain doesn't squeeze anyway).
+ * RGBA pixels as a PNG, for an SVG to carry: no browser needed.
+ * Its data is stored, not squeezed (grain doesn't squeeze anyway).
  */
 export const pngOf = (pixels: Uint8ClampedArray, width: number, height: number): Uint8Array => {
 	const raw = pngRowsOf(pixels, width, height);

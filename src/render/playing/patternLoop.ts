@@ -7,8 +7,9 @@ export const PLAYED_FRAME_RATE = 60;
 const LONGEST_STRIDE = 8;
 
 /**
- * Where a loop is as it plays, in seconds. Only what draws each frame listens to it: a page whose
- * every panel is drawn again for each frame has no time left for the picture.
+ * Where a loop is as it plays, in seconds.
+ * Only what draws each frame listens to it.
+ * A page whose every panel is drawn again for each frame has no time left for the picture.
  */
 export interface IPlayClock {
 	now: () => number;
@@ -64,8 +65,9 @@ export const frameNowOf = ({ count, clock }: IPatternLoop) => {
 const WELL_AHEAD = 90;
 
 /**
- * How many frames apart to make them, so they're there in time and evenly spaced: made one after
- * another by workers that can't keep up, they'd come in bursts. `perSecond` is how many are made.
+ * How many frames apart to make them, so they're there in time and evenly spaced.
+ * Made one after another by workers that can't keep up, they'd come in bursts.
+ * `perSecond` is how many are made.
  */
 export const strideFor = (perSecond: number) => {
 	let stride = 1;
@@ -89,16 +91,17 @@ interface INextFrame {
 export interface IFrameToMake {
 	place: number;
 	/**
-	 * Nothing waits for it: it's far ahead, or one of those between that make 60 a second of a loop
-	 * whole at 30. Making it mustn't hold up what plays.
+	 * Nothing waits for it.
+	 * Making it mustn't hold up what plays.
 	 */
 	canWait: boolean;
 	isFirst: boolean;
 }
 
 /**
- * The frames made of a loop, kept so it plays again from them alone: as many as `mostBytes` has
- * room for. Frames alike are made once, for the first of them asked about (their place).
+ * The frames made of a loop, kept so it plays again from them alone.
+ * As many as `mostBytes` has room for.
+ * Frames alike are made once, for the first of them asked about (their place).
  */
 export const newLoopFrames = <T>(
 	{ count, pictureAt }: Pick<IPatternLoop, "count" | "pictureAt">,
@@ -174,9 +177,9 @@ export const newLoopFrames = <T>(
 			}
 		},
 		/**
-		 * The frame to make next, by its place: the one it's held on first, then those the playhead
-		 * comes to, `stride` apart. Once the loop is whole at that, those between, if there's room
-		 * for all of them. Null when all that's wanted is there.
+		 * The frame to make next, by its place.
+		 * The one it's held on first, then those the playhead comes to, `stride` apart.
+		 * Once the loop is whole at that, those between, if there's room for all of them.
 		 */
 		next: ({ now, lag, stride, inHand, isOne }: INextFrame): IFrameToMake | null => {
 			const isWanted = (place: number) => !kept.has(place) && !inHand.has(place);

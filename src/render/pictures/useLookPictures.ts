@@ -13,10 +13,7 @@ const LOOKS: { id: string; finishes: TFinish[] }[] = [
 	...FINISH_LOOKS.map(({ id, finishes }) => ({ id, finishes: seenSmall(finishes) })),
 ];
 
-/**
- * Each look on the pattern in hand, small, by the look's id, and its own finishes where they're no
- * look's (`own`). With `dropsOld`, another pattern has none until its own are drawn.
- */
+/** Each look on the pattern in hand, small. */
 export const useLookPictures = (
 	settings: TPatternSettings,
 	size: { width: number; height: number },

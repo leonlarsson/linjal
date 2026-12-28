@@ -4,16 +4,7 @@ import type { IRect } from "../canvas/context";
 
 import type { IPackedFrame } from "./patternFrame";
 
-/**
- * The pictures of a moving pattern's frames that are kept while a document plays
- * (`patternPlayer.ts`). Each is found by its `key`, what it was made from (the settings at that
- * frame), and its `place`, the scale and the part it was drawn at, and by nothing of the
- * document's, so an edit elsewhere throws nothing away.
- *
- * They're kept twice: open, to be drawn, for the frames the playhead gets to next, and packed, a
- * tenth to a third the size, for the rest of the loop. Each has a limit of its own, for all the
- * patterns of a document together, past which goes what's needed again last.
- */
+/** The pictures of a moving pattern's frames that are kept while a document plays (`patternPlayer.ts`). */
 
 /** The most memory open pictures take together, and packed ones, in bytes. */
 export const MOST_KEPT = { mostOpen: 64_000_000, mostPacked: 128_000_000 };

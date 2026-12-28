@@ -8,13 +8,6 @@ import type { TFacing } from "./cityColors";
 import { type ICityView, type IPlot, ownRandom } from "./cityPlan";
 import { type ICityPart, LEVEL, mirrorPart, PART } from "./citySheet";
 
-/**
- * What a lake of an Isometric city shows: what stands behind it, upside down, its lit windows
- * among it; shallows along its near shore; and what the sun lays on it while it's low. A mirrored
- * city is a city: turned over, what's nearer hides what's farther just as it does above, so the
- * same horizon says what's seen of it (`patternHorizon.ts`).
- */
-
 /** How deep a lake lies under its streets, in plots. */
 export const LAKE_DEPTH = 0.3;
 
@@ -182,10 +175,7 @@ const shoresAt = ({ i0, i1, j0, j1 }: IPlot, view: ICityView, x: number) => {
 	};
 };
 
-/**
- * Lays what the lakes show on the sheet. `standing` is what stands in the city from the front to
- * the back, and `panesOf` the windows on its walls.
- */
+/** Lays what the lakes show on the sheet. */
 export const layWater = (
 	lakes: IPlot[],
 	standing: IVolume[],
@@ -228,8 +218,8 @@ export const layWater = (
 		const behind = standing.filter(
 			(one) => !one.isGreen && isMirroredIn(lake, tallestOf(one), view),
 		);
-		// The street between would leave only the tops of houses in the water, far from the shore,
-		// so it's left out: the first row stands right at the water, and the rest behind that.
+		// The street between would leave only the tops of houses in the water, far from the shore.
+		// So it's left out: the first row stands right at the water, and the rest behind that.
 		const nearest = Math.min(...behind.map((one) => awayFrom(lake, one)), WIDEST_LEFT_OUT);
 		const nearer = Math.max(nearest, 0) * 2 * view.halfHeight;
 		const mirrored = (i: number, j: number, z: number): TVec => {

@@ -24,10 +24,7 @@ export interface IDocStillReply {
 	bitmap: ImageBitmap | null;
 }
 
-/**
- * Drawn several times as large as it shows and brought down smoothly, since fine lines and glows
- * drawn straight at this size come out as blocks.
- */
+/** Drawn several times as large as it shows and brought down smoothly. */
 export const stillOf = async ({ docId, width, height }: IDocStillAsk) => {
 	const doc = await readDoc(docId);
 

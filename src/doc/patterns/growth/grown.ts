@@ -6,13 +6,6 @@ import type { TPattern } from "../patternSchema";
 import { type IScreenPlace, screenPlaceOf, shapesOfPixels } from "../pixelLand/pixelScreen";
 import { backdropOf, type IPatternMade, throwAt } from "../shared/parts";
 
-/**
- * Growth: a gradient that grew. Every cell takes its color from the one it grew out of, over it,
- * beside it or at a slant, and which of those goes by the bed it lies in, so a bed is a flat slab
- * of what reached its edge. Here and there a cell begins with a color of its own instead, which
- * the cells after it take over: a rod, as long as its bed.
- */
-
 /** Which way the cells of a bed grow. */
 export type TGrowthWay = "on" | "right" | "left" | "slantRight" | "slantLeft" | "soft";
 
@@ -135,8 +128,6 @@ const grow = (options: TPattern, across: number, along: number): IGrown => {
 	const tilt = Math.tan((gradientTilt * Math.PI) / 180);
 	const wide = Math.round(rodWidth);
 	const often = (rodAmount * 0.02) / wide;
-	// Inside a bed a color goes back to the gradient little by little, unless beds are flat, and
-	// where another begins it goes some of the way at once.
 	const inside = Math.min((gradientHold * 5 * (1 - flatness) + 0.15 * gradientHold) / along, 0.5);
 	const between = gradientHold * lerp(0.2, 0.85, flatness);
 	const key = Math.imul(seed + 11, 0x9e3779b1);

@@ -14,9 +14,8 @@ import { flattenSubpath, parsePathData } from "#/doc/svg/svgPath";
 import { clamp, degToRad, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
 
 /**
- * What can be on the screen of Scanlines: a sun with bars through it, a moon, a turning globe,
- * boxes of wire, a floor that runs to a horizon. Each is drawn as light, row by row
- * (`doc/finishes/screenLight.ts`), and moves by turns of its own that end where they began.
+ * What can be on the screen of Scanlines.
+ * Each is drawn as light, row by row.
  */
 
 export type TScanlinesPicture = TPattern["scanlines"]["pictures"][number];
@@ -192,8 +191,6 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 		});
 	},
 	moon: (placed) => {
-		// Lit from its right: thin at no thickness, whole at all of it, and through all its shapes
-		// as it turns.
 		const phase = lerp(0.06, 0.5, placed.picture.thickness) + placed.turn;
 		const inner = Math.cos(phase * TAU);
 		const side = mod(phase, 1) < 0.5 ? 1 : -1;
@@ -642,10 +639,7 @@ export const TURNS_ITSELF: TScanlinesPicture["picture"][] = [
 	"stars",
 ];
 
-/**
- * Lays one picture into the light: `shares` is how much of each channel it's in, `offset` how
- * far from its place, in shares of the screen, and `turn` how far everything has flowed.
- */
+/** Lays one picture into the light. */
 export const layPicture = (
 	light: TScreenLight,
 	view: IScreenView,

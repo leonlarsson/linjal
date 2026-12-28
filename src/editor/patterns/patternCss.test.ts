@@ -40,8 +40,7 @@ describe("patternCss", () => {
 			expect(svg, id).toMatch(/^<svg [^>]*viewBox='0 0 [\d.]+ [\d.]+'[^>]*>.*<\/svg>$/);
 			expect(svg, id).not.toMatch(/NaN|undefined|Infinity|\s{2}/);
 			expect(bytes, id).toBe(css.length);
-			// At 32 px a cell a stylesheet can hold every kind but one. Botanical's tile is a whole bed of
-			// plants, each leaf with its veins and shade, and Copy as CSS says it's large.
+			// At 32 px a cell a stylesheet can hold every kind but one.
 			expect(bytes, id).toBeLessThan(id === "botanical" ? 230_000 : 60_000);
 		}
 

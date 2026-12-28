@@ -35,8 +35,8 @@ export const useFieldName = (label: string) => {
 };
 
 /**
- * What a field's wrapper takes so its panel's search can hide or find it: spread it on the
- * element that carries `styles.field`. A field is found by its owner's name and its own.
+ * What a field's wrapper takes so its panel's search can hide or find it.
+ * A field is found by its owner's name and its own.
  */
 export const useFieldFilter = (label: string) => {
 	const query = usePanelFilter();
@@ -54,10 +54,7 @@ interface IPanelFilterProps {
 	children: ReactNode;
 }
 
-/**
- * Searches the panel inside it: a `Section` whose title matches stays whole, any other keeps
- * only the fields whose labels match, and one with none of those goes.
- */
+/** Searches the panel inside it. */
 export const PanelFilter = ({ query, children }: IPanelFilterProps) => (
 	<FilterContext.Provider value={query.trim().toLowerCase()}>{children}</FilterContext.Provider>
 );

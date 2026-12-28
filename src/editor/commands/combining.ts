@@ -105,11 +105,7 @@ const COMBINED: Record<TBooleanKind, string> = {
 	exclude: "Excluded",
 };
 
-/**
- * Combines the selected shapes by the areas they enclose into the bottom one, which keeps its
- * look: all of them together, the bottom one less the others, only where all overlap, or only
- * where an odd number do.
- */
+/** Combines the selected shapes by the areas they enclose into the bottom one. */
 export const combineSelection = (kind: TBooleanKind) => {
 	const state = editor();
 	const shapes = withOutlines(unlocked(selectedShapes(state)));
@@ -178,9 +174,8 @@ export const combineSelection = (kind: TBooleanKind) => {
 };
 
 /**
- * The parts of a shape that no line joins to one another, each as the ids of its points: what
- * `splitShapes` takes apart. A part with a hole in it (a ring, the letter O) is one part: the
- * filled surface between its outline and its hole holds them together.
+ * The parts of a shape that no line joins to one another, each as the ids of its points.
+ * A part with a hole in it is one part.
  */
 export const partsOfShape = (
 	shape: Pick<TShape, "points" | "edges" | "surfaces" | "fill">,
@@ -235,7 +230,6 @@ export const partsOfShape = (
 	return lone.size > 0 ? [...parts, lone] : parts;
 };
 
-/** Gives a shape an outline worked out elsewhere: one fill, its holes kept empty, no stroke of its own unless asked. */
 const takeOutline = (shape: TShape, outline: ICombined, paint: TPaint | null) => {
 	shape.points = outline.points;
 	shape.edges = outline.edges;
@@ -264,9 +258,9 @@ const dropPointTracks = (doc: TDoc, shapeId: string) => {
 };
 
 /**
- * Turns the selected shapes' strokes into filled shapes with points of their own. A shape
- * that was only a stroke becomes its outline; one with fills keeps them and gets the outline
- * as a new shape on top.
+ * Turns the selected shapes' strokes into filled shapes with points of their own.
+ * A shape that was only a stroke becomes its outline.
+ * One with fills keeps them and gets the outline as a new shape on top.
  */
 export const outlineStroke = () => {
 	const state = editor();
@@ -321,13 +315,10 @@ export const outlineStroke = () => {
 	notify(made.length === 1 ? "Outlined the stroke" : `Outlined ${made.length} strokes`);
 };
 
+/** Moves the selected shapes' outlines out by `distance`, as new shapes beside them or in their place. */
 /**
- * Moves the selected shapes' outlines out by `distance` (in, when it's negative), as new
- * shapes beside them or in their place.
- */
-/**
- * What Offset path would make of the selection, as curves on the page: shown over the artwork
- * while its dialog is open.
+ * What Offset path would make of the selection, as curves on the page.
+ * Shown over the artwork while its dialog is open.
  */
 export const offsetPreview = (distance: number, join: TShape["stroke"]["join"]): TCurve[] => {
 	const state = editor();
@@ -436,11 +427,7 @@ export const offsetSelection = (
 	}
 };
 
-/**
- * Takes the selected shapes apart into one shape per part that no line joins to the rest, each
- * with the look and the fills it had. What a drawing made elsewhere brings in as one path
- * (a logo's letters, an icon's pieces) can then move piece by piece.
- */
+/** Takes the selected shapes apart into one shape per part that no line joins to the rest. */
 export const splitShapes = () => {
 	const state = editor();
 	const shapes = unlocked(selectedShapes(state)).filter((shape) => partsOfShape(shape).length > 1);

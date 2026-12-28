@@ -55,14 +55,8 @@ import { joinedRuns, joiningWork } from "./stretches";
 import { WholeCells } from "./wholeCells";
 
 /**
- * Tracks written as an SVG that moves by itself. Each thing is there once, and what changes of it
- * is said as keyframes, as few as say the same within what can be seen: a place, a color, the
- * points of a path. Only a path that's made of other pieces from one moment to the next is there
- * a frame at a time, and then that path alone.
- *
- * The keyframes are SVG's own (`<animate>`), not a stylesheet's: they reach what CSS can't in
- * every browser (a path's points in Safari, a gradient's ends anywhere), and everything in the
- * file keeps one clock, so no two parts can drift apart.
+ * Tracks written as an SVG that moves by itself.
+ * Each thing is there once, and what changes of it is said as keyframes.
  */
 
 export interface IMotionSvgOptions {
@@ -71,10 +65,7 @@ export interface IMotionSvgOptions {
 	playback?: "loop" | "backAndForth" | "once";
 }
 
-/**
- * How far from where it is something may be drawn, in px of the document: a share of its size,
- * since a small one is shown larger, and never more than an eighth of a pixel or so.
- */
+/** How far from where it is something may be drawn, in px of the document: a share of its size. */
 const toleranceFor = (width: number, height: number) =>
 	Math.min(Math.max(width, height) / 8000, 0.12);
 
@@ -237,8 +228,6 @@ export class MotionWriter {
 		}
 
 		const body = step.value;
-		// What reaches past the artboard is cut off, as in every other export: by a clip, since an
-		// <svg> inside this one would keep a clock of its own.
 		const artboard = this.define(
 			node("clipPath", [], [node("path", [["d", `M0 0h${n(width)}v${n(height)}H0z`]])]),
 		);
@@ -365,8 +354,9 @@ export class MotionWriter {
 	}
 
 	/**
-	 * Rows with their times. Where something goes far between two moments and not before or
-	 * after, it jumped there: it stays where it was until the moment it's elsewhere.
+	 * Rows with their times.
+	 * Where something goes far between two moments and not before or after, it jumped there.
+	 * It stays where it was until the moment it's elsewhere.
 	 */
 	private timed(
 		rows: Rows,
@@ -798,10 +788,6 @@ export class MotionWriter {
 		);
 	}
 
-	/**
-	 * A path's data and what moves its points: from one keyframe to the next where it keeps its
-	 * make, a frame at a time where it doesn't, whichever comes out shorter.
-	 */
 	private *pathOf(
 		track: PathTrack,
 		tolerance: number,
@@ -955,8 +941,9 @@ export class MotionWriter {
 	}
 
 	/**
-	 * A path of many loops as paths of their own, each with keyframes where it needs them. Those
-	 * that keep time together are one. Null when that says no less than the one path does.
+	 * A path of many loops as paths of their own, each with keyframes where it needs them.
+	 * Those that keep time together are one.
+	 * Null when that says no less than the one path does.
 	 */
 	private *loopNodes(
 		track: PathTrack,
@@ -1013,8 +1000,8 @@ export class MotionWriter {
 	}
 
 	/**
-	 * Draws the loops that only turn and slide as what they are, together where they go together,
-	 * if that says them in less. Gives back the others.
+	 * Draws the loops that only turn and slide as what they are, if that says them in less.
+	 * Gives back the others.
 	 */
 	private *loopsMoved(
 		loops: ILoopTrack[],
@@ -1287,8 +1274,8 @@ export class MotionWriter {
 		tolerance: number,
 		isUnseen: (at: number) => boolean,
 	): TWork<INode> {
-		// One stroke over another can't be told from the two as one, unless they're see-through:
-		// those of one color are drawn solid, and their group is what's see-through.
+		// One stroke over another can't be told from the two as one, unless they're see-through.
+		// Those of one color are drawn solid, and their group is what's see-through.
 		const lined = slot.item.stroke?.paint;
 		const isStroke =
 			!slot.fill && !!slot.stroke && (lined?.kind === "solid" || isOpaque(lined, slot.stroke));
@@ -1428,8 +1415,8 @@ export class MotionWriter {
 				this.putPaint(drawn, "stroke", fill.paint, slot.fill, slot, tolerance, isUnseen);
 				this.putNumber(drawn, "stroke-width", size, slot.from, tolerance, isUnseen, "1");
 			} else if (hasSeam(slot.item)) {
-				// A hairline of the fill's own color closes the gaps between surfaces that share an
-				// edge: both are the color the path says, once.
+				// A hairline of the fill's own color closes the gaps between surfaces that share an edge.
+				// Both are the color the path says, once.
 				this.putColor(drawn, "color", "opacity", slot.fill, slot.from, [0, 1, 2, 3], isUnseen);
 
 				for (const [name, value] of SEAM) {
@@ -1478,8 +1465,6 @@ export class MotionWriter {
 			}
 
 			if (hasRows(slot.item)) {
-				// Rows that move are paths of their own: with smooth edges, what's under them would show
-				// between one and the next wherever the picture isn't shown at its own size.
 				drawn.attributes.set("shape-rendering", "crispEdges");
 			}
 		}
@@ -1524,10 +1509,6 @@ export class MotionWriter {
 		);
 	}
 
-	/**
-	 * A path filled with a conic gradient, which SVG doesn't have: wedges of one color each,
-	 * clipped to the path and drawn with crisp edges so no hairline shows between two of them.
-	 */
 	private wedges(
 		slot: ISlot,
 		paint: Extract<TResolvedPaint, { kind: "conic" }>,
@@ -1900,9 +1881,6 @@ export class MotionWriter {
 			return [drawn(inside)];
 		}
 
-		// The picture is written once, and each print of it refers to that. One that moves is written
-		// out in each: referred to, a group with something moving in it now and then stands still in
-		// Safari, from when the file is opened, and the prints of it come apart.
 		const moving = movingOnes([...this.definitions.values()].map((one) => one.node));
 		const picture = inside.some((one) => isMoving(one, moving))
 			? null
@@ -2101,8 +2079,9 @@ export class MotionWriter {
 	}
 
 	/**
-	 * A glow as the canvas draws it: as many times over as it's strong, then the shape over it, each
-	 * as see-through as the shape. Fading the two as one would show less of both.
+	 * A glow as the canvas draws it.
+	 * As many times over as it's strong, then the shape over it, each as see-through as the shape.
+	 * Fading the two as one would show less of both.
 	 */
 	private glowId(group: IGroupTrack, glow: Rows, isUnseen: (at: number) => boolean) {
 		const { from, opacity } = group;
@@ -2176,8 +2155,8 @@ const LEAST_GLOW = 0.01;
 const LEFT_OUT = 0.4;
 
 /**
- * How many ways of matching pieces may be weighed up in all, over every change of every path's
- * make: past that it takes many seconds, and paths are drawn frame by frame instead.
+ * How many ways of matching pieces may be weighed up in all, over every change of every path's make.
+ * Past that it takes many seconds, and paths are drawn frame by frame instead.
  */
 const MOST_JOINING = 400_000_000;
 
@@ -2195,8 +2174,8 @@ const PLAINLY_LESS = 0.4;
 const LESS_THAN_FRAMES = 1.5;
 
 /**
- * How many numbers, over all their moments, keyframes of every kind are tried for: some seconds'
- * work. What's left after that is said by straight ones, which are quick to find.
+ * How many numbers, over all their moments, keyframes of every kind are tried for: some seconds' work.
+ * What's left after that is said by straight ones, which are quick to find.
  */
 const MOST_FITTED = 40_000_000;
 

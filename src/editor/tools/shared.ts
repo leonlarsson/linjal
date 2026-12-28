@@ -20,16 +20,14 @@ export const posedNow = (shapeId: string | null): IPosedShape | null =>
 	shapeId === null ? null : (sceneNow().byId.get(shapeId) ?? null);
 
 /**
- * Whether a shape on the canvas is one the document holds. A pattern that moves can show some that
- * are there only for a while: those are picked with their group, never by themselves.
+ * Whether a shape on the canvas is one the document holds.
+ * A pattern that moves can show some that are there only for a while.
+ * Those are picked with their group, never by themselves.
  */
 export const isInDoc = (shapeId: string) =>
 	editor().doc.shapes.some((shape) => shape.id === shapeId);
 
-/**
- * The shapes under a spot that can be picked, topmost first: all of them at the top of the
- * document, only those in the group being worked inside otherwise.
- */
+/** The shapes under a spot that can be picked, topmost first. */
 export const pickableAt = (at: TVec, reach = pickReach(), isEverywhere = false): IPosedShape[] => {
 	const state = editor();
 	const inside = isEverywhere ? null : enteredGroupOf(state);
@@ -51,10 +49,7 @@ export const pickableAt = (at: TVec, reach = pickReach(), isEverywhere = false):
 			});
 };
 
-/**
- * The topmost shape whose line the pointer is on, among those `accepts`: for tools that ask
- * for a line to set something along.
- */
+/** The topmost shape whose line the pointer is on, among those `accepts`. */
 export const lineUnder = (at: TVec, accepts: (shape: TShape) => boolean) => {
 	const reach = pickReach();
 
@@ -115,8 +110,8 @@ export const editShape = (
 export const lookOfBrush = (): Pick<TShape, "stroke" | "fill" | "glow" | "dots" | "stamps"> => {
 	const { brush, doc } = editor();
 	const { stroke, fill, glow, dots, stamps } = brush;
-	// Stamps of a shape that isn't in this document would leave the line invisible: it's drawn
-	// with its stroke instead.
+	// Stamps of a shape that isn't in this document would leave the line invisible.
+	// It's drawn with its stroke instead.
 	const stampsHere =
 		stamps.enabled && [...doc.shapes, ...doc.groups].some((each) => each.id === stamps.sourceId);
 
@@ -139,9 +134,8 @@ export const shapeDrawnInto = (): TShape | null => {
 };
 
 /**
- * The shape a drawing tool draws into: the one being edited, or a new one with the brush's
- * look, which then becomes the one being edited (so the next line joins it). Drawing with
- * symmetry, each line is a new one that repeats, unless the one being edited does.
+ * The shape a drawing tool draws into.
+ * Drawing with symmetry, each line is a new one that repeats, unless the one being edited does.
  */
 export const drawingShape = (
 	name: string,

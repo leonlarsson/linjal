@@ -75,10 +75,7 @@ const turnOf = (spots: TVec[]) => {
 		);
 };
 
-/**
- * What a stroke is meant as: straight unless it's clearly bent, one clean arc if it is, and a circle
- * once it's gone most of the way round.
- */
+/** What a stroke is meant as. */
 export const strokeOf = (spots: TVec[]): IStroke => {
 	const line: [TVec, TVec] = [spots[0], spots[spots.length - 1]];
 	const straight: IStroke = { line, shape: { kind: "straight" } };

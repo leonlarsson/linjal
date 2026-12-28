@@ -25,9 +25,8 @@ import {
 } from "./screenStrokes";
 
 /**
- * The picture shown on an old tube screen: read as light, one row after the other, and drawn again
- * in the upright strokes Scanlines is drawn in (`doc/finishes/screenStrokes.ts`). Nothing of the picture
- * itself is left under them.
+ * The picture shown on an old tube screen.
+ * Nothing of the picture itself is left under them.
  */
 
 type TScreen = Extract<TFinish, { kind: "screen" }>;
@@ -36,8 +35,8 @@ type TScreen = Extract<TFinish, { kind: "screen" }>;
 const MOST_STROKES = 130_000;
 const placesIn = (rows: number) => clamp(Math.round(240 / rows), 3, 4);
 /**
- * How much a row shows what stands out in it, and not only what it is all together: a line that's a
- * quarter of a row high shows at nearly half its strength.
+ * How much a row shows what stands out in it, and not only what it is all together.
+ * A line that's a quarter of a row high shows at nearly half its strength.
  */
 const FINE_SEEN = 0.9;
 const STEPS = 32;
@@ -67,11 +66,6 @@ const FADE = 0.7;
 
 const lightIn = (r: number, g: number, b: number) => 0.3 * r + 0.59 * g + 0.11 * b;
 
-/**
- * How bright each stroke is for a color of the picture. Those of a color tube, and any others that
- * can, make that color between them, brighter or darker as the screen is set but of the same hue;
- * those that can't all show how light it is.
- */
 const lightsFor = (cell: IScreenCell, { tube, screenGlow }: TScreen) => {
 	const { look, strokes } = cell;
 	const colors = tube === "color" ? screenColorsOf(cell) : null;
@@ -117,10 +111,9 @@ const lightsFor = (cell: IScreenCell, { tube, screenGlow }: TScreen) => {
 };
 
 /**
- * The halo of each cell, in the color its strokes' light makes together, as bars in rows: cells
- * next to each other that are as bright share one. A halo for each stroke, added over the rest,
- * looks the same and takes ten times as long to draw. The spots are a bar's left end, its middle
- * across and how long it is.
+ * The halo of each cell, in the color its strokes' light makes together, as bars in rows.
+ * Cells next to each other that are as bright share one.
+ * A halo for each stroke, added over the rest, looks the same and takes ten times as long to draw.
  */
 const halosOf = (
 	made: IStrokeStep[],
@@ -252,9 +245,9 @@ const colorOfRow = (seen: ArrayLike<number>, from: number, step: number, places:
 		return mean;
 	}
 
-	// A hairline is a small part of a row and would be gone from its average, so what's unlike the
-	// rest counts for more; but where half is one color and half another, neither stands out. All
-	// three colors are taken from the same place, or gray would come out in colors.
+	// A hairline is a small part of a row and would be gone from its average.
+	// So what's unlike the rest counts for more.
+	// But where half is one color and half another, neither stands out.
 	const ways = [0, 1, 2].map((k) => seen[odd + k] - mean[k]);
 	let least = 0;
 
@@ -295,10 +288,6 @@ export const finestScreenSize = (
 			1e-6,
 	);
 
-/**
- * Carries the color along a picture's edges on past them, so a row or a cell that an edge cuts
- * through is as bright as the part of it that shows, and not mixed with the nothing outside.
- */
 const carriedOut = (
 	seen: Uint8Array | Uint8ClampedArray | Float32Array,
 	{ width, height, inside }: { width: number; height: number; inside: IBounds },

@@ -17,11 +17,7 @@ import {
 import { matrixOfShape, symmetryMatrices } from "./display/posed";
 import type { TSymmetry } from "./schema/shape";
 
-/**
- * A symmetry as it lies on the page: where its center is, which way its lines run and where
- * each copy goes. It's what a line is drawn against while it repeats (`editor/commands/symmetry.ts`),
- * worked out by the same matrices the shape is then drawn with.
- */
+/** A symmetry as it lies on the page: where its center is. */
 export interface ISymmetryFrame {
 	symmetry: TSymmetry;
 	center: TVec;
@@ -33,8 +29,8 @@ export interface ISymmetryFrame {
 }
 
 /**
- * How far to turn a kaleidoscope so one of its mirror lines stands upright, in degrees. With
- * 4, 8, 12 … copies they'd lie to either side of that, and what's drawn would stand askew.
+ * How far to turn a kaleidoscope so one of its mirror lines stands upright, in degrees.
+ * With 4, 8, 12 … copies they'd lie to either side of that, and what's drawn would stand askew.
  */
 export const uprightTurnOf = ({ kind, copyCount, isMirrored }: TSymmetry) =>
 	kind === "radial" && isMirrored && copyCount % 4 === 0 ? 180 / copyCount : 0;

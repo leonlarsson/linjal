@@ -1,7 +1,6 @@
 /**
- * A few workers with one queue, for pictures that don't wait on each other: they're done about
- * as many times sooner as there are workers, and take nothing from what's being scrolled or
- * typed. Where there are no workers, or none that can draw, the page makes them, one at a time.
+ * A few workers with one queue, for pictures that don't wait on each other.
+ * Where there are no workers, or none that can draw, the page makes them, one at a time.
  */
 
 /** The page keeps a core to itself, and what's in hand has a worker of its own already. */
@@ -36,9 +35,8 @@ interface IPoolOptions<TJob, TWork, TMade> {
 	/** How long the workers are kept once nothing's left to make, in ms; until it's closed, left out. */
 	restMs?: number;
 	/**
-	 * How many each may make before a fresh one takes its place, when `renew()` is called or at the
-	 * latest once it has made twice as many; as many as it likes, left out. What a worker has once
-	 * taken for a picture it seldom gives back.
+	 * How many each may make before a fresh one takes its place.
+	 * As many as it likes, left out.
 	 */
 	mostEach?: number;
 }

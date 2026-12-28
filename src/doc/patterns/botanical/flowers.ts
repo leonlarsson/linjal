@@ -20,12 +20,6 @@ import {
 import { BODY, type IDrawing, INSIDE, type ISeat, LINES, UNDER } from "./plantInks";
 import type { IFlowerGrown, TFlower } from "./plants";
 
-/**
- * Botanical's flowers. Each is one thing seen from where it happens to be: rings of petals that
- * stand up from its foot as bowls in one another, turned toward us or away. Full face, from the
- * side, half open and from behind are all the same flower, and what's nearer hides what's not.
- */
-
 /** How a flower happens to be: settled as it grows, since it takes its room by it. */
 export interface IFlowerLook {
 	/** How far it's turned from us, in radians: 0 is full face, a quarter turn from the side. */
@@ -277,9 +271,6 @@ const drawRings = (drawing: IDrawing, thing: IFlowerGrown, { at, turn, grew, tai
 				const level = stage * EACH_STAGE + row * EACH_ROW;
 				const here = own.filter((one) => one.row === row);
 				const open = here.filter((one) => !isSliver(one));
-				// Rings lie on each other in the flower's own shade, and on the rest in the ground's color,
-				// but for the petals its stem goes in under, so that it does: those it goes in under as they
-				// grew, or petals would gain and lose their edge as the breeze has the flower nod.
 				const outer = here.filter((one) => {
 					if (isSliver(one)) {
 						return false;

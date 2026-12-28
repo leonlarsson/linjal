@@ -2,11 +2,6 @@ import type { TCanoePut } from "./pixelCanoe";
 import { chanceOf } from "./pixelSprites";
 import { swaying } from "./pixelTime";
 
-/**
- * People out for the day: those at the ends paddle, and whoever sits between them turns round to
- * talk, waves to somebody on land, or points at the mountains. Now and then there's a dog in the bow.
- */
-
 interface ISeat {
 	x: number;
 	foot: number;
@@ -43,10 +38,7 @@ interface ICrew {
 	flow: number;
 }
 
-/**
- * Draws them in their seats, and gives what's to be drawn once the hull is before them: their
- * paddles, which go in on the near side, and where their blades are in the water.
- */
+/** Draws them in their seats, and gives what's to be drawn once the hull is before them. */
 export const drawCrew = (put: TCanoePut, { seats, rim, seed, stroke, pull, flow }: ICrew) => {
 	const over: (() => void)[] = [];
 	const blades: number[] = [];

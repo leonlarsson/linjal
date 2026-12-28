@@ -45,12 +45,6 @@ import {
 
 import { type ISliceWorld, SLICE_WORLDS, settingsOfWorld, type TSliceTexture } from "./sliceWorlds";
 
-/**
- * How slices are composed. A cut opens another world: a pattern unlike what's beside it, on a light
- * ground where that's on a dark one, all of it in one set of four colors, and with its subject in
- * the middle of the piece it's seen through, so no cut takes the sun or the tower.
- */
-
 /** The shorter side of every picture made here, in px. */
 export const LOOK_SIDE = FRAME_SIDE;
 
@@ -430,10 +424,7 @@ const roomiestIn = (outline: TVec[]): { at: TVec; room: number } => {
 const SUBJECT_SHARE = 0.86;
 const SUBJECT_SCALES = { min: 0.62, max: 1.7 };
 
-/**
- * How a pattern lies best behind a piece: its subject where there's most room, as large as that
- * holds, and one that's alike all over just as large as it looks its best.
- */
+/** How a pattern lies best behind a piece: its subject where there's most room. */
 export const framedIn = (
 	piece: Pick<TSlicePiece, "pattern" | "patternSize">,
 	outline: TVec[],
@@ -547,10 +538,6 @@ const neighborsOf = ({ pieces, cuts }: IPlacedSlice, pieceId: string) => {
 export const isFor = (world: ISliceWorld, slice: Pick<TSlice, "pieces">) =>
 	!world.sets || world.sets.includes(colorSetIn(slice)?.id ?? "");
 
-/**
- * A world to put beside others: none that's in the picture, nothing like its neighbors, and one the
- * largest of them looks its best beside.
- */
 const worldBeside = (
 	thrower: TThrower,
 	slice: TSlice,
@@ -604,8 +591,9 @@ const sameAcross = (slice: TSlice, piece: TSlicePiece): Omit<TSlicePiece, "id"> 
 };
 
 /**
- * What a cut that starts in a piece opens, whatever its line: so it can be made ahead, and is there
- * as the line is drawn. The same seed gives the same.
+ * What a cut that starts in a piece opens, whatever its line.
+ * So it can be made ahead, and is there as the line is drawn.
+ * The same seed gives the same.
  */
 export const nextIn = (
 	slice: TSlice,
@@ -882,8 +870,8 @@ const seenIn = (lately: TSlice[]) =>
 	);
 
 /**
- * How much of a picture was seen in one of `lately` (the last of them last): the share of it that's a
- * world of the last few, and a little for each two that were together in any of them. 0 for none.
+ * How much of a picture was seen in one of `lately`.
+ * 0 for none.
  */
 export const seenAgain = (lately: TSlice[]) => {
 	const pairs = new Set(lately.flatMap(pairsIn));
@@ -904,9 +892,8 @@ export const seenAgain = (lately: TSlice[]) => {
 };
 
 /**
- * A whole picture at random: the first throw whose cuts leave no slivers, with nothing in it that
- * was seen in the last few of `lately`, and no two worlds together that any of it had. Where there's
- * no such picture, the one where the least is seen again.
+ * A whole picture at random.
+ * Where there's no such picture, the one where the least is seen again.
  */
 export const randomSlice = (
 	seed: number,
@@ -1162,8 +1149,8 @@ export const composedSlice = (
 };
 
 /**
- * A cut in a picture of another shape: an arc bows through the same places as far as it can, and a
- * window stays as large beside its shorter side. `by` is how much of either is kept.
+ * A cut in a picture of another shape.
+ * `by` is how much of either is kept.
  */
 const cutInSize = (
 	cut: TSliceCut,

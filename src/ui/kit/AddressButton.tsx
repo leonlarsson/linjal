@@ -11,11 +11,7 @@ interface IAddressButtonProps
 	onPick: () => void;
 }
 
-/**
- * A button that picks something with an address of its own, and is a link to it as well: a click
- * picks it, while a right click or a long press copies the link, and a click with Ctrl or the
- * middle button opens it in a tab, all of them the browser's own doing.
- */
+/** A button that picks something with an address of its own, and is a link to it as well. */
 export const AddressButton = ({ href, onPick, children, ...passedDown }: IAddressButtonProps) => (
 	<BaseButton
 		{...passedDown}

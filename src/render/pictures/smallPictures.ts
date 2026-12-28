@@ -24,8 +24,8 @@ import {
 import { drawVariation, type IVariationPicture } from "./variationPicture";
 
 /**
- * The small pictures of patterns that a pool of workers makes (`workerPool.ts`), whole: the
- * shapes and the drawing. Where there's no worker the page makes them by the same functions.
+ * The small pictures of patterns that a pool of workers makes (`workerPool.ts`), whole.
+ * Where there's no worker the page makes them by the same functions.
  */
 
 /** One of the variations to choose from, and what it looks like. */
@@ -85,10 +85,7 @@ export interface ISliceWindowWork {
 	window: IPrintWindow;
 }
 
-/**
- * What a pool is asked to make: one of those, a frame of a pattern that plays (`patternFrame.ts`),
- * or a piece of the pattern in hand for its settings (`patternPieces.ts`).
- */
+/** What a pool is asked to make. */
 export type TPictureWork =
 	| IVariationWork
 	| IFileWork

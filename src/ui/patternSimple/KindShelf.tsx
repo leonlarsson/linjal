@@ -23,8 +23,8 @@ interface IKindShelfProps {
 }
 
 /**
- * Every kind of pattern as a ready-made picture of it at its best, to pick from. It takes room of
- * its own beside the picture and stays open, so one kind after another can be tried.
+ * Every kind of pattern as a ready-made picture of it at its best, to pick from.
+ * It takes room of its own beside the picture and stays open, so one kind after another can be tried.
  */
 export const KindShelf = ({ id, kind, onPick }: IKindShelfProps) => {
 	const shelf = useRef<HTMLDivElement>(null);

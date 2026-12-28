@@ -59,8 +59,8 @@ export interface IPreviewProps {
 const LEAST_SHOWN = 0.8;
 
 /**
- * How near a picture with a room to itself is seen: filling that where it's about the same shape,
- * else whole, a little in from the sides.
+ * How near a picture with a room to itself is seen.
+ * Filling that where it's about the same shape, else whole, a little in from the sides.
  */
 const filledOrFitted = (
 	picture: { width: number; height: number },

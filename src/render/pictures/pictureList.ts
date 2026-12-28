@@ -6,12 +6,6 @@ import {
 	type IPatternPicture,
 } from "#/editor/patterns/patternLink";
 
-/**
- * What to draw for a picture of the patterns page. What's under its finishes is kept, and each
- * finish that stays as it is, so while only one of them changes (a slider, or grain that lives)
- * nothing else is made, or handed over again by a worker (`patternWire.ts`).
- */
-
 let under: { key: string; list: IDisplayList } | null = null;
 
 export const listOfPicture = (picture: IPatternPicture): IDisplayList => {

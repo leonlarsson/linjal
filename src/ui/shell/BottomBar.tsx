@@ -11,9 +11,8 @@ interface IBottomBarProps {
 }
 
 /**
- * The bar along the bottom of a picture or a column: the line under the patterns page's
- * picture, under a link preview's artwork and at the foot of the pattern settings are all
- * this, so they're drawn alike and line up where they meet. As tall as the top bar's row.
+ * The bar along the bottom of a picture or a column.
+ * As tall as the top bar's row.
  */
 export const BottomBar = ({ start, middle, end, className }: IBottomBarProps) => (
 	<footer className={className ? `${styles.bar} ${className}` : styles.bar}>

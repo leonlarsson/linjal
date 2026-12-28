@@ -15,10 +15,7 @@ export const nameOfPlaced = (
 		: words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-/**
- * What a search for a layer looks in: its name, for a text the words it says, and
- * for a pixel picture the names of its own layers and of the blocks on them.
- */
+/** What a search for a layer looks in. */
 export const searchTextOf = ({ name, text, pixels }: TShape) =>
 	[
 		name,

@@ -54,8 +54,8 @@ export const drawPaper = (
 };
 
 /**
- * Prints inks over what's on the sheet, as the print's document does, from the pictures of their
- * plates. It comes out the same in whichever order they're printed.
+ * Prints inks over what's on the sheet.
+ * It comes out the same in whichever order they're printed.
  */
 export const drawInks = (
 	context: CanvasRenderingContext2D,
@@ -110,8 +110,8 @@ const coverAt = (ink: TOverprintInk, print: TOverprint, [x, y]: TVec) => {
 const POINTED_COVER = 0.15;
 
 /**
- * The ink under a place on the sheet, the one printed last first. Fine lines are hard to hit, so
- * within `reach` round it counts too.
+ * The ink under a place on the sheet, the one printed last first.
+ * Fine lines are hard to hit, so within `reach` round it counts too.
  */
 export const inkAt = (print: TOverprint, at: TVec, reach: number): TOverprintInk | null => {
 	const places: TVec[] = [

@@ -12,9 +12,8 @@ import { newDrawingCheck } from "../workers/workerDrawing";
 import type { IPoolReply, IPoolRequest } from "../workers/workerPool";
 
 /**
- * What the exports that move are made of, a frame at a time: by workers, several at once, or by
- * the page (`exportFrames.ts`). Both make them with the same functions, so a file is the same
- * whoever made its frames.
+ * What the exports that move are made of, a frame at a time.
+ * Both make them with the same functions, so a file is the same whoever made its frames.
  */
 
 /** A frame's pixels, as a canvas gives them. */
@@ -138,8 +137,9 @@ export interface IExportStart {
 }
 
 /**
- * What's drawn in a frame, for the page to make the rest: for an animated SVG, or because it
- * would come out another way here. It's sent by what's new in it since that worker's last.
+ * What's drawn in a frame, for the page to make the rest.
+ * For an animated SVG, or because it would come out another way here.
+ * It's sent by what's new in it since that worker's last.
  */
 export interface IListSent {
 	workerId: number;

@@ -34,15 +34,6 @@ import {
 	type TLetteringFont,
 } from "./icons";
 
-/**
- * Nu Industrial: the marks a machine is covered in. Icons, codes, gauges, hatching, lettering
- * and small print, all on one grid, in flat colours. Everything is drawn from the seed: no icon
- * or code is anyone's, and no words are but the few a machine would say.
- *
- * What's drawn is gathered by how high it lies and its colour (`makeSheet()`), so a sheet of
- * hundreds of marks is a dozen or two of shapes.
- */
-
 const MOST_PLACES = 520;
 /** The finest a Poster is laid out, as a share of its shorter side. */
 const FINEST_POSTER = 0.03;
@@ -54,11 +45,6 @@ interface IRect {
 	height: number;
 }
 
-/**
- * What lies on what: fields and tapes, the marks everything lines up with, plates on those, then
- * what's printed on them and what's printed on that. Of one level, what comes first by colour
- * lies lowest, so what can lie on something of another colour needs a level of its own.
- */
 type TLevel = 0 | 0.25 | 0.5 | 1 | 2 | 3 | 4;
 
 const makeSheet = () => {
@@ -250,8 +236,8 @@ const inksOn = (ground: string, colors: string[]) => {
 };
 
 /**
- * One of a list by a share of the way through it, or the next after it that fits. Something that
- * stops fitting then changes only what had it, where dealing from those that fit changes them all.
+ * One of a list by a share of the way through it, or the next after it that fits.
+ * Something that stops fitting then changes only what had it.
  */
 const dealtOf = <T>(list: readonly T[], share: number, fits: (one: T) => boolean) => {
 	const first = Math.min(Math.floor(share * list.length), list.length - 1);
@@ -404,8 +390,9 @@ const slantedIn = (rect: IRect, from: number, to: number): TVec[] => {
 };
 
 /**
- * Slanted stripes across a box, `share` of each step filled. They run on by as many whole steps
- * a loop as come nearest to `pace`, so fine ones go as fast as coarse ones.
+ * Slanted stripes across a box, `share` of each step filled.
+ * They run on by as many whole steps a loop as come nearest to `pace`.
+ * So fine ones go as fast as coarse ones.
  */
 const hatchLoops = (
 	rect: IRect,
@@ -938,8 +925,8 @@ const shareOf = (nuIndustrial: TPattern["nuIndustrial"], sort: TSort) =>
 	})[sort];
 
 /**
- * Marks in the order they'd be dealt: each draws a time to wait, shorter the larger its sort's
- * share, so a share turned up only ever brings its own sort forward and the rest keep their order.
+ * Marks in the order they'd be dealt: each draws a time to wait, shorter the larger its sort's share.
+ * So a share turned up only ever brings its own sort forward and the rest keep their order.
  */
 const inTurn = (random: () => number, nuIndustrial: TPattern["nuIndustrial"], marks: IMarkKind[]) =>
 	marks
@@ -953,11 +940,6 @@ const inTurn = (random: () => number, nuIndustrial: TPattern["nuIndustrial"], ma
 		.sort((a, b) => a.wait - b.wait)
 		.map(({ one }) => one);
 
-/**
- * The marks a sheet has at all: as many different ones as asked for, given out to the sorts by
- * their shares one at a time, so a sort turned up is sure to be there. The seed says which marks
- * of a sort come first, and which sort of two alike.
- */
 const marksOf = ({ seed, nuIndustrial }: TPattern) => {
 	const random = seededRandom(seed * 3571 + 19);
 	const waiting = MARKS.map((one) => ({ one, at: random() }))
@@ -1487,11 +1469,7 @@ const COMPOSITIONS = [
 export const compositionOf = ({ composition }: TPattern["nuIndustrial"], seed: number) =>
 	composition === "auto" ? pick(seededRandom(seed * 6007 + 41), COMPOSITIONS) : composition;
 
-/**
- * A poster: flat fields and next to nothing on them. Where things go is composed, not thrown:
- * everything hangs from one margin or stands on a third, there's one large thing at most, and
- * one touch of a third colour.
- */
+/** A poster: flat fields and next to nothing on them. */
 const layPoster = (
 	{ box, colors, nuIndustrial, seed, size }: TPattern,
 	sheet: TSheet,
@@ -1834,8 +1812,8 @@ const sheetIn = (options: TPattern): IPatternMade => {
 	const group = makeGroup("Nu Industrial");
 	const sheet = makeSheet();
 	const grid = gridOf(options);
-	// Kept apart from the rest, so a large mark that moves hides what it comes to lie over and
-	// moves nothing else.
+	// Kept apart from the rest.
+	// So a large mark that moves hides what it comes to lie over and moves nothing else.
 	const underHeroes = gridOf(options);
 	const { columns, rows, cell, rectOf } = grid;
 	const unit = cell / 8;
@@ -1973,8 +1951,7 @@ const sheetIn = (options: TPattern): IPatternMade => {
 			}
 
 			if (variant === "sheet") {
-				// Its room is taken whether or not anything's in it, so filling the sheet up only
-				// ever adds to it.
+				// Its room is taken whether or not anything's in it, so filling the sheet up only ever adds to it.
 				grid.take(place);
 
 				if (isThere >= filled || !underHeroes.isFree(place)) {
@@ -2078,8 +2055,8 @@ const sheetIn = (options: TPattern): IPatternMade => {
 };
 
 /**
- * How far `colorOffset` has the colors: how many places on they are, and how much of the box the
- * next place on has been wiped across, from 0 to 1. Each is held a while before the next comes.
+ * How far `colorOffset` has the colors.
+ * Each is held a while before the next comes.
  */
 const wipeOf = ({ colors, colorOffset }: TPattern) => {
 	if (colors.length < 2) {
@@ -2097,10 +2074,8 @@ const wipeOf = ({ colors, colorOffset }: TPattern) => {
 };
 
 /**
- * The colors turn by a wipe, never by blending: this kind is flat colors that must be read on
- * each other, and halfway between two of them everything is one gray. So each place on, the ground
- * too, is the whole sheet drawn in those colors, its inks picked for them, and the next one is
- * drawn over it as far across as it has come.
+ * The colors turn by a wipe, never by blending.
+ * So each place on, the ground too, is the whole sheet drawn in those colors.
  */
 export const nuIndustrialIn = (options: TPattern): IPatternMade => {
 	const { box, colors } = options;

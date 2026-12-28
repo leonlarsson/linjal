@@ -17,10 +17,7 @@ interface IPixelIconProps {
 	size: number;
 }
 
-/**
- * An icon in whole pixels: the largest drawing that fits the size, and past the largest each of its
- * pixels a whole number of the page's.
- */
+/** An icon in whole pixels. */
 export const PixelIcon = ({ drawings, size }: IPixelIconProps) => {
 	const place = Math.max(
 		ICON_GRIDS.findIndex((side) => side <= size),

@@ -5,13 +5,9 @@ import { Brand, type IBrandProps } from "./Brand";
 import styles from "./TopBar.module.css";
 
 /**
- * How the bar fits a narrow window (900px and under):
- * - `inline`: everything in one row, the middle giving way first (the editor).
- * - `ends`: as `inline`, and on a phone (600px and under) the lead at the left and the trail
- *   at the right, with no middle (a link preview, whose name moves under the bar); without a
- *   middle at all (the start page) they're at either end in any window.
- * - `stacked`: the trail on a row of its own under the lead (the patterns page's actions), but
- *   on one row still in a window too low for two (a phone held sideways).
+ * How the bar fits a narrow window.
+ * `inline`: one row, the middle giving way. `ends`: on a phone, the lead and the trail at either end.
+ * `stacked`: the trail on a row of its own.
  */
 export type TTopBarNarrow = "inline" | "ends" | "stacked";
 
@@ -32,9 +28,8 @@ interface ITopBarProps {
 }
 
 /**
- * The bar across the top of every page: the mark and the app's name, then what the page puts
- * after it, in the middle and at the right. Every page uses this one, so the bar is the same
- * height, and the mark in the same place, on each: its first row is `--app-row-height` tall.
+ * The bar across the top of every page: the mark and the app's name.
+ * Then what the page puts after it, in the middle and at the right.
  */
 export const TopBar = ({
 	ref,

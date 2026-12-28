@@ -30,9 +30,8 @@ export const NOWHERE = -1e9;
 export const CUT = 1024;
 
 /**
- * A model's solids as rows of numbers, which every view of them reads: thousands of them are looked at
- * from a dozen sides, and reading them so is most of what makes that quick. What's cut out of one is a
- * solid too, after all the others.
+ * A model's solids as rows of numbers.
+ * What's cut out of one is a solid too, after all the others.
  */
 export interface IPacked {
 	/** How many there are without the cuts. */

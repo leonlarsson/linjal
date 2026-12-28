@@ -42,8 +42,9 @@ export interface IPainter {
 const canUseWorker = () => typeof Worker !== "undefined" && typeof OffscreenCanvas !== "undefined";
 
 /**
- * Has pictures drawn by a worker, for those that would hold the page up: it only puts what comes
- * back on its canvas, and moves that while the view does. The worker is started when first asked.
+ * Has pictures drawn by a worker, for those that would hold the page up.
+ * It only puts what comes back on its canvas, and moves that while the view does.
+ * The worker is started when first asked.
  */
 export const usePainter = (): IPainter => {
 	const [canPaint, setCanPaint] = useState(canUseWorker);

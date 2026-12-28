@@ -22,8 +22,8 @@ export const printFilesOf = ({ id }: IPrint): IPrintFiles => {
 };
 
 /**
- * Where the print is on a wide sheet: at the words' side, in a window that has the room. Keep in sync
- * with the same rule in `PrintRoom.module.css`.
+ * Where the print is on a wide sheet: at the words' side, in a window that has the room.
+ * Keep in sync with the same rule in `PrintRoom.module.css`.
  */
 export const WIDE_SHEET =
 	"(min-width: 1101px) and (min-height: 501px) and (min-aspect-ratio: 5 / 4)";
@@ -31,7 +31,6 @@ export const WIDE_SHEET =
 /** What it's on in this window. The server says upright, till the browser knows. */
 export const useSheet = (): TSheet => (useMediaQuery(WIDE_SHEET) ? "wide" : "upright");
 
-/** How wide the print is on the page, for the browser to pick a file by: `PrintRoom.module.css` says it by its height. */
 const sizesWith = (share: string, signs: string, peek: number) =>
 	[
 		`(orientation: landscape) and (max-height: 500px) calc((100svh - ${64 + peek}px) * 0.8)`,

@@ -74,8 +74,8 @@ type TDrag =
 			box?: IBounds | null;
 			hasMoved: boolean;
 			/**
-			 * Set when a group's effect is moving or turning what's dragged: turns a move on the
-			 * page into the move to give the shapes, so they stay under the pointer.
+			 * Set when a group's effect is moving or turning what's dragged.
+			 * Turns a move on the page into the move to give the shapes, so they stay under the pointer.
 			 */
 			toOwn: [number, number, number, number] | null;
 			key: string;
@@ -106,12 +106,6 @@ type TDrag =
 let drag: TDrag | null = null;
 let gestureCount = 0;
 
-/**
- * Where a group's own effect (a spin, a sway, a pulse) is at work on the shapes being moved,
- * a move of theirs isn't the same move on the page. This measures what one unit each way does
- * on the page right now and gives back the inverse: the move to make for a move wanted. Null
- * when no group effect is in play.
- */
 const moveThroughGroups = (
 	starts: Map<string, IStart>,
 ): [number, number, number, number] | null => {
@@ -222,9 +216,9 @@ const resizeStarts = (doc: TDoc, starts: Map<string, IStart>, anchor: TVec, [fx,
 };
 
 /**
- * The sides of the selection's box that follow the pointer while it's resized, for guides to pull:
- * one for a side's handle, two for a corner's. Where a side comes is read off the box as it would
- * be, so it's right for shapes at an angle and in groups that move them too.
+ * The sides of the selection's box that follow the pointer while it's resized, for guides to pull.
+ * Where a side comes is read off the box as it would be.
+ * So it's right for shapes at an angle and in groups that move them too.
  */
 const followingSides = (
 	state: IEditorState,
@@ -280,8 +274,8 @@ const textBoxAt = (pointer: IPointer) => {
 };
 
 /**
- * The one selected shape, with a symmetry, whose origin mark is under the pointer. A handle of
- * the box lying on the same spot is taken first, so this is asked after.
+ * The one selected shape, with a symmetry, whose origin mark is under the pointer.
+ * A handle of the box lying on the same spot is taken first, so this is asked after.
  */
 const originAt = (pointer: IPointer) => {
 	const state = editor();
@@ -292,8 +286,8 @@ const originAt = (pointer: IPointer) => {
 
 	const posed = sceneNow().byId.get(state.selection.shapeIds[0]);
 
-	// Only where it's what a symmetry works around: elsewhere it lies in the middle of the
-	// shape, which is where a shape is taken to be moved.
+	// Only where it's what a symmetry works around.
+	// Elsewhere it lies in the middle of the shape, which is where a shape is taken to be moved.
 	if (!posed || posed.base.isLocked || posed.base.text || posed.shape.symmetry.kind === "none") {
 		return null;
 	}
@@ -339,20 +333,12 @@ export const handleAt = (pointer: IPointer): TGizmoHandle | "turn" | null => {
 };
 
 /** A line being asked for: the next press on one hands it over, anything else calls it off. */
-/**
- * A pick waiting for a click on the canvas: `find` says what's under the pointer that it takes
- * (its id, and the shapes to point out while hovering), `onPick` gets the id.
- */
 let linePick: {
 	find: (at: TVec) => { id: string; shapeIds: string[] } | null;
 	onPick: (id: string) => void;
 } | null = null;
 
-/**
- * Asks for a line with the Select tool: the status bar says what for, a line under the
- * pointer stands out, a press on one hands it to `onPick`, and Escape or a press elsewhere
- * calls it off.
- */
+/** Asks for a line with the Select tool. */
 export const pickLine = (
 	status: string,
 	accepts: (shape: TShape) => boolean,
@@ -376,9 +362,9 @@ export const pickLine = (
 };
 
 /**
- * Asks for a shape with the Select tool, as `pickLine()` asks for a line: a click takes what a
- * click would select there, a group or a shape, outside the group being worked in too. Its id
- * goes to `onPick`; what `refuses` says no to (by id, and its shapes) can't be picked.
+ * Asks for a shape with the Select tool.
+ * Its id goes to `onPick`.
+ * What `refuses` says no to (by id, and its shapes) can't be picked.
  */
 export const pickShape = (
 	status: string,
@@ -521,8 +507,8 @@ const onDown = (pointer: IPointer) => {
 		return;
 	}
 
-	// Without auto-select a press moves what's already selected, wherever it lands; Ctrl
-	// selects for that one press, and Shift and a double click work as ever.
+	// Without auto-select a press moves what's already selected, wherever it lands.
+	// Ctrl selects for that one press, and Shift and a double click work as ever.
 	if (
 		!state.preferences.selectsOnClick &&
 		!pointer.mod &&
@@ -559,8 +545,9 @@ const onDown = (pointer: IPointer) => {
 	}
 
 	if (!hit && !pointer.shift && pointer.clickCount < 2 && isInSelectionBox(pointer)) {
-		// Nothing under the press, but it's inside the box around what's selected: that moves
-		// it, so a shape with nothing filled can be dragged by its middle. A click alone deselects.
+		// Nothing under the press, but it's inside the box around what's selected: that moves it.
+		// So a shape with nothing filled can be dragged by its middle.
+		// A click alone deselects.
 		drag = {
 			kind: "move",
 			from: pointer.doc,
@@ -636,8 +623,8 @@ const onDown = (pointer: IPointer) => {
 	}
 
 	if (pointer.clickCount >= 2 && !pointer.alt) {
-		// Double click: into the shape, to work on its points. Not with Alt, which is clicked
-		// again and again to go deeper.
+		// Double click: into the shape, to work on its points.
+		// Not with Alt, which is clicked again and again to go deeper.
 		state.select({ ...NO_SELECTION, shapeIds: [id], editingId: id });
 		state.setTool("edit");
 		drag = null;
@@ -853,8 +840,8 @@ const onMove = (pointer: IPointer, isDown: boolean) => {
 
 			drag.hasMoved = true;
 
-			// What rides a line is slid along it: the line decides where it is, so its own place
-			// changing would show nothing.
+			// What rides a line is slid along it.
+			// The line decides where it is, so its own place changing would show nothing.
 			if (!drag.isAlt && isRiding()) {
 				if (!pointer.mod) {
 					slideRidersTo(pointer.doc, drag.key);

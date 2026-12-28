@@ -5,9 +5,8 @@ import { areaOf, cutBy } from "../patterns/shared/parts";
 import { stripeMove } from "./stripeMove";
 
 /**
- * A tiling that turns goes farther in a moment, out by its edges, than its cells are apart, so
- * the nearest cell is another one. But they all go together: what takes one cell to where it is
- * now takes nearly every other one along, and that's what tells it from a guess.
+ * A tiling that turns goes farther in a moment, out by its edges, than its cells are apart.
+ * So the nearest cell is another one.
  */
 
 /** Something drawn, as what it's made of and where its points are on the page. */
@@ -154,8 +153,8 @@ export class WholeMove {
 	private misses = 0;
 
 	/**
-	 * What took the things there were to where they are now, and which each of those now was, -1
-	 * where that can't be said. `middle` is what they'd turn about if nothing says otherwise.
+	 * What took the things there were to where they are now.
+	 * `middle` is what they'd turn about if nothing says otherwise.
 	 */
 	find(before: ISpot[], now: ISpot[], middle: TVec): { move: TMatrix; pairs: number[] } | null {
 		if (this.misses >= MOST_MISSES) {

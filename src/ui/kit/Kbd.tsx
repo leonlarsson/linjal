@@ -35,10 +35,7 @@ export const ariaKeysOf = (combination: string) =>
 		.map((key) => ARIA_KEYS[key] ?? key)
 		.join("+");
 
-/**
- * A keyboard key or a combination, e.g. <Kbd>Enter</Kbd> or <Kbd>Ctrl+K</Kbd>: plain text, a
- * little stronger than the words around it, written the same in menus, tooltips and the guide.
- */
+/** A keyboard key or a combination, e.g. <Kbd>Enter</Kbd> or <Kbd>Ctrl+K</Kbd>. */
 export const Kbd = ({ children }: { children: ReactNode }) => {
 	return (
 		<kbd className={styles.kbd}>{typeof children === "string" ? keysText(children) : children}</kbd>

@@ -8,10 +8,7 @@ import type { TPattern } from "../patternSchema";
 
 import type { TWarp } from "./opArt";
 
-/**
- * What an Op art picture is given: what a warp or a tunnel added to it is and where it goes, what
- * dragging its handle does, where Shuffle deals those nobody placed, and what a random throw makes.
- */
+/** What an Op art picture is given. */
 
 export type TTunnel = TPattern["opArt"]["tunnels"][number];
 
@@ -99,8 +96,7 @@ export const newTunnel = (tunnels: TTunnel[], id: string, at?: TVec): TTunnel =>
 		id,
 		x: thousandths(x),
 		y: thousandths(y),
-		// Wound the way the others are, or where they aren't as a first one is: between straight ones
-		// the squares that part leave a gap that the eye stops at.
+		// Wound the way the others are, or where they aren't as a first one is.
 		twist: last?.twist || undefined,
 		accentStrength: last?.accentStrength ?? 1,
 		tone: last?.tone,
@@ -108,10 +104,7 @@ export const newTunnel = (tunnels: TTunnel[], id: string, at?: TVec): TTunnel =>
 	});
 };
 
-/**
- * Another style, and the warps that go with it where nobody placed any: a tunnel has a twist of its
- * own and none besides, and coming out of one the figure gets back those it starts with.
- */
+/** Another style, and the warps that go with it where nobody placed any. */
 export const withOpArtStyle = <T extends TPatternSettings>(settings: T, variant: string): T => {
 	const { opArt } = settings;
 	const isToOrFrom = (settings.variant === "tunnel") !== (variant === "tunnel");
@@ -128,8 +121,9 @@ export const withOpArtStyle = <T extends TPatternSettings>(settings: T, variant:
 const PLACES_TRIED = 14;
 
 /**
- * An Op art picture's warps and tunnels at places its seed gives, but for those someone placed,
- * each the best of a few for keeping clear of the rest; and what an Engraving is of the same way.
+ * An Op art picture's warps and tunnels at places its seed gives.
+ * But for those someone placed, each the best of a few for keeping clear of the rest.
+ * And what an Engraving is of the same way.
  */
 export const withPlacesDealt = <T extends TPatternSettings>(settings: T): T => {
 	const { kind, variant, seed, opArt } = settings;
@@ -186,7 +180,10 @@ export const withPlacesDealt = <T extends TPatternSettings>(settings: T): T => {
 /** How large it's drawn from its middle, as a share of its reach: where its handle is. */
 const HANDLE_AT = 0.5;
 
-/** Where a warp's handle for its size is, or an Engraving's thing's, down a picture of a size: towards where there's room. */
+/**
+ * Where a warp's handle for its size is, or an Engraving's thing's, down a picture of a size.
+ * Towards where there's room.
+ */
 export const sizeTipIn = (
 	{ y, size }: { y: number; size: number },
 	{ width, height }: { width: number; height: number },

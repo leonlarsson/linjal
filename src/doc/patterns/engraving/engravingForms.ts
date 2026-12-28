@@ -20,9 +20,8 @@ import {
 } from "./engravingLines";
 
 /**
- * The solid things in an engraving. Each is a run of balls: one for a ball, many close together
- * for whatever is a tube along a line (a ring, a shell, a knot). From them alone come its outline,
- * what it hides, the shadow it throws and which of its own turns lie in front, all of it exact.
+ * The solid things in an engraving.
+ * Each is a run of balls: one for a ball, many close together for whatever is a tube along a line.
  */
 
 export type TPlace3 = [number, number, number];
@@ -123,8 +122,8 @@ const cut = newCut();
 const SHADE_STEP = 0.13;
 
 /**
- * Something that changes softly over a surface, asked for at the corners of a grid only where it's
- * needed and evened out between them. Kept by who's asked, so every hatch of a form shares it.
+ * Something that changes softly over a surface, asked for only where it's needed.
+ * Kept by who's asked, so every hatch of a form shares it.
  */
 const evenedOver = (
 	[low, high]: [number, number],
@@ -343,18 +342,11 @@ const wrapped = (value: number, around: number) => {
 	return ((value % around) + around) % around;
 };
 
-/**
- * How little a tube is still turned to the viewer where its lines end, thinned, at its outline: a
- * shell's sooner, since its turns lie against each other.
- */
+/** How little a tube is still turned to the viewer where its lines end, thinned, at its outline. */
 const TURNED_AWAY = 0.07;
 const TURNED_AWAY_ON_SHELL = 0.12;
 
-/**
- * A tube along a course, its lines going round it, along it or winding round it at an angle. They
- * keep to their places on it however it's turned: each is told by how far along the tube it is and
- * how far round from where the thing itself says a turn begins (`out`).
- */
+/** A tube along a course, its lines going round it, along it or winding round it at an angle. */
 export const tubeForm = (
 	course: TCourse,
 	{ count, turn = 0, isClosed = false, isOpen = false, repeats = 1, isMirrored = false }: ITube,
@@ -434,8 +426,8 @@ export const tubeForm = (
 	const whole = alongs[count];
 	let known = 0;
 	/**
-	 * Which stretch of the course a place along it is in: most often the one asked for last. One
-	 * right where two meet is in the second, since the tube runs a little otherwise in each.
+	 * Which stretch of the course a place along it is in: most often the one asked for last.
+	 * One right where two meet is in the second, since the tube runs a little otherwise in each.
 	 */
 	const stretchAt = (place: number) => {
 		const along = place + HAIR;
@@ -615,8 +607,8 @@ export const tubeForm = (
 			const across = Math.round((TAU * sin) / apart / KEPT_ROUND) * KEPT_ROUND;
 			sin = (across * apart) / TAU;
 			const norm = cos * cos + sin * sin || 1;
-			// What lines are told by comes back after so many, whichever way round it they're met: so
-			// nothing changes as it turns, and it looks as it did where it comes to lie as it did.
+			// What lines are told by comes back after so many, whichever way round it they're met.
+			// So nothing changes as it turns, and it looks as it did where it comes to lie as it did.
 			const names = sharedBy(lines / repeats, Math.abs(across));
 			const isBack = (line: number) => isMirrored && wrapped(line, names) > names / 2;
 			const nameOf = (line: number) => {
@@ -664,8 +656,8 @@ export const tubeForm = (
 
 				return false;
 			};
-			// Of a stretch where a line's lifted only the ends say anything, so the others are only
-			// remembered until the next is known: more than half of all places are lifted.
+			// Of a stretch where a line's lifted only the ends say anything.
+			// So the others are only remembered until the next is known: more than half of all places are lifted.
 			let isDown = false;
 			let hasLifted = false;
 			const lifted = new Float64Array(4);
@@ -1149,9 +1141,9 @@ export const heapForm = (
 const UNTOUCHED = 2.5;
 
 /**
- * What one form has in front of a place, or how far its edge is, up to `about` px off. By how much
- * a place is hidden nobody asks, so the first ball that hides it is enough; nor how far off its
- * edge is once that's more than any line thins over (`thins` in `IStops`).
+ * What one form has in front of a place, or how far its edge is, up to `about` px off.
+ * By how much a place is hidden nobody asks, so the first ball that hides it is enough.
+ * Nor how far off its edge is once that's more than any line thins over (`thins` in `IStops`).
  */
 const coverOf = ({ balls: given, reach, mouth }: IForm, about: number) => {
 	// Those that come nearest to whoever looks first, so once one's behind a place all after it are.
@@ -1252,8 +1244,8 @@ const SLACK = 0.02;
 const OUTLINE_SLACK = 0.5;
 
 /**
- * Everything that stands in front of a place, of all the forms there are, but for one if given; of
- * `outlined`, whose outline it's asked for, only what's clearly another turn of it.
+ * Everything that stands in front of a place, of all the forms there are, but for one if given.
+ * Of `outlined`, whose outline it's asked for, only what's clearly another turn of it.
  */
 export const hidesOf = (forms: IForm[], about: number) => {
 	const covers = forms.map((form) => coverOf(form, about));

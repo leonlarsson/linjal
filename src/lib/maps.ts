@@ -9,11 +9,7 @@ export const addTo = <K, V>(map: Map<K, V[]>, key: K, value: V) => {
 	}
 };
 
-/**
- * A number kept for each pair of whole numbers (a place on a grid, two points an edge joins).
- * For where a map is asked tens of thousands of times: a pair as one key is a word to put
- * together, or a number too large for the engine to look up quickly, and each is garbage after.
- */
+/** A number kept for each pair of whole numbers (a place on a grid, two points an edge joins). */
 export const pairTable = () => {
 	let size = 1024;
 	// Two numbers of the pair and what's kept for it, one place after another; -1 is an empty one.
@@ -68,8 +64,9 @@ export const pairTable = () => {
 };
 
 /**
- * Keeps what was last made, by what it was made from, so that what stands still in a picture that
- * moves is made once. Of more than `most` the one that's gone unasked longest is let go of.
+ * Keeps what was last made, by what it was made from.
+ * So that what stands still in a picture that moves is made once.
+ * Of more than `most` the one that's gone unasked longest is let go of.
  */
 export const keptByKey = <T>(most: number) => {
 	const kept = new Map<string, T>();

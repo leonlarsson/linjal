@@ -19,8 +19,8 @@ const isTint = ({ curves }: IPrint) =>
 	curves.every((curve) => curve.length === 2 && curve[0] === 0);
 
 /**
- * The view a picture is drawn in for its prints. Those that only part its colors have it where the
- * middle one lies, which is then put down as it was drawn, as sharp as the picture by itself.
+ * The view a picture is drawn in for its prints.
+ * Those that only part its colors have it where the middle one lies.
  */
 export const viewForPrints = (prints: IPrint[], view: TMatrix) =>
 	prints.every(isTint) ? multiply(view, prints[Math.floor(prints.length / 2)].matrix) : view;
@@ -103,10 +103,6 @@ const tableOf = (values: number[]) =>
 		return (values[below] + (values[below + 1] - values[below]) * (at - below)) * 255;
 	});
 
-/**
- * The part of a picture that its prints show of it, where all of them are seen in `seen`: more than
- * that is no use, and prints far out of place would ask for a canvas larger than there can be.
- */
 const readByPrints = (prints: IPrint[], seen: IRect, view: TMatrix, drawnAt: TMatrix): IRect => {
 	const { x, y, width, height } = seen;
 	const corners: TVec[] = [
@@ -128,9 +124,9 @@ const readByPrints = (prints: IPrint[], seen: IRect, view: TMatrix, drawnAt: TMa
 };
 
 /**
- * The part of a canvas a group drawn as one takes: what its shapes reach, or its own clips where
- * it has any. One that's blurred is drawn that much further out, on the canvas or off it, so
- * what's just out of sight still blurs into what's in it.
+ * The part of a canvas a group drawn as one takes.
+ * One that's blurred is drawn that much further out, on the canvas or off it.
+ * So what's just out of sight still blurs into what's in it.
  */
 export const placeOfLayer = (
 	ctx: TContext,

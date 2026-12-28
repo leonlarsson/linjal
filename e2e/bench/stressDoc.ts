@@ -5,11 +5,9 @@ import type { TShape } from "#/doc/schema/shape";
 import { seededRandom } from "#/lib/math";
 
 /**
- * A document for the bench (`BENCH_DOCS`, see PERFORMANCE.md): 3,000 small polygons with an
- * outline each, one in ten glowing and one in seventeen blended with Screen, across a
- * 2400 × 1600 artboard. More than anyone draws by hand, so what's slow shows. Make it with
- *
- *   pnpm doc:build e2e/bench/stressDoc.ts /tmp/stress.json
+ * A document for the bench (`BENCH_DOCS`, see PERFORMANCE.md).
+ * More than anyone draws by hand, so what's slow shows.
+ * Make it with    pnpm doc:build e2e/bench/stressDoc.ts /tmp/stress.json.
  */
 
 const WIDTH = 2400;

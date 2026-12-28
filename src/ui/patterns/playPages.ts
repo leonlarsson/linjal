@@ -11,11 +11,7 @@ interface IPlayPage {
 	takesIn: string;
 }
 
-/**
- * The pages that do something else with patterns than the generator and the pattern editor do, which are named beside
- * each other wherever one leads to the others: in their own top bars, in the generator, on the
- * patterns' start page.
- */
+/** The pages that do something else with patterns than the generator and the pattern editor do. */
 export const PLAY_PAGES: IPlayPage[] = [
 	{
 		id: "overprint",

@@ -50,8 +50,8 @@ export const handlePosition = (posed: IPosedShape, edgeId: string, end: "a" | "b
 };
 
 /**
- * What's at a document point in a shape, as it looks now: a point before a handle before an
- * edge before a surface. `reach` is how near counts, in document units.
+ * What's at a document point in a shape.
+ * `reach` is how near counts, in document units.
  */
 export const hitInShape = (
 	posed: IPosedShape,
@@ -360,8 +360,8 @@ export const boundsOfStamps = (scene: IScene, posed: IPosedShape): IBounds => {
 };
 
 /**
- * The box around everything a shape draws, its stamps too: what a selection box must touch and
- * what Zoom to selection frames. The transform box stays on the shape's own points.
+ * The box around everything a shape draws, its stamps too.
+ * The transform box stays on the shape's own points.
  */
 export const drawnBoundsOf = (scene: IScene, posed: IPosedShape): IBounds =>
 	unionBounds(boundsOfShape(posed), boundsOfStamps(scene, posed));

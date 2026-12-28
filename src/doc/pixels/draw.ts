@@ -32,8 +32,9 @@ const sparesOf = (width: number, height: number) => {
 };
 
 /**
- * What lies under the layer that's worked on, kept for as long as a stroke goes on: none of it changes,
- * and a scene has dozens of blocks there. It's drawn a square at a time, as the stroke comes to it.
+ * What lies under the layer that's worked on, kept for as long as a stroke goes on.
+ * None of it changes, and a scene has dozens of blocks there.
+ * It's drawn a square at a time, as the stroke comes to it.
  */
 export interface IUnderlay {
 	layerId: string;
@@ -211,9 +212,9 @@ const shortOf = (value: unknown) => {
 const frameKeys = new WeakMap<TPixels, Map<string, string>>();
 
 /**
- * What a frame of a picture is kept by: everything that shows in it, and nothing else. So a stroke in one
- * frame leaves the pictures of the others good, and undo finds the one there was. What a later version
- * adds to a picture or a layer counts by itself.
+ * What a frame of a picture is kept by: everything that shows in it, and nothing else.
+ * So a stroke in one frame leaves the pictures of the others good, and undo finds the one there was.
+ * What a later version adds to a picture or a layer counts by itself.
  */
 const keyOfFrame = (pixels: TPixels, frameId = pixels.frames[0].id): string => {
 	const known = frameKeys.get(pixels) ?? new Map<string, string>();

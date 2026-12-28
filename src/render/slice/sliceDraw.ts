@@ -22,10 +22,9 @@ import { startPatternWorker } from "../workers/startPatternWorker";
 import { openWorkerPool } from "../workers/workerPool";
 
 /**
- * Draws slices. Each pattern in one is a picture a worker made of it, larger than what shows, so
- * cutting, sliding and sizing only lay pictures, and cost the same however busy the pattern is.
- * Each comes in two: a coarse one for while something moves, and one as fine as it's looked at.
- * What's wanted is said ahead, in order (`wantPictures()`), so it's there before the hand is.
+ * Draws slices.
+ * Each pattern in one is a picture a worker made of it, larger than what shows.
+ * So cutting, sliding and sizing only lay pictures, and cost the same however busy the pattern is.
  */
 
 type TPatterned = Pick<TSlicePiece, "patternSize"> & { pattern: TPatternSettings };
@@ -302,8 +301,9 @@ const pump = () => {
 };
 
 /**
- * Asks for the pictures of some pieces, the first first, in place of those `source` asked for
- * before. `scale` is how many pixels are to show one of a pattern's own px; without it coarse does.
+ * Asks for the pictures of some pieces, the first first, in place of those `source` asked for before.
+ * `scale` is how many pixels are to show one of a pattern's own px.
+ * Without it coarse does.
  */
 export const wantPictures = (
 	source: TSource,

@@ -16,8 +16,9 @@ import { renameEdgeInSurfaces } from "./topology";
 import { sharesOfEdge } from "./widthProfile";
 
 /**
- * Editing a shape's points and edges. Every function here changes the shape it's given in
- * place, so call them inside the store's `commit()` (on an Immer draft).
+ * Editing a shape's points and edges.
+ * Every function here changes the shape it's given in place.
+ * So call them inside the store's `commit()`.
  */
 
 type TNetwork = Pick<TShape, "points" | "edges" | "surfaces"> & Partial<Pick<TShape, "crossing">>;
@@ -72,8 +73,7 @@ export const addEdge = (
 	const handleB = handles.handleB ?? null;
 
 	if (a === b || !pointOf(shape, a) || !pointOf(shape, b)) {
-		// Nothing to join: an edge to a point that isn't there would count at the other end
-		// without ever being seen.
+		// An edge to a point that isn't there would count at the other end without being seen.
 		return null;
 	}
 
@@ -104,8 +104,9 @@ export const addEdge = (
 };
 
 /**
- * Cuts an edge in two at `t` (0 to 1 along it), with a new point there. The first half keeps
- * the edge's id. Surfaces along the edge keep their fills.
+ * Cuts an edge in two at `t` (0 to 1 along it), with a new point there.
+ * The first half keeps the edge's id.
+ * Surfaces along the edge keep their fills.
  */
 export const splitEdge = (shape: TNetwork, edgeId: string, t: number) => {
 	const edge = edgeOf(shape, edgeId);
@@ -180,7 +181,8 @@ export const removePoints = (shape: TNetwork, pointIds: Iterable<string>) => {
 
 /**
  * Takes a point out of a line without breaking the line: the two edges at it become one.
- * A point where more or fewer than two edges meet is left alone. Returns whether it went.
+ * A point where more or fewer than two edges meet is left alone.
+ * Returns whether it went.
  */
 export const dissolvePoint = (shape: TNetwork, pointId: string) => {
 	const [first, second, ...more] = edgesAtPoint(shape, pointId);
@@ -225,7 +227,7 @@ export const dissolvePoint = (shape: TNetwork, pointId: string) => {
 	return true;
 };
 
-/** Makes `goneId` and `keptId` one point (at `keptId`), dropping edges that end up joining it to itself or doubled. */
+/** Makes `goneId` and `keptId` one point. */
 export const mergePoints = (shape: TNetwork, keptId: string, goneId: string) => {
 	if (keptId === goneId) {
 		return;
@@ -272,9 +274,9 @@ export const mergePoints = (shape: TNetwork, keptId: string, goneId: string) => 
 };
 
 /**
- * Removes edges that say nothing: one from a point to itself, one to a point that's gone, and
- * one that runs exactly along another between the same two points. They can't be seen, but a point they end at counts
- * them, so it's no longer where just two edges meet. Returns how many went.
+ * Removes edges that say nothing.
+ * They can't be seen, but a point they end at counts them.
+ * So it's no longer where just two edges meet.
  */
 export const dropDoubledEdges = (shape: TNetwork) => {
 	const same = (first: TVec | null, second: TVec | null) =>
@@ -349,9 +351,9 @@ interface ICrossing {
 }
 
 /**
- * Joins two points with a straight line that connects to everything it crosses: existing
- * edges get a point where the line crosses them, and points the line passes through become
- * part of it. That's what turns crossing lines into surfaces. Returns the new edges' ids.
+ * Joins two points with a straight line that connects to everything it crosses.
+ * That's what turns crossing lines into surfaces.
+ * Returns the new edges' ids.
  */
 export const connectWithLine = (shape: TNetwork, fromId: string, toId: string) => {
 	const from = pointOf(shape, fromId);
@@ -416,8 +418,8 @@ export const connectWithLine = (shape: TNetwork, fromId: string, toId: string) =
 		}
 	}
 
-	// Cut each crossed edge from its far end back, so the times of the cuts still to make stay
-	// true for the half that keeps the edge's id.
+	// Cut each crossed edge from its far end back.
+	// So the times of the cuts still to make stay true for the half that keeps the edge's id.
 	const byEdge = new Map<string, ICrossing[]>();
 
 	for (const crossing of crossings) {
@@ -485,8 +487,8 @@ export const setEdgeCurved = (shape: TNetwork, edgeId: string, curved: boolean) 
 };
 
 /**
- * Makes the line through a point smooth: where exactly two edges meet, their handles are lined
- * up along the direction between the point's two neighbours. `false` makes it a corner.
+ * Makes the line through a point smooth.
+ * `false` makes it a corner.
  */
 export const setPointSmooth = (shape: TNetwork, pointId: string, smooth: boolean) => {
 	const point = pointOf(shape, pointId);
@@ -523,9 +525,8 @@ export const setPointSmooth = (shape: TNetwork, pointId: string, smooth: boolean
 			return;
 		}
 
-		// Handles already drawn keep their lengths and only turn into one line, halfway between
-		// where they pointed, so the curves stay close to what was drawn. With none to go by,
-		// the line runs along the direction between the two neighbours.
+		// Handles already drawn keep their lengths and only turn into one line.
+		// With none to go by, the line runs along the direction between the two neighbours.
 		const first = handleOf(edges[0]);
 		const second = handleOf(edges[1]);
 		const unitOf = (vector: TVec): TVec | null => {

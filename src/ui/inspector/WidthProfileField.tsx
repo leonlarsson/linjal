@@ -22,11 +22,9 @@ const MOST_STOPS = 16;
 const APART = 0.02;
 
 /**
- * A stroke's width profile, drawn as the line's own silhouette from its start (left) to its
- * end (right), with a handle on every stop. Drag a handle to move the stop along the line and
- * to make the line wider or thinner there; click the shape to add a stop; double-click a
- * handle to take it away. On a handle, the arrow keys move it, Enter adds one after it and
- * Delete takes it away.
+ * A stroke's width profile, drawn as the line's own silhouette from its start.
+ * Drag a handle to move the stop along the line and to make the line wider or thinner there.
+ * Click the shape to add a stop.
  */
 export const WidthProfileField = ({
 	label,

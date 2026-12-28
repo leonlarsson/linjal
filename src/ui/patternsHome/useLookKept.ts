@@ -16,9 +16,9 @@ import type { TInHand } from "./useInHand";
 import type { IHung } from "./usePrint";
 
 /**
- * Enough to know a pattern by until it's drawn: the first of these that's few enough letters, of
- * the five million a browser keeps for a site. A pattern of a great many fine lines comes to more:
- * then only the page's colors are kept.
+ * Enough to know a pattern by until it's drawn.
+ * The first of these that's few enough letters, of the five million a browser keeps for a site.
+ * A pattern of a great many fine lines comes to more: then only the page's colors are kept.
  */
 const COPIES = [
 	{ width: 640, quality: 0.7 },
@@ -63,8 +63,8 @@ interface ILookShown extends Pick<IKeptLook, "paint" | "sets"> {
 }
 
 /**
- * Keeps how the page looks, for its first paint the next time it's loaded (`lib/keptLook.ts`): with
- * the pattern in hand, or for the visit where that's still the print it began on.
+ * Keeps how the page looks, for its first paint the next time it's loaded (`lib/keptLook.ts`).
+ * With the pattern in hand, or for the visit where that's still the print it began on.
  */
 export const useLookKept = (hand: TInHand, { hung, drawn, wall, paint, sets }: ILookShown) => {
 	const { picture, isKnown, isKept } = hand;

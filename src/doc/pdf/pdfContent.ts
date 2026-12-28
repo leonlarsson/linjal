@@ -5,9 +5,9 @@ import { type IPen, markPath, type TPath, walkPath } from "../geometry/path";
 import { pdfNumber, refText, type TPdfRef } from "./pdfFile";
 
 /**
- * What's drawn on a PDF's page, or in a drawing a page uses, as the operators that draw it. It
- * remembers what it last said (the color, the line's width, how see-through), so nothing is said
- * twice, and which other objects it names, which a PDF wants listed.
+ * What's drawn on a PDF's page, or in a drawing a page uses, as the operators that draw it.
+ * It remembers what it last said.
+ * So nothing is said twice, and which other objects it names, which a PDF wants listed.
  */
 
 /** How far out a circle's handles are for four curves to go round it: off by a 4,000th at most. */

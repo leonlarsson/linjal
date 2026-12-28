@@ -1,7 +1,4 @@
-/*
- * The UI kit: every panel, bar and dialog is built from these parts. They wrap the headless
- * component library and the icon set, so nothing outside this folder imports either.
- */
+/* The UI kit: every panel, bar and dialog is built from these parts. */
 
 export { AddressButton } from "./AddressButton";
 export { BigButton } from "./BigButton";

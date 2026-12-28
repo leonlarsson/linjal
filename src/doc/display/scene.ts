@@ -53,8 +53,8 @@ export const sceneOf = (given: TDoc, time: number): IScene => {
 			matrix,
 			inverse: invert(matrix),
 			copies: symmetryMatrices(shape).map((copy) => multiply(matrix, copy)),
-			// Which edges close which surfaces is taken from the shape as stored, so surfaces
-			// keep their names (and fills) while animation moves the points about.
+			// Which edges close which surfaces is taken from the shape as stored.
+			// So surfaces keep their names while animation moves the points about.
 			topology: topologyOf(base),
 			index: outlineOf(topologyOf(base), shape).index,
 			masks: NO_MASKS,
@@ -136,11 +136,6 @@ const NO_MASKS: IPosedShape[] = [];
 
 const NO_LAYERS: IDrawLayer[] = [];
 
-/**
- * What groups do to their shapes as one: an effect that moves, turns or grows a group does so
- * around the middle of everything in it, and a group that fades or blends is a layer its
- * shapes are drawn on together. Shapes of groups that do neither are left as they are.
- */
 const poseGroups = (doc: TDoc, time: number, shapes: IPosedShape[]) => {
 	const lively = doc.groups.filter(
 		(group) =>

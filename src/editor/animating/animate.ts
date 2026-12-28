@@ -12,8 +12,7 @@ import { editor } from "../store/store";
 export const SAME_TIME = 1e-4;
 
 /**
- * A property's value on a shape or a group at `time`, as its keyframes have it, or as stored
- * when it has none.
+ * A property's value on a shape or a group at `time`.
  * Effects aren't in it: this is what an edit starts from and writes back to.
  */
 export const valueAt = (
@@ -28,10 +27,7 @@ export const valueAt = (
 	return sampled ?? readProperty(owner, property);
 };
 
-/**
- * What keyframes are kept for: the shape with this id, or the group, or the document's own
- * settings under `DOCUMENT_ID` (its background, which writing to changes in the document).
- */
+/** What keyframes are kept for. */
 export const ownerOf = <T extends Pick<TDoc, "shapes" | "groups" | "background">>(
 	doc: T,
 	id: string,
@@ -46,9 +42,9 @@ export const ownerOf = <T extends Pick<TDoc, "shapes" | "groups" | "background">
 		| undefined;
 
 /**
- * Sets a keyframe at `time` (replacing one already there, which keeps its easing). A new one
- * gets the easing given, or the one chosen for new keyframes in the preferences. The document
- * is a draft.
+ * Sets a keyframe at `time` (replacing one already there, which keeps its easing).
+ * A new one gets the easing given, or the one chosen for new keyframes in the preferences.
+ * The document is a draft.
  */
 export const setKey = (
 	doc: Draft<TDoc>,
@@ -97,10 +93,9 @@ export const removeKeyAt = (doc: Draft<TDoc>, shapeId: string, property: string,
 };
 
 /**
- * Writes an animatable property the way an edit should: as a keyframe at the playhead when
- * the property has keyframes (or Auto-key is on), else as its stored value. Call it inside
- * `commit()`. Every edit of an animatable property goes through here: writing straight to the
- * document would be undone by the next frame's keyframes.
+ * Writes an animatable property the way an edit should.
+ * As a keyframe at the playhead when the property has keyframes, else as its stored value.
+ * Call it inside `commit()`.
  */
 export const writeAnimated = (
 	doc: Draft<TDoc>,

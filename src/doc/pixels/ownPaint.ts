@@ -22,7 +22,10 @@ const copyPixel = (from: IPaint, i: number, to: IPaint, j: number) => {
 	}
 };
 
-/** Whether what's painted on a block is its own. One that can be turned, or is drawn as an outline, would leave it behind. */
+/**
+ * Whether what's painted on a block is its own.
+ * One that can be turned, or is drawn as an outline, would leave it behind.
+ */
 export const takesPaint = ({ block, sets }: Pick<TPlacedBlock, "block" | "sets">) => {
 	const recipe = blocksHere()?.blockOf(block);
 

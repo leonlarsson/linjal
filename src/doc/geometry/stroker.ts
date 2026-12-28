@@ -13,14 +13,6 @@ import { bakeCorners } from "./corners";
 import { freshTopologyOf, indexShape, paintOfSurface, polygonsOfSurface } from "./topology";
 import { profiledPolygons } from "./widthProfile";
 
-/**
- * A stroke as an outline, and outlines moved in or out. A line is walked down one side and
- * back up the other, each curve moved sideways by half the width, with a join wherever two
- * curves meet at an angle and a cap at each loose end. The loops that makes overlap themselves
- * on the inside of bends, so they're cleaned up the way shapes are combined (`resolveNetwork`):
- * what's inside by the nonzero rule is the stroke.
- */
-
 type TJoin = TStroke["join"];
 type TCap = TStroke["cap"];
 
@@ -243,8 +235,9 @@ const capAt = (
 };
 
 /**
- * The loops that go round a stroke of `width` along the chains. They overlap themselves where
- * the line bends sharply; `resolveNetwork` with `windingAt` makes one outline of them.
+ * The loops that go round a stroke of `width` along the chains.
+ * They overlap themselves where the line bends sharply.
+ * `resolveNetwork` with `windingAt` makes one outline of them.
  */
 export const strokeLoops = (
 	chains: IChain[],
@@ -444,8 +437,8 @@ export const outlineOfShapeStroke = (shape: TOutlined): ICombined | null => {
 };
 
 /**
- * A shape's outline moved out by `distance` (in, when it's negative): the areas it encloses
- * grown or shrunk. A shape that encloses nothing gives the outline of a line that wide.
+ * A shape's outline moved out by `distance`: the areas it encloses grown or shrunk.
+ * A shape that encloses nothing gives the outline of a line that wide.
  */
 export const offsetOfShape = (
 	shape: TOutlined,

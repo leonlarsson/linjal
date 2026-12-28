@@ -21,15 +21,9 @@ import type { ISize } from "#/lib/size";
 import { isRepeating } from "./repeats";
 
 /**
- * A pattern's crop: which part of it shows in the picture, as with a photo in its frame: it's made for the whole
- * picture as ever, from the same settings and seed, and then shown nearer, turned and moved.
- * Nothing of it is thrown or laid out again, so what's on show is the very same pattern, and as
- * it's made of lines it's as sharp however near. The margin, what fills it, the borders and the
- * finishes stay where they are.
- *
- * It always covers what's inside the margin. Turned, it's at least as near as its corners need;
- * and `x` and `y` go from its one side on show to its other, so any from 0 to 1 leave nothing bare
- * at any zoom and any turn, and each can be keyframed alone.
+ * A pattern's crop: which part of it shows in the picture.
+ * Nothing of it is thrown or laid out again.
+ * So what's on show is the very same pattern, and as it's made of lines it's as sharp however near.
  */
 
 export type TCrop = TPattern["crop"];
@@ -168,9 +162,9 @@ export const cropWith = (
 };
 
 /**
- * A crop with the pattern dragged from one place of the picture to another. It goes as far as
- * there's any of it outside; where there's too little, as with one that's shown whole, it comes
- * just near enough to follow the hand, up to a point.
+ * A crop with the pattern dragged from one place of the picture to another.
+ * It goes as far as there's any of it outside.
+ * Where there's too little.
  */
 export const draggedCrop = (crop: TCrop, size: ISize, from: TVec, to: TVec): TCrop => {
 	const place = inPx(placeSeenAt(crop, size, from), size);
@@ -235,10 +229,7 @@ export const mostPulled = (crop: TCrop, size: ISize, corner: TCropCorner): numbe
 	return least;
 };
 
-/**
- * A crop to the part a corner was pulled to, the corner across from it held still: a `part` of the
- * picture, seen as large as `share` of it, which is all of it once it fills the picture.
- */
+/** A crop to the part a corner was pulled to, the corner across from it held still. */
 export const pulledCrop = (
 	crop: TCrop,
 	size: ISize,

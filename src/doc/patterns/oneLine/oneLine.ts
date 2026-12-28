@@ -31,9 +31,8 @@ import {
 } from "./oneLineCourse";
 
 /**
- * One line: a single unbroken line that fills the picture and never crosses itself. Where it
- * lies is worked out in `patternOneLineCourse.ts`; here it's drawn, with whatever runs along its
- * length: color, swells, pulses, and how much of it is there yet.
+ * One line: a single unbroken line that fills the picture and never crosses itself.
+ * Where it lies is worked out in `patternOneLineCourse.ts`.
  */
 
 type TOneLine = TPattern["oneLine"];
@@ -72,10 +71,6 @@ export const drawnPartOf = ({ drawnShare, drawShift }: TOneLine): TStretch => {
 		: [0, drawnShare * Math.max(turn * 2 - 1, A_HAIR)];
 };
 
-/**
- * How much of the bare room beside the line the gaps along it are at most, unless Gap asks for more:
- * what's nearest to a dash or a dot is then always the next one along the line, and it's followed.
- */
 const DASH_GAP_SHARE = 0.45;
 /** Dots have no direction of their own to lead on by, so they lie closer. */
 const DOT_GAP_SHARE = 0.18;
@@ -174,8 +169,9 @@ const lookOf = (options: TPattern, line: IOneLine) => {
 			// As far as the short ones go in a turn of Flow, in whole swells.
 			shift: flowShift * Math.max(Math.round(6 / spacing), 1),
 		}));
-	// The colors run from the first to the last and back again, so there's no jump from the last
-	// to the first where they start over or a closed line meets itself; bands take them in turn.
+	// The colors run from the first to the last and back again.
+	// So there's no jump from the last to the first where they start over or a closed line meets itself.
+	// Bands take them in turn.
 	const isBanded = coloring === "bands";
 	const ring = isBanded || count < 3 ? marks : [...marks, ...marks.slice(1, -1).reverse()];
 	const around = ring.length;
@@ -368,10 +364,7 @@ const runsOf = (
 	return runs;
 };
 
-/**
- * What a line does at a corner that isn't rounded: the color stays, or there would be a cut in it,
- * and a width that's another past it (a broad pen's) is reached within the corner.
- */
+/** What a line does at a corner that isn't rounded. */
 const turnSharply = (before: IRun, runs: IRun[]) => {
 	const [first] = runs;
 	const [wide, own] = [before.widths[1], first.widths[0]];
@@ -685,12 +678,11 @@ export const oneLineIn = (options: TPattern): IPatternMade => {
 				: "butt";
 	const isDashed = lineStyle !== "solid";
 	const laid = laidIn(line, stretches, look.at, look.step, isDashed);
-	// Where its color changes on its way it's cut flat, and its ends are put on after: round ends
-	// lying over each other all along it would show as beads.
+	// Where its color changes on its way it's cut flat, and its ends are put on after.
+	// Round ends lying over each other all along it would show as beads.
 	const isJoined = look.isManyColored && !isDashed;
 	const drawn = lineShape(options, "Line", isJoined ? "butt" : cap, drawnParts(line, laid));
-	// A shape has one glow, so the line carries the last, and each before it lies under the line on
-	// a line of its own just like it.
+	// A shape has one glow, so the line carries the last.
 	const glowing = oneLine.glows
 		.filter(({ strength, reach }) => strength > 0 && reach > 0)
 		.map(

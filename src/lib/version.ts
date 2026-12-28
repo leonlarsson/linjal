@@ -48,8 +48,8 @@ export interface IBreakage {
 }
 
 /**
- * An error's words are cut here. GitHub takes an address of some 8,000 letters, and each of the
- * words' may be three in it.
+ * An error's words are cut here.
+ * GitHub takes an address of some 8,000 letters, and each of the words' may be three in it.
  */
 const MOST_LETTERS = 2000;
 

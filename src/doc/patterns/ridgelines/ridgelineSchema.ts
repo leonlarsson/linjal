@@ -95,7 +95,8 @@ export const RidgelinesWaveSchema = z.object({
 	/** Which way it rolls, in degrees: along the lines at 0, and to the front at 90. */
 	angle: z.number().min(-180).max(180).default(0),
 	/**
-	 * How many of its lengths it runs along the line for each turn of `flowShift`; below 0, back.
+	 * How many of its lengths it runs along the line for each turn of `flowShift`.
+	 * Below 0, back.
 	 * One half as long that runs twice as many keeps up with the other, so they go as one.
 	 */
 	turns: z.number().int().min(-120).max(120).default(24),

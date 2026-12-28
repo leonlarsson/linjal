@@ -1,9 +1,8 @@
 import { FinishesSchema, type TFinish } from "./finishSchema";
 
 /**
- * Looks: a few finishes that go together, one click away, since a picture is wanted to look like
- * something and not to have a list of things done to it. What one gives is an ordinary list of
- * finishes, to be changed from there.
+ * Looks: a few finishes that go together, one click away.
+ * What one gives is an ordinary list of finishes, to be changed from there.
  */
 export interface IFinishLook {
 	id: string;

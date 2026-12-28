@@ -48,21 +48,18 @@ interface IPatternSettingsProps {
 	pictureSize?: { width: number; height: number };
 	isTile?: boolean;
 	/**
-	 * Which settings show, and where a choice of others goes, for an owner with no Simple (the
-	 * pattern editor, whose simple one is the generator); left out, they're this column's to keep.
+	 * Which settings show, and where a choice of others goes, for an owner with no Simple.
+	 * Left out, they're this column's to keep.
 	 */
 	shown?: { mode: TFullSettingsMode; onChange: (mode: TFullSettingsMode) => void };
-	/**
-	 * Only the few fields that shape this kind the most, with no kinds, throws, colors or groups:
-	 * the generator's settings, which has those of its own.
-	 */
+	/** Only the few fields that shape this kind the most, with no kinds, throws, colors or groups. */
 	isBasics?: boolean;
 }
 
 /**
- * A pattern's settings as fields: one row of throws (Randomize, Remix and Shuffle, which keep
- * the kind, and Reset), the kinds as pictures to pick from, then what the kind picked goes by. The dialog
- * in the editor and the pattern page are both this.
+ * A pattern's settings as fields.
+ * One row of throws, the kinds as pictures to pick from, then what the kind picked goes by.
+ * The dialog in the editor and the pattern page are both this.
  */
 export const PatternSettings = ({
 	settings,

@@ -13,8 +13,8 @@ export const lengthOfLine = ({ size }: TPatternSettings) =>
 export const loopOf = (seconds: number) => Math.round(Math.min(Math.max(seconds, 4), 20));
 
 /**
- * How long One line's loop is for what runs along it to be easy to follow, the quickest of it: a
- * pulse goes on to where the next one was, as often as its speed says, a swell to the next swell.
+ * How long One line's loop is for what runs along it to be easy to follow, the quickest of it.
+ * A pulse goes on to where the next one was, as often as its speed says, a swell to the next swell.
  */
 export const loopOfFlow = (settings: TPatternSettings) => {
 	const { pulses, swells } = settings.oneLine;
@@ -29,8 +29,8 @@ export const loopOfFlow = (settings: TPatternSettings) => {
 };
 
 /**
- * How a city's day goes by: by which hour it has come how far, as a share of it. Noon and the
- * dead of night are over sooner than dawn, and dusk, the best of it, has the most time.
+ * How a city's day goes by: by which hour it has come how far, as a share of it.
+ * Noon and the dead of night are over sooner than dawn, and dusk, the best of it, has the most time.
  */
 export const DAY_PACE = [
 	{ hour: 4, share: 0 },

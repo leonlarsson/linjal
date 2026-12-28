@@ -59,7 +59,6 @@ describe("versions and settings", () => {
 		settingsOf(blockOf(block) as IBlockRecipe, version).find((setting) => setting.id === id);
 
 	it("leave every throw of every block as it was", async () => {
-		// A line for each. When one was changed or added on purpose, `vitest run src/doc/pixels --update` writes them again, and the diff says which.
 		const lines = BLOCKS.flatMap(({ id, versions = [] }) =>
 			["plain", ...versions.map((version) => version.id)].map((version) => {
 				const prints = [1, 7].map((seed) => stirred(1, drawn(id, { seed, version })).toString(36));

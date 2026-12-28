@@ -1,6 +1,7 @@
-/* The colour sets to pick from: each a chip of its colours side by side, six to a row,
-   the last a throw of the dice. Where they're larger, what's round them says how many to a row,
-   how far apart, how high and of what shape (`--set-columns`, `--set-gap`, `--set-height`, `--set-shape`). */
+/*
+ * The colour sets to pick from.
+ * Where they're larger, what's round them says how many to a row, how far apart.
+ */
 .sets {
 	margin: 0;
 	padding: 0;

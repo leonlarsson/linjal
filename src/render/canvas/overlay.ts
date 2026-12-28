@@ -46,8 +46,9 @@ type TState = Pick<
 >;
 
 /**
- * A shape's edges as a path on screen. `isAsDrawn` follows its rounded corners (the outline of
- * what's seen); without it the edges run to their points, which is what editing works on.
+ * A shape's edges as a path on screen.
+ * `isAsDrawn` follows its rounded corners (the outline of what's seen).
+ * Without it the edges run to their points, which is what editing works on.
  */
 /** Adds a shape's edges to the path being built, through `matrix` (its own, by default). */
 const traceEdges = (
@@ -118,8 +119,8 @@ const outlinePath = (ctx: TContext, state: TState, scene: IScene, posed: IPosedS
 };
 
 /**
- * The most lines of a shape outlined one by one where no two of them meet. Past that they're the
- * rows a pattern is drawn in, and outlined they'd hide it.
+ * The most lines of a shape outlined one by one where no two of them meet.
+ * Past that they're the rows a pattern is drawn in, and outlined they'd hide it.
  */
 const MAX_OUTLINED_LINES = 60;
 
@@ -1057,9 +1058,9 @@ const drawGuides = (ctx: TContext, state: TState) => {
 };
 
 /**
- * The eyedropper's sample: a square of the fill beside the pointer, edged with the stroke's
- * color, and a second edge in the chrome's own colors so it shows on any artwork. A color
- * that isn't there is a struck-through blank. Larger once taken.
+ * The eyedropper's sample.
+ * A color that isn't there is a struck-through blank.
+ * Larger once taken.
  */
 const drawSample = (
 	ctx: TContext,

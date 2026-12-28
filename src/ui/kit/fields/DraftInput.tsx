@@ -9,8 +9,8 @@ interface IDraftInputProps {
 	/** Called with the new value on Enter or when the box loses focus, if it changed. */
 	onCommit: (value: string) => void;
 	/**
-	 * Turns what was typed into the value to commit, or null when it can't be one (the box then
-	 * goes back to the current value). Without it, the text is taken as typed.
+	 * Turns what was typed into the value to commit, or null when it can't be one.
+	 * Without it, the text is taken as typed.
 	 */
 	parse?: (text: string) => string | null;
 	id?: string;
@@ -27,9 +27,9 @@ interface IDraftInputProps {
 }
 
 /**
- * A text box that keeps what's typed to itself until Enter or leaving it, so a document isn't
- * rewritten (and an undo step made) per keystroke. It follows `value` when that changes from
- * outside. Sits inside a well (`styles.well`), which draws the box.
+ * A text box that keeps what's typed to itself until Enter or leaving it.
+ * So a document isn't rewritten per keystroke.
+ * It follows `value` when that changes from outside.
  */
 export const DraftInput = ({
 	value,

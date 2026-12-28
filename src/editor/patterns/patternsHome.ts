@@ -12,11 +12,7 @@ import { randomPattern } from "#/doc/patterns/random";
 import { type IPatternPicture, pictureAcross } from "./patternLink";
 import { thrownApart } from "./randomize";
 
-/**
- * What the patterns' start page shows and does (`ui/patternsHome/`). Every picture on it that
- * isn't the visitor's own is ready-made (`scripts/bake-start-page.mjs`), from the very settings
- * here, so showing them costs a slow computer nothing.
- */
+/** What the patterns' start page shows and does (`ui/patternsHome/`). */
 
 /** A pattern picked by eye: its throw, and the link version it's thrown from, so it stays as it is. */
 interface IPickedPattern extends Omit<IPageThrow, "settings"> {
@@ -80,8 +76,8 @@ export const colorsShownIn = ({ settings, motion = STILL }: IPatternPicture) =>
 const isColorTrack = ({ property }: { property: string }) => /^colors\b/.test(property);
 
 /**
- * What tells one picture from another, whatever their colors. One that says nothing of motion is as
- * still as one that says so, which the first set of colors pressed makes of it.
+ * What tells one picture from another, whatever their colors.
+ * One that says nothing of motion is as still as one that says so.
  */
 export const keyApartFromColors = ({ settings, motion = STILL, ...rest }: IPatternPicture) =>
 	JSON.stringify([
@@ -90,11 +86,7 @@ export const keyApartFromColors = ({ settings, motion = STILL, ...rest }: IPatte
 		apartFromColors(settings),
 	]);
 
-/**
- * The colors that are a pattern's own, whichever set it's in now: of the steps to it that changed
- * nothing but colors, the last that aren't a set's, which are to be had nowhere else, or those it
- * started with.
- */
+/** The colors that are a pattern's own, whichever set it's in now. */
 export const ownColorsOf = (picture: IPatternPicture, past: IPatternPicture[]): string[] => {
 	const pattern = keyApartFromColors(picture);
 	const others = [...past].reverse();
@@ -115,10 +107,7 @@ export const withColorSet = (picture: IPatternPicture, set: IColorSet): IPattern
 	return { ...picture, ...withSettingsEdit(settings, motion, shown, next, 0) };
 };
 
-/**
- * Another pattern in its place, as the generator's Randomize gives one: what's held stays, and
- * none of the last few kinds or sets of colors comes again.
- */
+/** Another pattern in its place. */
 export const randomized = (picture: IPatternPicture): IPatternPicture => {
 	const { settings, grid, width, height, motion = STILL } = picture;
 

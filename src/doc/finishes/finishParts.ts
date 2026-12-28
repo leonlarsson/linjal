@@ -20,8 +20,8 @@ import { areaOver, fieldOver } from "./finishField";
 import type { IInkReading } from "./finishInk";
 
 /**
- * What finishes are drawn with (`doc/finishes/index.ts`): the sheet a finish is laid on, and the draw
- * groups it's made of.
+ * What finishes are drawn with (`doc/finishes/index.ts`).
+ * The sheet a finish is laid on, and the draw groups it's made of.
  */
 
 /** The picture a finish is laid over: where it is, and what a finish has to know of it. */
@@ -41,8 +41,8 @@ export interface IFinishSheet {
 }
 
 /**
- * How long one unit is in a picture of this size: of 1440 to the side of a square as large. At
- * 1920 by 1080 it's a pixel.
+ * How long one unit is in a picture of this size: of 1440 to the side of a square as large.
+ * At 1920 by 1080 it's a pixel.
  */
 export const unitOf = ({ minX, minY, maxX, maxY }: IBounds) =>
 	Math.sqrt(Math.max((maxX - minX) * (maxY - minY), 1)) / 1440;
@@ -133,8 +133,9 @@ interface IStrewn {
 }
 
 /**
- * Specks strewn as thickly as asked for in each place. It's areas laid one inside the other, each
- * with specks that cover a little more, so they thicken without an edge to be seen.
+ * Specks strewn as thickly as asked for in each place.
+ * It's areas laid one inside the other, each with specks that cover a little more.
+ * So they thicken without an edge to be seen.
  */
 export const strewn = (
 	{ box }: IFinishSheet,

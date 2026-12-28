@@ -8,10 +8,7 @@ import styles from "./Popover.module.css";
 interface IPopoverProps {
 	/** The element that opens it. It must accept a ref and props: a Button, an IconButton, a `<button>`. */
 	trigger?: ReactElement;
-	/**
-	 * Without a trigger: the element it's placed against, opened from outside (`open`), as by a
-	 * right-click on a button whose click does something else.
-	 */
+	/** Without a trigger: the element it's placed against, opened from outside (`open`). */
 	anchor?: RefObject<Element | null>;
 	children: ReactNode;
 	side?: "top" | "bottom" | "left" | "right";
@@ -20,16 +17,13 @@ interface IPopoverProps {
 	onOpenChange?: (open: boolean) => void;
 	/** The panel's accessible name, when nothing in it names it. */
 	label?: string;
-	/**
-	 * It takes the keyboard itself as it opens, not its first field, whose tooltip would show over
-	 * what's behind it.
-	 */
+	/** It takes the keyboard itself as it opens, not its first field. */
 	focusesPanel?: boolean;
 }
 
 /**
- * A floating panel anchored to its trigger, for controls that don't fit in a row (a colour
- * picker, a few settings). A press outside or Escape closes it.
+ * A floating panel anchored to its trigger, for controls that don't fit in a row.
+ * A press outside or Escape closes it.
  */
 export const Popover = ({
 	trigger,

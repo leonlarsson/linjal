@@ -15,10 +15,7 @@ import {
 } from "./ridgelineParts";
 import { curvesOf, joinedRuns } from "./seenLines";
 
-/**
- * The land's edge at the back, as far as it's in sight: along its farthest line, and the next
- * one with it, since a line that comes in at the back is flat there before it rises.
- */
+/** The land's edge at the back. */
 export const backOf = (lines: ILine[], places: IPlaces, skyline: Float64Array | null) => {
 	const [farthest, next = farthest] = lines;
 	const ys = farthest.ys.map((y, i) => Math.min(y, next.ys[i]));
@@ -68,10 +65,7 @@ export const sidesOfLand = (options: TPattern, lines: ILine[], { xs, step }: IPl
 	});
 };
 
-/**
- * The slab the land lies on as if it were flat, so far out from it: its corners from the back
- * left round to the front left, and how far its back and front bow down there.
- */
+/** The slab the land lies on as if it were flat, so far out from it. */
 export const slabOf = (options: TPattern, out: number) => {
 	const { box, ridgelines: land } = options;
 	const { left, right, top, bottom, height } = landViewOf(options);

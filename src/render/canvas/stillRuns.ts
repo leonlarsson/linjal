@@ -11,10 +11,8 @@ export interface IStillRun {
 }
 
 /**
- * What a canvas that plays keeps between frames (`drawDisplayList()`'s `stillRuns`): where
- * shapes that lie next to each other in the drawing order are the ones the last frame had, they're
- * drawn on a canvas of their own and put back as one picture for as long as they stay so. A city's
- * houses are two hundred outlines right across the picture, and only the cars under them move.
+ * What a canvas that plays keeps between frames (`drawDisplayList()`'s `stillRuns`).
+ * A city's houses are two hundred outlines right across the picture.
  */
 export interface IStillRuns {
 	view: TMatrix | null;
@@ -27,10 +25,7 @@ export const newStillRuns = (): IStillRuns => ({ view: null, seen: new Map(), ru
 /** Fewer shapes than this are as quickly drawn as put back. */
 export const SHORTEST_RUN = 16;
 
-/**
- * A shape stands still once it has for this many frames: one whose color changes slowly is the
- * same for a frame or two, and a picture made of it would only be thrown away.
- */
+/** A shape stands still once it has for this many frames. */
 export const STILL_FRAMES = 5;
 
 let pathCount = 0;

@@ -62,10 +62,9 @@ const BY_ID = new Map(
 export const toolOf = (id: TToolId): ITool => BY_ID.get(id) ?? selectTool;
 
 /**
- * However the tool changes (the rail, a key, a command), the one put down tidies up: a line
- * the pen was drawing ends, so no loose point is left behind, and the Select tool is never
- * left inside a shape's points. Subscribed once; a hot reload
- * only swaps what it calls.
+ * However the tool changes, the one put down tidies up: a line the pen was drawing ends.
+ * So no loose point is left behind, and the Select tool is never left inside a shape's points.
+ * Subscribed once.
  */
 const leaving = keepOnHotReload("tool-leaving", () => {
 	const holder = {

@@ -11,14 +11,8 @@ import { bytesOf, MOST_SHARED_BYTES } from "./shareLimits";
 import { fitMetadata } from "./sharingControls";
 
 /**
- * What's shared by link, kept in Cloudflare KV: documents and patterns (`lib/shares.ts`), each
- * kind in a namespace of its own. Nothing is kept unless someone asks (Share this document…, Share this
- * short link…, or a program posting one), and what's kept is public to anyone with its link
- * until it expires. Each share is a snapshot under a new random key, never overwritten, so KV's
- * eventual consistency can only mean "not there yet" (for up to a minute elsewhere in the world),
- * never an old version. Only what opens is kept, as the app reads it, no bigger than
- * `shareLimits.ts` says: it's not a place to keep anything else. No Cloudflare imports here:
- * the routes pass the store in.
+ * What's shared by link, kept in Cloudflare KV.
+ * Nothing is kept unless someone asks.
  */
 
 /** What the routes hand in: a KV namespace, as much of it as is used. */
@@ -35,7 +29,7 @@ export interface IShareStore {
 	delete: (key: string) => Promise<void>;
 }
 
-/** Kept with each share: its name, when it goes (null: kept permanently), and the hash of the key that deletes it. */
+/** Kept with each share: its name, when it goes, and the hash of the key that deletes it. */
 export interface IShareMeta {
 	title: string;
 	createdAt: string;
@@ -91,8 +85,9 @@ const parsedJson = (text: string, what: string): unknown => {
 };
 
 /**
- * A document is kept only when it opens: one that wouldn't is refused with what's wrong (the
- * same as POST /api/check says), never stored to fail later. Kept as `repairDoc()` gives it.
+ * A document is kept only when it opens.
+ * One that wouldn't is refused with what's wrong, never stored to fail later.
+ * Kept as `repairDoc()` gives it.
  */
 const keptDocument = (text: string): IKept => {
 	const parsed = parsedJson(text, "a document");
@@ -117,12 +112,7 @@ const PATTERN_FALLBACK = {
 	height: 1080,
 };
 
-/**
- * A pattern is sent as `{ "link": … }`, the end of its long link (what follows `/patterns#`), and
- * kept only when that reads as a pattern: as the link this version writes for what it read, so
- * an older link's settings are kept as they draw now (`patternFromLink()`), and later versions
- * read it as theirs.
- */
+/** A pattern is sent as `{ "link". */
 const keptPattern = (text: string): IKept => {
 	const parsed = parsedJson(text, "a pattern");
 	const link =
@@ -167,11 +157,7 @@ const expiriesInWords = (kind: TShareKind) =>
 /** How many new ids are tried before giving up: one taken is already all but impossible. */
 const ID_TRIES = 3;
 
-/**
- * A new random id that no share has, so a new share never overwrites another's. With 72 random
- * bits or more a clash is all but impossible, and KV answers "not there" for up to a minute after
- * another place in the world writes one; the check costs one read and closes the rest.
- */
+/** A new random id that no share has, so a new share never overwrites another's. */
 const unusedId = async (store: IShareStore, bytes: number) => {
 	for (let tries = 0; tries < ID_TRIES; tries++) {
 		const id = randomKey(bytes);

@@ -13,9 +13,9 @@ import type { TPattern } from "../patternSchema";
 import { gridCell, type IWrap, looseGrid, roomShown } from "./wrap";
 
 /**
- * What the pattern generator's kinds are built from: outlines cut by lines and boxes, points
- * joined into triangles, a smooth field of noise, lines made smooth, marks of a given outline,
- * and the shapes all of those become. No kind lives here; `doc/patterns/index.ts` lists them.
+ * What the pattern generator's kinds are built from.
+ * No kind lives here.
+ * `doc/patterns/index.ts` lists them.
  */
 
 /** Each colour's share of a pattern, adding up to 1: alike unless `colorShares` says. */
@@ -36,8 +36,9 @@ export const throwAt = (x: number, y: number, seed: number) => {
 };
 
 /**
- * Which throw one of a list has: its own by its id, so taking another away or putting them in
- * another order leaves it as it was. The ids the panel gives (`c1`, `c2`) count from 0.
+ * Which throw one of a list has.
+ * Its own by its id, so taking another away or putting them in another order leaves it as it was.
+ * The ids the panel gives (`c1`, `c2`) count from 0.
  */
 export const throwOfId = (id: string) => {
 	const counted = /^[a-z]([1-9]\d{0,2})$/.exec(id);
@@ -49,10 +50,7 @@ export const throwOfId = (id: string) => {
 export const bandColorOf = (k: number, colorCount: number) =>
 	((k % colorCount) + colorCount) % colorCount;
 
-/**
- * Where band `k` starts, for bands that take the colours in turn, each as wide as its colour's
- * share: `width` on average, band 0 starting at 0.
- */
+/** Where band `k` starts, for bands that take the colours in turn, each as wide as its colour's share. */
 export const bandStartsOf = (shares: number[], width: number) => {
 	const turnWidth = width * shares.length;
 	const starts = shares.reduce(
@@ -67,10 +65,7 @@ export const bandStartsOf = (shares: number[], width: number) => {
 	};
 };
 
-/**
- * The angles `rays` rays round a middle start at, each as wide as its colour's share (ray `i`
- * takes colour `i` in turn), all round once, each strayed by up to `stray` of its own width.
- */
+/** The angles `rays` rays round a middle start at, each as wide as its colour's share. */
 export const rayTurnsOf = (rays: number, shares: number[], random: () => number, stray: number) => {
 	const widths = Array.from({ length: rays }, (_, i) => shares[i % shares.length]);
 	const whole = widths.reduce((sum, one) => sum + one, 0) || 1;
@@ -89,10 +84,7 @@ export const rayTurnsOf = (rays: number, shares: number[], random: () => number,
 export interface IPatternMade {
 	shapes: TShape[];
 	groups: TGroup[];
-	/**
-	 * On a tile that repeats, how long some shapes' lines are before they're the same again, by
-	 * the shape's id: a whole number of dashes goes into that.
-	 */
+	/** On a tile that repeats, how long some shapes' lines are before they're the same again. */
 	lineLengths?: Map<string, number>;
 	startsDashesAtCorners?: boolean;
 }
@@ -228,10 +220,7 @@ export const sizeFor = (box: IBounds, size: number, cellsPerSquare = 1) => {
 	return Math.max(size, Math.sqrt((area * cellsPerSquare) / MOST_CELLS), 2);
 };
 
-/**
- * The largest side of a cell with which a whole number of columns and rows is what it is for this
- * one: a hair larger, there's a column or a row less.
- */
+/** The largest side of a cell with which a whole number of columns and rows is what it is for this one. */
 export const largestAlike = (box: IBounds, side: number) => {
 	const alikeAlong = (length: number) => length / (Math.max(Math.round(length / side), 1) - 0.5);
 
@@ -246,10 +235,7 @@ export const turnedAbout = (at: TVec, about: TVec, turn: number): TVec => {
 	return [about[0] + dx * cos - dy * sin, about[1] + dx * sin + dy * cos];
 };
 
-/**
- * For a tiling laid at an angle: the box, unturned, that it has to cover so that once turned
- * about the box's middle it covers the whole box.
- */
+/** For a tiling laid at an angle. */
 export const coverOfTurned = (box: IBounds, turn: number): IBounds => {
 	const middle = middleOf(box);
 	const corners = cornersOf(box).map((corner) => turnedAbout(corner, middle, -turn));
@@ -265,9 +251,8 @@ export const coverOfTurned = (box: IBounds, turn: number): IBounds => {
 };
 
 /**
- * Cells whose sides another cell's corner lies on are given that corner too (bricks, where a
- * joint meets the middle of the brick above), so neighbours share every side exactly and
- * each cell is a surface of its own.
+ * Cells whose sides another cell's corner lies on are given that corner too.
+ * So neighbours share every side exactly and each cell is a surface of its own.
  */
 export const joinedAtCorners = (cells: TVec[][], closest = 0.02): TVec[][] => {
 	const bucket = 32;
@@ -421,8 +406,8 @@ export const joined = (spots: TVec[]): TVec[][] => {
 const THINNEST_SHARD = 0.22;
 
 /**
- * For a triangle that's a sliver, its tip all but on the side across from it: which corner that
- * is and which way it goes to stand well off the side. Null for one that's thick enough.
+ * For a triangle that's a sliver, its tip all but on the side across from it.
+ * Null for one that's thick enough.
  */
 export const movedOffSide = (triangle: TVec[]): { tip: number; by: TVec } | null => {
 	const lengths = triangle.map((corner, at) =>
@@ -467,10 +452,7 @@ const noiseValuesOf = (seed: number) => {
 /** How fast each octave of a drifting noise goes round, in whole turns per turn of the drift. */
 const DRIFT_PACES = [1, -1, 2, -3];
 
-/**
- * A smooth field of noise from a seed: about 0 to 1 anywhere, with hills `scale` apart, and
- * finer bumps on them as `roughness` goes from 0 to 1.
- */
+/** A smooth field of noise from a seed. */
 export const noiseField = (
 	seed: number,
 	scale: number,
@@ -504,8 +486,9 @@ export const noiseField = (
 		whole += gain ** octave;
 	}
 
-	// Drifting, each octave goes round a circle of its own at a whole pace (some the other way),
-	// so the land changes as they part and is as it was after a whole turn; none at 0.
+	// Drifting, each octave goes round a circle of its own at a whole pace.
+	// So the land changes as they part and is as it was after a whole turn.
+	// None at 0.
 	const drift = Array.from({ length: octaves }, (_, octave) => {
 		if (shift === 0) {
 			return [0, 0];
@@ -637,12 +620,7 @@ export const simplified = (spots: TVec[], tolerance: number): TVec[] => {
 /** A handle the other way round, without a -0 (which a document read back from JSON loses). */
 export const backOf = ([x, y]: TVec): TVec => [x === 0 ? 0 : -x, y === 0 ? 0 : -y];
 
-/**
- * Points and edges of a smooth line through places. Each point's handles lie along the line
- * from its neighbour before to its neighbour after, each a third of its own edge long, so a
- * short edge beside a long one gets a short handle and never overshoots into a hook. A
- * closed line comes back round to its first point.
- */
+/** Points and edges of a smooth line through places. */
 export const smoothLineParts = (spots: TVec[], isClosed: boolean) => {
 	const points = spots.map((at) => makePoint(at));
 	const count = spots.length;
@@ -675,9 +653,8 @@ export const smoothLineParts = (spots: TVec[], isClosed: boolean) => {
 };
 
 /**
- * Ids numbered in the order they're asked for, after `prefix`: the same every time for what's
- * made the same way, where `newId()` throws new ones. Point and edge ids only have to be unique
- * within their shape (a duplicate keeps them), and they're shorter than thrown ones.
+ * Ids numbered in the order they're asked for, after `prefix`.
+ * Point and edge ids only have to be unique within their shape, and they're shorter than thrown ones.
  */
 export const numberedIds = (prefix: string) => {
 	let count = 0;
@@ -685,22 +662,14 @@ export const numberedIds = (prefix: string) => {
 	return () => `${prefix}${(count++).toString(36)}`;
 };
 
-/**
- * One shape from outlines given as corners: corners that coincide (or all but) become one
- * point and sides that coincide one edge, so neighbours share them. With `edgesOfCells`, the
- * edges each outline went round, in its order, and `touchesItself` when one comes back to a point
- * it has been at (a spike of corners that all but coincide, a pinch), so what it encloses may be
- * bounded by other edges than those. With `idOf`, the points and edges take their ids from it
- * rather than new random ones (`numberedIds()`).
- */
+/** One shape from outlines given as corners. */
 export const outlinesParts = (outlines: TVec[][], idOf: () => string = newId) => {
 	const points: TPoint[] = [];
 	const edges: TEdge[] = [];
 	const STEP = 100;
 	const pointIn = pairTable();
 	const edgeOf = pairTable();
-	// A corner is the point already made within a hundredth of it, in its own square of the
-	// grid or the next, so two worked out a little differently are still one.
+	// A corner is the point already made within a hundredth of it.
 	const pointAt = (at: TVec) => {
 		const gx = Math.round(at[0] * STEP);
 		const gy = Math.round(at[1] * STEP);
@@ -765,8 +734,8 @@ export const outlinesParts = (outlines: TVec[][], idOf: () => string = newId) =>
 };
 
 /**
- * Whether every surface can be told by its outline once they're one network with no gaps: it's
- * one of theirs, or an outline touches itself, which a mesh's surfaces are matched for anyway.
+ * Whether every surface can be told by its outline once they're one network with no gaps.
+ * It's one of theirs, or an outline touches itself, which a mesh's surfaces are matched for anyway.
  */
 export const areAllSurfaces = (outlines: TVec[][]) => {
 	const { points, edges, edgesOfCells, touchesItself } = outlinesParts(outlines);
@@ -775,10 +744,7 @@ export const areAllSurfaces = (outlines: TVec[][]) => {
 	return touchesItself || topologyOf({ points, edges }).surfaces.every(({ key }) => own.has(key));
 };
 
-/**
- * A shape made by `outlinesParts()` with only its outlines filled. Where outlines lie all round
- * a gap, the gap is a surface too and would take the shape's fill: it's kept empty.
- */
+/** A shape made by `outlinesParts()` with only its outlines filled. */
 export const withGapsEmpty = (shape: TShape, edgesOfCells: string[][]): TShape => {
 	const own = new Set(edgesOfCells.map(surfaceKeyOf));
 	const gaps = topologyOf(shape).surfaces.filter(({ key }) => !own.has(key));
@@ -876,8 +842,8 @@ export type TMarkShape = TPattern["markShape"];
 const MIXED_MARKS: TMarkShape[] = ["strip", "circle", "triangle", "square", "strip", "star"];
 
 /**
- * A mark's outline as corners round a place, `radius` its reach and `turn` how it's turned, or
- * null for a circle (which is drawn of curves). `mixed` picks one by `pick`, from 0 to 1.
+ * A mark's outline as corners round a place, `radius` its reach and `turn` how it's turned.
+ * `mixed` picks one by `pick`, from 0 to 1.
  */
 export const markOutline = (
 	shape: TMarkShape,
@@ -937,8 +903,8 @@ export const markOutline = (
 };
 
 /**
- * What a kind draws, worked out as if its box began at 0, 0 and moved to where it does: so what's
- * thrown by where a place is comes out the same wherever the pattern lies.
+ * What a kind draws, worked out as if its box began at 0, 0 and moved to where it does.
+ * So what's thrown by where a place is comes out the same wherever the pattern lies.
  */
 export const madeFromCorner = (
 	options: TPattern,

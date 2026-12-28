@@ -9,10 +9,9 @@ const comesAfter = (id: string, before: string) =>
 	id.length === before.length ? id > before : id.length > before.length;
 
 /**
- * Whether a shape is nothing but open lines, each its points in a row with an edge from every one
- * to the next, as an engraving's inks are. Nothing of it has to be looked up by its id then, which
- * for tens of thousands of points that move takes longer than drawing them does. Its ids have to
- * be numbered, since that's how no two are the same without asking.
+ * Whether a shape is nothing but open lines.
+ * Nothing of it has to be looked up by its id then.
+ * Its ids have to be numbered, since that's how no two are the same without asking.
  */
 export const isPlainLines = ({ points, edges }: Pick<TShape, "points" | "edges">) => {
 	if (edges.length === 0) {
@@ -43,8 +42,9 @@ export const isPlainLines = ({ points, edges }: Pick<TShape, "points" | "edges">
 };
 
 /**
- * Goes over such lines an edge at a time. The curve is the same one every time, with other numbers
- * in it: whoever takes it reads it there and then.
+ * Goes over such lines an edge at a time.
+ * The curve is the same one every time, with other numbers in it.
+ * Whoever takes it reads it there and then.
  */
 export const walkPlainLines = (
 	{ points, edges }: Pick<TShape, "points" | "edges">,

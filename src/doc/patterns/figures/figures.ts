@@ -32,8 +32,8 @@ import { type IRect, makePen, type TPen } from "../shared/pen";
 import { FIGURE_SHAPES, figureTurnOf, type IFigureRoom, type TFigure } from "./figureShapes";
 
 /**
- * Figures: posters, each one bold shape in ink on one ground, with a large word and small type
- * that counts what's drawn. A picture holds one card, or many.
+ * Figures: posters, each one bold shape in ink on one ground.
+ * A picture holds one card, or many.
  */
 
 export type TFigureCard = z.output<typeof FigureCardSchema>;
@@ -85,8 +85,9 @@ export const figureCardsIn = ({
 };
 
 /**
- * The cards as they're worked on one by one. Dealt ones come with the place and the word they're
- * drawn with, so that taking them over changes nothing but what was meant.
+ * The cards as they're worked on one by one.
+ * Dealt ones come with the place and the word they're drawn with.
+ * So that taking them over changes nothing but what was meant.
  */
 export const figureCardsToEdit = (
 	settings: Omit<TPattern, "box">,

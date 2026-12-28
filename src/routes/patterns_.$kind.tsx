@@ -6,10 +6,9 @@ import { pageHead } from "#/lib/head";
 import { PATTERN_ARRIVAL_SCRIPT } from "#/lib/patternArrival";
 import { KindPage } from "#/ui/patterns/examples/KindPage";
 
-// A page about each kind of pattern: /patterns/weave shows what a weave can be, and leads to the
-// generator. The server sends its words and links; its pictures are drawn in the browser. An
-// address that means no kind goes to the generator itself, and one written another way to the
-// kind's own.
+// A page about each kind of pattern.
+// The server sends its words and links.
+// Its pictures are drawn in the browser.
 export const Route = createFileRoute("/patterns_/$kind")({
 	beforeLoad: ({ params }) => {
 		const kind = kindOfSlug(params.kind);

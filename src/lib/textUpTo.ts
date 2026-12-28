@@ -1,8 +1,7 @@
 /**
- * A body's text, read only up to `limit` bytes: one that says it's
- * bigger is refused before reading, and one that doesn't say stops being read
- * once it passes the limit, so no one can fill memory by sending more. Null
- * when it's too big. For requests (the server) and responses (links) alike.
+ * A body's text, read only up to `limit` bytes.
+ * Null when it's too big.
+ * For requests (the server) and responses (links) alike.
  */
 export const textUpTo = async (
 	message: Pick<Request, "body" | "headers" | "text">,

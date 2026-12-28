@@ -9,9 +9,9 @@ import { flowerOpening } from "./flowers";
 import { type IGarden, type IStem, shareOfSpot, type TGrown } from "./plants";
 
 /**
- * How Botanical's plants move: a breeze that bends what grew, and growing itself. Neither changes
- * what grows where: at every moment it's the same stems with the same things on them, so nothing
- * comes, goes or changes places on the way.
+ * How Botanical's plants move: a breeze that bends what grew, and growing itself.
+ * Neither changes what grows where: at every moment it's the same stems with the same things on them.
+ * So nothing comes, goes or changes places on the way.
  */
 
 /** How a stem stands at a moment: its spots, and how far each has turned from where it grew. */
@@ -31,9 +31,8 @@ const gustAt = (turns: number) => {
 };
 
 /**
- * What the breeze does at a place, `late` turns behind what it does to a stem's root there. One
- * gust crosses the picture each turn. At the start of a turn it does nothing anywhere: the still
- * picture is the one that grew, and it's bent from there.
+ * What the breeze does at a place, `late` turns behind what it does to a stem's root there.
+ * One gust crosses the picture each turn.
  */
 const breezeOf = ({ flowShift, botanical: { breeze } }: TPattern, round: IWrap) => {
 	const wave = nearestWave(round, WIND, { most: 1 });
@@ -188,10 +187,6 @@ export const drawnIn = ({ start, pieces }: ILoop, [x, y]: TVec, by: number): ILo
 	};
 };
 
-/**
- * How long, in the plants' own time, a leaf takes to unfold, how much later than a leaf a bud comes,
- * and how long it takes to open once it does.
- */
 const [UNFOLDING, BUDS_LATER, BLOOMING] = [0.4, 0.1, 0.5];
 const BUD = 0.42;
 
@@ -202,10 +197,7 @@ export interface IGrownThing {
 	thing: TGrown;
 }
 
-/**
- * How far everything has come at a moment. A stem runs on from its root, a leaf unfolds once its
- * stem has got as far, from the foot up, and flowers stand in bud until nearly all else is there.
- */
+/** How far everything has come at a moment. */
 export const grownBy = ({ stems }: IGarden, growth: number) => {
 	const whole = stems.reduce((most, { to }) => Math.max(most, to), 0) + UNFOLDING + BLOOMING;
 	const now = growth * whole;

@@ -25,11 +25,9 @@ import { boxPath, filled, type IFinishSheet, laid, sheetCut } from "./finishPart
 import type { TFinish } from "./finishSchema";
 
 /**
- * Ribbed glass in front of a picture: each rib bends what's behind it. Ribs are the same all along
- * their length, so what glass does is told by where its ribs lie across it and what one of them does
- * (`IGlassPane`). Whatever draws the picture draws it once and then only looks it up again, place by
- * place (`render/canvas/glassShader.ts`) or strip by strip (`glassPasses()`), so a heavy pattern costs no
- * more behind glass than bare.
+ * Ribbed glass in front of a picture: each rib bends what's behind it.
+ * Ribs are the same all along their length.
+ * So what glass does is told by where its ribs lie across it and what one of them does (`IGlassPane`).
  */
 
 type TGlass = Extract<TFinish, { kind: "glass" }>;
@@ -156,10 +154,7 @@ const boundsIn = ({ minX, minY, maxX, maxY }: IBounds, matrix: TMatrix) => {
 
 const isParted = ({ bends: [red, , blue] }: IGlassPane) => red !== blue;
 
-/**
- * The strips glass is, next to each other from where it starts to where it ends, for each light
- * there is: what draws glass that can only copy, turn and stretch.
- */
+/** The strips glass is, next to each other from where it starts to where it ends. */
 export const glassPasses = (pane: IGlassPane): { light: TGlassLight; strips: IGlassStrip[] }[] => {
 	const { edges, shape, start, end } = pane;
 	const count = stripsIn(pane);
@@ -247,8 +242,6 @@ export const lightOnGlass = ({
 	boxMatrix,
 }: IGlassPane): IDrawGroup[] => {
 	const clips = [transformPath(boxPath(box), boxMatrix)];
-	// A group to a rib: one shape alone is blended straight onto the picture, quicker than many that
-	// have to be drawn together first.
 	const drawn = (
 		blend: "overlay" | "multiply",
 		tone: string,

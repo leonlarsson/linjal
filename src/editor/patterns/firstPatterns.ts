@@ -6,9 +6,8 @@ import { FULL_HD } from "#/lib/size";
 import { isChosenSize } from "./patternChoices";
 
 /**
- * What the patterns page can open with for someone who has no pattern there yet: throws that
- * came out well across a desktop, picked by eye, each a kind and a seed. A throw from any seed
- * is a dull one now and then, which is a poor first look.
+ * What the patterns page can open with for someone who has no pattern there yet.
+ * A throw from any seed is a dull one now and then, which is a poor first look.
  */
 export const FIRST_PATTERNS: { kind: TPatternKind; seed: number }[] = [
 	{ kind: "waves", seed: 2 },
@@ -73,8 +72,8 @@ export const firstSizeHere = () =>
 	window.innerWidth < 600 && window.innerHeight > window.innerWidth ? FIRST_SIZE_ON_PHONE : FULL_HD;
 
 /**
- * The size a throw gives the next picture: as large as this one, but on a phone held upright, where
- * one that lies down came from a larger screen (a link, a picture the site offered), a phone's.
+ * The size a throw gives the next picture: as large as this one.
+ * But on a phone held upright, where one that lies down came from a larger screen, a phone's.
  */
 export const sizeOfThrow = ({ width, height }: { width: number; height: number }) => {
 	const here = firstSizeHere();

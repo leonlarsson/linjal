@@ -30,8 +30,9 @@ interface IStretchOptions {
 }
 
 /**
- * The print's left side and its top, which can be dragged: the pattern is laid out again for the shape
- * it's given, its cells and lines as large as they were. That's the picture's own size from there on.
+ * The print's left side and its top, which can be dragged.
+ * The pattern is laid out again for the shape it's given, its cells and lines as large as they were.
+ * That's the picture's own size from there on.
  */
 export const useStretch = (hand: TInHand, { seen, layOut, keepLaidOut }: IStretchOptions) => {
 	const frame = useRef<HTMLDivElement>(null);

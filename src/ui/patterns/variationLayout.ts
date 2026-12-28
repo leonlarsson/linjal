@@ -9,9 +9,8 @@ export interface IVariationLayout {
 	inHand: IPlaceOnStage;
 	six: IPlaceOnStage[];
 	/**
-	 * Where what was in hand before goes, small, at the left of all of it, and what was gone back
-	 * from at the right, the nearest step first. Room is kept for them in any window but a narrow
-	 * one, as on a phone, where they're empty.
+	 * Where what was in hand before goes, small.
+	 * Room is kept for them in any window but a narrow one, as on a phone, where they're empty.
 	 */
 	earlier: IPlaceOnStage[];
 	later: IPlaceOnStage[];
@@ -47,8 +46,8 @@ const PLANS: IPlan[] = [
 ];
 
 /**
- * The two runs, up and down beside the middle of the one in hand: from `edge` out, what lies
- * nearest them, and no taller than `tallest`. None where there's no room to spare for them.
+ * The two runs, up and down beside the middle of the one in hand.
+ * None where there's no room to spare for them.
  */
 const runsBeside = (
 	room: ISize,
@@ -92,9 +91,8 @@ const runsBeside = (
 };
 
 /**
- * Where everything goes in a room. Its margins, what's between the pictures and what's kept for
- * the runs are the same for every plan; the plan that shows them all the largest is taken, the one
- * in hand and the small ones counting alike.
+ * Where everything goes in a room.
+ * Its margins, what's between the pictures and what's kept for the runs are the same for every plan.
  */
 export const variationLayout = (room: ISize, picture: ISize): IVariationLayout => {
 	const shape = picture.width / picture.height;
@@ -102,8 +100,8 @@ export const variationLayout = (room: ISize, picture: ISize): IVariationLayout =
 	const margin = room.width < NARROW ? 10 : 20;
 	const width = Math.max(room.width - margin * 2, 1);
 	const height = Math.max(room.height - margin * 2 + CAPTION_HEIGHT / 2, 1);
-	// Kept free at both sides before anything is sized, so a run never depends on what's left over,
-	// and nothing moves when the first one is taken.
+	// Kept free at both sides before anything is sized.
+	// So a run never depends on what's left over, and nothing moves when the first one is taken.
 	const hasRuns = room.width >= LEAST_FOR_RUNS;
 	const kept = hasRuns ? RUN_SIDES.kept * Math.min(shape, 1) + gap * 1.5 : 0;
 	const between = width - kept * 2;

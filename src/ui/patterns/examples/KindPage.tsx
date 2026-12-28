@@ -222,9 +222,9 @@ const KindTile = ({ kind, slug }: { kind: TPatternKind; slug: string }) => {
 };
 
 /**
- * The page about one kind of pattern (`/patterns/weave`): what it can be, picture first, each
- * leading to its own page, and the way to the generator. Its words and links are there without
- * scripts; its pictures are drawn in the browser, each once it's near.
+ * The page about one kind of pattern (`/patterns/weave`).
+ * Its words and links are there without scripts.
+ * Its pictures are drawn in the browser, each once it's near.
  */
 export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 	const isInBrowser = useHydrated();

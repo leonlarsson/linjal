@@ -1,7 +1,8 @@
-/* The words large at the left and the print at the right, both on the page's own margins (`--edge`),
-   where the tiles under them begin and end. How wide that makes the print is in `pictures.ts` too,
-   for the browser to pick a file by. This is a window that's as high as it's wide, or a small one:
-   the print is upright. In a wide one it takes all there is beside the words, further down. */
+/*
+ * The words large at the left and the print at the right, both on the page's own margins.
+ * How wide that makes the print is in `pictures.ts` too, for the browser to pick a file by.
+ * This is a window that's as high as it's wide, or a small one: the print is upright.
+ */
 .room {
 	--print-share: 76svh;
 	--print-height: min(var(--print-share), 900px, (100vw - 128px) * 0.42 / 0.8);
@@ -243,9 +244,11 @@
 	cursor: default;
 }
 
-/* A wide window (`WIDE_SHEET` in `pictures.ts`): the print begins a column's gap after the words and
-   runs to the margin. It covers what it's given by a picture of 4 by 3, so it stays near that:
-   lower where there's less room beside the words, and no wider than 1.42 times its height. */
+/*
+ * A wide window (`WIDE_SHEET` in `pictures.ts`).
+ * It covers what it's given by a picture of 4 by 3, so it stays near that.
+ * Lower where there's less room beside the words, and no wider than 1.42 times its height.
+ */
 @media (min-width: 1101px) and (min-height: 501px) and (min-aspect-ratio: 5 / 4) {
 	.room,
 	:global([data-has-signs]) > .room {
@@ -401,8 +404,7 @@
 }
 
 @media (max-width: 760px) {
-	/* The print gives way, so everything down to the colors is on the first screen of any phone, and
-	   with the signs their names at the foot of it. */
+	/* The print gives way, so everything down to the colors is on the first screen of any phone. */
 	.room,
 	:global([data-has-signs]) > .room {
 		--print-height: min(82vw / 0.8, 100svh - var(--roomy-row-height) - 306px);
@@ -453,8 +455,7 @@
 	}
 }
 
-/* A phone on its side: the print as tall as the window lets it be, all of its label beside it, and
-   of the signs their names. */
+/* A phone on its side. */
 @media (orientation: landscape) and (max-height: 500px) {
 	.room,
 	:global([data-has-signs]) > .room {

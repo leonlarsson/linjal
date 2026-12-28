@@ -266,8 +266,8 @@ const drawnLand = (options: TPattern, lines: ILine[], places: IPlaces): TShape[]
 	if (!glows) {
 		for (const [i, line] of lines.entries()) {
 			const cut = partsOf(i, numberedIds("r"));
-			// All of it behind nearer land, or past the picture's edge: it's kept whole and hidden,
-			// so every line has its shape and none comes and goes in the list as the view moves.
+			// All of it behind nearer land, or past the picture's edge: it's kept whole and hidden.
+			// So every line has its shape and none comes and goes in the list as the view moves.
 			const isHidden = cut.edges.length === 0;
 			const parts = isHidden
 				? curvesOf(line, places, joined[i], [line.span], numberedIds("r"))

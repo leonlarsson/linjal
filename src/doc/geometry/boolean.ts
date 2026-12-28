@@ -31,11 +31,9 @@ import {
 } from "./topology";
 
 /**
- * Combining shapes by the areas they enclose. Every shape's edges go into one network, cut
- * wherever two shapes cross or touch, so the plane falls into pieces that each lie wholly in
- * or out of every shape. A piece belongs to the result or not by the kind of combining, and
- * the result's outline is the edges with the result on one side only. Curves stay curves:
- * they're cut, never flattened.
+ * Combining shapes by the areas they enclose.
+ * Every shape's edges go into one network, cut wherever two shapes cross or touch.
+ * So the plane falls into pieces that each lie wholly in or out of every shape.
  */
 
 export type TBooleanKind = "unite" | "subtract" | "intersect" | "exclude";
@@ -233,9 +231,9 @@ export interface ICombined {
 }
 
 /**
- * The outline of `shapes` combined. They must share one space already (their transforms worked
- * into their points). For "subtract" the first is what the others are taken out of. Null when
- * a shape encloses nothing, or nothing is left.
+ * The outline of `shapes` combined.
+ * They must share one space already (their transforms worked into their points).
+ * For "subtract" the first is what the others are taken out of.
  */
 export const combineShapes = (
 	shapes: Pick<TShape, "points" | "edges" | "surfaces" | "fill">[],
@@ -277,10 +275,8 @@ export const combineShapes = (
 };
 
 /**
- * Makes one clean outline of a network whose edges cross each other: cuts them wherever they
- * cross or touch, asks `isWanted` of each piece the plane then falls into, and keeps the edges
- * with a wanted piece on one side only. With `owner`, edges of the same owner aren't checked
- * against each other (a shape's own edges already meet only at points). Null when nothing is left.
+ * Makes one clean outline of a network whose edges cross each other.
+ * Null when nothing is left.
  */
 export const resolveNetwork = (
 	network: TNetwork,
@@ -386,8 +382,8 @@ export const resolveNetwork = (
 		}
 	}
 
-	// Each edge is cut from its far end back, so the cuts still to make stay true for the
-	// part that keeps the edge's id.
+	// Each edge is cut from its far end back.
+	// So the cuts still to make stay true for the part that keeps the edge's id.
 	const byEdge = new Map<string, ICut[]>();
 
 	for (const cut of cuts) {

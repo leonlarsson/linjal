@@ -8,9 +8,9 @@ import { FollowSchema, ShapeSchema, TransformSchema } from "./shape";
 import { ColorSchema } from "./values";
 
 /**
- * The document: everything that is drawn, exported or animated. It's plain JSON, checked by
- * these schemas, and the single source of truth: the editor's own state (what's selected, the
- * view, the playhead) never goes in here.
+ * The document: everything that is drawn, exported or animated.
+ * It's plain JSON, checked by these schemas, and the single source of truth.
+ * The editor's own state never goes in here.
  */
 
 export const DOC_VERSION = 1;
@@ -29,10 +29,7 @@ export const BackgroundSchema = z.object({
 
 export type TBackground = z.output<typeof BackgroundSchema>;
 
-/**
- * The name a track gives as its `shapeId` when its keyframes are the document's own: a setting
- * of the background, by its path (`background.patternSize`).
- */
+/** The name a track gives as its `shapeId` when its keyframes are the document's own. */
 export const DOCUMENT_ID = "document";
 
 /** The document as what a track keyframes: its own settings, under the name its tracks use. */
@@ -58,29 +55,26 @@ export const GroupSchema = z.object({
 	/** How the group as a whole mixes with what's under it. */
 	blend: BlendSchema.default("normal"),
 	/**
-	 * Where the group as one is moved, turned and resized from where its shapes are, around the
-	 * middle of everything in it. At rest it does nothing; keyframes animate it.
+	 * Where the group as one is moved, turned and resized from where its shapes are.
+	 * At rest it does nothing.
 	 */
 	transform: TransformSchema.prefault({}),
 	/**
-	 * Effects on the group as one: it turns, grows and fades around its own middle. The
-	 * effects that work on points or strokes are taken by each of its shapes.
+	 * Effects on the group as one: it turns, grows and fades around its own middle.
+	 * The effects that work on points or strokes are taken by each of its shapes.
 	 */
 	effects: z.array(EffectSchema).default([]),
 	/** The line the group as one rides, if any: its middle is carried along that line. */
 	follow: FollowSchema.nullable().default(null),
-	/**
-	 * The settings its shapes were generated from, when it's a pattern: making it again
-	 * replaces everything in it but a clipped group's mask.
-	 */
+	/** The settings its shapes were generated from, when it's a pattern. */
 	pattern: PatternSchema.nullable().default(null),
 });
 
 export type TGroup = z.output<typeof GroupSchema>;
 
 /**
- * A guide: a line across the whole canvas to line things up with and snap to. It's the
- * editor's own mark, never part of the picture, so no export shows it.
+ * A guide: a line across the whole canvas to line things up with and snap to.
+ * It's the editor's own mark, never part of the picture, so no export shows it.
  */
 export const GuideSchema = z.object({
 	id: z.string(),

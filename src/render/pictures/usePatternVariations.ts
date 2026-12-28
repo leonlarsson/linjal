@@ -43,8 +43,8 @@ const ROUNDS_KEPT = 8;
 const LOOKS_KEPT = 300;
 
 /**
- * What's been shown this visit: each pattern's turn, the sixes drawn last, and what the patterns
- * among them look like. Kept while the page shows something else, so the six are still there.
+ * What's been shown this visit.
+ * Kept while the page shows something else, so the six are still there.
  */
 const memory = keepOnHotReload("patternVariations", () => ({
 	turns: new Map<string, ITurn>(),
@@ -93,10 +93,8 @@ interface IWanted {
 }
 
 /**
- * Six variations of a pattern, drawn: each comes as soon as it's settled, and until then its place
- * holds the one before, stale. They're made by workers (`variationStudio.ts`) and kept, so an undo
- * or a look at something else brings the same six back. `prepare()` starts on the six of a pattern
- * that's about to be taken.
+ * Six variations of a pattern, drawn.
+ * Each comes as soon as it's settled, and until then its place holds the one before, stale.
  */
 export const usePatternVariations = ({
 	settings,

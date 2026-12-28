@@ -27,9 +27,9 @@ import { screened } from "./finishScreen";
 import { splitApart } from "./finishSplit";
 
 /**
- * Finishes: a list of things done to a whole picture once it's drawn, in order, each to what the
- * one before it left. They work on what's drawn and not on what the picture was made from, so any
- * kind of picture takes any of them, and everything that draws or saves one agrees on them.
+ * Finishes: a list of things done to a whole picture once it's drawn.
+ * They work on what's drawn and not on what the picture was made from.
+ * So any kind of picture takes any of them, and everything that draws or saves one agrees on them.
  */
 
 /** One that only lies over the picture, whatever the picture is: what it lays there. */
@@ -80,8 +80,9 @@ const grainOver: TOverlay<"grain"> = (finish, sheet) => {
 };
 
 /**
- * What a glow lays over a picture: its light parts again, and what they throw round them. It goes
- * by the picture as it was, so what shines has light of its own that no shade laid before takes.
+ * What a glow lays over a picture: its light parts again, and what they throw round them.
+ * It goes by the picture as it was.
+ * So what shines has light of its own that no shade laid before takes.
  */
 const glowOver = (
 	picture: IDrawGroup[],
@@ -310,10 +311,6 @@ const OVERLAYS: {
 	folds: foldsOver,
 };
 
-/**
- * What was laid last, by all it goes by. A picture that moves under a finish that doesn't has the
- * same made once for every frame, and so has one whose other finishes are being set.
- */
 const laidLast = new Map<string, IDrawGroup[]>();
 const MOST_LAID = 32;
 
@@ -436,16 +433,7 @@ const shownOf = (finishes: TFinish[]) => {
 	return shown;
 };
 
-/**
- * A picture with its finishes: what was drawn, and what each of them made of it in turn. Two of
- * them print the picture itself, so they go before the rest wherever they are in the list, since
- * light that falls on a print, or a fold in it, isn't printed: the ink first, as it says what color
- * everything is, then the plates that color is printed in. What was printed is what
- * comes apart in its colors, pixels are made of that, and characters typed of it,
- * and a screen shows what there is by then, for the same reason before all that falls on its glass, and ribbed
- * glass stands in front of all of these. A glow is the picture's own light, over what's
- * there, or the screen's where it's shown on one.
- */
+/** A picture with its finishes: what was drawn, and what each of them made of it in turn. */
 export const withFinishes = (
 	groups: IDrawGroup[],
 	all: TFinish[],

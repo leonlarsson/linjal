@@ -26,8 +26,8 @@ interface IBasicSettingsProps {
 }
 
 /**
- * The generator's settings: the few that shape the pattern in hand the most, in a panel over the
- * picture's edge, so what they do is seen as they're dragged. The rest is the pattern editor's.
+ * The generator's settings.
+ * The rest is the pattern editor's.
  */
 export const BasicSettings = ({
 	settings,

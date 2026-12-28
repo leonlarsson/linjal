@@ -9,9 +9,9 @@ import { FacetsSchema } from "../schema/look";
 const LOOP_SECONDS = 4;
 
 /**
- * Facets, shown as plainly as they can be: a gem seen from above, in one colour, lit by a
- * lamp that is its light and goes once round it. Nothing of the gem is keyframed: move the
- * lamp anywhere and the gem is shaded from there.
+ * Facets, shown as plainly as they can be.
+ * A gem seen from above, in one colour, lit by a lamp that is its light and goes once round it.
+ * Nothing of the gem is keyframed: move the lamp anywhere and the gem is shaded from there.
  */
 export const createLitGemDoc = (): TDoc => {
 	const middle: TVec = [256, 256];

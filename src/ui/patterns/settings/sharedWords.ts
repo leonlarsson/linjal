@@ -7,10 +7,7 @@ import { LINE_STYLES } from "./lineChoices";
 /** The most colours a pattern is made from, unless its kind takes more. */
 export const MOST_COLORS = 6;
 
-/**
- * The shares after a change to the colours' list, made the same way (moved, removed), or left
- * empty while they're all alike.
- */
+/** The shares after a change to the colours' list, made the same way. */
 export const sharesFor = (shares: number[], count: number, change: (list: number[]) => number[]) =>
 	shares.length === 0 ? [] : change(Array.from({ length: count }, (_, i) => shares[i] ?? 1));
 

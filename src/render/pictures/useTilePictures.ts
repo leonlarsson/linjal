@@ -59,9 +59,9 @@ export interface ITilePicture {
 }
 
 /**
- * Small pictures of a pattern, each with something done to it, for the tiles that offer that. They're
- * drawn away from the page, one after the other; until those of a changed pattern are done, the ones
- * before them stay, unless `dropsOld`. `of` says which pattern they're of.
+ * Small pictures of a pattern, each with something done to it, for the tiles that offer that.
+ * They're drawn away from the page, one after the other.
+ * Until those of a changed pattern are done, the ones before them stay, unless `dropsOld`.
  */
 export const useTilePictures = (
 	of: string,

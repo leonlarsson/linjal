@@ -14,8 +14,8 @@ export interface IInkLook {
 
 const GLOW_COARSENESS = 4;
 /**
- * A glow from its edge in: how much wider than its line each step is, and how bright. Where two
- * meet the brighter one stays, so pieces and copies that lie over one another don't add up.
+ * A glow from its edge in: how much wider than its line each step is, and how bright.
+ * Where two meet the brighter one stays, so pieces and copies that lie over one another don't add up.
  */
 const GLOW_STEPS = [
 	[10, 0.13],
@@ -29,10 +29,9 @@ const GROWS_OVER = 24;
 const middleOf = (a: TVec, b: TVec): TVec => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 
 /**
- * A line as it's drawn, at once: only the new piece of it goes on the canvas, once for each of
- * its copies, so it costs the same however long the line is. Its glow, where there's a canvas for
- * one, is the same pieces, wider and fainter step by step, on a coarse canvas that costs little. The
- * fine picture comes after and takes its place.
+ * A line as it's drawn, at once.
+ * Its glow, where there's a canvas for one, is the same pieces, wider and fainter step by step.
+ * The fine picture comes after and takes its place.
  */
 export const inkOn = (line: HTMLCanvasElement, glow: HTMLCanvasElement | null = null) => {
 	const fine = {

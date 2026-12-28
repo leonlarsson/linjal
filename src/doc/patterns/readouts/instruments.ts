@@ -4,10 +4,7 @@ import { clamp, degToRad, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/
 import { contourLines } from "../shared/marks";
 import { arcOf, type IRect, type TPen } from "../shared/pen";
 
-/**
- * The instruments of Readouts: each draws itself in a box from a throw of its own and a moment of
- * its loop, and says what it reads there. What they say is counted or measured off the drawing.
- */
+/** The instruments of Readouts. */
 
 export type TInstrument = (typeof READOUT_INSTRUMENTS)[number];
 

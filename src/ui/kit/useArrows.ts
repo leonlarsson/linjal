@@ -22,8 +22,8 @@ interface IArrowsOptions {
 
 /**
  * Moves with the arrow keys what the pointer drags, while something in `target` has the keyboard.
- * Everything that's dragged to a place has this, or a number to type for it: a drag is the one thing
- * a keyboard, a switch or a voice can't do.
+ * Everything that's dragged to a place has this, or a number to type for it.
+ * A drag is the one thing a keyboard, a switch or a voice can't do.
  */
 export const useArrows = (
 	target: RefObject<HTMLElement | null>,

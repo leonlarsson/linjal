@@ -45,8 +45,6 @@ test("the patterns page undoes and redoes throws, drags and typing, a step each"
 	await redo(page).click();
 	await expect.poll(() => kept(page)).toBe(first);
 
-	// A kind with a Size to drag; the drag is one step however far it goes, and Ctrl+Z takes it
-	// back with the slider still holding the keyboard.
 	await page.getByRole("tab", { name: "Tilings" }).click();
 	await page.getByRole("button", { name: "Squares", exact: true }).click();
 	const before = await kept(page);

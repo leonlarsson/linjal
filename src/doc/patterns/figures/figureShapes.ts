@@ -5,9 +5,8 @@ import type { IFact, IInks } from "../readouts/instruments";
 import { arcOf, type TPen } from "../shared/pen";
 
 /**
- * The figures of Figures: each is one object with an outline of its own, drawn round the middle of
- * its room in ink on one ground, from a throw and a moment of its loop. It says what it's made of,
- * counted off the drawing.
+ * The figures of Figures.
+ * It says what it's made of, counted off the drawing.
  */
 
 export type TFigure = (typeof FIGURES)[number];
@@ -54,8 +53,8 @@ const isLit = (i: number, amount: number, share: number) =>
 	share > 0 && i < Math.max(Math.round(amount * share), 1);
 
 /**
- * Areas in a row, those in the accent apart. Neighbors go in shapes of their own, so that two that
- * come to touch don't join.
+ * Areas in a row, those in the accent apart.
+ * Neighbors go in shapes of their own, so that two that come to touch don't join.
  */
 const rowOfAreas = (room: IFigureRoom, outlines: TVec[][], name: string) => {
 	const { pen, inks, accentShare } = room;

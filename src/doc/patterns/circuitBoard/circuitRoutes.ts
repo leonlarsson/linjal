@@ -1,10 +1,6 @@
 import { clamp, mod, seededRandom, type TVec } from "#/lib/math";
 
-/**
- * How the traces of a Circuit board run: over a grid of places, each taken once, so no two ever
- * touch. A trace goes straight, turns an eighth now and then, keeps to the trace beside it when
- * there is one, and ends where there's nowhere left to go.
- */
+/** How the traces of a Circuit board run: over a grid of places, each taken once, so no two ever touch. */
 
 /** The steps a trace can take from a place, going round, and how far it may turn at once. */
 export interface ILattice {

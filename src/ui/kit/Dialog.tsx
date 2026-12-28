@@ -18,8 +18,8 @@ interface IDialogProps {
 	children: ReactNode;
 	closeLabel?: string;
 	/**
-	 * A main action next to the close button, e.g. Export. It closes the dialog, unless
-	 * `keepOpen` (an action whose result shows in the dialog).
+	 * A main action next to the close button, e.g. Export.
+	 * It closes the dialog, unless `keepOpen` (an action whose result shows in the dialog).
 	 */
 	confirm?: {
 		label: string;
@@ -46,17 +46,13 @@ interface IDialogProps {
 	 * Its content fills it and scrolls by itself, so what's over the scroll (filters) stays put.
 	 */
 	size?: "window";
-	/**
-	 * For a dialog whose settings are previewed on the artwork: nothing dims behind it, and it
-	 * opens at the side of the window instead of over the middle.
-	 */
 	showsArtwork?: boolean;
 	isColumn?: boolean;
 }
 
 /**
- * What's between a dialog's title and its buttons, which scrolls when there's more than fits. Words
- * alone hold nothing to go to with Tab, so then it's a stop itself and the arrow keys scroll it.
+ * What's between a dialog's title and its buttons, which scrolls when there's more than fits.
+ * Words alone hold nothing to go to with Tab, so then it's a stop itself and the arrow keys scroll it.
  */
 const DialogBody = ({ label, children }: { label: string; children: ReactNode }) => {
 	const body = useRef<HTMLDivElement>(null);
@@ -94,9 +90,9 @@ const DialogBody = ({ label, children }: { label: string; children: ReactNode })
 };
 
 /**
- * A modal panel for content that needs more room than a menu: a title bar, a scrolling body
- * and a close button, optionally with a main action beside it. For a yes/no question use
- * `ConfirmDialog`. Escape and a press outside close it; its title bar moves it.
+ * A modal panel for content that needs more room than a menu.
+ * For a yes/no question use `ConfirmDialog`.
+ * Escape and a press outside close it.
  */
 export const Dialog = ({
 	open,

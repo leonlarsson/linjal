@@ -21,9 +21,8 @@ export const DRAWING_COLOR_SETS = ["Dusk", "Neon", "Sunset", "Deep sea", "Candy"
 );
 
 /**
- * Lines drawn on the start page (`ui/home/Easel.tsx`), each repeated round the middle, and the
- * shapes they become in the editor. A line's spots are measured from the middle of the place it's
- * drawn in, in shares of that place's height, so it lies the same in it at any size.
+ * Lines drawn on the start page (`ui/home/Easel.tsx`), each repeated round the middle.
+ * A line's spots are measured from the middle of the place it's drawn in.
  */
 export interface IDrawnLine {
 	id: number;
@@ -87,10 +86,7 @@ export const colorsOfLine = (tint: number, colors: string[]): [string, string] =
 
 const WASH_ALPHAS = [0.03, 0.17];
 
-/**
- * A line as a shape: smooth, thick in the middle and thin at its ends, glowing, repeated round the
- * middle, with the space it wraps faintly filled.
- */
+/** A line as a shape: smooth, thick in the middle and thin at its ends, repeated round the middle. */
 export const shapeOfLine = (line: IDrawnLine, colors: string[], size: ISize): TShape => {
 	const middle: TVec = [size.width / 2, size.height / 2];
 	const spots = simplifyLine(line.spots, 0.004).map(
@@ -212,8 +208,8 @@ const petalsAt = (petals: { reach: number; from: number; sweep: number }[]) => (
 };
 
 /**
- * The lines one of which is drawn as the page opens, picked by eye from many: each is one line as
- * a hand could draw it, and is only seen to be something once it's repeated.
+ * The lines one of which is drawn as the page opens, picked by eye from many.
+ * Each is one line as a hand could draw it, and is only seen to be something once it's repeated.
  */
 export const FIRST_LINES: IFirstLine[] = [
 	{
@@ -261,10 +257,7 @@ export const fittedTo = (spots: TVec[], { width, height }: ISize): TVec[] => {
 	return spots.map(([x, y]) => [x * scale, y * scale]);
 };
 
-/**
- * When a hand is at each spot of a line, as shares of the time it takes: it sets out and arrives
- * slowly, and slows where the line turns (by the cube root of how sharply, as hands do).
- */
+/** When a hand is at each spot of a line. */
 export const handTimes = (spots: TVec[]): number[] => {
 	const lengths = spots.map((spot, i) => (i === 0 ? 0 : distance(spots[i - 1], spot)));
 	const whole = lengths.reduce((sum, one) => sum + one, 0);

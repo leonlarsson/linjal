@@ -3,9 +3,8 @@ import { rgbOf } from "#/lib/color";
 const BITS = 5;
 
 /**
- * Gives a picture drawn in one set of colors those of another: each pixel is as far along the
- * second as it was along the first. What's drawn between two colors, or glows, comes out near
- * enough to be shown until the real picture is there. The colors are `#rrggbb`.
+ * Gives a picture drawn in one set of colors those of another.
+ * Each pixel is as far along the second as it was along the first.
  */
 export const recolorPixels = (pixels: Uint8ClampedArray, from: string[], to: string[]) => {
 	const [before, after] = [from.map(rgbOf), to.map(rgbOf)];

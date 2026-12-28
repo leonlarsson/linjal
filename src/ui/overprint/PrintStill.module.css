@@ -27,8 +27,7 @@
 	background: var(--panel-header);
 }
 
-/* As much room round it as the page leaves (`ROUND_SHEET`, and the line of words under it), which
-   goes by how wide this room is and not the window. */
+/* As much room round it as the page leaves (`ROUND_SHEET`, and the line of words under it). */
 .room {
 	position: relative;
 	container-type: inline-size;

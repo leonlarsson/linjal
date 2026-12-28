@@ -1,20 +1,6 @@
 import type { IDisplayList, IDrawGroup, IDrawItem } from "#/doc/display/drawList";
 import type { TPath } from "#/doc/geometry/path";
 
-/**
- * How a worker hands the page a display list: each outline goes over once, as plain numbers. Most
- * of a moving pattern's outlines are the ones its last frame had, in other colors at most, and
- * copying tens of thousands of points again for each frame would hold the page up more than
- * drawing them does. So an outline that was in the list before is only named, by its place there,
- * and so is a whole group that was: under a finish that's being set, that's the pattern itself.
- *
- * The page keeps a loop's frames as they came (`IKeptList`): what stands still is in memory once,
- * however long the loop, and what moves is a run of numbers, a tenth of what it is as a path.
- * `openedList()` makes the list to draw of one. What stands still is then the very same path in
- * every frame, so the canvas finds what it traced of it (`keptPathOf()` in `drawCanvas.ts`), and
- * a group of it the very same group (`alikeIn()` in `restedDrawing.ts`).
- */
-
 type TNumbers = Float64Array<ArrayBuffer> | Float32Array<ArrayBuffer>;
 
 /** An outline as numbers: each piece its kind (`MOVES` and the rest), then its coordinates. */
@@ -28,14 +14,11 @@ const [MOVES, LINES, CURVES, CLOSES, CIRCLES] = [0, 1, 2, 3, 4];
 export interface ISentList {
 	/** The list with every outline left out, and only the place in the list before of a group that was in it. */
 	list: Omit<IDisplayList, "groups"> & { groups: (IDrawGroup | number)[] };
-	/**
-	 * The outlines, each once, in the order they first come: the place of one that was in the list
-	 * before, or an outline of marks or rows, or null for the next of those in `numbers`.
-	 */
 	paths: (number | TPath | null)[];
 	/**
-	 * The outlines that are new, one after another, and how many numbers each has. A loop's frames
-	 * have them half as long, so twice as many fit: still a thousandth of a pixel or finer.
+	 * The outlines that are new, one after another, and how many numbers each has.
+	 * A loop's frames have them half as long.
+	 * So twice as many fit: still a thousandth of a pixel or finer.
 	 */
 	numbers: TNumbers;
 	lengths: number[];
@@ -266,9 +249,8 @@ const pooled = (pool: TOutlinePool, path: TFlatPath): TFlatPath => {
 };
 
 /**
- * The page's end: one to each worker, given every list it sends in turn; `pool` is all of theirs.
- * Null for lists that are to come out just as they were made: outlines that are alike, but each
- * its own, stay so.
+ * The page's end: one to each worker, given every list it sends in turn.
+ * `pool` is all of theirs.
  */
 export const newListReceiver = (pool: TOutlinePool | null = new Map()) => {
 	let before: TKeptPath[] = [];

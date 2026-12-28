@@ -42,11 +42,9 @@ interface ICanvasKeysOptions {
 }
 
 /**
- * The canvas worked with the keyboard, once Tab has reached it: a crosshair stands in for the
- * pointer, so every tool works by it without knowing. The arrow keys move the crosshair, or what's
- * selected when there's something to nudge; Enter clicks, and Shift+Enter holds the button down till
- * the next Enter, for what's done by dragging. Gives where the crosshair is, or null while the
- * keyboard is elsewhere or the arrows are nudging.
+ * The canvas worked with the keyboard, once Tab has reached it: a crosshair stands in for the pointer.
+ * So every tool works by it without knowing.
+ * The arrow keys move the crosshair, or what's selected when there's something to nudge.
  */
 export const useCanvasKeys = ({
 	canvas,

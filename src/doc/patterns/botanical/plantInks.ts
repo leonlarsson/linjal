@@ -73,8 +73,8 @@ export interface IDrawing {
 	fine: number;
 	rim: number;
 	/**
-	 * What something this many px long has room for, as if a leaf were drawn at its usual size: so a
-	 * larger picture shows what a smaller one does, until leaves are too small for it to be seen.
+	 * What something this many px long has room for, as if a leaf were drawn at its usual size.
+	 * So a larger picture shows what a smaller one does, until leaves are too small for it to be seen.
 	 */
 	roomIn: (length: number) => number;
 }

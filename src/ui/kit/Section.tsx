@@ -123,13 +123,14 @@ interface ISectionProps {
 	defaultOpen?: boolean;
 	id?: string;
 	/**
-	 * Shows the header alone: a list with nothing in it yet. Its fields are still found by the
-	 * panel's search.
+	 * Shows the header alone: a list with nothing in it yet.
+	 * Its fields are still found by the panel's search.
 	 */
 	isHeaderOnly?: boolean;
 	/**
-	 * The feature's own switch. With `disabledReason` it can't be switched on yet: the switch
-	 * is greyed and the reason is its tooltip; a `hint` says what it does, in a tooltip too.
+	 * The feature's own switch.
+	 * With `disabledReason` it can't be switched on yet.
+	 * The switch is greyed and the reason is its tooltip.
 	 */
 	toggle?: {
 		checked: boolean;
@@ -141,10 +142,6 @@ interface ISectionProps {
 	/** A few quiet words after the title saying what's inside, shown while it's folded. */
 	summary?: ReactNode;
 	keywords?: string;
-	/**
-	 * All there is in its tab, whose name the panel's header already says: no header of its own
-	 * and nothing to fold, until a search finds it among others.
-	 */
 	isWholeTab?: boolean;
 }
 
@@ -159,8 +156,9 @@ const withHint = (hint: string | undefined, children: ReactElement) =>
 	);
 
 /**
- * A panel section that folds: a header (chevron, title, action) over its fields, with a
- * hairline to the next section. Clicking the header folds it; Enter and Space do too.
+ * A panel section that folds: a header over its fields, with a hairline to the next section.
+ * Clicking the header folds it.
+ * Enter and Space do too.
  */
 export const Section = ({
 	title,
@@ -319,8 +317,8 @@ interface IMoreProps {
 }
 
 /**
- * The rarely used fields of a section, behind one row that says "More". Open while the panel
- * is searched, so they're found.
+ * The rarely used fields of a section, behind one row that says "More".
+ * Open while the panel is searched, so they're found.
  */
 export const More = ({ id, children }: IMoreProps) => {
 	const [fold, setFold] = useState(() => ({ id, isOpen: readIsOpen(id) ?? false }));

@@ -19,11 +19,7 @@ import { capitalized } from "#/lib/words";
 
 import type { IPatternPicture } from "../patterns/patternLink";
 
-/**
- * Which part a pattern plays: a large plain shape, rings, land or water lying across the sheet (all
- * three quiet), large shapes side by side, a figure to look at (a flower, a globe), a bold pattern across the
- * sheet, thin lines over the rest, or marks that fill it.
- */
+/** Which part a pattern plays. */
 export type TPlatePart =
 	| "plain"
 	| "rings"
@@ -597,8 +593,9 @@ const partsRound = (held: TOverprintInk[], parts: TPlatePart[]): TPlatePart[] =>
 };
 
 /**
- * A whole print at random: patterns that go together, in a set's inks on its paper. What's held is
- * left just as it is, and so is the paper then; the rest is thrown round it.
+ * A whole print at random: patterns that go together, in a set's inks on its paper.
+ * What's held is left just as it is, and so is the paper then.
+ * The rest is thrown round it.
  */
 export const randomOverprint = (
 	seed: number,
@@ -662,8 +659,8 @@ export const randomOverprint = (
 	} else {
 		const parts = partsRound(held, (recipe ?? RECIPES[0]).parts);
 		const wanted = parts.slice(0, Math.max(INKS_OFFERED - held.length, 0));
-		// What's drawn is in the ink that reads best, and what lies under it in those that read
-		// least, so it's as clear on them as beside them.
+		// What's drawn is in the ink that reads best, and what lies under it in those that read least.
+		// So it's as clear on them as beside them.
 		const [boldest, ...rest] = boldestFirst(colors, isDark);
 		const isDrawn = (part: TPlatePart) => DRAWN.has(part);
 		const calmHeld = held.filter((ink) => CALM.has(partOf(ink))).length;
@@ -822,8 +819,9 @@ export const inksSaidOf = ({ inks, paper }: Pick<TOverprint, "inks" | "paper">) 
 	);
 
 /**
- * A print in a set's paper and inks. From one set to another each ink takes the color in the place
- * its own has, so what's drawn in the dark one still is; without a set, the color in its own place.
+ * A print in a set's paper and inks.
+ * From one set to another each ink takes the color in the place its own has.
+ * So what's drawn in the dark one still is.
  */
 export const inColorsOf = (print: TOverprint, { paperColor, inkColors }: IInkSet): TOverprint => {
 	const from = inkSetIn(print)?.inkColors;
@@ -838,10 +836,7 @@ export const inColorsOf = (print: TOverprint, { paperColor, inkColors }: IInkSet
 	};
 };
 
-/**
- * The generator's pattern as an ink of a print: across the whole plate as it's across its picture,
- * everything in it as much larger or smaller as the plate is.
- */
+/** The generator's pattern as an ink of a print. */
 export const patternForPlate = (
 	picture: IPatternPicture,
 	print: Pick<TOverprint, "width" | "height">,

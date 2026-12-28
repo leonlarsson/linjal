@@ -11,8 +11,9 @@ import { useEditor } from "../store/store";
 import type { TPixelShape } from "./pictures";
 
 /**
- * Which pixels are selected. It isn't the document's; undoing a step that moved them takes it back
- * too, since what was selected is remembered by the picture it was selected in.
+ * Which pixels are selected.
+ * It isn't the document's.
+ * Undoing a step that moved them takes it back too.
  */
 export const usePixelMask = keepOnHotReload("pixel-mask", () =>
 	create<{ shapeId: string; mask: IMask | null }>()(() => ({ shapeId: "", mask: null })),

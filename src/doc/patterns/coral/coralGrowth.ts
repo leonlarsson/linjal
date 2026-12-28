@@ -1,13 +1,8 @@
 import { clamp, type IBounds, lerp, seededRandom, type TVec } from "#/lib/math";
 
 /**
- * How Coral grows: closed lines of points that keep away from each other, stay beside their
- * neighbors, and get new points between them. A line that gets longer than there's room for has to
- * fold. It's asked for by its age, so it can be drawn at any moment of its life.
- *
- * What's a hair off after one step is somewhere else after three hundred, so everything here is
- * made of sums, products and square roots, which every browser works out alike to the last bit.
- * No `Math.sin()`, no `Math.hypot()`: those differ. Where it starts is rounded for the same reason.
+ * How Coral grows: closed lines that keep away from each other and get new points between their own.
+ * Everything here is sums, products and roots, which come out the same in every browser.
  */
 
 export interface ICoralLoop {
@@ -29,8 +24,8 @@ export interface ICoralWants {
 	most: number;
 	walls: IBounds;
 	/**
-	 * How likely new points are at a place, next to anywhere else: by where it is, how far it
-	 * sticks out of its line, and how far out in its coral it is, from 0 to 1.
+	 * How likely new points are at a place, next to anywhere else.
+	 * By where it is, how far it sticks out of its line, and how far out in its coral it is, from 0 to 1.
 	 */
 	growthAt: (x: number, y: number, bend: number, out: number) => number;
 	middles: TVec[];
@@ -66,9 +61,8 @@ const PUSH = 0.075;
 const GROWTH = 0.026;
 
 /**
- * How crowded a place can be and still get new points: the points near it, each counted for as
- * much of the way to where they stop minding each other as they've come. Lines pressed closer
- * than they can push apart would end up lying over each other.
+ * How crowded a place can be and still get new points.
+ * Lines pressed closer than they can push apart would end up lying over each other.
  */
 const [ROOMY, TIGHT] = [2.5, 9.5];
 

@@ -3,11 +3,6 @@ import type { TPattern } from "../patterns/patternSchema";
 import { isRepeating } from "../patterns/shared/repeats";
 import type { TShape } from "../schema/shape";
 
-/**
- * The sheet a pattern's finishes are on: the last shape of its group, a box that draws nothing
- * itself and says what's done to everything under it (`shape.finish`, `doc/finishes/index.ts`).
- */
-
 /** How far in from its edge a pattern's finishes begin: past what's left empty of its margin. */
 export const unfinishedMarginOf = ({
 	margin,
@@ -57,8 +52,9 @@ export const finishSheetOver = (
 };
 
 /**
- * The sheet a pattern's own finishes are on, or null when it has none. It's told of the colors as
- * they're set and not as they've turned: the inks a misprint has mustn't change while they turn.
+ * The sheet a pattern's own finishes are on, or null when it has none.
+ * It's told of the colors as they're set and not as they've turned.
+ * The inks a misprint has mustn't change while they turn.
  */
 export const finishSheetOf = (
 	pattern: TPattern,

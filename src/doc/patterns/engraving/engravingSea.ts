@@ -23,11 +23,9 @@ import {
 } from "./engravingLines";
 
 /**
- * An engraving's sea: swells that run over each other on a plane seen from a little above it, out
- * to the horizon. A place on it is named by where it would be on the page were the water flat
- * (`flat`, down the page), which says how far off it is; its height moves it straight up from there.
- * So lines level on flat water lie on the waves as they are, and what's behind a crest is found by
- * looking down the page from the nearest water to the farthest.
+ * An engraving's sea.
+ * A place on it is named by where it would be on the page were the water flat.
+ * Its height moves it straight up from there.
  */
 
 export interface ISea {
@@ -307,8 +305,6 @@ export const seaOf = (options: TPattern, lights: ILit[], isPale: boolean): ISea 
 				) / focal;
 			const raised = highest > 0 ? clamp(heights[k] / highest, -0.3, 1) : 0;
 			const facing = clamp(away * 1.3, -0.22, 0.46);
-			// The side towards whoever looks shows the deep; the other mirrors the sky, and what
-			// stands highest lets the light through, in some places more than in others.
 			let dark =
 				0.38 +
 				facing +
@@ -459,9 +455,9 @@ interface IWater {
 }
 
 /**
- * Where the water turns out of sight: in each column its highest places with something hidden
- * behind them, joined to those beside them. As wide as there's much behind it (0 to 1), so one
- * grows from nothing as a wave comes to stand before another.
+ * Where the water turns out of sight.
+ * As wide as there's much behind it.
+ * So one grows from nothing as a wave comes to stand before another.
  */
 const crestsOf = ({ places, fronts, columns, rows, wide, deep, minX }: IWater): ILine[] => {
 	type TChain = Required<ILine>;

@@ -1,9 +1,9 @@
 import { Toast } from "@base-ui/react/toast";
 
 /**
- * One toast queue for the whole app. Code anywhere, including outside React (file actions,
- * commands, shortcuts), calls `notify`; `<Toaster />` in the UI shows the queue. Use it
- * instead of `window.alert`.
+ * One toast queue for the whole app.
+ * Code anywhere, including outside React (file actions, commands, shortcuts), calls `notify`.
+ * `<Toaster />` in the UI shows the queue.
  */
 export const toastManager = Toast.createToastManager();
 

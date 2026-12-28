@@ -10,10 +10,7 @@ export interface IMode {
 	to: LinkProps["to"] | null;
 }
 
-/**
- * What there is to do with patterns on a page of its own, each a sign along the foot of the first
- * screen. With none here the row isn't there, and the print has its room.
- */
+/** What there is to do with patterns on a page of its own. */
 export const MODES: IMode[] = [
 	{
 		id: "overprint",

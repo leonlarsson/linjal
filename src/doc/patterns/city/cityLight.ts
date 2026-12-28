@@ -1,13 +1,6 @@
 import { clamp, smoothstep } from "#/lib/math";
 
-/**
- * The light over an Isometric city by the hour. The sun comes up on the left and goes down on the
- * right, so shadows are long at both ends of the day and lie the other way in the evening, and
- * the side that was in shade takes the light. Between day and night there are two lights of their
- * own, and both take their time: first the low sun's gold, then the blue that's left in the sky
- * once it's gone, with the windows coming on in it. Everything comes back to where it was after 24
- * hours, and what turns around at night (which way shadows lie) does so when it's too dark to see.
- */
+/** The light over an Isometric city by the hour. */
 export interface ICityLight {
 	/** From day at 0 to night at 1. */
 	night: number;

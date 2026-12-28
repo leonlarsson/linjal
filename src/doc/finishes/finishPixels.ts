@@ -15,11 +15,9 @@ import type { TFinish } from "./finishSchema";
 import { lightOfPicture } from "./pictureLight";
 
 /**
- * The picture in large pixels and few colors: each pixel is the color most of its place has, never a
- * mix, and a color that lies between two of the palette is made of dots of both. It's what Turn into
- * pixels does in the editor (`render/pictures/turnIntoPixels.ts`), but without a canvas, and over a picture
- * that can still change and move. Plain squares are put down as one small picture
- * (`IPixelsPaint`), so however many there are, a frame is one thing to draw.
+ * The picture in large pixels and few colors.
+ * It's what Turn into pixels does in the editor (`render/pictures/turnIntoPixels.ts`).
+ * But without a canvas, and over a picture that can still change and move.
  */
 
 type TPixelsFinish = Extract<TFinish, { kind: "pixels" }>;
@@ -122,8 +120,9 @@ export const finestPixelSize = (
 };
 
 /**
- * How a sheet is parted into pixels. They're a whole number of px where they're large enough, so every
- * one is as large as the next, and those along the edges are cut alike at either side.
+ * How a sheet is parted into pixels.
+ * They're a whole number of px where they're large enough.
+ * So every one is as large as the next, and those along the edges are cut alike at either side.
  */
 export const pixelGrid = (finish: TPixelsFinish, sheet: IFinishSheet) => {
 	const { width, height } = sizeOf(sheet);
@@ -233,8 +232,8 @@ const paletteOf = (
 };
 
 /**
- * For any color, the one of the palette that's nearest, and the other it would be mixed from with how
- * much of that there'd be, from 0 to 0.5. Remembered, since a picture asks for the same over and over.
+ * For any color, the one of the palette that's nearest.
+ * Remembered, since a picture asks for the same over and over.
  */
 const mixerOf = (palette: TColor[], furthest: number) => {
 	const labs = palette.map((color) => labOf(hexOfRgb(color)));
@@ -270,8 +269,8 @@ const mixerOf = (palette: TColor[], furthest: number) => {
 					0.5,
 				);
 				const off = Math.hypot(...way.map((one, k) => from[k] + one * along - lab[k]));
-				// Two colors far apart make coarse dots, and two hues loud ones, so near ones are taken
-				// where they do as well.
+				// Two colors far apart make coarse dots, and two hues loud ones.
+				// So near ones are taken where they do as well.
 				const loud = long * 0.08 + Math.hypot(way[1], way[2]) * 0.12;
 
 				if (off + loud < best) {
@@ -312,10 +311,6 @@ const mixerFor = (palette: TColor[], furthest: number) => {
 /** How far into the slider's second half the dots are, where they stand out more and more. */
 const boldnessOf = ({ dither }: TPixelsFinish) => Math.max(dither - 0.5, 0) * 2;
 
-/**
- * The colors that are left to draw with where the dots are bold: ones well apart, from the darkest on,
- * each as far from those before as can be. What lies between them is made of dots then.
- */
 const wellApart = (palette: TColor[], boldness: number): TColor[] => {
 	if (boldness === 0 || palette.length < 3) {
 		return palette;

@@ -142,9 +142,9 @@ export const smoothSelection = (smooth: boolean) => {
 		editing.id,
 		(shape) => {
 			if (smooth) {
-				// Two points on the same spot look like one, but each has an edge of its own and
-				// nothing to be smooth with: they become one point first. So do edges lying
-				// exactly on one another, which make a point look like a meeting of three.
+				// Two points on the same spot look like one.
+				// But each has an edge of its own and nothing to be smooth with: they become one point first.
+				// So do edges lying exactly on one another, which make a point look like a meeting of three.
 				const reach = 1.5 / state.view.zoom + 0.5;
 
 				for (const id of ids) {

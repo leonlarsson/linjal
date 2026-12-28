@@ -16,12 +16,7 @@ import {
 	settingsToHeld,
 } from "../patterns/patternLink";
 
-/**
- * Which version of overprints a link was made for, written into every link as `v`. Links are
- * public, so when a change makes the same print draw something else, this goes up by one and
- * `overprintOfHeld()` turns an older link's print into one that draws what it drew. The patterns on
- * it are versioned by themselves: each says which version of the generator it's of (`patternV`).
- */
+/** Which version of overprints a link was made for, written into every link as `v`. */
 export const OVERPRINT_LINK_VERSION = 1;
 
 /** A print as the end of a link (what follows `/patterns/overprint#`). */
@@ -67,8 +62,7 @@ export const overprintOfHeld = (parsed: unknown): TOverprint | null => {
 
 	const held = withStoredColors(parsed) as Record<string, unknown> & { inks: unknown[] };
 	const inks = held.inks.map(inkOfHeld);
-	// A print with one of its inks gone isn't the print that was sent, nor is one of its shapes
-	// told from another's by a name they share.
+	// A print with one of its inks gone isn't the print that was sent.
 	const ids = new Set(inks.map((ink) => ink?.id));
 
 	if (inks.includes(null) || ids.size < inks.length) {

@@ -19,11 +19,9 @@ import { type IVariationWork, type IWholeWork, makeVariation, makeWhole } from "
 import type { IVariationPicture } from "./variationPicture";
 
 /**
- * Where Explore's pictures come from, and the six round each pattern: ready-made ones for the first
- * wall and those just inside it, and workers for the rest. It's told what's wanted, the nearest to
- * where someone is going first, each time that changes, and a worker that comes free takes the
- * first of those not made yet; what's no longer wanted is passed over, and waits in case it's
- * wanted again. The page itself never draws a pattern.
+ * Where Explore's pictures come from, and the six round each pattern.
+ * It's told what's wanted, the nearest to where someone is going first, each time that changes.
+ * What's no longer wanted is passed over, and waits in case it's wanted again.
  */
 
 /** One of a pattern's two pictures: as it is among the six, or as it is alone. */
@@ -55,8 +53,8 @@ interface IDrawing {
 }
 
 /**
- * How many pixels of pictures are kept, at 4 bytes each: a few walls back and on, and a large one
- * or two. By their pixels and not their number, as on a fine screen each takes several times more.
+ * How many pixels of pictures are kept, at 4 bytes each.
+ * By their pixels and not their number, as on a fine screen each takes several times more.
  */
 const MOST_KEPT = { small: 16e6, large: 5e6 };
 /** How many of those tried for a wall are held on to: one taken after that is drawn again. */

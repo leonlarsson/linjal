@@ -31,8 +31,7 @@ interface ISettingsShownProps {
 }
 
 /**
- * The column's footer, pinned at its bottom: which settings the column lists, Simple, All or
- * Animate.
+ * The column's footer, pinned at its bottom: which settings the column lists, Simple, All or Animate.
  * It's the column's own choice, so it's in the column's frame, in reach however long All is.
  */
 export const SettingsShown = ({

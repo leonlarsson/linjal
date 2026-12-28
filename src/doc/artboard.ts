@@ -21,19 +21,9 @@ import { scaleDoc } from "./scaleDoc";
 import type { TDoc, TGroup } from "./schema";
 import type { TShape, TTransform } from "./schema/shape";
 
-/**
- * Changing the artboard: every way of doing it (a size typed, an edge dragged, a fit) is a box
- * on the page as it is now, which becomes the new artboard. The artwork stays where it is, so
- * in a document whose artboard starts at 0, 0 everything moves by the box's corner; or it's
- * scaled with the artboard. A generated pattern that fills the artboard fills the new one.
- */
-
 /** The largest and smallest a side can be, in px (as `DocSchema` has it). */
 export const LARGEST_SIDE = 8192;
-/**
- * The place that holds still while the size changes, as shares across and down: [0, 0] is the
- * top left corner, [0.5, 0.5] the middle.
- */
+/** The place that holds still while the size changes. */
 export type TAnchor = [number, number];
 
 const wholeSide = (value: number) => clamp(Math.round(value), 1, LARGEST_SIDE);
@@ -130,9 +120,9 @@ const isAlike = (a: unknown, b: unknown): boolean => {
 };
 
 /**
- * What a shape draws, with its ids out of it (points and edges go by their place) and its move
- * worked into its points, so two made alike in different places compare the same. Left out is
- * what says nothing of how it was made, or is kept when it's made again.
+ * What a shape draws, with its ids out of it and its move worked into its points.
+ * So two made alike in different places compare the same.
+ * Left out is what says nothing of how it was made, or is kept when it's made again.
  */
 const lookOf = (shape: TShape) => {
 	const {
@@ -210,8 +200,9 @@ const groupsWithin = (doc: TDoc, groupId: string) =>
 	);
 
 /**
- * Whether a pattern's shapes are still as its settings make them, so making it again loses
- * nothing anyone did to them by hand. (Names, locks and hiding are kept, so they don't count.)
+ * Whether a pattern's shapes are still as its settings make them.
+ * So making it again loses nothing anyone did to them by hand.
+ * (Names, locks and hiding are kept, so they don't count.).
  */
 const isAsMade = (doc: TDoc, group: TGroup, pattern: TPattern) => {
 	const members = membersOf(doc, group.id);
@@ -390,8 +381,7 @@ const fitInto = (from: ISize, to: ISize, [across, down]: TAnchor) => {
 	const byHeight = to.height / from.height;
 	const larger = Math.max(byWidth, byHeight);
 
-	// The same proportion but for the rounding to whole pixels: the artwork covers all of it, a
-	// part of a pixel over, rather than leave a hairline along a side.
+	// The same proportion but for the rounding to whole pixels.
 	if (from.width * larger - to.width < 1 && from.height * larger - to.height < 1) {
 		return { by: larger, at: [0, 0] as TVec };
 	}
@@ -451,9 +441,8 @@ const framesOf = ({ animation: { duration, framesPerSecond } }: TDoc) =>
 	Math.max(Math.round(duration * framesPerSecond), 1);
 
 /**
- * The box around what's drawn, through the whole loop when it moves: of the shapes named, or of
- * everything but the patterns that fill the artboard, which follow it. In whole pixels, and
- * empty (`null`) when none of it shows.
+ * The box around what's drawn, through the whole loop when it moves.
+ * In whole pixels, and empty (`null`) when none of it shows.
  */
 export const artworkBox = (doc: TDoc, shapeIds: string[] | null = null): IBounds | null => {
 	const filling = patternsFillingArtboard(doc).remadeIds;

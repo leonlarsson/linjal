@@ -41,10 +41,7 @@ const settingsOf = (choice: TChoice): Partial<ISymmetryOptions> =>
 		? { kind: "radial", isMirrored: true }
 		: { kind: choice, isMirrored: false };
 
-/**
- * Drawing with symmetry, in the bar of every tool that draws: a switch, and once it's on, how
- * it repeats, and what each new line gets by itself (a color, a glow, a spin).
- */
+/** Drawing with symmetry, in the bar of every tool that draws. */
 export const SymmetryOptions = () => {
 	const symmetry = useEditor((s) => s.toolOptions.symmetry);
 	const glow = useEditor((s) => s.brush.glow);

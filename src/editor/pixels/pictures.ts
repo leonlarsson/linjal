@@ -27,8 +27,8 @@ import { type IEditorState, NO_SELECTION, useEditor } from "../store/store";
 import { pickColor, pixelOptions } from "./options";
 
 /**
- * The pixel picture that's worked on, and changing it. It's a shape like any other, so this is only
- * about what's inside it.
+ * The pixel picture that's worked on, and changing it.
+ * It's a shape like any other, so this is only about what's inside it.
  */
 
 export type TPixelShape = TShape & { pixels: TPixels };
@@ -97,8 +97,9 @@ export const SQUARE_SIDES = [16, 32, 48, 64, 128];
 const SQUARE_ON_PAGE = 640;
 
 /**
- * What a new picture's size is from now on. With nothing drawn yet the artboard takes a small
- * picture's shape, so that's all an export holds; else it goes in the middle of the artboard.
+ * What a new picture's size is from now on.
+ * With nothing drawn yet the artboard takes a small picture's shape, so that's all an export holds.
+ * Else it goes in the middle of the artboard.
  */
 export const setNewPictureSize = (side: number | null) => {
 	const { doc } = useEditor.getState();
@@ -146,10 +147,7 @@ const withLayerOver = (pixels: TPixels, layer: TPixelLayer, underId: string | un
 	return { ...pixels, layers };
 };
 
-/**
- * The layer a stroke goes on. Blocks can't be painted on, so with their layer in hand it's the one
- * over it, a new one where there's none: what's drawn is then in front of them, where it's seen.
- */
+/** The layer a stroke goes on. */
 export const paintLayerFor = (
 	pixels: TPixels,
 	layerId: string | null,
@@ -265,8 +263,8 @@ export const changePixels = (
 	);
 
 /**
- * A color of one's own in hand, exact to the digit, with shades round it. It's put in the picture by
- * painting with it, so trying colors leaves none behind.
+ * A color of one's own in hand, exact to the digit, with shades round it.
+ * It's put in the picture by painting with it, so trying colors leaves none behind.
  */
 export const makeColor = (hex: string) => {
 	const { ownColor, set } = pixelOptions();

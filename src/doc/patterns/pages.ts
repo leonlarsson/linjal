@@ -5,21 +5,19 @@ import type { TPattern } from "./patternSchema";
 export interface IPageExample {
 	id: string;
 	/**
-	 * How far into its loop it's shown and starts to play, from 0 to 1, where it looks its best: one
-	 * whose loop starts with little on it starts later. It starts at 0 without one.
+	 * How far into its loop it's shown and starts to play, from 0 to 1, where it looks its best.
+	 * One whose loop starts with little on it starts later.
+	 * It starts at 0 without one.
 	 */
 	opensAt?: number;
 	/**
-	 * What's kept in view where the page's large picture is cut to its box, as shares of its width
-	 * and height. The middle without one.
+	 * What's kept in view where the page's large picture is cut to its box.
+	 * The middle without one.
 	 */
 	focus?: [x: number, y: number];
 }
 
-/**
- * A pattern thrown for a page: its seed, the link version whose styles and colors it's from, and
- * the settings set by hand over what came of it.
- */
+/** A pattern thrown for a page. */
 export interface IPageThrow {
 	seed: number;
 	asOf: number;
@@ -27,8 +25,8 @@ export interface IPageThrow {
 }
 
 /**
- * An example for the picture a link is previewed with, beside the page's name: one that's told from
- * others when it's as small as in a chat.
+ * An example for the picture a link is previewed with, beside the page's name.
+ * One that's told from others when it's as small as in a chat.
  */
 export interface IPagePreview {
 	id: string;
@@ -37,22 +35,22 @@ export interface IPagePreview {
 	/** What's in the middle of the preview, as shares of the example's width and height. */
 	focus: [x: number, y: number];
 	/**
-	 * How large it is there, to its own 1920 × 1080: at least 0.59, to reach from top to bottom. Pixel art keeps
-	 * its pixels square and sharp where each comes to a whole number of the preview's. Just as tall
-	 * as the preview without one.
+	 * How large it is there, to its own 1920 × 1080: at least 0.59, to reach from top to bottom.
+	 * Pixel art keeps its pixels square and sharp where each comes to a whole number of the preview's.
+	 * Just as tall as the preview without one.
 	 */
 	scale?: number;
 	/**
-	 * Whether it goes on under the words' side rather than being cut where that begins: for one
-	 * thing on a plain ground that's wider than its own side.
+	 * Whether it goes on under the words' side rather than being cut where that begins.
+	 * For one thing on a plain ground that's wider than its own side.
 	 */
 	runsUnderWords?: boolean;
 	ink?: string;
 }
 
 /**
- * What the page about a kind (`/patterns/<slug>`) is called, says and shows. What it could have
- * several of is a list, and the page shows all that's in it.
+ * What the page about a kind (`/patterns/<slug>`) is called, says and shows.
+ * What it could have several of is a list, and the page shows all that's in it.
  */
 export interface IPatternKindPage {
 	/** Its address, after `/patterns/`. Public: once it's out there it never changes. */
@@ -60,18 +58,10 @@ export interface IPatternKindPage {
 	/** The kind as one says it before "pattern": a Triangle pattern, a Weave pattern. */
 	word: string;
 	paragraphs: string[];
-	/**
-	 * The first is large at the page's top and in its preview, any more come first under it, before
-	 * the kind's other examples.
-	 */
 	examples: IPageExample[];
 	/** What a link to it is previewed with, where that's better than the page's large picture. */
 	preview?: IPagePreview;
 	tile?: IPageExample;
-	/**
-	 * Random ones picked by eye, some with a setting or two changed, well apart from one another and
-	 * from the examples, so the page shows how different one kind can be. They fill it up, in this order, where the examples are few.
-	 */
 	throws: IPageThrow[];
 	related: TPatternKind[];
 }
@@ -85,11 +75,7 @@ const tuned = (seed: number, settings: IPageThrow["settings"]): IPageThrow => ({
 	settings,
 });
 
-/**
- * Every kind's page, required of a new kind by the type. It's apart from the kinds themselves
- * (`PATTERN_KINDS`) because every page of the site loads it, and none should load the generator
- * only to know what a page is called.
- */
+/** Every kind's page, required of a new kind by the type. */
 export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 	triangles: {
 		slug: "triangles",
@@ -617,8 +603,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			{ id: "sun-and-moon" },
 			{ id: "night-crossing" },
 		],
-		// Forest shore across it is kept as another choice, in docs/pixel-land/link-preview-forest-shore.jpg:
-		// { id: "forest-shore", focus: [0.58, 0.5], scale: 0.75 }.
+		// Forest shore across it is kept as another choice, in docs/pixel-land/link-preview-forest-shore.jpg.
 		preview: { id: "sun-and-moon", focus: [0.6, 0.54], scale: 0.8 },
 		throws: thrownAsOf(11, [46, 21, 9, 17]),
 		related: ["dither", "ridgelines", "isometricCity", "botanical"],

@@ -91,7 +91,10 @@ export const PATTERN_KIND_IDS = [
 	"map",
 ] as const;
 
-/** The outline a pattern's marks take: dots, bubbles, confetti, a ring; the last three are Dither's alone (`patternDitherMarks.ts`). */
+/**
+ * The outline a pattern's marks take: dots, bubbles, confetti, a ring.
+ * The last three are Dither's alone (`patternDitherMarks.ts`).
+ */
 export const PATTERN_MARK_SHAPES = [
 	"circle",
 	"square",
@@ -108,10 +111,7 @@ export const PATTERN_MARK_SHAPES = [
 	"half",
 ] as const;
 
-/**
- * The settings a generated pattern was made from, kept on its group so it can be made again
- * with other settings or another throw.
- */
+/** The settings a generated pattern was made from, kept on its group. */
 export const PatternSchema = z.object({
 	kind: z.enum(PATTERN_KIND_IDS).default("triangles"),
 	/** What it fills, on the page. */
@@ -127,14 +127,11 @@ export const PatternSchema = z.object({
 	/** Which way stripes run and colors are laid, in degrees. */
 	angle: z.number().default(45),
 	/**
-	 * How a mesh's cells get their colors: a gradient across them, dealt at random, by their
-	 * place in the tiling (checks, a cube's faces; neighbours never alike), or shaded by facets.
+	 * How a mesh's cells get their colors.
+	 * `tiled` is by their place in the tiling, neighbours never alike.
 	 */
 	coloring: z.enum(["gradient", "palette", "tiled", "facets"]).default("gradient"),
-	/**
-	 * How a gradient is laid across a mesh's cells: along the angle, out from the middle,
-	 * round the middle starting at the angle, or round and outward at once.
-	 */
+	/** How a gradient is laid across a mesh's cells. */
 	gradientShape: z.enum(["linear", "radial", "conic", "spiral"]).default("linear"),
 	/** Shows the lines between a mesh's cells. */
 	hasLines: z.boolean().default(false),
@@ -149,8 +146,8 @@ export const PatternSchema = z.object({
 	/** How far inside its box it stops, all round. */
 	margin: z.number().min(0).default(0),
 	/**
-	 * A kind's own take on itself (Truchet's arcs or lines, bricks running or stacked), from
-	 * the kind's `variants`; empty or unknown is its first.
+	 * A kind's own take on itself, from the kind's `variants`.
+	 * Empty or unknown is its first.
 	 */
 	variant: z.string().default(""),
 	/** The outline of dots, bubbles, confetti and rings. */
@@ -164,24 +161,21 @@ export const PatternSchema = z.object({
 	/** Another seed is another throw of the same settings. */
 	seed: z.number().int().default(1),
 	/**
-	 * How much of the pattern each colour takes, by its place in `colors`: a gradient's stretch,
-	 * how often Mixed deals it, a band's width where bands take the colours in turn. Only how
-	 * they compare counts; a colour without one takes 1, so empty is all alike.
+	 * How much of the pattern each colour takes, by its place in `colors`.
+	 * Only how they compare counts.
+	 * A colour without one takes 1, so empty is all alike.
 	 */
 	colorShares: z.array(z.number().min(0).max(100)).max(12).default([]),
-	/**
-	 * How strongly a tiling with faces of its own (Cubes) draws them lighter and darker than the
-	 * colours dealt: 1 as it's made, 0 the colours exactly, 2 twice as strong.
-	 */
+	/** How strongly a tiling with faces of its own. */
 	shadeStrength: z.number().min(0).max(3).default(1),
 	/**
-	 * What fills the margin round the pattern (a colour, a gradient, dots, hatch, grain), laid
-	 * across the whole box; null leaves it empty, so what's under it shows.
+	 * What fills the margin round the pattern, laid across the whole box.
+	 * Null leaves it empty, so what's under it shows.
 	 */
 	marginPaint: PaintSchema.nullable().default(null),
 	/**
-	 * Lines round the pattern, each from its edge out into the margin: one, or several for a
-	 * frame. Drawn in order, the first lowest.
+	 * Lines round the pattern, each from its edge out into the margin: one, or several for a frame.
+	 * Drawn in order, the first lowest.
 	 */
 	borders: z
 		.array(
@@ -191,8 +185,8 @@ export const PatternSchema = z.object({
 				/** Drawn through, in dashes or in dots. */
 				style: z.enum(["solid", "dashed", "dotted"]).default("solid"),
 				/**
-				 * How far out from the pattern's edge, in px: 0 lies along it, just inside; more
-				 * moves it out into the margin, no further than the margin goes.
+				 * How far out from the pattern's edge, in px: 0 lies along it, just inside.
+				 * More moves it out into the margin, no further than the margin goes.
 				 */
 				offset: z.number().min(0).default(0),
 			}),
@@ -200,58 +194,57 @@ export const PatternSchema = z.object({
 		.max(6)
 		.default([]),
 	/**
-	 * Whether the pattern is cut off at the margin's inner edge, by a clipping mask, so nothing
-	 * of it (a line's half along the edge, a mark that crosses it) reaches into the margin. Last,
-	 * as every setting added later is, so a link's settings keep their order whatever made them.
+	 * Whether the pattern is cut off at the margin's inner edge, by a clipping mask.
+	 * So nothing of it reaches into the margin.
+	 * Last, as every setting added later is, so a link's settings keep their order whatever made them.
 	 */
 	clipsToMargin: z.boolean().default(false),
 	/** How see-through its lines are, over whatever colour they take: 1 solid, 0 gone. */
 	lineOpacity: z.number().min(0).max(1).default(1),
 	/**
-	 * Every how many contours one is drawn heavier, as a map's index contours are; 0 is never.
+	 * Every how many contours one is drawn heavier, as a map's index contours are.
+	 * 0 is never.
 	 * Only where there are at least that many.
 	 */
 	heavyLineEvery: z.number().int().min(0).max(10).default(5),
 	/**
-	 * How its lines end, and its dashes: `auto` as each style draws them (round, a dash flat);
-	 * dots stay round whatever this says, since a dot is a round end.
+	 * How its lines end, and its dashes: `auto` as each style draws them (round, a dash flat).
+	 * Dots stay round whatever this says, since a dot is a round end.
 	 */
 	lineEnds: z.enum(["auto", "round", "square", "flat"]).default("auto"),
 	/**
-	 * How far apart its dashes or dots are, as a share of the style's own spacing (which grows
-	 * with the line's width): 1 as the style draws it. Solid lines have none.
+	 * How far apart its dashes or dots are.
+	 * Solid lines have none.
 	 */
 	lineGapScale: z.number().min(0.25).max(4).default(1),
 	/** How long its dashes are, as a share of the style's own (which grows with the width). */
 	lineDashScale: z.number().min(0.25).max(4).default(1),
 	/**
-	 * Where its lines lie on the edge they follow: centred on it, or all to its inside or its
-	 * outside (for contour lines, uphill or downhill). Only outlines and contour lines have a side.
+	 * Where its lines lie on the edge they follow: centred on it, or all to its inside or its outside.
+	 * Only outlines and contour lines have a side.
 	 */
 	linePosition: z.enum(["center", "inside", "outside"]).default("center"),
 	/**
-	 * Made for motion, each still at 0. Where along its lines the dashes start, in dashes and
-	 * gaps (1 is one whole dash and gap on, so 0 to 1 marches them once and loops).
+	 * Made for motion, each still at 0.
+	 * Where along its lines the dashes start, in dashes and gaps.
 	 */
 	lineDashOffset: z.number().min(-100).max(100).default(0),
 	/**
-	 * How far its colours have turned, in whole turns through them (each takes the next one's
-	 * place at 1 / their count): 0 to 1 cycles them once and loops. A backdrop keeps its colour.
+	 * How far its colours have turned, in whole turns through them: 0 to 1 cycles them once and loops.
+	 * A backdrop keeps its colour.
 	 */
 	colorOffset: z.number().min(-100).max(100).default(0),
-	/**
-	 * How far the noise under contours and flow has drifted round its loop, in turns: each of its
-	 * layers goes round a little circle at its own pace, so the land changes and comes back at 1.
-	 */
+	/** How far the noise under contours and flow has drifted round its loop, in turns. */
 	fieldShift: z.number().min(-100).max(100).default(0),
 	/**
-	 * How far each layer of that noise goes from where it was as it drifts, in its own grid's
-	 * cells: small is a gentle sway, large the land remade. Nothing drifts while `fieldShift` is 0.
+	 * How far each layer of that noise goes from where it was as it drifts, in its own grid's cells.
+	 * Small is a gentle sway, large the land remade.
+	 * Nothing drifts while `fieldShift` is 0.
 	 */
 	fieldShiftReach: z.number().min(0.02).max(2).default(0.25),
 	/**
-	 * How far what runs through the pattern has gone, in turns: the pulses along a heat map's
-	 * paths and its specks' twinkle, a dither's ripples, stripes and light. Back at each whole turn.
+	 * How far what runs through the pattern has gone, in turns.
+	 * Back at each whole turn.
 	 */
 	flowShift: z.number().min(-100).max(100).default(0),
 	/** The settings only one kind goes by, each kept under that kind's name. */
@@ -299,22 +292,17 @@ export const PatternSchema = z.object({
 	coral: CoralSchema.prefault({}),
 	map: MapSchema.prefault({}),
 	/**
-	 * The box is one tile: copies of it laid beside and under each other join without a seam, at
-	 * every moment it moves (`doc/patterns/shared/repeats.ts`). A kind that can't repeat draws as it is.
+	 * The box is one tile.
+	 * A kind that can't repeat draws as it is.
 	 */
 	repeats: z.boolean().default(false),
-	/**
-	 * How the copies lie: `straight` in a grid, `halfDrop` with every other column half a tile
-	 * down, `brick` with every other row half a tile along.
-	 */
+	/** How the copies lie. */
 	repeatLayout: z.enum(["straight", "halfDrop", "brick"]).default("straight"),
 	/** What's done to the whole picture once it's made, in order: grain, a misprint, light. */
 	finishes: FinishesSchema.default([]),
 	/**
-	 * Which part of it shows in its picture, as with a photo in its frame (`doc/patterns/shared/crop.ts`): the
-	 * very same pattern shown nearer, turned and moved. It always covers the picture, so turned it
-	 * comes at least as near as its corners need. `x` and `y` say which part of it is on show, from
-	 * its left or top side at 0 to its right or bottom at 1; whole, there's nothing to choose from.
+	 * Which part of it shows in its picture.
+	 * It always covers the picture, so turned it comes at least as near as its corners need.
 	 */
 	crop: z
 		.object({

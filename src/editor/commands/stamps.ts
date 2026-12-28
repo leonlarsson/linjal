@@ -18,9 +18,9 @@ import { editor, enteredGroupOf, NO_SELECTION, selectedShapes } from "../store/s
 export const canBeStampedAlong = (shape: TShape) => !shape.text && shape.edges.length > 0;
 
 /**
- * What's selected, as a line to stamp along and the shape or group to stamp: two things, one a
- * shape with lines. A group is always what's stamped; of two shapes, the line is the open one,
- * or else the bigger one. Null for anything else.
+ * What's selected, as a line to stamp along and the shape or group to stamp.
+ * A group is always what's stamped.
+ * Of two shapes, the line is the open one, or else the bigger one.
  */
 export const stampPairOf = (
 	state: Pick<ReturnType<typeof editor>, "doc" | "selection" | "enteredGroupId"> = editor(),
@@ -82,9 +82,9 @@ export const stampPairOf = (
 };
 
 /**
- * Object → Stamp along line: the line takes copies of the other shape or group along it, in
- * place of its stroke, spaced a little wider than the shape is long. One undo step; the line
- * ends up selected.
+ * Object → Stamp along line.
+ * One undo step.
+ * The line ends up selected.
  */
 export const stampAlongLine = () => {
 	const state = editor();
@@ -136,9 +136,8 @@ const stampedSelected = (state = editor()) => {
 };
 
 /**
- * Whether Expand stamps has something to work on, from the document alone (the menu asks on
- * every change, and shouldn't build the scene to answer): a selected shape whose stamps are on
- * and name a shape or group that's there and isn't it.
+ * Whether Expand stamps has something to work on, from the document alone.
+ * A selected shape whose stamps are on and name a shape or group that's there and isn't it.
  */
 export const canExpandStamps = (
 	state: Pick<ReturnType<typeof editor>, "doc" | "selection"> = editor(),
@@ -187,9 +186,9 @@ const transformOf = (matrix: TMatrix, origin: TShape["origin"]) => {
 };
 
 /**
- * Object → Expand stamps: each stamp of the selected lines becomes shapes of its own, linked
- * copies of what's stamped (so a change to one shows in all), in a group above the line. The
- * line keeps its stamps switched off. One undo step.
+ * Object → Expand stamps.
+ * The line keeps its stamps switched off.
+ * One undo step.
  */
 export const expandStamps = () => {
 	const state = editor();

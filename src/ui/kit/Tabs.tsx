@@ -25,9 +25,8 @@ interface ITabsProps<TValue extends string> {
 		markLabel?: string;
 	}[];
 	/**
-	 * The tabs share the width equally, instead of each being as wide as its label, and never
-	 * scroll sideways: where the words don't all fit (many tabs, a narrow panel) each tab shows
-	 * its icon instead, with its name in a tooltip. Give every tab an icon.
+	 * The tabs share the width equally, instead of each being as wide as its label.
+	 * Give every tab an icon.
 	 */
 	isSpread?: boolean;
 	/** No tab is shown as the open one: what's under the strip is from all of them (a search). */
@@ -36,8 +35,9 @@ interface ITabsProps<TValue extends string> {
 }
 
 /**
- * A row of tabs over their panels; a line marks the open one. The arrow keys move along
- * the tabs, and Enter or Space opens the one that has focus.
+ * A row of tabs over their panels.
+ * A line marks the open one.
+ * The arrow keys move along the tabs, and Enter or Space opens the one that has focus.
  */
 export const Tabs = <TValue extends string>({
 	value,

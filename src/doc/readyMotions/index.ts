@@ -13,11 +13,9 @@ import { timesOf } from "./timing";
 import type { IReadyMotion } from "./types";
 
 /**
- * Ready-made motions: a drawing brought to life in one step. Each is worked out for the drawing
- * it's put on (its parts, where they lie, what they're painted with) and written as ordinary
- * keyframes and effects, so everything can be changed by hand after. The document keeps which
- * ones it has and how they were set (`animation.readyMotions`), so they can be changed and taken
- * off again: they're always made anew from the drawing itself, in the order they were put on.
+ * Ready-made motions: a drawing brought to life in one step.
+ * Each is worked out for the drawing it's put on and written as ordinary keyframes and effects.
+ * So everything can be changed by hand after.
  */
 
 export type { IReadyMotion, TMotionFamily } from "./types";
@@ -84,10 +82,7 @@ export const isMadeBy = (motionIds: string[]) => {
 	return (id: string) => prefixes.some((prefix) => id.startsWith(prefix));
 };
 
-/**
- * The document without what ready-made motions made (these, or all it has): the drawing, and
- * what was made by hand.
- */
+/** The document without what ready-made motions made: the drawing, and what was made by hand. */
 export const withoutReadyMotions = (
 	doc: TDoc,
 	motions: TReadyMotion[] = readyMotionsOf(doc),
@@ -163,11 +158,6 @@ export const withoutReadyMotions = (
 	};
 };
 
-/**
- * What a motion made as it is now, in short: how its keyframes and effects differ from each
- * other, so a loop stretched or a drawing moved whole leaves it as it was, and a keyframe
- * dragged, added or taken away doesn't.
- */
 const fingerprintOf = (doc: TDoc, motionId: string): string => {
 	const isOurs = isMadeBy([motionId]);
 	const isAnyones = isMadeBy(readyMotionsOf(doc).map((motion) => motion.id));
@@ -238,9 +228,9 @@ export const withMotionsScaled = (before: TDoc, after: TDoc): TDoc => {
 };
 
 /**
- * The document with ready-made motions put on it in place of others it has. The rest are made
- * anew with them, since one may stand on another's letters, but those changed by hand are left
- * as they are. What comes in goes first, so what goes on can keep clear of it.
+ * The document with ready-made motions put on it in place of others it has.
+ * The rest are made anew with them, since one may stand on another's letters.
+ * But those changed by hand are left as they are.
  */
 export const withReadyMotions = (
 	given: TDoc,
@@ -308,8 +298,8 @@ export const boxOfOwners = (doc: TDoc, ownerIds: string[]): IBounds => {
 };
 
 /**
- * How long a loop suits these motions, in seconds, in a drawing nothing else moves in: time to
- * come in, be looked at and go again, or whole rounds of what goes on.
+ * How long a loop suits these motions, in seconds, in a drawing nothing else moves in.
+ * Time to come in, be looked at and go again, or whole rounds of what goes on.
  */
 export const loopFor = (motions: TReadyMotion[]): number => {
 	const lengths = motions.map((motion) => {

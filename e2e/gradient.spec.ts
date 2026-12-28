@@ -29,8 +29,8 @@ test("the Gradient tool lays a gradient and moves its ends and stops on the canv
 	);
 	await page.keyboard.press("r");
 	await drag(page, [100, 100], [400, 300]);
-	// A filled shape lies under the rectangle, which has no fill yet: the drag is still for the
-	// rectangle, as it's the one selected.
+	// A filled shape lies under the rectangle, which has no fill yet.
+	// The drag is still for the rectangle, as it's the one selected.
 	await act(page, (s) =>
 		s.commit((doc) => {
 			const under = structuredClone(JSON.parse(JSON.stringify(doc.shapes[0])));

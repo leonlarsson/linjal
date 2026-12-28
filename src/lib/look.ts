@@ -19,8 +19,8 @@ export const useLook = keepOnHotReload("look", () =>
 );
 
 /**
- * The font the canvas writes its own chrome in, at a size of the usual look. Letters made of pixels
- * have one size, or they'd fall between the page's.
+ * The font the canvas writes its own chrome in, at a size of the usual look.
+ * Letters made of pixels have one size, or they'd fall between the page's.
  */
 export const chromeFont = (size: number) =>
 	useLook.getState().look === "pixels"

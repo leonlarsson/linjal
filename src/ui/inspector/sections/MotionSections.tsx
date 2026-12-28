@@ -57,10 +57,6 @@ const LAP_EASES: { value: TEase; label: string }[] = [
 	{ value: "custom", label: "Custom" },
 ];
 
-/**
- * What's selected as a rider, as keyframes have it at the playhead: how it follows its line
- * (null when it rides none) and whose keyframes those settings are (the group's, or the shapes').
- */
 const useRiders = () => {
 	const doc = useEditor((s) => s.doc);
 	const selection = useEditor((s) => s.selection);

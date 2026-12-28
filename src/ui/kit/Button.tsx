@@ -11,8 +11,8 @@ import styles from "./Button.module.css";
 
 /**
  * What a part that wraps a button hands down to it: a ref, event handlers and ARIA state.
- * A button given as a tooltip's child, a popover's `trigger` or a menu's trigger gets these
- * as props, so both buttons pass them on to the element.
+ * A button given as a tooltip's child, a popover's `trigger` or a menu's trigger gets these as props.
+ * So both buttons pass them on to the element.
  */
 type TPassedDownProps = Omit<
 	ComponentPropsWithRef<"button">,
@@ -23,26 +23,19 @@ interface IButtonProps extends TPassedDownProps {
 	children: ReactNode;
 	onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
 	/**
-	 * `primary` for the one main action in a place, `secondary` for the rest, `ghost` for quiet
-	 * actions in rows and bars, `danger` for confirming a delete. In a bar of a few large ones, `soft`
-	 * is a quiet fill in place of an edge, and `solid`, in the text's own color, the one of them to
-	 * press first.
+	 * `primary` for the one main action in a place, `danger` for confirming a delete.
+	 * `soft` and `solid` are for a bar of a few large ones, `solid` the one to press first.
 	 */
 	variant?: "primary" | "secondary" | "ghost" | "danger" | "soft" | "solid";
 	/**
-	 * `md` in dialogs and bars, `sm` inside panels, `lg` on a page to read: its main
-	 * action, and Play over a picture as wide as the page. `xl` is a thumb's: what's pressed the
-	 * most on a phone.
+	 * `md` in dialogs and bars, `sm` inside panels, `lg` on a page to read.
+	 * `xl` is a thumb's: what's pressed the most on a phone.
 	 */
 	size?: "sm" | "md" | "lg" | "xl";
 	icon?: TIconName;
 	disabled?: boolean;
 	block?: boolean;
 	type?: "button" | "submit";
-	/**
-	 * It just did what it does (copied, saved a file): its icon is a tick and its edge green for
-	 * a moment (`useDone()`), with the label as it was, so the button keeps its size.
-	 */
 	isDone?: boolean;
 	/** It's at work (making a file): its icon turns and it takes no click till it's done. */
 	isBusy?: boolean;
@@ -208,11 +201,11 @@ interface IIconButtonProps extends TPassedDownProps {
 	/** For on/off buttons and the chosen tool: pressed in, and `aria-pressed`. */
 	isActive?: boolean;
 	/**
-	 * Its label already says whether it's on, by what a click does (Lock, Unlock), so it isn't read
-	 * out as pressed as well: "Unlock, pressed" could mean either.
+	 * Its label already says whether it's on, by what a click does.
+	 * So it isn't read out as pressed as well: "Unlock, pressed" could mean either.
 	 */
 	isSaidByLabel?: boolean;
-	/** Squares of 24 and 28px: `sm` in panels and dialogs, `md` in bars, `lg` (the same as `md`) in the tool rail, `xl` (44px) for a thumb. */
+	/** Squares of 24 and 28px. */
 	size?: "sm" | "md" | "lg" | "xl";
 	disabled?: boolean;
 	shortcut?: string;

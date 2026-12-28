@@ -528,8 +528,7 @@ test("coming back shows the document that was open, and never another one first"
 	const count = await read(page, (s) => s.doc.shapes.length);
 	await page.waitForTimeout(700);
 
-	// Watches the page from before the app starts: every frame, and every change to the page,
-	// notes which document's name is on screen and where the artboard is drawn.
+	// Watches the page from before the app starts.
 	await page.addInitScript(() => {
 		const seen = { names: [] as string[], views: [] as string[], layerCounts: [] as string[] };
 		Object.assign(globalThis, { __seen: seen });
@@ -618,8 +617,6 @@ test("the save status opens a menu, and saves only when asked to", async ({ page
 });
 
 test("Save writes back to the file a document was saved to or opened from", async ({ page }) => {
-	// Stand-ins for the browser's file pickers: they hand out real files, from the page's own
-	// private folder, so nothing has to be clicked in a window of the browser's.
 	await page.addInitScript(() => {
 		const picks = { save: 0, open: 0 };
 		const fileOf = async (name: string) =>
@@ -1495,8 +1492,7 @@ test("a moving example is put in hand with one click on the patterns page, to ch
 	await expect(prism).toHaveAttribute("aria-pressed", "true");
 	await page.getByRole("button", { name: "Play", exact: true }).click();
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
-	// Its angle turns as it plays, and every kind's picture still gets drawn (a canvas not yet
-	// drawn is the browser's 300 wide).
+	// Its angle turns as it plays, and every kind's picture still gets drawn.
 	await expect
 		.poll(() =>
 			page
@@ -2285,8 +2281,7 @@ test("Randomize drops a moving pattern's own keyframes and keeps its presets", a
 	await page.getByRole("button", { name: "Show Animate" }).click();
 	await expect(page.getByRole("slider", { name: "Loop length" })).toBeVisible();
 	await expect(page.getByRole("button", { name: "Show Animate" })).toHaveCount(0);
-	// Thrown again, the keyframes would pull the new pattern back: they go, and Cycle colors stays
-	// wherever the new pattern has colors to turn through (a random one may have too few).
+	// Thrown again, the keyframes would pull the new pattern back.
 	await page.getByRole("button", { name: "Randomize" }).click();
 	await motion.click();
 	await expect(motion).toHaveText(/^Motion(Cycle colors|Still)$/);
@@ -3014,8 +3009,6 @@ test("the pages menu goes to the editor and back to the pattern last shown", asy
 	await expect(page.getByRole("button", { name: "Open in editor" })).toBeVisible();
 	const shown = (await keptPattern(page)).link;
 	expect(shown).not.toBe("");
-	// The editor, each time it's gone to, is there from its first frame: never an empty screen
-	// first, even the first time in a visit that began here.
 	await page.evaluate(() => {
 		const w = window as { emptyFrames?: number };
 		w.emptyFrames = 0;
@@ -3136,8 +3129,8 @@ test("a pattern's seed is typed as a word or a number, from a right-click on Shu
 	const popup = page.getByRole("dialog", { name: "Seed" });
 	const typed = popup.getByLabel("Seed", { exact: true });
 	await expect(typed).toHaveValue("5");
-	// A word is a seed of its own, the same every time, and stays on show; the pattern follows
-	// as it's typed, before Enter.
+	// A word is a seed of its own, the same every time, and stays on show.
+	// The pattern follows as it's typed, before Enter.
 	await typed.clear();
 	await typed.pressSequentially("linjal");
 	await expect.poll(async () => (await keptPattern(page)).pattern?.seed).toBe(1031979643);
@@ -3379,8 +3372,9 @@ test("Share this document makes a public link that opens the document, and Stop 
 		),
 	).toBe(shapes);
 
-	// It opens to be looked at, saying whose it is; Edit a copy makes it one's own. It's the first
-	// starter, which moves, so it has a scrub bar.
+	// It opens to be looked at, saying whose it is.
+	// Edit a copy makes it one's own.
+	// It's the first starter, which moves, so it has a scrub bar.
 	await expect(other.getByText("made by someone else")).toBeVisible();
 	await expect(other.getByRole("slider", { name: "Time" })).toBeVisible();
 	await other.getByRole("button", { name: "Edit a copy" }).click();

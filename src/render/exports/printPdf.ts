@@ -2,8 +2,9 @@
 const KEPT_FOR = 10 * 60 * 1000;
 
 /**
- * Opens the browser's own print window on a PDF, from a frame that's out of sight, so the page
- * stays as it is. A browser that won't print from there shows the file in a tab instead.
+ * Opens the browser's own print window on a PDF, from a frame that's out of sight.
+ * So the page stays as it is.
+ * A browser that won't print from there shows the file in a tab instead.
  */
 export const printPdf = (file: Blob) =>
 	new Promise<void>((resolve) => {

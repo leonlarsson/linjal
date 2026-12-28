@@ -78,8 +78,9 @@ export const archOf = (width: number, height: number, isPointed = true): TOutlin
 };
 
 /**
- * What a model is built with. Everything stands on the middle of its foot, in units that are a pixel wide
- * on a level edge. `at` and `turned` move all that's built inside them, so a tower is said once.
+ * What a model is built with.
+ * Everything stands on the middle of its foot, in units that are a pixel wide on a level edge.
+ * `at` and `turned` move all that's built inside them, so a tower is said once.
  */
 export class Model {
 	readonly solids: TSolid[] = [];
@@ -179,8 +180,9 @@ export class Model {
 	};
 
 	/**
-	 * Raised ground with a level top, its middle at `at`: each step is how far out it is there, as a share
-	 * of `size`, and how high. Longer than it's deep, with round corners and no straight side.
+	 * Raised ground with a level top, its middle at `at`.
+	 * Each step is how far out it is there, as a share of `size`, and how high.
+	 * Longer than it's deep, with round corners and no straight side.
 	 */
 	mound = ({
 		size: [x, y],

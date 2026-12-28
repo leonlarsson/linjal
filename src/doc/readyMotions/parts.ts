@@ -32,8 +32,7 @@ import type { TShape } from "../schema/shape";
 
 /**
  * What a ready-made motion moves: the drawing as parts that lie apart, in the order they go in.
- * A part is a shape, a group that's one thing (a tree, a house), or a letter of a text or a
- * word that's one path, which is cut into its letters for this.
+ * A part is a shape, a group that's one thing, or a letter of a text or a word that's one path.
  */
 
 export interface IPart {
@@ -87,8 +86,8 @@ const overlapOf = (a: IBounds, b: IBounds) =>
 	Math.max(Math.min(a.maxY, b.maxY) - Math.max(a.minY, b.minY), 0);
 
 /**
- * Whether two things lie on each other or across each other (a fence's post and its rail), so
- * moving one alone would take them apart; a corner that just reaches over the other doesn't.
+ * Whether two things lie on each other or across each other, so moving one alone would take them apart.
+ * A corner that just reaches over the other doesn't.
  */
 const holdTogether = (a: IBounds, b: IBounds, share: number) => {
 	const across = Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX);
@@ -290,11 +289,6 @@ const canBeCut = (doc: TDoc, shape: TShape) =>
 	tracksOfShape(doc, shape.id).length === 0 &&
 	!isMask(doc, shape);
 
-/**
- * A text, or a word that's one path, as a group of its letters. Null when it stays whole: it has
- * one piece, or its pieces aren't things by themselves (`isAlone` cuts what's the whole drawing
- * wherever it comes apart).
- */
 const cutOf = (doc: TDoc, shape: TShape, prefix: string, isAlone: boolean): ICut | null => {
 	if (!canBeCut(doc, shape)) {
 		return null;
@@ -662,8 +656,8 @@ const spreadOut = (turns: number[]) => {
 };
 
 /**
- * Says of each part when its turn is, from 0 to 1: by where it lies, so parts far apart in the
- * picture are apart in time and two at the same place go together.
+ * Says of each part when its turn is, from 0 to 1: by where it lies.
+ * So parts far apart in the picture are apart in time and two at the same place go together.
  */
 export const putInOrder = (parts: IPart[], order: Exclude<TMotionOrder, "auto">, box: IBounds) => {
 	if (parts.length === 0) {
@@ -706,9 +700,9 @@ export interface IBody {
 }
 
 /**
- * Parts gathered into what can move without anything coming apart: whatever lies on a thing or
- * half over it goes with it, but what lies on a ground is free of it. With nothing free, the
- * whole drawing is one body.
+ * Parts gathered into what can move without anything coming apart.
+ * Whatever lies on a thing or half over it goes with it, but what lies on a ground is free of it.
+ * With nothing free, the whole drawing is one body.
  */
 export const bodiesOf = (parts: IPart[]): IBody[] => {
 	if (parts.length === 0) {

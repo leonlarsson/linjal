@@ -75,8 +75,9 @@ const matches = (row: TSettingsRow, words: string[]) => {
 };
 
 /**
- * A setting's row. Unlike a panel's field, it has the room to say its whole name and what it
- * does in the open, so nothing is cut short or kept in a tooltip.
+ * A setting's row.
+ * Unlike a panel's field, it has the room to say its whole name and what it does in the open.
+ * So nothing is cut short or kept in a tooltip.
  */
 const SettingsRow = ({ row }: { row: TSettingsRow }) => {
 	const id = useId();
@@ -139,9 +140,8 @@ const SettingsRow = ({ row }: { row: TSettingsRow }) => {
 };
 
 /**
- * A settings window: a search and the pages on the left, the open page's settings on the
- * right, one per row, in titled groups. Searching shows the settings of every page that
- * match, by their label or their keywords, under their page's name.
+ * A settings window: a search and the pages on the left.
+ * Searching shows the settings of every page that match.
  */
 export const SettingsDialog = ({
 	open,

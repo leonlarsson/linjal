@@ -62,10 +62,9 @@ const draw = async (shown: HTMLCanvasElement) => {
 };
 
 /**
- * Draws a pattern into a small canvas soon, away from the page: a color that's dragged, with
- * every kind's picture following it, waits for none of them. Gives back what lets it go. Asked
- * again at once, as while something's dragged, it keeps its place in line and is drawn as last
- * asked for, so they all follow the drag and not only the first few.
+ * Draws a pattern into a small canvas soon, away from the page.
+ * A color that's dragged, with every kind's picture following it, waits for none of them.
+ * Gives back what lets it go.
  */
 export const drawKindSoon = (shown: HTMLCanvasElement, work: Omit<ISwatchWork, "kind">) => {
 	kept.wanted.set(shown, work);
@@ -81,8 +80,6 @@ export const drawKindSoon = (shown: HTMLCanvasElement, work: Omit<ISwatchWork, "
 				kept.pool?.letGo((job) => job === shown);
 			}
 
-			// The worker stays while any kind's picture is there, since starting one takes longer
-			// than drawing them: another family's are then there at once.
 			if (kept.wanted.size === 0) {
 				kept.pool?.close();
 				kept.pool = null;

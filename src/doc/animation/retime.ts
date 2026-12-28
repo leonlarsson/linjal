@@ -7,9 +7,8 @@ import { retimedClips } from "./clips";
 export const retimed = (time: number, factor: number) => Math.round(time * factor * 1000) / 1000;
 
 /**
- * The document with its loop made `factor` times as long and everything in it slowed (or sped
- * up) to match: every keyframe keeps its place in the loop, and effects, which happen a whole
- * number of times per loop, follow by themselves. A factor of 2 plays at half speed.
+ * The document with its loop made `factor` times as long and everything in it slowed to match.
+ * A factor of 2 plays at half speed.
  */
 export const retimeDoc = (doc: TDoc, factor: number): TDoc => {
 	if (factor === 1 || !(factor > 0)) {

@@ -9,9 +9,9 @@ import { newSeed } from "#/lib/newSeed";
 import { heldNow } from "./patternChoices";
 
 /**
- * Randomize, wherever it's pressed. Chance alone brings a kind back within a few presses, which
- * reads as being stuck, so it's helped along: none of the last few kinds or sets of colors comes
- * again. The patterns' start page and the generator remember them as one.
+ * Randomize, wherever it's pressed.
+ * Chance alone brings a kind back within a few presses, which reads as being stuck.
+ * So it's helped along: none of the last few kinds or sets of colors comes again.
  */
 
 /** For how many presses of Randomize a kind, or a set of colors, that was shown stays away. */
@@ -25,8 +25,8 @@ const ALL_SETS = [
 ].map(({ colors }) => colors);
 
 /**
- * What a pattern's colors are told from others by: the set they come from. A throw may leave one of
- * a set out or turn it round, which looks no different.
+ * What a pattern's colors are told from others by: the set they come from.
+ * A throw may leave one of a set out or turn it round, which looks no different.
  */
 export const lookOfColors = (colors: string[]) => {
 	const sources = ALL_SETS.filter((set) => colors.every((color) => set.includes(color)));

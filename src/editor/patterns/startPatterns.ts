@@ -6,12 +6,6 @@ import { PATTERN_EXAMPLES } from "../examples/patternExamples";
 
 import { type IPatternPicture, pictureAcross } from "./patternLink";
 
-/**
- * The patterns the start page's tiles show, picked by eye from the generator's own examples. Their
- * pictures are ready-made (`ui/home/pictures/`, by `scripts/bake-start-page.mjs`) from the very
- * settings each opens with, so showing them costs a slow computer nothing.
- */
-
 interface IThrow {
 	seed: number;
 	/** What stays when the picture is cut to a narrow tile, from the left in percent. */

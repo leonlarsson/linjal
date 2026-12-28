@@ -3,9 +3,9 @@ import type { IBounds, TVec } from "#/lib/math";
 import { boundsOfRun, type IRun, type ISide } from "./pathRuns";
 
 /**
- * How small a part of a tile makes the whole of it: a tile of eight squares by eight, two colors
- * in turn, is four times the same two by two each way. Asked only for a stylesheet, where the
- * smaller part says the same in a fraction of the bytes.
+ * How small a part of a tile makes the whole of it.
+ * A tile of eight squares by eight, two colors in turn, is four times the same two by two each way.
+ * Asked only for a stylesheet, where the smaller part says the same in a fraction of the bytes.
  */
 
 /** What one look draws: areas, or lines a width wide. */
@@ -188,10 +188,8 @@ const areSame = (one: TPiece[], other: TPiece[]) => {
 };
 
 /**
- * The size of the smallest part of a tile that, laid side by side, is the tile again, in whole
- * px, so a browser lays it without a seam. `parts` are what each look draws, all of it that's
- * in sight, the lowest first: each part of the tile has to draw the same things in the same
- * order, so rows that lie over one another (scales) still make a tile of a row or two.
+ * The size of the smallest part of a tile that, laid side by side, is the tile again, in whole px.
+ * So a browser lays it without a seam.
  */
 export const smallestRepeat = (parts: IRepeatPart[], width: number, height: number): TVec => {
 	const isRepeatOf = (across: number, down: number) => {

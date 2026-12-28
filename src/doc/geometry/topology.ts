@@ -21,18 +21,9 @@ import { hasCrossings } from "./crossings";
 import type { TPath } from "./path";
 
 /**
- * Surfaces: the areas that a shape's edges close off. A shape is a planar graph (points joined
- * by edges), and its surfaces are that graph's faces: walk along an edge, at its end take the
- * next edge round clockwise, and keep going until you're back; every such walk goes round one
- * face. Walks that go round counter-clockwise are surfaces, the one clockwise walk of each
- * connected piece is its outside (and a hole in whatever surface that piece sits inside).
- *
- * Edges that cross without a point where they meet aren't seen as meeting: drawing tools add
- * that point (`connectWithLine`), so in practice lines that look joined are.
- *
- * A point moved across an edge is another matter: the edges then lie another way round their
- * points, and walks by how they lie would join some surfaces and lose others. So the shape keeps
- * how they lay before (`crossing`, by `keepSurfaces()`), and walks go by that until none cross.
+ * Surfaces: the areas that a shape's edges close off.
+ * A shape is a planar graph, and its surfaces are that graph's faces.
+ * Walk along an edge, at its end take the next edge round clockwise, and keep going until you're back.
  */
 
 type TWalked = Pick<TShape, "points" | "edges"> & Partial<Pick<TShape, "crossing">>;
@@ -56,10 +47,8 @@ export interface ITopology {
 }
 
 /**
- * A surface's name: the ids of the edges around it, sorted. It stays the same while points
- * move, so a surface keeps its fill; when edges are split or joined the keys are rewritten
- * (`renameEdgeInSurfaces`), and after other edits fills are carried over by where surfaces are
- * (`carryOverSurfaces`).
+ * A surface's name: the ids of the edges around it, sorted.
+ * It stays the same while points move, so a surface keeps its fill.
  */
 export const surfaceKeyOf = (edgeIds: Iterable<string>) => [...new Set(edgeIds)].sort().join("+");
 
@@ -188,8 +177,8 @@ const boxOfPolygon = (polygon: TVec[]) => {
 };
 
 /**
- * The boxes to ask about a place, by how far across it is: those that reach into its column, in
- * their own order. A shape of thousands of loose pieces would otherwise test each against all.
+ * The boxes to ask about a place, by how far across it is.
+ * A shape of thousands of loose pieces would otherwise test each against all.
  */
 const byColumn = (boxes: ReturnType<typeof boxOfPolygon>[]) => {
 	const from = boxes.reduce((least, { minX }) => Math.min(least, minX), Number.POSITIVE_INFINITY);
@@ -214,8 +203,9 @@ const byColumn = (boxes: ReturnType<typeof boxOfPolygon>[]) => {
 };
 
 /**
- * The half edges leaving a point as they lay before edges crossed; one that's new since lies where
- * it is. Each is a number: twice its edge's, and one more going from `b` to `a`.
+ * The half edges leaving a point as they lay before edges crossed.
+ * One that's new since lies where it is.
+ * Each is a number: twice its edge's, and one more going from `b` to `a`.
  */
 const asTheyLay = (lying: number[], kept: string[], edges: TEdge[]): number[] => {
 	const order = [...new Set(kept)].flatMap(
@@ -251,11 +241,6 @@ const halfEdgeOf = (half: number, edges: TEdge[]): IHalfEdge => {
 	return half & 1 ? { edgeId, from: b, to: a } : { edgeId, from: a, to: b };
 };
 
-/**
- * Which walks go round the outside of their piece while edges cross. How a walk turns says
- * nothing then, so it's the one with the most steps of the way round as it was, or, for a piece
- * with none of those left, the one that turns the outside's way the most.
- */
 const outsidesOf = (walks: IWalk[], edges: TEdge[], outside: string[]): Set<IWalk> => {
 	const steps = new Set(outside);
 	const best = new Map<number, { one: IWalk; shared: number }>();
@@ -313,8 +298,8 @@ const surfacesOfWalks = (
 	}
 
 	// A piece that sits inside another piece's surface is a hole in the smallest one around it.
-	// Each surface's box is asked first: a shape of many loose pieces (a pattern's dots) would
-	// otherwise test every piece against every other's whole outline.
+	// Each surface's box is asked first.
+	// A shape of many loose pieces would otherwise test every piece against every other's whole outline.
 	const boxes = inner.map(({ polygon }) => boxOfPolygon(polygon));
 	// The smallest first, so the first one found to be round a piece is the one.
 	const bySize = inner.map((_, i) => i).sort((a, b) => inner[a].area - inner[b].area);
@@ -361,8 +346,8 @@ const surfacesOfWalks = (
 };
 
 /**
- * The direction a curve leaves a point in is taken a little way along it, from either end, so two
- * that leave in the same direction and then part are still told apart.
+ * The direction a curve leaves a point in is taken a little way along it, from either end.
+ * So two that leave in the same direction and then part are still told apart.
  */
 const ALONG_START = 0.06;
 const ALONG_END = 0.94;
@@ -395,9 +380,8 @@ const numbersOf = (points: TPoint[]) => {
 };
 
 /**
- * The walks round a shape that's nothing but loops, each point with two edges at it, as a pattern
- * of thousands of loose pieces is; null for any other. They're the very walks `findTopology()`
- * would find, in its order, without a list of what leaves every point.
+ * The walks round a shape that's nothing but loops, each point with two edges at it.
+ * Null for any other.
  */
 const walksOfLoops = ({ points, edges, crossing }: TWalked): IWalk[] | null => {
 	if (crossing || edges.length < 3 || edges.length !== points.length) {
@@ -496,9 +480,8 @@ const walksOfLoops = ({ points, edges, crossing }: TWalked): IWalk[] | null => {
 };
 
 /**
- * The surfaces of any shape. Its points, edges and half edges (as `asTheyLay()` has them) go by
- * their numbers, since a fine mesh has thousands of each and finding them by id, time and again,
- * was most of the work.
+ * The surfaces of any shape.
+ * Its points, edges and half edges (as `asTheyLay()` has them) go by their numbers.
  */
 const findInNetwork = ({ points, edges, crossing }: TWalked): IFound => {
 	const numberOf = numbersOf(points);
@@ -674,10 +657,6 @@ const findTopology = (shape: TWalked): IFound => {
 	return loops ? surfacesOfWalks(loops, shape.edges, null, () => ({})) : findInNetwork(shape);
 };
 
-/**
- * Whether any of a shape's edges close a loop: loose lines, however many, enclose nothing, and
- * asking that first spares thousands of them the walk round every point.
- */
 const hasLoop = ({ points, edges }: TWalked) => {
 	if (edges.length >= points.length) {
 		return true;
@@ -712,16 +691,18 @@ const hasLoop = ({ points, edges }: TWalked) => {
 };
 
 /**
- * A shape's surfaces, worked out now. Use this inside `commit()`: a draft is changed in place,
- * so what `topologyOf` remembers about it would be out of date after the first change.
+ * A shape's surfaces, worked out now.
+ * Use this inside `commit()`: a draft is changed in place.
+ * So what `topologyOf` remembers about it would be out of date after the first change.
  */
 export const freshTopologyOf = (shape: TWalked): ITopology => ({
 	surfaces: hasLoop(shape) ? findTopology(shape).surfaces : [],
 });
 
 /**
- * A shape's surfaces. Remembered per shape, so asking again costs nothing until it changes.
- * Only for shapes out of the store (which never change in place); see `freshTopologyOf`.
+ * A shape's surfaces.
+ * Remembered per shape, so asking again costs nothing until it changes.
+ * Only for shapes out of the store (which never change in place).
  */
 export const topologyOf = (shape: TWalked): ITopology => {
 	const known = cache.get(shape.edges);
@@ -746,9 +727,9 @@ export const topologyOf = (shape: TWalked): ITopology => {
 };
 
 /**
- * How a mesh's edges lie by its cells (each its edges in their order round it), for one whose
- * cells lie over each other in places; undefined when none does. They all go round the same
- * way, so one that turns the other way is folded over its neighbours.
+ * How a mesh's edges lie by its cells, for one whose cells lie over each other in places.
+ * Undefined when none does.
+ * They all go round the same way, so one that turns the other way is folded over its neighbours.
  */
 export const crossingOfCells = (
 	edges: TEdge[],
@@ -829,11 +810,7 @@ const hasSameEdges = (one: TWalked, other: TWalked) =>
 			return edge.id === id && edge.a === a && edge.b === b;
 		}));
 
-/**
- * What a changed shape keeps as its `crossing`: when points were moved so that edges cross and
- * surfaces would be lost for it, how the edges lay before; what it kept already, while they
- * still cross; and nothing once they don't, as how they lie says it all again.
- */
+/** What a changed shape keeps as its `crossing`. */
 const crossingAfter = (
 	before: TWalked,
 	after: TWalked,
@@ -864,9 +841,8 @@ const crossingAfter = (
 };
 
 /**
- * After a change, whatever made it: shapes whose edges now cross, or no longer do, with what
- * their surfaces are worked out from (`crossing`) as it has to be. Every commit goes through
- * this, so no surface is lost to a point moved across an edge.
+ * After a change, whatever made it.
+ * Every commit goes through this, so no surface is lost to a point moved across an edge.
  */
 export const keepSurfaces = (before: TDoc, next: TDoc): TDoc => {
 	if (before.shapes === next.shapes) {
@@ -897,10 +873,7 @@ export const keepSurfaces = (before: TDoc, next: TDoc): TDoc => {
 	return changed ? { ...next, shapes } : next;
 };
 
-/**
- * Adds to a shape what a copy of `from`'s edges keeps of how they lay, when they cross: the ids
- * its points and edges have in the shape, and whether it's mirrored, which turns every order round.
- */
+/** Adds to a shape what a copy of `from`'s edges keeps of how they lay, when they cross. */
 export const addCrossingOf = (
 	shape: Pick<TShape, "crossing">,
 	from: TWalked,
@@ -970,8 +943,7 @@ export const indexShape = (
 	let edgeById: IShapeIndex["edgeById"] | null = null;
 
 	return {
-		// Each made when it's first asked for: plain lines never do, nor do straight outlines the
-		// second.
+		// Each made when it's first asked for: plain lines never do, nor do straight outlines the second.
 		get pointById() {
 			pointById ??= byId(shape.points);
 
@@ -1088,9 +1060,8 @@ export const surfaceAt = (shape: TWalked, p: TVec): ISurface | null => {
 };
 
 /**
- * After an edit that changed which surfaces a shape has: gives each new surface the fill of
- * the old surface it lies in (cutting a filled surface in two leaves both halves filled), and
- * forgets the fills of surfaces that are gone. `after` is changed in place.
+ * After an edit that changed which surfaces a shape has.
+ * `after` is changed in place.
  */
 export const carryOverSurfaces = (
 	before: TWalked & Pick<TShape, "surfaces">,

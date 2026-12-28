@@ -15,8 +15,9 @@ import {
 import { type ITabSteps, keepTabSteps } from "./tabSteps";
 
 /**
- * Where the patterns page's last pattern that broke it is kept once it's let go of, as its link:
- * nothing someone made is thrown away. Under the app's name, so Delete everything finds it.
+ * Where the patterns page's last pattern that broke it is kept once it's let go of, as its link.
+ * Nothing someone made is thrown away.
+ * Under the app's name, so Delete everything finds it.
  */
 const SET_ASIDE_KEY = `${APP_NAME.toLowerCase()}:patternSetAside`;
 
@@ -70,10 +71,9 @@ export const linkInHand = () =>
 		: lastPatternLink() || null;
 
 /**
- * The way out for a patterns page whose pattern can't be drawn: a new one is put in hand, and the
- * one that was is taken out of everything that would bring it back (what a visit opens on, the
- * steps to undo and redo, Back to link, the address) and set aside. The other patterns before it
- * stay an undo away. The page then has to start over, which reads what's put here.
+ * The way out for a patterns page whose pattern can't be drawn.
+ * The other patterns before it stay an undo away.
+ * The page then has to start over, which reads what's put here.
  */
 export const startWithNewPattern = () => {
 	const broken = linkInHand();

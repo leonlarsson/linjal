@@ -4,10 +4,9 @@ import type { IEditorState, useEditor } from "#/editor/store/store";
 import { APP_NAME } from "#/lib/app";
 
 /**
- * Shared helpers for the end-to-end tests. Each test gets a fresh browser context, so the app
- * opens its first starter. The editor store is reached through `globalThis.__editorStore`,
- * which the dev server keeps there (editor/store/store.ts): set things up through it where the UI
- * isn't what's tested, and check results in it rather than in pixels.
+ * Shared helpers for the end-to-end tests.
+ * Each test gets a fresh browser context, so the app opens its first starter.
+ * The editor store is reached through `globalThis.__editorStore`.
  */
 
 declare global {
@@ -15,8 +14,8 @@ declare global {
 }
 
 /**
- * A test that fails when the page throws an uncaught error or logs one. The pattern settings'
- * sections start open in it, as after Unfold all, unless `hasPatternSectionsOpen` is off.
+ * A test that fails when the page throws an uncaught error or logs one.
+ * The pattern settings' sections start open in it.
  */
 export const test = base.extend<{
 	pageErrors: string[];
@@ -58,14 +57,10 @@ export const test = base.extend<{
 
 export { expect };
 
+/** Opens the editor at `path` and waits until the canvas is there, sized, and the store with it. */
 /**
- * Opens the editor at `path` and waits until the canvas is there, sized, and the store with it, with the start page put away and a template's link out of view
- * mode, unless `keepsFirstScreen` (then whichever screen the page opens on stays).
- */
-/**
- * Shows every pattern setting (All, not Simple) in the page about to open, as a browser that last
- * picked All would: for tests of the settings Simple leaves out. With "animate", every setting
- * and what moves it (speeds, the loop's length, keyframe diamonds).
+ * Shows every pattern setting in the page about to open.
+ * With "animate", every setting and what moves it (speeds, the loop's length, keyframe diamonds).
  */
 export const showsAllPatternSettings = (page: Page, mode: "all" | "animate" = "all") =>
 	page.addInitScript(([key, kept]) => localStorage.setItem(key, kept), [
@@ -76,8 +71,7 @@ export const showsAllPatternSettings = (page: Page, mode: "all" | "animate" = "a
 /** Goes to another page by the menu every top bar has after the app's name. */
 export const goToPage = async (page: Page, name: string) => {
 	const item = page.getByRole("menuitem", { name: new RegExp(`^${name}`) });
-	// A page the server sends shows its bar before a press on it is heard, and one that's only just
-	// been drawn may take the press twice, which closes the menu again.
+	// A page the server sends shows its bar before a press on it is heard.
 	await expect(async () => {
 		if (!(await item.isVisible())) {
 			await page.getByRole("navigation", { name: "Pages" }).getByRole("button").click();
@@ -99,9 +93,9 @@ export const unfold = async (page: Page, name: RegExp) => {
 
 export const openEditor = async (page: Page, path = "/", keepsFirstScreen = false) => {
 	await page.goto(path);
-	// A browser that has never been here gets the start page, with no document open. Most
-	// tests want the editor: the store begins with the first starter in it, which shows once
-	// the start page is put away.
+	// A browser that has never been here gets the start page, with no document open.
+	// Most tests want the editor.
+	// The store begins with the first starter in it, which shows once the start page is put away.
 	await page.locator("canvas, [data-home]").first().waitFor();
 
 	if (await page.evaluate(() => globalThis.__editorStore.getState().isHome)) {
@@ -112,8 +106,8 @@ export const openEditor = async (page: Page, path = "/", keepsFirstScreen = fals
 		await page.evaluate(() => globalThis.__editorStore.getState().setHome(false));
 	}
 
-	// A template's link opens it to be looked at (a link preview): most tests want it in the editor,
-	// as it was before anything in it is changed (so not kept yet, as Edit a copy would).
+	// A template's link opens it to be looked at.
+	// Most tests want it in the editor, as it was before anything in it is changed.
 	if (
 		!keepsFirstScreen &&
 		(await page.evaluate(() => globalThis.__editorStore.getState().viewing))
@@ -130,9 +124,7 @@ export const openEditor = async (page: Page, path = "/", keepsFirstScreen = fals
 	await page.waitForFunction(
 		() => (globalThis.__editorStore?.getState().viewportSize.width ?? 0) > 0,
 	);
-	// The artboard is fitted to the canvas a couple of frames after it mounts: wait until the
-	// view has moved off where it starts and then held still, so a click aimed at the artwork
-	// lands on it even on a busy machine.
+	// The artboard is fitted to the canvas a couple of frames after it mounts.
 	await page.waitForFunction(
 		() =>
 			new Promise<boolean>((resolve) => {
@@ -153,8 +145,8 @@ export const read = <T>(page: Page, pick: (state: IEditorState) => T) =>
 	page.evaluate(`(${pick.toString()})(globalThis.__editorStore.getState())`) as Promise<T>;
 
 /**
- * Run code with the editor's state (its actions), with an argument passed in. The function
- * runs in the page, so it can't use anything from the test's scope.
+ * Run code with the editor's state (its actions), with an argument passed in.
+ * The function runs in the page, so it can't use anything from the test's scope.
  */
 export const act = <A>(page: Page, run: (state: IEditorState, arg: A) => void, arg?: A) =>
 	page.evaluate(
@@ -206,9 +198,9 @@ export const searchSettings = async (page: Page, text: string) => {
 };
 
 /**
- * A pattern kind's picture, in the patterns page or the pattern dialog (`within`). It's looked for
- * among the kinds alone: a style of the pattern in hand can have the same name (Arches has a style
- * called Rings), and the page opens on a random one.
+ * A pattern kind's picture, in the patterns page or the pattern dialog (`within`).
+ * It's looked for among the kinds alone.
+ * A style of the pattern in hand can have the same name, and the page opens on a random one.
  */
 export const patternKind = (within: Page | Locator, kind: string) =>
 	within
@@ -234,8 +226,8 @@ export const pickExample = async (page: Page, name: string) => {
 };
 
 /**
- * Picks a pattern kind by its picture, in the patterns page or the pattern dialog (`within`):
- * the kinds show one family at a time, so its family's tab is opened first.
+ * Picks a pattern kind by its picture, in the patterns page or the pattern dialog (`within`).
+ * The kinds show one family at a time, so its family's tab is opened first.
  */
 export const pickPatternKind = async (
 	within: Page | Locator,

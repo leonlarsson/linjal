@@ -1,9 +1,8 @@
 import { APP_NAME } from "#/lib/app";
 
 /**
- * Whether a document is open in the editor, which the pages without the editor ask too, to know
- * where Editor leads: `/editor` shows what's open, and with nothing open the start page (`/`) is
- * where one begins. It needs nothing of the editor, so any page can ask.
+ * Whether a document is open in the editor.
+ * It needs nothing of the editor, so any page can ask.
  */
 
 /** Which document was open last, by its id: what the editor's address opens on. */

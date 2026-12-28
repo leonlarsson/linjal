@@ -1,10 +1,7 @@
 /**
- * Who a rate limit counts a request against: an IPv4 address on its
- * own, but an IPv6 address by its /64, the block one home or one server is
- * normally given, so changing the last 64 bits (which anyone with a /64 can do
- * at will) doesn't make a new sender. An IPv4 address written as IPv6
- * (`::ffff:192.0.2.1`) counts as the IPv4 one. Anything else (no address, one
- * that doesn't parse) shares one key, "unknown". No Cloudflare imports here.
+ * Who a rate limit counts a request against.
+ * An IPv4 address written as IPv6 (`::ffff:192.0.2.1`) counts as the IPv4 one.
+ * Anything else (no address, one that doesn't parse) shares one key, "unknown".
  */
 
 const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;

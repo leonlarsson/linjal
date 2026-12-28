@@ -31,17 +31,12 @@ import { olderToNow } from "./olderLinks";
 export const MOST_GRID_SIDE = 12;
 
 /**
- * Which version of the generator a link was made for, written into every link as `v`. A link
- * from before links said so is this first version. When a change makes the same settings draw
- * something else, this goes up by one, and `patternFromLink()` turns an older link's settings
- * into ones that draw what it drew, so no link out there changes.
+ * Which version of the generator a link was made for, written into every link as `v`.
+ * A link from before links said so is this first version.
  */
 export const PATTERN_LINK_VERSION = 29;
 
-/**
- * A picture of many patterns: tiles in columns and rows, each a random pattern of its own
- * from the seed, with a gap between them that shows the background.
- */
+/** A picture of many patterns. */
 export const GridSchema = z.object({
 	enabled: z.boolean().default(false),
 	columns: z.number().int().min(1).max(MOST_GRID_SIDE).default(4),
@@ -135,10 +130,7 @@ export const shuffledGrid = (picture: IPatternPicture): TPatternGrid => {
 	return withEveryTile(picture.grid, (tile) => shuffled(tile, tile.seed + 1, size));
 };
 
-/**
- * How large the whole picture is: the size it's given, or, for a grid whose size is each
- * tile's, the tiles and the gaps between and round them added up.
- */
+/** How large the whole picture is. */
 export const wholeSizeOf = ({ grid, width, height }: IPatternPicture) =>
 	grid.enabled && grid.sizesEachTile
 		? {
@@ -178,8 +170,8 @@ export const grownBy = (settings: TPatternSettings, growth: number): TPatternSet
 });
 
 /**
- * A tile's pattern as the one pattern across the whole picture, looking as it does in its
- * tile: everything measured in pixels grows by as much as the picture is larger than the tile.
+ * A tile's pattern as the one pattern across the whole picture, looking as it does in its tile.
+ * Everything measured in pixels grows by as much as the picture is larger than the tile.
  */
 export const tileAloneOf = (picture: IPatternPicture, index: number): TPatternSettings => {
 	const { box: tile, ...settings } = gridTilesOf(picture)[index];
@@ -244,8 +236,6 @@ export const docOfPicture = (picture: IPatternPicture) => {
 			}
 		: undefined;
 
-	// The shapes as they were made: a frame of a loop then holds the very outlines the last one had
-	// wherever nothing moved, and what's kept of them is found again.
 	return newDocOf({ name, width, height, shapes, groups, ...(animation && { animation }) });
 };
 
@@ -266,10 +256,6 @@ const sizeOf = (held: Record<string, unknown>, fallback: { width: number; height
 	};
 };
 
-/**
- * Settings a link leaves out where they're as every pattern starts: the groups only other kinds
- * go by, how it repeats, its finishes and its crop, so the link of one without them is as it always was.
- */
 const LEFT_OUT_UNCHANGED = [...OWN_KEYS, "repeats", "repeatLayout", "finishes", "crop"] as const;
 
 /** A weave's settings but for its other finishes while it has none, so its link is as it always was. */
@@ -319,8 +305,8 @@ export const heldOfLink = (link: string): unknown => {
 };
 
 /**
- * A pattern as the end of a link (what follows the `#`), so a pattern can be sent to someone:
- * its settings and size as JSON, in the letters a link can hold.
+ * A pattern as the end of a link (what follows the `#`), so a pattern can be sent to someone.
+ * Its settings and size as JSON, in the letters a link can hold.
  */
 export const patternToLink = ({ settings, grid, width, height, motion }: IPatternPicture) => {
 	// A pattern that doesn't move says nothing of motion, so its link is as it always was.
@@ -344,14 +330,14 @@ const versionOf = (held: Record<string, unknown>, pattern: object) =>
 	typeof held.v === "number" ? held.v : "colorShares" in pattern ? 1 : 0;
 
 /**
- * The last version whose links never say which kinds their grid throws: every one there was. A
- * later link that doesn't say throws its own version's.
+ * The last version whose links never say which kinds their grid throws: every one there was.
+ * A later link that doesn't say throws its own version's.
  */
 const LAST_WITHOUT_KINDS = 2;
 
 /**
- * One pattern's settings as a link holds them, made for a version of the generator, as this
- * version draws them; null when they can't be read.
+ * One pattern's settings as a link holds them, made for a version of the generator.
+ * Null when they can't be read.
  */
 export const settingsOfHeld = (version: number, held: object): TPatternSettings | null => {
 	const settings = PatternSettingsSchema.safeParse({
@@ -367,8 +353,8 @@ export const patternFromLink = (link: string, fallback: IPatternPicture): IPatte
 	pictureOfHeld(heldOfLink(link), fallback);
 
 /**
- * The picture a link's JSON holds (what follows `/patterns#`, decoded), brought up to this
- * version; nothing when it holds no pattern.
+ * The picture a link's JSON holds (what follows `/patterns#`, decoded), brought up to this version.
+ * Nothing when it holds no pattern.
  */
 export const pictureOfHeld = (
 	parsed: unknown,
@@ -392,8 +378,9 @@ export const pictureOfHeld = (
 			return null;
 		}
 
-		// A grid's own tiles are settings too, made for the same version; grids came after version
-		// 0, whose step their tiles were never given, so they take the steps from version 1 on.
+		// A grid's own tiles are settings too, made for the same version.
+		// Grids came after version 0, whose step their tiles were never given.
+		// So they take the steps from version 1 on.
 		const heldGrid = held.grid as { ownTiles?: Record<string, object> } | undefined;
 		const grid = GridSchema.safeParse(
 			heldGrid && typeof heldGrid === "object"
@@ -409,8 +396,8 @@ export const pictureOfHeld = (
 					}
 				: (held.grid ?? {}),
 		);
-		// Motion came after version 2 without changing what anything draws, so it needs no version:
-		// a link without it, or with one that can't be read, is still.
+		// Motion came after version 2 without changing what anything draws, so it needs no version.
+		// A link without it, or with one that can't be read, is still.
 		const motion = PatternMotionSchema.safeParse(held.motion);
 
 		return {

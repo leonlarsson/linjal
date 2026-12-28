@@ -21,10 +21,7 @@ export type TEngravingFold = TEngraving["folds"][number];
 /** Its styles that are out of doors: a sky with its light in it, and no cloth. */
 export const hasSky = (variant: string) => variant === "clouds" || variant === "sea";
 
-/**
- * What moves in each style as it flows, and only that: beside something still, a line that shifts
- * is seen as a line and not as the thing it lies on.
- */
+/** What moves in each style as it flows, and only that. */
 export const movesOf = (variant: string): "sky" | "forms" | "cloth" | "light" => {
 	if (hasSky(variant)) {
 		return "sky";

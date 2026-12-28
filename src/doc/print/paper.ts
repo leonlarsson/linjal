@@ -3,9 +3,8 @@ import { z } from "zod";
 import type { ISize } from "#/lib/size";
 
 /**
- * The papers there are, and what's picked for a print: which paper, how the picture lies on it, how
- * it's cut and how many sheets it's spread over. Lengths someone sets are kept in millimetres,
- * whatever unit they were typed in.
+ * The papers there are, and what's picked for a print.
+ * Lengths someone sets are kept in millimetres, whatever unit they were typed in.
  */
 
 export const MM_PER_INCH = 25.4;

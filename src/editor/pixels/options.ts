@@ -36,8 +36,8 @@ export const LIGHTS_ID = "lights";
 export const LAND_ID = "land";
 
 /**
- * What can be painted with it: blocks that take a drawn outline (`blocks/landscape.ts`). One that fills
- * down is solid under the line that's drawn, so a skyline is enough.
+ * What can be painted with it: blocks that take a drawn outline (`blocks/landscape.ts`).
+ * One that fills down is solid under the line that's drawn, so a skyline is enough.
  */
 export const LANDS = [
 	{ id: "crag", name: "Cliff" },
@@ -276,7 +276,10 @@ export const takesInk = (options: Pick<IPixelOptions, "toolId" | "stamp">) => {
 	return takes.includes("ink") && (!takes.includes("stamp") || options.stamp.takesInk);
 };
 
-/** The texture the tool in hand paints with: none for one that takes none, though it's kept for the next that does. */
+/**
+ * The texture the tool in hand paints with.
+ * None for one that takes none, though it's kept for the next that does.
+ */
 export const textureInUse = (options: Pick<IPixelOptions, "toolId" | "stamp" | "texture">) =>
 	takesInk(options) ? options.texture : null;
 

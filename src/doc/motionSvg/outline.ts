@@ -1,10 +1,9 @@
 import type { IRows } from "./fit";
 
 /**
- * How far off a corner of a path may be before anyone could tell. Across its line, hardly at
- * all; along it, as far as the line is straight there, since a corner that isn't one says nothing
- * wherever on the line it is. What's drawn puts such points where its own sums need them, and
- * they hop from one moment to the next while the line they're on stays where it is.
+ * How far off a corner of a path may be before anyone could tell.
+ * Across its line, hardly at all.
+ * Along it, as far as the line is straight there.
  */
 export const slidesAlong = (make: string, { size, data }: IRows, allowed: number) => {
 	// Around each point, by where its numbers are: the one before it and the one after.

@@ -134,8 +134,8 @@ const litAt = (sheet: IFinishSheet, { lamps }: TLight) => {
 };
 
 /**
- * Dots on a slanted grid, each as large as `coverAt` says its square is covered. Those of the
- * light lie between those of the shade.
+ * Dots on a slanted grid, each as large as `coverAt` says its square is covered.
+ * Those of the light lie between those of the shade.
  */
 const DOT_SIZES = 72;
 const dotsOf = (
@@ -257,8 +257,7 @@ export const lightOver = (finish: TLight, sheet: IFinishSheet): IDrawGroup[] => 
 		}
 	}
 
-	// Shade in dots or specks hides in the dark, so there the light is drawn in them too: pale ones,
-	// thickest where it falls, which in turn hide where the picture's light.
+	// Shade in dots or specks hides in the dark, so there the light is drawn in them too.
 	const pale = finish.lamps.find((lamp) => lamp.shape !== "window")?.color;
 
 	if (pale && finish.shade > 0 && finish.texture !== "smooth") {
@@ -281,8 +280,8 @@ export const lightOver = (finish: TLight, sheet: IFinishSheet): IDrawGroup[] => 
 		made.push(laid(sheet, `${finish.id}-pale`, items, { blend: "screen" }));
 	}
 
-	// What the light itself adds: its color, strongest where it falls straight on. Over what's dark
-	// that's nothing, but for the little any surface throws back.
+	// What the light itself adds: its color, strongest where it falls straight on.
+	// Over what's dark that's nothing, but for the little any surface throws back.
 	for (const lamp of finish.lamps) {
 		if (lamp.strength <= 0) {
 			continue;

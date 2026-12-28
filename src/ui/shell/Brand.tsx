@@ -19,10 +19,7 @@ const Mark = () => (
 );
 
 export interface IBrandProps {
-	/**
-	 * Keeps the name beside the mark in a narrow window, where it's otherwise the mark alone:
-	 * `unlessTiny` says that on the smallest phones there's no room for it.
-	 */
+	/** Keeps the name beside the mark in a narrow window. */
 	keepsName?: boolean | "unlessTiny";
 	/** Makes it the way to the start page, on every page but that one. */
 	linksHome?: boolean;

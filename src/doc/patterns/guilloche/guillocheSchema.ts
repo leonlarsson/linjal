@@ -39,10 +39,7 @@ const GuillocheInksSchema = z
 /** One set of lines that fills a guilloche's ring from side to side. */
 export const GuillocheWeaveSchema = z.object({
 	id: ItemIdSchema,
-	/**
-	 * `strands` swing from one side to the other and cross each other, `courses` run along beside
-	 * each other, and `rays` run straight across.
-	 */
+	/** `strands` cross each other, `courses` run side by side, and `rays` run straight across. */
 	kind: z.enum(["strands", "courses", "rays"]).default("strands"),
 	/** How many times a line swings, once round or from end to end; a ray, from side to side. */
 	waveCount: z.number().int().min(1).max(600).default(12),

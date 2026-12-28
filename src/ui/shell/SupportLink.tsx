@@ -12,16 +12,17 @@ interface ISupportLinkProps {
 }
 
 /**
- * It names the app and nobody: on a shared picture "me" or "the creator" would be whoever drew
- * it. What it comes to (a coffee) and where it leads are said in the tooltip.
+ * It names the app and nobody: on a shared picture "me" or "the creator" would be whoever drew it.
+ * What it comes to (a coffee) and where it leads are said in the tooltip.
  */
 const LABEL = `Support ${APP_NAME}`;
 const ABOUT = "Buy the developer a coffee";
 const WHERE = `On ${new URL(APP_SUPPORT_URL).hostname}`;
 
 /**
- * Support the app: a link to the maker's page, in a new tab. In every top bar, so it's always
- * in reach, and drawn in the mark's green, so it reads as the maker's and not as a tool.
+ * Support the app: a link to the maker's page, in a new tab.
+ * In every top bar, so it's always in reach, and drawn in the mark's green.
+ * So it reads as the maker's and not as a tool.
  */
 export const SupportLink = ({ isCompact = false, isQuiet = false }: ISupportLinkProps) => {
 	return (

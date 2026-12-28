@@ -14,11 +14,7 @@ import { NotWantedError, openWorkerPool } from "../workers/workerPool";
 
 import { type IPrintWindow, makePlate, makePrintWindow } from "./platePicture";
 
-/**
- * The plates of overprints, drawn once by workers and kept: an ink slid, turned, recolored or made
- * thinner is the same plate, so the page only ever lays pictures over each other
- * (`printPicture.ts`).
- */
+/** The plates of overprints, drawn once by workers and kept. */
 
 type TJob = IPlateWork | IPrintWindowWork;
 
@@ -46,8 +42,8 @@ interface IKeptPlate {
 export const SMALL_PLATE = 220;
 
 /**
- * Each plate as drawn so far, by what's on it: small, and the largest it was asked for. A small
- * picture takes the small one, so putting another color in it costs next to nothing.
+ * Each plate as drawn so far, by what's on it: small, and the largest it was asked for.
+ * A small picture takes the small one, so putting another color in it costs next to nothing.
  */
 const kept = keepOnHotReload("overprintKeptPlates", () => ({
 	small: new Map<string, IKeptPlate>(),
@@ -177,8 +173,8 @@ const noLongerWant = (plates: IAskedPlate[], width: number) => {
 };
 
 /**
- * Has the plates of some prints drawn, each at least `width` pixels wide for its sheet, and draws
- * the page again as they come. `plateNow()` gives what there is.
+ * Has the plates of some prints drawn, each at least `width` pixels wide for its sheet.
+ * `plateNow()` gives what there is.
  */
 export const usePlates = (prints: TOverprint[], width: number) => {
 	const [, drawAgain] = useReducer((count: number) => count + 1, 0);
@@ -219,8 +215,8 @@ export const usePlates = (prints: TOverprint[], width: number) => {
 };
 
 /**
- * A print to show while the next one's plates are drawn: the last one that had them all, so nothing
- * is ever seen half printed.
+ * A print to show while the next one's plates are drawn.
+ * The last one that had them all, so nothing is ever seen half printed.
  */
 export const useWholePrint = (print: TOverprint): TOverprint | null => {
 	const last = useRef<TOverprint | null>(null);
@@ -236,8 +232,8 @@ export const useWholePrint = (print: TOverprint): TOverprint | null => {
 const REST_MS = 300;
 
 /**
- * What's in view of a print drawn from its shapes, once the view and the print have rested, or null
- * until then. Nothing is asked for without a window: where the plates are fine enough.
+ * What's in view of a print drawn from its shapes, once the view and the print have rested.
+ * Nothing is asked for without a window: where the plates are fine enough.
  */
 export const useSharpWindow = (print: TOverprint | null, view: IPrintWindow | null) => {
 	const key = print && view && JSON.stringify([view, print]);

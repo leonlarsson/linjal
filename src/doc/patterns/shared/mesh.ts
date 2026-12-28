@@ -32,11 +32,6 @@ import type { IWrap } from "./wrap";
 /** How far each cell of a mesh strays along its gradient, so neighbours differ a little. */
 const CELL_VARIATION = 0.16;
 
-/**
- * The gradient a mesh's colours are laid by, as a fill: each colour's stop in the middle of its
- * share of the way (even, unless shares say), along the angle, out from the middle, round it,
- * or round and outward at once.
- */
 const gradientOf = (options: TPattern): TPaint => {
 	const { box, colors, center } = options;
 	const evenly = (list: string[]) =>
@@ -124,11 +119,7 @@ const sidesOfCopies = (edgesOfCells: string[][], cellOf: number[]) => {
 	return sides;
 };
 
-/**
- * A colour for each cell, so many colours to deal from, with no two cells that share a side
- * alike where that can be helped: each takes one at random from those its neighbours so far
- * haven't.
- */
+/** A colour for each cell, so many colours to deal from. */
 const neighbourlyTiles = (
 	sidesOfCells: string[][],
 	colorCount: number,
@@ -174,10 +165,6 @@ const firstCopiesOf = (cellOf: number[]) => {
 	return first;
 };
 
-/**
- * The surfaces a mesh's shape really has, each with the cell it's part of: the one it shares the
- * most sides with, for its share of that cell's sides.
- */
 const cellsOfSurfaces = (
 	shape: TShape,
 	edgesOfCells: string[][],
@@ -209,16 +196,13 @@ const cellsOfSurfaces = (
 };
 
 /**
- * One shape from a mesh's cells, each cell a surface: coloured by facets, by a gradient fill
- * that's flat on each surface, by colours dealt at random, or by each cell's place in the
- * tiling. A mesh with shades has them drawn into each cell's own fill.
+ * One shape from a mesh's cells, each cell a surface.
+ * A mesh with shades has them drawn into each cell's own fill.
  */
 export const meshShape = (name: string, mesh: IMesh, options: TPattern, wrap?: IWrap): TShape => {
 	const { box, colors, coloring, hasLines } = options;
-	// Ids the same every time these settings are made, since a surface is named by its edges'
-	// ids and Facets strays each surface by its name: thrown ids shaded the same pattern anew
-	// each time it was made (a link opened twice, a slider stepped back and forth). The seed is
-	// in them so another throw strays its cells otherwise too.
+	// Ids the same every time these settings are made.
+	// The seed is in them so another throw strays its cells otherwise too.
 	const { points, edges, edgesOfCells, touchesItself } = outlinesParts(
 		mesh.cells,
 		numberedIds(`${options.seed.toString(36)}_`),
@@ -241,8 +225,6 @@ export const meshShape = (name: string, mesh: IMesh, options: TPattern, wrap?: I
 		return shape;
 	}
 
-	// A cell's surface is named by its edges. Where an outline touches itself that name can be of
-	// no surface, and the cell would be left the shape's own fill (a ray of Vortex, for a frame).
 	const surfaces =
 		touchesItself && !crossing
 			? cellsOfSurfaces(shape, edgesOfCells)

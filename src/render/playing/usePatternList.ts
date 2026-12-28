@@ -38,8 +38,9 @@ const workerOf = (): Worker | null => {
 };
 
 /**
- * How many workers make a moving pattern's frames: frames don't wait on each other, so a few
- * make a loop that many times sooner. One makes everything else.
+ * How many workers make a moving pattern's frames.
+ * Frames don't wait on each other, so a few make a loop that many times sooner.
+ * One makes everything else.
  */
 const FRAME_WORKERS = Math.max(
 	1,
@@ -49,10 +50,7 @@ const FRAME_WORKERS = Math.max(
 /** How far back from the playhead a frame already made may stand in for the one not made yet. */
 const STAND_IN_FRAMES = 24;
 
-/**
- * How long a loop that's held has to stay the same before the rest of it is made: while something
- * in it is dragged it's another loop at every step, and only the frame it's held on is looked at.
- */
+/** How long a loop that's held has to stay the same before the rest of it is made. */
 const LOOP_REST_MS = 400;
 
 /** How many of those frames are made at a time: more would only be in each other's way. */
@@ -61,31 +59,8 @@ const HELD_WORKERS = 2;
 const mostBytesKept = () => (isSmallDevice() ? 64 : 256) * 1024 * 1024;
 
 /**
- * What to draw for one pattern's picture (null for a grid, which draws its tiles itself). The
- * first is made at once, so the picture is there from the first frame; after that each is made
- * by a worker, so a slider dragged over a fine pattern keeps moving while the picture follows,
- * made for the latest settings whenever the one before is done (those passed on the way are
- * left out). Without workers, each is made at once, and so is the first after a grid, which
- * would otherwise go on showing the grid's tiles until the worker is done.
- *
- * A pattern that moves gives its `loop`: the workers make its frames in turn whenever they're
- * free, starting as far ahead of the playhead as one takes to make, so each is ready as the
- * playhead gets there, and as far apart as they can keep up with (`strideFor()`). What's made is
- * kept (`newLoopFrames()`), so the loop plays again from that alone. Until a frame is made, the
- * latest made just behind it is shown. It follows the loop's own clock, so only what draws the
- * list is drawn again for each frame; `picture` is then what it is at rest. While a setting is
- * dragged each step is a loop of its own, left before its first frame is made: those are shown as
- * they come, until the loop in hand has one, and one that's held makes no more than the frame it's
- * held on until the settings rest.
- *
- * With `waits` nothing is made at once: the list is null until the worker's first is done, for
- * a place with a picture to show meanwhile (a gallery's tile, pointed at in passing). While it
- * `rests` (it's paused, or out of view) no more of the loop is made than the frame it's held on.
- * While it `isIdle` nothing is made at all, as the picture is drawn elsewhere (`usePainter()`),
- * and the first after that is waited for in the same way.
- *
- * One that can't be made at all throws as it's drawn, wherever it was asked from, so the boundary
- * round the picture hears of it (`PictureBoundary`): the page makes its lists inside `setList()`.
+ * What to draw for one pattern's picture (null for a grid, which draws its tiles itself).
+ * The first is made at once, so the picture is there from the first frame.
  */
 export const usePatternList = (
 	picture: IPatternPicture,
@@ -182,8 +157,8 @@ export const usePatternList = (
 				),
 				isOne: isResting.current || isChanging,
 			});
-			// What can wait is made by no more workers than it takes to keep up: the rest of the
-			// computer is for showing what's there.
+			// What can wait is made by no more workers than it takes to keep up.
+			// The rest of the computer is for showing what's there.
 			const enough =
 				stride > 1 ? 1 : Math.ceil((frameTime.current / 1000) * PLAYED_FRAME_RATE * 1.1);
 
@@ -243,8 +218,8 @@ export const usePatternList = (
 					frame.frames.keep(frame.place, list, list.bytes, frameNowOf(playing.current.loop));
 					showNearest();
 				} else if (list && playing.current && shownPlace.current === -1) {
-					// Of a loop since left (a setting changed while it was made): nearer to what's wanted
-					// than what's shown, while the loop in hand has nothing yet.
+					// Of a loop since left.
+					// Nearer to what's wanted than what's shown, while the loop in hand has nothing yet.
 					if (frame.isFirst && id > shown.current) {
 						shown.current = id;
 						setList(openedList(list));

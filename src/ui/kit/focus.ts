@@ -16,28 +16,19 @@ if (typeof window !== "undefined") {
 }
 
 /**
- * Whether what just took the keyboard was pressed, rather than reached with it. A box that's typed
- * in shows its focus ring either way, so `:focus-visible` can't tell.
+ * Whether what just took the keyboard was pressed, rather than reached with it.
+ * A box that's typed in shows its focus ring either way, so `:focus-visible` can't tell.
  */
 export const wasPressed = () => performance.now() - lastPressAt < 300;
 
-/**
- * After a mouse click, let go of focus. Otherwise the next single-key shortcut (V, P, Space…)
- * counts as keyboard use and the browser draws its focus ring on the clicked button, and Space
- * would press it again. Clicks from the keyboard (Enter, Space: `detail` 0) keep focus, so
- * keyboard users don't lose their place.
- */
+/** After a mouse click, let go of focus. */
 export const releaseFocusAfterPointerClick = (event: MouseEvent<HTMLElement>) => {
 	if (event.detail > 0) {
 		event.currentTarget.blur();
 	}
 };
 
-/**
- * For a picture that's worked with the pointer and reached with Tab, on `onMouseDown`: a press takes
- * the keyboard from what had it (a number is finished with) and leaves it to the page's shortcuts,
- * so the picture never shows a focus ring because it was clicked.
- */
+/** For a picture that's worked with the pointer and reached with Tab, on `onMouseDown`. */
 export const pressWithoutFocus = (event: MouseEvent<HTMLElement>) => {
 	event.preventDefault();
 
@@ -47,9 +38,9 @@ export const pressWithoutFocus = (event: MouseEvent<HTMLElement>) => {
 };
 
 /**
- * After a menu or a dialog closes, focus goes back to whatever opened it. When that was done
- * with the mouse, let go of it: a menu button holding the keyboard would swallow the editor's
- * single-key shortcuts. Keyboard users (the button shows its focus ring) keep their place.
+ * After a menu or a dialog closes, focus goes back to whatever opened it.
+ * When that was done with the mouse, let go of it.
+ * A menu button holding the keyboard would swallow the editor's single-key shortcuts.
  */
 export const releaseFocusAfterClosing = () => {
 	requestAnimationFrame(() => {
@@ -67,8 +58,7 @@ export const releaseFocusAfterClosing = () => {
 };
 
 /**
- * Where the keyboard goes when a dialog closes, for its `finalFocus`: back to what had it as the
- * dialog opened, which a field inside that takes the keyboard at once would else be taken for.
+ * Where the keyboard goes when a dialog closes, for its `finalFocus`.
  * Closed with the mouse, it goes nowhere.
  */
 export const useOpener = (isOpen: boolean) => {
@@ -103,10 +93,9 @@ export const focusablesIn = (item: Element) =>
 	);
 
 /**
- * Keeps the keyboard in a list when the item that had it is deleted: on the same button of the item
- * now in its place, or on `fallback` once none are left. Without it the keyboard would be nowhere,
- * and the next Tab would start from the top of the page. Called by what draws the list. `isGone`
- * tells an item that was deleted from one only scrolled out of a list that draws what's in view.
+ * Keeps the keyboard in a list when the item that had it is deleted.
+ * On the same button of the item now in its place, or on `fallback` once none are left.
+ * Without it the keyboard would be nowhere, and the next Tab would start from the top of the page.
  */
 export const useKeepsFocus = (
 	list: RefObject<HTMLElement | null>,

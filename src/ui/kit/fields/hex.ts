@@ -1,8 +1,8 @@
 import { isColor, parseColor, toHex } from "#/lib/color";
 
 /**
- * A typed colour as the app stores it ("#rrggbb", or "#rrggbbaa" when see-through), or null
- * when it isn't one. Takes "#rgb", "#rrggbb" and "#rrggbbaa", with or without the "#".
+ * A typed colour as the app stores it, or null when it isn't one.
+ * Takes "#rgb", "#rrggbb" and "#rrggbbaa", with or without the "#".
  */
 export const readHex = (text: string) => {
 	const trimmed = text.trim();

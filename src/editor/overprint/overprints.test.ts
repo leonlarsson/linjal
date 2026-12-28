@@ -345,11 +345,6 @@ describe("a print's link", () => {
 		expect(overprintFromLink(link)).toBeNull();
 	});
 
-	/**
-	 * Links are public. When this fails, the same link prints something else than it did: raise
-	 * `OVERPRINT_LINK_VERSION` and have an older link's print drawn as it was, instead of writing
-	 * the new fingerprint here.
-	 */
 	test.each([
 		[
 			"two inks, all of it said",

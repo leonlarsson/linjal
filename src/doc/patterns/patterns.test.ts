@@ -195,8 +195,7 @@ describe("patterns", () => {
 		expect(new Set(strokes({ hasLines: true, lineColor: "#ff0000" }))).toEqual(
 			new Set(["#ff0000"]),
 		);
-		// A random pattern throws Map and Outlined only where they drew before: Map as Bands with its
-		// lines, and either kept for old links only when its lines were on.
+		// A random pattern throws Map and Outlined only where they drew before.
 		const old = Array.from({ length: 200 }, (_, seed) => randomPattern(seed, "contours")).filter(
 			({ variant }) => ["map", "outlined"].includes(variant),
 		);
@@ -301,8 +300,7 @@ describe("patterns", () => {
 		const at = outside.shapes.findIndex((shape) => shape.name.startsWith("Contour"));
 		expect(outside.shapes[at].stroke.width).toBe(6);
 		expect(outside.shapes[at + 1].name).toMatch(/^Height/);
-		// Outlines: the shape keeps its fill with no stroke, and the outline is a line of its own,
-		// inside the margin's clip when the pattern is cut off there.
+		// Outlines: the shape keeps its fill with no stroke.
 		const bubbles = makePattern(
 			optionsFor({
 				kind: "bubbles",
@@ -609,8 +607,8 @@ describe("tilings of rectangles", () => {
 
 describe("arches", () => {
 	it("all but touch their neighbours by default, never quite meeting them", () => {
-		// One cell, so the outer band's reach is plain to see: all but a hair of the cell. Meeting
-		// exactly, one curve's small error crosses the next and leaves a hairline between them.
+		// One cell, so the outer band's reach is plain to see: all but a hair of the cell.
+		// Meeting exactly, one curve's small error crosses the next and leaves a hairline between them.
 		const [, outer] = makePattern(
 			optionsFor({
 				kind: "arches",
@@ -967,8 +965,6 @@ describe("every browser", () => {
 		vi.restoreAllMocks();
 	});
 
-	// Sorting by a comparison that isn't the same each time it's asked comes out by how the
-	// engine happens to sort, which changes between browsers and their versions.
 	it("draws the same pattern, however its engine sorts", () => {
 		const drawn = () =>
 			PATTERN_KINDS.map(({ id }) => {

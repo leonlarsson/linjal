@@ -34,11 +34,8 @@ import {
 } from "../store/store";
 
 /**
- * Text: a shape that remembers its words (`shape.text`), so they can be retyped, set in
- * another font or resized for as long as it stays text. Its points and edges are the letters'
- * outlines, drawn again here whenever the words or their setting change; everything else
- * about it (fill, stroke, glow, transform, effects, keyframes) is a shape's. Converting it to
- * shapes gives the letters as shapes of their own, with points to edit.
+ * Text: a shape that remembers its words (`shape.text`).
+ * So they can be retyped, set in another font or resized for as long as it stays text.
  */
 
 export interface IFontChoice {
@@ -334,8 +331,8 @@ interface IPlaceTextOptions extends TText {
 }
 
 /**
- * Puts text in the document as a shape of its own, and selects it. Given a line, the text is
- * set along it, in the same undo step.
+ * Puts text in the document as a shape of its own, and selects it.
+ * Given a line, the text is set along it, in the same undo step.
  */
 export const placeText = async (
 	{ color, ...text }: IPlaceTextOptions,
@@ -402,8 +399,8 @@ const setText = (shapeId: string, text: TText, font: Font) => {
 	}
 
 	const { layout, points, edges, surfaces, text: laid } = outlineOf(font, text);
-	// A change of alignment alone leaves the words where they are: only the side they grow
-	// from changes. So the shape is moved back by as far as its outline moved over.
+	// A change of alignment alone leaves the words where they are: only the side they grow from changes.
+	// So the shape is moved back by as far as its outline moved over.
 	const fontBefore = fontNow(before.text.fontId);
 	const slide =
 		text.align !== before.text.align && fontBefore
@@ -439,8 +436,6 @@ const setText = (shapeId: string, text: TText, font: Font) => {
 				moveOrigin(shape, middleOf(layout));
 			}
 
-			// Keyframes of points are of an outline that's gone, and off its line there's nothing
-			// left for those of the text's place along it to move.
 			doc.animation.tracks = doc.animation.tracks.filter(
 				(track) =>
 					track.shapeId !== shapeId ||
@@ -452,8 +447,8 @@ const setText = (shapeId: string, text: TText, font: Font) => {
 };
 
 /**
- * Changes a text shape's words or how they're set, and draws its outline again. At once when
- * the font is at hand (so typing stays in step), else as soon as it has been read.
+ * Changes a text shape's words or how they're set, and draws its outline again.
+ * At once when the font is at hand (so typing stays in step), else as soon as it has been read.
  */
 export const changeText = (shapeId: string, changes: Partial<TText>) => {
 	const shape = shapeById(editor().doc, shapeId);
@@ -481,9 +476,9 @@ export const changeText = (shapeId: string, changes: Partial<TText>) => {
 };
 
 /**
- * Moves a text along its line. With keyframes it's a keyframe at the playhead, and the display
- * list slides the letters; without, the text is laid out again where it now starts (and with
- * Auto-key on, both).
+ * Moves a text along its line.
+ * With keyframes it's a keyframe at the playhead, and the display list slides the letters.
+ * Without, the text is laid out again where it now starts (and with Auto-key on, both).
  */
 export const setPathOffset = (shapeId: string, offset: number) => {
 	const { doc, autoKey } = editor();
@@ -516,10 +511,6 @@ export const textAndLineOf = (shapes: TShape[]) => {
 		: null;
 };
 
-/**
- * Draws a text's letters again as the document has it now, as part of the step the document
- * is at (no undo step of its own): for a text whose font wasn't read when it had to be laid.
- */
 const outlineAgain = (shapeId: string, font: Font) => {
 	editor().amendDoc((doc) => {
 		const shape = doc.shapes.find((candidate) => candidate.id === shapeId);
@@ -537,8 +528,8 @@ const outlineAgain = (shapeId: string, font: Font) => {
 };
 
 /**
- * A text set along a line before it kept where each letter stands on it can't ride the line
- * as it moves in playback: such texts are laid out again when their document is opened.
+ * A text set along a line before it kept where each letter stands can't ride it in playback.
+ * Such texts are laid out again when their document is opened.
  */
 const bringTextsUpToDate = (doc: TDoc) => {
 	for (const shape of doc.shapes) {
@@ -555,9 +546,9 @@ const bringTextsUpToDate = (doc: TDoc) => {
 };
 
 /**
- * Keeps every text that follows a line on that line: after a change to the line (its points,
- * its place, its turn or size) or to the text's own place, the text is laid along the line as
- * it is now. A text whose line is gone keeps the line as it last was.
+ * Keeps every text that follows a line on that line.
+ * After a change to the line or to the text's own place, the text is laid along the line as it is now.
+ * A text whose line is gone keeps the line as it last was.
  */
 const textsOnTheirLines = (before: TDoc, next: TDoc): TDoc => {
 	if (next.shapes === before.shapes) {
@@ -599,8 +590,8 @@ const textsOnTheirLines = (before: TDoc, next: TDoc): TDoc => {
 			textBefore?.text?.onPath?.lineId === found.id &&
 			placeOf(textBefore) !== placeOf(shape)
 		) {
-			// The text itself was moved, turned or resized: its line goes with it. The text has
-			// no size of its own on a line, so resizing it resizes the line.
+			// The text itself was moved, turned or resized: its line goes with it.
+			// The text has no size of its own on a line, so resizing it resizes the line.
 			line = {
 				...found,
 				transform: {
@@ -675,8 +666,9 @@ export const textsOnLine = (doc: TDoc, lineId: string) =>
 	doc.shapes.filter((shape) => shape.text?.onPath?.lineId === lineId);
 
 /**
- * Sets a text along a line. The line stays a shape of its own, to change, hide or delete: the
- * text follows it for as long as it's there. Returns whether it did.
+ * Sets a text along a line.
+ * The line stays a shape of its own, to change, hide or delete.
+ * The text follows it for as long as it's there.
  */
 export const putTextOnLine = (textId: string, lineId: string) => {
 	const state = editor();
@@ -817,7 +809,8 @@ const lettersOf = (shape: TShape, text: TText, font: Font, groupId: string) =>
 
 /**
  * Turns the selected text into plain shapes, one for each letter, kept together in a group.
- * Their points can then be edited; the words can't be retyped any more.
+ * Their points can then be edited.
+ * The words can't be retyped any more.
  */
 export const convertTextToShapes = async () => {
 	const texts = selectedShapes(editor()).filter((shape) => shape.text && !shape.isLocked);

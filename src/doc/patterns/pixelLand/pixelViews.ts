@@ -6,12 +6,7 @@ import { isMoonUp } from "./pixelHours";
 import { chanceOf } from "./pixelSprites";
 import { newThing, type TPixelThing, type TPixelThingSort } from "./pixelThings";
 
-/**
- * The views a seed composes by a lake in the mountains. Each is put together as a painter would:
- * something near that stands to one side and leads in, a middle ground that comes in from the
- * other, the mountains far off with the light between them, and room left open for the eye.
- * Places are shares of the picture, told from the side what's near stands on.
- */
+/** The views a seed composes by a lake in the mountains. */
 
 export type TViewSettings = Pick<TPattern, "seed" | "height" | "count" | "pixelLand">;
 

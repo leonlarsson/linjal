@@ -62,8 +62,9 @@ const makeTurnsAhead = async () => {
 };
 
 /**
- * Builds what a picked block would be with each other choice while it's looked at, so choosing one shows
- * it at once. One at a time, which leaves the other workers to what's asked for. Gives back how to stop.
+ * Builds what a picked block would be with each other choice while it's looked at.
+ * So choosing one shows it at once.
+ * One at a time, which leaves the other workers to what's asked for.
  */
 export const buildLooksAhead = (look: TBlockLook) => {
 	let isStopped = false;

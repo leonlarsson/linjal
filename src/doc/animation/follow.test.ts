@@ -212,8 +212,6 @@ describe("following a line", () => {
 		const trail = TrailSchema.parse({ enabled: true, length: 100 });
 		const headOf = (rider: ReturnType<typeof follow>, time: number) =>
 			distanceOfShare(path, shareAlong(rider, time, 4), rider.pace);
-		// Back and forth from part way along: it turns round in the middle of the line too, and the
-		// trail folds there instead of jumping to the other side of it.
 		const there = follow({ trail, goesBackAndForth: true, startShare: 0.3 });
 
 		for (const time of [1.99, 2.01, 3.99, 0.01]) {

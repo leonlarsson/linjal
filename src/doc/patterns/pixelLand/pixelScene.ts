@@ -69,9 +69,9 @@ export const steppedSky = ({ screen }: IScene, tone: number) => {
 };
 
 /**
- * A tone as a step of a ramp: a whole one, since large areas are never dithered. Only while a day
- * goes by is there a short while between two, so land turns from one color to the next through
- * a dither and never all at once.
+ * A tone as a step of a ramp: a whole one, since large areas are never dithered.
+ * Only while a day goes by is there a short while between two.
+ * So land turns from one color to the next through a dither and never all at once.
  */
 export const settled = ({ day }: Pick<IScene, "day">, level: number) => {
 	const soft = 0.4 * Math.min(Math.min(day, 1 - day) / 0.01, 1);
@@ -116,10 +116,7 @@ const plainInksAt = (scene: IScene, depth: number): Record<TInk, TTone> => {
 	};
 };
 
-/**
- * What each ink is at a depth, farther off more like the sky behind, for land that's painted in a
- * color of its own or, where it has none, in the land's.
- */
+/** What each ink is at a depth, farther off more like the sky behind. */
 export const inksAt = (scene: IScene, depth: number, paint: TLandPaint): Record<TInk, TTone> => {
 	const inks = plainInksAt(scene, depth);
 	const ramp = scene.palette.rampOf(paint, hazeOf(depth));
@@ -168,11 +165,7 @@ export const brushAt = (scene: IScene, depth: number): TBrush => {
 	return brushOf(scene, depth, (x, y, tone) => set(x, y, tone[0], tone[1]));
 };
 
-/**
- * Mist over a layer, for how thick it is at a place, or null where the land shows through it: first
- * the land a step paler and then, far off alone, the sky's own light, so no dark land is ever
- * dotted with the sky's lightest.
- */
+/** Mist over a layer, for how thick it is at a place, or null where the land shows through it. */
 export const mistOver = (scene: IScene, depth: number, inks: Record<TInk, TTone>) => {
 	const { hour, screen, day } = scene;
 	const [skySteps, landSteps] = screen.steps;

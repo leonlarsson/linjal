@@ -1,10 +1,5 @@
 import type { IBlockImage } from "#/doc/pixels/blockKit";
 
-/**
- * A built block's image as bytes and back, exactly as it was, so a picture drawn from a kept one has the
- * same pixels: the length of its head, its head as JSON, then its lists one after the other.
- */
-
 const LISTS = ["of", "shade", "nx", "ny", "glows", "darkens", "lit"] as const;
 const KINDS = { Int8Array, Int16Array, Uint8Array, Float32Array };
 

@@ -12,10 +12,7 @@ import wall from "#/editor/explore/exploreWall.json";
 import { DEFAULT_GRID, type IPatternPicture, pictureOfHeld } from "#/editor/patterns/patternLink";
 import type { IReadyMade } from "#/render/pictures/exploreStudio";
 
-/**
- * What Explore opens on, by `scripts/bake-explore.mjs`: the first wall, which the server draws, and
- * the six round each of its patterns, which come once someone goes near one.
- */
+/** What Explore opens on, by `scripts/bake-explore.mjs`: the first wall. */
 const FILES = import.meta.glob<string>("./pictures/*/*.webp", { eager: true, import: "default" });
 
 const fileOf = (path: string) => FILES[`./pictures/${path}.webp`];
@@ -43,10 +40,7 @@ export const FIRST_TRAIL: ITrail = { steps: [FIRST], at: 0 };
 /** How wide the first wall's pictures are saved, in pixels (`WALL_SIZES` in the script). */
 const WIDTHS = [640, 1120, 1600, 2400];
 
-/**
- * The pictures of one on the first wall, which the page is sent with: a small one, a large one, and
- * all of them for the browser to take the one that fits.
- */
+/** The pictures of one on the first wall. */
 export const wallPictureOf = ({ id }: IExploreStep) => {
 	const name = ON_WALL.exec(id)?.[1];
 	const files = WIDTHS.map((width) => fileOf(`wall/${name}-${width}`));

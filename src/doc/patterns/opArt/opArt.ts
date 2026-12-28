@@ -40,11 +40,8 @@ import {
 import { tunnelIn } from "./opArtTunnel";
 
 /**
- * Op art: a strict figure (a checkerboard, stripes, dots, cubes, a tunnel) in ink on a ground, bent in places so it
- * swells, sinks and turns. The figure is laid out flat and each of its outlines carried to where
- * the bends put it, as curves that start and end just as the bent sheet does there, so few of them
- * are true at any size. Only the ink is drawn: the ground between is the ground itself, and no
- * two cells share a side that a hairline could show along.
+ * Op art: a strict figure in ink on a ground, bent in places so it swells, sinks and turns.
+ * The figure is laid out flat and each of its outlines carried to where the bends put it.
  */
 
 export type TWarp = TPattern["opArt"]["warps"][number];
@@ -116,8 +113,6 @@ const bendsOf = (options: TPattern): { bend: IBend; warp: TWarp }[] => {
 	return asked.map(({ bend, warp }) => {
 		const { kind, strength, reach } = bend;
 		const isSwell = kind === "bulge" || kind === "roll";
-		// What those like it do where it is, itself among them: it gives way so that all of them
-		// together stay within the limit, or a few on one spot would swallow the figure.
 		const there = asked.reduce((sum, { bend: other }) => {
 			const isAlike = isSwell
 				? other.kind === "bulge" || other.kind === "roll"
@@ -128,8 +123,8 @@ const bendsOf = (options: TPattern): { bend: IBend; warp: TWarp }[] => {
 		const total = Math.max(Math.abs(there), Math.abs(strength), 1e-9);
 		const limit = isSwell
 			? Math.min(
-					// The finer the figure, the less it's pressed together: thinner than a px it would only
-					// flicker. And no square grows as large as the bulge it's in, which would hide the bend.
+					// The finer the figure, the less it's pressed together: thinner than a px it would only flicker.
+					// And no square grows as large as the bulge it's in, which would hide the bend.
 					Math.max(strength < 0 ? Math.log(size / 2.5) : Math.log(size) / 2, 0.4),
 					strength < 0 ? SWELL_LIMIT : Math.max(Math.log((reach * LARGEST_IN_BULGE) / size), 0.3),
 					SWELL_LIMIT,

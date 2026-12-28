@@ -26,11 +26,7 @@ interface IMotionSettingsProps {
 	onShowAnimate: () => void;
 }
 
-/**
- * How a pattern moves: Still or a preset, a click each (each greyed with why where it can't
- * move this pattern), and under All the loop's length and the settings made for motion, which
- * the presets keyframe and any diamond can too.
- */
+/** How a pattern moves. */
 export const MotionSettings = ({
 	moves,
 	settings,
@@ -191,17 +187,14 @@ export const MotionSettings = ({
 	);
 };
 
-/**
- * A pattern's motion as its settings show it: the motion, the settings without it (`settings`
- * is then as they are at the playhead), the playhead, and where a changed motion goes.
- */
+/** A pattern's motion as its settings show it. */
 export interface IPatternMoves {
 	motion: TPatternMotion;
 	base: TPatternSettings;
 	time: number;
 	/**
-	 * A new motion, and the settings too when they change with it (a setting that stops moving);
-	 * `startsOver` when it's a whole new pattern to watch (an example), which waits at its start to be played.
+	 * A new motion, and the settings too when they change with it (a setting that stops moving).
+	 * `startsOver` when it's a whole new pattern to watch, which waits at its start to be played.
 	 */
 	onChange: (motion: TPatternMotion, settings?: TPatternSettings, startsOver?: boolean) => void;
 	/** Why the loop's length isn't set here (the editor's is the document's), when it isn't. */

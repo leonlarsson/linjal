@@ -36,8 +36,7 @@
 	opacity: 1;
 }
 
-/* In the corner, over the end of the button under it, on a ground of its own so it reads on any
-   picture. */
+/* In the corner, over the end of the button under it. */
 .play {
 	position: absolute;
 	right: var(--gutter);

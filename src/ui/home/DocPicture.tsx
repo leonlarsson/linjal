@@ -40,10 +40,7 @@ const drawHere = async (box: HTMLElement, docId: string, width: number) => {
 	return true;
 };
 
-/**
- * A kept document's whole artboard as a picture that fills its box, as sharp as the screen, playing
- * if it moves and isn't too heavy to: in sight only, and never where less motion is asked for.
- */
+/** A kept document's whole artboard as a picture that fills its box. */
 export const DocPicture = ({ docId, onUnreadable }: IDocPictureProps) => {
 	const box = useRef<HTMLSpanElement>(null);
 	const isStill = useMediaQuery("(prefers-reduced-motion: reduce)");

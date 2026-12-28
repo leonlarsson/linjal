@@ -3,9 +3,8 @@ import { keepOnHotReload } from "#/lib/hot";
 import { editor } from "../store/store";
 
 /**
- * What Tab does. It moves through the page, as anywhere, so the whole editor can be reached with the
- * keyboard. After a press of the pointer, with a shape selected and no control holding the keyboard,
- * it goes in and out of that shape's points instead, as in other drawing tools.
+ * What Tab does.
+ * It moves through the page, as anywhere, so the whole editor can be reached with the keyboard.
  */
 const last = keepOnHotReload("tabKey", () => ({ wasPressed: false }));
 

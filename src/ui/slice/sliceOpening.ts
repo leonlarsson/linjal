@@ -19,8 +19,9 @@ import {
 } from "#/render/slice/sliceDraw";
 
 /**
- * How a cut is seen: its line behind the pointer, and all of each new piece washed over what's
- * there, so it's plain what the cut takes; and let go, its sides parting.
+ * How a cut is seen: its line behind the pointer, and all of each new piece washed over what's there.
+ * So it's plain what the cut takes.
+ * And let go, its sides parting.
  */
 
 type TLine = [TVec, TVec];
@@ -188,9 +189,9 @@ const washesOf = (opening: IOpening, placed: IPlacedSlice) => {
 };
 
 /**
- * What's seen of a cut next: its opening as it is now, or null where the line cuts nothing. What's
- * new comes and what isn't cut any more goes little by little, so a piece or a side that changes for
- * a moment doesn't flicker. Null once there's nothing left to see.
+ * What's seen of a cut next: its opening as it is now, or null where the line cuts nothing.
+ * What's new comes and what isn't cut any more goes little by little.
+ * So a piece or a side that changes for a moment doesn't flicker.
  */
 export const shownNext = (
 	before: ICutShown | null,

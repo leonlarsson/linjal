@@ -17,11 +17,6 @@ import { SPECK_TILE, speckUrl } from "../look/specks";
 import { withFlatPixels } from "../pixels/flat";
 import type { TBlend } from "../schema/look";
 
-/**
- * A display list written out as SVG. Nothing here needs a browser, and nothing here decides
- * how anything looks: it only says in SVG what the list already says.
- */
-
 const n = (value: number) => String(round(value, 3));
 
 export const BLEND_CSS: Record<TBlend, string> = {
@@ -137,11 +132,6 @@ const paintAttribute = (
 const matrixAttribute = (matrix: TMatrix) =>
 	isIdentity(matrix) ? "" : ` transform="matrix(${matrix.map(n).join(" ")})"`;
 
-/**
- * A path filled or drawn with a conic gradient, which SVG doesn't have: wedges of one colour each,
- * clipped to the path (or masked by its line) and drawn with crisp edges so no hairline shows
- * between two of them.
- */
 const conicToSvg = (
 	item: IDrawItem,
 	given: Extract<TResolvedPaint, { kind: "conic" }>,
@@ -268,8 +258,9 @@ const groupToSvg = (group: IDrawGroup, list: IDisplayList, definitions: Definiti
 					return `<feFlood flood-color="${flood}" flood-opacity="${n(alpha)}"/><feComposite in2="blur" operator="in" result="blur"/>`;
 				})()
 			: "";
-		// As the canvas draws it: the glow as many times over as it's strong, then the shape over it,
-		// each as see-through as the shape. Fading the two as one would show less of both.
+		// As the canvas draws it: the glow as many times over as it's strong.
+		// Then the shape over it, each as see-through as the shape.
+		// Fading the two as one would show less of both.
 		const faded = (from: string, share: number, name: string) =>
 			`<feComponentTransfer in="${from}" result="${name}"><feFuncA type="linear" slope="${n(share)}"/></feComponentTransfer>`;
 		const layers: string[] = [];
@@ -341,8 +332,8 @@ interface IDrawnInSvg extends IDisplayList {
 }
 
 /**
- * What's behind glass. SVG can only say it by drawing everything there again for each strip of
- * each rib, which no program gets through, so it's the one thing that's put in as a picture.
+ * What's behind glass.
+ * SVG can only say it by drawing everything there again for each strip of each rib.
  */
 const glassToSvg = (
 	groups: IDrawGroup[],
@@ -358,10 +349,6 @@ const glassToSvg = (
 		: null;
 };
 
-/**
- * The shapes in order, as parts. Neighbours that share a group drawn as one (`layers[depth]`)
- * are one part: a `<g>` that fades and blends everything in it together.
- */
 const partsOf = (
 	groups: IDrawGroup[],
 	list: IDrawnInSvg,
@@ -400,8 +387,6 @@ const partsOf = (
 
 			return ` clip-path="url(#${id})"`;
 		});
-		// Browsers clip each shape of a group by itself, which shows a hairline of what's behind the
-		// top one along the clip, but for a group that fades: that's drawn whole, and clipped once.
 		const isOnlyCut =
 			layer.opacity >= 1 && layer.blend === "normal" && !layer.blur && cuts.length > 0;
 		const attributes = [

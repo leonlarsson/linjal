@@ -7,9 +7,9 @@ import type { TResolvedPaint } from "../look/paint";
 import { withFlatPixels } from "../pixels/flat";
 
 /**
- * How much of a picture there is of something (what shines, for a glow), read off what's drawn at
- * places strewn over it. By the shapes and not by a render, so it comes out the same wherever a
- * picture is made; and from enough places that one more or less, as things move, isn't seen.
+ * How much of a picture there is of something, read off what's drawn at places strewn over it.
+ * By the shapes and not by a render, so it comes out the same wherever a picture is made.
+ * And from enough places that one more or less, as things move, isn't seen.
  */
 
 const [ACROSS, DOWN] = [36, 20];
@@ -138,10 +138,6 @@ const countedAt = (
 /** Less of a picture bare than this is the hairlines between its cells and not a ground. */
 export const BARE_GROUND = 0.05;
 
-/**
- * Looks at a picture in each of those places, from the top down: `take` is told what's seen there
- * counts for and how much of the place it is. Gives back how much of the picture is bare.
- */
 const lookOver = (
 	groups: IDrawGroup[],
 	{ minX, minY, maxX, maxY }: IBounds,
@@ -149,8 +145,8 @@ const lookOver = (
 	take: (value: number, share: number, between: TBetween) => void,
 ): number => {
 	const [wide, high] = [(maxX - minX) / ACROSS, (maxY - minY) / DOWN];
-	// One place in each square of a grid, each off its middle its own way, so no pattern lines up
-	// with them.
+	// One place in each square of a grid, each off its middle its own way.
+	// So no pattern lines up with them.
 	const spots = Array.from(
 		{ length: CELL_COUNT },
 		(_, i): TVec => [
@@ -282,7 +278,7 @@ const lookOver = (
 	return left.reduce((sum, one) => sum + one, 0) / CELL_COUNT;
 };
 
-/** How much of a picture there is of what `countOf` counts, from none at 0 to all of it at 1, and how much is bare. */
+/** How much of a picture there is of what `countOf` counts. */
 export const shareSeen = (
 	groups: IDrawGroup[],
 	bounds: IBounds,

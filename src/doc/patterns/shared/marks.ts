@@ -59,19 +59,13 @@ import {
 } from "./wrap";
 
 /**
- * The patterns that aren't a mesh of cells: plaid, contour maps, arches, fish scales,
- * confetti, Truchet tiles and lines that flow. Each is a group of shapes over a backdrop of
- * the first colour, the rest of the colours drawn on it.
+ * The patterns that aren't a mesh of cells.
+ * Each is a group of shapes over a backdrop of the first colour, the rest of the colours drawn on it.
  */
 
 const isSameHandle = (one: TEdge["handleA"], other: TEdge["handleA"]) =>
 	one && other ? one[0] === other[0] && one[1] === other[1] : one === other;
 
-/**
- * Points and edges gathered from several makers into one shape's: points in the same place
- * made one, and edges between the same points the same way made one, so marks that touch
- * share their sides instead of lying on top of each other.
- */
 const gathered = (parts: { points: TPoint[]; edges: TEdge[] }[], joinsShared = false) => {
 	const points: TPoint[] = [];
 	const pointIn = pairTable();
@@ -94,8 +88,8 @@ const gathered = (parts: { points: TPoint[]; edges: TEdge[] }[], joinsShared = f
 	}
 
 	const edges: TEdge[] = [];
-	// With `joinsShared`, a straight side two pieces both have lies inside them once joined:
-	// it's left out, so they're one outline and draw as one, with no seam between them.
+	// With `joinsShared`, a straight side two pieces both have lies inside them once joined: it's left out.
+	// So they're one outline and draw as one, with no seam between them.
 	const isShared: boolean[] = [];
 	const straightOf = pairTable();
 	const curvedOf = pairTable();
@@ -179,10 +173,7 @@ const strokePaintOf = (colors: string[], angle: number): TStroke["paint"] =>
 				span: "shape",
 			};
 
-/**
- * The paint of lines a pattern draws of its own: its Line color when one is chosen, else the
- * kind's own colours for them (Auto).
- */
+/** The paint of lines a pattern draws of its own. */
 export const ownLinePaint = (
 	options: Pick<TPattern, "lineColor">,
 	auto: TStroke["paint"],
@@ -256,10 +247,9 @@ export interface IPlacedLine {
 }
 
 /**
- * A line that runs along the edge of `area`, put where `position` says: centred on the edge as
- * it's given; outside, twice as wide and under the area, which covers its inner half; inside,
- * twice as wide over the area, in a clipped group whose mask is the area, so only its inner
- * half shows. Its dashes keep their lengths. Every kind's lines are placed by this one.
+ * A line that runs along the edge of `area`, put where `position` says.
+ * Centred on the edge as it's given.
+ * Outside, twice as wide and under the area, which covers its inner half.
  */
 export const placedLine = (
 	area: TShape,
@@ -318,10 +308,6 @@ const together = (parts: ILines[]): ILines => ({
 	edges: parts.flatMap(({ edges }) => edges),
 });
 
-/**
- * Lines on a tile that repeats, wherever they show. In dashes, one that goes on for ever is a
- * shape of its own, whose dashes are fitted to how long it is before it's the same again.
- */
 const linesAcross = (
 	wrap: IWrap,
 	name: string,
@@ -364,11 +350,7 @@ const wholeTurnsRound = (wrap: IWrap, [across, down]: TVec): IBounds => {
 	};
 };
 
-/**
- * Stripes across and down in see-through colours, so where they cross is a third colour: a
- * gingham check of even stripes, or a tartan of stripes of many widths in a repeat that
- * mirrors itself.
- */
+/** Stripes across and down in see-through colours, so where they cross is a third colour. */
 export const plaidIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 	const { box, size, stray, colors, variant } = options;
 	const random = seededRandom(options.seed);
@@ -469,16 +451,11 @@ export interface IContourGrid {
 	at: (column: number, row: number) => TVec;
 }
 
-/**
- * Lines where a grid of samples crosses a level, joined end to end: closed loops, or lines
- * that run off the grid's sides, each with the grid side every place on it is on (`sides`, as
- * `gridSideAt()` reads them).
- */
+/** Lines where a grid of samples crosses a level, joined end to end. */
 export const contourLines = (grid: IContourGrid, level: number) => {
 	const { columns, rows, values } = grid;
 	const wide = columns + 1;
-	// A crossing is found by the grid side it's on, so the two cells beside it find the same one:
-	// its number there, less one, with the one or two crossings its line goes on to.
+	// A crossing is found by the grid side it's on, so the two cells beside it find the same one.
 	const crossingAt = new Int32Array(wide * (rows + 1) * 2);
 	const sides: number[] = [];
 	const spots: TVec[] = [];
@@ -602,14 +579,7 @@ export const isInsideOutline = (outline: TVec[], [x, y]: TVec) => {
 	return inside;
 };
 
-/**
- * A map's contours over hills made of noise: the contour lines alone, every fifth heavier;
- * or the land at each height a band of its own colour, the highest the last, with its contour
- * lines drawn over the bands when they're on (`hasLines`), each a darker shade of its band
- * unless a Line color is chosen. `height` is the relief: rolling hills when low, steep peaks
- * over wide valleys when high. Map (its contour lines always, its Line color for the outlines
- * round each band) and Outlined (no contour lines) draw as links from before Bands had them.
- */
+/** A map's contours over hills made of noise: the contour lines alone, every fifth heavier. */
 export const contoursIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 	const { box, size, stray, colors, variant } = options;
 	const group = makeGroup("Contours");
@@ -631,8 +601,8 @@ export const contoursIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 	// An old Map's Line color was for the outlines round its bands, not for its contour lines.
 	const contourLineColor = variant === "bands" ? options.lineColor : null;
 	const relief = 0.6 + options.height * 1.6;
-	// Spacing leaves that share of the lowest land flat, with no lines on it, so the hills
-	// stand apart over open ground.
+	// Spacing leaves that share of the lowest land flat, with no lines on it.
+	// So the hills stand apart over open ground.
 	const lowland = Math.min(options.cellGap, 0.4);
 	const pad = isBands && !wrap ? 1 : 0;
 	const across = wrap && fittedGrid(wrap, [step, step]);
@@ -792,8 +762,8 @@ export const contoursIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 		shapes.push(band);
 
 		if (hasContourLines) {
-			// The same lines again, a darker shade of the band; not along the box's edge,
-			// where the band is closed round.
+			// The same lines again, a darker shade of the band.
+			// Not along the box's edge, where the band is closed round.
 			const outlineOf = () => {
 				const outline = gathered(partsOf());
 				const places = new Map(
@@ -817,8 +787,9 @@ export const contoursIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 			);
 
 			for (const line of contoursAt(level, stroke, outlineOf)) {
-				// Centred, they all go over every band; to a side, each goes by its own band, uphill
-				// (inside) or downhill (outside). An old Map keeps its lines centred.
+				// Centred, they all go over every band.
+				// To a side, each goes by its own band, uphill (inside) or downhill (outside).
+				// An old Map keeps its lines centred.
 				if (variant !== "bands" || options.linePosition === "center") {
 					mapLines.push(line);
 				} else {
@@ -855,10 +826,6 @@ const quarterArc = (middle: TVec, rx: number, ry: number, from: number) => {
 	};
 };
 
-/**
- * The cells of a grid in order, each with what's thrown for it. On a tile that repeats that's
- * thrown once for each of the tile's own cells (`own`), and the grid goes on past what's shown.
- */
 const cellsShown = <T>(
 	wrap: IWrap | undefined,
 	columns: number,
@@ -890,10 +857,7 @@ const cellsShown = <T>(
 /** The most cells of arches, however small they're asked for. */
 export const MOST_ARCHES = 900;
 
-/**
- * A grid of arches: in each cell, bands of colour round a corner, rainbows standing on the
- * cell's floor, or rings round its middle.
- */
+/** A grid of arches: bands of colour round a corner, rainbows, or rings. */
 export const archesIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 	const { box, size, stray, colors, variant } = options;
 	const random = seededRandom(options.seed);
@@ -902,10 +866,9 @@ export const archesIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 	const height = box.maxY - box.minY;
 	const side = Math.max(size, Math.sqrt((width * height) / MOST_ARCHES), 4);
 	const wholeColumns = Math.max(Math.round(width / side), 1);
-	// A rainbow is a half-circle, as tall as half its width: its rows are that tall, so it
-	// fills its cell instead of being stretched up into a half-oval.
-	// Stretch (the height setting) makes them taller or flatter: 50% is round, 100% twice as
-	// tall, 0% half as tall.
+	// A rainbow is a half-circle, as tall as half its width.
+	// Its rows are that tall, so it fills its cell instead of being stretched up into a half-oval.
+	// Stretch makes them taller or flatter: 50% is round, 100% twice as tall, 0% half as tall.
 	const stretch = 2 ** ((options.height - 0.5) * 2);
 	const rowHeight = (variant === "rainbows" ? width / wholeColumns / 2 : side) * stretch;
 	const grid = wrap && gridAcross(options, wrap, [side, rowHeight]);
@@ -914,13 +877,10 @@ export const archesIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 	const [across, down] = [width / columns, height / rows];
 	const bands = Math.min(Math.max(Math.round(options.count), 1), 10);
 	const marks = markColorsOf(colors);
-	// How far the outermost band reaches into its cell: all but a hair of the way, so it all
-	// but meets its neighbours' at the corners, and less leaves room between them. Meeting
-	// them exactly, a curve's own small error crosses the next one and leaves a hairline.
+	// How far the outermost band reaches into its cell: all but a hair of the way.
+	// So it all but meets its neighbours' at the corners, and less leaves room between them.
+	// Meeting them exactly, a curve's own small error crosses the next one and leaves a hairline.
 	const reach = Math.min(1 - options.cellGap, 0.998);
-	// Each band's shapes, by colour, the outermost band first.
-	// On a tile that repeats, in one order wherever the cells begin, since a line lies partly over
-	// the arch beside it.
 	const byBand = Array.from(
 		{ length: bands },
 		() => new Map<string, ILines[]>(wrap ? marks.map((color) => [color, []]) : []),
@@ -1074,10 +1034,7 @@ const scalesAcross = (
 /** The most squares as wide as a scale's radius that fit the box, however small it's asked for. */
 export const MOST_SCALES = 700;
 
-/**
- * Fish scales, each a fan of rings, in rows that each overlap the one above: the wave
- * pattern drawn in rings, or each scale one flat colour.
- */
+/** Fish scales, each a fan of rings, in rows that each overlap the one above. */
 export const scalesIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 	const { box, size, variant } = options;
 	const group = makeGroup("Scales");
@@ -1294,8 +1251,9 @@ const QUARTER_REACH = (4 / 3) * Math.tan(Math.PI / 8);
 const [FATTEST_ARC, FINEST_ARC] = [0.66, 0.6];
 
 /**
- * Truchet's arcs as outlines whose width follows a field of noise, so the lines swell and thin
- * out as they wind. An arc is as wide where it leaves a tile as the next one begins there.
+ * Truchet's arcs as outlines whose width follows a field of noise.
+ * So the lines swell and thin out as they wind.
+ * An arc is as wide where it leaves a tile as the next one begins there.
  */
 const swollenArcs = (
 	options: TPattern,
@@ -1322,8 +1280,8 @@ const swollenArcs = (
 
 		return lerp(Math.min(lineWidth / side, 0.98), swollen, truchet.swell) / 2;
 	};
-	// Arcs that lap each other, across a tile or a hair past its side, are kept in shapes apart;
-	// see-through ones don't lap, or it would show.
+	// Arcs that lap each other, across a tile or a hair past its side, are kept in shapes apart.
+	// See-through ones don't lap, or it would show.
 	const lap = lineOpacity < 1 ? 0 : 0.5 / side;
 	const lots = Array.from({ length: 4 }, () => ({ points: [] as TPoint[], edges: [] as TEdge[] }));
 
@@ -1384,9 +1342,9 @@ const swollenArcs = (
 };
 
 /**
- * Truchet tiles: squares each holding two quarter arcs (or a diagonal, or a half filled) at
- * one of two turns, which join from tile to tile into winding lines. Orderly, the turns
- * alternate into rings; irregular, they wander.
+ * Truchet tiles: squares each holding two quarter arcs at one of two turns.
+ * Orderly, the turns alternate into rings.
+ * Irregular, they wander.
  */
 export const truchetIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 	const { box, size, stray, colors, variant, angle } = options;
@@ -1539,8 +1497,8 @@ const isNearCopy = (wrap: IWrap, of: TVec, at: TVec, reach: number) => {
 export const MOST_FLOW_SQUARES = 1800;
 
 /**
- * Lines that flow side by side through a field of turns, kept about as far apart as `size`
- * all along: straight as the angle when even, swirling as they get irregular.
+ * Lines that flow side by side through a field of turns, kept about as far apart as `size` all along.
+ * Straight as the angle when even, swirling as they get irregular.
  */
 export const flowIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 	const { box, size, stray, colors, variant, angle } = options;
@@ -1549,9 +1507,7 @@ export const flowIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 	const width = box.maxX - box.minX;
 	const height = box.maxY - box.minY;
 	const apart = Math.max(size, Math.sqrt((width * height) / MOST_FLOW_SQUARES), 4);
-	// The lines are laid out on the land at rest, and a drifting one only bends them (below), so
-	// as it moves no line drops out, comes back or takes another's color, and at a whole turn
-	// it's the very picture at rest again.
+	// The lines are laid out on the land at rest, and a drifting one only bends them.
 	const turnIn = (field: (x: number, y: number) => number) => (x: number, y: number) =>
 		base + (field(x, y) - 0.5) * swirl;
 	const base = degToRad(angle);
@@ -1566,8 +1522,6 @@ export const flowIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 	// Where every line's points are, in squares of `apart`, so nearness is asked of a few.
 	const taken = new Map<string, { at: TVec; line: number }[]>();
 	const cellOf = (x: number, y: number) => `${Math.floor(x / apart)},${Math.floor(y / apart)}`;
-	// On a tile that repeats, a place is on the tile's own copy of it, and what's near its edges
-	// is kept by the far ones too.
 	const keep = (at: TVec, line: number) => {
 		const spots = wrap ? copiesNear(wrap, at, apart * 2) : [at];
 
@@ -1620,8 +1574,8 @@ export const flowIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 				break;
 			}
 
-			// A line that curls back onto itself stops before it crosses. Over the edges of a tile
-			// that repeats, it can also come round to where it went the other way.
+			// A line that curls back onto itself stops before it crosses.
+			// Over the edges of a tile that repeats, it can also come round to where it went the other way.
 			const isOwnNear = wrap
 				? [...before.slice(4), ...spots.slice(0, -4)].some(
 						(spot) => distanceAcross(wrap, spot, next) < apart * 0.5,
@@ -1680,8 +1634,6 @@ export const flowIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 
 	const marks = markColorsOf(colors);
 	const byColor = marks.map(() => [] as { points: TPoint[]; edges: TEdge[] }[]);
-	// Drifting, each line is traced again from where it starts, as many steps each way, through
-	// the moved land, stopping only at the box's edge.
 	const retrace = (
 		from: TVec,
 		count: number,
@@ -1713,8 +1665,8 @@ export const flowIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 		: lines;
 
 	for (const spots of shown) {
-		// Each line takes its color in turn even when drifting has left it too short to draw, so
-		// the others keep theirs.
+		// Each line takes its color in turn even when drifting has left it too short to draw.
+		// So the others keep theirs.
 		const which = Math.floor(random() * marks.length);
 
 		if (spots.length > 1) {

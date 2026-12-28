@@ -38,9 +38,8 @@ import {
 import { type IMotionKey, timesOf } from "./timing";
 
 /**
- * Where a ready-made motion is worked out: the parts of the drawing, when each has its turn, and
- * the ways a motion moves them. Everything is said as a change from how the drawing is, and
- * written as ordinary keyframes and effects once the motion is done.
+ * Where a ready-made motion is worked out.
+ * The parts of the drawing, when each has its turn, and the ways a motion moves them.
  */
 
 /** How a part is moved, as a change from how it is: 0 and 1 leave it alone. */
@@ -110,9 +109,9 @@ const isSame = (a: TKeyValue | undefined, b: TKeyValue | undefined) =>
 		: JSON.stringify(a) === JSON.stringify(b));
 
 /**
- * One track's keyframes with others put among them, where that leaves both as they are: the new
- * ones lie where the others hold still, at the value the new ones start and end with. Null where
- * it doesn't.
+ * One track's keyframes with others put among them, where that leaves both as they are.
+ * The new ones lie where the others hold still, at the value the new ones start and end with.
+ * Null where it doesn't.
  */
 export const mergedKeys = (known: TKeyframe[], more: TKeyframe[]): TKeyframe[] | null => {
 	if (known.length === 0 || more.length === 0) {
@@ -192,10 +191,7 @@ export const makeStage = (
 			? 1
 			: Math.min(most + (1 - most) / parts.length ** 0.7, 1 / (1 + waits * depthOf(parts)));
 
-	/**
-	 * When each part has its turn in a stretch of time. Nothing comes before what it lies on is
-	 * partly there (`waitsShare` of a turn), and nothing goes before what lies on it.
-	 */
+	/** When each part has its turn in a stretch of time. */
 	const turnsIn = (from: number, length: number, goesOut = false) => {
 		const share = shareOf(turnShare, waitsShare);
 		const at = new Map(
@@ -364,10 +360,9 @@ export const makeStage = (
 			: (shapes.find((shape) => shape.id === part.id)?.groupId ?? null);
 
 	/**
-	 * Shows parts only inside an outline on the page: what's outside it is behind something. Parts
-	 * drawn one right after another share one mask; the rest get one each. A shape that's no part
-	 * (hidden, say) between two of them parts them too: a group's shapes are drawn together, so
-	 * one mask for both would change the order things lie in.
+	 * Shows parts only inside an outline on the page: what's outside it is behind something.
+	 * Parts drawn one right after another share one mask.
+	 * The rest get one each.
 	 */
 	const hideOutside = (those: IPart[], inside: TVec[], name: string): TShape[] => {
 		const runs: IPart[][] = [];
@@ -427,8 +422,8 @@ export const makeStage = (
 	};
 
 	/**
-	 * What's gone out waits where it is until the loop's very end, then is back where it comes
-	 * in from, unseen: so every track ends as it starts, and the loop closes to the last digit.
+	 * What's gone out waits until the loop's very end, then is back where it comes in from, unseen.
+	 * So every track ends as it starts.
 	 */
 	const closed = (keys: TKeyframe[]): TKeyframe[] => {
 		const [first, last] = [keys[0], keys[keys.length - 1]];
@@ -572,8 +567,7 @@ export const makeStage = (
 			const isUneven = (channels.get("scaleX") ?? []).some(
 				(key, i) => !near(key.value, channels.get("scaleY")?.[i]?.value ?? 1),
 			);
-			// What it can't take itself goes on a group of its own round it: beside keyframes made by
-			// hand, squashing something that lies at an angle, or an effect its linked copies would take too.
+			// What it can't take itself goes on a group of its own round it.
 			const isTaken = [...channels].some(
 				([channel, keys]) => !canWrite(part.id, PATHS[channel], keysOn(channel, keys)),
 			);

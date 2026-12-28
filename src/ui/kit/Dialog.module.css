@@ -66,8 +66,7 @@
 	height: calc(100dvh - 48px);
 }
 
-/* A splash: the picture has the right half to itself, from edge to edge, by the room the dialog
-   keeps at its right for it. */
+/* A splash: the picture has the right half to itself, from edge to edge. */
 .popup[data-pictured] {
 	--picture-width: 400px;
 	width: 760px;
@@ -105,9 +104,7 @@
 	width: 360px;
 }
 
-/* It fades in and out where it stands, never scaled: a browser draws a scaled layer as a picture
-   of itself, soft until it's drawn again, and a heavy dialog (the pattern generator's pictures)
-   stayed blurred and doubled for a while as it opened. */
+/* It fades in and out where it stands, never scaled. */
 .popup[data-starting-style],
 .popup[data-ending-style] {
 	opacity: 0;

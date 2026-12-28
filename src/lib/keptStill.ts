@@ -10,10 +10,9 @@ interface IKeptStillOptions {
 }
 
 /**
- * A small picture of what's in hand on a page, kept beside it: only the browser knows that, and
- * drawing it takes a moment, so the page's first paint would hold another. A script in its head
- * puts this one in the ready-made picture's place. All of it is under the app's name, as
- * everything it keeps is, so Delete everything finds it.
+ * A small picture of what's in hand on a page, kept beside it.
+ * A script in its head puts this one in the ready-made picture's place.
+ * All of it is under the app's name, as everything it keeps is, so Delete everything finds it.
  */
 export const keptStill = ({ name, stillId, style = "" }: IKeptStillOptions) => {
 	const key = `${APP_NAME.toLowerCase()}:${name}`;

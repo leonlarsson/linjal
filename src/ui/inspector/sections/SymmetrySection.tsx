@@ -44,8 +44,8 @@ export const SymmetrySection = ({ shown, shapeIds }: IShapeSectionsProps) => {
 				]}
 				onChange={(kind) =>
 					changeShapes(shapeIds, (draft) => {
-						// A mirror across the shape's middle would lie on the shape itself: a half
-						// just drawn is mirrored across its flat side instead.
+						// A mirror across the shape's middle would lie on the shape itself.
+						// A half just drawn is mirrored across its flat side instead.
 						for (const axis of draft.symmetry.kind === "none" ? mirrorAxesOf(kind) : []) {
 							if (mirrorSideOf(draft, axis) === "center") {
 								setMirrorSide(draft, axis, likelyMirrorSide(draft, axis));

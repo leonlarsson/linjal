@@ -13,8 +13,9 @@ import {
 } from "./restedDrawing";
 
 /**
- * Makes a picture and draws it in a worker (`usePainter()`), for one that would hold the page up. What takes long is handed over coarse first and then sharp; what has been asked for
- * since is always done before anything is drawn finer.
+ * Makes a picture and draws it in a worker (`usePainter()`), for one that would hold the page up.
+ * What takes long is handed over coarse first and then sharp.
+ * What has been asked for since is always done before anything is drawn finer.
  */
 
 export interface IPaintRequest {

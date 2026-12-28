@@ -1,8 +1,6 @@
 /*
- * Design tokens. Every colour and radius used by the UI comes from here, so the look only
- * changes in this file. The app is dark only, flat and grey: nothing in the interface glows
- * or casts a shadow, and colour is kept for what it means (selected, keyframe, playhead), so
- * the artwork is the only other colour on screen.
+ * Design tokens.
+ * Every colour and radius used by the UI comes from here, so the look only changes in this file.
  */
 :root {
 	color-scheme: dark;
@@ -59,14 +57,18 @@
 	--warning: #ffb224;
 	--warning-soft: rgb(255 178 36 / 0.14);
 	--success: #3fb950;
-	/* The mark's green: the maker's own things alone (Support, in every top bar), so they never read as
-	   one more control of the editor. */
+	/*
+	 * The mark's green: the maker's own things alone.
+	 * So they never read as one more control of the editor.
+	 */
 	--brand: #2ff0b4;
 	--brand-soft: rgb(47 240 180 / 0.1);
 	--brand-line: rgb(47 240 180 / 0.35);
 
-	/* A picture of a print and no part of the interface: the light wall a finished overprint hangs on,
-	   the words on it, and the shade of its frame. As a picture it may have light and shade. */
+	/*
+	 * A picture of a print and no part of the interface.
+	 * As a picture it may have light and shade.
+	 */
 	--wall: radial-gradient(120% 90% at 30% 0%, #efece5, #d9d5cd 60%, #c3beb3);
 	--wall-text: #26241f;
 	--wall-text-muted: #625d52;
@@ -89,8 +91,7 @@
 	--text-bar: 13px;
 	--text-large: 13px;
 
-	/* The edge of a control that can be pressed, up and pressed in: none here, a button's in a game in
-	   the pixel look (`ui/pixelLook/`). */
+	/* The edge of a control that can be pressed, up and pressed in. */
 	--control-edge: none;
 	--control-edge-on: none;
 
@@ -144,8 +145,10 @@ body {
 
 /* A page to read, which scrolls as a whole: by the keyboard at once, and a phone's bars give way. */
 html[data-scrolls] {
-	/* An open menu or dialog keeps the scrollbar's room by this. Kept always, or what's sized by the
-	   window's width would change as one opens. */
+	/*
+	 * An open menu or dialog keeps the scrollbar's room by this.
+	 * Kept always, or what's sized by the window's width would change as one opens.
+	 */
 	scrollbar-gutter: stable;
 }
 
@@ -186,8 +189,8 @@ textarea {
 }
 
 /*
- * Round a canvas that fills its box the line goes inside the edge, over the artwork, so there it's a
- * light one with a dark one inside it, which shows on any color.
+ * Round a canvas that fills its box the line goes inside the edge, over the artwork.
+ * So there it's a light one with a dark one inside it, which shows on any color.
  */
 [data-holds-canvas] > canvas:focus-visible {
 	outline: 0;
@@ -228,11 +231,7 @@ textarea {
 	}
 }
 
-/*
- * The system's own few colors (Windows' contrast themes). Left to the browser, every ground would
- * go and with it what's told by a ground: pressed, selected, highlighted, every slider and swatch.
- * Since the look is all in the tokens, they take the system's colors instead, and nothing is lost.
- */
+/* The system's own few colors (Windows' contrast themes). */
 @media (forced-colors: active) {
 	:root {
 		forced-color-adjust: none;

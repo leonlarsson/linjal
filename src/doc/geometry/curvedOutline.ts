@@ -6,10 +6,9 @@ import type { TCurve } from "./bezier";
 import type { TPath } from "./path";
 
 /**
- * The outline of lines whose points say how wide they are, in curves of its own: two for each curve
- * of a line, one to either side, bent as that one is. For lines that only ever bend gently, where
- * it takes far fewer pieces than the straight ones of `widthProfile.ts` and stays smooth however
- * large it's drawn. To fill by the nonzero rule, as that one.
+ * The outline of lines whose points say how wide they are, in curves of its own.
+ * Two for each curve of a line, one to either side, bent as that one is.
+ * For lines that only ever bend gently.
  */
 
 const QUARTER = 0.5523;

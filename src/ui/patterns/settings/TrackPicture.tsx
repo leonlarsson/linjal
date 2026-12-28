@@ -21,8 +21,8 @@ interface ITrackPictureProps {
 }
 
 /**
- * A slider's track that shows the pattern in hand at the values along it, for a `SliderField`'s
- * `track`. Where the pattern doesn't show by so little what the setting does, the track is plain.
+ * A slider's track that shows the pattern in hand at the values along it.
+ * Where the pattern doesn't show by so little what the setting does, the track is plain.
  */
 export const TrackPicture = ({ settings, at, min, max, step, picture }: ITrackPictureProps) => {
 	const element = useRef<HTMLSpanElement>(null);

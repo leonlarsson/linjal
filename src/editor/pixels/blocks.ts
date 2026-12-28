@@ -50,9 +50,9 @@ import {
 import { pixelUnder, placeOf } from "./stroke";
 
 /**
- * Blocks in a pixel picture: putting them down, picking those that stand there, and changing them. While
- * one is moved or about to be placed, only the box it's in is drawn again; the document changes once,
- * when the pointer lets go.
+ * Blocks in a pixel picture: putting them down, picking those that stand there, and changing them.
+ * While one is moved or about to be placed, only the box it's in is drawn again.
+ * The document changes once, when the pointer lets go.
  */
 
 export const newSeed = () => Math.floor(Math.random() * 0x7fffffff);
@@ -312,8 +312,8 @@ const onCanvas = ([x, y]: TVec): TVec | null => {
 };
 
 /**
- * A press on a block's tile: dragged off onto the canvas, the block goes where it's let go of. A press
- * that never leaves the tile is the tile's own click.
+ * A press on a block's tile: dragged off onto the canvas, the block goes where it's let go of.
+ * A press that never leaves the tile is the tile's own click.
  */
 export const dragBlockOut = (from: TVec, take: () => void) => {
 	let isOut = false;
@@ -378,8 +378,8 @@ const fitToPicture = async (inHand: IBlockInHand) => {
 };
 
 /**
- * The pixel size at which the block in hand fits a new picture at its full size; null when there's a
- * picture already, or none is small enough.
+ * The pixel size at which the block in hand fits a new picture at its full size.
+ * Null when there's a picture already, or none is small enough.
  */
 export const finerPixelsFor = (inHand: IBlockInHand) => {
 	const { doc, selection } = editor();
@@ -460,7 +460,10 @@ export const pickBlocks = (ids: string[]) => {
 	requestRedraw();
 };
 
-/** Picks a block by its row in Layers, with the Select tool in hand to move it; `isAdding` for one more, or one less. */
+/**
+ * Picks a block by its row in Layers, with the Select tool in hand to move it.
+ * `isAdding` for one more, or one less.
+ */
 export const pickBlockInList = (
 	shape: TPixelShape,
 	{ layerId, blockId }: { layerId: string; blockId: string },
@@ -779,8 +782,8 @@ export const orderBlocks = (to: "front" | "back") => {
 };
 
 /**
- * One step: just behind the first block they cover, or before the first that covers them, whatever
- * layer it's on. Says whether there were blocks picked at all.
+ * One step: just behind the first block they cover, or before the first that covers them.
+ * Says whether there were blocks picked at all.
  */
 export const stepBlocks = (way: "forward" | "backward") => {
 	const { shape, blocks } = pickedBlocks();

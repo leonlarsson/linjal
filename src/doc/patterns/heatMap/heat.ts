@@ -24,10 +24,9 @@ import {
 } from "../shared/parts";
 
 /**
- * A heat map: many paths between a few hotspots, each part of them coloured by how much else
- * passes near it, over the same heat as ground, with specks strewn round them. Every place is
- * worked out straight from the settings (none is found by trying), so as a setting moves the
- * picture moves with it and nothing jumps.
+ * A heat map: many paths between a few hotspots.
+ * Every place is worked out straight from the settings.
+ * So as a setting moves the picture moves with it and nothing jumps.
  */
 
 const PATH_STEPS = 16;
@@ -81,13 +80,12 @@ const hotspotsOf = ({ box, count, height, center, seed, heat }: TPattern) => {
 	const [cx, cy] = atShareOf(box, center);
 	const [width, tall] = [box.maxX - box.minX, box.maxY - box.minY];
 	const spots: { at: TVec; weight: number }[] = [];
-	// The placed ones are the first of the count. One is thrown even so: where a path would go
-	// that no placed hotspot draws.
+	// The placed ones are the first of the count.
+	// One is thrown even so: where a path would go that no placed hotspot draws.
 	const wanted = clamp(Math.round(count) - heat.points.length, 1, 24);
 
 	for (let i = 0; i < wanted; i++) {
-		// The place farthest from the hotspots so far, of a few thrown: they keep apart, and one
-		// more hotspot leaves the others where they were.
+		// The place farthest from the hotspots so far, of a few thrown.
 		let best: TVec = [0, 0];
 		let farthest = -1;
 
@@ -119,8 +117,8 @@ const PULL_WEIGHT = 3;
 const CHANGING_OVER = 0.03;
 
 /**
- * What the hotspots someone placed do to the paths: which end at them, and how those passing by
- * bend towards them. Both go smoothly with a hotspot's place and pull, so either can be keyframed.
+ * What the hotspots someone placed do to the paths.
+ * Both go smoothly with a hotspot's place and pull, so either can be keyframed.
  */
 const placedOf = ({ box, count, heat }: TPattern, thrownWeight: number) => {
 	const [width, tall] = [box.maxX - box.minX, box.maxY - box.minY];
@@ -168,8 +166,8 @@ const placedOf = ({ box, count, heat }: TPattern, thrownWeight: number) => {
 	const nearnessOf = (dx: number, dy: number, within: number) =>
 		Math.exp(-(dx * dx + dy * dy) / (within * within));
 	/**
-	 * A place on a path, drawn towards the hotspots near it. What's at one hotspot is left to it,
-	 * so two close together each keep their heat where they are.
+	 * A place on a path, drawn towards the hotspots near it.
+	 * What's at one hotspot is left to it, so two close together each keep their heat where they are.
 	 */
 	const bent = (at: TVec): TVec => {
 		const near = spots.map((spot) => {

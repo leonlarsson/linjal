@@ -2,13 +2,9 @@ import { SASHIKO_MOTIF_IDS } from "#/doc/patterns/sashiko/sashikoSchema";
 import { distance, seededRandom, TAU, type TVec } from "#/lib/math";
 
 /**
- * The motifs Sashiko is stitched in, each drawn from a recipe on a grid of squares or triangles:
- * the lines of one repeat, and the two steps that carry it across the cloth. Every line runs from
- * one place where lines meet or turn to the next and never across another, since that's what its
- * stitches are fitted to. Lengths are in motif sizes, so a recipe knows nothing of px.
- *
- * None has a place a quarter turn leaves as it was but a flip doesn't: hooked key frets are left
- * out on purpose, and a test looks for them in every motif.
+ * The motifs Sashiko is stitched in, each drawn from a recipe on a grid of squares or triangles.
+ * Every line runs from one place where lines meet or turn to the next and never across another.
+ * Lengths are in motif sizes, so a recipe knows nothing of px.
  */
 
 /** A line of a motif from one place to the next: straight, or along a curve given closely. */
@@ -190,10 +186,6 @@ const feathers = (): IMotif => {
 	};
 };
 
-/**
- * Rows of running stitch across and down, a stitch to a step, each row starting on a stitch or on
- * a gap as `starts` says in turn: where they meet, the stitches make stepped outlines.
- */
 const oneStitch = (starts: number[], step: number): IMotif => {
 	const count = starts.length;
 	const lines: IMotifLine[] = [];

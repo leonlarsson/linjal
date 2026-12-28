@@ -6,8 +6,8 @@ import type { IPixelBox } from "./paint";
 import type { TPixelLayer, TPixels } from "./schema";
 
 /**
- * How little of a picture has to be drawn again when a block in it is turned, moved or built at last: a
- * scene has dozens of layers, and only the box around that block looks different.
+ * How little of a picture has to be drawn again when a block in it is turned, moved or built at last.
+ * A scene has dozens of layers, and only the box around that block looks different.
  */
 
 /** A picture as it was drawn, and what stood in it then. */

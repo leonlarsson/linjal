@@ -8,9 +8,9 @@ import { type IPrint, PRINTS, pictureOfPrint, printFor, sizeAfter, type TSheet }
 import { isApartFromLast, noteShown } from "./randomize";
 
 /**
- * What Randomize on the patterns' start page goes through first: prints picked by eye, in an order of chance, each once. A
- * visitor's first presses are then all good ones, and at once, since they're ready-made. After
- * them it's the real thing.
+ * What Randomize on the patterns' start page goes through first.
+ * A visitor's first presses are then all good ones, and at once, since they're ready-made.
+ * After them it's the real thing.
  */
 
 /** How many presses of a visit, loaded again or not, give one of them. */
@@ -55,10 +55,7 @@ export const printFrom = ({ grid, settings }: IPatternPicture): IPrint | null =>
 		(looksOn("wide").get(lookOf(settings)) ?? looksOn("upright").get(lookOf(settings)))) ||
 	null;
 
-/**
- * The print a picture is, as it was picked for a sheet: not one in other colors, or changed in any
- * way, or composed for the other.
- */
+/** The print a picture is. */
 export const printOf = (picture: IPatternPicture, sheet: TSheet): IPrint | null => {
 	const print = looksOn(sheet).get(lookOf(picture.settings));
 

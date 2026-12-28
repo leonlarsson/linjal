@@ -23,12 +23,6 @@ import {
 } from "./cityPlan";
 import { dealtOf } from "./cityThings";
 
-/**
- * How a city's blocks are built up. A block is one thing: a row of slabs, a yard with houses all
- * round it, two rows of small ones with a ridge, a few towers, a square. What stands in it is of
- * one sort and nearly one height, which is what makes a city look laid out and not thrown.
- */
-
 /** What lies on a block's ground, under what stands there. */
 export interface IPatch extends IPlot {
 	kind: "lawn" | "path" | "water";

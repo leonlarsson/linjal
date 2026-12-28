@@ -151,8 +151,8 @@ describe("what can be keyframed", () => {
 				)
 				.filter(Boolean);
 		const start = colorsAt(0);
-		// One colour in the document, many on the page, and others once the lamp has moved:
-		// the lamp is the gem's light, and nothing of the gem itself is keyframed.
+		// One colour in the document, many on the page, and others once the lamp has moved.
+		// The lamp is the gem's light, and nothing of the gem itself is keyframed.
 		expect(new Set(start).size).toBeGreaterThan(10);
 		expect(colorsAt(2)).not.toEqual(start);
 		expect(colorsAt(4)).toEqual(start);

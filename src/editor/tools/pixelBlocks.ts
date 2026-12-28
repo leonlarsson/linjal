@@ -74,9 +74,8 @@ export const pickedOutline = (state: Pick<IEditorState, "isInPixels">) => {
 };
 
 /**
- * The Select tool among pixels: a press on a block picks it and drags it, and where there are blocks a
- * drag beside them boxes several. With Auto-select off it's as among shapes: a press moves what's picked,
- * wherever it lands, and Ctrl, Shift or a double click picks. Anywhere else, and among vector shapes, it's the tool it always is.
+ * The Select tool among pixels.
+ * Anywhere else, and among vector shapes, it's the tool it always is.
  */
 export const withBlocks = (tool: ITool, isOnHandle: (pointer: IPointer) => boolean): ITool => {
 	let boxFrom: TVec | null = null;

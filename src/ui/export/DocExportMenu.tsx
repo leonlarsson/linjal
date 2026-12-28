@@ -32,8 +32,8 @@ interface IDocExportMenuProps {
 }
 
 /**
- * Export, a menu for a still picture: PNG at three sizes, SVG, a copy for the clipboard, and on
- * paper. Overprint's and Slice's.
+ * Export, a menu for a still picture: PNG at three sizes, SVG, a copy for the clipboard, and on paper.
+ * Overprint's and Slice's.
  */
 export const DocExportMenu = ({ docNow, size, isCompact, variant }: IDocExportMenuProps) => {
 	const { isDone, markDone } = useDone();

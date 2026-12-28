@@ -222,9 +222,8 @@ interface IExportDocDialogProps {
 }
 
 /**
- * The export dialog for any document: the editor's (File → Export) and a pattern's on the
- * patterns page (Print… and Export animation…), so both pick the format, frame rate, size, speed,
- * part of the loop and paper the same way.
+ * The export dialog for any document: the editor's and a pattern's on the patterns page.
+ * So both pick the format, frame rate, size, speed, part of the loop and paper the same way.
  */
 export const ExportDocDialog = ({
 	doc: whole,
@@ -276,8 +275,7 @@ export const ExportDocDialog = ({
 	const { isDone, markDone } = useDone();
 	const [isCopying, setIsCopying] = useState(false);
 	const format = EXPORT_FORMATS.find((candidate) => candidate.id === formatId) ?? EXPORT_FORMATS[0];
-	// An animation that doesn't end where it starts wasn't made to loop: it plays once, unless
-	// the part taken of it does loop, or something else is picked.
+	// An animation that doesn't end where it starts wasn't made to loop: it plays once.
 	const closes = useMemo(
 		() => !format.isAnimated || closesOnItself(whole, spanOf(whole)),
 		[whole, format.isAnimated],
@@ -300,8 +298,8 @@ export const ExportDocDialog = ({
 		? Math.max(Math.round(inches * dotsPerInch), 1) / whole.width
 		: Number.parseFloat(scaleText);
 	const speed = Number.parseFloat(speedText);
-	// Kept from one drawing of this form to the next: the preview starts over whenever its
-	// document is another one.
+	// Kept from one drawing of this form to the next.
+	// The preview starts over whenever its document is another one.
 	const retimed = useMemo(() => retimeDoc(whole, 1 / speed), [whole, speed]);
 	const doc = format.isAnimated ? retimed : whole;
 	const rates = frameRatesOf(format.id, doc);
@@ -376,8 +374,8 @@ export const ExportDocDialog = ({
 			? fitsInCanvas(width * sheet.columns, height * sheet.rows)
 			: fitsInCanvas(width, height));
 
-	// The buttons under a warning go with it, so before one does, the keyboard is put on the
-	// setting it changes.
+	// The buttons under a warning go with it.
+	// So before one does, the keyboard is put on the setting it changes.
 	const focusPlayback = (value: TPlayback) =>
 		settings.current
 			?.querySelectorAll<HTMLElement>("[role=group] [aria-pressed]")

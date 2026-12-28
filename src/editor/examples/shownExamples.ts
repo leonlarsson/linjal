@@ -7,9 +7,8 @@ import type { listExamples } from "../../../scripts/listExamples";
 import { type IListable, inKindOrder, searchWordsOf } from "./exampleList";
 
 /**
- * The few examples the patterns' start page shows, others each time the page is loaded. They're
- * picked from a list that knows only this much of each, since the examples themselves are too much
- * to load for a row of them: `scripts/listExamples.ts` makes it, so a new one is in it by itself.
+ * The few examples the patterns' start page shows, others each time the page is loaded.
+ * They're picked from a list that knows only this much of each.
  */
 export interface IListedExample extends IListable {
 	colors: string[];
@@ -144,9 +143,9 @@ export const otherExamples = (): IListedExample[] => {
 };
 
 /**
- * What to show. The server picks others for each load of the page and sends them with it, so
- * they're there from the first paint. In the browser, where the page is come to from another, it's
- * those shown last, even if that other page was loaded again meanwhile.
+ * What to show.
+ * The server picks others for each load of the page and sends them with it.
+ * So they're there from the first paint.
  */
 export const shownExamples = (): IListedExample[] => {
 	if (typeof window === "undefined") {

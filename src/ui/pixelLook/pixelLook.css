@@ -1,10 +1,6 @@
 /*
  * The interface while pixels are drawn: the same parts in the same places, dressed by other tokens.
- * Nothing here knows a component by name. What a part looks like is said once, by its tokens, so a
- * new panel or dialog wears this without a line of its own; if something looks wrong in it, that
- * part has a color, a corner or a size written out where a token belongs.
- *
- * Fetched only when Pixels is first opened (`usePixelLook.ts`).
+ * Nothing here knows a component by name.
  */
 @font-face {
 	font-family: "Linjal Pixels";

@@ -1,8 +1,9 @@
 import type { IBlockImage } from "./block";
 
 /**
- * A block's image turned round its foot by any angle. Every pixel of it is one that was there, whole:
- * the one that takes the most of its place, so nothing's mixed and thin lines don't fall apart.
+ * A block's image turned round its foot by any angle.
+ * Every pixel of it is one that was there, whole: the one that takes the most of its place.
+ * So nothing's mixed and thin lines don't fall apart.
  */
 
 const LOOKS = 3;

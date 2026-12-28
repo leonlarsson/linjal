@@ -4,8 +4,8 @@ import { APP_NAME } from "#/lib/app";
 import { keepOnHotReload } from "#/lib/hot";
 
 /**
- * The browser beside the pixel tools: what can be put down or painted with, by its picture. How it was
- * left, and what's been marked as a favorite in it, is kept in this browser.
+ * The browser beside the pixel tools: what can be put down or painted with, by its picture.
+ * How it was left, and what's been marked as a favorite in it, is kept in this browser.
  */
 
 export const BROWSER_WIDTHS = { min: 200, usual: 264, max: 520 };

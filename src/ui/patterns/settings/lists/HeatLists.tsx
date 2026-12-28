@@ -22,10 +22,6 @@ import styles from "../PatternSettings.module.css";
 
 const MOST_CONNECTIONS = 48;
 
-/**
- * A new line between two hotspots: like the last one, from where that ended to the next hotspot
- * it isn't joined to yet, so adding them one after another strings the hotspots together.
- */
 const newConnection = (points: THotspot[], connections: TConnection[]): TConnection => {
 	const isJoined = (a: string, b: string) =>
 		connections.some(({ pointIds }) =>

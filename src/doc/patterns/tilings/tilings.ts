@@ -23,20 +23,16 @@ import {
 import { fittedGrid, gridCell, type IWrap, movedBy } from "../shared/wrap";
 
 /**
- * The tilings a mesh pattern is made of: each kind's cells as outlines, and what a cell is in
- * the tiling when that decides its colour (a cube's face, a brick's direction).
+ * The tilings a mesh pattern is made of.
+ * Each kind's cells as outlines, and what a cell is in the tiling when that decides its colour.
  */
 export interface IMesh {
 	cells: TVec[][];
 	/**
-	 * Each cell's colour, by its place in the tiling, for so many colours: neighbours never
-	 * alike. Left out (or null for that many colours), any neighbours that differ do.
+	 * Each cell's colour, by its place in the tiling, for so many colours: neighbours never alike.
+	 * Left out (or null for that many colours), any neighbours that differ do.
 	 */
 	tilesOf?: (colorCount: number) => number[] | null;
-	/**
-	 * How much lighter (above 0) or darker each cell is drawn, whatever its colour: a cube's
-	 * top catches the light, one side is in shade.
-	 */
 	shades?: number[];
 	canFold?: boolean;
 	/** On a tile that repeats, each cell's number in the tile: copies of one cell share it. */
@@ -89,18 +85,15 @@ const rectanglesIn = (
 	const { cells, tiles } = cutToBox(outlines);
 	const joinedCells = joinedAtCorners(cells);
 
-	// Neighbours can take a corner a hair inside the box's edge for two places: their surfaces
-	// then run together and lose their colours. Joined before they're cut, they're cut alike.
+	// Neighbours can take a corner a hair inside the box's edge for two places.
+	// Joined before they're cut, they're cut alike.
 	return outlines.some((outline) => outline.some((corner) => isHairFromEdge(corner, box))) &&
 		!areAllSurfaces(joinedCells)
 		? cutToBox(joinedAtCorners(outlines))
 		: { cells: joinedCells, tiles };
 };
 
-/**
- * Cells round points thrown about the box, each everything nearer its own point than any
- * other's: rounded, uneven polygons that fit together like cells under a lens.
- */
+/** Cells round points thrown about the box, each everything nearer its own point than any other's. */
 export const cellsIn = ({ box, size, stray, seed }: TPattern, wrap?: IWrap): IMesh => {
 	const random = seededRandom(seed);
 	const side = sizeFor(box, size, 1.1);
@@ -273,10 +266,7 @@ export const bricksIn = ({ box, size, variant }: TPattern): IMesh => {
 	};
 };
 
-/**
- * Bricks laid in a herringbone: each one meets the side of the next at a right angle, in
- * zigzags that run along the angle.
- */
+/** Bricks laid in a herringbone. */
 export const herringboneIn = ({ box, size, angle }: TPattern): IMesh => {
 	// `size` is a brick's width; it's twice as long.
 	const unit = sizeFor(box, size, 0.5);
@@ -325,9 +315,8 @@ export const herringboneIn = ({ box, size, angle }: TPattern): IMesh => {
 };
 
 /**
- * Chevrons as they were first drawn (the Classic style, which older links are given): the
- * zigzag turns every band and a quarter along, rises by `height` of that, and the colours are
- * counted from a band above the top. Kept exactly as it was, shares and all left out.
+ * Chevrons as they were first drawn.
+ * Kept exactly as it was, shares and all left out.
  */
 const classicChevronsIn = ({ box, size, height }: TPattern): IMesh => {
 	const band = sizeFor(box, size, 1);
@@ -368,9 +357,9 @@ export const chevronsIn = (options: TPattern): IMesh => {
 
 	const { box, size, count, height, variant } = options;
 	const band = sizeFor(box, size, 1);
-	// `count` chevrons across, each a rise and a fall, their points reaching as far as `height`
-	// says; Down turns them over, points below. Each band is as wide as its colour's share,
-	// band 0 at the top.
+	// `count` chevrons across, each a rise and a fall, their points reaching as far as `height` says.
+	// Down turns them over, points below.
+	// Each band is as wide as its colour's share, band 0 at the top.
 	const width = box.maxX - box.minX;
 	const turns = Math.max(Math.round(count), 1) * 2;
 	const step = width / turns;
@@ -403,8 +392,8 @@ export const chevronsIn = (options: TPattern): IMesh => {
 };
 
 /**
- * Squares each cut on a diagonal, a dark half and a light, as in a quilt: turning in
- * pinwheels four at a time, or any way as it gets irregular.
+ * Squares each cut on a diagonal, a dark half and a light, as in a quilt.
+ * Turning in pinwheels four at a time, or any way as it gets irregular.
  */
 export const quiltIn = ({ box, size, stray, seed }: TPattern): IMesh => {
 	const random = seededRandom(seed);
@@ -476,11 +465,7 @@ export const finestPenrose = (options: TPattern) => {
 	return Math.floor(far / GOLDEN ** (halvings - 1));
 };
 
-/**
- * A Penrose tiling of thick and thin rhombs, which never repeats: ten triangles round the
- * middle halved again and again in the golden ratio, and each two that share a long side
- * made one rhomb.
- */
+/** A Penrose tiling of thick and thin rhombs. */
 export const penroseIn = (options: TPattern): IMesh => {
 	const { box, angle } = options;
 	const { middle, far, halvings } = halvingOf(options);
@@ -570,10 +555,6 @@ export const penroseIn = (options: TPattern): IMesh => {
 	};
 };
 
-/**
- * The outlines round groups of cells, each group as one outline where its cells touch, or
- * several where they don't: the cells of a group must all go round the same way.
- */
 const mergedOutlines = (groups: TVec[][][]): { outline: TVec[]; group: number }[] => {
 	const STEP = 200;
 	const spots = new Map<string, TVec>();
@@ -643,11 +624,7 @@ const mergedOutlines = (groups: TVec[][][]): { outline: TVec[]; group: number }[
 	return merged;
 };
 
-/**
- * Rays out from a middle that curl as they go: each ray built of short pieces along its way
- * out, each piece cut by the box, and the pieces joined again into one outline (or several,
- * where a ray leaves the box and comes back).
- */
+/** Rays out from a middle that curl as they go. */
 export const twistedRaysIn = (
 	options: TPattern,
 	tileOf: (ray: number, rays: number) => number,
@@ -670,8 +647,8 @@ export const twistedRaysIn = (
 	const groups = turns.map((from, i) => {
 		const to = i === rays - 1 ? turns[0] + Math.PI * 2 : turns[i + 1];
 		const cells: TVec[][] = [];
-		// A wide ray is cut across as well, so its outer side keeps to the curve; by as many
-		// all the way out, so the pieces meet corner to corner.
+		// A wide ray is cut across as well, so its outer side keeps to the curve.
+		// By as many all the way out, so the pieces meet corner to corner.
 		const across = Math.max(Math.ceil((to - from) * 12), 1);
 
 		for (let piece = 0; piece < pieces; piece++) {

@@ -2,12 +2,9 @@ import type { TPattern } from "#/doc/patterns/patternSchema";
 import { boundsOf, cross, dot, type IBounds, mod, type TMatrix, type TVec } from "#/lib/math";
 
 /**
- * What a tile that repeats is worked out with. A tile is a box and two steps: go either step,
- * any number of times, and everything is as it was. The straight grid steps one tile across and
- * one down; a half-drop steps across and half a tile down; a brick steps down and half a tile
- * across. Nothing is cut at the box: a generator makes each thing once, on this endless sheet,
- * and it's drawn again wherever a copy of it reaches into the box, so what crosses one edge
- * comes in at the other by itself.
+ * What a tile that repeats is worked out with.
+ * A tile is a box and two steps: go either step, any number of times, and everything is as it was.
+ * The straight grid steps one tile across and one down.
  */
 
 export type TRepeatLayout = TPattern["repeatLayout"];
@@ -189,10 +186,8 @@ export const roomShown = ({ shown }: IWrap, pad: number): IBounds => ({
 });
 
 /**
- * A grid of so many columns and rows across the tile, going on over its edges: a cell past an
- * edge is one of the tile's own (`column`, `row`), `by` further on. Half-drop needs an even
- * number of rows and a brick an even number of columns, or the grid wouldn't meet itself:
- * `fittedGrid()` gives such numbers.
+ * A grid of so many columns and rows across the tile, going on over its edges.
+ * A cell past an edge is one of the tile's own (`column`, `row`), `by` further on.
  */
 export const gridCell = (
 	{ tile, steps }: Pick<IWrap, "tile" | "steps">,
@@ -271,10 +266,7 @@ export const plainStepsOf = (again: [TVec, TVec]): TVec => {
 	return [first([1, 0]), first([0, 1])];
 };
 
-/**
- * How far a matrix pulls what it moves out of shape, how much larger or smaller it makes it, and
- * how far it turns it, as one number: less is better, and shape counts for most.
- */
+/** How far a matrix pulls what it moves out of shape. */
 export const strainOf = ([a, b, c, d]: TMatrix) => {
 	const size = Math.sqrt(Math.abs(a * d - b * c));
 	// How much longer a line of one px comes out one way than another, as a logarithm.
@@ -291,11 +283,7 @@ export interface IFittedGrid {
 	cell: TVec;
 }
 
-/**
- * The columns and rows of a grid that fit a tile with the least change to its cells, when it's
- * the same again only after certain steps (`again`, in columns and rows): each row half a cell
- * along from the last, say, or colors that come round every third column.
- */
+/** The columns and rows of a grid that fit a tile with the least change to its cells. */
 export const fittedGrid = (
 	{ tile, steps }: Pick<IWrap, "tile" | "steps">,
 	[across, down]: TVec,
@@ -344,10 +332,7 @@ export const fittedGrid = (
 	return best;
 };
 
-/**
- * The columns and rows nearest to a size, each by itself, for a grid whose cells may be any
- * shape: so many bends along so many lines.
- */
+/** The columns and rows nearest to a size, each by itself, for a grid whose cells may be any shape. */
 export const looseGrid = (
 	{ tile, steps }: Pick<IWrap, "tile" | "steps">,
 	[across, down]: TVec,
@@ -365,10 +350,7 @@ export const plainPeriods = ({ tile, steps }: Pick<IWrap, "tile" | "steps">): TV
 	heightOf(tile) / (steps[0][1] === 0 ? 1 : 2),
 ];
 
-/**
- * A wave across the sheet that's the same after either step: how far it is into one at a place
- * is that place along `way`, whose length is waves to a px.
- */
+/** A wave across the sheet that's the same after either step. */
 export interface IWave {
 	way: TVec;
 	/** Which way it runs, in degrees. */
@@ -385,9 +367,9 @@ const waveOf = ({ steps: [a, b] }: Pick<IWrap, "steps">, m: number, n: number): 
 export const offLine = (a: number, b: number) => Math.abs(mod(a - b + 90, 180) - 90);
 
 /**
- * The wave that runs nearest to an angle, of the long ones that meet themselves. A steeper one
- * crosses more of the tile's edges and is that much shorter, so each step past the straight and
- * the diagonal ones has to bring it `calm` degrees nearer; none crosses more than `most`.
+ * The wave that runs nearest to an angle, of the long ones that meet themselves.
+ * A steeper one crosses more of the tile's edges and is that much shorter.
+ * So each step past the straight and the diagonal ones has to bring it `calm` degrees nearer.
  */
 export const nearestWave = (
 	wrap: Pick<IWrap, "steps">,
@@ -432,10 +414,7 @@ export const wavesAt = ({ tile }: IWrap, { way }: IWave, [x, y]: TVec) =>
 /** Out and back once a wave: 0 where it starts, 1 halfway, 0 again where the next begins. */
 export const outAndBack = (waves: number) => 1 - Math.abs(mod(waves, 1) * 2 - 1);
 
-/**
- * How far a place is from a middle and every copy of it: 0 there, 1 as far from them all as it
- * gets, smoothly everywhere, so rounds of color run into the next tile's.
- */
+/** How far a place is from a middle and every copy of it. */
 export const shareFromMiddle = (wrap: IWrap, middle: TVec, at: TVec) => {
 	const waves = [waveOf(wrap, 1, 0), waveOf(wrap, 0, 1), waveOf(wrap, 1, 1), waveOf(wrap, 1, -1)]
 		.sort((a, b) => Math.hypot(...a.way) - Math.hypot(...b.way))

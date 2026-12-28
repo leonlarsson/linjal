@@ -17,8 +17,8 @@ interface IMenuBarProps {
 }
 
 /**
- * The app's menu bar (File, Edit, Select…). A click opens a menu; while one is open, moving
- * onto a neighbour switches to it, and the left and right arrow keys do the same.
+ * The app's menu bar (File, Edit, Select…).
+ * A click opens a menu.
  */
 export const MenuBar = ({ children, isFolded }: IMenuBarProps) => {
 	if (isFolded) {

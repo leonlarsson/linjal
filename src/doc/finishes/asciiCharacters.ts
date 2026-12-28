@@ -4,11 +4,6 @@ import { CHARACTER_WIDTH } from "../text/characters";
 
 import type { ASCII_SETS } from "./finishSchema";
 
-/**
- * What a page typed in characters is made with, whether it's a scene (`doc/patterns/ascii/ascii.ts`) or a
- * picture made over in them (`doc/finishes/finishAscii.ts`): the sets, their cells and what each place throws.
- */
-
 type TCharacterSet = (typeof ASCII_SETS)[number];
 
 interface ISetting {
@@ -85,8 +80,8 @@ export const throwsAt = (column: number, row: number, seed: number) => {
 };
 
 /**
- * Which character a place would take, from 0 to 1, at one of `beats` a turn. They change at a pace
- * of their own: every few beats, each at another one.
+ * Which character a place would take, from 0 to 1, at one of `beats` a turn.
+ * They change at a pace of their own: every few beats, each at another one.
  */
 export const restlessAt = (picked: number, often: number, beat: number, beats: number) => {
 	const every = 2 + Math.floor(often * 5);

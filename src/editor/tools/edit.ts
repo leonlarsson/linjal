@@ -32,7 +32,7 @@ import { editedShape, editor, type ISelection, NO_SELECTION, shapeById } from ".
 import { editShape, pickReach, posedNow, sceneNow, toLocal } from "./shared";
 import type { IPointer, ITool } from "./types";
 
-/** Every point the selection takes with it: selected points, the ends of selected edges, the corners of selected surfaces. */
+/** Every point the selection takes with it. */
 export const pointsOfSelection = (shape: Pick<TShape, "edges">, selection: ISelection) => {
 	const ids = new Set(selection.pointIds);
 	const edgeIds = new Set([

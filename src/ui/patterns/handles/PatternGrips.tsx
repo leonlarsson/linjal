@@ -56,8 +56,8 @@ export interface IPatternGripsProps {
 	/** Told of something placed on it that's taken hold of, so its list shows that one. */
 	onPick: (listId: IPlacedList["id"], id: string) => void;
 	/**
-	 * A finger lands on a grip. False where it's one of two that are on the picture, which zoom it:
-	 * then it holds nothing.
+	 * A finger lands on a grip.
+	 * False where it's one of two that are on the picture, which zoom it: then it holds nothing.
 	 */
 	onFinger: (event: TFinger) => boolean;
 }
@@ -121,11 +121,9 @@ interface IHeld {
 }
 
 /**
- * The pattern taken hold of on the picture itself. From its middle goes an arm: pulled out by the
- * grip along it the pattern gets larger, and by the one at its end it's turned; the grip in the
- * middle moves that, where the pattern has one, and what's placed on it (a sun, a hotspot, a lamp)
- * is dragged where it's to be. They're there while the pointer moves over the picture or the
- * keyboard is on one of them, and gone when it rests. Each is a field in the settings too.
+ * The pattern taken hold of on the picture itself.
+ * From its middle goes an arm.
+ * Pulled out by the grip along it the pattern gets larger, and by the one at its end it's turned.
  */
 export const PatternGrips = ({
 	settings,
@@ -174,8 +172,8 @@ export const PatternGrips = ({
 			height: height * shownAt,
 		};
 	};
-	// Cropped, the pattern's places are where they're seen now. What's on the whole
-	// picture isn't.
+	// Cropped, the pattern's places are where they're seen now.
+	// What's on the whole picture isn't.
 	const crop = cropOf(settings);
 	const cropFor = (list?: IPlacedList) => (list?.isOnWhole ? null : crop);
 	const placeOf = (place: TVec, list?: IPlacedList): TVec => {
@@ -253,9 +251,8 @@ export const PatternGrips = ({
 	};
 	const reach = pulled ?? restingReach();
 
-	// However many things there are, only the few nearest the pointer have a ring, and under a
-	// finger only the one picked by a tap: they neither crowd the picture nor catch a press that's
-	// meant to move it. Written straight to the page too, for the press that comes right after.
+	// However many things there are, only the few nearest the pointer have a ring.
+	// Written straight to the page too, for the press that comes right after.
 	const [pickedKey, setPickedKey] = useState<string | null>(null);
 	const pointer = useRef<TVec | null>(null);
 	const places = things
@@ -298,8 +295,8 @@ export const PatternGrips = ({
 	const reached = useRef({ showNear, tap });
 	reached.current = { showNear, tap };
 
-	// Shown by the pointer moving anywhere over the picture's room, not only over a grip; written
-	// straight to the page, so a press that comes right after finds the grip it's on.
+	// Shown by the pointer moving anywhere over the picture's room, not only over a grip.
+	// Written straight to the page, so a press that comes right after finds the grip it's on.
 	useEffect(() => {
 		const all = grips.current;
 		const around = all?.closest<HTMLElement>("[data-holds-canvas]");
@@ -613,11 +610,6 @@ export const PatternGrips = ({
 		onPointerCancel: () => letGo(true),
 		onLostPointerCapture: () => letGo(true),
 	});
-	/**
-	 * What a grip is called and what it's at, once it's pointed at or held: beside it, to the left of
-	 * the arm as it goes, so its neighbours on it aren't covered, or over what's held by a finger;
-	 * and inside the room.
-	 */
 	const wordsOf = (key: string, [x, y]: TVec, words: string, arm: TVec | null) => {
 		const isHeld = holding?.key === key;
 

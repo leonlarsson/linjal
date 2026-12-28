@@ -9,11 +9,7 @@ import { newLayerKeep, nextLayerFrame } from "../canvas/keptLayers";
 
 import { STILL_AT } from "./docStill";
 
-/**
- * Reads a kept document, draws it on a canvas of the page's and plays it there, all away from the
- * page (`ui/home/DocPicture.tsx`): however heavy it is, the page scrolls and answers as if it
- * weren't there.
- */
+/** Reads a kept document, draws it on a canvas of the page's and plays it there, all away from the page. */
 
 export type TDocPictureAsk =
 	| { kind: "show"; canvas: OffscreenCanvas; id: string; width: number; height: number }

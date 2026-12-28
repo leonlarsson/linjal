@@ -65,9 +65,8 @@ export const thrownCountsOf = (options: Pick<TPattern, "kind" | "variant">): [nu
 };
 
 /**
- * A whole pattern at random: its kind, its colours and every setting, each within what
- * tends to look good. The same seed is the same pattern among the kinds there were in the link
- * version `kindsAsOf` (every kind, unless given).
+ * A whole pattern at random.
+ * The same seed is the same pattern among the kinds there were in the link version `kindsAsOf`.
  */
 export const randomPattern = (
 	seed: number,
@@ -79,10 +78,9 @@ export const randomPattern = (
 	const between = (low: number, high: number) => Math.round(low + random() * (high - low));
 	const share = (low: number, high: number) =>
 		Math.round((low + random() * (high - low)) * 100) / 100;
-	// A family first, then a kind in it, so the many tilings don't crowd out the few kinds of
-	// lines and scattered shapes.
-	// With `keptKind`, everything else is thrown for that kind (Remix); the throw is made all the
-	// same, so a seed gives the same colours and settings either way.
+	// A family first, then a kind in it.
+	// So the many tilings don't crowd out the few kinds of lines and scattered shapes.
+	// With `keptKind`, everything else is thrown for that kind (Remix).
 	const family = pick(PATTERN_FAMILIES);
 	const thrown = pick(
 		PATTERN_KINDS.filter((one) => one.family === family.id && (one.addedIn ?? 0) <= kindsAsOf),
@@ -117,8 +115,6 @@ export const randomPattern = (
 		coloring: pick(["gradient", "gradient", "palette", "tiled", "facets"] as const),
 		gradientShape: pick(["linear", "linear", "radial", "conic", "spiral"] as const),
 		hasLines,
-		// Where size is how far apart its lines are, they're as heavy as that allows, so they
-		// hold up from afar; contours and layers drawn as lines stay fine.
 		lineWidth: isSpacedBySize
 			? Math.max(Math.round(size * share(0.06, 0.2) * 2) / 2, 1.5)
 			: isLines
@@ -140,8 +136,7 @@ export const randomPattern = (
 		twist: kind.id === "rays" && random() < 0.45 ? Math.round((random() - 0.5) * 30) / 10 : 0,
 		cellGap: kind.uses.includes("cellGap") && random() < 0.3 ? share(0.04, 0.25) : 0,
 		seed: between(1, 9999),
-		// Now and then one colour takes much more of it than the rest (thrown last, so every
-		// seed's other settings are as they were).
+		// Now and then one colour takes much more of it than the rest.
 		colorShares: random() < 0.25 ? colors.map(() => pick([1, 1, 1, 3, 5])) : [],
 		shadeStrength: 1,
 		marginPaint: null,

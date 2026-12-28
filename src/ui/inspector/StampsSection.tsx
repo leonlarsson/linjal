@@ -29,9 +29,8 @@ const shapeIdsOf = (doc: TDoc, id: string) =>
 	doc.groups.some((group) => group.id === id) ? membersOf(doc, id).map((shape) => shape.id) : [id];
 
 /**
- * Copies of another shape set along this one's lines (`TStamps`, drawn by `stampsOf()` in the
- * display list). Stamps take the stroke's place: switching them on turns the stroke off once a
- * shape is chosen, and switching them off turns it back on, so the line never goes missing.
+ * Copies of another shape set along this one's lines.
+ * Stamps take the stroke's place.
  */
 export const StampsSection = ({ target }: { target: ILookTarget }) => {
 	const doc = useEditor((s) => s.doc);

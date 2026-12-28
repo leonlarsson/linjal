@@ -3,15 +3,9 @@ import { mod, smooth, TAU, type TVec } from "#/lib/math";
 import { type IPlot, type ITrack, ownRandom } from "./cityPlan";
 
 /**
- * What moves in an Isometric city: cars on its streets and boats on its lakes, each where it is at
- * a moment of the flow, which comes back to where it was at every whole turn.
- *
- * Cars go by lights. At each crossing the two streets take turns, and in its turn a car goes from
- * its place before that crossing to the same place before the next one. So cars on two streets
- * are never in one crossing at once, and none runs into the one ahead of it, however the streets
- * lie. A street's cars are dealt over a few places that come round again, so after as many turns
- * of the lights as there are places, every car stands where another just like it stood. Where a
- * street ends at a park, they turn round.
+ * What moves in an Isometric city.
+ * Cars go by lights.
+ * At each crossing the two streets take turns.
  */
 
 /** How often the lights change in one turn of the flow, and how many cars wait at one at most. */

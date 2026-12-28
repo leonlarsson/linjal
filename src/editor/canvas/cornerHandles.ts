@@ -3,9 +3,9 @@ import { cornerAt, cornerRadiusOf } from "#/doc/geometry/corners";
 import { applyMatrix, length, sub, type TVec } from "#/lib/math";
 
 /**
- * The handle that rounds a corner, shown on each selected corner point while editing: a small
- * ring inside the corner. Dragging it into the corner makes the round larger. It sits at the
- * middle of the round's circle, a little further in so it's clear of the point at radius 0.
+ * The handle that rounds a corner, shown on each selected corner point while editing.
+ * Dragging it into the corner makes the round larger.
+ * It sits at the middle of the round's circle.
  */
 export interface ICornerHandle {
 	pointId: string;

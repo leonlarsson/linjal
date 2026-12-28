@@ -2,10 +2,7 @@ import { lightConeOf } from "#/doc/display/lights";
 import type { IPosedShape } from "#/doc/display/posed";
 import { angleOf, applyMatrix, sub, type TVec } from "#/lib/math";
 
-/**
- * A selected spotlight's cone on the page, with the handles that aim it: one on its middle
- * line, which turns it, and one on each edge, which open and close it.
- */
+/** A selected spotlight's cone on the page, with the handles that aim it. */
 export interface IConeHandles {
 	from: TVec;
 	/** Which way it points on the page, in radians, and half its width. */

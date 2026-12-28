@@ -1,9 +1,9 @@
 import type { TPaintBox } from "./schema";
 
 /**
- * What's painted on a layer, a pixel at a time. A pixel isn't a color but what it's of (a place in the
- * document's list of colors), how light it is, and which way it faces, so the light and the palette
- * can both change after it's painted. Every channel is small whole numbers: a step of undo is a copy.
+ * What's painted on a layer, a pixel at a time.
+ * A pixel isn't a color but what it's of, how light it is, and which way it faces.
+ * So the light and the palette can both change after it's painted.
  */
 export interface IPaint {
 	width: number;
@@ -99,8 +99,9 @@ const base64Of = (bytes: readonly number[]) => {
 };
 
 /**
- * What a box's pixels are written as, one after another: whole numbers whose two lowest bits say
- * which of these it is. The fourth is spare.
+ * What a box's pixels are written as, one after another.
+ * Whole numbers whose two lowest bits say which of these it is.
+ * The fourth is spare.
  */
 const ONE = 0;
 const RUN = 1;
@@ -112,11 +113,6 @@ const bytesFor = (whole: number) => (whole < 128 ? 1 : whole < 16384 ? 2 : whole
 const LEAST_ALIKE = 3;
 const MOST_TRIED = 24;
 
-/**
- * The fewest bytes a row of looks can be written in: from its end back to its start, the cheapest of
- * one pixel, a run of the same, and what's been before, for each pixel of it. Gives, for the ones a
- * token begins at, how many pixels it takes and how far back they've been (0 for a run).
- */
 const shortestOf = (looks: Int32Array, costs: Uint8Array) => {
 	const size = looks.length;
 	/** The last place before each that begins alike. */
@@ -303,10 +299,7 @@ const isSameBox = (one: TPaintBox, other: TPaintBox) =>
 		one.looks.length === other.looks.length &&
 		one.looks.every((look, i) => look.join() === other.looks[i].join()));
 
-/**
- * A paint as it's kept. With what was kept before it and the box that has changed since, only the
- * boxes that touches are written again.
- */
+/** A paint as it's kept. */
 export const packedPaint = (
 	paint: IPaint,
 	colorIds: readonly string[],
@@ -361,9 +354,8 @@ const bytesIn = (text: string) => {
 };
 
 /**
- * What each pixel of a box is: its look's place counted from 1, 0 for an empty one. What can't be read
- * (a token of a kind this version doesn't know, a look or a distance there is none of, or too few of
- * them) leaves the rest of the box empty, and `isWhole` says so.
+ * What each pixel of a box is: its look's place counted from 1, 0 for an empty one.
+ * What can't be read leaves the rest of the box empty, and `isWhole` says so.
  */
 export const looksIn = ({ width, height, looks, pixels }: TPaintBox) => {
 	const row = new Uint32Array(width * height);

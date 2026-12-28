@@ -6,10 +6,7 @@ import type { IForm, TDarkAt } from "./engravingForms";
 import { HAIR, SURELY } from "./engravingLines";
 import { movesOf } from "./engravingLook";
 
-/**
- * How dark each place in an engraving is: what each light gives it, what stands in that light's
- * way, what the page throws back up, and how closed in it is by what's beside it.
- */
+/** How dark each place in an engraving is. */
 
 export interface ILit {
 	x: number;
@@ -29,8 +26,8 @@ export const litBy = ({ box, engraving, flowShift, variant }: TPattern): ILit[] 
 	const [c, s] = [Math.cos(gone), Math.sin(gone)];
 
 	return engraving.lights.map(({ x, y, height: high, strength }) => {
-		// Round the picture's middle, as wide as the picture is, so shadows swing all the way round:
-		// or round a place beside it, for one so near the middle that it would hardly move.
+		// Round the picture's middle, as wide as the picture is, so shadows swing all the way round.
+		// Or round a place beside it, for one so near the middle that it would hardly move.
 		const [ax, ay] = [x * 2 - 1, y * 2 - 1];
 		const far = Math.hypot(ax, ay);
 		const on = Math.max(far, LEAST_ROUND);
@@ -89,10 +86,7 @@ const ballRunsOf = (balls: Float64Array): IBallRuns => {
 	return { balls, runs, first: { shut: 0, stood: 0 } };
 };
 
-/**
- * How shut in a ball leaves a place that faces a way, or 0 where it's no more than `most`, which
- * another does already.
- */
+/** How shut in a ball leaves a place that faces a way, or 0 where it's no more than `most`. */
 const shutBy = (
 	balls: Float64Array,
 	i: number,

@@ -6,10 +6,8 @@ import { invert, multiply, scaleOf, type TMatrix } from "#/lib/math";
 import type { IRect, TContext } from "./context";
 
 /**
- * Ribbed glass (`doc/finishes/finishGlass.ts`) drawn by the graphics card, in one go over the picture: for
- * every pixel, which rib it's in and which part of the picture that shows. What it takes goes by
- * how large the canvas is, whatever the pattern and however many the ribs. `drawGlass.ts` draws the
- * same where there's no such thing, and `seenThrough()` says it in numbers.
+ * Ribbed glass (`doc/finishes/finishGlass.ts`) drawn by the graphics card, in one go over the picture.
+ * `drawGlass.ts` draws the same where there's no such thing, and `seenThrough()` says it in numbers.
  */
 
 const WHOLE = `#version 300 es

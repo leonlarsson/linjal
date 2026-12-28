@@ -10,8 +10,10 @@
 	min-height: 0;
 	overflow-y: auto;
 	overscroll-behavior: contain;
-	/* The scroll's edges are the dialog's own, with room inside for the outlines; the scrollbar's
-	   room is part of the right one, so the pictures end where the search does. */
+	/*
+	 * The scroll's edges are the dialog's own, with room inside for the outlines.
+	 * The scrollbar's room is part of the right one, so the pictures end where the search does.
+	 */
 	margin: 0 -16px;
 	padding: 4px 6px 16px 16px;
 	scrollbar-gutter: stable;

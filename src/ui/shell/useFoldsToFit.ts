@@ -16,15 +16,7 @@ const overBy = (element: HTMLElement) => {
 	);
 };
 
-/**
- * How far a bar has to fold to fit its width: 0 when everything fits, up to `most`. It's measured,
- * never guessed from the window's width, so the bar fits whatever it holds: while it's wider than
- * its room it folds a step further, and it unfolds a step once its room is as wide as it was
- * when it needed that step. The bar and its children are watched, so a longer name or label
- * counts as much as a narrower window. Folding is the bar's to do, by the step it's at.
- * A bar laid out in more ways than one (on one row, or on two) says which in `layout`: it needs
- * another width in each, so it starts over when that changes.
- */
+/** How far a bar has to fold to fit its width: 0 when everything fits, up to `most`. */
 export const useFoldsToFit = (
 	bar: RefObject<HTMLElement | null>,
 	most: number,

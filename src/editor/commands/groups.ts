@@ -17,8 +17,8 @@ import { selectAll } from "./selecting";
 import { wholeGroupsIn } from "./unlocked";
 
 /**
- * Steps out of the group being worked inside, to the group around it or to the whole
- * document, leaving the group that was left selected. False when not inside one.
+ * Steps out of the group being worked inside.
+ * False when not inside one.
  */
 export const exitGroup = () => {
 	const state = editor();
@@ -78,8 +78,9 @@ export const canUngroup = () =>
 	!editor().selection.editingId && selectedShapes(editor()).some((shape) => shape.groupId !== null);
 
 /**
- * Makes one group of the selected shapes, where the topmost of them is. A group that's
- * selected whole goes in as a group; the new one sits in the group they all were in, if any.
+ * Makes one group of the selected shapes, where the topmost of them is.
+ * A group that's selected whole goes in as a group.
+ * The new one sits in the group they all were in, if any.
  */
 export const groupOfSelection = (rest: { name?: string; isClipped?: boolean } = {}) => {
 	const state = editor();
@@ -133,9 +134,9 @@ export const groupSelection = () => {
 };
 
 /**
- * Takes apart the groups the selection touches: for each selected shape the outermost group
- * that's selected whole, or else the one it's directly in. What was inside stays where it is,
- * one level up.
+ * Takes apart the groups the selection touches.
+ * For each selected shape the outermost group that's selected whole, or else the one it's directly in.
+ * What was inside stays where it is, one level up.
  */
 export const ungroupSelection = () => {
 	const state = editor();
@@ -197,8 +198,8 @@ export const canMakeMask = () =>
 export const canReleaseMask = () => clippedGroupsOfSelection().size > 0;
 
 /**
- * Makes the bottom selected shape a mask for the others: they're grouped (unless they are one
- * whole group already) and show only inside the areas that shape encloses.
+ * Makes the bottom selected shape a mask for the others.
+ * They're grouped and show only inside the areas that shape encloses.
  */
 export const makeClippingMask = () => {
 	const state = editor();

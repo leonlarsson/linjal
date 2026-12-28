@@ -20,10 +20,8 @@ export interface IPinchStart {
 }
 
 /**
- * The zoom and placing a pinch has come to with the fingers where they are now: zoomed by how
- * much further apart they are, within `range`, with the place that was between them when it
- * began still under the place between them now, so spreading zooms and moving both pans. The
- * editor's canvas and the patterns page's picture both pinch through this.
+ * The zoom and placing a pinch has come to with the fingers where they are now.
+ * The editor's canvas and the patterns page's picture both pinch through this.
  */
 export const pinchedTo = (
 	start: IPinchStart,

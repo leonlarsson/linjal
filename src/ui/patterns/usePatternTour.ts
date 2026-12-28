@@ -207,12 +207,7 @@ interface IPatternTourOptions {
 	isGenerator: boolean;
 }
 
-/**
- * The tour of the pattern editor: a few things to do, on one's own pattern, each done when the
- * pattern changes by the control it's about. It's offered once, by
- * a welcome that says what this place is, goes on where it was after a refresh, and is started again
- * from About.
- */
+/** The tour of the pattern editor. */
 export const usePatternTour = ({
 	settings,
 	isNewcomer,

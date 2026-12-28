@@ -74,8 +74,6 @@ export const looksOf = (options: TPattern, { xs, step, finest }: IPlaces): ILook
 	const [left, width] = [box.minX, box.maxX - box.minX];
 	const orbs = land.orbs.map((orb) => ({ ...orb, at: left + orb.x * width, color: all(orb.tone) }));
 	const shining = orbs.filter((orb) => orb.shine > 0);
-	// What lights the slopes: from which way at a place (the right above 0) and how strongly, and
-	// what color its light has.
 	const lights = [
 		...land.lights
 			.filter(({ strength }) => strength !== 0)

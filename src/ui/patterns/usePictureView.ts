@@ -45,10 +45,6 @@ interface IPictureViewOptions {
 	/** It's only looked at as it is: neither the wheel, the keys nor fingers zoom or move it. */
 	isStill?: boolean;
 	takesWheel?: (event: WheelEvent) => boolean;
-	/**
-	 * Draws the picture where a pinch has it, once a frame, so nothing else on the page is worked out
-	 * anew until the fingers are off: only then is the view another. Left out, it is all the while.
-	 */
 	drawsPinch?: (place: IPicturePlace) => void;
 	/** For something done to it that wants it seen so in the room; after, it's looked at as before. */
 	seenAs?: (room: ISize) => IPictureView;
@@ -62,9 +58,8 @@ export interface IPicturePlace {
 }
 
 /**
- * A picture zoomed and moved about in the room its stage gives it, as on the editor's canvas: the
- * wheel zooms towards the pointer, two fingers on a trackpad move it and on the screen pinch it, and
- * Ctrl+0, Ctrl+1, Ctrl+= and Ctrl+- zoom. What a press or a drag does is up to whoever shows it.
+ * A picture zoomed and moved about in the room its stage gives it.
+ * What a press or a drag does is up to whoever shows it.
  */
 export const usePictureView = (
 	stage: RefObject<HTMLElement | null>,
@@ -222,10 +217,7 @@ export const usePictureView = (
 		}
 	};
 	useEffect(() => () => cancelAnimationFrame(pinchFrame.current), []);
-	/**
-	 * For a stage with more than the picture on it: hears of every finger, whatever it's on, before
-	 * what it's on does, so one on a handle is part of a pinch too.
-	 */
+	/** For a stage with more than the picture on it: hears of every finger. */
 	const onStage = {
 		onPointerMoveCapture: (event: ReactPointerEvent) => {
 			if (fingers.current.has(event.pointerId)) {

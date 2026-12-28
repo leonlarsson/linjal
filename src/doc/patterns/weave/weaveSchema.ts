@@ -15,8 +15,8 @@ export const WeaveStreaksSchema = z.object({
 	/** How much of a streak's length it fades in and out over, from 0 to 1. */
 	softness: z.number().min(0).max(1).default(0),
 	/**
-	 * What it's drawn in: the strand's next color, the last of them all, or a lighter shade of its
-	 * own. Never a key that ends in "color": a link's are read as CSS colors, and these aren't.
+	 * What it's drawn in: the strand's next color, the last of them all, or a lighter shade of its own.
+	 * Never a key that ends in "color": a link's are read as CSS colors, and these aren't.
 	 */
 	colorFrom: z.enum(["next", "last", "light"]).default("next"),
 	/** How many places they slide on for each turn of `flowShift`; below 0, they run back. */
@@ -73,8 +73,8 @@ const WEAVE_DRAFT = {
 	/** How many strands a herringbone or a diamond has before it turns back. */
 	turnEvery: z.number().int().min(1).max(64).default(8),
 	/**
-	 * A structure of one's own: a row per strand across, a character per strand down, `1` where
-	 * the one that runs down is on top.
+	 * A structure of one's own.
+	 * A row per strand across, a character per strand down, `1` where the one that runs down is on top.
 	 */
 	ownDraft: z
 		.array(z.string().regex(/^[01]{1,16}$/))
@@ -100,10 +100,7 @@ export const WeaveAreaSchema = z.object({
 	/** How it's woven, by the settings under it. */
 	style: z.enum(WEAVE_DRAFT_IDS).default("plain"),
 	...WEAVE_DRAFT,
-	/**
-	 * Where it is: bands that run down or across, squares (where such bands would cross), checks
-	 * (where one of the two would run and not the other), diamonds, or a border round the picture.
-	 */
+	/** Where it is: bands that run down or across, squares, checks, diamonds. */
 	shape: z.enum(["down", "across", "squares", "checks", "diamonds", "border"]).default("border"),
 	/** How wide each is, and how far it is from one to the next, in strands. */
 	strandCount: z.number().int().min(1).max(200).default(12),
@@ -153,9 +150,8 @@ export const WeaveSchema = z.object({
 	/** Whether the warp and the weft each have colors of their own, instead of both having them all. */
 	splitsColors: z.boolean().default(true),
 	/**
-	 * The stripes the strands lie in, over and over from the middle of the picture, in place of
-	 * what the order and run above deal. The weft takes the warp's where it's the same and has none
-	 * of its own, unless the colors are split.
+	 * The stripes the strands lie in, over and over from the middle of the picture.
+	 * The weft takes the warp's where it's the same and has none of its own, unless the colors are split.
 	 */
 	warpStripes: WeaveStripesSchema,
 	weftStripes: WeaveStripesSchema,

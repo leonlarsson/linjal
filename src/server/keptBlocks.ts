@@ -7,13 +7,9 @@ import { builtOfBytes, bytesOfBuilt } from "./builtImage";
 import { keep, readKept } from "./kept";
 
 /**
- * A building takes up to a second to build and always comes out the same, while a picture of thirty of
- * them is drawn in a tenth of one. Each request may meet a server that has built nothing yet, so what's
- * built is kept (`kept.ts`), and the next picture only builds what's new in it. Kept are only looks of
- * the app's own blocks, never anything of the picture they stand in.
- *
- * This isn't done by `buildBlocksWith()`: that shares what's on its way between whoever asks, and on
- * Workers one request can't wait for another's.
+ * A building takes up to a second to build and always comes out the same.
+ * Each request may meet a server that has built nothing yet.
+ * So what's built is kept (`kept.ts`), and the next picture only builds what's new in it.
  */
 
 /** Has these looks built, each taken from what's kept where it's there. */

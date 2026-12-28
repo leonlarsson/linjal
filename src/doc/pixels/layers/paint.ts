@@ -173,8 +173,6 @@ export const PAINT_LAYER: ILayerKind<TPaintLayer> = {
 	isEmpty: ({ sheets }) => !sheets.some(({ paint }) => paint.some(({ looks }) => looks.length > 0)),
 	problemsIn,
 	inFrame: { setting: "sheets", partOf: (pixels, layer, id) => sheetAt(pixels, layer, id)?.paint },
-	// Each frame goes on showing what it showed: where the layer had none of its own there and what
-	// came before it is another now, it's given one.
 	withFrames: (pixels, layer, frames) => {
 		const sheets: TPaintLayer["sheets"] = [];
 		let shown: TPaintLayer["sheets"][number]["paint"] | null = null;

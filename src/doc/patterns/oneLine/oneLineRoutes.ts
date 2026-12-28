@@ -1,10 +1,9 @@
 import { clamp, mod, seededRandom, type TVec } from "#/lib/math";
 
 /**
- * Ways through a grid that come by every square once and never cross themselves, for a line
- * that fills a picture. Each is worked out for the very grid it's asked for, so nothing has to
- * be cut off at the edges, which would leave a line in pieces. Places are in squares: a stop's
- * middle, the grid's corner at 0, 0.
+ * Ways through a grid that come by every square once and never cross themselves.
+ * Each is worked out for the very grid it's asked for.
+ * So nothing has to be cut off at the edges, which would leave a line in pieces.
  */
 
 /** One place the line comes by: a square's middle and how large the square is. */
@@ -38,9 +37,8 @@ const stopsOf = (squares: TSquare[]): IStop[] =>
 	squares.map(([column, row]) => ({ x: column + 0.5, y: row + 0.5, size: 1 }));
 
 /**
- * The folding curve for a rectangle of even sides: each part is walked by three or two smaller
- * ones, the first and last of them turned on their side. `stray` moves where parts are split,
- * always by a whole even number, so every part can still be walked from corner to corner.
+ * The folding curve for a rectangle of even sides.
+ * Each part is walked by three or two smaller ones, the first and last of them turned on their side.
  */
 const foldedRoute = ({ columns, rows, seed, stray }: IAsked): IRoute => {
 	const random = seededRandom(seed * 7213 + 11);
@@ -102,10 +100,8 @@ const foldedRoute = ({ columns, rows, seed, stray }: IAsked): IRoute => {
 };
 
 /**
- * Back and forth, in patches: one patch is plain rows, and as `stray` goes up the picture is
- * split into more and smaller ones, each its own way round, down to folds of three by three.
- * Every side is odd, so a patch walked either way ends at the corner across from its start,
- * where the next one begins.
+ * Back and forth, in patches.
+ * Every side is odd, so a patch walked either way ends at the corner across from its start.
  */
 const switchbackRoute = ({ columns, rows, seed, stray }: IAsked): IRoute => {
 	const random = seededRandom(seed * 5381 + 23);
@@ -224,9 +220,8 @@ const join = (tree: ITree, a: TSquare, b: TSquare) => {
 };
 
 /**
- * The line round a tree that joins every square of a coarse grid: along one side of it and back
- * along the other, four times as many squares. A tree has no rings in it, so it's always one
- * line, and it ends where it began.
+ * The line round a tree that joins every square of a coarse grid.
+ * A tree has no rings in it, so it's always one line, and it ends where it began.
  */
 const roundTree = ({ columns, toRight, below }: ITree): IRoute => {
 	const squares: TSquare[] = [];
@@ -262,7 +257,8 @@ const WAYS: TSquare[] = [
 ];
 
 /**
- * A line that wanders: round a tree grown at random. `stray` is how gladly it turns.
+ * A line that wanders: round a tree grown at random.
+ * `stray` is how gladly it turns.
  */
 const wanderRoute = ({ columns, rows, seed, stray }: IAsked): IRoute => {
 	const random = seededRandom(seed * 9311 + 41);
@@ -326,8 +322,8 @@ const keysIn = (across: number, down: number, count: number): [number, number] =
 };
 
 /**
- * Keys: the picture in blocks, the line winding in to the middle of each and out again beside
- * itself. `stray` is how many blocks wind their own way and are joined at random instead of in step.
+ * Keys: the picture in blocks, the line winding in to the middle of each and out again beside itself.
+ * `stray` is how many blocks wind their own way and are joined at random instead of in step.
  */
 const keysRoute = ({ columns, rows, seed, stray, count }: IAsked): IRoute => {
 	const random = seededRandom(seed * 6899 + 61);
@@ -449,10 +445,7 @@ const sidesNear = (wanted: number, sides: TSides, fewest: number) => {
 	return found.length > 0 ? found : [fewest + (sides === "odd" && fewest % 2 === 0 ? 1 : 0)];
 };
 
-/**
- * How many squares go across and down a box for squares about `size` large: whole ones that fill
- * it exactly, near enough to square, of the sides a style needs.
- */
+/** How many squares go across and down a box for squares about `size` large. */
 export const gridFor = (
 	width: number,
 	height: number,
@@ -507,11 +500,8 @@ export const turnedRoute = (
 });
 
 /**
- * A route made twice as fine wherever `isFiner` says so, `depth` times over, still one line that
- * comes by every square once. A square split in four is walked from one of them to one beside
- * it. On a board of black and white, each such walk goes from one color to the other, and so
- * does the step into the next square: so which of a side's two places the line goes through is
- * settled for a whole run of split squares by where the run begins, and it always works out.
+ * A route made twice as fine wherever `isFiner` says so, `depth` times over.
+ * It's still one line that comes by every square once.
  */
 export const refinedRoute = (
 	route: IRoute,

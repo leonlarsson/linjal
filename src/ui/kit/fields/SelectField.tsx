@@ -55,8 +55,9 @@ export const SelectBox = <TValue extends string>({
 					event.detail > 0 &&
 					!trigger.current?.closest("[role=dialog]");
 			}}
-			// A closed select takes letters as a search of its options, so after a click the tools'
-			// keys would do nothing. Picked by key, or in a dialog, the keyboard stays where it was.
+			// A closed select takes letters as a search of its options.
+			// So after a click the tools' keys would do nothing.
+			// Picked by key, or in a dialog, the keyboard stays where it was.
 			onOpenChangeComplete={(isOpen) => {
 				if (!isOpen && letsGo.current) {
 					trigger.current?.blur();

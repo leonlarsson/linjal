@@ -15,12 +15,9 @@ const addressOf = ({ isHome, isInPixels }: Pick<IEditorState, "isHome" | "isInPi
 	isHome ? HOME : isInPixels ? PIXELS : EDITOR;
 
 /**
- * Keeps the address and the store's `isHome` saying the same: the start page is at `/` and the open
- * document at `/editor`, or at `/editor/pixels` with the pixel tools in hand, so a reload keeps them.
- * The address is followed when it changes by itself (Back, a link), and is
- * changed when the editor opens or closes a document. A document is still open behind the start
- * page, so Continue and Forward find it as it was left. A link's own address (a template's, a shared
- * document's) is left alone while it's looked at. Returns whether the start page is what shows.
+ * Keeps the address and the store's `isHome` saying the same.
+ * The address is followed when it changes by itself.
+ * A document is still open behind the start page, so Continue and Forward find it as it was left.
  */
 export const useEditorAddress = (isReady: boolean) => {
 	const path = useLocation({ select: ({ pathname }) => pathname.replace(/(.)\/$/, "$1") });

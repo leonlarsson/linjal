@@ -35,12 +35,11 @@ export interface IPixelTool {
 	size?: number;
 	/** How hard its tip is until it's changed; solid unless given. */
 	hardness?: number;
-	/**
-	 * What it goes by of what's there: the whole picture, or the thing it's pressed on, which is what's
-	 * painted on the layer in hand or the blocks under it (`editor/pixels/under.ts`).
-	 */
 	sees?: "picture" | "thing";
-	/** For one that only works along edges: whether there's one here. The canvas shows them (`editor/pixels/edges.ts`). */
+	/**
+	 * For one that only works along edges: whether there's one here.
+	 * The canvas shows them (`editor/pixels/edges.ts`).
+	 */
 	worksAt?: (sight: ISight, x: number, y: number, sets: TToolSets) => boolean;
 	/** How far apart its dabs are, as a share of its size. */
 	gap?: number;

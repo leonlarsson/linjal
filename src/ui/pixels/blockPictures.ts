@@ -20,7 +20,10 @@ interface IBlockPicture {
 const MOST_KEPT = 1500;
 const made = new Map<string, IBlockPicture>();
 
-/** Null for one there's none of here, and while it's being built: it's kept once it's there, so it's the same one each time. */
+/**
+ * Null for one there's none of here, and while it's being built.
+ * It's kept once it's there, so it's the same one each time.
+ */
 export const pictureOfBlock = (
 	look: TBlockLook,
 	dress: Pick<TPixels, "paletteId" | "palettes">,

@@ -186,10 +186,7 @@ export const nearestOnCurve = (curve: TCurve, p: TVec) => {
 	return best;
 };
 
-/**
- * Where two segments cross: how far along each (0 to 1), or null when they don't (parallel
- * ones never do here, even when they overlap).
- */
+/** Where two segments cross: how far along each, or null when they don't. */
 export const segmentCrossing = (a1: TVec, a2: TVec, b1: TVec, b2: TVec) => {
 	const da = sub(a2, a1);
 	const db = sub(b2, b1);

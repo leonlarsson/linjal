@@ -36,8 +36,8 @@ interface IFramePreviewProps {
 }
 
 /**
- * The frames playing, small, while one of them is drawn on: the playhead stays where it is. Still, it
- * shows the frame that's drawn on.
+ * The frames playing, small, while one of them is drawn on: the playhead stays where it is.
+ * Still, it shows the frame that's drawn on.
  */
 export const FramePreview = ({ pixels, shown, clipId }: IFramePreviewProps) => {
 	const canvas = useRef<HTMLCanvasElement>(null);

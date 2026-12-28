@@ -3,9 +3,9 @@ import { keepOnHotReload } from "#/lib/hot";
 import { type IPatternPicture, patternToLink } from "./patternLink";
 
 /**
- * Undo and redo of the patterns page: the pictures it has shown, whole, since one is a small plain
- * object. The editor's pattern dialog has one too, while it's open. Where the picture is looked at from (the zoom, the tile picked,
- * the playhead) isn't in it. An overprint has one of its own prints.
+ * Undo and redo of the patterns page.
+ * The pictures it has shown, whole, since one is a small plain object.
+ * The editor's pattern dialog has one too, while it's open.
  */
 export interface IPictureHistory<TPicture = IPatternPicture> {
 	past: TPicture[];
@@ -51,11 +51,7 @@ export const changedBetween = (from: IPatternPicture, to: IPatternPicture) => [
 	...changedIn("grid", from.grid, to.grid),
 ];
 
-/**
- * The history with a new picture in it. A drag, or a field typed in, is one step for as long as it
- * goes on changing the same setting (whatever it changes, for one that `isOneStep`); a click is
- * always a step of its own, so each Shuffle is.
- */
+/** The history with a new picture in it. */
 export const withStep = <TPicture>(
 	history: IPictureHistory<TPicture>,
 	picture: TPicture,
@@ -95,9 +91,9 @@ export const withPicture = (history: IPictureHistory, picture: IPatternPicture, 
 const CROP_CHANGES = ["settings.crop", "motion", "grid.ownTiles"];
 
 /**
- * The history once a crop that began at a picture is over. Kept, all that was dragged is one step;
- * dropped, it's as if it had never begun. Null where something else was changed meanwhile, or what
- * it began at was undone: the steps then stay as they are.
+ * The history once a crop that began at a picture is over.
+ * Kept, all that was dragged is one step.
+ * Dropped, it's as if it had never begun.
  */
 export const croppedSince = (
 	history: IPictureHistory,
@@ -170,9 +166,8 @@ export interface INearStep {
 }
 
 /**
- * The patterns nearest the one in hand in its history, each way, the nearest first: those that
- * look different, so not a step that only made it move. It stops at a grid, which is no pattern
- * to go back to.
+ * The patterns nearest the one in hand in its history, each way, the nearest first.
+ * It stops at a grid, which is no pattern to go back to.
  */
 export const nearStepsOf = (
 	{ past, picture, future }: Pick<IPictureHistory, "past" | "picture" | "future">,
@@ -204,8 +199,8 @@ export const nearStepsOf = (
 };
 
 /**
- * The patterns page's, here while the app is open (the editor is a click away and back) and kept
- * for the tab, so it's there when the page is loaded again too (`tabSteps.ts`).
+ * The patterns page's, here while the app is open and kept for the tab.
+ * So it's there when the page is loaded again too (`tabSteps.ts`).
  */
 export const pageHistory = keepOnHotReload("patternPageHistory", () => ({
 	history: null as IPictureHistory | null,
@@ -224,8 +219,8 @@ export const arrivedAt = <TPicture>(
 });
 
 /**
- * The history that opens on this picture: the one from before when it led here, else that one with
- * this as a step of its own, so what was in hand is an undo back; a new one where there's none.
+ * The history that opens on this picture.
+ * A new one where there's none.
  */
 export const historyFor = (
 	picture: IPatternPicture,

@@ -2,9 +2,9 @@ import type { TPattern } from "#/doc/patterns/patternSchema";
 import { mod } from "#/lib/math";
 
 /**
- * What a weaver calls a draft: which strand is on top wherever a warp (the strands that run
- * down) crosses a weft (the ones that run across), as far as it repeats. Every woven structure
- * of the Weave pattern is one of these, so what draws them knows nothing of twills or satins.
+ * What a weaver calls a draft: which strand is on top wherever a warp crosses a weft.
+ * Every woven structure of the Weave pattern is one of these.
+ * So what draws them knows nothing of twills or satins.
  */
 export interface IDraft {
 	/** How many warps, and how many wefts, until it comes again. */
@@ -76,9 +76,9 @@ export const holdsTogether = ({ columns, rows, isWarpOver }: IDraft) => {
 };
 
 /**
- * How far each warp of a satin moves on from the one before, so the places it's tied down lie as
- * far apart as they can and never side by side: what makes a satin smooth. Weavers call it the
- * counter. It has to share no factor with the repeat, or some strands would never be tied.
+ * How far each warp of a satin moves on from the one before,.
+ * Weavers call it the counter.
+ * It has to share no factor with the repeat, or some strands would never be tied.
  */
 export const satinMove = (repeat: number) => {
 	let best = 1;
@@ -172,8 +172,9 @@ export const draftOf = (style: string, settings: TDraftSettings): IDraft => {
 				twillOf(over, repeat, (i) => i * step * lean, repeat),
 			);
 		case "herringbone": {
-			// At each turn the twill breaks: the next warp does the opposite of the last, so no
-			// strand floats further there. The two breaks add up to a whole repeat.
+			// At each turn the twill breaks.
+			// The next warp does the opposite of the last, so no strand floats further there.
+			// The two breaks add up to a whole repeat.
 			const broken = Math.floor(repeat / 2);
 
 			return firstThatHolds(settings.turnEvery, repeat, (turn) =>
@@ -208,8 +209,7 @@ export const draftOf = (style: string, settings: TDraftSettings): IDraft => {
 			};
 		}
 		case "basket":
-			// So many side by side down, and so many across: alike, a basket, and unlike, the ribs
-			// of an oxford or a poplin.
+			// So many side by side down, and so many across.
 			return {
 				columns: over * 2,
 				rows: under * 2,
@@ -234,8 +234,8 @@ const timesTo = (repeat: number, least: number) => {
 };
 
 /**
- * A draft written out as rows of `1` and `0`, to be drawn or gone on from by hand: whole repeats,
- * so many that there's something to work on, and a larger one as far as a draft goes.
+ * A draft written out as rows of `1` and `0`, to be drawn or gone on from by hand: whole repeats.
+ * So many that there's something to work on, and a larger one as far as a draft goes.
  */
 export const rowsOfDraft = ({ columns, rows, isWarpOver }: IDraft, least = 8): string[] => {
 	const count = (repeat: number) => Math.min(repeat * timesTo(repeat, least), MOST_OWN_STRANDS);
@@ -298,10 +298,9 @@ export const showsHookedCross = ({ columns, rows, isWarpOver }: IDraft) => {
 };
 
 /**
- * A draft nobody drew, made as cloth is on a loom. Each warp goes through one of a few shafts,
- * straight up through them or up and back down; the weft follows the same way; and the tie-up
- * says which shafts are up for each step of it. So even a tie-up thrown at random comes out as
- * something with an order to it: a fancy twill, a bird's eye, a snowflake.
+ * A draft nobody drew, made as cloth is on a loom.
+ * Each warp goes through one of a few shafts, straight up through them or up and back down.
+ * The weft follows the same way.
  */
 export const randomDraft = (random: () => number): IDraft => {
 	for (let tries = 0; tries < 60; tries++) {
@@ -322,8 +321,7 @@ export const randomDraft = (random: () => number): IDraft => {
 			isWarpOver: (i, j) => isUp(shaftOf(i), shaftOf(j)),
 		};
 		const lengths = floatLengthsOf(draft);
-		// As long as a strand can float and still be held down, and not one length alone: that's
-		// plain cloth, or a basket, with no figure in it.
+		// As long as a strand can float and still be held down, and not one length alone.
 		const isFigured = lengths.size > 1 && Math.max(...lengths) <= 5;
 
 		if (isFigured && holdsTogether(draft) && !showsHookedCross(draft)) {

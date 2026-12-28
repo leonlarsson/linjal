@@ -65,8 +65,8 @@ export const HeatSchema = z.object({
 	pulseStrength: z.number().min(0).max(1).default(0.35),
 	pulseCount: z.number().int().min(1).max(12).default(2),
 	/**
-	 * Hotspots put where they're wanted, as shares of the way across and down the box. They're
-	 * the first of the pattern's `count`, so with as many here as that, none is thrown.
+	 * Hotspots put where they're wanted, as shares of the way across and down the box.
+	 * They're the first of the pattern's `count`, so with as many here as that, none is thrown.
 	 */
 	points: z
 		.array(
@@ -82,8 +82,8 @@ export const HeatSchema = z.object({
 		.refine(hasOwnIds, OWN_IDS)
 		.default([]),
 	/**
-	 * Lines drawn from one of `points` to another, over and above the paths, each a bundle of its
-	 * own. A hotspot that's gone is passed over, and one with fewer than two left isn't drawn.
+	 * Lines drawn from one of `points` to another, over and above the paths, each a bundle of its own.
+	 * A hotspot that's gone is passed over, and one with fewer than two left isn't drawn.
 	 */
 	connections: z
 		.array(

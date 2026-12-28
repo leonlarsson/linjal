@@ -3,13 +3,9 @@ import { round, type TVec } from "#/lib/math";
 import { characterPath } from "../text/characters";
 
 /**
- * A path as the display list keeps it: move, line, cubic curve, close, and "O", a whole circle
- * by its centre and radius (dots and halftones are thousands of them, so it gets its own letter).
- * "D" is many marks alike: their outline, how large they are, and where each one's middle is, two
- * numbers a mark in one array (and how tall each is, for a "pill"), so a picture of twenty thousand specks is one entry, light to
- * keep and quick to hand from a worker to the page. "R" is many level lines (pixel art's rows),
- * three numbers a line: where it starts and ends across, and how far down it is. The last of it says
- * whether some lie right under others and touch, as pixel art's do, or all are lines by themselves.
+ * A path as the display list keeps it.
+ * "D" is many marks alike.
+ * "R" is many level lines, three numbers a line.
  */
 export type TMarkOutline =
 	| "circle"
@@ -45,9 +41,8 @@ export const polygonPath = (points: TVec[]): TPath => [
 ];
 
 /**
- * How a pill's side runs from its tip to its widest: how far across the first of the curve's
- * handles is and how far up the second, as shares of half its width and height. Its sides are all
- * but straight and its ends taper.
+ * How a pill's side runs from its tip to its widest.
+ * Its sides are all but straight and its ends taper.
  */
 export const PILL_HANDLES = { across: 0.7, up: 0.9 };
 
@@ -216,8 +211,9 @@ export interface IPen {
 }
 
 /**
- * Takes a pen along a path. The one place that knows how the packed pieces come apart, so a new
- * kind of them is a case here and every format that writes paths has it.
+ * Takes a pen along a path.
+ * The one place that knows how the packed pieces come apart.
+ * So a new kind of them is a case here and every format that writes paths has it.
  */
 export const walkPath = (path: TPath, pen: IPen) => {
 	for (const segment of path) {

@@ -9,7 +9,10 @@ export const tellAll = () => {
 	}
 };
 
-/** Tells once they're here, and each time some that a picture was drawn without are built; gives back how to stop that. */
+/**
+ * Tells once they're here, and each time some that a picture was drawn without are built.
+ * Gives back how to stop that.
+ */
 export const onBlocks = (tell: () => void) => {
 	waiting.add(tell);
 
@@ -19,8 +22,8 @@ export const onBlocks = (tell: () => void) => {
 };
 
 /**
- * What makes the blocks that are built, which take up to a second each, somewhere else than here. Without
- * one, as in a worker, on the server and in tests, they're made on the spot.
+ * What makes the blocks that are built, which take up to a second each, somewhere else than here.
+ * Without one, as in a worker, on the server and in tests, they're made on the spot.
  */
 export type TBlockBuilder = (look: blockKit.TBlockLook) => Promise<IBlockImage | null>;
 

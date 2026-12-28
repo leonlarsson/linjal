@@ -1,10 +1,7 @@
 /** A point or a direction, as [x, y]. Tuples, so they go into JSON as they are. */
 export type TVec = [number, number];
 
-/**
- * A 2D affine transform, as the canvas and SVG write it: [a, b, c, d, e, f], where
- * x' = a·x + c·y + e and y' = b·x + d·y + f.
- */
+/** A 2D affine transform. */
 export type TMatrix = [number, number, number, number, number, number];
 
 export const IDENTITY: TMatrix = [1, 0, 0, 1, 0, 0];

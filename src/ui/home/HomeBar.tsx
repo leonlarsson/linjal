@@ -18,7 +18,10 @@ interface IHomeBarProps {
 	kept: ReturnType<typeof useKeptDocs>["kept"];
 }
 
-/** The start page's bar: the switch to the patterns page, what opens or starts something, and what's about the app. */
+/**
+ * The start page's bar.
+ * The switch to the patterns page, what opens or starts something, and what's about the app.
+ */
 export const HomeBar = ({ kept }: IHomeBarProps) => {
 	const setDialog = useEditor((s) => s.setDialog);
 	const isNarrow = useNarrowLayout();

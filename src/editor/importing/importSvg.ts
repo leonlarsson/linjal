@@ -33,10 +33,8 @@ import {
 } from "#/lib/math";
 
 /**
- * An SVG file as shapes: every path, rectangle, circle, line and polygon becomes a shape of
- * its own, with its points and curves, its fill and its line, where it was in the picture. So
- * what was a drawing elsewhere can be edited and animated here.
- *
+ * An SVG file as shapes.
+ * So what was a drawing elsewhere can be edited and animated here.
  * The file is only read, never put on the page, so nothing in it can run or load.
  */
 
@@ -297,11 +295,9 @@ const gradientOf = (
 };
 
 /**
- * A gradient read from the file, laid where the file has it on the shape it paints: its
- * coordinates (shares of the element's own box, or lengths in the element's space) are taken
- * through the gradient's and the element's transforms onto the page, then kept as shares of
- * the box the shape spans here. A radial one keeps its middle and how far it reaches; it
- * stays round where the file squeezes it.
+ * A gradient read from the file, laid where the file has it on the shape it paints.
+ * A radial one keeps its middle and how far it reaches.
+ * It stays round where the file squeezes it.
  */
 const placeGradient = (
 	paint: TPaint | null,
@@ -581,8 +577,8 @@ const urlTarget = (value: string | null | undefined) =>
 	value?.match(/url\(\s*["']?#([^"')\s]+)/)?.[1] ?? null;
 
 /**
- * The mask an element's `clip-path` asks for, as one shape without a look of its own, placed
- * as the element is. Null without one, or for one measured in the element's own box.
+ * The mask an element's `clip-path` asks for.
+ * Null without one, or for one measured in the element's own box.
  */
 const maskOf = (element: Element, matrix: TMatrix, context: IImportContext): TShape | null => {
 	const id = urlTarget(
@@ -639,8 +635,9 @@ const groupNameOf = (element: Element, context: IImportContext) => {
 };
 
 /**
- * Walks what's inside a group of the file as a group here. It's kept when it ends up holding
- * more than one thing, or when it clips; a wrapper around one thing just passes it up.
+ * Walks what's inside a group of the file as a group here.
+ * It's kept when it ends up holding more than one thing, or when it clips.
+ * A wrapper around one thing just passes it up.
  */
 const walkGroup = (
 	name: string,

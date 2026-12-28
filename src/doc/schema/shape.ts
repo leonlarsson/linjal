@@ -24,8 +24,9 @@ export const PointSchema = z.object({
 	/** How far this corner is rounded off; null uses the shape's `cornerRadius`. */
 	cornerRadius: z.number().min(0).max(10000).nullable().default(null),
 	/**
-	 * How wide the lines through here are at this point, as a share of their width: an edge runs
-	 * from the share at one end to the one at the other. Left out, all of it.
+	 * How wide the lines through here are at this point, as a share of their width.
+	 * An edge runs from the share at one end to the one at the other.
+	 * Left out, all of it.
 	 */
 	widthShare: z.number().min(0).max(1).optional(),
 });
@@ -93,9 +94,9 @@ export const TrailSchema = z.object({
 export type TTrail = z.output<typeof TrailSchema>;
 
 /**
- * Copies of another shape or group set along this shape's lines: a brush that paints with a
- * shape, and a repeat along a line that stays live. They're drawn as the stamped shape looks at
- * each moment, so a change to it (or its animation) shows in every copy.
+ * Copies of another shape or group set along this shape's lines.
+ * A brush that paints with a shape, and a repeat along a line that stays live.
+ * They're drawn as the stamped shape looks at each moment, so a change to it shows in every copy.
  */
 export const StampsSchema = z.object({
 	enabled: z.boolean().default(false),
@@ -114,8 +115,9 @@ export const StampsSchema = z.object({
 	/** How far to the side of the line they sit: positive is to the right of its direction. */
 	offset: z.number().min(-10000).max(10000).default(0),
 	/**
-	 * How many times they travel the whole line in one loop; negative goes back. Each keeps its
-	 * random variations as it travels, and the loop stays seamless.
+	 * How many times they travel the whole line in one loop.
+	 * Negative goes back.
+	 * Each keeps its random variations as it travels, and the loop stays seamless.
 	 */
 	flowLaps: z.number().int().min(-16).max(16).default(0),
 	/** How far each may stray to either side of the line, at random. */
@@ -133,8 +135,8 @@ export const StampsSchema = z.object({
 export type TStamps = z.output<typeof StampsSchema>;
 
 /**
- * Rides a line: the shape or group is carried along another shape's line a whole number of
- * times per loop, so the motion loops. The line stays a shape of its own, to reshape after.
+ * Rides a line: it's carried along another shape's line a whole number of times per loop.
+ * The line stays a shape of its own, to reshape after.
  */
 export const FollowSchema = z.object({
 	/** The shape whose line is followed. */
@@ -150,16 +152,14 @@ export const FollowSchema = z.object({
 	/** Goes to the end and comes back, instead of starting over from the start. */
 	goesBackAndForth: z.boolean().default(false),
 	/**
-	 * How its speed is set: `even` is the same speed all along the line; `byPoints` takes the
-	 * same time between each pair of the line's points, so points set closer slow it down.
+	 * How its speed is set: `even` is the same speed all along the line.
+	 * `byPoints` takes the same time between each pair of the line's points.
+	 * So points set closer slow it down.
 	 */
 	pace: z.enum(["even", "byPoints"]).default("even"),
 	/** How far from the line it rides, across and down the page. */
 	offset: z.tuple([z.number(), z.number()]).default([0, 0]),
-	/**
-	 * How each lap is paced in time: `linear` keeps to the pace as it is, the others start slow,
-	 * end slow, or follow a curve of their own (`easeCurve`, when `custom`).
-	 */
+	/** How each lap is paced in time. */
 	ease: EaseSchema.default("linear"),
 	easeCurve: EaseCurveSchema.nullable().default(null),
 	trail: TrailSchema.default(() => TrailSchema.parse({})),
@@ -167,12 +167,7 @@ export const FollowSchema = z.object({
 
 export type TFollow = z.output<typeof FollowSchema>;
 
-/**
- * Text that can still be retyped. The shape's points and edges are the letters' outlines,
- * drawn again from these whenever they change (`editor/commands/text.ts`), so everything that draws or
- * exports a shape needs no font. Lines are laid out from the shape's own (0, 0): the first
- * baseline, at the side or middle the text is aligned to.
- */
+/** Text that can still be retyped. */
 /** The fonts that come with the app; `editor/commands/text.ts` has their names and files. */
 export const FONT_IDS = ["inter", "grotesk", "serif", "anton", "mono"] as const;
 
@@ -191,11 +186,7 @@ export const TextSchema = z.object({
 	align: z.enum(["left", "center", "right"]).default("center"),
 	/** The width lines are wrapped at, in the shape's own units; null leaves every line as typed. */
 	boxWidth: z.number().min(1).max(100000).nullable().default(null),
-	/**
-	 * A line the letters follow instead of standing in rows: its curves (each four positions, in
-	 * the shape's own space). While `lineId` names a shape that's still there, the curves are
-	 * that shape's line as it is now, and the text has its place, turn and size.
-	 */
+	/** A line the letters follow instead of standing in rows: its curves. */
 	onPath: z
 		.object({
 			lineId: z.string().nullable().default(null),
@@ -203,11 +194,7 @@ export const TextSchema = z.object({
 			isClosed: z.boolean().default(false),
 			/** Where the text starts, moved along the line by this share of its length. */
 			offset: z.number().min(-1).max(1).default(0),
-			/**
-			 * How the letters stand on the line, kept so they can ride it as it moves during
-			 * playback without the font: the run's whole width, and for each letter drawn the
-			 * distance from the run's start to its middle, and its own width.
-			 */
+			/** How the letters stand on the line, kept. */
 			width: z.number().default(0),
 			letters: z.array(z.tuple([z.number(), z.number()])).default([]),
 		})
@@ -217,10 +204,7 @@ export const TextSchema = z.object({
 
 export type TText = z.output<typeof TextSchema>;
 
-/**
- * How a shape's edges lay before some were moved across each other, kept for as long as they
- * cross: once they do, how they lie no longer says what surfaces they close (`doc/geometry/topology.ts`).
- */
+/** How a shape's edges lay before some were moved across each other, kept for as long as they cross. */
 export const CrossingSchema = z.object({
 	/** The edges at each point where three or more meet, by the point's id, in their order round it. */
 	around: z.record(z.string(), z.array(z.string())).default({}),
@@ -240,8 +224,8 @@ export const ShapeSchema = z.object({
 	points: z.array(PointSchema).default([]),
 	edges: z.array(EdgeSchema).default([]),
 	/**
-	 * Each surface's own fill, by its key (the edges around it, see `surfaceKeyOf`). Null keeps
-	 * a surface empty whatever the shape's fill is: the hole of a letter, a cut-out.
+	 * Each surface's own fill, by its key (the edges around it, see `surfaceKeyOf`).
+	 * Null keeps a surface empty whatever the shape's fill is: the hole of a letter, a cut-out.
 	 */
 	surfaces: z.record(z.string(), PaintSchema.nullable()).default({}),
 	/** Only while its edges cross: what its surfaces are worked out from then. */
@@ -251,7 +235,7 @@ export const ShapeSchema = z.object({
 	/** The words this shape spells, when it's text: its points are then drawn from them (`TextSchema`). */
 	text: TextSchema.nullable().default(null),
 	/**
-	 * The radius its corners are rounded off by, where two edges meet at a point (`doc/geometry/corners.ts`).
+	 * The radius its corners are rounded off by.
 	 * The corner stays a point in the document: only what's drawn is rounded.
 	 */
 	cornerRadius: z.number().min(0).max(10000).default(0),
@@ -273,8 +257,8 @@ export const ShapeSchema = z.object({
 	/** The line it rides, if any: its origin is carried along that line. */
 	follow: FollowSchema.nullable().default(null),
 	/**
-	 * Shapes with the same one are linked copies: one drawing in several places, each with its
-	 * own name, place and group (`doc/links.ts`). Null for a shape that's only itself.
+	 * Shapes with the same one are linked copies.
+	 * Null for a shape that's only itself.
 	 */
 	linkId: z.string().nullable().default(null),
 	/** Only on a finishing sheet: what it does to what's under it (`doc/finishes/index.ts`). */

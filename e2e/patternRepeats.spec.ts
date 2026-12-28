@@ -34,14 +34,14 @@ const COLORS = ["#0b132b", "#c2185b", "#3a506b", "#5bc0be"];
 const FAR_APART = { colors: ["#000000", "#ff0000", "#00ff00", "#0000ff"], lineColor: "#ffffff" };
 
 /**
- * How far one pixel may be off. Not 0: a browser softens a shape's edge a little otherwise where
- * its canvas ends (up to about a quarter, measured with canvas calls alone).
+ * How far one pixel may be off.
+ * Not 0: a browser softens a shape's edge a little otherwise where its canvas ends.
  */
 const SOFTENING = 100;
 
 /**
- * Cells with lines round them, dashed lines and gradients: what a canvas could draw otherwise at a
- * tile's edge. That every kind and style joins its copies is `patternRepeats.test.ts`'s to say.
+ * Cells with lines round them, dashed lines and gradients.
+ * That every kind and style joins its copies is `patternRepeats.test.ts`'s to say.
  */
 const TILES: Partial<TPatternSettings>[] = [
 	{ kind: "cells", size: 50, stray: 0.7, coloring: "palette", hasLines: true, lineWidth: 2 },

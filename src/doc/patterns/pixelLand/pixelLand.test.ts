@@ -36,11 +36,6 @@ const placed = (options: TPattern) => {
 	return list;
 };
 
-/**
- * Each style once, in the looks that between them reach every reason to leave a setting out: by day
- * and by night, under no cloud, some and nothing but, with colors of its own and without, bare and
- * grown over, and with something falling.
- */
 const LOOKS: [string, Partial<TPattern["pixelLand"]>][] = [
 	["lake", {}],
 	["islands", { hour: 12, falls: [{ id: "f1", sort: "rain", amount: 0.4 }] }],

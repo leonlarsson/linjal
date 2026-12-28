@@ -4,8 +4,9 @@ import { mod, seededRandom, TAU } from "#/lib/math";
 import { throwOfId } from "../shared/parts";
 
 /**
- * The outlines a piece of Glass lights can have. Each is how far out its rim is, by the way from its
- * middle, since its light is worked out so too: a new one is one more line in `OUTLINES`.
+ * The outlines a piece of Glass lights can have.
+ * Each is how far out its rim is, by the way from its middle, since its light is worked out so too.
+ * A new one is one more line in `OUTLINES`.
  */
 
 export type TGlassShape = (typeof GLASS_SHAPES)[number];
@@ -123,10 +124,7 @@ export const outlineOf = (shape: TGlassShape) => {
 	};
 };
 
-/**
- * Where on the way round an outline needs its points, that many: as many for how far it goes as for
- * how much it bends, so that a tip has plenty and a straight side few.
- */
+/** Where on the way round an outline needs its points, that many. */
 export const pointWaysOf = (shape: TGlassShape, count: number) => {
 	const outAt = outlineOf(shape);
 	const points = Array.from({ length: PLACES + 2 }, (_, i): [x: number, y: number] => {

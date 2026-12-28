@@ -25,10 +25,9 @@ export interface IRepeatOptions {
 }
 
 /**
- * A repeat that stays live: what's selected becomes the shape stamped along a circle round the
- * center (or a line along the row), so the count, spacing and turn stay settings to change after.
- * The original is hidden, as stamps still show a hidden shape, and the first stamp sits where it
- * was. The circle or line is selected. One undo step.
+ * A repeat that stays live: what's selected becomes the shape stamped along a circle round the center.
+ * So the count, spacing and turn stay settings to change after.
+ * The original is hidden, as stamps still show a hidden shape, and the first stamp sits where it was.
  */
 export const repeatLive = (options: Omit<IRepeatOptions, "linksCopies">) => {
 	const state = editor();
@@ -192,8 +191,8 @@ export const repeatPreview = (options: IRepeatOptions): [TVec, TVec][] => {
 };
 
 /**
- * Makes copies of what's selected, arranged round a point or in a row, with their groups and
- * keyframes, as one undo step. Everything ends up selected, the original included.
+ * Makes copies of what's selected, arranged round a point or in a row.
+ * Everything ends up selected, the original included.
  */
 export const repeatSelection = (options: IRepeatOptions) => {
 	const state = editor();

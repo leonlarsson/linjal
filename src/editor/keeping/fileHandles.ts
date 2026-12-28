@@ -2,10 +2,9 @@ import { APP_NAME } from "#/lib/app";
 import { keepOnHotReload } from "#/lib/hot";
 
 /**
- * The file each document was opened from or last saved to, where the browser can write to a
- * file it was given (the File System Access API), so Save goes back to that file. Kept in
- * IndexedDB by the document's id, since such a handle outlives the visit; the browser asks
- * again before the first write of a later visit.
+ * The file each document was opened from or last saved to.
+ * Kept in IndexedDB by the document's id, since such a handle outlives the visit.
+ * The browser asks again before the first write of a later visit.
  */
 
 /** What of a file handle is used here; the browser's own type lacks the permission calls. */

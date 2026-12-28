@@ -6,9 +6,9 @@ import type { ITexture } from "../textures";
 import { add, type T3 } from "./vector";
 
 /**
- * What models are made of: lofts (everything with flat faces, from a wall to a spire) and balls. All of
- * them bulge outward everywhere, so where a ray goes in and comes out is one short sum; what's hollow is
- * cut from one with others.
+ * What models are made of: lofts (everything with flat faces, from a wall to a spire) and balls.
+ * All of them bulge outward everywhere, so where a ray goes in and comes out is one short sum.
+ * What's hollow is cut from one with others.
  */
 
 /** What a face looks like at a place: `u` along it and `v` up it, in pixels. */
@@ -76,8 +76,9 @@ export const planeOf = (n: T3, from: T3, finish: IFinish): IPlane => ({
 });
 
 /**
- * Two outlines with as many corners, and what's between them: the same twice makes a wall, a point above a
- * square a spire. Its corners go round either way, and its sides must be flat.
+ * Two outlines with as many corners, and what's between them.
+ * The same twice makes a wall, a point above a square a spire.
+ * Its corners go round either way, and its sides must be flat.
  */
 export const loft = (
 	bottom: readonly T3[],

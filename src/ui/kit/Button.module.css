@@ -127,8 +127,8 @@
 }
 
 /*
- * Hover is a translucent step up rather than a fixed surface colour, so it shows on a panel
- * and on a raised popup or dialog alike.
+ * Hover is a translucent step up rather than a fixed surface colour.
+ * So it shows on a panel and on a raised popup or dialog alike.
  */
 .button[data-variant="secondary"]:hover:not([data-disabled]) {
 	border-color: var(--text-faint);
@@ -197,8 +197,7 @@
 	color: var(--text);
 }
 
-/* Round a disabled button that says why (`disabledReason`): the tooltip's hold, and a cursor
-   that says it can't be pressed. */
+/* Round a disabled button that says why (`disabledReason`). */
 .whyDisabled {
 	display: inline-flex;
 	cursor: not-allowed;
@@ -213,9 +212,9 @@
 }
 
 /*
- * Done (`isDone`): a green edge and a green tick in the icon's place, hovered or not, so a click
- * that leaves nothing else on screen is seen to have worked. Only the icon and colours change,
- * never the label, so the button keeps its size. The tick's shape says it, not the green alone.
+ * Done (`isDone`): a green edge and a green tick in the icon's place, hovered or not.
+ * So a click that leaves nothing else on screen is seen to have worked.
+ * Only the icon and colours change, never the label, so the button keeps its size.
  */
 .button[data-done],
 .button[data-done]:hover:not([data-disabled]) {
@@ -296,8 +295,9 @@
 }
 
 /*
- * On: pressed in, a solid step lighter, with no tint and no outline. A tone only colours the
- * glyph. It stays so while hovered.
+ * On: pressed in, a solid step lighter, with no tint and no outline.
+ * A tone only colours the glyph.
+ * It stays so while hovered.
  */
 .iconButton[data-active],
 .iconButton[data-active]:hover:not([data-disabled]) {

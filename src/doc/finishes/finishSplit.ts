@@ -19,9 +19,9 @@ import { boxPath, filled, grownBox, type IFinishSheet, laid, sheetCut } from "./
 import type { TFinish } from "./finishSchema";
 
 /**
- * A picture whose light has come apart: put down once in each of a few colors that together are all
- * of it, each a step further out of place than the last. Where they lie on each other they add up to
- * the picture again, so color shows only along its edges. It's drawn once, however many colors.
+ * A picture whose light has come apart.
+ * Where they lie on each other they add up to the picture again, so color shows only along its edges.
+ * It's drawn once, however many colors.
  */
 
 type TSplit = Extract<TFinish, { kind: "split" }>;
@@ -40,8 +40,8 @@ const stepsOf = (count: number) =>
 	Array.from({ length: count }, (_, i) => (i / (count - 1)) * 2 - 1);
 
 /**
- * What each copy keeps: the first of the three at one end, the last at the other and shares of two
- * between, so many copies run through the colors as a rainbow does. All of each is shared out.
+ * What each copy keeps.
+ * All of each is shared out.
  */
 const keptBy = (steps: number[], middleColor: TSplit["middleColor"]): TKept[] => {
 	const kept = steps.map((): TKept => [0, 0, 0]);

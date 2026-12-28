@@ -46,9 +46,8 @@ const withKey = (
 };
 
 /**
- * A setting's keyframe at `time` set, or taken away when there's one there already (a track
- * left with none goes too): what a setting's diamond does. `shown` is the settings as they are
- * at that time, whose value the new keyframe holds.
+ * A setting's keyframe at `time` set, or taken away when there's one there already.
+ * `shown` is the settings as they are at that time, whose value the new keyframe holds.
  */
 export const withKeyToggled = (
 	motion: TPatternMotion,
@@ -74,11 +73,7 @@ export const withKeyToggled = (
 	};
 };
 
-/**
- * The settings with a setting stopped from moving, holding `value` (its keyframes' last),
- * and the motion without its track: what's left when a diamond takes away the last keyframe
- * but one, since a single keyframe moves nothing but still holds the setting.
- */
+/** The settings with a setting stopped from moving, holding `value`, and the motion without its track. */
 export const withTrackStopped = <T extends Omit<TPattern, "box">>(
 	settings: T,
 	motion: TPatternMotion,
@@ -99,9 +94,8 @@ export const withTrackStopped = <T extends Omit<TPattern, "box">>(
 };
 
 /**
- * A diamond's click, as `withKeyToggled()`, and when it takes a keyframe away that leaves its
- * setting one or none, the setting stops moving (`withTrackStopped()`), keeping the value of the
- * one left, or of the one taken. The first keyframe added is one alone too, and stays.
+ * A diamond's click, as `withKeyToggled()`.
+ * The first keyframe added is one alone too, and stays.
  */
 export const withKeyClicked = <T extends Omit<TPattern, "box">>(
 	settings: T,
@@ -129,10 +123,7 @@ export const withKeyClicked = <T extends Omit<TPattern, "box">>(
 		: { settings, motion: toggled };
 };
 
-/**
- * Whether it's the warp or tunnel just added that raised Overall strength from 0, not someone
- * setting it. With keyframes it's only at 0 for now, and one more there would spoil its rise.
- */
+/** Whether the warp or tunnel just added raised Overall strength from 0, not someone setting it. */
 const isRaisedByAdding = (
 	{ opArt: before }: TPatternSettings,
 	{ opArt: after }: TPatternSettings,
@@ -141,9 +132,9 @@ const isRaisedByAdding = (
 	after.warps.length + after.tunnels.length > before.warps.length + before.tunnels.length;
 
 /**
- * An edit of the settings as they're shown at `time`: a setting with keyframes changes by a
- * keyframe there, as a keyframed field does in the editor; the rest change the settings
- * themselves. Returns both, each the very one given when it's unchanged.
+ * An edit of the settings as they're shown at `time`.
+ * A setting with keyframes changes by a keyframe there, as a keyframed field does in the editor.
+ * The rest change the settings themselves.
  */
 export const withSettingsEdit = <T extends Omit<TPattern, "box">>(
 	settings: T,

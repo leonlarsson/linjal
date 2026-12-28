@@ -14,7 +14,7 @@ export interface IBlockImage {
 	height: number;
 	footX: number;
 	footY: number;
-	/** The material's place in `MATERIALS` (what's painted on it by hand, in the picture's colors), or -1 for nothing. */
+	/** The material's place in `MATERIALS`, or -1 for nothing. */
 	of: Int8Array | Int16Array;
 	shade: Float32Array;
 	nx: Float32Array;
@@ -209,7 +209,10 @@ export const drawBlock = (
 	return image;
 };
 
-/** A block's pixels under one light from far off: each a material's place times `SHADES`, plus a shade; 255 is nothing. */
+/**
+ * A block's pixels under one light from far off: each a material's place times `SHADES`, plus a shade.
+ * 255 is nothing.
+ */
 export const litBlock = (
 	image: IBlockImage,
 	[x, y]: readonly [number, number] = [0.72, -0.62],

@@ -7,11 +7,6 @@ import {
 import { colorWordsOf, toneWordOf } from "#/lib/colorWords";
 import { matchesFilter } from "#/lib/matchesFilter";
 
-/*
- * What a list of examples goes by, wherever one is shown: the generator's gallery, which has them
- * whole, and the patterns' start page, which knows only a little of each (`shownExamples.ts`).
- */
-
 /** What a list needs of an example to show it in its place and to find it. */
 export interface IListable {
 	id: string;

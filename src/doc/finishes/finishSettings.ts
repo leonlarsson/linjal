@@ -624,10 +624,7 @@ export const whyNoFinishThrow = (finish: TFinish) =>
 export const finishColorsOf = (finish: TFinish) =>
 	KINDS[finish.kind].colors.filter((one) => !one.isLeftOut?.(finish));
 
-/**
- * What a finish is set by: those that only move something, where motion is set alone. On a picture
- * of a size, a screen's rows, pixels and typed characters start at the finest there can be on it.
- */
+/** What a finish is set by: those that only move something, where motion is set alone. */
 export const finishSettingsOf = (
 	finish: TFinish,
 	showsMotion: boolean,

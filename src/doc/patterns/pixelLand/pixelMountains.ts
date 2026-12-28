@@ -2,10 +2,7 @@ import { clamp } from "#/lib/math";
 
 import { bumpsOf, chanceOf, type TInk, waveOf } from "./pixelSprites";
 
-/**
- * The mountains of a Pixel land, each worked out as a small map of what every pixel of it is: its
- * side in the light and its side in shade, the folds that run down both, its snow.
- */
+/** The mountains of a Pixel land, each worked out as a small map of what every pixel of it is. */
 
 export type TMountainLook = "rocky" | "round" | "mesa";
 

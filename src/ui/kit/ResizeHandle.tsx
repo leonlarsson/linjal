@@ -19,8 +19,8 @@ interface IResizeHandleProps {
 }
 
 /**
- * The edge of a panel, to drag: a hairline that lights up under the pointer. It takes the
- * keyboard too (arrows move it, Home resets it).
+ * The edge of a panel, to drag: a hairline that lights up under the pointer.
+ * It takes the keyboard too (arrows move it, Home resets it).
  */
 export const ResizeHandle = ({
 	label,

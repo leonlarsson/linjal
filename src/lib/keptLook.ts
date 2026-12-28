@@ -14,12 +14,9 @@ export interface IStretch {
 }
 
 /**
- * How the patterns' start page looked, kept so it looks the same in its first paint the next time
- * it's loaded: the pattern on its wall, the colors all of the page is in, and the sets of colors.
- * The server sends it with a print of its own choosing. Someone with a pattern in hand sees that
- * one, which only the browser knows and which takes a while to draw, and someone without sees the
- * same print for as long as their visit lasts. A script in the page puts what's kept in its place
- * before any of it is painted.
+ * How the patterns' start page looked, kept.
+ * The server sends it with a print of its own choosing.
+ * Someone with a pattern in hand sees that one.
  */
 export interface IKeptLook {
 	/** A ready-made picture's files, or null for one that was drawn here. */
@@ -57,8 +54,8 @@ const OF_PATTERN_KEY = `${APP_NAME.toLowerCase()}:patternLook`;
 const OF_VISIT_KEY = `${APP_NAME.toLowerCase()}:printLook`;
 
 /**
- * The last thing in the wall's own section, so all it changes is there. This tab's steps come
- * before what the browser had last, as when the page itself looks.
+ * The last thing in the wall's own section, so all it changes is there.
+ * This tab's steps come before what the browser had last, as when the page itself looks.
  */
 export const KEPT_LOOK_SCRIPT = `(() => {
 	try {

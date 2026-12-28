@@ -1,9 +1,9 @@
 import { PathTrack } from "./follow";
 
 /**
- * A path is often many things at once: every stitch of a thread, every band of one color. A
- * keyframe of it says all of them, so what each does by itself costs all the others too. Here
- * they're followed one by one, to be written as paths of their own.
+ * A path is often many things at once: every stitch of a thread, every band of one color.
+ * A keyframe of it says all of them, so what each does by itself costs all the others too.
+ * Here they're followed one by one, to be written as paths of their own.
  */
 
 /** Loops and lines of a path that are drawn as one, from the moment they come until they go. */
@@ -344,8 +344,9 @@ class Touching {
 }
 
 /**
- * How a path's loops can be drawn apart: always, as lines are; when they don't cross, by the
- * even-odd rule; or also when they do but run round the same way, by the nonzero rule.
+ * How a path's loops can be drawn apart: always, as lines are.
+ * When they don't cross, by the even-odd rule.
+ * Or also when they do but run round the same way, by the nonzero rule.
  */
 export type TApart = "always" | "uncrossed" | "alike";
 
@@ -362,8 +363,8 @@ export class LoopFinder {
 	}
 
 	/**
-	 * The loops, a moment of work at a time: null when there's one thing only, or when they can't
-	 * be told from one another as they go.
+	 * The loops, a moment of work at a time.
+	 * Null when there's one thing only, or when they can't be told from one another as they go.
 	 */
 	*found(): Generator<undefined, ILoopTrack[] | null> {
 		const { track, moments, apart } = this;

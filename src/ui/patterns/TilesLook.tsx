@@ -24,10 +24,7 @@ export interface ITilesLook {
 	showsEdges: boolean;
 }
 
-/**
- * How a picture's tile is looked at, for the picture itself (none while it isn't a tile, or by
- * itself), and the control that sets it, for the line under it: none for a kind that can't repeat.
- */
+/** How a picture's tile is looked at, for the picture itself, and the control that sets it. */
 export const useTilesLook = (picture: IPatternPicture) => {
 	const [shown, setShown] = useState<TTilesShown>("nine");
 	const [showsEdges, setShowsEdges] = useState(false);

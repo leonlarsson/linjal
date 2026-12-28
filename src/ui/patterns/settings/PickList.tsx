@@ -39,10 +39,7 @@ interface IPickRowProps {
 	onRemove?: () => void;
 }
 
-/**
- * One of several (a border, a placed hotspot) in a list: a click shows its settings under it, and
- * another folds them away.
- */
+/** One of several in a list: a click shows its settings under it, and another folds them away. */
 export const PickRow = ({
 	name,
 	sample,
@@ -207,8 +204,8 @@ export const ItemFields = <T extends { id: string }>({
 }: IItemFieldsProps<T>) => {
 	const settings = all.filter((one) => !one.isLeftOut?.(item));
 	const fieldOf = (one: TOwnSetting<T>) => {
-		// A setting in a group of its own: `finish.gloss`; or of all in a list of its own, worked as
-		// one: `leaves.*.width`.
+		// A setting in a group of its own: `finish.gloss`.
+		// Or of all in a list of its own, worked as one: `leaves.*.width`.
 		const [first, second, third] = one.path.split(".");
 		const held = item[first as keyof T];
 

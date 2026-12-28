@@ -4,15 +4,15 @@ import { type IPatternPicture, patternFromLink, patternToLink } from "../pattern
 import { type IPictureHistory, MOST_STEPS, pageHistory } from "../patterns/pictureHistory";
 
 /**
- * A page's undo steps, kept for as long as the tab is, so loading the page again loses nothing:
- * each picture as its link, the one in hand and those nearest it. The patterns page's and the
- * overprint page's are. The browser itself keeps only the picture last shown (`rememberPattern()`),
- * which is what a new tab opens on.
+ * A page's undo steps, kept for as long as the tab is, so loading the page again loses nothing.
+ * The patterns page's and the overprint page's are.
+ * The browser itself keeps only the picture last shown (`rememberPattern()`).
  */
 
 /**
- * How many letters of links the steps may take. A browser keeps about five million for a tab; a
- * pattern is some 1,200, a large grid whose tiles are all their own some 40,000.
+ * How many letters of links the steps may take.
+ * A browser keeps about five million for a tab.
+ * A pattern is some 1,200, a large grid whose tiles are all their own some 40,000.
  */
 export const MOST_KEPT_LETTERS = 500_000;
 
@@ -38,10 +38,6 @@ const linkOf = <TPicture extends object>(
 	return link;
 };
 
-/**
- * The steps as text. The picture in hand is always in it, then the steps nearest it, one back and
- * one on by turns, until the next would make it more than `most` letters.
- */
 const textOfSteps = <TPicture extends object>(
 	{ history, linked }: ITabSteps<TPicture>,
 	toLink: (picture: TPicture) => string,
@@ -72,8 +68,8 @@ const textOfSteps = <TPicture extends object>(
 };
 
 /**
- * The steps from such a text, each read as any link is, so nothing kept is trusted: a step that
- * can't be read is left out, and without the picture in hand there are none.
+ * The steps from such a text, each read as any link is, so nothing kept is trusted.
+ * A step that can't be read is left out, and without the picture in hand there are none.
  */
 const stepsOfText = <TPicture>(
 	text: string,
@@ -162,8 +158,8 @@ export const keepTabSteps = () => {
 };
 
 /**
- * Keeps the page's steps while it's open: `soon()` once the pattern has rested, and at once when
- * the page is put away, which may be the last that's heard of it. `stop()` ends it.
+ * Keeps the page's steps while it's open.
+ * `stop()` ends it.
  */
 export const tabStepsKeeper = () => {
 	let timer: ReturnType<typeof setTimeout> | null = null;
@@ -186,8 +182,7 @@ export const tabStepsKeeper = () => {
 			now();
 		}
 	};
-	// Gone back to as it was left (a page the browser held on to), the tab may have kept another
-	// page's steps since.
+	// Gone back to as it was left, the tab may have kept another page's steps since.
 	const onShow = ({ persisted }: PageTransitionEvent) => {
 		if (persisted) {
 			keepTabSteps();

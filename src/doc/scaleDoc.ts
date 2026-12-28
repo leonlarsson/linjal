@@ -10,14 +10,9 @@ import type { TTrack } from "./schema/animation";
 import { PaintSchema, StrokePaintSchema } from "./schema/paint";
 
 /**
- * The whole drawing made larger or smaller: every length in the document (positions, stroke
- * widths, glows, dashes, the cells of a pattern, what keyframes hold) times one factor, so
- * it's drawn as before at another size. Nothing is resized by its transform, so a stroke of
- * 4 px drawn twice as large says 8 px.
- *
- * Which of the schema's numbers are lengths can't be read off the schema, so they're listed
- * here, by path (`*` for any item of a list). A number added to the schema goes in one of the
- * two lists, `LENGTHS` or `NOT_LENGTHS`, or the test beside this file fails.
+ * The whole drawing made larger or smaller.
+ * Every length in the document times one factor, so it's drawn as before at another size.
+ * Nothing is resized by its transform, so a stroke of 4 px drawn twice as large says 8 px.
  */
 
 const LENGTHS_OF_BOTH = [
@@ -100,8 +95,8 @@ const NOT_LENGTHS_OF_BOTH = [
 ];
 
 /**
- * A finish's numbers, on a pattern's settings and on the sheet they're drawn from: every length is
- * a share of the picture's size, so it grows with it by itself.
+ * A finish's numbers, on a pattern's settings and on the sheet they're drawn from.
+ * Every length is a share of the picture's size, so it grows with it by itself.
  */
 const FINISH_NUMBERS = [
 	"strength",
@@ -1355,8 +1350,8 @@ const scaledTrack = (doc: TDoc, track: TTrack, pass: IPass): TTrack => {
 };
 
 /**
- * The document drawn `by` times as large, its artboard too. A length that would leave its
- * setting's range stops at the end of it, and is told in `limited`.
+ * The document drawn `by` times as large, its artboard too.
+ * A length that would leave its setting's range stops at the end of it, and is told in `limited`.
  */
 export const scaleDoc = (doc: TDoc, by: number): IScaledDoc => {
 	const pass: IPass = { by, limited: new Set() };

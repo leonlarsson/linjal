@@ -76,8 +76,8 @@ export const ExploreStage = ({ view, shown, studio, version }: IExploreStageProp
 		};
 	}, [view]);
 
-	// Which picture has the keyboard: one put elsewhere on the page keeps it, and when it's gone the
-	// one in the middle has it.
+	// Which picture has the keyboard.
+	// One put elsewhere on the page keeps it, and when it's gone the one in the middle has it.
 	const focused = useRef<string | null>(null);
 	useLayoutEffect(() => {
 		view.place();

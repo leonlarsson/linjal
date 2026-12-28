@@ -66,9 +66,8 @@ export const isGradient = (paint: TPaint | null | undefined): paint is TGradient
 export type TEdgePaint = Extract<TPaint, { kind: "edge" }>;
 
 /**
- * The paints that have stops: the gradients and the edge gradient. The edge gradient isn't one
- * of the gradients, as it isn't laid across a box: no handles on the canvas, no flat colour
- * per surface.
+ * The paints that have stops: the gradients and the edge gradient.
+ * The edge gradient isn't one of the gradients.
  */
 export type TStopsPaint = TGradientPaint | TEdgePaint;
 
@@ -85,8 +84,9 @@ const lastStopColor = (stops: TGradientStop[]) =>
 	[...stops].sort((a, b) => a.offset - b.offset).at(-1)?.color ?? "#000000";
 
 /**
- * What a paint is laid across: a surface by itself or the whole shape. A colour and grain
- * don't depend on a box, so they're the same either way and are drawn as one across the shape.
+ * What a paint is laid across: a surface by itself or the whole shape.
+ * A colour and grain don't depend on a box.
+ * So they're the same either way and are drawn as one across the shape.
  */
 export const spanOfPaint = (paint: TPaint): TPaintSpan => ("span" in paint ? paint.span : "shape");
 
@@ -168,8 +168,8 @@ export const resolvePaint = (paint: TPaint, box: IBounds, hueShift: number): TRe
 };
 
 /**
- * The line a gradient runs along in `box`: from its first colour to its last. For a radial one,
- * from its middle straight out to its edge.
+ * The line a gradient runs along in `box`: from its first colour to its last.
+ * For a radial one, from its middle straight out to its edge.
  */
 export const gradientAxisOf = (paint: TGradientPaint, box: IBounds): [TVec, TVec] => {
 	if (paint.kind === "conic") {
@@ -200,11 +200,7 @@ export const gradientAxisOf = (paint: TGradientPaint, box: IBounds): [TVec, TVec
 	return [centerOf(box), centerOf(box)];
 };
 
-/**
- * How far along its stops a gradient is at a place, from 0 to 1, when it's laid across `box`.
- * The one answer every gradient gives, whichever way it runs: what draws a surface flat and
- * what cuts a conic into pieces both ask it.
- */
+/** How far along its stops a gradient is at a place, from 0 to 1, when it's laid across `box`. */
 export const shareOfGradientAt = (paint: TGradientPaint, box: IBounds, at: TVec): number => {
 	if (paint.kind === "conic") {
 		return shareOfSpiralAt(conicOf(paint, box), at[0], at[1]);
@@ -229,9 +225,9 @@ export const shareOfGradientAt = (paint: TGradientPaint, box: IBounds, at: TVec)
 };
 
 /**
- * A gradient's colour at a place. `stray` moves it along the stops from where it lies (a
- * surface's own variation): round and round on a spiral, no further than its ends on the others
- * (on a plain conic one too, or surfaces beside its seam would land on its far side).
+ * A gradient's colour at a place.
+ * `stray` moves it along the stops from where it lies.
+ * Round and round on a spiral, no further than its ends on the others.
  */
 export const colorOfGradientAt = (
 	paint: TGradientPaint,
@@ -312,11 +308,7 @@ const wedgePath = (
 	];
 };
 
-/**
- * A conic gradient as wedges of one colour each, for what can't draw one whole. They don't
- * overlap, so whoever draws them must draw them without smoothing their edges, or a
- * hairline shows between each pair.
- */
+/** A conic gradient as wedges of one colour each, for what can't draw one whole. */
 export const conicWedges = (paint: Extract<TResolvedPaint, { kind: "conic" }>, count = WEDGES) => {
 	const step = TAU / count;
 
@@ -326,10 +318,7 @@ export const conicWedges = (paint: Extract<TResolvedPaint, { kind: "conic" }>, c
 	}));
 };
 
-/**
- * How far along its stops a spiral is at a place, from 0 to 1: round its middle, and
- * further round the further out.
- */
+/** How far along its stops a spiral is at a place, from 0 to 1. */
 export const shareOfSpiralAt = (
 	spiral: { cx: number; cy: number; angle: number; turns: number; r: number },
 	x: number,
@@ -343,9 +332,8 @@ export const shareOfSpiralAt = (
 const isSeeThrough = (color: string) => color.length === 9 && color.slice(7).toLowerCase() !== "ff";
 
 /**
- * A spiral as pieces to draw clipped to what it fills: wedges round its middle that reach
- * past `box`, each a gradient out from the middle that starts a little further round than
- * the last. Nothing draws a spiral, so it's built from what the canvas and SVG both have.
+ * A spiral as pieces to draw clipped to what it fills.
+ * Nothing draws a spiral, so it's built from what the canvas and SVG both have.
  */
 export const spiralPieces = (
 	paint: Extract<TPaint, { kind: "conic" }>,
@@ -356,8 +344,8 @@ export const spiralPieces = (
 	const far = farFrom(cx, cy, box);
 	const wedges = SPIRAL_WEDGES;
 	const step = TAU / wedges;
-	// Each reaches a little under the next, which covers the hairline between two of them;
-	// not where a colour is see-through, since there the overlap would show twice as strong.
+	// Each reaches a little under the next, which covers the hairline between two of them.
+	// Not where a colour is see-through, since there the overlap would show twice as strong.
 	const overlap = paint.stops.some((stop) => isSeeThrough(stop.color)) ? 1 : 1.35;
 	// How far the colours have gone round by the time they're `far` out.
 	const roundAtFar = (turns * far) / r;
@@ -366,8 +354,8 @@ export const spiralPieces = (
 	return Array.from({ length: wedges }, (_, wedge) => {
 		const path = wedgePath(cx, cy, far, angle + wedge * step, step, overlap);
 		const round = (wedge + 0.5) / wedges;
-		// Out along a wedge the colours run through the stops at an even pace, over and over:
-		// a gradient out from the middle with each stop wherever the wedge comes to it.
+		// Out along a wedge the colours run through the stops at an even pace, over and over.
+		// A gradient out from the middle with each stop wherever the wedge comes to it.
 		const stops: TGradientStop[] = [];
 		const add = (offset: number, share: number) =>
 			stops.push({
@@ -571,12 +559,9 @@ const cornersOf = (loop: TVec[]): TVec[] => {
 };
 
 /**
- * An edge gradient on one surface, as what to draw clipped to that surface: its last colour
- * across the whole of it, then a piece for each side of its outline (and of its holes' unless
- * `runsFromHoles` is off), each a linear gradient running in from that side, mitred to the
- * sides next to it, so every side has the same colors and they meet on the corners' diagonals.
- * `polygons` are the surface's outline and its holes, flattened; `isInside` says whether a
- * place is in the surface, which is how each side knows which way is in.
+ * An edge gradient on one surface.
+ * `polygons` are the surface's outline and its holes, flattened.
+ * `isInside` says whether a place is in the surface, which is how each side knows which way is in.
  */
 export const edgePieces = (
 	paint: TEdgePaint,
@@ -590,11 +575,10 @@ export const edgePieces = (
 	const see = paint.stops.some((stop) => isSeeThrough(stop.color));
 	const pieces: { path: TPath; paint: TResolvedPaint }[] = [];
 	const loops = paint.runsFromHoles ? polygons : polygons.slice(0, 1);
-	// The pieces go no deeper than the middle of the surface, where the colours from opposite
-	// sides meet at the same depth; the colours still run as far as `reach` would take them.
+	// The pieces go no deeper than the middle of the surface.
+	// The colours still run as far as `reach` would take them.
 	const depth = Math.min(reach, deepestIn(polygons, loops, isInside, reach));
-	// Where a colour is see-through, the last colour goes only where no piece reaches, inside the
-	// mitres' ends, or it would show through the pieces; otherwise across the whole surface.
+	// See-through, the last colour goes only where no piece reaches, or it would show through them.
 	const basePath: TPath | null = see
 		? polygons.slice(loops.length).flatMap((loop) => polygonPath(loop))
 		: null;
@@ -660,8 +644,8 @@ export const edgePieces = (
 			const to = corners[(i + 1) % count];
 			let fromIn = inner[i];
 			let toIn = inner[(i + 1) % count];
-			// A side shorter than its mitres are deep: they cross before the depth, and the piece
-			// is the triangle up to where they do.
+			// A side shorter than its mitres are deep.
+			// They cross before the depth, and the piece is the triangle up to where they do.
 			const across = (point: TVec, base: TVec) =>
 				(point[0] - base[0]) * along0(from, to)[0] + (point[1] - base[1]) * along0(from, to)[1];
 			const closing = across(fromIn, from) - across(toIn, to);
@@ -677,8 +661,8 @@ export const edgePieces = (
 				toIn = meet;
 			}
 
-			// A little past both its ends, under the next piece, so no hairline shows between them;
-			// not where a colour is see-through, where the overlap would show twice as strong.
+			// A little past both its ends, under the next piece, so no hairline shows between them.
+			// Not where a colour is see-through, where the overlap would show twice as strong.
 			const pad = see ? 0 : PIECE_OVERLAP;
 			const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
 			const along: TVec = [(to[0] - from[0]) / length, (to[1] - from[1]) / length];
@@ -719,9 +703,9 @@ const along0 = (from: TVec, to: TVec): TVec => {
 const DEPTH_SAMPLES = 16;
 
 /**
- * About how far from its nearest edge the deepest place in a surface is (among the edges of
- * `loops`), looked for on a grid over it. Only asked when that could be less than `reach`: a
- * surface wider than twice the reach every way has room for it.
+ * About how far from its nearest edge the deepest place in a surface is.
+ * Only asked when that could be less than `reach`.
+ * A surface wider than twice the reach every way has room for it.
  */
 const deepestIn = (
 	polygons: TVec[][],

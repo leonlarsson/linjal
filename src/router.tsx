@@ -9,8 +9,8 @@ import { Suspense } from "react";
 import { whenIdle } from "./lib/whenIdle";
 import { routeTree } from "./routeTree.gen";
 
-// Apart from the first script every page waits for, and fetched soon after it: once something has
-// broken, it may be because nothing more can be fetched.
+// Apart from the first script every page waits for, and fetched soon after it.
+// Once something has broken, it may be because nothing more can be fetched.
 const LazyErrorScreen = lazyRouteComponent(() => import("./ui/shell/ErrorScreen"), "ErrorScreen");
 
 const AnyErrorScreen = (props: ErrorComponentProps) => (
@@ -22,9 +22,8 @@ const AnyErrorScreen = (props: ErrorComponentProps) => (
 let isAwake = false;
 
 /**
- * Whether the router scrolls the page that's come to: back to where it was, or to its top. Not the
- * one of all the examples as it wakes, which is sent at them (`ComeToExamples.tsx`) and may have
- * been scrolled on from there.
+ * Whether the router scrolls the page that's come to: back to where it was, or to its top.
+ * Not the one of all the examples as it wakes.
  */
 const scrollRestoration = ({ location }: { location: ParsedLocation }) => {
 	const isSent = typeof window !== "undefined" && !isAwake;

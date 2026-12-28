@@ -16,10 +16,9 @@ let ofVisit: IPrint | undefined;
 const printById = (id: string | undefined) => PRINTS.find((print) => print.id === id);
 
 /**
- * The print someone with no pattern here is shown: any of them at each visit, and that one for as
- * long as the visit lasts, however often the page is loaded again. The server sends one it picks;
- * only the browser knows of another from before, which is in its place before anything is painted
- * (`lib/keptLook.ts`).
+ * The print someone with no pattern here is shown.
+ * The server sends one it picks.
+ * Only the browser knows of another from before.
  */
 export const usePrint = (sent: string): IPrint => {
 	const isInBrowser = useHydrated();
@@ -86,9 +85,8 @@ export const fetchPrint = ({ print: { id }, sheets }: IHung, sheet: TSheet) => {
 };
 
 /**
- * Whether a print's picture is still on its way: till it's there, what was on the wall stays, and
- * the wall with it. The one the page begins on is in its place already: the one offered, or the
- * visitor's own from before.
+ * Whether a print's picture is still on its way.
+ * The one the page begins on is in its place already.
  */
 export const useIsComing = (
 	hung: IHung | null,

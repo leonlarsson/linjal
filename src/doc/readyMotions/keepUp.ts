@@ -7,13 +7,6 @@ import type { TShape } from "../schema/shape";
 import { isChangedByHand, isMadeBy, readyMotionsOf, withReadyMotions } from "./index";
 import { withPath } from "./stage";
 
-/**
- * A word that a motion took apart moves as its letters, and the word itself waits hidden under
- * them. The two are kept as one thing here: a word that's written, set or coloured otherwise has
- * its letters made again, and letters coloured by hand colour the word, so neither is ever lost
- * to the other.
- */
-
 interface ILetters {
 	motion: TReadyMotion;
 	wordId: string;
@@ -105,9 +98,9 @@ const withLooksOfLetters = (before: TDoc, next: TDoc, letters: ILetters[]): TDoc
 const trackKey = ({ shapeId, property }: TTrack) => `${shapeId}|${property}`;
 
 /**
- * Motions made anew with what was changed in them by hand put back: whatever differs from how
- * they were first made (`fresh`), where what it's on is still there. A letter that stands
- * elsewhere now goes by keyframes moved as far.
+ * Motions made anew with what was changed in them by hand put back.
+ * Whatever differs from how they were first made (`fresh`), where what it's on is still there.
+ * A letter that stands elsewhere now goes by keyframes moved as far.
  */
 const withHandChanges = (
 	before: TDoc,
@@ -193,10 +186,7 @@ const withHandChanges = (
 	};
 };
 
-/**
- * Keeps words and the letters motions cut from them the same thing, after any change to the
- * document: run by every commit, as part of its undo step.
- */
+/** Keeps words and the letters motions cut from them the same thing, after any change to the document. */
 export const withWordsInStep = (before: TDoc, next: TDoc): TDoc => {
 	if (
 		next.shapes === before.shapes ||

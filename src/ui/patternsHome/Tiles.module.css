@@ -32,8 +32,10 @@
 	object-fit: cover;
 }
 
-/* An example's preview without the label along its foot, which is its lowest eighth: a little wider
-   than its room and as far out at both sides, so what's over is the foot. */
+/*
+ * An example's preview without the label along its foot, which is its lowest eighth.
+ * A little wider than its room and as far out at both sides, so what's over is the foot.
+ */
 .preview {
 	display: block;
 	width: 125%;
@@ -81,8 +83,7 @@
 	content-visibility: auto;
 }
 
-/* While it's being looked through, the page is never shorter than the window: fewer found, and what's
-   above would slide down. */
+/* While it's being looked through, the page is never shorter than the window. */
 .wall[data-open] {
 	min-height: 100svh;
 }

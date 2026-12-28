@@ -50,8 +50,7 @@
 	outline-offset: -2px;
 }
 
-/* What the pattern is cropped to: its edge, light between dark lines on any picture, and thirds to
-   place things by. */
+/* What the pattern is cropped to. */
 .frame {
 	position: absolute;
 	box-sizing: border-box;

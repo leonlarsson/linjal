@@ -18,11 +18,9 @@ import type { TBlend } from "../schema/look";
 import type { TGradientStop } from "../schema/paint";
 
 /**
- * What a drawn picture looks like from far away: its draw groups laid into a coarse grid of
- * colors, for a finish that draws the picture again out of something else (`doc/finishes/finishScreen.ts`).
- * It's worked out here and not by a canvas, so it comes out the same in a browser, in a worker, on
- * a server and in a test. It's no way to show a picture: a glow's reach and an edge are only about
- * right, and grain is left out.
+ * What a drawn picture looks like from far away.
+ * It's worked out here and not by a canvas.
+ * So it comes out the same in a browser, in a worker, on a server and in a test.
  */
 
 export interface IPictureGrid {

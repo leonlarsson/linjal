@@ -105,7 +105,10 @@ export const frontOver = (box: IBounds, angle: number, band: number): IFront => 
 	return { way, band, from: Math.min(...reaches) - band, to: Math.max(...reaches) };
 };
 
-/** The front that passes over shapes in a direction: it starts right at the first of them, not at the corner of a box. */
+/**
+ * The front that passes over shapes in a direction.
+ * It starts right at the first of them, not at the corner of a box.
+ */
 export const frontAcross = (shapes: TShape[], angle: number, band: number): IFront => {
 	const front = frontOver({ minX: 0, minY: 0, maxX: 0, maxY: 0 }, angle, band);
 	const all = shapes.map((shape) => stretchOf(shape, front.way));
@@ -204,9 +207,9 @@ const stretchOf = (shape: TShape, way: TVec): [number, number] => {
 type TPaintKeys = IMotionKey<TPaint | TStrokePaint>[];
 
 /**
- * A paint uncovered by a front as it passes (or covered, going out). What's one colour has a
- * soft edge that lies the same way across everything; what's a gradient already fades as the
- * front goes over it.
+ * A paint uncovered by a front as it passes (or covered, going out).
+ * What's one colour has a soft edge that lies the same way across everything.
+ * What's a gradient already fades as the front goes over it.
  */
 export const wipedPaint = (
 	shape: TShape,
@@ -267,10 +270,9 @@ const GLINT = [
 const GLINT_EASE: TEaseCurve = [0.32, 0.22, 0.56, 0.92];
 
 /**
- * One band of light over everything: the same place on the page and the same moment whichever
- * shape it's crossing. A plain colour is lit itself; anything else gets the light on a see-through
- * copy laid over it (`overlay`), which comes to the same colours. What's pale and has nothing
- * under it to catch the light (`shades`) shows it by the shade beside it.
+ * One band of light over everything.
+ * The same place on the page and the same moment whichever shape it's crossing.
+ * A plain colour is lit itself.
  */
 export const glintedPaint = (
 	shape: TShape,

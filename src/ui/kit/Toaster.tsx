@@ -58,8 +58,8 @@ const Announcer = () => {
 };
 
 /**
- * Shows the app's toast queue (see `notify` in editor/asking/toasts.ts) at the bottom centre, above
- * everything else, and says what `announce()` is given. Render it once, anywhere in the app.
+ * Shows the app's toasts at the bottom centre, above everything else.
+ * Render it once, anywhere in the app.
  */
 export const Toaster = () => {
 	return (

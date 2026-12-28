@@ -15,8 +15,7 @@ import type { IShareStore } from "./shares";
 import { isSharingDisabled, SHARING_PAUSED } from "./sharingControls";
 
 /**
- * The answers of the sharing routes, the same for every kind (`/api/user-docs`,
- * `/api/user-patterns`): POST keeps one, GET of an id reads it, DELETE with its key stops it.
+ * The answers of the sharing routes, the same for every kind (`/api/user-docs`, `/api/user-patterns`).
  * No Cloudflare imports here: each route hands in its own bindings.
  */
 
@@ -33,8 +32,8 @@ export interface IShareBindings {
 }
 
 /**
- * Anyone may share, from any site or tool (a program making requests from a page of its own
- * too, so CORS stays open on POST); answers are JSON, never sniffed as anything else.
+ * Anyone may share, from any site or tool.
+ * Answers are JSON, never sniffed as anything else.
  */
 const POST_HEADERS = {
 	"Access-Control-Allow-Origin": "*",
@@ -43,10 +42,7 @@ const POST_HEADERS = {
 	"X-Content-Type-Options": "nosniff",
 };
 
-/**
- * No CORS on reading and deleting: the app reads shares from its own site, and programs read them
- * as any page is read, so no other site's page needs to read what strangers share.
- */
+/** No CORS on reading and deleting. */
 const READ_HEADERS = {
 	"X-Content-Type-Options": "nosniff",
 	// Shares are public to whoever has the link, not to search engines.
@@ -90,8 +86,7 @@ export const shareCollectionHandlers = (kind: TShareKind, bindingsOf: () => ISha
 			return problem("Sharing isn't set up on this site.", 503);
 		}
 
-		// The rate limit, where the binding is there (it may not be in every deployment): per IPv4
-		// address, or per IPv6 /64.
+		// The rate limit, where the binding is there: per IPv4 address, or per IPv6 /64.
 		if (uploads) {
 			const key = rateLimitKeyOf(request.headers.get("cf-connecting-ip"));
 			const { success } = await uploads.limit({ key });
@@ -160,9 +155,9 @@ export const shareItemHandlers = (kind: TShareKind, bindingsOf: () => IShareBind
 			{ status: 503, headers: READ_HEADERS },
 		);
 	};
-	// An id that can't be one is said apart from one that's gone, so an app can say "not a link"
-	// rather than "expired". (One that's gone can't be told from one that never was: KV keeps
-	// nothing of a share once it expires or is deleted.)
+	// An id that can't be one is said apart from one that's gone.
+	// So an app can say "not a link" rather than "expired".
+	// .
 	const notAnId = (id: string) =>
 		isShareId(kind, id)
 			? null

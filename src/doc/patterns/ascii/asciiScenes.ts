@@ -27,8 +27,8 @@ const NOTHING: ISeen = { tone: 0, isSecond: false };
 const seen = (tone: number, isSecond = false): ISeen => ({ tone, isSecond });
 
 /**
- * Noise that comes round again: every `around` steps down for `y` and `across` for `x`, so what
- * scrolls by whole rounds is as it was.
+ * Noise that comes round again: every `around` steps down for `y` and `across` for `x`.
+ * So what scrolls by whole rounds is as it was.
  */
 const loopingNoise = (seed: number, across: number, around: number) => {
 	const random = seededRandom(seed);

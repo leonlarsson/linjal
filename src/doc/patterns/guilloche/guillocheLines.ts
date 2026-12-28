@@ -4,13 +4,7 @@ import { clamp, type IBounds, lerp, TAU, type TMatrix } from "#/lib/math";
 
 import { numberedIds } from "../shared/parts";
 
-/**
- * The lines of a guilloche, each a formula: given how far along it is, where it lies. A ring of
- * them runs round a rosette or along a band between two edges that are waves of their own, and
- * what it's laid on (`ILay`) says where on the page that is, so one set of formulas draws rosettes,
- * borders, ribbons and the fields behind them. Curves are fitted to the formulas with as few points
- * as stay true to them, and kept, so what hasn't changed since the last picture isn't traced again.
- */
+/** The lines of a guilloche, each a formula: given how far along it is, where it lies. */
 
 export type TRing = TPattern["guilloche"]["rosettes"][number]["rings"][number];
 type TWeave = TRing["weaves"][number];
@@ -145,15 +139,14 @@ const lookAt = ({ at }: ILine, t: number, into: Float64Array, i: number) => {
 
 const HELD = [0.25, 0.5, 0.75];
 const TIMES = new Float64Array(HELD.length);
-/** What `fitBetween` finds: how much longer the handles at a curve's two ends are than as fast as the line runs, and how far off it is. */
+/** What `fitBetween` finds. */
 const FIT = new Float64Array(3);
 /** Handles that a round changes by less than this share are as good as they get. */
 const SETTLED = 0.003;
 
 /**
- * The curve between two places on a line that lies closest to it: it leaves and arrives the way the
- * line runs, and how long its handles are is worked out from three places between, which is what lets
- * a quarter of a wave be one curve. `ends` holds the two as `lookAt()` wrote them, at `a` and `b`.
+ * The curve between two places on a line that lies closest to it.
+ * `ends` holds the two as `lookAt()` wrote them, at `a` and `b`.
  */
 const fitBetween = (
 	line: ILine,
@@ -396,10 +389,6 @@ const strandsFor = (
 	return clamp(Math.min(wanted, narrowest / (lineWidth * lineScale * 1.8)), 1, 400);
 };
 
-/**
- * How many parts a ring falls into with its lines: turned by one of them it's the same again. Where
- * there's no room for each part to have as many strands as the next, it's fewer, each a longer way.
- */
 const alikeIn = (ring: TRing, lay: ILay, weaving: IWeaving) =>
 	ring.weaves.reduce(
 		(all, one) =>
@@ -501,8 +490,6 @@ const weave = (ring: TRing, lay: ILay, weaving: IWeaving): IWoven[] => {
 					every *= 2;
 				}
 
-				// From where as many as it have room beside each other on in, it runs thinner, to nothing
-				// where half as many have: what's drawn is as dark all the way, and no ring shows where it ends.
 				const needed = (count / every) * apart * 0.92;
 				const shareOf = (v: number) => clamp((2 * lerp(near, far, v)) / needed - 1, 0, 1);
 				const across = (length: number) => (far === near ? 0 : (length - near) / (far - near));
@@ -649,15 +636,12 @@ export const edgeLine = (
 };
 
 /**
- * In thousandths. A hair more than it is, since a place on a round page falls on the very middle
- * between two of them, where a last digit, which browsers differ in, would say which it becomes.
+ * In thousandths.
+ * A hair more than it is.
  */
 const kept = (value: number) => Math.round(value * 1000 + 1e-6) / 1000 + 0;
 
-/**
- * Lines as the points and edges of one shape, and the box round them. With a box to be seen in,
- * the stretches of a line that lie wholly outside it, by more than half its `lineWidth`, are left out.
- */
+/** Lines as the points and edges of one shape, and the box round them. */
 export const partsOfLines = (lines: ITracedLine[], seenIn?: IBounds, lineWidth = 0) => {
 	const idOf = numberedIds("g");
 	const points: TPoint[] = [];

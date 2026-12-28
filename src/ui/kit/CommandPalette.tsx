@@ -30,15 +30,17 @@ interface ICommandPaletteProps {
 	/** Said when nothing matches. */
 	emptyText: string;
 	/**
-	 * Items come a group at a time: each group gets a heading, instead of every row naming
-	 * its group. For a list that's browsed; a searched one mixes groups.
+	 * Items come a group at a time: each group gets a heading, instead of every row naming its group.
+	 * For a list that's browsed.
+	 * A searched one mixes groups.
 	 */
 	showsGroups?: boolean;
 }
 
 /**
- * A box to type into over a list of what it finds, to run with Enter: the quick way to
- * anything that has a name. Arrows move through the list; Escape closes it.
+ * A box to type into over a list of what it finds, to run with Enter.
+ * The quick way to anything that has a name.
+ * Arrows move through the list.
  */
 export const CommandPalette = ({
 	open,

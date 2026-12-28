@@ -135,8 +135,9 @@ export const rowOfExamples = (
 };
 
 /**
- * The example a pattern is just as it came, or null: its loop's length aside, which in the
- * editor is the document's. Without a motion (a grid's tile) its settings alone say.
+ * The example a pattern is just as it came, or null.
+ * Its loop's length aside, which in the editor is the document's.
+ * Without a motion (a grid's tile) its settings alone say.
  */
 export const exampleInHand = (
 	examples: IPatternExample[],

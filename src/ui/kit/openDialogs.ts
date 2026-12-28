@@ -2,10 +2,6 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import { keepOnHotReload } from "#/lib/hot";
 
-/**
- * How a dialog stands to what's under it: `over` it, dimming it, or `beside` the artwork it
- * shows its settings on (`showsArtwork`).
- */
 type TDialogPlace = "over" | "beside";
 
 const open = keepOnHotReload("open-dialogs", () => ({
@@ -49,8 +45,7 @@ export const useCountsAsOpen = (isOpen: boolean, place: TDialogPlace = "over") =
 		tell();
 
 		return () => {
-			// Once the key that closed it is done with: the Escape that closes a dialog isn't also
-			// the page's.
+			// Once the key that closed it is done with: the Escape that closes a dialog isn't also the page's.
 			window.setTimeout(() => {
 				open.places.delete(id);
 				tell();

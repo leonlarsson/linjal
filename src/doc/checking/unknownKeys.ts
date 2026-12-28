@@ -49,9 +49,9 @@ export interface IUnknownKey {
 }
 
 /**
- * The settings in some JSON that its schema has no name for: they're read past in silence, so a word
- * that's misspelled does nothing and nobody is told. The schema itself is walked, so it knows every
- * setting there is.
+ * The settings in some JSON that its schema has no name for.
+ * They're read past in silence, so a word that's misspelled does nothing and nobody is told.
+ * The schema itself is walked, so it knows every setting there is.
  */
 export const unknownKeysIn = (schema: z.ZodType, value: unknown, path = ""): IUnknownKey[] => {
 	const def = schema._zod.def as unknown as IDef;

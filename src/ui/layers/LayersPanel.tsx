@@ -97,9 +97,9 @@ interface IGroupRowProps {
 }
 
 /**
- * Marks at the end of a row: a diamond where there are keyframes, and the inspector's sign for
- * effects where some are on. The place is kept when there are none, so the lock and the eye
- * stay in one column down the list.
+ * Marks at the end of a row.
+ * A diamond where there are keyframes, and the inspector's sign for effects where some are on.
+ * The place is kept when there are none, so the lock and the eye stay in one column down the list.
  */
 const MotionMarks = ({ motion, holder }: { motion: IMotionKinds; holder?: string }) => {
 	if (!motion.hasKeyframes && !motion.hasEffects) {
@@ -415,11 +415,6 @@ type TLayerRow =
 	| { kind: "shape"; shape: TShape; depth: number; isMask: boolean; isLinked: boolean }
 	| TPictureRow;
 
-/**
- * The list's rows, the top one first: a row for each group over the rows of what's in it,
- * which are left out while it's folded. A search keeps the shapes whose own name (or, for a
- * text, its words) has every word, and everything in a group whose name does, with groups open.
- */
 const layerRows = (
 	shapes: TShape[],
 	groups: TGroup[],
@@ -617,8 +612,8 @@ export const LayersPanel = () => {
 		return () => observer.disconnect();
 	}, []);
 
-	// A shape picked on the canvas is brought into view here, so the two never disagree: its
-	// group is opened if only part of it was picked, and the list scrolls to its row.
+	// A shape picked on the canvas is brought into view here, so the two never disagree.
+	// Its group is opened if only part of it was picked, and the list scrolls to its row.
 	const firstSelectedId = selection.shapeIds[0];
 	useEffect(() => {
 		const element = list.current;

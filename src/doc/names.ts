@@ -13,10 +13,7 @@ const DRAWN_NAMES = new Set([
 	"Sketch",
 ]);
 
-/**
- * Tells freshly drawn shapes apart: one that would share its maker's name with a shape
- * already there becomes "Rectangle 2", "Rectangle 3"… Names anyone typed are left alone.
- */
+/** Tells freshly drawn shapes apart. */
 export const numberDrawnNames = (shapes: TShape[], isNew: (shape: TShape) => boolean) => {
 	const fresh = shapes.filter((shape) => isNew(shape) && DRAWN_NAMES.has(shape.name));
 

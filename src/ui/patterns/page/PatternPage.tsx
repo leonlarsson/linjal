@@ -153,8 +153,9 @@ const OwnPatternPage = ({
 	);
 	const changeGrid = (patch: Partial<typeof grid>) =>
 		setPicture({ ...picture, grid: { ...grid, ...patch } });
-	// How one pattern moves, and where the playhead is: the settings column and the picture show
-	// the settings as they are there. One a link brought is still until it's played.
+	// How one pattern moves, and where the playhead is.
+	// The settings column and the picture show the settings as they are there.
+	// One a link brought is still until it's played.
 	const {
 		motion,
 		playhead,
@@ -168,15 +169,13 @@ const OwnPatternPage = ({
 		loop,
 		isPlaying,
 	} = usePatternPlayback(picture, opening.startsAt);
-	// The generator and the pattern editor are one page, kept from one to the other: what played on
-	// the one is still on the other, until it's played there.
+	// The generator and the pattern editor are one page, kept from one to the other.
 	useEffect(() => {
 		setPlaying(false);
 	}, [isGenerator]);
-	// A pattern that starts moving plays, so the choice shows at once; one that stops, stops. An
-	// example put in hand is still, at its start, until someone plays it: it was picked for its
-	// looks. A first keyframe set by hand moves nothing yet: the playhead stays where it is, to be
-	// moved to where the next one goes.
+	// A pattern that starts moving plays, so the choice shows at once.
+	// One that stops, stops.
+	// An example put in hand is still, at its start, until someone plays it: it was picked for its looks.
 	const followMotion = (next: TPatternMotion | undefined, startsOver = false) => {
 		const moves = !!next && next.tracks.length > 0;
 		const isFirstKey = !!next && next.tracks.every((track) => track.keys.length === 1);
@@ -249,8 +248,6 @@ const OwnPatternPage = ({
 		() => nearStepsOf({ past, picture, future }, MOST_IN_RUN),
 		[past, picture, future],
 	);
-	// A throw is new settings, a variation taken too: what moves the pattern is made again for it,
-	// and of keyframes of one's own Remix (`keepsOwn`) keeps those it didn't change.
 	const takeThrow = (taken: TPatternSettings, keepsOwn = true, size = { width, height }) => {
 		const next = keepsOwn ? withMovingSkyKept(motion, settings, taken) : taken;
 

@@ -33,9 +33,9 @@ interface ISnapOptions {
 export const SNAP_REACH = 9;
 
 /**
- * Where a pointer position snaps to: a point of the shape first, then where it meets its own
- * copies when it repeats, then one of its edges, then a guide, then the grid. Joining to what's already there is how lines come to enclose surfaces, so points
- * win over everything.
+ * Where a pointer position snaps to.
+ * Joining to what's already there is how lines come to enclose surfaces.
+ * So points win over everything.
  */
 export const snap = (at: TVec, options: ISnapOptions = {}): ISnap => {
 	const { view, preferences } = editor();

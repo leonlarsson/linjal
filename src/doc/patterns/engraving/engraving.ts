@@ -46,13 +46,7 @@ import { hasSky, movesOf, type TEngravingForm } from "./engravingLook";
 import { horizonOf, seaOf } from "./engravingSea";
 import { clothOf, cutRays, DISK, skyOf } from "./engravingSheets";
 
-/**
- * Engraving: a picture of solid, lit things made only of lines, as an old steel or copper plate
- * is. The lines run over the form (`patternEngravingLines.ts`), swell where it's dark
- * (`patternEngravingLight.ts`), are crossed by others where it's darker still, and break up into
- * flicks towards the light. The things are in `patternEngravingForms.ts`, what they lie on or hang
- * before in `patternEngravingSheets.ts`. What's behind something is cut, not covered.
- */
+/** Engraving: a picture of solid, lit things made only of lines, as an old steel or copper plate is. */
 
 const hundredths = (value: number) => Math.round(value * 100 + HAIR) / 100 + 0;
 
@@ -452,8 +446,8 @@ interface IPrint {
 type TPrints = IPrint[][];
 
 /**
- * What stands still while a picture moves is made once: its things, the lines on them, and all the
- * rest where only its colors change. A few pictures' at once, for a document that has as many.
+ * What stands still while a picture moves is made once.
+ * A few pictures' at once, for a document that has as many.
  */
 const MOST_PICTURES = 3;
 const keptThings = keptByKey<{ forms: IForm[]; hidden: ReturnType<typeof hidesOf> }>(MOST_PICTURES);

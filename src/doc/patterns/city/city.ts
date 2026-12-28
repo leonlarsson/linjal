@@ -30,11 +30,8 @@ import { BODIES, boatAt, carsOn, type ICar, type TBody } from "./cityTraffic";
 import type { IGlint, ILakeGlints } from "./cityWater";
 
 /**
- * Isometric city: a city seen from above at an angle, from edge to edge. What stands still is
- * built once (`patternCityBuilt.ts`) and kept; here it takes its colors by the hour, its windows
- * their light, and what moves is put where it is at this moment: cars, boats, glints and clouds
- * (`patternCityTraffic.ts`, `patternCityClouds.ts`). So a frame of a loop makes only what's
- * another in it, and with nothing moving it's the still picture by the same way.
+ * Isometric city: a city seen from above at an angle, from edge to edge.
+ * What stands still is built once (`patternCityBuilt.ts`) and kept.
  */
 
 /** How much more than usual, and less, a window is lit as the flow goes round. */

@@ -10,9 +10,8 @@ import { NO_STROKE, numberedIds } from "../shared/parts";
 import type { TCityColors, TFacing } from "./cityColors";
 
 /**
- * What an Isometric city's outlines are gathered on: by the level they lie on and by what they
- * are, not by the color that has just now. A roof stays the same outline while the light on it
- * goes from noon to night, so a city that's built is kept, and only its colors are asked again.
+ * What an Isometric city's outlines are gathered on.
+ * By the level they lie on and by what they are, not by the color that has just now.
  */
 
 /** What an outline is, and the color that has in a city's colors at the moment. */
@@ -47,8 +46,9 @@ export const PART = {
 } as const;
 
 /**
- * A face of a building, by its shade and which way it looks; with `inset`, so much darker or
- * lighter; and by the color set it's in: 0 is the pattern's own colors.
+ * A face of a building, by its shade and which way it looks.
+ * With `inset`, so much darker or lighter.
+ * And by the color set it's in: 0 is the pattern's own colors.
  */
 export const facePart = (share: number, facing: TFacing, inset = 0, set = 0) =>
 	part(`${share}${facing}${inset}|${set}`, (colors) =>
@@ -160,8 +160,8 @@ export const newCitySheet = () => {
 					stroke: NO_STROKE,
 				} as Partial<TShape>);
 
-				// Its outlines go in as they are: reading thousands of points through the schema
-				// would be most of what a frame takes.
+				// Its outlines go in as they are.
+				// Reading thousands of points through the schema would be most of what a frame takes.
 				return { level, part, hasLines, shape: { ...shape, points, edges } };
 			});
 		},
@@ -170,7 +170,7 @@ export const newCitySheet = () => {
 
 export type TCitySheet = ReturnType<typeof newCitySheet>;
 
-/** The levels things lie on: the ground's, what moves over it, and from 1 up each story of buildings on buildings. */
+/** The levels things lie on. */
 export const LEVEL = {
 	pavement: 0.1,
 	lawn: 0.2,
@@ -211,8 +211,8 @@ export const paintedLayer = (
 	lines: TShape["stroke"] | null,
 ): TShape => {
 	const color = part.colorIn(colors);
-	// What isn't there at this moment (lamps by day) keeps its shape, so frames have the same
-	// ones, but not its outlines: a document would carry thousands of points nobody sees.
+	// What isn't there at this moment keeps its shape, so frames have the same ones, but not its outlines.
+	// A document would carry thousands of points nobody sees.
 	const isHidden = shape.points.length === 0 || splitAlpha(color).alpha === 0;
 
 	return {

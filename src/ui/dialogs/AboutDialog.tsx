@@ -17,8 +17,8 @@ interface IAboutDialogProps {
 }
 
 /**
- * What the app is and its pattern generator, which version this is, who makes it, and where to
- * report a problem or ask for a feature. The same on every page.
+ * What the app is and its pattern generator.
+ * The same on every page.
  */
 export const AboutDialog = ({
 	open,

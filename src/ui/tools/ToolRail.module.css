@@ -86,8 +86,8 @@
 }
 
 /*
- * In columns: always in a narrow window, and in any where the rail is too short for one (a panel is
- * open under the canvas), so no tool scrolls out of sight.
+ * In columns: always in a narrow window, and in any where the rail is too short for one.
+ * So no tool scrolls out of sight.
  */
 .rail[data-columns] {
 	display: grid;

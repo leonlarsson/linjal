@@ -61,8 +61,6 @@ export const landOf = (options: TPattern): { lines: ILine[]; places: IPlaces } =
 		const base = lerp(top, bottom, along / distance);
 		const rise = tallest * 0.7 * shorter * scale;
 		const gap = many === 1 ? shorter : ((bottom - top) * far) / distance ** 2 / (many - 1);
-		// It comes up out of the flat at the back, from nothing while it comes in so the skyline never
-		// jumps, and lies down again before it goes in front.
 		const lifted =
 			many === 1
 				? 1
@@ -113,9 +111,9 @@ export const skylineOf = (options: TPattern) => {
 const isWaved = ({ variant }: Pick<TPattern, "variant">) => variant === "waves";
 
 /**
- * Each style's land: how high it is at a place, from 0 to about 1. Massif and Crater have none:
- * they're a plain, and what rises from it are their landforms. Waves have lines instead, each with
- * its own (`lineWavesOf()`).
+ * Each style's land: how high it is at a place, from 0 to about 1.
+ * Massif and Crater have none: they're a plain, and what rises from it are their landforms.
+ * Waves have lines instead, each with its own (`lineWavesOf()`).
  */
 const LANDS: Partial<Record<string, (spot: ISpot, ground: IGround) => number>> = {
 	range: ({ rough, lieAt }, { spread }) => {
@@ -147,9 +145,9 @@ const LANDS: Partial<Record<string, (spot: ISpot, ground: IGround) => number>> =
 let stillKept: { key: string; lines: Map<number, Partial<IStillLine>> } | null = null;
 
 /**
- * What's kept of each line in waves, by its number, while nothing but the waves moves: all of a
- * land's settings but how far they've run, and its colors, are the same as last time. The lines of
- * any other land move on over it, so nothing of them is.
+ * What's kept of each line in waves, by its number, while nothing but the waves moves.
+ * All of a land's settings but how far they've run, and its colors, are the same as last time.
+ * The lines of any other land move on over it, so nothing of them is.
  */
 const stillLinesOf = (options: TPattern) => {
 	if (!isWaved(options)) {

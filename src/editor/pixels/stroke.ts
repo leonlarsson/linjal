@@ -48,11 +48,6 @@ import {
 } from "./pictures";
 import { type IPress, layerToWorkOn, seenUnder, whyNothingAt } from "./under";
 
-/**
- * A stroke with a pixel tool. While the pointer is down it's painted on a copy of the layer, and only
- * the box each move changed is drawn again and shown (through the store's `preview`), so it's as
- * quick on a large picture as on a small one. The document changes once, when the pointer lets go.
- */
 interface IStep {
 	spot: TSpot;
 	pen?: TPenTip;
@@ -319,10 +314,6 @@ export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: 
 	show(stroke);
 };
 
-/**
- * With Shift: a square or a circle, or a line that comes out clean in pixels, which is level,
- * upright, at 45° or two along for every one across.
- */
 const straightened = ([ax, ay]: TSpot, [bx, by]: TSpot, isLine: boolean): TSpot => {
 	const [across, down] = [bx - ax, by - ay];
 	const long = Math.max(Math.abs(across), Math.abs(down));

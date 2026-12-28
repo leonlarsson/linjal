@@ -10,9 +10,9 @@ import { PdfFile, pdfNumber, refText, type TPdfRef } from "./pdfFile";
 import { srgbProfile } from "./srgbProfile";
 
 /**
- * A PDF of a display list: the drawing once, and the pages that show it, each with its own part of
- * it, its marks for a print shop and the boxes that say where the paper is cut. What's on which
- * page is worked out by `doc/print/printLayout.ts`; this only writes it down.
+ * A PDF of a display list.
+ * What's on which page is worked out by `doc/print/printLayout.ts`.
+ * This only writes it down.
  */
 
 /** Lines or shapes drawn round the picture for whoever cuts and folds the paper. */

@@ -293,8 +293,9 @@ export const shapesUnderPointer = () => {
 };
 
 /**
- * Selects the next shape under the pointer: one deeper than the selected one (or one back
- * up), going round. A click takes the top shape; this reaches what it covers.
+ * Selects the next shape under the pointer: one deeper than the selected one, going round.
+ * A click takes the top shape.
+ * This reaches what it covers.
  */
 export const selectUnderPointer = (step: 1 | -1) => {
 	const state = editor();

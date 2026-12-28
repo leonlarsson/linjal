@@ -8,10 +8,7 @@ import { Button, Toaster, TooltipProvider } from "../kit";
 import { ErrorScreen, ReportProblem } from "./ErrorScreen";
 import { MessagePage } from "./ScreenMessage";
 
-/**
- * The editor when it broke: the documents are safe in this browser, and the start page is the way
- * back to them without opening the one that broke it, which a reload would.
- */
+/** The editor when it broke. */
 export const EditorErrorScreen = ({ error, reset, ...rest }: ErrorComponentProps) => {
 	const navigate = useNavigate();
 	const isHome = useEditor((s) => s.isHome);

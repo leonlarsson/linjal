@@ -12,8 +12,9 @@ export interface IVariationPicture {
 }
 
 /**
- * Makes a pattern as large as it is and draws it `width` pixels wide, so a cell in it is as small
- * as it'd be in the picture itself. By a worker, or by the page where there's none.
+ * Makes a pattern as large as it is and draws it `width` pixels wide.
+ * So a cell in it is as small as it'd be in the picture itself.
+ * By a worker, or by the page where there's none.
  */
 export const drawVariation = async (
 	picture: IPatternPicture,

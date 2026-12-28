@@ -13,23 +13,20 @@ import {
 } from "#/lib/math";
 
 /**
- * A line drawn by hand, from the pointer's path to points and curves. Nothing here knows of
- * the document or the screen: distances that are a matter of the screen are handed in already
- * worked out for the zoom.
+ * A line drawn by hand, from the pointer's path to points and curves.
+ * Nothing here knows of the document or the screen.
+ * Distances that are a matter of the screen are handed in already worked out for the zoom.
  */
 
-/**
- * A stretch of what's drawn: freehand, or with Shift a straight run from its first spot to its
- * second, along one of eight directions (`axis`, null until the pointer has gone far enough to
- * tell which).
- */
+/** A stretch of what's drawn. */
 export interface IStretch {
 	spots: TVec[];
 	isStraight: boolean;
 	axis: TVec | null;
 	/**
-	 * A freehand stretch thinned as it's drawn: the spots kept for good, and those since, of
-	 * which `taken` of `spots` have been looked at. See `settledLineOf()`.
+	 * A freehand stretch thinned as it's drawn.
+	 * The spots kept for good, and those since, of which `taken` of `spots` have been looked at.
+	 * See `settledLineOf()`.
 	 */
 	settling: { kept: TVec[]; open: TVec[]; taken: number };
 }
@@ -55,10 +52,7 @@ const axisOf = (by: TVec): TVec => {
 	return [Math.cos(angle), Math.sin(angle)];
 };
 
-/**
- * Takes a straight run to the pointer: along its direction as far as the pointer has gone, and
- * round a corner into a new run once the pointer leaves its line.
- */
+/** Takes a straight run to the pointer. */
 export const drawStraight = (drawn: IStretch[], to: TVec, zoom: number) => {
 	let run = drawn[drawn.length - 1];
 
@@ -114,7 +108,7 @@ export const drawFreehand = (drawn: IStretch[], to: TVec, zoom: number) => {
 	return true;
 };
 
-/** Fewer points for the same line: drops those within `tolerance` of the line through their neighbours (Ramer–Douglas–Peucker). */
+/** Fewer points for the same line: drops those within `tolerance` of the line through their neighbours. */
 export const simplifyLine = (points: TVec[], tolerance: number): TVec[] => {
 	if (points.length <= 2) {
 		return points;
@@ -186,8 +180,8 @@ const spotsOf = (drawn: IStretch[], thin: (stretch: IStretch) => TVec[]): ISpots
 const OPEN_SPOTS = 3;
 
 /**
- * The line while it's drawn, thinned as it goes: only its last few spots can still change, so
- * what's behind the pointer holds still, and what shows as the button is let go is what's kept.
+ * The line while it's drawn, thinned as it goes: only its last few spots can still change.
+ * So what's behind the pointer holds still, and what shows as the button is let go is what's kept.
  * It costs the same however long the line gets.
  */
 export const settledLineOf = (drawn: IStretch[], tolerance: number) =>
@@ -241,11 +235,7 @@ const withEndAt = (spots: TVec[], to: TVec) => {
 	return moved;
 };
 
-/**
- * Joins a line's ends: to each other when it's drawn shut, and when it repeats, to its copies
- * where it meets them (`start`, `end`), so it runs smoothly on into them unless it came in at
- * so sharp an angle that a corner is meant.
- */
+/** Joins a line's ends. */
 export const joinedSpots = (
 	line: ISpots,
 	isLoop: boolean,
@@ -292,9 +282,8 @@ export const joinedSpots = (
 type THandles = [TVec | null, TVec | null][];
 
 /**
- * Handles that make a line flow round its corners: each is as long as its own stretch asks for, and points more
- * the way of the shorter stretch beside it, so long and short ones meet in one round bend. A
- * lump that would pass in one line shows in twelve.
+ * Handles that make a line flow round its corners.
+ * A lump that would pass in one line shows in twelve.
  */
 export const handlesOf = (
 	{ spots, isCorner, before, after }: IJoinedSpots,
@@ -323,11 +312,7 @@ export const handlesOf = (
 	});
 };
 
-/**
- * The points and edges of a line, for a shape with nothing else in it. One that's
- * to be filled (`isFilled`) and isn't drawn shut gets a hidden edge from its end to its start,
- * so the space it wraps is a surface.
- */
+/** The points and edges of a line, for a shape with nothing else in it. */
 export const networkAlong = (line: IJoinedSpots, smoothing: number, isFilled = false) => {
 	const { spots, isLoop } = line;
 	const points = (isLoop ? spots.slice(0, -1) : spots).map((spot) => makePoint(spot));

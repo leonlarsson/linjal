@@ -27,7 +27,7 @@ interface IPanelHeaderProps {
 	onQuery: (query: string) => void;
 }
 
-/** The panel's first row: whose settings these are and which of them ("Village › Light"), and the search over all. */
+/** The panel's first row: whose settings these are and which of them, and the search over all. */
 export const PanelHeader = ({ owner, tab, query, onQuery }: IPanelHeaderProps) => {
 	const [isRenaming, setRenaming] = useState(false);
 	const [isSearching, setSearching] = useState(false);

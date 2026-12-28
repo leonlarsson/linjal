@@ -1,6 +1,7 @@
 /**
- * Letters made of pixels, for text in a pixel picture: drawn here, one pixel thick, so each is as
- * sharp at any whole size. A letter with a mark over it is the plain one and the mark.
+ * Letters made of pixels, for text in a pixel picture: drawn here, one pixel thick.
+ * So each is as sharp at any whole size.
+ * A letter with a mark over it is the plain one and the mark.
  */
 
 export type TLetterFace = "tall" | "small";
@@ -237,8 +238,8 @@ export const charactersOf = (face: TLetterFace) => [
 ];
 
 /**
- * Where a text is inked, from the top left of its first line, each pixel of a letter `size` pixels
- * a side. A character there's no letter for is an empty box, so it's seen to be missing.
+ * Where a text is inked, from the top left of its first line.
+ * A character there's no letter for is an empty box, so it's seen to be missing.
  */
 export const spotsOfText = (text: string, face: TLetterFace, size = 1): TSpot[] => {
 	const { letters, space, line, hasLowerCase } = FACES[face];

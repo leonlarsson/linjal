@@ -13,9 +13,8 @@ import {
 } from "./cityPlan";
 
 /**
- * What someone puts in an Isometric city, each where they want it: a center the city grows tall
- * round, a tower, a park or a lake. Here is what each is called, how another one starts, and
- * where the second handle of one is on the picture: at its top, or at the far end of its reach.
+ * What someone puts in an Isometric city, each where they want it.
+ * Here is what each is called, how another one starts.
  */
 
 export const CITY_PLACE_NAMES: Record<TCityPlace["kind"], string> = {
@@ -108,11 +107,7 @@ export const withCityTip = (
 	return { ...madeWith(Math.round(((low + high) / 2) * 100) / 100), isPlaced: true };
 };
 
-/**
- * What a random city looks like: colors mostly from its own sets, a plan of a few sorts (one
- * center by the water, two centers, a city round a park or a lake), and now and then a calm one
- * of a few blocks.
- */
+/** What a random city looks like. */
 export const cityLook = <T extends TPattern | Omit<TPattern, "box">>(
 	thrown: T,
 	sets: { colors: string[] }[],

@@ -27,9 +27,9 @@ import { type IRect, makePen } from "../shared/pen";
 import { type IFact, INSTRUMENTS, type TInstrument } from "./instruments";
 
 /**
- * Readouts: cards with an instrument each, drawn in thin lines on quiet paper with one accent, and
- * small type that says what's really there. What's bent, stepped or left behind is done by the pen
- * on the way to the paper, so every instrument gets it.
+ * Readouts: cards with an instrument each, drawn in thin lines on quiet paper with one accent.
+ * What's bent, stepped or left behind is done by the pen on the way to the paper.
+ * So every instrument gets it.
  */
 
 export type TReadoutCard = z.output<typeof ReadoutCardSchema>;
@@ -76,8 +76,8 @@ export const readoutCardsIn = ({
 };
 
 /**
- * The cards as they're worked on one by one: dealt ones come with the place they're drawn in, so
- * that taking them over moves none of them.
+ * The cards as they're worked on one by one.
+ * Dealt ones come with the place they're drawn in, so that taking them over moves none of them.
  */
 export const readoutCardsToEdit = (
 	settings: Omit<TPattern, "box">,

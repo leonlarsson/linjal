@@ -5,12 +5,7 @@ import { canvasOf, type IRect, supportsFilter, type TContext } from "./context";
 import { type ILayer, layerOf, layerSizeFor, makeLayers, reachOf, stampLayers } from "./layers";
 import { lookOf } from "./looks";
 
-/**
- * A group's pieces kept from an earlier frame (`drawDisplayList()`'s `keptLayers`): made for
- * the whole of it, at one scale and the same place within a pixel, so a later frame that
- * shows the same group (the same object: a kept display list) at the same zoom, only moved,
- * puts them on the canvas again instead of drawing, tinting and blurring it anew.
- */
+/** A group's pieces kept from an earlier frame (`drawDisplayList()`'s `keptLayers`). */
 interface IKeptLayer {
 	view: TMatrix;
 	rect: IRect;
@@ -21,11 +16,9 @@ interface IKeptLayer {
 }
 
 /**
- * What the canvas a caller keeps groups' pieces for has kept, by what each group draws (its
- * `lookOf()`), the least recently used first, and how many pixels that is. A frame that draws
- * the same as the last keeps what it draws; otherwise a group is kept once it has looked the
- * same at the same zoom two frames running (`seen` by the last), so what moves every frame,
- * or anything while the view zooms, isn't.
+ * What the canvas a caller keeps groups' pieces for has kept, by what each group draws.
+ * A frame that draws the same as the last keeps what it draws.
+ * Otherwise a group is kept once it has looked the same at the same zoom two frames running.
  */
 export interface ILayerKeep {
 	byLook: Map<string, IKeptLayer>;

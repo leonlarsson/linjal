@@ -24,9 +24,9 @@ import { EASE } from "./timing";
 import type { IReadyMotion } from "./types";
 
 /**
- * The motions that keep a drawing alive without it ever leaving. What sways and floats is made of
- * effects, which run beside whatever keyframes there are and close with the loop by themselves;
- * what happens once (a glint, a hop) is keyframes, while everything else is at rest.
+ * The motions that keep a drawing alive without it ever leaving.
+ * What sways and floats is made of effects.
+ * What happens once (a glint, a hop) is keyframes, while everything else is at rest.
  */
 
 const hasLine = (shape: TShape) => shape.stroke.enabled && shape.stroke.width > 0;
@@ -44,10 +44,7 @@ const momentOf = (stage: TStage) => {
 	return { at: Math.min(Math.max(wanted, from), latest), span };
 };
 
-/**
- * Turning or growing around a point that isn't a part's own is that and moving to and fro beside
- * it, which are two effects at the same pace.
- */
+/** Turning around a point that isn't a part's own is that and moving to and fro beside it. */
 const swayAround = (
 	stage: TStage,
 	part: IPart,
@@ -90,7 +87,7 @@ const growAround = (
 	}
 };
 
-/** How many times a shape comes to look the same in one turn round its middle: 0 for one that never does or always does. */
+/** How many times a shape comes to look the same in one turn round its middle. */
 const turnsAlike = (shape: TShape): number => {
 	const [ox, oy] = shape.origin;
 	const spots = shape.points.map((point): TVec => [point.x - ox, point.y - oy]);
@@ -161,9 +158,9 @@ const mainPaintOf = (shape: TShape): TPaint =>
 	shape.fill ?? paintsOf(shape)[0]?.paint ?? { kind: "solid", color: "#808080" };
 
 /**
- * A see-through copy of all a shape shows, to lay light over it with: its filled surfaces and its
- * line, and nothing where it has holes. A mirrored or repeated shape is one whole outline here,
- * or the light would be mirrored too.
+ * A see-through copy of all a shape shows, to lay light over it with.
+ * Its filled surfaces and its line, and nothing where it has holes.
+ * A mirrored or repeated shape is one whole outline here, or the light would be mirrored too.
  */
 const coverOf = (shape: TShape): TShape | null => {
 	const copy = structuredClone(bareCopyOf(shape));

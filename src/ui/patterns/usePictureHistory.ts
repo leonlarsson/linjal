@@ -31,11 +31,11 @@ export const useHistoryOf = <TPicture>(
 	kept?: IKeptHistory<TPicture>,
 ) => {
 	const [history, setHistory] = useState(opening);
-	// At once, not after it's drawn: a picture that breaks the page is then known as the one in hand
-	// (`startWithNewPattern()`), not the one before it.
+	// At once, not after it's drawn.
 	keepIn(kept, history);
-	// Whose hands a change is in. Heard on the window: down before any field hears of it, and up
-	// after, so what a field does as it's let go is still part of the drag.
+	// Whose hands a change is in.
+	// Heard on the window: down before any field hears of it, and up after.
+	// So what a field does as it's let go is still part of the drag.
 	const pointer = useRef({ press: 0, isDown: false, isOneStep: false });
 	useEffect(() => {
 		const press = ({ target, isPrimary }: PointerEvent) => {
@@ -96,8 +96,8 @@ export const useHistoryOf = <TPicture>(
 };
 
 /**
- * A pattern being made (the patterns page's picture, the dialog's settings), with the steps it
- * took to get there to undo and redo. Given somewhere to keep them, they're there next time.
+ * A pattern being made, with the steps it took to get there to undo and redo.
+ * Given somewhere to keep them, they're there next time.
  */
 export const usePictureHistory = (
 	opening: IPictureHistory,

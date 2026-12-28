@@ -8,10 +8,7 @@ import type { IPlacing } from "#/render/pictures/restedDrawing";
 
 import { MOST_PREVIEW_PIXELS } from "./sizes";
 
-/**
- * A tile as last made: what it was made from, its shapes as a list to draw, and a drawing of
- * that list at some scale, which is what's put on the canvas while anything moves.
- */
+/** A tile as last made. */
 export interface IDrawnTile {
 	key: string;
 	list: IDisplayList;
@@ -25,14 +22,9 @@ const GRID_REST_MS = 90;
 const FRAME_BUDGET_MS = 10;
 
 /**
- * Draws a grid on the canvas without holding the page up. At once, every tile from its kept
- * drawing, stretched over where it is now, so zooming and dragging cost a few pictures a frame.
- * Then, once things have rested, a few tiles to a frame: a tile whose settings changed is made
- * again, a kept drawing too coarse for this zoom is drawn again (in steps of twice the size, and
- * no finer than `MOST_PREVIEW_PIXELS` allows the whole picture), and past that the tiles in
- * view are drawn from their shapes, so they're sharp however close. A tile's pattern is made
- * for its own size in the picture, never for the zoom, so it's the same pattern at every zoom.
- * Gives back what stops it.
+ * Draws a grid on the canvas without holding the page up.
+ * At once, every tile from its kept drawing, stretched over where it is now.
+ * So zooming and dragging cost a few pictures a frame.
  */
 export const drawGrid = (
 	shown: HTMLCanvasElement,

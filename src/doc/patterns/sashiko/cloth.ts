@@ -259,10 +259,9 @@ interface ICut {
 }
 
 /**
- * The patches' outlines: the box cut in two, then its largest piece, and on until there are as
- * many as asked. So one more patch is one of them cut, and the rest stay as they are. Which is
- * cut goes by how large each would be if every cut were through the middle, so that where the
- * cuts lie can change without another piece being chosen.
+ * The patches' outlines.
+ * The box cut in two, then its largest piece, and on until there are as many as asked.
+ * So one more patch is one of them cut, and the rest stay as they are.
  */
 const patchesOf = (options: TPattern): { cuts: ICut[]; seams: ISeam[] } => {
 	const { box, seed } = options;
@@ -319,8 +318,9 @@ const patchesOf = (options: TPattern): { cuts: ICut[]; seams: ISeam[] } => {
 };
 
 /**
- * A lot of mends' outlines, each going by those of the lot before it alone, so another lot changes
- * nothing about them; one there's no room for has none.
+ * A lot of mends' outlines, each going by those of the lot before it alone.
+ * So another lot changes nothing about them.
+ * One there's no room for has none.
  */
 const mendsOf = ({ id, count, size }: TMends, options: TPattern): TVec[][] => {
 	const { box, seed } = options;
@@ -375,8 +375,8 @@ const READS_FROM = 0.26;
 const READS_WELL_FROM = 0.36;
 
 /**
- * The colors that read as thread on a cloth of one of them, by their places: those that read well
- * first, or the best there is where none does.
+ * The colors that read as thread on a cloth of one of them, by their places.
+ * Those that read well first, or the best there is where none does.
  */
 export const threadsOn = (colors: string[], cloth: number): number[] => {
 	if (colors.length === 1) {
@@ -444,8 +444,6 @@ export const piecesOf = (options: TPattern): { pieces: IPiece[]; seams: ISeam[] 
 				return { motif, motifScale: 1, motifTurn: turned, motifPlace };
 			}
 
-			// Each listed one draws for the piece and the highest has it, so taking one away changes
-			// only the pieces that were sewn with it, and more of one takes from every other alike.
 			const drawn = listed.map(({ id, share }) => {
 				const own = throwOfId(id) * THROWS_APART;
 
@@ -535,10 +533,7 @@ export const clothShapes = (
 	];
 };
 
-/**
- * Outlines as one shape, each with points of its own even where they touch: joined, a piece of
- * another color with these all round it would be a surface of theirs, and be filled like them.
- */
+/** Outlines as one shape, each with points of its own even where they touch. */
 const outlinesApart = (
 	name: string,
 	groupId: string,
@@ -564,8 +559,8 @@ const outlinesApart = (
 };
 
 /**
- * An outline a hair smaller, so it has no place in common with the one beside it: a corner inside
- * that one would make it a hole there, and the piece would be missing.
+ * An outline a hair smaller, so it has no place in common with the one beside it.
+ * A corner inside that one would make it a hole there, and the piece would be missing.
  */
 const pulledIn = (outline: TVec[]): TVec[] => {
 	const middle = middleOfOutline(outline);

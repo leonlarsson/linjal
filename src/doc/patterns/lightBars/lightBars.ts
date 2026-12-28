@@ -12,10 +12,9 @@ import { copiesOf, lightRowsIn, type TLightRow, turnedInPicture } from "./lightL
 import { outlinesOfLight } from "./lightShapes";
 
 /**
- * Light bars: one shape many times over, each a step further on, and all of them light. Every copy
- * holds the same row of colors, slid a little further along than in the one before, so where they
- * overlap their colors add up and a glow runs slantwise through the row. On a pale ground they add
- * up as inks do.
+ * Light bars: one shape many times over, each a step further on, and all of them light.
+ * Every copy holds the same row of colors, slid a little further along than in the one before.
+ * So where they overlap their colors add up and a glow runs slantwise through the row.
  */
 
 const TAU = Math.PI * 2;

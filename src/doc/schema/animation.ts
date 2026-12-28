@@ -74,10 +74,7 @@ export const KeyframeSchema = z.object({
 	value: KeyValueSchema,
 	/** How the value gets from this keyframe to the next. */
 	ease: EaseSchema.default("easeInOut"),
-	/**
-	 * The curve of a "custom" ease, as the two handles of a curve from (0, 0) to (1, 1):
-	 * [x1, y1, x2, y2], time across and progress up.
-	 */
+	/** The curve of a "custom" ease. */
 	easeCurve: EaseCurveSchema.optional(),
 });
 
@@ -88,7 +85,7 @@ export type TKeyframe = z.output<typeof KeyframeSchema>;
 export const TrackSchema = z.object({
 	id: z.string(),
 	shapeId: z.string(),
-	/** Which setting it moves: its path in the shape (`stroke.width`, see `doc/animation/animatable.ts`), `pt:<point id>` or `surface:<key>`. */
+	/** Which setting it moves. */
 	property: z.string(),
 	/** Sorted by time. */
 	keys: z.array(KeyframeSchema).default([]),
@@ -119,10 +116,8 @@ export const MotionPartsSchema = z.enum(["auto", "shapes", "groups", "whole"]);
 export type TMotionParts = z.output<typeof MotionPartsSchema>;
 
 /**
- * A ready-made motion put on shapes and groups (`doc/readyMotions/`). What moves them is
- * ordinary: keyframes and effects whose ids begin with this one's id. This says which motion they
- * are and how it was set, so it can be changed or taken off again, and what else it changed, so
- * that's put back then.
+ * A ready-made motion put on shapes and groups (`doc/readyMotions/`).
+ * What moves them is ordinary: keyframes and effects whose ids begin with this one's id.
  */
 export const ReadyMotionSchema = z.object({
 	id: z.string(),
@@ -160,8 +155,8 @@ export const ReadyMotionSchema = z.object({
 export type TReadyMotion = z.output<typeof ReadyMotionSchema>;
 
 /**
- * A part of the loop with a name of its own, "Walk", to play and export alone (`clips.ts`). They may
- * share moments, and one past the loop's end is kept, as keyframes there are.
+ * A part of the loop with a name of its own, "Walk", to play and export alone (`clips.ts`).
+ * They may share moments, and one past the loop's end is kept, as keyframes there are.
  */
 export const AnimationClipSchema = z.object({
 	id: z.string().min(1),

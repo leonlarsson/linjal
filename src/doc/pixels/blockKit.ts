@@ -1,6 +1,7 @@
 /**
- * All there is to know about blocks, as one thing: hundreds of recipes, so it's only fetched when a
- * picture holds one or someone wants to place one (`blockLoader.ts`). Nothing else imports any of it.
+ * All there is to know about blocks, as one thing: hundreds of recipes.
+ * So it's only fetched when a picture holds one or someone wants to place one (`blockLoader.ts`).
+ * Nothing else imports any of it.
  */
 export type { IBlockImage } from "./block";
 export { isLightOn, lightSwitchOf, lightTurned } from "./blockLight";

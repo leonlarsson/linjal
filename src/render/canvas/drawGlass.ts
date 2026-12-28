@@ -12,9 +12,8 @@ import type { IRect, TContext } from "./context";
 import type { ILayer } from "./layers";
 
 /**
- * Draws what's behind a pane of ribbed glass (`doc/finishes/finishGlass.ts`): a picture already drawn is
- * copied over in strips, as wide or narrow as each shows it. This is for browsers that have no
- * graphics card to ask (`glassShader.ts`), and leaves the light on the ribs to be drawn over it.
+ * Draws what's behind a pane of ribbed glass (`doc/finishes/finishGlass.ts`).
+ * A picture already drawn is copied over in strips, as wide or narrow as each shows it.
  */
 
 const TINTS: Record<Exclude<TGlassLight, "all">, string> = {
@@ -67,10 +66,7 @@ const boxOf = (corners: TVec[]): IRect => {
 	return { x, y, width: Math.ceil(Math.max(...xs)) - x, height: Math.ceil(Math.max(...ys)) - y };
 };
 
-/**
- * Copies `seen` strip by strip. A strip's edges are put on whole pixels, and what it shows there is
- * what the glass shows at that very pixel, so there's no hairline between two and nothing steps.
- */
+/** Copies `seen` strip by strip. */
 const copyStrips = (
 	ctx: TContext,
 	seen: HTMLCanvasElement,

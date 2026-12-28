@@ -26,8 +26,8 @@ export const useFileDrop = (bringIn: TBringIn) => {
 		onDrop: (event: DragEvent) => {
 			event.preventDefault();
 			setDropping(false);
-			// Where the browser hands over the files themselves, a dropped document is saved back to
-			// its file. They must be asked for now, while the drop lasts.
+			// Where the browser hands over the files themselves, a dropped document is saved back to its file.
+			// They must be asked for now, while the drop lasts.
 			const files = [...event.dataTransfer.files];
 			const asked = [...event.dataTransfer.items]
 				.filter((item) => item.kind === "file")

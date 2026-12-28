@@ -17,10 +17,7 @@ import { type IMapLook, makeSheet } from "./mapSheet";
 import { drawClouds, drawFolds, drawFrame, drawPieces } from "./mapSigns";
 import { MAP_LOOKS } from "./mapStyles";
 
-/**
- * Maps of places that never were. One land, worn by its own rain, is drawn by one of sixteen
- * trades: walkers, pilots, sailors, geologists and the rest, each with its own signs and inks.
- */
+/** Maps of places that never were. */
 
 export const MAP_NAMES = MAP_STYLES.map((value) => ({
 	value,

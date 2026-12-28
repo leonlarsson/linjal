@@ -6,9 +6,9 @@ import type { TGradientStop, TPaint } from "../schema/paint";
 import { hasStops, type TStopsPaint } from "./paint";
 
 /**
- * A paint part of the way from one to another, for keyframes. Two of a kind blend part by
- * part; a colour and a gradient blend as if the colour were a gradient of one colour; anything
- * else has no in-between and changes over at the second keyframe.
+ * A paint part of the way from one to another, for keyframes.
+ * Two of a kind blend part by part.
+ * A colour and a gradient blend as if the colour were a gradient of one colour.
  */
 
 type TGradient = TStopsPaint;

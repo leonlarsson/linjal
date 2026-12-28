@@ -15,8 +15,8 @@ interface IRailFrameProps {
 /** The strip the tools are in, down the left edge, laid out by how much of it fits. */
 export const RailFrame = ({ slotCount, dividerCount, children }: IRailFrameProps) => {
 	const rail = useRef<HTMLElement>(null);
-	// How many of them fit in one column: the rail takes another when it's too short for all (a panel is open
-	// under the canvas), instead of hiding the lower tools.
+	// How many of them fit in one column.
+	// The rail takes another when it's too short for all, instead of hiding the lower tools.
 	const [rowCount, setRowCount] = useState(slotCount);
 	// Shorter than all of it, the rail closes up its gaps before anything scrolls out of sight.
 	const [isTight, setIsTight] = useState(false);
@@ -30,8 +30,6 @@ export const RailFrame = ({ slotCount, dividerCount, children }: IRailFrameProps
 			return;
 		}
 
-		// With room between everything, by its stylesheet: the padding, a button and its gap for
-		// every slot but the last, the dividers and the colors.
 		const roomyHeight = 12 + (slotCount - 1) * 30 + dividerCount * 9 + 34;
 		const tightHeight = 12 + (slotCount - 1) * 28 + dividerCount * 3 + 32;
 		const observer = new ResizeObserver(() => {

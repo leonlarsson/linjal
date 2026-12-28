@@ -68,7 +68,10 @@ const middleOf = (image: CanvasImageSource & { width: number; height: number }, 
 	return squares;
 };
 
-/** Whether a pattern laid out for a size that's all but the same has other shapes: they'd flicker as it's stretched. */
+/**
+ * Whether a pattern laid out for a size that's all but the same has other shapes.
+ * They'd flicker as it's stretched.
+ */
 const isAnother = (before: HTMLCanvasElement, after: ImageBitmap) => {
 	const shape = Math.min(before.width / before.height, after.width / after.height);
 	const [one, other] = [middleOf(before, shape), middleOf(after, shape)];
@@ -101,9 +104,8 @@ interface IPlayedOptions {
 }
 
 /**
- * The pattern in hand on one canvas, drawn again by a worker for wherever a hand is on it: as many
- * times a second as this pattern can be, the last fading into the next where that's few, and
- * finely once the hand rests. Nothing's drawn while nothing changes.
+ * The pattern in hand on one canvas, drawn again by a worker for wherever a hand is on it.
+ * Nothing's drawn while nothing changes.
  */
 export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: IPlayedOptions) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
@@ -407,8 +409,8 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 	};
 
 	/**
-	 * What's been played becomes what's in hand, as it will be once the picture has come there. Of
-	 * someone's own pattern that's only what the keys made of it: it's opened as they had it.
+	 * What's been played becomes what's in hand, as it will be once the picture has come there.
+	 * Of someone's own pattern that's only what the keys made of it: it's opened as they had it.
 	 */
 	const keep = () => {
 		const { current } = run;

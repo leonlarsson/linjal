@@ -97,10 +97,6 @@ interface IFaceProps {
 	preset: IPatternMotionPreset | null;
 }
 
-/**
- * What a tile shows over its name: its icon, large over its picture where it has one, since a still
- * can't tell a small movement from none. Played, the picture has the tile to itself.
- */
 const Face = ({ icon, pictures, preset }: IFaceProps) =>
 	pictures ? (
 		<span className={styles.pictured} data-plays={pictures.plays(preset) || undefined}>

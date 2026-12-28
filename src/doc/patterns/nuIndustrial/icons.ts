@@ -3,10 +3,9 @@ import { parsePathData } from "#/doc/svg/svgPath";
 import { seededRandom, TAU, type TVec } from "#/lib/math";
 
 /**
- * Icons made from a seed, for the Nu Industrial pattern: machine parts, signs and marks, each a family
- * drawn from its own numbers, so there are as many as there are seeds and none is anyone's.
- * They're loops in a square from -1 to 1, cut apart like a stencil's: loops of one icon never
- * cross, which is what lets a whole sheet of them be one shape.
+ * Icons made from a seed, for the Nu Industrial pattern.
+ * They're loops in a square from -1 to 1, cut apart like a stencil's.
+ * Loops of one icon never cross, which is what lets a whole sheet of them be one shape.
  */
 
 /** A corner of a loop, with how far its curve's handles reach from it, where it has any. */
@@ -327,10 +326,6 @@ const arrowLoop = (width: number, head: number, isHole = false) =>
 		isHole,
 	);
 
-/**
- * The families, each a function from its own random numbers and how far round a loop's motion is
- * (`flow`, a whole turn at 1, where it's as at 0) to loops.
- */
 const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 	rotor: (random, flow) => {
 		const blades = pick(random, [3, 3, 4, 5, 6]);
@@ -413,8 +408,8 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 		);
 	},
 	/**
-	 * A mark of a few cells, as if punched from a plate, mirrored across or both ways. Never the
-	 * same turned by quarters: some of those are swastikas.
+	 * A mark of a few cells, as if punched from a plate, mirrored across or both ways.
+	 * Never the same turned by quarters: some of those are swastikas.
 	 */
 	punched: (random) => {
 		const side = pick(random, [5, 5, 6, 7]);

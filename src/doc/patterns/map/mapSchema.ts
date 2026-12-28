@@ -67,9 +67,7 @@ export const MapPieceSchema = z.object({
 	height: z.number().min(-1).max(2).default(0.6),
 });
 
-/**
- * How much there is of a part of a map: 1 is what its style has, 0 none, and 2 all it can hold.
- */
+/** How much there is of a part of a map: 1 is what its style has, 0 none, and 2 all it can hold. */
 const MapShareSchema = z.number().min(0).max(2).default(1);
 
 /** The settings of Map. */

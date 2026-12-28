@@ -14,10 +14,8 @@ interface ILoopPictureProps {
 }
 
 /**
- * A ready-made picture, and its loop over it while the button it's in is pointed at or has the
- * keyboard (on a phone, while it's wholly on screen): the still is there from the first moment and
- * costs nothing, the loop is asked for only when it's to be seen, and it stops when it's scrolled
- * away or the system asks for less motion.
+ * A ready-made picture, and its loop over it while its button is pointed at or has the keyboard.
+ * The loop is asked for only when it's to be seen.
  */
 export const LoopPicture = ({ picture, loop, ground }: ILoopPictureProps) => {
 	const box = useRef<HTMLSpanElement>(null);

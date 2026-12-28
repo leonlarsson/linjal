@@ -1,7 +1,7 @@
 /**
- * A PDF file put together piece by piece: numbered objects that name each other, the streams
- * packed with what the platform has (`CompressionStream`), the small ones packed together many to
- * a stream. It knows nothing of drawings; `doc/pdf/pdfArtwork.ts` writes those into it.
+ * A PDF file put together piece by piece.
+ * It knows nothing of drawings.
+ * `doc/pdf/pdfArtwork.ts` writes those into it.
  */
 
 /** An object's number in the file: what other objects name it by. */

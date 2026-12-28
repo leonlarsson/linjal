@@ -177,8 +177,6 @@ const piecesOf = (path: TPath): [TVec, TVec][] => {
 const MOST_STRAY = 0.6;
 
 const farthestFrom = (pieces: [TVec, TVec][], spots: TVec[]) => {
-	// Looked up by squares of the page, each piece in every one it's near, since a picture made
-	// of lines has outlines of many thousand pieces.
 	const side = 8;
 	const near = new Map<string, [TVec, TVec][]>();
 
@@ -230,9 +228,9 @@ const strayOf = (a: TPath, b: TPath, at: string, seen: IBounds | null): string |
 };
 
 /**
- * What's drawn in pieces, as many as its size asks for (a trail's bands, an edge gradient, a
- * spiral, a halftone's smallest dots). They're held to covering the same box here; that they
- * look the same is checked in pixels, in e2e/artboard.spec.ts.
+ * What's drawn in pieces, as many as its size asks for.
+ * They're held to covering the same box here.
+ * That they look the same is checked in pixels, in e2e/artboard.spec.ts.
  */
 const isDrawnInPieces = (group: IDrawGroup) =>
 	group.drawnWithId !== undefined || group.items.some((item) => item.clip);

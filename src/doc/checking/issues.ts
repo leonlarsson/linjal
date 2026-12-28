@@ -6,8 +6,9 @@ const deepestOf = (issues: readonly { path: PropertyKey[] }[]) =>
 	Math.max(0, ...issues.map(({ path }) => path.length));
 
 /**
- * What's wrong, by path. Where something could be one of several kinds and is none, the schema only says
- * so; this says what's wrong with the kind it came closest to, the one that was read the furthest into.
+ * What's wrong, by path.
+ * Where something could be one of several kinds and is none, the schema only says so.
+ * This says what's wrong with the kind it came closest to, the one that was read the furthest into.
  */
 export const plainIssues = (
 	issues: readonly TIssue[],

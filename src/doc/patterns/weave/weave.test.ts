@@ -52,9 +52,9 @@ const floatsAt = ({ floats }: IStrand, at: number) =>
 	);
 
 /**
- * The lay whose strand is seen on top at a place, as the passes are painted one over another: the
- * last whose strand is there, whole or, over the rest, where it floats. Of the lays `among` alone,
- * where a third may lie on the two in question.
+ * The lay whose strand is seen on top at a place, as the passes are painted one over another.
+ * The last whose strand is there, whole or, over the rest, where it floats.
+ * Of the lays `among` alone, where a third may lie on the two in question.
  */
 const topIn = (passes: IPass[], place: TVec, among?: string[]) => {
 	let top: { lay: ILay; strand: IStrand } | null = null;

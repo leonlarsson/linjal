@@ -5,11 +5,9 @@ import { applyMatrix, multiply, type TMatrix, type TVec } from "#/lib/math";
 import { renderToCanvas } from "../canvas/drawCanvas";
 
 /**
- * Whether a worker draws a picture exactly as the page does. A browser may blur another way in a
- * worker, or have it draw without the graphics card. So the page sends each worker a card of its
- * own drawing, and the worker draws the same and compares. And in Chrome a worker's canvas
- * (`OffscreenCanvas`) cuts along a mask in whole pixels, where the page's smooths the edge: a
- * picture that's cut anywhere but between pixels is left to the page.
+ * Whether a worker draws a picture exactly as the page does.
+ * A browser may blur another way in a worker, or have it draw without the graphics card.
+ * So the page sends each worker a card of its own drawing, and the worker draws the same and compares.
  */
 
 const CARD_SIZE = 512;

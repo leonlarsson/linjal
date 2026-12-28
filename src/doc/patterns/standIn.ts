@@ -15,11 +15,9 @@ import { movingPatternsOf } from "./motion/patternsAt";
 import { hiddenOfPattern, patternShapesOf, transformOfPattern, uncarriedShapesOf } from "./remake";
 
 /**
- * A moving pattern shown by a picture of it instead of its shapes, while it plays
- * (`render/playing/patternPlayer.ts`): in the document that's drawn then, one plain rectangle stands in
- * for all the pattern made, as large as they were. Whatever moves, turns, masks, fades or stamps
- * the pattern's group does so to the rectangle by the same code, and the picture is drawn where
- * that ends up. The document itself is never changed.
+ * A moving pattern shown by a picture of it instead of its shapes, while it plays.
+ * Whatever moves, turns, masks, fades or stamps the pattern's group does.
+ * The document itself is never changed.
  */
 
 export interface IStandingPattern {
@@ -53,10 +51,7 @@ const namedIn = (doc: TDoc): Set<string> => {
 	return named;
 };
 
-/**
- * What a pattern made in a document whose patterns have been made for a time
- * (`withPatternsAt()`), alone and where its settings make it, in a group that does nothing.
- */
+/** What a pattern made in a document whose patterns have been made for a time. */
 export const patternMadeAt = (
 	posed: TDoc,
 	{ group }: IStandingPattern,
@@ -79,8 +74,8 @@ const isBlending = ({ blend, finish }: TShape) =>
 const bareUnder = new WeakMap<TShape, boolean>();
 
 /**
- * Whether something in a pattern blends with what's under it (its finishes do) where it leaves
- * the page bare. A picture of it is made on nothing, so there it would come out otherwise.
+ * Whether something in a pattern blends with what's under it where it leaves the page bare.
+ * A picture of it is made on nothing, so there it would come out otherwise.
  */
 const blendsWithPage = (doc: TDoc, pattern: IStandingPattern) => {
 	const [lowest] = pattern.shapes;
@@ -113,10 +108,8 @@ const hasGlowFinish = ({ finish }: TShape) =>
 	Boolean(finish?.finishes.some(({ kind }) => kind === "glow"));
 
 /**
- * Whether a picture can stand in for the pattern: its settings, and what's done to its group as
- * one, are all there is to how it looks. It can't where a shape of it is hidden, keyframed, lit
- * by others, or a line or a light to something else, or an effect works on each shape by itself,
- * or where it blends with the page, or glows by what a mask lets show of it.
+ * Whether a picture can stand in for the pattern.
+ * It can't where a shape of it is hidden, keyframed, lit by others.
  */
 const canStandIn = (doc: TDoc, group: TGroup, shapes: TShape[], named: Set<string>) => {
 	const path = pathOfGroup(doc, group.id);
@@ -218,10 +211,7 @@ const keptRectangle = (doc: TDoc, pattern: IStandingPattern, box: IBounds) => {
 
 let last: { doc: TDoc; rectangles: TShape[]; shown: TDoc } | null = null;
 
-/**
- * The document with a rectangle in place of each pattern's shapes, as large as the box given, which
- * is around the pattern as its settings make it: the rectangle is moved as the pattern has been.
- */
+/** The document with a rectangle in place of each pattern's shapes, as large as the box given. */
 export const withStandIns = (doc: TDoc, sizes: { of: IStandingPattern; box: IBounds }[]): TDoc => {
 	const made = sizes.map(({ of, box }) => keptRectangle(doc, of, box));
 

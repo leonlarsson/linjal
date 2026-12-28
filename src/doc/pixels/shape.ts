@@ -51,8 +51,8 @@ export const squareWithin = (width: number, height: number, side: number) => {
 };
 
 /**
- * How large on the page the pixels of a drawing are, when it's pixel pictures that share one grid and
- * nothing else, so it can be exported at so many px a pixel; null for anything else.
+ * How large on the page the pixels of a drawing are.
+ * Null for anything else.
  */
 export const pixelSizeIn = ({ shapes }: Pick<TDoc, "shapes">): number | null => {
 	let size: number | null = null;

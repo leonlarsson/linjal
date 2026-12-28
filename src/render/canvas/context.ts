@@ -3,15 +3,17 @@ import type { TBlend } from "#/doc/schema/look";
 import type { ILayer } from "./layers";
 
 /**
- * Draws a display list on a 2D canvas. It decides nothing about how the document looks (the
- * list has done that); it only knows how a canvas fills, strokes, clips, blurs and blends.
+ * Draws a display list on a 2D canvas.
+ * It decides nothing about how the document looks (the list has done that).
+ * It only knows how a canvas fills, strokes, clips, blurs and blends.
  */
 
 export type TContext = CanvasRenderingContext2D;
 
 /**
- * A canvas that's drawn on and never shown. A worker has no page to make one with, but a kind of
- * its own (`OffscreenCanvas`) that's drawn on the same way.
+ * A canvas that's drawn on and never shown.
+ * A worker has no page to make one with.
+ * But a kind of its own (`OffscreenCanvas`) that's drawn on the same way.
  */
 export const spareCanvas = (): HTMLCanvasElement =>
 	typeof document === "undefined"
@@ -20,19 +22,12 @@ export const spareCanvas = (): HTMLCanvasElement =>
 
 let isLikeThePage = typeof document !== "undefined";
 
-/**
- * Has a worker draw on the canvases the page would, on the graphics card where there is one: for
- * an export, whose frames are the same to the last pixel whoever draws them.
- */
+/** Has a worker draw on the canvases the page would, on the graphics card where there is one. */
 export const drawAsOnPage = () => {
 	isLikeThePage = true;
 };
 
-/**
- * What draws on a spare canvas. A worker's are kept in the computer's memory, not the graphics
- * card's: what it draws is packed or handed over, and the card is left to the page. So is one
- * whose pixels are read (`isRead`), wherever it is.
- */
+/** What draws on a spare canvas. */
 export const contextOf = (canvas: HTMLCanvasElement, isRead = false): TContext | null =>
 	!isLikeThePage || isRead
 		? canvas.getContext("2d", { willReadFrequently: true })
@@ -65,9 +60,9 @@ export const canvasOf = (width: number, height: number): ILayer | null => {
 };
 
 /**
- * What's on a canvas made for this alone, as a picture to hand over; the canvas is left empty. One
- * that's only let go of keeps its pixels until the browser next clears up, which a worker that
- * draws a picture after another may not do before hundreds of megabytes have gathered.
+ * What's on a canvas made for this alone, as a picture to hand over.
+ * The canvas is left empty.
+ * One that's only let go of keeps its pixels until the browser next clears up.
  */
 export const bitmapFrom = async (canvas: HTMLCanvasElement): Promise<ImageBitmap> => {
 	const image =

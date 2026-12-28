@@ -4,13 +4,6 @@ import { areaOf } from "../patterns/shared/parts";
 import { type IPathRun, Rows } from "./follow";
 import { cornersOf, STRAIGHT, sharedArea } from "./wholeMove";
 
-/**
- * A path that's drawn on, or a trail that grows, gains a piece now and then, and a browser can't
- * go from a path to one with more pieces. Here the pieces of one moment are matched with those of
- * the next, and one that isn't there yet (or any more) is there with no length, where it's about
- * to grow from: so the path keeps its make, and glides where it would have stepped.
- */
-
 interface IPiece {
 	letter: string;
 	at: number;
@@ -149,9 +142,8 @@ const meetingOf = (
 };
 
 /**
- * Which piece of one path is which of the other's, in the way that moves them least; null when
- * something would have to go further than `reach` in a moment, since they're not the same path
- * then.
+ * Which piece of one path is which of the other's, in the way that moves them least.
+ * Null when something would have to go further than `reach` in a moment.
  */
 const matched = (
 	one: IPiece[],
@@ -304,9 +296,9 @@ const endOf = ({ letter, at }: IPiece, row: ArrayLike<number>) => {
 };
 
 /**
- * How far along the piece that's drawn in its place each piece a part doesn't have would end: as
- * it does where the path next has it, or last had it. So one that comes in on the way of a line
- * is on that line before it comes, and nothing moves.
+ * How far along the piece that's drawn in its place each piece a part doesn't have would end.
+ * As it does where the path next has it, or last had it.
+ * So one that comes in on the way of a line is on that line before it comes, and nothing moves.
  */
 const sharesOf = (parts: IPart[], nth: number) => {
 	const { places } = parts[nth];
@@ -442,10 +434,7 @@ const saidWhole = (
 	return whole;
 };
 
-/**
- * Whether one outline mostly lies where the one before it did: it's that one then, however far
- * its corners went, as those of a stripe do that the edge cuts at a slant.
- */
+/** Whether one outline mostly lies where the one before it did: it's that one then. */
 const isStillThere = (make: string, before: ArrayLike<number>, { make: next, rows }: IPathRun) => {
 	if (!STRAIGHT.test(make) || !STRAIGHT.test(next)) {
 		return false;
@@ -456,11 +445,7 @@ const isStillThere = (make: string, before: ArrayLike<number>, { make: next, row
 	return sharedArea(one, other) > Math.max(areaOf(one), areaOf(other)) / 2;
 };
 
-/**
- * A path's runs joined into as few as can be. Where one can't go on in the make it had, the next
- * starts at the very moment that one ends, with the same picture made of other pieces; a run that
- * starts a moment later than the last ended is a path that jumped.
- */
+/** A path's runs joined into as few as can be. */
 export const joinedRuns = (runs: IPathRun[], reach: number): IPathRun[] => {
 	if (runs.length < 2) {
 		return runs;

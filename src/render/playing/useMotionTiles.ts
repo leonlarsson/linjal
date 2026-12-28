@@ -32,8 +32,8 @@ const openPlayer = (onReply: (reply: TTilesReply) => void): IPlayer => {
 };
 
 /**
- * Plays a drawing's motions in the canvases given to it. `whyOff` says of each looked at so far
- * why it can't be put on this drawing, or null when it can.
+ * Plays a drawing's motions in the canvases given to it.
+ * `whyOff` says of each looked at so far why it can't be put on this drawing, or null when it can.
  */
 export const useMotionTiles = (job: ITilesJob | null, shownIds: string[]) => {
 	const canvases = useRef(new Map<string, HTMLCanvasElement>());

@@ -24,8 +24,9 @@ const movedBy = (settings: TPatternSettings, preset: IPatternMotionPreset, share
 };
 
 /**
- * Each motion on the pattern in hand, small: a moment of it, and the one that's pointed at played,
- * as its pictures come. Another pattern has none until its own are drawn. `null` asks for the pattern at rest.
+ * Each motion on the pattern in hand, small.
+ * A moment of it, and the one that's pointed at played, as its pictures come.
+ * Another pattern has none until its own are drawn.
  */
 export const useMotionPictures = (
 	settings: TPatternSettings,

@@ -26,10 +26,8 @@ import {
 } from "./oneLineRoutes";
 
 /**
- * Where the line of One line lies on the page: its way over the grid
- * (`patternOneLineRoutes.ts`), made finer where a shape in the picture asks for it, its turns
- * rounded and the whole of it bent by what pulls and sways it. How it's drawn is in
- * `patternOneLine.ts`.
+ * Where the line of One line lies on the page.
+ * How it's drawn is in `patternOneLine.ts`.
  */
 
 type TOneLine = TPattern["oneLine"];
@@ -92,7 +90,7 @@ export const smoothStep = (t: number) => {
 
 /**
  * How much a place on the page is in a shape: 0 outside it, 1 well inside, by what it looks like.
- * A ball is drawn by its dark side, or on a dark `ground`, where the line is the light, by its lit one.
+ * A ball is drawn by its dark side, or on a dark `ground`.
  */
 export const amountIn = (focus: TFocus, box: IBounds, seed: number, ground: string) => {
 	const isNight = lightnessOf(ground) < 0.5;
@@ -158,11 +156,6 @@ const shiftedRow = (y: number, zigzag: number) => {
 	return (up < 1 ? up * 2 - 1 : 3 - up * 2) * 0.25 * zigzag;
 };
 
-/**
- * How far from each corner its round starts, in squares: what's asked for, as much as the way to
- * the next corners leaves room for, and no further round than the corner nested inside it by a
- * square, so lines that turn side by side keep their distance all the way round.
- */
 const roundsOf = (corners: ICorner[], isClosed: boolean, roundness: number): number[] => {
 	const count = corners.length;
 	const keyOf = (x: number, y: number) => Math.round(x * 64) * 65536 + Math.round(y * 64);
@@ -337,9 +330,8 @@ interface ICarried {
 
 /**
  * Where what pulls and sways the lines carries a place in the box, or null when nothing does.
- * Every place moves along a smooth stream that never runs out over the box's edge: streams
- * don't cross, so neither does a line carried by one, however strong it is. It's worked out
- * for a table of places and read off smoothly between them.
+ * Every place moves along a smooth stream that never runs out over the box's edge: streams don't cross.
+ * So neither does a line carried by one, however strong it is.
  */
 const carriedBy = (
 	options: TPattern,
@@ -515,9 +507,8 @@ const carriedBy = (
 
 /**
  * Each shape with how much a place on the line is in it, asked of where the line isn't bent yet.
- * It's looked up where that place comes to lie on the page, so a shape keeps its own outline and
- * stays under its handle however much the line sways. It goes by the sway at rest: were it asked
- * anew as the sway drifts, the line would take another way at every frame.
+ * It's looked up where that place comes to lie on the page.
+ * So a shape keeps its own outline and stays under its handle however much the line sways.
  */
 export const amountsOf = (options: TPattern, box: IBounds) => {
 	const { focuses } = options.oneLine;
@@ -625,8 +616,8 @@ export const wayOf = (options: TPattern) => {
 		// A square beside one that's made finer twice over is made finer once, so it goes by steps.
 		return asks(0.86, 3, level) || asks(2.6, 5, level + 1);
 	};
-	// Where that comes to more than it can hold, the shapes added last give way, so one put there
-	// first looks the same whatever is added after it.
+	// Where that comes to more than it can hold, the shapes added last give way.
+	// So one put there first looks the same whatever is added after it.
 	let [fine, held] = [route, finer];
 
 	for (let deep = 1; deep <= depth; deep++) {
@@ -646,10 +637,7 @@ export const wayOf = (options: TPattern) => {
 	return { route: fine, columns, rows, box };
 };
 
-/**
- * How fast a line's room changes along it at most, in px a px, where it runs into finer squares
- * and where it's bent: faster there looks like a knot in it.
- */
+/** How fast a line's room changes along it at most, in px a px. */
 const STEEPEST = 0.6;
 const STEEPEST_BENT = 0.3;
 /** How wide it can be in a turn, as a share of how round that is: at 2 its inner side comes to a point. */
@@ -678,10 +666,8 @@ const roundnessAt = ({ curve: [p0, p1, p2, p3], isStraight }: IPiece, t: number)
 const LOOKS_APART = 0.3;
 
 /**
- * How much room each piece of a line really has where its squares aren't all alike, measured from the line as it lies: the
- * widest circle that touches it there, on either side, and reaches no other part of it, nor the
- * box's edge. That's half the way to a line beside it, and no more than a turn is round, so the
- * line can be all but as wide as its room and never touches itself however it's bent.
+ * How much room each piece of a line really has: the widest circle that touches only it.
+ * So the line can be all but as wide as its room and never touches itself.
  */
 const measureRooms = (
 	pieces: IPiece[],

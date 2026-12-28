@@ -7,11 +7,9 @@ import { throwOfId } from "../shared/parts";
 import type { TRing } from "./guillocheLines";
 
 /**
- * What each design of a guilloche is made of: the rings of a rosette, the strips of a border, a
- * ribbon or a field, from the few settings it has. Everything in one is counted in its petals, so
- * its waves, its strands and its edges always meet. Rings that turn against each other overlap by
- * more than both their edges swing, so no gap opens between them on the way. The seed picks among
- * takes on each.
+ * What each design of a guilloche is made of.
+ * The rings of a rosette, the strips of a border, a ribbon or a field, from the few settings it has.
+ * Everything in one is counted in its petals, so its waves, its strands and its edges always meet.
  */
 
 type TGuilloche = TPattern["guilloche"];

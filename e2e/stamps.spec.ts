@@ -85,8 +85,6 @@ test("a line takes copies of a shape along it, set in the panel, clicked, and ex
 	await page.mouse.click(onStamp.x, onStamp.y);
 	expect(await read(page, (s) => s.selection.shapeIds)).toEqual([stamped?.id]);
 
-	// Expanded, each stamp is a linked copy of the star in a group of its own, and the line
-	// keeps its stamps switched off.
 	await page.getByRole("menuitem", { name: "Object" }).click();
 	await page.getByRole("menuitem", { name: "Expand stamps" }).click();
 	const made = await read(page, (s) => {

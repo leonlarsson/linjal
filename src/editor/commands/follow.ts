@@ -14,9 +14,8 @@ import { editor, selectedShapes } from "../store/store";
 import { sceneNow } from "../tools/shared";
 
 /**
- * Moving along a path: a shape, or a group as one, rides another shape's line a whole number
- * of times per loop (`doc/animation/follow.ts`, placed by `poseFollowers()` in the display list). The
- * rider names its line (`follow.lineId`), so the line can be reshaped, moved or animated after.
+ * Moving along a path.
+ * The rider names its line (`follow.lineId`), so the line can be reshaped, moved or animated after.
  */
 
 /** What the selection is as a rider: the one group it's the whole of, or its shapes. */
@@ -106,8 +105,8 @@ export const linesToRide = (state: Pick<ReturnType<typeof editor>, "doc" | "sele
 };
 
 /**
- * Takes what's selected off its line, and leaves it where the line had it at the playhead: its
- * own place takes up what the line was adding.
+ * Takes what's selected off its line, and leaves it where the line had it at the playhead.
+ * Its own place takes up what the line was adding.
  */
 export const releaseFollow = (coalesce?: string) => {
 	const state = editor();
@@ -228,9 +227,9 @@ const startNearest = (follow: TFollow, at: TVec): number | null => {
 };
 
 /**
- * A drag of what rides a line slides it along the line: where it starts changes, so that at
- * the playhead it's at the spot of the line nearest the pointer. Returns whether the selection
- * is riders (and so whether the drag was taken); mixed with shapes that ride nothing, it isn't.
+ * A drag of what rides a line slides it along the line: where it starts changes.
+ * So that at the playhead it's at the spot of the line nearest the pointer.
+ * Returns whether the selection is riders (and so whether the drag was taken).
  */
 export const slideRidersTo = (at: TVec, coalesce: string) => {
 	if (!isRiding()) {

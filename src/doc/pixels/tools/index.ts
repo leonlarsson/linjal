@@ -17,7 +17,10 @@ export { type ISight, sightOf } from "./sight";
 export { drawOnce, strokeWith, type TPenTip } from "./stroke";
 export type { IPixelTool, TToolGroup } from "./tool";
 
-/** Every tool that paints. A new one is an entry in its group's file: the rail, the options, the browser and its key follow. */
+/**
+ * Every tool that paints.
+ * A new one is an entry in its group's file: the rail, the options, the browser and its key follow.
+ */
 export const TOOLS: readonly IPixelTool[] = [
 	...DRAW_TOOLS,
 	...NATURE_TOOLS,

@@ -17,11 +17,6 @@ import {
 import { overprintFromLink, overprintToLink } from "./overprintLink";
 import { firstOverprint, OFFERED_PRINTS } from "./overprints";
 
-/**
- * The print in hand, as the overprint page opens on it: the one a link holds, else this tab's with
- * its undo steps, else the one this browser showed last, else the one a newcomer is offered.
- */
-
 /** Under the app's name, as everything it keeps is, so Delete everything finds them. */
 const STEPS_KEY = `${APP_NAME.toLowerCase()}:overprintSteps`;
 const SET_ASIDE_KEY = `${APP_NAME.toLowerCase()}:overprintSetAside`;
@@ -73,10 +68,7 @@ const inHandNow = (): TPrintInHand | null => {
 	return print && { history: startHistory(print), linked: null };
 };
 
-/**
- * What the page opens on. What was in hand is an undo back from what a link brings, and stays where
- * the link holds no print (`isUnreadable`).
- */
+/** What the page opens on. */
 export const openingPrint = (hash: string): TPrintInHand & { isUnreadable: boolean } => {
 	const inHand = inHandNow();
 	const linked = hash.length > 1 ? overprintFromLink(hash) : null;
@@ -119,8 +111,8 @@ export const printLinkInHand = () => {
 };
 
 /**
- * The way out for a page whose print can't be drawn, as `startWithNewPattern()` is for a pattern:
- * one that's offered takes its place, those before it stay an undo away, and its link is set aside.
+ * The way out for a page whose print can't be drawn, as `startWithNewPattern()` is for a pattern.
+ * One that's offered takes its place, those before it stay an undo away, and its link is set aside.
  */
 export const startWithNewPrint = () => {
 	const broken = printLinkInHand();

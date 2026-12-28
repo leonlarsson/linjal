@@ -113,10 +113,7 @@ export const OneLineSchema = z.object({
 	colorRuns: z.number().int().min(1).max(200).default(1),
 	/** How much of the line is drawn, from its start. */
 	drawnShare: z.number().min(0.01).max(1).default(1),
-	/**
-	 * How far it has been taken back and drawn again, in turns: whole at 0, gone from its start on
-	 * by a half, and drawn from its start again by 1.
-	 */
+	/** How far it has been taken back and drawn again, in turns. */
 	drawShift: z.number().min(-100).max(100).default(0),
 	/** The lights that run along it, each lot at a pace of its own: the fields work the first. */
 	pulses: z

@@ -28,10 +28,6 @@ import { editor, NO_SELECTION, shapeById } from "../store/store";
 import { drawingShape, dropIfEmpty, editShape, posedNow, settleOrigin, toLocal } from "./shared";
 import type { IPointer, ITool } from "./types";
 
-/**
- * The line being drawn: which shape, the point it last reached, the curve handle leaving it,
- * and the points it went through before, latest last.
- */
 let chain: {
 	shapeId: string;
 	lastId: string;
@@ -41,11 +37,6 @@ let chain: {
 	startsOnCopies: boolean;
 } | null = null;
 
-/**
- * The line as it stands in the document now. An undo can take away the point the pen last
- * reached: the line then carries on from the latest point of its own that's still there, and
- * is over when none is.
- */
 const standing = () => {
 	if (!chain) {
 		return null;
@@ -217,9 +208,9 @@ const onDown = (pointer: IPointer) => {
 				}
 
 				if (snapped.pointId && edgeId && !pointer.alt) {
-					// Ending on a point a curve already leaves: the line arrives along that curve's
-					// handle, so the two meet smoothly. Dragging out of the click still reshapes it,
-					// and Alt leaves a corner.
+					// Ending on a point a curve already leaves: the line arrives along that curve's handle.
+					// So the two meet smoothly.
+					// Dragging out of the click still reshapes it, and Alt leaves a corner.
 					const arriving = shape.edges.find((edge) => edge.id === edgeId);
 					const others = shape.edges.filter(
 						(edge) => edge.id !== edgeId && (edge.a === pointId || edge.b === pointId),
@@ -270,8 +261,8 @@ const onDown = (pointer: IPointer) => {
 		return;
 	}
 
-	// The line has reached something that was already there: it ends here, once the click is
-	// let go, so dragging out of it can still curve the last stretch.
+	// The line has reached something that was already there: it ends here, once the click is let go.
+	// So dragging out of it can still curve the last stretch.
 	const endsLine = from !== null && (isClosed || Boolean(snapped.pointId || snapped.edge));
 	const at = endsLine ? (posed.index.pointById.get(pointId) ?? null) : null;
 	const ends = !from && snapped.pointId && !pointer.alt ? edgesAtPoint(posed.shape, pointId) : [];

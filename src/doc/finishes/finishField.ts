@@ -35,9 +35,8 @@ export const fieldOver = (
 };
 
 /**
- * Which sides of a square of the grid the edge of the area crosses, from one to the other with
- * what's over the level on its right, for each way its corners can lie (top left 8, top right 4,
- * bottom right 2, bottom left 1). Sides are top, right, bottom and left, from 0.
+ * Which sides of a square of the grid the edge of the area crosses.
+ * Sides are top, right, bottom and left, from 0.
  */
 const CROSSINGS: [number, number][][] = [
 	[],
@@ -65,8 +64,8 @@ const CROSSINGS: [number, number][][] = [
 ];
 
 /**
- * The area where a field is over a level, as closed loops to fill by the even-odd rule. Outside
- * its box nothing is over it, so every loop closes, along the box's edge if it has to.
+ * The area where a field is over a level, as closed loops to fill by the even-odd rule.
+ * Outside its box nothing is over it, so every loop closes, along the box's edge if it has to.
  */
 export const areaOver = ({ x, y, step, values, across }: IField, level: number): TPath => {
 	const rows = values.length / across;

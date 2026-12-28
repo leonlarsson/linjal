@@ -1,9 +1,9 @@
 import { add, clamp, cross, distance, dot, normalize, scale, sub, type TVec } from "#/lib/math";
 
 /**
- * What a cut of a slice runs along: a straight line, or one bent into the arc of a circle, that
- * goes on straight past its two ends. Seen along it, it's always the graph of one height over the
- * way, so it has two sides and everything is on one of them.
+ * What a cut of a slice runs along.
+ * Seen along it, it's always the graph of one height over the way.
+ * So it has two sides and everything is on one of them.
  */
 
 /** The most an arc bows, beside how long it is across: a little short of half a circle. */

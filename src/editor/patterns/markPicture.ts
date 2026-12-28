@@ -18,9 +18,9 @@ const SHARE = 0.66;
 const MOMENT = 0.6;
 
 /**
- * The app's mark as a heat map: a hotspot at each of its points and paths of light between them,
- * at any size and shape of picture. It's a pattern like any made on the patterns page. The About
- * window shows it ready-made: after a change here, run `node scripts/bake-mark.mjs`.
+ * The app's mark as a heat map.
+ * It's a pattern like any made on the patterns page.
+ * The About window shows it ready-made: after a change here, run `node scripts/bake-mark.mjs`.
  */
 export const markPicture = (width: number, height: number): IPatternPicture => {
 	const scale = (Math.min(width, height) * SHARE) / MARK_SPAN;

@@ -29,8 +29,8 @@ import {
 const [WIDTH, HEIGHT] = [48, 27];
 
 /**
- * A picture standing in for a render: stripes in the settings' colors, as wide as its size and
- * count say, somewhere by its seed. Any setting changed changes it, as a render would.
+ * A picture standing in for a render: stripes in the settings' colors.
+ * Any setting changed changes it, as a render would.
  */
 const lookAt = async (settings: TPatternSettings): Promise<IPictureLook> => {
 	const { colors, size, count, stray, seed, kind, variant, coloring, markShape, height } = settings;

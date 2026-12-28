@@ -27,14 +27,9 @@ import {
 import { type IMotif, motifOf } from "./motifs";
 
 /**
- * Sashiko: a motif in running stitch on cloth, over the whole picture or on patches pieced
- * together and mended (`patternCloth.ts`). What makes it read as sewing rather than as dashes:
- * every line of a motif (`patternMotifs.ts`) takes a whole number of stitches, none runs through
- * a place where lines meet, and where many meet they stop short of one another, so the middle
- * stays open.
- *
- * A stitch is a straight thread, also on a curve, as it is in cloth. They're gathered by color,
- * thousands to a shape.
+ * Sashiko: a motif in running stitch on cloth.
+ * Every line takes a whole number of stitches, and none runs through a place where lines meet.
+ * That's what makes it read as sewing rather than as dashes.
  */
 
 /** The most stitches laid: past it the motif is made larger, so a tiny one can't stall the page. */
@@ -71,12 +66,6 @@ const placeOn = (spots: TVec[], along: number[], at: number): TVec => {
 	return lerpVec(spots[i - 1], spots[i], (at - along[i - 1]) / (along[i] - along[i - 1]));
 };
 
-/**
- * How far from each end of a motif's lines the thread has to stop so that no two of those
- * meeting there touch: `apart` between any two of them, in motif sizes. Few lines need little and
- * a star of twelve much more; lines that leave side by side (two circles where they touch) need
- * the most, so it's found by trying rather than by the angle between them.
- */
 const roomAtEnds = (motif: IMotif, apart: number): [number, number][] => {
 	const [u, v] = motif.repeat;
 	const keyOf = ([x, y]: TVec) => `${Math.round(x * 500)},${Math.round(y * 500)}`;
@@ -141,8 +130,8 @@ interface ISizedMotif {
 }
 
 /**
- * From one stitch to the next in a motif, as a share of the pattern's size, which is alike however
- * large the motif is; but where each of its lines is one stitch, that's as long as they are.
+ * From one stitch to the next in a motif, as a share of the pattern's size.
+ * But where each of its lines is one stitch, that's as long as they are.
  */
 const pitchOf = (
 	{ motif, scale }: ISizedMotif,
@@ -293,10 +282,7 @@ const orderIn =
 		return clamp(across, 0, 1) * 0.94 + thrown * 0.06;
 	};
 
-/**
- * What `flowShift` leaves of a stitch, as shares of it: a front goes across that pulls the
- * stitches out, from their starts, and one behind it that sews them in again.
- */
+/** What `flowShift` leaves of a stitch. */
 const sewnIn = ({ flowShift, sashiko: { unpickedShare } }: TPattern) => {
 	const flow = mod(flowShift, 1);
 	const front = flow * (1 + unpickedShare + PULL * 2);
@@ -323,8 +309,7 @@ interface IThreadLook {
 }
 
 /**
- * The color of each stitch: by what the threads are colored by, and turned by `colorOffset`,
- * where each in its order is taken out and sewn again in the next color that reads on its cloth.
+ * The color of each stitch: by what the threads are colored by, and turned by `colorOffset`.
  * The cloth keeps its own.
  */
 const threadLooksIn = (options: TPattern) => {
@@ -866,7 +851,10 @@ const longerFor = (lines: IEdgeLine[], sewing: ISewing, { sashiko }: TPattern) =
 	return Math.max((count * sashiko.strandCount) / MOST_EDGE_STITCHES, 1);
 };
 
-/** Sews along a piece's edges in stitches of their own length, out from the middle of each, so it's alike at both ends. */
+/**
+ * Sews along a piece's edges in stitches of their own length, out from the middle of each.
+ * So it's alike at both ends.
+ */
 const sewEdges = (piece: IPiece, lines: IEdgeLine[], longer: number, work: IWork) => {
 	const {
 		options,

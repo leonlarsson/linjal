@@ -40,14 +40,6 @@ import {
 
 import { DEFAULT_SYMMETRY, type INextLine, type ISymmetryOptions } from "./symmetryOptions";
 
-/**
- * Drawing with symmetry: what the drawing tools make repeats round one center, live, and each
- * line is an ordinary shape of its own with that `symmetry` and its origin at the center, so
- * the inspector, keyframes and exports know it as any other. This says where the copies go,
- * makes the shapes and holds the mode's settings; the tools draw, `render/canvas/drawnShape.ts` shows
- * the line in hand and `render/canvas/symmetryGuides.ts` the center and its lines.
- */
-
 const REPEATING_TOOLS: ReadonlySet<TToolId> = new Set([
 	"pen",
 	"pencil",
@@ -101,9 +93,9 @@ export interface ISymmetryInHand {
 }
 
 /**
- * How what's drawn next repeats, or null when it doesn't. A shape being edited that has a
- * symmetry takes new lines into itself, so they repeat as it does, whatever the mode says;
- * otherwise it's the mode's settings, and each line is a shape of its own.
+ * How what's drawn next repeats, or null when it doesn't.
+ * A shape being edited that has a symmetry takes new lines into itself.
+ * So they repeat as it does, whatever the mode says.
  */
 export const symmetryInHand = (state: IEditorState = editor()): ISymmetryInHand | null => {
 	const { editingId } = state.selection;
@@ -159,10 +151,7 @@ const SPIN_SPEED = 15;
 /** The longest loop a first line that spins asks for, in seconds. */
 const LONGEST_LOOP = 12;
 
-/**
- * How far a line spins in one loop, in turns: a whole number of the steps after which its
- * copies lie where others did, so the loop has no jump, and as near a calm pace as that allows.
- */
+/** How far a line spins in one loop, in turns. */
 export const spinFor = (symmetry: TSymmetry, duration: number) => {
 	const step = turnStepOf(symmetry);
 
@@ -178,10 +167,6 @@ const spinsNow = (options: ISymmetryOptions) => options.spins && canSpin(options
 export const linesMove = (options: ISymmetryOptions) =>
 	spinsNow(options) || options.lineEffects.length > 0;
 
-/**
- * How long the loop should be for the first thing in it that moves: long enough for one step
- * of the spin at its pace, unless a length was picked or something moves already.
- */
 const loopFor = (doc: TDoc, symmetry: TSymmetry) => {
 	const { duration } = doc.animation;
 	const isUsual = duration === AnimationSchema.parse({}).duration;
@@ -241,9 +226,9 @@ const moving = (shape: TShape, doc: TDoc, duration: number, time: number): TShap
 };
 
 /**
- * The shape as it's kept inside the group being worked in, for it to show where it was drawn
- * when that group has been moved, turned or resized. A group turns round the middle of all
- * that's in it, which each new shape shifts, so in one that's turned it lands near there.
+ * The shape as it's kept inside the group being worked in.
+ * A group turns round the middle of all that's in it, which each new shape shifts.
+ * So in one that's turned it lands near there.
  */
 const inEnteredGroup = (state: IEditorState, shape: TShape): TShape => {
 	const groupId = enteredGroupOf(state);
@@ -309,10 +294,7 @@ export const addRepeated = (drawn: TShape, coalesce?: string) => {
 	return shape.id;
 };
 
-/**
- * A line is done: nothing stays selected, so the picture shows as it is and the panel has the
- * brush for the next line, which takes the next color.
- */
+/** A line is done: nothing stays selected,. */
 export const finishRepeated = () => {
 	const state = editor();
 	state.endCoalescing();
@@ -396,8 +378,9 @@ const settingsAfter = (state: IEditorState): Partial<ISymmetryOptions> => {
 };
 
 /**
- * Changes the settings. Switched on with a shape that repeats selected, it takes after that
- * shape, so new lines go round with it.
+ * Changes the settings.
+ * Switched on with a shape that repeats selected, it takes after that shape.
+ * So new lines go round with it.
  */
 export const changeSymmetry = (change: Partial<ISymmetryOptions>) => {
 	const state = editor();
@@ -444,10 +427,8 @@ const lastRepeated = (doc: TDoc) => {
 };
 
 /**
- * Starts drawing with symmetry in the document that's open, with the Pencil in hand and the next
- * line as asked for: the way in from anywhere else. What isn't asked for is as the last line
- * there that repeats has it, so a drawing begun elsewhere simply goes on.
- * `openWithSymmetry()` (`symmetryStart.ts`) opens a document first.
+ * Starts drawing with symmetry in the document that's open.
+ * So a drawing begun elsewhere simply goes on.
  */
 export const drawWithSymmetry = (line: INextLine = {}) => {
 	const { brush, doc } = editor();

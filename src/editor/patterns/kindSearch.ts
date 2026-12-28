@@ -23,8 +23,8 @@ const wordsOf = (kind: TPatternKind) => {
 };
 
 /**
- * The kinds a search finds, those it names first: by their names, or by every word typed being the
- * start of one that's said of them ("retro", "japan"). All of them, as they came, while there's none.
+ * The kinds a search finds, those it names first.
+ * All of them, as they came, while there's none.
  */
 export const kindsFound = (kinds: TPatternKind[], query: string): TPatternKind[] => {
 	const wanted = query.trim().toLowerCase();

@@ -4,9 +4,7 @@ import { flattenCurve, type TCurve } from "../geometry/bezier";
 import type { TShape, TText } from "../schema/shape";
 
 /**
- * Text set along a line, without its font: how a line is measured, where a run of letters
- * starts on it, and how the letters already drawn are put on the line again once it has moved
- * (each letter keeps its outline, and takes the place and the turn the line now has under it).
+ * Text set along a line, without its font: how a line is measured.
  * The font-reading side, which draws the letters in the first place, is `editor/commands/text.ts`.
  */
 
@@ -59,9 +57,9 @@ export const startOnPath = (total: number, width: number, align: TText["align"],
 	(align === "left" ? 0 : align === "right" ? total - width : (total - width) / 2) + offset * total;
 
 /**
- * A line's curves at the size its shape is resized to (around its origin). Text on a line is
- * set along these, and takes the line's place and turn but not its size, so resizing the line
- * makes the path longer or shorter without squeezing the letters.
+ * A line's curves at the size its shape is resized to (around its origin).
+ * Text on a line is set along these, and takes the line's place and turn but not its size.
+ * So resizing the line makes the path longer or shorter without squeezing the letters.
  */
 export const sizedCurves = (
 	curves: TOnPath["curves"],
@@ -119,10 +117,9 @@ const letterOfEachPoint = (shape: TShape, onPath: TOnPath, path: TMeasuredPath, 
 };
 
 /**
- * A text's outline laid along its line as the line is now, starting where `posed` says it
- * starts now. `base` holds the outline as it was drawn along `onPath.curves`; `curves` is the
- * same line at this moment. Null when the
- * text doesn't say where its letters stand (one set before that was kept).
+ * A text's outline laid along its line as the line is now, starting where `posed` says it starts now.
+ * `base` holds the outline as it was drawn along `onPath.curves`.
+ * `curves` is the same line at this moment.
  */
 export const outlineAlong = (
 	base: TShape,

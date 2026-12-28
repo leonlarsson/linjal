@@ -26,13 +26,6 @@ import {
 	widthOf,
 } from "./wrap";
 
-/**
- * What strays, joins and winds on a tile that repeats. A line can leave one edge and come in at
- * the other again and again before it meets itself, so lines are followed over the whole sheet,
- * once each, and every copy of one that shows is drawn from the same start: its dashes, its
- * bends and its ends then lie alike in all of them.
- */
-
 interface ILineSide {
 	from: TVec;
 	to: TVec;
@@ -60,10 +53,7 @@ const LOOKS = [
 	[(1 + at) / 2, weight / 2],
 ]);
 
-/**
- * How long a line's side is, far closer than `curveLength()` needs to be: a browser measures its
- * dashes by the true length, and a hundred sides on a hair has grown to a pixel.
- */
+/** How long a line's side is, far closer than `curveLength()` needs to be. */
 const lengthOfSide = ({ from, to, handleA, handleB }: ILineSide) => {
 	if (!handleA && !handleB) {
 		return Math.hypot(to[0] - from[0], to[1] - from[1]);
@@ -149,10 +139,7 @@ const partsOfLine = (sides: ILineSide[], isClosed: boolean) => {
 	return { points, edges };
 };
 
-/**
- * A line wherever it shows: each copy of a loop, or of a line with ends, by itself, and one that
- * goes on for ever as one long line for each of its copies side by side, begun at a whole turn.
- */
+/** A line wherever it shows. */
 export const linesShown = (
 	wrap: IWrap,
 	line: ILineAcross,
@@ -224,10 +211,7 @@ export interface ICellStep {
 	leave: TCellSide;
 }
 
-/**
- * Lines that go from cell to cell of a grid, in by one side and out by another, each followed
- * over the sheet until it's back where it began: every cell's part of one once.
- */
+/** Lines that go from cell to cell of a grid. */
 export const linesOverCells = (
 	wrap: IWrap,
 	{ columns, rows }: Pick<IFittedGrid, "columns" | "rows">,
@@ -347,9 +331,9 @@ export const bendsAcross = (options: TPattern, wrap: IWrap): IFittedGrid => {
 };
 
 /**
- * The lines of Waves, Peaks and Steps, the top one first, over all that's shown: a grid of bends
- * whose heights are thrown once for the tile. Where the layout moves a neighbour down, a line
- * goes on into it as another of the tile's lines.
+ * The lines of Waves, Peaks and Steps, the top one first, over all that's shown.
+ * A grid of bends whose heights are thrown once for the tile.
+ * Where the layout moves a neighbour down, a line goes on into it as another of the tile's lines.
  */
 export const layersAcross = (options: TPattern, wrap: IWrap): ILayerAcross[] => {
 	const { tile } = wrap;
@@ -378,8 +362,7 @@ export const layersAcross = (options: TPattern, wrap: IWrap): ILayerAcross[] => 
 				])
 			: spots;
 	};
-	// How many lines there are before their colors come round: half a tile's, where a line goes
-	// on half a tile up or down.
+	// How many lines there are before their colors come round: half a tile's.
 	const goesOn = Math.round((wrap.steps[0][1] / heightOf(tile)) * rows);
 	const inTurn = goesOn || rows;
 	const { fromColumn, toColumn, fromRow, toRow } = gridShown(wrap, columns, rows, 3);
@@ -399,8 +382,7 @@ export const layersAcross = (options: TPattern, wrap: IWrap): ILayerAcross[] => 
 			from--;
 		}
 
-		// And a whole turn of it at least, which its dashes are measured by, with a step's last
-		// upright, which belongs to the bend after it.
+		// And a whole turn of it at least.
 		const inOneTurn = columns * (goesOn ? 2 : 1);
 		const to = Math.max(toColumn, from + inOneTurn + (kind === "steps" ? 1 : 0));
 
@@ -420,10 +402,7 @@ export interface IShardsAcross {
 	around: { shard: TVec[]; number: number; isOwn: boolean }[];
 }
 
-/**
- * Shards on a tile that repeats: points thrown on a grid that goes on over the edges, joined as
- * they lie among their own copies, and each triangle whose middle is on the tile kept once.
- */
+/** Shards on a tile that repeats. */
 export const shardsAcross = (options: TPattern, wrap: IWrap): IShardsAcross => {
 	const { size, stray, seed } = options;
 	const { tile } = wrap;
@@ -469,8 +448,7 @@ export const shardsAcross = (options: TPattern, wrap: IWrap): IShardsAcross => {
 				(by): { at: TVec; spot: number } => ({ at: [at[0] + by[0], at[1] + by[1]], spot }),
 			),
 		);
-		// Leant over by a hair: points in even rows lie four to a circle, which can be joined two
-		// ways, and leaning makes it the same one everywhere.
+		// Leant over by a hair: points in even rows lie four to a circle.
 		const leant = new Map<TVec, { at: TVec; spot: number }>();
 
 		for (const one of sheet) {
@@ -522,8 +500,8 @@ export const shardsAcross = (options: TPattern, wrap: IWrap): IShardsAcross => {
 };
 
 /**
- * Which side of a grid of samples a number names, on a grid so many cells wide: the sample it
- * starts from, and whether it runs across or down from it.
+ * Which side of a grid of samples a number names, on a grid so many cells wide.
+ * The sample it starts from, and whether it runs across or down from it.
  */
 export const gridSideAt = (side: number, columns: number) => {
 	const sample = Math.floor(side / 2);
@@ -595,9 +573,8 @@ export interface ILandAcross {
 const isApart = (a: TVec, b: TVec) => Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.05;
 
 /**
- * The lines of a land whose heights go round with the tile. `heights` holds one for each
- * corner of the grid, by row then column. A line keeps the same few bends wherever it's drawn
- * (none further than `tolerance` from where it was), and a loop smaller than `leastArea` goes.
+ * The lines of a land whose heights go round with the tile.
+ * `heights` holds one for each corner of the grid, by row then column.
  */
 export const landAcross = (
 	wrap: IWrap,
@@ -703,8 +680,6 @@ export const landAcross = (
 			);
 			const room = roomShown(wrap, longest * 2);
 			const shown = gridShown({ ...wrap, shown: room }, columns, rows, 2);
-			// Closed off past the room on every side by land as low as can be, and inside that by a
-			// wall higher than any level, so no hollow comes near enough to the rim to cross it.
 			const [fromColumn, fromRow] = [shown.fromColumn - 1, shown.fromRow - 1];
 			const wide = shown.toColumn - fromColumn + 1;
 			const long = shown.toRow - fromRow + 1;

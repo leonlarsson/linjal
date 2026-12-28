@@ -18,8 +18,8 @@ import type { IBerriesGrown, ILeafGrown, ITendrilGrown, TGrown } from "./plants"
 import { upTo } from "./plantsMoved";
 
 /**
- * How Botanical draws each thing that grew: a sure silhouette first, then a little inside it (the
- * half in shade, a rib and veins, an edge folded over). Flowers are in `patternFlowers.ts`.
+ * How Botanical draws each thing that grew: a sure silhouette first, then a little inside it.
+ * Flowers are in `patternFlowers.ts`.
  */
 
 const cutOf = (leaf: ILeafGrown["leaf"]): ILeafCut => ({
@@ -36,8 +36,8 @@ const cutOf = (leaf: ILeafGrown["leaf"]): ILeafCut => ({
 /** How wide a leaf's rib is where it starts, as a share of its length. */
 const RIB = 0.03;
 /**
- * How much of a leaf's width its rim takes at most, on either side: it's drawn over the leaf's own
- * edge, and would leave nothing of the leaflets of a small one.
+ * How much of a leaf's width its rim takes at most, on either side.
+ * It's drawn over the leaf's own edge, and would leave nothing of the leaflets of a small one.
  */
 const MOST_RIM = 0.25;
 const narrowestOf = ({ form, width, partCount, cutDepth }: ILeafGrown["leaf"], length: number) =>
@@ -62,8 +62,7 @@ const drawLeaf = (drawing: IDrawing, thing: ILeafGrown, { at, turn, grew, way }:
 	const veins = Math.round(lerp(0, 8, own.detail) * clamp(long / 100, 0, 1.3));
 	const drawn = leafDrawn(rib, cutOf(leaf), {
 		turn: (throws[3] - 0.5) * 1.5,
-		// The light comes from above, so the half further down is in shade: down as it grew, or a leaf
-		// that the breeze swings past upright would change sides in the middle of its swing.
+		// The light comes from above, so the half further down is in shade.
 		shadeSide: Math.cos(grew + thing.bend / 2) >= 0 ? 1 : -1,
 		fold: thing.lie === "folded" && long > 34 ? 0.45 + throws[5] * 0.4 : 0,
 		isEdgeOn: thing.lie === "edge",

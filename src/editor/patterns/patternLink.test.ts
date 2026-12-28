@@ -265,8 +265,7 @@ describe("the agents' guide", () => {
 });
 
 describe("links from before Chevrons changed (version 0)", () => {
-	// As links were written then, and as older copies of other apps still write them: every
-	// setting but `colorShares`, which came after, and no `v`.
+	// As links were written then, and as older copies of other apps still write them.
 	const { colorShares: _left, ...settingsThen } = DEFAULT_PATTERN;
 	const linkOf = (held: object) =>
 		btoa(JSON.stringify(held)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

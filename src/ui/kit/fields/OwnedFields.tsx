@@ -9,22 +9,19 @@ interface IOwnedFieldsProps {
 	owner: ReactNode;
 	/** Its settings. Without any (a paint that's None) the owner stands alone. */
 	children?: ReactNode;
-	/**
-	 * What screen readers say before each label, where the labels leave it out because the rail
-	 * shows it: "Border" makes Color "Border color".
-	 */
+	/** What screen readers say before each label. */
 	namePrefix?: string;
 	/**
-	 * Words for the settings it has only at times ("color" of a Background that's off), so a search
-	 * for one finds the owner, which is the way to it.
+	 * Words for the settings it has only at times.
+	 * So a search for one finds the owner, which is the way to it.
 	 */
 	keywords?: string;
 }
 
 /**
- * A setting with settings of its own (a paint, a picked border): its row, then its settings under
- * it, their labels a step in and a hairline down their side from the first to the last. Only the
- * labels move: the controls stay on the panel's one column. Two levels deep at most.
+ * A setting with settings of its own.
+ * Only the labels move: the controls stay on the panel's one column.
+ * Two levels deep at most.
  */
 export const OwnedFields = ({
 	name,

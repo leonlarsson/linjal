@@ -34,9 +34,8 @@ const linesAlong = (from: number, size: number, count: number, room: number, eve
 };
 
 /**
- * The pixels of the picture that's drawn on, once they're large enough to be told apart: a line
- * between each, a stronger one every eight, and numbers along the top and the left with the
- * pointer's own marked. A picture that's turned or slanted has none.
+ * The pixels of the picture that's drawn on, once they're large enough to be told apart.
+ * A picture that's turned or slanted has none.
  */
 export const drawPixelGrid = (ctx: TContext, state: IEditorState) => {
 	if (!state.isInPixels || state.tool !== "pixels" || !pixelOptions().showsGrid) {

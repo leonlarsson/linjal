@@ -76,7 +76,7 @@ const clipBoxOf = (clips: TPath[]) =>
 			Math.min(box[3], next[3]),
 		]);
 
-/** Where in a shape's own space a mask lets anything show: the clips' box, padded, taken back through each copy's matrix. */
+/** Where in a shape's own space a mask lets anything show. */
 export const reachInShape = (clips: TPath[], copies: TMatrix[], pad: number): IBounds => {
 	const [left, top, right, bottom] = clipBoxOf(clips);
 
@@ -188,9 +188,8 @@ export const localBoundsOf = (
 export const unionOf = (polygons: TVec[][]) => boundsOf(polygons.flat());
 
 /**
- * The box a paint is laid across, in the shape's own space: one surface's own fill
- * (`surfaceKey`), or the shape's fill (null), which spans the whole shape or, fitted to each
- * surface, is shown on the first surface it fills. Null when there's nothing there to fill.
+ * The box a paint is laid across, in the shape's own space.
+ * Null when there's nothing there to fill.
  */
 export const paintBoxOf = (
 	{ shape, topology, index }: IPosedShape,

@@ -20,10 +20,7 @@ import { SETTINGS_MODE_KEY } from "#/lib/patternArrival";
 import { gizmoOf } from "../canvas/gizmo";
 import { editor, type IPreview, NO_SELECTION, useEditor } from "../store/store";
 
-/**
- * What a pattern fills: the artboard, the box around what's selected, or the inside of the
- * one selected shape.
- */
+/** What a pattern fills. */
 export type TPatternTarget = "artboard" | "selection" | "outline";
 
 const SETTINGS_KEY = `${APP_NAME.toLowerCase()}:pattern`;
@@ -60,11 +57,7 @@ const rememberSettings = (settings: TPatternSettings) => {
 	}
 };
 
-/**
- * Whether the pattern settings show the few most use, every one, or every one with what moves
- * it (each preset's speed and amount, the loop's length, the motion settings and a keyframe
- * diamond on each number): kept in this browser.
- */
+/** Whether the pattern settings show the few most use, every one, or every one with what moves it. */
 export type TPatternSettingsMode = "simple" | "all" | "animate";
 
 /** How the settings were last shown, Simple when nothing's kept (or storage is off). */
@@ -92,9 +85,9 @@ const asked = keepOnHotReload("pattern-asked", () => ({
 }));
 
 /**
- * The pattern's group when what's selected is one whole pattern or part of one, else null. A
- * pattern can keep some of its shapes in groups of its own inside it (a clipped one, a line drawn
- * to one side), so it's looked for among all the groups around each shape.
+ * The pattern's group when what's selected is one whole pattern or part of one, else null.
+ * A pattern can keep some of its shapes in groups of its own inside it.
+ * So it's looked for among all the groups around each shape.
  */
 export const patternOfSelection = (
 	doc: Pick<TDoc, "shapes" | "groups">,
@@ -143,12 +136,7 @@ export const usePatternCommandName = () => {
 	);
 };
 
-/**
- * Opens the dialog on a new pattern, to fill the artboard unless told otherwise, starting from
- * the settings last used there unless given others (`startsFrom`: the start page's Pattern…
- * opens it on a random one). With a pattern selected it opens on that one instead, to change
- * it: asking for a pattern while holding one means that one, not a second laid over it.
- */
+/** Opens the dialog on a new pattern. */
 export const openPatternDialog = (
 	target: TPatternTarget = "artboard",
 	startsFrom: TPatternSettings | null = null,

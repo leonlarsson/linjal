@@ -2,11 +2,8 @@ import { clamp01 } from "#/lib/math";
 import type { ISize } from "#/lib/size";
 
 /**
- * Where everything on Explore's walls is while it moves between two of them, worked out from how
- * far along it is (0 on the wall it leaves, 1 on the one it comes to). Going in is as if
- * the wall came closer: the pattern gone to grows to the middle, the others pass by at the edges, and
- * its own six come out from behind it. Going out is the same
- * backwards. Nothing here is drawn or measured, only counted.
+ * Where everything on Explore's walls is while it moves between two of them.
+ * Nothing here is drawn or measured.
  */
 
 /** Where something is: its middle, and how wide it is. */
@@ -28,10 +25,7 @@ export interface IWallPlaces {
 	six: IPlace[];
 }
 
-/**
- * What it's on the way to: one of the six, the pattern in the middle closer up (`fill`), or another
- * wall that this one's pictures aren't on (`swap`).
- */
+/** What it's on the way to. */
 export type TAim = { kind: "six"; place: number } | { kind: "fill" } | { kind: "swap" };
 
 export interface IWallPoses {
@@ -69,16 +63,14 @@ export const zoomedBetween = (from: IPlace, to: IPlace, t: number): IPlace => {
 	};
 };
 
-/**
- * How much closer it comes on the way to one of the six than where it ends. On a wide wall they're
- * nearly as large as the one in the middle, and without this going in would be only a slide.
- */
+/** How much closer it comes on the way to one of the six than where it ends. */
 const SWELL = 0.32;
 /** How much further off than the zoom alone takes them those left behind go, so they clear the room. */
 const PASSING = 0.45;
 /**
- * How far out the six of the next wall start, beside where they end. Small ones are tucked in behind
- * the one they're round. Large ones would lie over each other there, so they close in from outside.
+ * How far out the six of the next wall start, beside where they end.
+ * Small ones are tucked in behind the one they're round.
+ * Large ones would lie over each other there, so they close in from outside.
  */
 const STARTS_OUT = { small: 0.5, large: 1.16 };
 const SWAP_ZOOM = 2;
@@ -186,8 +178,9 @@ export const nearestTo = (
 const SAME_WAY = 0.64;
 
 /**
- * What a drag of the wall brings to the middle: the picture on the side it's dragged away from, and
- * how much of the way there it has come. Null when there's none on that side.
+ * What a drag of the wall brings to the middle.
+ * The picture on the side it's dragged away from, and how much of the way there it has come.
+ * Null when there's none on that side.
  */
 export const draggedTo = (
 	{ middle, six }: IWallPlaces,

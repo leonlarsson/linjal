@@ -27,10 +27,7 @@ export const DEFAULT_BRUSH: IBrush = {
 export const newDoc = (partial: Partial<TDoc> = {}): TDoc =>
 	DocSchema.parse({ id: newId(), ...partial });
 
-/**
- * `newDoc()` with its shapes as they were made, not read through the schema again, which copies
- * every point of them: what's kept of a shape (its surfaces, its paths) is then found again too.
- */
+/** `newDoc()` with its shapes as they were made, not read through the schema again. */
 export const newDocOf = ({ shapes = [], ...rest }: Partial<TDoc>): TDoc => ({
 	...newDoc(rest),
 	shapes,
@@ -104,9 +101,9 @@ const isWholeEdge = (edge: TEdge) => {
 };
 
 /**
- * `newShape()` for a shape whose points and edges were made for it alone, as a pattern's are: it
- * takes them as they are. Read through the schema, thousands of them were each checked by it and
- * copied, which was a tenth of making a pattern. Anything the schema would change goes through it.
+ * `newShape()` for a shape whose points and edges were made for it alone, as a pattern's are.
+ * It takes them as they are.
+ * Read through the schema, thousands of them were each checked by it and copied.
  */
 export const newShapeOf = ({ points = [], edges = [], ...rest }: TShapeInput): TShape =>
 	points.every(isWholePoint) && edges.every(isWholeEdge)

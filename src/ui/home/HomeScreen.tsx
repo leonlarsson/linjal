@@ -66,9 +66,9 @@ interface IFirstScreenProps extends Pick<ReturnType<typeof useKeptDocs>, "kept" 
 }
 
 /**
- * At the left a place to draw in, where a line draws itself first, or for someone who's back
- * their last document; at the right what the generator makes, which a drawn line turns into. One
- * thing moves at a time.
+ * At the left a place to draw in.
+ * At the right what the generator makes, which a drawn line turns into.
+ * One thing moves at a time.
  */
 const FirstScreen = ({ kept, read, isReturning }: IFirstScreenProps) => {
 	/** The place to draw is out instead of the last document. */
@@ -178,11 +178,7 @@ const FirstScreen = ({ kept, read, isReturning }: IFirstScreenProps) => {
 /** By then the question before deleting has closed, and given back the keyboard if it could, in ms. */
 const QUESTION_GONE_MS = 400;
 
-/**
- * The start page: what the editor shows when no document is open (a first visit, the open document
- * deleted, File → Close). A place to draw or the last document, a row of ways to start, the other
- * documents, and the templates.
- */
+/** The start page: what the editor shows when no document is open. */
 export const HomeScreen = () => {
 	const { kept, hasAny, read } = useKeptDocs();
 	const { isDropping, dropHandlers } = useFileDrop(startFromFiles);

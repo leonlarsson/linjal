@@ -1,9 +1,4 @@
-/**
- * Which frames of a GIF are drawn, and when. Drawing is most of what an export takes, and a GIF's
- * colors have to be picked before its first frame is written, so frames drawn for their colors are
- * held on to until they're written, as many as there's room for. The rest are looked at as small
- * copies, which cost less: none is passed over, or the color of a short flash would be missed.
- */
+/** Which frames of a GIF are drawn, and when. */
 
 const MOST_HELD_BYTES = 128 * 1024 * 1024;
 
@@ -52,9 +47,8 @@ const placesAround = (place: number) => {
 };
 
 /**
- * Gathers the pixels a GIF's colors are picked from. A frame at full size gives every so many of
- * its pixels. A small copy gives only colors nothing at full size is near: made small, it mixes
- * colors side by side into ones the GIF never shows, which would take the place of ones it does.
+ * Gathers the pixels a GIF's colors are picked from.
+ * A frame at full size gives every so many of its pixels.
  */
 export const gatherColors = () => {
 	const parts: Uint8ClampedArray[] = [];

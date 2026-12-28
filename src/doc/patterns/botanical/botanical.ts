@@ -35,11 +35,8 @@ import { drawThing } from "./plantsDrawn";
 import { BREEZE_REACH, blownBy, drawnIn, grownBy, openedTo, upTo } from "./plantsMoved";
 
 /**
- * Botanical: plants drawn from what grew (`patternPlants.ts`), as a textile's are, flat and sure
- * (`patternPlantsDrawn.ts`). What lies in front has a thin rim of the ground round it. Things that
- * don't lie on each other share a layer, and in a layer all of one color is one shape, so hundreds
- * of leaves come to a few dozen shapes. A breeze and growing move what grew and never where it is:
- * no leaf changes places, layers or colors on the way.
+ * Botanical: plants drawn from what grew (`patternPlants.ts`).
+ * What lies in front has a thin rim of the ground round it.
  */
 
 /** In hundredths, a hair up, so a place midway between two goes the same way in every browser. */
@@ -129,8 +126,8 @@ const partsOf = (drawn: { loop: ILoop; by: TVec }[], isClosed: boolean, [left, t
 };
 
 /**
- * A width as one of a few, each a quarter more than the last, so what's drawn with them gathers. They
- * go by the size, so a larger picture gathers in the same way.
+ * A width as one of a few, each a quarter more than the last, so what's drawn with them gathers.
+ * They go by the size, so a larger picture gathers in the same way.
  */
 const oneOfFew = (width: number, size: number) =>
 	width > 0 ? size * Math.exp(Math.round(Math.log(width / size) / 0.24) * 0.24) : 0;
@@ -171,8 +168,8 @@ interface IPlace {
 const STAGES = Array.from({ length: 21 }, (_, i) => 1 - i / 20);
 
 /**
- * The sheets a garden needs from bare ground to full bloom, for the look it was last drawn in: there
- * from the first frame, so none comes or goes as it grows.
+ * The sheets a garden needs from bare ground to full bloom, for the look it was last drawn in.
+ * There from the first frame, so none comes or goes as it grows.
  */
 const placesToGrow = new WeakMap<IGarden, { look: string; places: IPlace[] }>();
 
@@ -206,8 +203,7 @@ const sheetsOf = (shown: IBounds, size: number) => {
 			const key = [color, lineWidth, rim, rimColor, taper, isFlared, !!stroke, set].join();
 			const own = there.get(key) ?? { ...sheet, pen, drawn: [] };
 			there.set(key, own);
-			// Of what's grown only what reaches the picture is drawn: a line by itself, areas all together,
-			// since petals meet at their foot and what they enclose there goes by every one of them.
+			// Of what's grown only what reaches the picture is drawn: a line by itself, areas all together.
 			const pad = Math.max((sheet.stroke?.width ?? lineWidth) / 2, rim) * MITER;
 			const apart = lineWidth > 0 ? loops.map((loop) => [loop]) : loops.length > 0 ? [loops] : [];
 
@@ -322,8 +318,9 @@ export const botanicalIn = (given: TPattern, wrap?: IWrap): IPatternMade => {
 	const isWhole = botanical.growth >= 1;
 
 	/**
-	 * Draws all that grew in one garden, from a level up; in one color, it's only what it covers. For
-	 * a stage nothing's drawn: it opens the sheets that takes, whole, half and without its rim.
+	 * Draws all that grew in one garden, from a level up.
+	 * In one color, it's only what it covers.
+	 * For a stage nothing's drawn: it opens the sheets that takes, whole, half and without its rim.
 	 */
 	const drawGarden = (garden: IGarden, from: number, only: string | null, stage?: number) => {
 		const blown = blownBy(garden, options, round);

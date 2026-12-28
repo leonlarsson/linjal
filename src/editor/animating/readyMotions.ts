@@ -21,11 +21,6 @@ import { ask } from "../asking/ask";
 import { notify } from "../asking/toasts";
 import { editor, type IEditorState, type IPreview, useEditor } from "../store/store";
 
-/**
- * Ready-made motions in the editor: what they're put on, how they look before they're, and
- * writing them into the document (`doc/readyMotions/` works them out).
- */
-
 /** What motions are put on: the whole drawing, or shapes and groups by their ids. */
 export type TMotionTarget = "drawing" | "selection";
 
@@ -93,10 +88,7 @@ export const motionsOn = (state: TState, target: TMotionTarget) => {
 	return { ownerIds: motions[0]?.ownerIds ?? selectedOwners(state), motions };
 };
 
-/**
- * What the dialog opens on: what's selected, unless that's all there is, or the drawing has a
- * motion as a whole and what's selected has none of its own.
- */
+/** What the dialog opens on: what's selected. */
 export const startingTarget = (state: TState): TMotionTarget => {
 	const { doc, selection } = state;
 	const isAll = doc.shapes.every(
@@ -208,10 +200,7 @@ const write = (wanted: IMotionsWanted) => {
 	});
 };
 
-/**
- * Puts motions on, in one undo step. Where what a motion made was changed by hand since, it
- * asks first: made anew, those changes are gone.
- */
+/** Puts motions on, in one undo step. */
 export const applyMotions = (wanted: IMotionsWanted) => {
 	const touched = wanted.inPlaceOf.filter((motion) => isChangedByHand(editor().doc, motion));
 

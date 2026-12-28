@@ -3,11 +3,7 @@ import { mod } from "#/lib/math";
 
 import { draftOf, type IDraft } from "./weaveDrafts";
 
-/**
- * The parts of a Weave woven another way than the rest. A cloth is still one warp and one weft:
- * what an area changes is only which of the two is on top where they cross inside it, so strands
- * run on from one into the next as they do on a loom.
- */
+/** The parts of a Weave woven another way than the rest. */
 
 export type TWeaveArea = TPattern["weave"]["areas"][number];
 
@@ -63,8 +59,8 @@ const lookup = ({ columns, rows, isWarpOver }: IDraft) => {
 };
 
 /**
- * Which strand is on top wherever two cross, by a cloth's own draft and those of its areas, each
- * over the ones before it. `across` and `along` are where the crossing is, in px from the middle.
+ * Which strand is on top wherever two cross.
+ * `across` and `along` are where the crossing is, in px from the middle.
  */
 export const wovenWith = (draft: IDraft, areas: TWeaveArea[], place: IClothPlace) => {
 	const own = lookup(draft);

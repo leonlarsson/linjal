@@ -295,8 +295,8 @@ export const hillTops = (columns: number, { x, foot, tall, seed, roughness }: IL
 	});
 
 /**
- * A hill covered in trees: row upon row of small spires, each lit on one side, in patches of sun
- * and of shade. Far off the rows are so close that it's no more than a nap on it.
+ * A hill covered in trees.
+ * Far off the rows are so close that it's no more than a nap on it.
  */
 export const paintHill = (scene: IScene, hill: ILong, tree: number) => {
 	const { screen, columns, options, unit } = scene;

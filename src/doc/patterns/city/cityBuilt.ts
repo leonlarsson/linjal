@@ -40,17 +40,7 @@ import {
 	layWater,
 } from "./cityWater";
 
-/**
- * An Isometric city as it's built, whatever the hour and before anything moves in it. It's planned
- * (`patternCityPlan.ts`), built up block by block (`patternCityBlocks.ts`) and drawn here, from
- * the front to the back. What each face shows over all that's nearer is cut out exactly
- * (`patternHorizon.ts`), so nothing nearer has to be drawn over it, the order of what's on the
- * ground stops mattering, and thousands of faces are gathered into a few dozen shapes.
- * Only what stands on a building, or is printed on it, lies on a level over it.
- *
- * What moves or changes with the light is handed on as it was found on the way: every window that
- * can be lit, the streets, the boats, and for each place what's in front of it.
- */
+/** An Isometric city as it's built, whatever the hour and before anything moves in it. */
 
 const FLOOR = 0.34;
 const WINDOW_STEP = 0.3;
@@ -1038,8 +1028,8 @@ const buildCity = (options: TPattern): IBuiltCity => {
 		const foot = view.at(i, j, one.z0);
 		const head = view.at(i, j, one.z1);
 		/**
-		 * From the left at 0 to the right at 1, along the front of a ring: always round the same
-		 * corners, so what meets there meets exactly.
+		 * From the left at 0 to the right at 1, along the front of a ring: always round the same corners.
+		 * So what meets there meets exactly.
 		 */
 		const front = ([x, y]: TVec, from: number, to: number): TVec[] => {
 			const stops = new Set([from, to]);

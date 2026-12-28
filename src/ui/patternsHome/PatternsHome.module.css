@@ -54,8 +54,7 @@
 	z-index: 5;
 }
 
-/* All of it is in the colors of the print on the wall: `--ground` the wall's and `--ink` the words'
-   on it, and with the signs theirs, worked out from the print's own (`walls.ts`, `Signs.tsx`). */
+/* All of it is in the colors of the print on the wall. */
 .walls {
 	--signs: 0px;
 	/* The page's margins: past a width they grow, so what's on the first screen and under it stays together. */
@@ -72,8 +71,10 @@
 	--signs: clamp(120px, 18svh, 176px);
 }
 
-/* Someone's own pattern is in hand, and neither it nor how it looked is known: another isn't shown
-   first, nor the page in colors that would soon be others. */
+/*
+ * Someone's own pattern is in hand, and neither it nor how it looked is known.
+ * Another isn't shown first, nor the page in colors that would soon be others.
+ */
 :global(html[data-has-pattern]:not([data-has-look])) .walls[data-unknown],
 .walls[data-held] {
 	visibility: hidden;

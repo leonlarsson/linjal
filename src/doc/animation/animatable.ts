@@ -13,17 +13,6 @@ import { ColorSchema, PatternColorSchema } from "../schema/values";
 
 import { EFFECTS } from "./effects";
 
-/**
- * What can be keyframed. Nothing is listed: a property is the path of a setting in the shape
- * (`transform.x`, `stroke.dashLength`, `glow.color`, `fill`, `effects.<effect id>.amount`), and
- * every setting the schema holds as a number, a colour, a position or a paint can be
- * keyframed by its path. So a setting added to the schema can be animated without a line
- * here. Two more names reach what a path can't: `pt:<point id>` is a point's position, and
- * `surface:<key>` is one surface's own fill. A group's settings go by the same paths, in tracks
- * that name the group where a shape's name the shape, and the document's own (its background)
- * in tracks that name `DOCUMENT_ID`.
- */
-
 /** What a track's keyframes belong to. */
 export type TOwner = TShape | TGroup | IDocOwner;
 
@@ -40,10 +29,7 @@ export interface ISetting {
 	isForStroke?: boolean;
 }
 
-/**
- * What isn't keyframed though the schema holds it as a number or a colour: text (its outlines
- * are laid out from a font), and the counts that keep a loop seamless or pick a random throw.
- */
+/** What isn't keyframed though the schema holds it as a number or a colour. */
 const LEFT_OUT = [
 	"text",
 	"pixels",
@@ -59,10 +45,8 @@ const LEFT_OUT = [
 	"pattern.finishes.*.seed",
 	"pattern.finishes.*.columns",
 	"pattern.finishes.*.rows",
-	// A pattern's settings move it (`doc/patterns/motion.ts`), all but which throw it is, the box
-	// it's made in, its colours' shares, which are kept in step with its colours, and how fast
-	// pulses or waves go (a connection's, One line's, a land's), a count that keeps its loop seamless. Nor which color
-	// a stripe is: there's nothing between one and another but the rest of them.
+	// A pattern's settings move it (`doc/patterns/motion.ts`), all but which throw it is.
+	// Nor which color a stripe is: there's nothing between one and another but the rest of them.
 	// Nor how many stand together in a Pixel land.
 	"pattern.seed",
 	"pattern.box",
@@ -129,10 +113,7 @@ const LEFT_OUT = [
 	"pattern.botanical.shadows.*.fullness",
 ];
 
-/**
- * What is keyframed though it's under something left out: where a text starts on its line,
- * which the display list poses the letters by without the font.
- */
+/** What is keyframed though it's under something left out: where a text starts on its line. */
 const KEPT_IN = ["text.onPath.offset"];
 
 const isUnder = (path: string, parent: string) => path === parent || path.startsWith(`${parent}.`);
@@ -248,8 +229,8 @@ const DOC_SETTINGS = new Map(
 );
 
 /**
- * A path's settings key: the same path with each list item's id as `*`. Null when the path
- * leads nowhere on this owner (no such effect, nothing followed).
+ * A path's settings key: the same path with each list item's id as `*`.
+ * Null when the path leads nowhere on this owner (no such effect, nothing followed).
  */
 export const settingPathOf = (owner: unknown, property: string) => {
 	const pattern: string[] = [];
@@ -293,10 +274,7 @@ const stepInto = (at: unknown, segment: string): unknown => {
 	return undefined;
 };
 
-/**
- * The setting a property names on a shape (or a group, or anything shaped like part of one,
- * such as the brush), or undefined when it names nothing that can be keyframed.
- */
+/** The setting a property names on a shape, or undefined when it names nothing that can be keyframed. */
 export const settingOfProperty = (owner: unknown, property: string) =>
 	(isDocOwner(owner) ? DOC_SETTINGS : isGroup(owner) ? GROUP_SETTINGS : SHAPE_SETTINGS).get(
 		settingPathOf(owner, property) ?? "",
@@ -353,8 +331,9 @@ const fitted = (setting: ISetting, value: TKeyValue): TKeyValue | undefined => {
 };
 
 /**
- * Writes a value at a path, kept to the setting's range. With `own`, every object on the way
- * is copied first, so a shape being posed can share the rest with the document's.
+ * Writes a value at a path, kept to the setting's range.
+ * With `own`, every object on the way is copied first.
+ * So a shape being posed can share the rest with the document's.
  */
 export const writePath = (owner: unknown, property: string, value: TKeyValue, own = false) => {
 	const segments = property.split(".");
@@ -493,8 +472,8 @@ export const readProperty = (owner: TOwner, property: string): TKeyValue | null 
 };
 
 /**
- * Writes a property's value onto a shape (a draft, or a copy being posed: `own` then copies
- * what it changes, so the rest stays shared with the document's shape).
+ * Writes a property's value onto a shape.
+ * With `own` it copies what it changes, so the rest stays shared with the document's shape.
  */
 export const writeProperty = (owner: TOwner, property: string, value: TKeyValue, own = false) => {
 	if (isPlainOwner(owner)) {
@@ -556,8 +535,8 @@ export const isAnimatable = (owner: unknown, property: string) =>
 	settingOfProperty(owner, property) !== undefined;
 
 /**
- * Tracks of surface fills follow their surface when an edit renames it (cutting an edge in two
- * gives the surface around it a new key). Returns the tracks to rename: track id to new property.
+ * Tracks of surface fills follow their surface when an edit renames it.
+ * Returns the tracks to rename: track id to new property.
  */
 export const surfaceTrackRenames = (
 	tracks: { id: string; shapeId: string; property: string }[],
@@ -613,6 +592,6 @@ export const surfaceTrackRenames = (
 	return renames;
 };
 
-/** Whether a property belongs to a shape's outline (a point's place, a surface's fill), and so goes when the outline is replaced. */
+/** Whether a property belongs to a shape's outline, and so goes when the outline is replaced. */
 export const isOutlineProperty = (property: string) =>
 	pointOfProperty(property) !== null || surfaceOfProperty(property) !== null;

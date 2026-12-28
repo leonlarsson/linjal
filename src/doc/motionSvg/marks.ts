@@ -25,10 +25,7 @@ const GAP = 0.3;
 const keyOf = (x: number, y: number) =>
 	Math.round((x + 10_000) * 100) * 100_000_000 + Math.round((y + 10_000) * 100);
 
-/**
- * A stretch of moments as the few that it's made of, each a power of two long and starting at a
- * multiple of its length, so that other stretches are made of the same ones.
- */
+/** A stretch of moments as the few that it's made of. */
 export const piecesOfStretch = (from: number, until: number) => {
 	const pieces: [from: number, until: number][] = [];
 
@@ -50,9 +47,9 @@ const lengthOf = (bunches: IMarkBunch[]) =>
 	bunches.reduce((sum, { places }) => sum + BUNCH_LENGTH + (places.length / 2) * MARK_LENGTH, 0);
 
 /**
- * Bunches of a few dots each, by the thousand, are heavy to play and mostly say when they're
- * there. Their dots go in bunches that others share instead, one after another: a dot is said
- * a few times over, but there are never more than two such bunches for each moment.
+ * Bunches of a few dots each, by the thousand, are heavy to play and mostly say when they're there.
+ * Their dots go in bunches that others share instead, one after another.
+ * A dot is said a few times over, but there are never more than two such bunches for each moment.
  */
 const sharedOut = (bunches: IMarkBunch[]) => {
 	const kept: IMarkBunch[] = [];
@@ -91,8 +88,9 @@ const sharedOut = (bunches: IMarkBunch[]) => {
 };
 
 /**
- * A path of marks as bunches that come and go; null when they move, or when it's one bunch. The
- * marks keep the order they're drawn in within a bunch.
+ * A path of marks as bunches that come and go.
+ * Null when they move, or when it's one bunch.
+ * The marks keep the order they're drawn in within a bunch.
  */
 export const markBunchesOf = (track: PathTrack, moments: number): IMarkBunch[] | null => {
 	const marks = new Map<number, IMark>();

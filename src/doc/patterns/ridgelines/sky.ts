@@ -93,9 +93,8 @@ export const orbsOf = (options: TPattern): TShape[] => {
 };
 
 /**
- * An orb behind others that are partly seen through: once for each strength it shows at, faintest
- * first, each without the holes it shows less in. A fainter one goes on under the stronger, so
- * there's no seam between them, and where two holes meet it shows as in the one that hides more.
+ * An orb behind others that are partly seen through.
+ * Once for each strength it shows at, faintest first, each without the holes it shows less in.
  */
 const layersOf = (options: TPattern, orb: IOrb, holes: IHole[]): TShape[] => {
 	const partly = holes.map(({ shows }) => shows).filter((shows) => shows > 0 && shows < 1);
@@ -122,11 +121,8 @@ const overlapOf = (one: IOrb, other: IOrb) =>
 const MOST_SHADE = 0.36;
 
 /**
- * How far towards the sky's color each of them goes, as things do that are far off, so a nearer
- * one of its color is seen in front of it with no line round it. It's one step off the shades of
- * those it stands behind, up or down, not a step past them all: or a row of them, each behind the
- * next, would fade to nothing. It goes by how far they're into each other, so nothing jumps when
- * two that move meet.
+ * How far towards the sky's color each of them goes, as things do that are far off.
+ * So a nearer one of its color is seen in front of it with no line round it.
  */
 const shadesOf = (orbs: IOrb[]): number[] => {
 	const shades = orbs.map(() => 0);
@@ -162,8 +158,8 @@ const shadesOf = (orbs: IOrb[]): number[] => {
 };
 
 /**
- * How far in under a nearer one's edge what it hides still goes, in px, so no sky shows between:
- * farther under one that fades, whose edge lets the most through where it's drawn small.
+ * How far in under a nearer one's edge what it hides still goes, in px, so no sky shows between.
+ * Farther under one that fades, whose edge lets the most through where it's drawn small.
  */
 const UNDER_EDGE = { full: 0.4, fading: 1.2 };
 
@@ -238,8 +234,8 @@ const orbOf = (
 	return newShapeOf({
 		name: `Sun or moon ${place}${layer.until < 1 ? " seen through" : ""}`,
 		origin: at,
-		// One that's all behind nearer ones is kept whole and hidden, so none comes and goes in the
-		// list as they move.
+		// One that's all behind nearer ones is kept whole and hidden.
+		// So none comes and goes in the list as they move.
 		...(isSeen ? drawn : circlesOf([{ at, radius }])),
 		isHidden: !isSeen,
 		fill: isLined
@@ -259,10 +255,7 @@ const turnOf = (degrees: number): TVec => {
 	return [Math.round(Math.cos(angle) * 1e9) / 1e9, Math.round(Math.sin(angle) * 1e9) / 1e9];
 };
 
-/**
- * A color fading to nothing across an orb, from its top to its bottom or turned from there,
- * however much of it nearer ones hide.
- */
+/** A color fading to nothing across an orb, from its top to its bottom or turned from there. */
 const fadingAway = (
 	color: string,
 	{

@@ -17,11 +17,7 @@ export const ReportProblem = ({ error }: { error: unknown }) => {
 	);
 };
 
-/**
- * What a page shows when it broke, in place of the router's own bare words: every page that has no
- * screen of its own for it (`PatternErrorScreen`, `EditorErrorScreen`), and those too where not
- * even that could be loaded, as when a new version of the app came out while it was open.
- */
+/** What a page shows when it broke, in place of the router's own bare words. */
 export const ErrorScreen = ({ error }: ErrorComponentProps) => {
 	const isEditor = useMatches({
 		select: (matches) => matches.some((match) => match.routeId === "/_editor"),

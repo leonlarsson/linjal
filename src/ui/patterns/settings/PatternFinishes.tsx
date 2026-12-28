@@ -32,8 +32,8 @@ interface IFinishLooksProps {
 }
 
 /**
- * The looks as small pictures of the pattern in hand: a click gives it that one's finishes. Those
- * that are no look's have a tile of their own after None, so what's on is always marked.
+ * The looks as small pictures of the pattern in hand: a click gives it that one's finishes.
+ * Those that are no look's have a tile of their own after None, so what's on is always marked.
  */
 export const FinishLooks = ({
 	settings,

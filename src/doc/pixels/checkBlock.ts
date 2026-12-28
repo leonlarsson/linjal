@@ -68,8 +68,9 @@ const problemWith = (setting: TSetting, value: unknown): string | null => {
 };
 
 /**
- * What's wrong with how a block is used: a version it doesn't come in, a setting it doesn't have or a
- * value that one can't take. None of it stops the block from being drawn: it's kept, and passed over.
+ * What's wrong with how a block is used.
+ * A version it doesn't come in, a setting it doesn't have or a value that one can't take.
+ * None of it stops the block from being drawn: it's kept, and passed over.
  */
 export const problemsOfUse = (
 	{ block, version, sets = {} }: { block: string | IBlockRecipe; version?: string; sets?: TSets },

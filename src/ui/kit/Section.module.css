@@ -139,8 +139,8 @@
 }
 
 /*
- * The fold's own row: a hairline across the section with the word in its middle, so it
- * reads as a fold in the list and not as one more setting's name.
+ * The fold's own row: a hairline across the section with the word in its middle.
+ * So it reads as a fold in the list and not as one more setting's name.
  */
 .moreTrigger {
 	all: unset;

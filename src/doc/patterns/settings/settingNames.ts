@@ -9,8 +9,8 @@ import { ownSettingName } from "./ownSettings";
 
 /** What the switch that turns its lines on is called, or null where there's none to turn on. */
 /**
- * What a pattern's setting is called, by its path in the settings (`size`, `colors.2`,
- * `lineOpacity`): the name its field shows, by the kind's own names where it has them.
+ * What a pattern's setting is called, by its path in the settings (`size`, `colors.2`, `lineOpacity`).
+ * The name its field shows, by the kind's own names where it has them.
  * The timeline names a pattern's keyframed settings by it, so they read as the fields do.
  */
 export const patternSettingName = (

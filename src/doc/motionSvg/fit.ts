@@ -4,8 +4,9 @@ import { easeAlongCurve } from "../animation/easing";
 import type { TEaseCurve } from "../schema/animation";
 
 /**
- * The fewest keyframes that say the same as many samples: what makes a turning wheel two numbers
- * instead of sixty. Nothing here knows what the numbers are; it only keeps to a tolerance.
+ * The fewest keyframes that say the same as many samples.
+ * Nothing here knows what the numbers are.
+ * It only keeps to a tolerance.
  */
 
 /** Rows of numbers, one a moment, end to end in one array. */
@@ -123,11 +124,6 @@ const missOf = (curve: TEaseCurve, shares: number[], values: number[]) => {
 const written = (curve: TEaseCurve) =>
 	curve.map((value) => Math.round(clamp01(value) * 1000) / 1000) as TEaseCurve;
 
-/**
- * The curve of an ease that goes through some places (`shares` of the time, `values` of the way),
- * or null when none comes within `tolerance`. Its handles are found by least squares, the places'
- * own spots along the curve worked out again after each go.
- */
 const curveThroughAll = (
 	shares: number[],
 	values: number[],
@@ -224,8 +220,8 @@ const curveThrough = (shares: number[], values: number[], tolerance: number) => 
 };
 
 /**
- * How far along the way from one row to another each row between them is, when they all lie on
- * that way and none turns back; null when they don't. What an ease can then say in one go.
+ * How far along the way from one row to another each row between them is.
+ * Null when they don't.
  */
 const alongOneWay = (rows: IRows, from: number, to: number, options: IFitOptions) => {
 	const { size, data } = rows;
@@ -361,9 +357,8 @@ const rowAt = ({ size, count, data }: IRows, { times }: IFitOptions, time: numbe
 const LEANING = 0.75;
 
 /**
- * Keys at given times that stay as near to all the samples as straight stretches can: beside a
- * curve, on both sides of it by turns, where keys on the samples would always be inside it. Says
- * too where a sample is farther off than it may be.
+ * Keys at given times that stay as near to all the samples as straight stretches can.
+ * Says too where a sample is farther off than it may be.
  */
 const fittedAt = (
 	rows: IRows,
@@ -543,8 +538,8 @@ export const looseKeys = (rows: IRows, options: IFitOptions, most: number): IKey
 };
 
 /**
- * Keys a whole number of equal steps apart, or null when that takes `most` or more: they needn't
- * say when they are, so a few more of them are still shorter.
+ * Keys a whole number of equal steps apart, or null when that takes `most` or more.
+ * They needn't say when they are, so a few more of them are still shorter.
  */
 export const evenlySpacedKeys = (
 	rows: IRows,

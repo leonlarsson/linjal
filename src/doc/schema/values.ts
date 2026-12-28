@@ -8,16 +8,12 @@ export const VecSchema = z.tuple([z.number(), z.number()]);
 export const ColorSchema = z.string().regex(/^#([0-9a-f]{6}|[0-9a-f]{8})$/i);
 
 /**
- * A pattern's colour: any text, as links have always taken it (other apps write "#fff" or a
- * name), made hex, since what a pattern blends its colours by reads nothing else. Its keyframes
- * blend as colours do (`doc/animation/animatable.ts`).
+ * A pattern's colour: any text.
+ * Its keyframes blend as colours do (`doc/animation/animatable.ts`).
  */
 export const PatternColorSchema = z.string().overwrite(storedColorOf);
 
-/**
- * What one of a pattern's several (a hotspot, a ground) is called in its list: short, and with no
- * dot, since a keyframe's path goes through it (`heat.points.p1.x`).
- */
+/** What one of a pattern's several is called in its list: short, and with no dot. */
 export const ItemIdSchema = z.string().regex(/^[\w-]{1,24}$/);
 
 /** Each of a list has a name of its own, or a keyframe or a connection couldn't tell which. */

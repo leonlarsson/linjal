@@ -3,9 +3,8 @@ import { APP_NAME } from "#/lib/app";
 import { keepOnHotReload } from "#/lib/hot";
 
 /**
- * How someone chooses a pattern, kept in this browser beside how the settings are shown: what
- * throws leave alone, and whether the patterns page shows the pattern alone or among variations
- * of it. Neither is part of a pattern, so neither is in a link.
+ * How someone chooses a pattern, kept in this browser beside how the settings are shown.
+ * Neither is part of a pattern, so neither is in a link.
  */
 
 const HELD_KEY = `${APP_NAME.toLowerCase()}:pattern-holds`;

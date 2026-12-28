@@ -36,9 +36,8 @@ const WITH_THE_MOUSE: { keys: string; does: string }[] = [
 ];
 
 /**
- * Help → Keyboard shortcuts: every shortcut that says which group it's in, read from what's
- * registered so the list can't go stale. A control's own keys (the arrows on a slider's handle) say
- * no group: they work on nothing else, and the control itself tells of them.
+ * Help → Keyboard shortcuts.
+ * A control's own keys say no group: they work on nothing else, and the control itself tells of them.
  */
 export const KeysDialog = () => {
 	const isOpen = useEditor((s) => s.dialog === "keys");

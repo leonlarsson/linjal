@@ -5,9 +5,8 @@ import { clamp, type TVec } from "#/lib/math";
 import type { ISize } from "#/lib/size";
 
 /**
- * Drawn lines as a pattern of the generator's: a Heat map whose hotspots lie along the lines,
- * joined by connections that bend as they do. They're settings like any other, so the patterns
- * page opens it with a handle on every hotspot.
+ * Drawn lines as a pattern of the generator's.
+ * They're settings like any other, so the patterns page opens it with a handle on every hotspot.
  */
 
 const MOST_POINTS = 24;
@@ -151,8 +150,8 @@ interface IPart {
 }
 
 /**
- * The lines in bent legs, as many altogether as a Heat map has hotspots for: always one more to
- * the leg that's farthest off, whichever line it's in.
+ * The lines in bent legs, as many altogether as a Heat map has hotspots for.
+ * Always one more to the leg that's farthest off, whichever line it's in.
  */
 const partsOf = (lines: TVec[][]): IPart[] => {
 	const parts = lines.slice(-MOST_LINES).map((line): IPart => {
@@ -267,8 +266,9 @@ export const heatOfLines = (
 };
 
 /**
- * The same with a few of its paths and specks: it takes a fraction of the time to make, and shows
- * for the moment the whole of it takes. Null for a look with few of either, quick as it is.
+ * The same with a few of its paths and specks.
+ * It takes a fraction of the time to make, and shows for the moment the whole of it takes.
+ * Null for a look with few of either, quick as it is.
  */
 export const quickOf = (settings: TPatternSettings): TPatternSettings | null => {
 	const { heat } = settings;

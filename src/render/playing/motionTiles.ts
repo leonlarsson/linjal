@@ -12,11 +12,9 @@ import type { TMatrix } from "#/lib/math";
 import { drawDisplayList } from "../canvas/drawCanvas";
 
 /**
- * A drawing moving in many ways at once, each in a small picture: which frames are drawn, and
- * when. It runs in a worker (`motionTilesWorker.ts`), so however heavy the drawing is, the page
- * goes on; or in the page where there's none. Only the pictures in view are drawn, in turn, and
- * the next round waits until the page has shown the last, so a slow computer sees fewer frames
- * of each rather than falling behind.
+ * A drawing moving in many ways at once, each in a small picture: which frames are drawn, and when.
+ * It runs in a worker (`motionTilesWorker.ts`), so however heavy the drawing is, the page goes on.
+ * Or in the page where there's none.
  */
 
 export interface ITilesJob {
@@ -46,11 +44,7 @@ const FRAMES_PER_SECOND = 30;
 /** How long a round of drawing lasts at most, in milliseconds, before the page is shown it. */
 const ROUND_BUDGET = 60;
 
-/**
- * How long it rests after a round that took longer than a frame, as a share of what it took: the
- * drawing also plays large on the canvas, and the small pictures of one with hundreds of shapes
- * take half of its frames.
- */
+/** How long it rests after a round that took longer than a frame. */
 const REST_SHARE = 2;
 
 const MARGIN = 0.14;
@@ -148,9 +142,8 @@ export const createTilePlayer = (
 	};
 
 	/**
-	 * The pictures to draw now. Until each has been worked out it's one at a time, so all of them
-	 * show something soon; then they take turns for as long as a round lasts, from where the last
-	 * one stopped, so a drawing that's slow to draw moves in all of them, only less smoothly.
+	 * The pictures to draw now.
+	 * Until each has been worked out it's one at a time, so all of them show something soon.
 	 */
 	const nextFrames = (isStill: boolean) => {
 		const began = performance.now();

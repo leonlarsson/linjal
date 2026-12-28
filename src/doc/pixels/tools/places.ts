@@ -107,8 +107,9 @@ export const alongLine = (
 };
 
 /**
- * Everything joined to a place, each pixel once. `leadsTo` says whether one goes on from a color to the
- * place beside it. Places wait as single numbers: a large picture has a million of them.
+ * Everything joined to a place, each pixel once.
+ * `leadsTo` says whether one goes on from a color to the place beside it.
+ * Places wait as single numbers: a large picture has a million of them.
  */
 const flood = (
 	canvas: ICanvas,
@@ -147,7 +148,7 @@ export const alike = (
 	isAlike: (x: number, y: number) => boolean = (u, v) => canvas.at(u, v) === canvas.at(x, y),
 ) => flood(canvas, x, y, visit, (_, u, v) => isAlike(u, v));
 
-/** What's joined to a place in small steps: the same material, no more than a shade from one pixel to the next, so a dithered sky is one and a dark line still stops it. */
+/** What's joined to a place in small steps. */
 export const joined = (
 	canvas: ICanvas,
 	x: number,

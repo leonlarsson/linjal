@@ -17,13 +17,6 @@ import {
 import { glassLightsIn, type TGlassLight } from "./glassLayout";
 import { glassShapeOf, outlineOf, pointWaysOf, type TGlassShape } from "./glassShapes";
 
-/**
- * Glass lights: dark pieces of glass lit along their rims, where the colors part as they do in soap
- * film and glass. A rim is so many fine rings of light, one inside the other, each in the color and
- * as strong as light is that far in, so nothing has to be blurred. Along a ring, the light falls off
- * from the side it comes from, and shows again on the far side.
- */
-
 type TLight = [r: number, g: number, b: number];
 
 const lightOf = (hex: string): TLight =>
@@ -155,9 +148,8 @@ const roundRing = (outline: IOutline, radius: number) => {
 };
 
 /**
- * A ring of any other shape, as the area between two sizes of its outline: a line of one width would
- * leave a comb at a star's tips, where the rings lie further apart than along its sides, and fold
- * over itself there. It goes out round the one and back round the other, so that it's one surface.
+ * A ring of any other shape.
+ * It goes out round the one and back round the other, so that it's one surface.
  */
 const bandRing = (outline: IOutline, inner: number, outer: number) => {
 	const { own, shape, pointCount } = outline;
@@ -397,8 +389,8 @@ export const glassLights = (options: TPattern): IPatternMade => {
 
 		/** How far from a gleam's own line its light can still be seen. */
 		const reachOf = ({ wide, soft }: IGleam) => wide * (soft * 5 + 3) + own.split * 0.1;
-		// Asked of where light can come at any time, never of what's lit now: a ring stays one shape
-		// all through its flow.
+		// Asked of where light can come at any time, never of what's lit now.
+		// A ring stays one shape all through its flow.
 		const isReached = (out: number) =>
 			own.glow > 0 ||
 			(film > 0 && out < 1) ||
@@ -534,8 +526,8 @@ export const glassLights = (options: TPattern): IPatternMade => {
 				}
 			};
 
-			// Each reaches from the one before it to the one after, so that they run together: every
-			// place is under two of them, the very middle too.
+			// Each reaches from the one before it to the one after, so that they run together.
+			// Every place is under two of them, the very middle too.
 			if (isFilled) {
 				ringAt(places[0], 0, places[0]);
 			}

@@ -23,7 +23,10 @@ export interface ISwitchSetting extends ISettingBase {
 	starts: boolean;
 }
 
-/** A setting only one tool has, listed on the tool: the options bar shows it, and the tool reads it by the same object. */
+/**
+ * A setting only one tool has, listed on the tool.
+ * The options bar shows it, and the tool reads it by the same object.
+ */
 export type TToolSetting = IAmountSetting | ISwitchSetting;
 
 /** The settings of a tool that were changed, by id; the rest are as they start. */

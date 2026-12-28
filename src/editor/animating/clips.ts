@@ -80,8 +80,8 @@ export const removeClip = (clipId: string) => {
 };
 
 /**
- * Moves where one starts or ends, or both, on whole frames: at least one long, and inside the loop. All
- * that's done in one drag, by its name, is one step of undo.
+ * Moves where one starts or ends, or both, on whole frames: at least one long, and inside the loop.
+ * All that's done in one drag, by its name, is one step of undo.
  */
 export const setClipTimes = (
 	clipId: string,

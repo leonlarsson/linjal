@@ -112,9 +112,9 @@ interface ILayer {
 }
 
 /**
- * Where lines are drawn. A line shows under the pointer at once, drawn plainly in every copy; let
- * go, a worker draws it as it is in the editor, and that takes its place. All the lines that turn
- * one way are one picture, which the browser turns by itself, so turning costs the page nothing.
+ * Where lines are drawn.
+ * A line shows under the pointer at once, drawn plainly in every copy.
+ * Let go, a worker draws it as it is in the editor, and that takes its place.
  */
 export const Easel = ({
 	ref,

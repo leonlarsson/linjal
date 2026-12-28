@@ -31,9 +31,8 @@ const placesOf = (picture: Uint8ClampedArray, isCounted: (i: number) => boolean)
 };
 
 /**
- * Where to hold a document that's opened to be looked at until someone plays it: its start, unless
- * there's far less to see then than later, as with a drawing that comes in from nothing. Then it's
- * where it's whole and at rest: of its full moments, the one that changes least to the next.
+ * Where to hold a document that's opened to be looked at until someone plays it: its start.
+ * Then it's where it's whole and at rest: of its full moments, the one that changes least to the next.
  */
 export const openingTimeOf = (doc: TDoc): number => {
 	if (!docMoves(doc)) {
@@ -64,8 +63,8 @@ export const openingTimeOf = (doc: TDoc): number => {
 	};
 	const enoughOf = (moments: { seen: number }[]) =>
 		Math.max(...moments.map(({ seen }) => seen), 0) * NEARLY_FULL;
-	// Most have as much to see at their start as at any time, which a few moments tell. One that
-	// takes long to draw isn't looked at further: it opens at its start, but it opens at once.
+	// Most have as much to see at their start as at any time, which a few moments tell.
+	// One that takes long to draw isn't looked at further: it opens at its start, but it opens at once.
 	const began = performance.now();
 	const [start] = lookedAt(0);
 

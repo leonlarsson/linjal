@@ -54,10 +54,7 @@ export const newLightRow = (id: string, layout: TLightLayout, shape: TLightShape
 	});
 };
 
-/**
- * Where a place comes to when the whole pattern is turned round the picture's middle, both as shares
- * of the picture. Turned by as much the other way, it's back.
- */
+/** Where a place comes to when the whole pattern is turned round the picture's middle. */
 export const turnedInPicture = (
 	[x, y]: TVec,
 	degrees: number,

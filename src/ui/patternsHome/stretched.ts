@@ -3,9 +3,9 @@ import { APP_NAME } from "#/lib/app";
 import type { IStretch } from "#/lib/keptLook";
 
 /**
- * The prints whose sides someone has dragged on the patterns' start page (`useStretch.ts`). A picture
- * dragged to another shape is of that size from there on, everywhere, so its size is what tells it from
- * one that hangs on a sheet as any other does; what's kept here is how large it hangs.
+ * The prints whose sides someone has dragged on the patterns' start page (`useStretch.ts`).
+ * A picture dragged to another shape is of that size from there on, everywhere.
+ * So its size is what tells it from one that hangs on a sheet as any other does.
  */
 interface IKeptStretch extends IStretch {
 	size: string;

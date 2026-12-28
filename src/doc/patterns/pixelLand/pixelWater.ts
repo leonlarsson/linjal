@@ -5,11 +5,6 @@ import { SKY } from "./pixelScreen";
 import { bumpsField, chanceOf, waveOf } from "./pixelSprites";
 import { spellOf, stirred } from "./pixelTime";
 
-/**
- * Water with a color and a depth of its own: deep farther out, clearer towards the shore until
- * the bottom shows through, and what's over it mirrored in its own tones.
- */
-
 /** How shallow the water is at a place, from 0 where it's deep to 1 right at the land. */
 export type TShoal = (x: number, y: number) => number;
 
@@ -30,9 +25,8 @@ export const lightnessAt = ({ screen, palette }: IScene, at: number) => {
 };
 
 /**
- * Stones on the bottom, each with a light top and a dark side, from a grid that's shaken: how far a
- * place is from the edge of its stone, and which stone that is. The nine round the last place are
- * held on to, since the next is nearly always among the same.
+ * Stones on the bottom, each with a light top and a dark side, from a grid that's shaken.
+ * The nine round the last place are held on to, since the next is nearly always among the same.
  */
 const stonesField = (seed: number) => {
 	const held = new Float64Array(27);

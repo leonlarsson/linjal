@@ -372,8 +372,7 @@ describe("finishes", () => {
 		}
 	});
 
-	// Links hold finishes, so what one draws can't change under them: a change that fails this
-	// needs a new link version, as one to a kind does (`editor/patterns/patternFingerprints.test.ts`).
+	// Links hold finishes, so what one draws can't change under them.
 	test.each([2, 3, 4, 7, 9])(
 		"a picture split in %i colors is all there where they meet",
 		(copies) => {

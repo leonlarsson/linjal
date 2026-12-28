@@ -476,8 +476,8 @@ const NEXT_SIZES = [0.13, 0.08, 0.18, 0.05, 0.1];
 const PLACES_ASKED = 24;
 
 /**
- * Another orb: where it's put, or, put nowhere, where the sky has most room for it, clear of the
- * others, the land and the picture's edge. It's another size and another color than those there.
+ * Another orb: where it's put, or, put nowhere.
+ * It's another size and another color than those there.
  */
 export const newOrb = (
 	{ colors, ridgelines }: Pick<TPatternSettings, "colors" | "ridgelines">,

@@ -154,8 +154,8 @@ const leastGap = (shape: TShape, size: number, further = ROUND_A_TURN) => {
 					const between = isClosed ? Math.min(apart, length - apart) : apart;
 					const far = Math.hypot(one.at[0] - other.at[0], one.at[1] - other.at[1]);
 
-					// Half round a turn from each other, two places are as far apart as it's wide: only
-					// what's further along the line than that has come back beside it.
+					// Half round a turn from each other, two places are as far apart as it's wide.
+					// Only what's further along the line than that has come back beside it.
 					if (j > i && between > far * further) {
 						least = Math.min(least, far - (one.width + other.width) / 2);
 					}

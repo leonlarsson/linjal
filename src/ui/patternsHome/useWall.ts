@@ -36,9 +36,9 @@ export const useLookBefore = ({ isReturning, picture }: TInHand) =>
 	);
 
 /**
- * The page's colors for what's in hand: a print's own wall and what goes with it, or those worked
- * out from the picture as it's drawn, with which they come. Until there are any, the last stay; a
- * page that has none yet is held a moment (`isHeld`), so its first are the right ones.
+ * The page's colors for what's in hand.
+ * Until there are any, the last stay.
+ * A page that has none yet is held a moment (`isHeld`), so its first are the right ones.
  */
 export const useWall = (hand: TInHand, hung: IHung | null, before: TPaint | undefined) => {
 	const { picture, isKnown } = hand;

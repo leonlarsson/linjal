@@ -5,8 +5,8 @@ import { type IDocStillAsk, type IDocStillReply, stillOf } from "../playing/docS
 import type { IReady } from "./offPage";
 
 /**
- * Draws for the start page, and for File → New, away from the page: the lines someone draws,
- * their last document as it plays, and the small pictures of the others.
+ * Draws for the start page, and for File → New, away from the page.
+ * The lines someone draws, their last document as it plays, and the small pictures of the others.
  */
 
 export type TDrawingAsk =

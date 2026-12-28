@@ -123,10 +123,8 @@ export const movingOnes = (definitions: INode[]) => {
 
 /**
  * Has all of a filter painted again wherever something in it moves, or the filter itself does.
- * Safari paints only where the thing itself is, not how far its glow reaches: bits of the glow
- * would stay behind it, and be cut off where it's gone to. What's filtered moves along with it, by
- * less than anyone can see, and is painted whole. Where nothing moves it's left alone, and costs
- * nothing to keep.
+ * Safari paints only where the thing itself is, not how far its glow reaches.
+ * Bits of the glow would stay behind it, and be cut off where it's gone to.
  */
 export const filteredWhole = (nodes: INode[], timing: string, moving: ReadonlySet<string>) => {
 	for (const one of nodes) {
@@ -146,8 +144,8 @@ export const filteredWhole = (nodes: INode[], timing: string, moving: ReadonlySe
 const DATA_MOTION = '<animate attributeName="d"';
 
 /**
- * Paths that are the same, however they're painted and wherever they are, written once and used
- * by each. Gives back those paths, to be put where they can be used from.
+ * Paths that are the same.
+ * Gives back those paths, to be put where they can be used from.
  */
 export const drawnOnce = (nodes: INode[], nextId: () => string): INode[] => {
 	const users = new Map<string, INode[]>();

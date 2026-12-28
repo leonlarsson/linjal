@@ -28,8 +28,8 @@ interface IBigButtonProps {
 }
 
 /**
- * A large solid button, for a page of few things where one of them is the moment of it. A bar, a
- * panel or a dialog has a `Button`.
+ * A large solid button, for a page of few things where one of them is the moment of it.
+ * A bar, a panel or a dialog has a `Button`.
  */
 export const BigButton = ({
 	ref,

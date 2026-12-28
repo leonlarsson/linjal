@@ -13,8 +13,8 @@ import { keysText } from "./Kbd";
 import styles from "./Tooltip.module.css";
 
 /**
- * Shared hover delay, so moving between nearby buttons opens the next tooltip
- * instantly. Tooltips close the moment the pointer leaves (no close delay).
+ * Shared hover delay, so moving between nearby buttons opens the next tooltip instantly.
+ * Tooltips close the moment the pointer leaves (no close delay).
  */
 export const TooltipProvider = ({ children }: { children: ReactNode }) => {
 	return (
@@ -32,8 +32,8 @@ interface ITooltipColors {
 }
 
 /**
- * The colors of the tooltips on a page that isn't in the app's own, which on one as dark as theirs
- * would be lost and on a bright one not be the page's. Null is the app's.
+ * The colors of the tooltips on a page that isn't in the app's own.
+ * Null is the app's.
  */
 export const TooltipColors = createContext<ITooltipColors | null>(null);
 

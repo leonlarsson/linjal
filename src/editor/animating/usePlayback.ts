@@ -5,9 +5,9 @@ import { useEditor } from "../store/store";
 import { clipTimesInHand } from "./clips";
 
 /**
- * Moves the playhead in real time while the animation plays, round and round: as smoothly as
- * the screen redraws, or frame by frame at the document's rate when that's asked for (a
- * preview of what a GIF will look like). With an animation in hand it's that part which goes round.
+ * Moves the playhead in real time while the animation plays, round and round.
+ * As smoothly as the screen redraws, or frame by frame at the document's rate when that's asked for.
+ * With an animation in hand it's that part which goes round.
  */
 export const usePlayback = () => {
 	const isPlaying = useEditor((state) => state.isPlaying);

@@ -10,11 +10,7 @@ import type { TKeyframe, TTrack } from "../schema/animation";
 import type { TPaint, TStrokePaint } from "../schema/paint";
 import type { TShape } from "../schema/shape";
 
-/**
- * What the Solar System is drawn with: orbits seen at a slant, the keyframes that carry a
- * group around one, and a few looks (light on a ball, a gradient placed by hand, a ring's
- * near and far halves).
- */
+/** What the Solar System is drawn with. */
 
 export const WIDTH = 1920;
 export const HEIGHT = 1080;
@@ -104,8 +100,9 @@ export const cutOut = (from: TShape, cutter: TShape): TShape => {
 };
 
 /**
- * An orbit: an ellipse in the plane the planets share, with the sun at one focus, seen at a
- * slant. A planet's is a circle (`stretch` 0); a comet's is long and thin.
+ * An orbit: an ellipse in the plane the planets share, with the sun at one focus, seen at a slant.
+ * A planet's is a circle (`stretch` 0).
+ * A comet's is long and thin.
  */
 export interface IOrbit {
 	reach: number;
@@ -142,9 +139,8 @@ export const onOrbit = (orbit: IOrbit, angle: number): TVec => {
 const QUARTERS = [0, 1, 2, 3].map((quarter) => (quarter * TAU) / 4);
 
 /**
- * An orbit's path as a shape: a curve from each angle to the next and back to the first, exact
- * however the orbit lies. Four quarters by default; a stretched orbit is given the angles its
- * rider is at after equal times (`evenTimeAngles`), so the points lie closer where it's slow.
+ * An orbit's path as a shape.
+ * Four quarters by default.
  */
 export const orbitPath = (
 	name: string,
@@ -204,12 +200,7 @@ const timeAt = (orbit: IOrbit, start: number, angle: number, turnCount: number) 
 /** A stretched orbit's path has its points at these: it starts nearest the sun and runs the way its rider goes. */
 export const FROM_NEAREST = [0, 1, 2, 3].map((quarter) => (-quarter * TAU) / 4);
 
-/**
- * How something rides a stretched orbit's path (four points a quarter turn apart, from nearest
- * the sun, the way it goes, and paced by those points) so that it hurries past the sun as an
- * orbit that shape has it: the ease of one lap, as the curve that comes nearest to it, and
- * where in the lap it is when it's at `start`.
- */
+/** How something rides a stretched orbit's path. */
 export const paceOnOrbit = (orbit: IOrbit, start: number) => {
 	const stretch = orbit.stretch ?? 0;
 	const SAMPLES = 48;
@@ -278,11 +269,7 @@ export const paceOnOrbit = (orbit: IOrbit, start: number) => {
 	};
 };
 
-/**
- * The angles something on an orbit is at after equal times, `count` of them in one turn from
- * `start`: fast near the sun, so further apart there. A path with its points at these carries
- * a rider paced by its points at the speed an orbit that shape has.
- */
+/** The angles something on an orbit is at after equal times, `count` of them in one turn from `start`. */
 export const evenTimeAngles = (orbit: IOrbit, start: number, count: number) => {
 	const stretch = orbit.stretch ?? 0;
 	const swept = (at: number) => at - stretch * Math.sin(at);
@@ -319,10 +306,7 @@ const anglesOf = (start: number, turnCount: number, count: number, from = 0) => 
 	return angles;
 };
 
-/**
- * Keyframes that keep a shape turned from the sun as it goes around (a planet's night side),
- * or turned to trail behind it (a comet's tail).
- */
+/** Keyframes that keep a shape turned from the sun as it goes around, or turned to trail behind it. */
 export const turnedFromSun = (
 	shape: TShape,
 	orbit: IOrbit,

@@ -27,9 +27,9 @@ interface ITourCardProps {
 	pointsAt: () => HTMLElement[];
 	outlines?: () => HTMLElement[];
 	/**
-	 * Which side of them it's on: `beside` the panel they're in (the first of them says how high),
-	 * or `under` them. Where there's no room for either it's a strip in the page's own layout (`bottom`),
-	 * so it covers nothing.
+	 * Which side of them it's on: `beside` the panel they're in, or `under` them.
+	 * Where there's no room for either it's a strip in the page's own layout (`bottom`).
+	 * So it covers nothing.
 	 */
 	side: "beside" | "under" | "bottom";
 	howToReturn: string;
@@ -49,8 +49,8 @@ interface IPlace {
 }
 
 /**
- * One step of a guided tour: a card beside the very controls it's about, which work as ever. It
- * covers and dims nothing, takes no focus, and goes by what's done on the page, not by reading on.
+ * One step of a guided tour: a card beside the very controls it's about, which work as ever.
+ * It covers and dims nothing, takes no focus, and goes by what's done on the page, not by reading on.
  */
 export const TourCard = ({
 	title,

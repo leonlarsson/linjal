@@ -50,8 +50,7 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 	};
 	// How its settings are keyframed: the group's own, changed here and written back on Update.
 	// The column shows the settings as they are at the playhead, as the inspector shows a shape.
-	// Both are one picture, as on the patterns page, so they're undone and redone as there; its size
-	// and grid say nothing here.
+	// Both are one picture, as on the patterns page, so they're undone and redone as there.
 	const [opening] = useState(() =>
 		startHistory({
 			settings: startsFrom(),

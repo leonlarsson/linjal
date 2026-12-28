@@ -1,11 +1,9 @@
 import { clamp, degToRad, type IBounds, lerp, TAU, type TVec } from "#/lib/math";
 
 /**
- * Bends of the plane that can lie over each other as they please and never tear or fold it: what
- * Op art's figures are bent by. Each says how fast every place is pushed, and which way; all of
- * them are added up, and each place is carried along for the same while. Places carried by one
- * smooth stream never meet, so whatever two bends do to each other, cells next to each other stay
- * so, and the order they come in means nothing.
+ * Bends of the plane that can lie over each other as they please and never tear or fold it.
+ * Each says how fast every place is pushed, and which way.
+ * All of them are added up, and each place is carried along for the same while.
  */
 
 /** One bend, as it lies on the page. */
@@ -14,10 +12,6 @@ export interface IBend {
 	at: TVec;
 	/** How far it reaches from its middle, in px. */
 	reach: number;
-	/**
-	 * How strong it is: a bulge's middle comes out e to the power of this as large, a twirl's is
-	 * turned by this many radians, and a wave swings this many px to either side.
-	 */
 	strength: number;
 	/** How it ends at its rim: 1 at an edge, as a ball does, 2 and more running out like a hill. */
 	fall: number;
@@ -36,8 +30,8 @@ const STEPS = 10;
 const push = new Float64Array(6);
 
 /**
- * How everything together pushes a place, into `push`; without how that changes where only the
- * place is asked for, which is half the work.
+ * How everything together pushes a place, into `push`.
+ * Without how that changes where only the place is asked for, which is half the work.
  */
 const pushAt = (bends: IBend[], x: number, y: number, isPlaceOnly: boolean) => {
 	push.fill(0);
@@ -117,9 +111,8 @@ const pushAt = (bends: IBend[], x: number, y: number, isPlaceOnly: boolean) => {
 };
 
 /**
- * What a place is carried with: where it is with its two steps, the same a part of a step on, and
- * the four changes a step is made of. Always these same ones, since a tunnel's squares have places
- * carried by the hundred thousand and an array for each change was most of the garbage.
+ * What a place is carried with.
+ * Always these same ones.
  */
 const now = new Float64Array(6);
 const on = new Float64Array(6);
@@ -227,10 +220,7 @@ export const bentTo = (bends: IBend[], x: number, y: number, isBack = false): TV
 
 const PLACES_ASIDE = 48;
 
-/**
- * The part of the flat sheet that shows in a box, turned by `turn` round `middle`: as nothing
- * tears, what's inside the box is what's inside its outline followed back.
- */
+/** The part of the flat sheet that shows in a box, turned by `turn` round `middle`. */
 export const sheetShown = (bends: IBend[], box: IBounds, middle: TVec, turn: number): IBounds => {
 	const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
 	const shown: IBounds = {

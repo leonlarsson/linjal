@@ -2,10 +2,7 @@ import type { IBounds, TMatrix, TVec } from "#/lib/math";
 
 import { type TPath, transformPath } from "./path";
 
-/**
- * A path as runs of sides, one after the other, for what looks at the lines themselves: which
- * way they go round, which of them two areas share, whether they come round again.
- */
+/** A path as runs of sides, one after the other, for what looks at the lines themselves. */
 
 /** How far a cubic curve's handles reach along a quarter of a circle, as a share of its radius. */
 export const QUARTER = 0.5522847498;

@@ -22,9 +22,7 @@ import { figuresIn, finenessOf, newSplitFigure } from "./splitLook";
 
 /**
  * Split color: a figure drawn by lines alone, once in every color, each a step from the last.
- * Colors add up as light does (or as ink, on a pale ground), so it's white where they all lie and
- * colored only where they part. From one side it can come loose: its lines break into pieces that
- * drift off, and what turns through that side falls apart and comes together again.
+ * Colors add up as light does, so it's white where they all lie and colored only where they part.
  */
 
 interface ILine {
@@ -376,8 +374,9 @@ const linesRound = (
 /** How far a flat figure swings to either side as it turns, in degrees. */
 const SWING = 50;
 /**
- * Those that are the same from every side: turned, they'd look as if they stood still, so they nod
- * and sway as they go, by so many degrees. A ring, for the same reason, tumbles right over.
+ * Those that are the same from every side: turned, they'd look as if they stood still.
+ * So they nod and sway as they go, by so many degrees.
+ * A ring, for the same reason, tumbles right over.
  */
 const NODDING: TSplitKind[] = ["ball", "vase", "goblet", "pawn"];
 const NOD = 24;
@@ -458,10 +457,6 @@ const PATCHES_ALONG = 90;
 /** How far under its own surface a line may seem to lie and still be seen, as a share of a figure. */
 const SKIN = 0.005;
 
-/**
- * Whether a place of a round figure is seen or lies behind some of it: above 0 where it's seen, and
- * 0 where it goes out of sight, so that a line can be cut just there.
- */
 const sightOf = (wound: IWound, { seenAt }: TView): ((place: TPlace) => number) => {
 	const along = Math.ceil(PATCHES_ALONG * Math.max(1, wound.length / 1.6));
 	const spots = Array.from({ length: (along + 1) * (PATCHES_ROUND + 1) }, (_, i) =>
@@ -548,10 +543,6 @@ interface IDrawn {
 	sight?: number[];
 }
 
-/**
- * The stretches of lines that are seen. It's done last, once pieces have come loose, so that one
- * going round the edge of a figure is cut shorter bit by bit and is the same piece all the while.
- */
 const seenOf = (lines: IDrawn[]): IDrawn[] =>
 	lines.flatMap(({ spots, isClosed, sight }): IDrawn[] => {
 		if (!sight) {
@@ -586,9 +577,9 @@ const seenOf = (lines: IDrawn[]): IDrawn[] =>
 	});
 
 /**
- * A figure's lines on the page, with what has come loose of them in pieces. They're cut where they
- * always are along a line, whichever way the figure is turned, so each piece keeps its own way of
- * going; how loose one is goes by where on the page it is.
+ * A figure's lines on the page, with what has come loose of them in pieces.
+ * They're cut where they always are along a line, whichever way the figure is turned.
+ * So each piece keeps its own way of going.
  */
 const loosened = (
 	lines: ILine[],

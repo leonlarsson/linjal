@@ -183,10 +183,7 @@ export const ringsIn = (options: TPattern): IPatternMade => {
 	return { shapes, groups: [group] };
 };
 
-/**
- * Soft patches of colour that run into one another: each a rectangle over the whole box,
- * filled from a colour at a place in it out to nothing.
- */
+/** Soft patches of colour that run into one another. */
 export const washIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 	const { box, colors } = options;
 	const width = box.maxX - box.minX;
@@ -227,8 +224,6 @@ export const washIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 			];
 		}
 
-		// On a tile that repeats, a square of its own for each copy that shows, and none so wide
-		// that it lies over itself again and again, which would leave one flat color.
 		const far = Math.min(reach * Math.max(width, height), nearestCopy(wrap) * 0.8);
 		const own = { at: atShareOf(box, gradientCenter) };
 

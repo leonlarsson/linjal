@@ -22,10 +22,7 @@ export const APP_REPO_URL = "https://github.com/leonlarsson/linjal";
 /** Where it lives, without a slash at the end. Links in previews and for search engines start here. */
 export const APP_URL = "https://linjal.app";
 
-/**
- * The mark's own green: the colour a link preview is edged with where a chat app edges one
- * (it's read from the page's `theme-color`).
- */
+/** The mark's own green. */
 export const APP_BRAND_COLOR = "#2ff0b4";
 
 /** The colour of the app's own darkest surface, which a browser's bars take once the page runs. */

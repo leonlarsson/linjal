@@ -64,10 +64,6 @@ const strokeOf = (tool: IPixelTool, canvas: ICanvas): TGoTo => {
 	};
 };
 
-/**
- * A stroke one pixel wide: where the way turns by a pixel across and a pixel down, the corner between
- * the two is taken out again, so a line drawn by hand is never two thick.
- */
 const cleanStrokeOf = (canvas: ICanvas): TGoTo => {
 	const trail: { x: number; y: number; putBack: () => void }[] = [];
 	const dot = (x: number, y: number) => {

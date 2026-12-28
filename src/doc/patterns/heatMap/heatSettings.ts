@@ -268,8 +268,8 @@ const noPulses = ({ pulseStrength }: TConnection) =>
 export const MOST_HOTSPOTS = 24;
 
 /**
- * Another placed hotspot: where it's put, or, put nowhere, in the middle and then round it, so
- * none lands on another.
+ * Another placed hotspot: where it's put, or, put nowhere, in the middle and then round it.
+ * So none lands on another.
  */
 export const newHotspot = (points: THotspot[], at?: { x: number; y: number }): THotspot => {
 	const turn = points.length * 2.4;

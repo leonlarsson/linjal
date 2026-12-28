@@ -38,10 +38,7 @@ export const BotanicalPetalsSchema = z.object({
 	id: ItemIdSchema,
 	form: z.enum(["round", "pointed", "notched", "frilled", "narrow"]).default("round"),
 	petalCount: z.number().int().min(3).max(40).default(5),
-	/**
-	 * How far out it reaches, as a share of the flower, and how much of its room each petal takes:
-	 * past 1 they lie over each other.
-	 */
+	/** How far out it reaches. */
 	reach: z.number().min(0.1).max(1.5).default(1),
 	width: z.number().min(0.2).max(1.7).default(0.92),
 	/** How far it's turned, as a share of the way to the next petal. */

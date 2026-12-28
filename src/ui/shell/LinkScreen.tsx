@@ -14,10 +14,7 @@ interface ILinkScreenProps {
 	onGoOn: () => void;
 }
 
-/**
- * While a share link's document or pattern is read, before it's shown: that it's coming, how
- * long is left when it isn't there yet, or why it can't be opened, with a way on.
- */
+/** While a share link's document or pattern is read, before it's shown. */
 export const LinkScreen = ({ noun, secondsLeft, failure, goOnLabel, onGoOn }: ILinkScreenProps) =>
 	failure ? (
 		<MessagePage

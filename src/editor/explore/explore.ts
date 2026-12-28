@@ -10,18 +10,14 @@ import type { ISize } from "#/lib/size";
 
 import { DEFAULT_GRID, type IPatternPicture } from "../patterns/patternLink";
 
-/**
- * Explore: walls within walls. A wall is one pattern, large, with six round it, each a step away:
- * three near it and three further off (`doc/patterns/variations.ts`). Going
- * to one of the six makes it the large one of a wall of its own, for as long as someone likes.
- * Where it's been is a trail, which is gone back along the way it was come.
- */
-
 /** A pattern somewhere on a wall. Its pictures are kept by its `id`, so it's the same one wherever it goes. */
 export interface IExploreStep {
 	id: string;
 	picture: IPatternPicture;
-	/** What it is beside the one it was round, in a word or two: "Busier", "Ember colors". Nothing for one that's on no wall. */
+	/**
+	 * What it is beside the one it was round, in a word or two: "Busier", "Ember colors".
+	 * Nothing for one that's on no wall.
+	 */
 	change: string;
 	mood?: IMoodStep;
 	turn: number;

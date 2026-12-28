@@ -124,8 +124,7 @@ const Walls = ({ print: sent, examples, lookedFor }: IPatternsHomeProps) => {
 };
 
 /**
- * The patterns' start page (`/patterns`): one print on a wall, which Randomize and the sets of
- * colors change right there, and under it what else there is to do, the kinds and a few examples.
+ * The patterns' start page (`/patterns`): one print on a wall.
  * The server sends all of it, so it reads the same without scripts.
  */
 export const PatternsHome = (props: IPatternsHomeProps) => {

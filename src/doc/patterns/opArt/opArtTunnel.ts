@@ -15,12 +15,8 @@ import {
 } from "./opArtFigures";
 
 /**
- * Op art's tunnels: a checkerboard rolled up round each tunnel's far end, its squares ever smaller
- * towards it. With several, the squares run round all of them far out, and part in between into those of
- * each: the board is laid out by how near a place is to every end at once (the sum of the logs
- * of how far off they are) and by which way it lies from them, as one complex number, so every
- * square stays square. Several places on the page then share one on the board, one round each end,
- * and a square's outline is followed from corner to corner to stay on the same one.
+ * Op art's tunnels: a checkerboard rolled up round each tunnel's far end.
+ * Several places on the page then share one on the board, one round each end.
  */
 
 type TComplex = TVec;
@@ -60,10 +56,9 @@ const stepAt = (ends: TVec[], [x, y]: TVec, step: TComplex): TComplex => {
 };
 
 /**
- * The place on from one, on the same turn round, by small steps each put right after. Midway
- * between ends two turns meet and the way on parts: the nearer to that, the smaller the steps, or
- * it would come out on the other one. All in plain numbers, since it's run several times for every
- * side of every square.
+ * The place on from one, on the same turn round, by small steps each put right after.
+ * Midway between ends two turns meet and the way on parts.
+ * The nearer to that, the smaller the steps, or it would come out on the other one.
  */
 const followed = (ends: TVec[], from: TVec, to: TComplex): TVec => {
 	let [x, y] = from;
@@ -138,10 +133,7 @@ const placesAt = (ends: TVec[], [out, round]: TComplex, guess: TVec[]): TVec[] =
 	return places;
 };
 
-/**
- * Where an end goes that's to have room between it and those there already: where it is, right
- * beside the one it's too near, or else on the first place found round that, ever farther out.
- */
+/** Where an end goes that's to have room between it and those there already. */
 const clearOf = (ends: TVec[], end: TVec, least: number): TVec => {
 	const roomAt = ([x, y]: TVec) => Math.min(...ends.map(([ex, ey]) => Math.hypot(x - ex, y - ey)));
 	const isClear = (at: TVec) => roomAt(at) > least * 0.999;
@@ -201,8 +193,8 @@ export const tunnelIn = (
 	const count = opArt.tunnels.length;
 	// So many squares round each that those halfway out are the size asked for.
 	const often = 2 * turns;
-	// A square's area goes by the square of its size, so each tunnel's squares go by this one's. It
-	// goes by how many ends there are, never where: moving one mustn't lay the board anew.
+	// A square's area goes by the square of its size, so each tunnel's squares go by this one's.
+	// It goes by how many ends there are, never where: moving one mustn't lay the board anew.
 	const most = Math.sqrt((MOST_CELLS * 2 * TAU) / (LEVELS * count));
 	const around =
 		clamp(Math.round((TAU * unit * 0.5) / size / often), 1, Math.floor(most / often)) * often;
@@ -226,10 +218,7 @@ export const tunnelIn = (
 			stepOf: ([dx, dy]: TVec): TVec => [(xu * dx + xv * dy) * unit, (yu * dx + yv * dy) * unit],
 		};
 	};
-	/**
-	 * A side of a square, from a place on the page along the board, into `pieces`, and the place it
-	 * ends at, with where that comes to lie, which the next side starts from.
-	 */
+	/** A side of a square, from a place on the page along the board, into `pieces`. */
 	const sideOf = (
 		pieces: IPiece[],
 		{ place: from, spot: start }: ISideEnd,
@@ -276,8 +265,8 @@ export const tunnelIn = (
 		),
 	);
 	const hasDarkInk = lightnessOf(markColorsOf(colors)[0]) < lightnessOf(colors[0]);
-	// Never laid out from where the way parts between two ends, though a corner there would look the
-	// neatest: every square would then whirl round as one of them is moved.
+	// Never laid out from where the way parts between two ends.
+	// Every square would then whirl round as one of them is moved.
 	const turned = degToRad(angle) * count;
 	const gone = (flowShift - Math.floor(flowShift)) * often;
 	const small = Math.sqrt(Math.min(opArt.inkShare * 2, 1));

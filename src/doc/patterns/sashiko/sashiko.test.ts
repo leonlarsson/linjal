@@ -166,8 +166,8 @@ const asksNear = (places: TVec[], reach: number) => {
 };
 
 /**
- * Whether what's round a place looks the same a quarter turned, but not flipped over any line
- * through it: a hooked cross, or anything that could be taken for one.
+ * Whether what's round a place looks the same a quarter turned.
+ * But not flipped over any line through it: a hooked cross, or anything that could be taken for one.
  */
 const isHookedAt = (middle: TVec, near: TVec[], radius: number, isThere: (at: TVec) => boolean) => {
 	const inside = near.filter(([x, y]) => Math.hypot(x, y) < radius);

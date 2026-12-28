@@ -18,8 +18,8 @@ const isIn = (sets: Pick<IColorSet, "colors">[], colors: string[]) =>
 	sets.some((set) => set.colors.join() === colors.join());
 
 /**
- * The sets of colors the pattern can take, in one row that's swiped along: those made for its kind
- * first. Colors no set has (a throw's, a link's) stay at its start while others are tried.
+ * The sets of colors the pattern can take, in one row that's swiped along.
+ * Colors no set has (a throw's, a link's) stay at its start while others are tried.
  */
 export const ColorRow = ({ settings, onPick }: IColorRowProps) => {
 	const row = useRef<HTMLDivElement>(null);

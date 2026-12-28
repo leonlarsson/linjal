@@ -3,10 +3,7 @@ import type { ReactNode } from "react";
 import type { TOwnSetting } from "#/doc/patterns/settings/kinds";
 import { ColorField, SegmentedField, SelectField, SliderField, SwitchField } from "#/ui/kit";
 
-/**
- * A field with more choices than this, or more letters in them, has them in a list, since they'd be
- * cut short side by side.
- */
+/** A field with more choices than this, or more letters in them, has them in a list. */
 const MOST_SEGMENTS = 5;
 
 const MOST_SEGMENT_LETTERS = 25;

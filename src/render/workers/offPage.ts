@@ -20,8 +20,9 @@ interface IOffPageAnswers<TReply> {
 }
 
 /**
- * A worker of one's own for drawing the page shouldn't wait for. It starts by saying that it's
- * ready, so one that never comes is known. Null where none may start at all.
+ * A worker of one's own for drawing the page shouldn't wait for.
+ * It starts by saying that it's ready, so one that never comes is known.
+ * Null where none may start at all.
  */
 export const workOffPage = <TAsk, TReply extends { kind: string }>(
 	start: () => Worker,

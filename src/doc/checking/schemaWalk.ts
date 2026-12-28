@@ -33,9 +33,9 @@ export interface INumberRange {
 }
 
 /**
- * Every number a schema holds, by its path, with `*` for any item of a list and any name in a
- * record, and each one's range. The schemas in `roots` go by a name of their own instead of
- * where they were met: a paint is the same thing wherever it is.
+ * Every number a schema holds, by its path.
+ * The schemas in `roots` go by a name of their own instead of where they were met.
+ * A paint is the same thing wherever it is.
  */
 export const numbersIn = (schema: z.ZodType, roots: Map<z.ZodType, string> = new Map()) => {
 	const numbers = new Map<string, INumberRange>();

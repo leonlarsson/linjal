@@ -48,11 +48,8 @@ import {
 } from "./wrap";
 
 /**
- * Patterns that repeat: which kinds can, why the others can't, and how a tiling is made to fit
- * its tile. A tiling is the same again after certain steps, so it repeats once a whole number of
- * them reaches from the tile to the next: it's made at its size by the generator that always
- * makes it, then stretched by the little that takes. What isn't a tiling asks the wrap itself
- * (`doc/patterns/shared/wrap.ts`) as it strews, joins and draws.
+ * Patterns that repeat.
+ * A tiling is the same again after certain steps,.
  */
 
 type TKind = TPattern["kind"];
@@ -115,8 +112,9 @@ const WRAPPED: TKind[] = [
 interface ITiling {
 	unit: (size: number, options: TPattern) => TVec;
 	/**
-	 * In those columns and rows, two ways on after which it's the same again. `colorCount` is how
-	 * many colors go by a cell's place, which then come round too; 0 when none do.
+	 * In those columns and rows, two ways on after which it's the same again.
+	 * `colorCount` is how many colors go by a cell's place, which then come round too.
+	 * 0 when none do.
 	 */
 	again: (colorCount: number, options: TPattern) => [TVec, TVec];
 	density: number;
@@ -126,8 +124,8 @@ interface ITiling {
 	/** How far it's turned, in degrees; nothing for one that always stands upright. */
 	turn?: (options: TPattern) => number;
 	/**
-	 * How many go across is a setting of its own, not a matter of its size: the pairs of columns
-	 * nearest to it, whatever the rows are.
+	 * How many go across is a setting of its own, not a matter of its size.
+	 * The pairs of columns nearest to it, whatever the rows are.
 	 */
 	goesByCount?: (options: TPattern) => boolean;
 }
@@ -343,11 +341,6 @@ const fitOf = (tiling: ITiling, options: TPattern, wrap: IWrap, size: number): I
 		? turnedFit(tiling, tiling.turn(options), options, wrap, size)
 		: uprightFit(tiling, options, wrap, size);
 
-/**
- * Where the tile's corner is put in the room its cells are made in. Generators look for what lies
- * on a side in squares of round sizes: from 0, a side would run right along one's edge, and what's
- * on it be found or not by how it was rounded.
- */
 const ROOM_CORNER: TVec = [5.31371, 7.71927];
 
 /** The room a tiling is made in: the tile, in the generator's own px, with whole cells all round it. */
@@ -430,8 +423,7 @@ const tilingCells = (
 	generate: (options: TPattern) => IMesh,
 ): IMesh => {
 	const { fit, room } = fittedAt(tiling, options, wrap);
-	// Even first: what strays does so by its place on the tile, below, so it strays alike in
-	// every copy.
+	// Even first: what strays does so by its place on the tile, below, so it strays alike in every copy.
 	const made = generate({
 		...room.options,
 		box: room.box,
@@ -492,9 +484,9 @@ const tilingCells = (
 };
 
 /**
- * A mesh that repeats: the cells of one tile, whole, and copies of them wherever one reaches
- * what's shown, each knowing which cell it's a copy of (`cellOf`). They're put in an order that's
- * the same whichever edge they cross, so where cells overlap, and where dashes begin, is too.
+ * A mesh that repeats.
+ * They're put in an order that's the same whichever edge they cross.
+ * So where cells overlap, and where dashes begin, is too.
  */
 export const meshAcross = (
 	options: TPattern,
@@ -553,10 +545,7 @@ const BY_FOURS: [TVec, TVec] = [
 	[3, 1],
 ];
 
-/**
- * The grid that a pattern of marks lies on where its tile repeats: a cell as large as asked (`side`,
- * within what its kind makes), stretched by the little that puts a whole number into the tile.
- */
+/** The grid that a pattern of marks lies on where its tile repeats. */
 export const gridAcross = (options: TPattern, wrap: IWrap, side: TVec): IFittedGrid => {
 	const { kind, variant, colors } = options;
 
@@ -616,9 +605,8 @@ const stripesFit = (options: TPattern, wrap: IWrap) => {
 };
 
 /**
- * What a cell is coloured by where a tile repeats, by its number and its middle: a gradient that
- * runs out through its colors and back, so it comes round with the tile, or a light that rises
- * and falls the same way. Each cell strays from it by its number, so its copies stray alike.
+ * What a cell is coloured by where a tile repeats, by its number and its middle.
+ * Each cell strays from it by its number, so its copies stray alike.
  */
 export const colorAcross = (
 	options: TPattern,
@@ -675,8 +663,7 @@ export const stripesAcross = (options: TPattern, wrap: IWrap): IMesh => {
 	const starts = widths.reduce((list, width) => [...list, (list.at(-1) ?? 0) + width / whole], [0]);
 	const { along, onward } = stripeWays(wrap, wave.way);
 	const squared = wave.way[0] ** 2 + wave.way[1] ** 2;
-	// Where a line `at` waves on starts: straight across from the tile's corner, moved by whole
-	// waves as the tile is, so a dash begins at the same place of every copy.
+	// Where a line `at` waves on starts.
 	const startOf = (at: number): TVec => {
 		const turns = Math.floor(at + 1e-9);
 		const part = at - turns;
@@ -754,8 +741,8 @@ const stripeWays = (wrap: IWrap, way: TVec) => {
 };
 
 /**
- * A line's dashes, a little longer or shorter so that a whole number of them goes into a
- * length: they meet where the line comes round to itself.
+ * A line's dashes, a little longer or shorter so that a whole number of them goes into a length.
+ * They meet where the line comes round to itself.
  */
 export const withWholeDashes = (stroke: TStroke, length?: number): TStroke => {
 	const period = stroke.dashLength + (stroke.dashGap || stroke.dashLength);
@@ -805,8 +792,9 @@ const markSizeOf = (options: TPattern, wrap: IWrap): TVec | undefined => {
 };
 
 /**
- * The size and angle a repeating pattern's cells come out at: a whole number of them goes into
- * the tile, at an angle that comes round to itself. Null when it doesn't repeat.
+ * The size and angle a repeating pattern's cells come out at.
+ * A whole number of them goes into the tile, at an angle that comes round to itself.
+ * Null when it doesn't repeat.
  */
 export const repeatFitOf = (options: TPattern): IRepeatFit | null => {
 	if (!isRepeating(options)) {

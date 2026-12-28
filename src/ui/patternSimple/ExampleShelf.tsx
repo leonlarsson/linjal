@@ -21,8 +21,9 @@ interface IExampleShelfProps {
 }
 
 /**
- * Every example by its ready-made picture: those of the kind in hand first, then all the others,
- * mixed. It stays open, so one after another can be tried, in the order it opened with.
+ * Every example by its ready-made picture: those of the kind in hand first.
+ * Then all the others, mixed.
+ * It stays open, so one after another can be tried, in the order it opened with.
  */
 export const ExampleShelf = ({ kind, inHand, onPick }: IExampleShelfProps) => {
 	const [first] = useState(kind);

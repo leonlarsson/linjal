@@ -21,9 +21,8 @@ import {
 
 /**
  * Makes the frames of an export that moves, one after another for whoever puts the file together.
- * The page begins, and where it sees that it will take a while, workers go on: several frames at
- * once, a few ahead of the one that's used, and in order. Nothing is kept once it has been used.
- * What no worker makes, the page does, so an export never fails for want of one.
+ * The page begins, and where it sees that it will take a while, workers go on.
+ * Several frames at once, a few ahead of the one that's used, and in order.
  */
 
 /** More of them take more memory than they save time: each has the document and what it's made of. */
@@ -42,10 +41,6 @@ export const framesAhead = (workers: number, frameBytes: number) =>
 
 /** How long the page works before it's asked whether workers would be quicker, in ms. */
 const TRIED_MS = 250;
-/**
- * How long what's left has to take the page for workers to be worth starting, and how long each
- * frame, in ms: most of a quicker one is putting it in the file, which stays the page's.
- */
 const WORTH_MS = 2000;
 const WORTH_FRAME_MS = 30;
 /** About how long their first frame takes to come, in ms: those until then are the page's. */
@@ -65,8 +60,8 @@ interface IFrameMakerOptions {
 
 export interface IFrameMaker {
 	/**
-	 * Makes one thing of each of `count` frames, `workAt()` saying which, and hands them to `use`
-	 * one at a time, in order. A picture is gone once `use` is done with it.
+	 * Makes one thing of each of `count` frames, `workAt()` saying which.
+	 * A picture is gone once `use` is done with it.
 	 */
 	each: <Thing extends TExportThing>(
 		thing: Thing,
@@ -95,10 +90,6 @@ const letGo = (made: unknown) => {
 	}
 };
 
-/**
- * Takes in what workers send, as it comes, and gives a way to open each once it's its turn: what
- * a worker left to the page is drawn then, not before.
- */
 const newTaker = () => {
 	// Each names outlines by their place in the list it sent before, so each has its own receiver.
 	const receivers = new Map<number, ReturnType<typeof newListReceiver>>();

@@ -238,8 +238,9 @@ const MotionFields = ({ motion, onChange }: IMotionFieldsProps) => {
 };
 
 /**
- * The artwork is where the motion is seen large: it's moved out from under the dialog while
- * that's open. (Given to what's inside the dialog, which is there only once the dialog is.)
+ * The artwork is where the motion is seen large.
+ * It's moved out from under the dialog while that's open.
+ * (Given to what's inside the dialog, which is there only once the dialog is.).
  */
 const showArtworkBeside = (inside: HTMLDivElement | null) => {
 	const dialog = inside?.closest("[role=dialog]")?.getBoundingClientRect();

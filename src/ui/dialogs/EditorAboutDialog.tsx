@@ -4,8 +4,8 @@ import { useEditor } from "#/editor/store/store";
 import { AboutDialog } from "./AboutDialog";
 
 /**
- * About, in the editor and on its start page, where the Help menu, the bar and Ctrl+K open it. It's
- * apart from the dialog so a page without the editor doesn't load that with it.
+ * About, in the editor and on its start page, where the Help menu, the bar and Ctrl+K open it.
+ * It's apart from the dialog so a page without the editor doesn't load that with it.
  */
 export const EditorAboutDialog = () => {
 	const isOpen = useEditor((s) => s.dialog === "about");

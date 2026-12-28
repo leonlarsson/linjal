@@ -30,9 +30,8 @@ interface IGradientStopsProps {
 }
 
 /**
- * A gradient's colours: a strip with a swatch per stop, which can be dragged along it, and the
- * picked stop's colour and place below. With many stops close together, the strip zooms in
- * (the buttons, or Ctrl and the wheel over it) and the arrows step from stop to stop in order.
+ * A gradient's colours: a strip with a swatch per stop.
+ * With many stops close together, the strip zooms in and the arrows step from stop to stop in order.
  */
 export const GradientStops = ({ stops, onChange, swatches }: IGradientStopsProps) => {
 	const picked = useEditor((s) => s.pickedStop);
@@ -187,8 +186,9 @@ export const GradientStops = ({ stops, onChange, swatches }: IGradientStopsProps
 		drag.current = null;
 	};
 
-	// A stop too close to a neighbour for a whole swatch is a slim tick, so every stop shows and
-	// can be grabbed; the picked one is always a swatch.
+	// A stop too close to a neighbour for a whole swatch is a slim tick.
+	// So every stop shows and can be grabbed.
+	// The picked one is always a swatch.
 	const crowded = new Set<number>();
 
 	for (let r = 0; r < order.length; r++) {
@@ -203,8 +203,8 @@ export const GradientStops = ({ stops, onChange, swatches }: IGradientStopsProps
 
 	const visible = stops
 		.map((one, i) => ({ one, i, share: shareOf(one.offset) }))
-		// The picked thumb sits over its neighbours by its stacking, not its order: moving it in
-		// the page would end a drag that has just picked it.
+		// The picked thumb sits over its neighbours by its stacking, not its order.
+		// Moving it in the page would end a drag that has just picked it.
 		.filter(({ share }) => share >= -0.01 && share <= 1.01);
 
 	// Searched, the strip shows only when the stops are what's looked for, as a field would.

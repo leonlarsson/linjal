@@ -16,10 +16,9 @@ interface IPatternLinkProps {
 }
 
 /**
- * The way to the pattern generator with a pattern in hand, or to the patterns' start page: a real
- * link, so it opens in a tab of its own too, whose plain click leaves without loading the page
- * again. The pattern goes into the address as it's pointed at or pressed, since a page full of them
- * needn't write them all; on a phone it's one of a phone's shape.
+ * The way to the pattern generator with a pattern in hand, or to the patterns' start page: a real link.
+ * So it opens in a tab of its own too, whose plain click leaves without loading the page again.
+ * The pattern goes into the address as it's pointed at or pressed.
  */
 export const PatternLink = ({ picture, label, className, children }: IPatternLinkProps) => {
 	const placeOf = (): IPatternsPlace => {

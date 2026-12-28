@@ -3,16 +3,14 @@ import { clamp, lerp } from "#/lib/math";
 import { lerp3 } from "#/lib/vector3";
 
 /**
- * What two of the moods (`patternMoods.ts`) do to a pattern's colors: Loud draws them apart and
- * makes them strong, Light makes them, or the ground they lie on, lighter. Each has two ends,
- * worked out for the colors as they are, and moves every color the same share of its way to one of
- * them, in OKLab, where even steps look even.
+ * What two of the moods (`patternMoods.ts`) do to a pattern's colors.
+ * Each has two ends, worked out for the colors as they are.
  */
 
 /**
- * What a kind does with its first color. `ground`: the rest lie on it. `cells`: nothing, all the
- * colors are side by side. `page`: nothing either, and it draws no ground: the page, dark until
- * someone picks another, shows between them.
+ * What a kind does with its first color.
+ * `ground`: the rest lie on it.
+ * `cells`: nothing, all the colors are side by side.
  */
 export type TGroundUse = "ground" | "cells" | "page";
 
@@ -105,8 +103,8 @@ const QUIET_CHROMA = 0.07;
 const QUIET_TINTS = 0.045;
 
 /**
- * Soft: the colors close to each other and to one tint, so what's left is mostly texture. Colors
- * already that soft stay as they are, so quieted twice is quieted once.
+ * Soft: the colors close to each other and to one tint, so what's left is mostly texture.
+ * Colors already that soft stay as they are, so quieted twice is quieted once.
  */
 const quietEndOf = (labs: TLab[], use: TGroundUse): TLab[] => {
 	const middle = use === "ground" ? labs[0][0] : meanOf(labs.map((lab) => lab[0]));
@@ -175,8 +173,8 @@ const loudEndOf = (labs: TLab[], use: TGroundUse): TLab[] => {
 		}
 
 		const L = stretched(lab[0]);
-		// A hue of its own among the others goes to where that hue is strongest. Shades of one hue
-		// have only how light they are to tell them apart by, so they keep that.
+		// A hue of its own among the others goes to where that hue is strongest.
+		// Shades of one hue have only how light they are to tell them apart by, so they keep that.
 		const nearest = labs.reduce(
 			(least, other, at) =>
 				at === index
@@ -235,9 +233,9 @@ const shadedEndOf = (labs: TLab[], isLight: boolean): TLab[] => {
 };
 
 /**
- * The marks of a pattern on a ground that's become light, or dark. They keep their hues and their
- * order, moved so that what stood out most still does. A paper among them that the light ground
- * takes the place of becomes the ink, and so back.
+ * The marks of a pattern on a ground that's become light, or dark.
+ * They keep their hues and their order, moved so that what stood out most still does.
+ * A paper among them that the light ground takes the place of becomes the ink, and so back.
  */
 const marksOn = (labs: TLab[], isLight: boolean): TLab[] => {
 	const [ground, ...marks] = labs;
@@ -308,10 +306,6 @@ const endsOf = (labs: TLab[], mood: "loud" | "light", use: TGroundUse): IEnds =>
 			};
 };
 
-/**
- * How far a ground is from dark to light at each place of the slider: slowly near both ends, where
- * most good grounds are, and quickly past the middle, where nothing stands out from it.
- */
 const HURRY = 0.65;
 const groundPlaceAt = (mood: number) =>
 	mood - (HURRY * Math.sin(mood * Math.PI * 2)) / (Math.PI * 2);

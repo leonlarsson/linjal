@@ -25,8 +25,8 @@ const insetOf = ({ trim, width, height }: IPdfPage) =>
 		.join(" ");
 
 /**
- * The pages as they'll come out of the printer: the paper, the picture on it and the marks. A
- * poster's sheets lie side by side as they would on the floor.
+ * The pages as they'll come out of the printer: the paper, the picture on it and the marks.
+ * A poster's sheets lie side by side as they would on the floor.
  */
 export const PrintPreview = ({ printable, name }: IPrintPreviewProps) => {
 	const layout = printable?.layout;
@@ -88,11 +88,7 @@ export const PrintPreview = ({ printable, name }: IPrintPreviewProps) => {
 	);
 };
 
-/**
- * The document laid on its paper, worked out after the page has had a turn: finding out whether
- * the drawing goes on past its edge takes a while for a heavy one, and a field being dragged
- * mustn't wait for it.
- */
+/** The document laid on its paper, worked out after the page has had a turn. */
 export const usePrintable = (doc: TDoc, time: number, settings: TPrintSettings | null) => {
 	const [printable, setPrintable] = useState<IPrintable | null>(null);
 	useEffect(() => {

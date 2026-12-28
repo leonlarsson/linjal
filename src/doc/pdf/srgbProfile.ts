@@ -1,8 +1,4 @@
-/**
- * What the colors of a drawing mean, as an ICC profile: sRGB, made from its own definition so no
- * file of anyone's has to come along. A PDF carries it, so a print shop's programs know exactly
- * which red a red is before they turn it into inks.
- */
+/** What the colors of a drawing mean. */
 
 const PROFILE_NAME = "sRGB IEC61966-2.1";
 

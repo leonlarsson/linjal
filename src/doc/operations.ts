@@ -19,11 +19,6 @@ import { facetColorsOf } from "./look/facets";
 import type { TFacets } from "./schema/look";
 import type { TEdge, TShape } from "./schema/shape";
 
-/**
- * Things done to a whole shape. Like `network.ts`, these change the shape they're given in
- * place: call them inside the store's `commit()`.
- */
-
 /** Moves every point (or only `pointIds`) through a matrix, handles turning and scaling with them. */
 export const transformPoints = (shape: TShape, matrix: TMatrix, pointIds?: Set<string>) => {
 	for (const point of shape.points) {
@@ -68,8 +63,9 @@ export const centerOrigin = (shape: TShape) => {
 export type TMirrorSide = "start" | "center" | "end";
 
 /**
- * Where the origin is across the shape's box, along x (`axis` 0) or y: on the edge the box
- * starts at (left, top), in its middle, or on the edge it ends at; null when it's none of them.
+ * Where the origin is across the shape's box, along x (`axis` 0) or y.
+ * On the edge the box starts at, in its middle, or on the edge it ends at.
+ * Null when it's none of them.
  */
 export const mirrorSideOf = (shape: TShape, axis: 0 | 1): TMirrorSide | null => {
 	const box = localBoundsOf(shape);
@@ -94,8 +90,8 @@ export const setMirrorSide = (shape: TShape, axis: 0 | 1, side: TMirrorSide) => 
 };
 
 /**
- * The edge a half-drawn shape is most likely meant to be mirrored across: the one more of its
- * points lie on (the flat side of a half), the far one when neither has more.
+ * The edge a half-drawn shape is most likely meant to be mirrored across.
+ * The one more of its points lie on, the far one when neither has more.
  */
 export const likelyMirrorSide = (shape: TShape, axis: 0 | 1): TMirrorSide => {
 	const box = localBoundsOf(shape);
@@ -113,10 +109,9 @@ export const mirrorAxesOf = (kind: TShape["symmetry"]["kind"]): (0 | 1)[] =>
 	kind === "mirrorX" ? [0] : kind === "mirrorY" ? [1] : kind === "mirrorBoth" ? [0, 1] : [];
 
 /**
- * Makes a shape's symmetry real: every copy it draws becomes points and edges of the shape
- * itself, joined where they meet (the points on a mirror's line are shared), and the symmetry
- * is switched off. The shape looks the same and is one whole thing: its surfaces cross the
- * line, and each can be filled or shaded by itself.
+ * Makes a shape's symmetry real.
+ * The shape looks the same and is one whole thing.
+ * Its surfaces cross the line, and each can be filled or shaded by itself.
  */
 export const applySymmetry = (shape: TShape, copies: TMatrix[]) => {
 	if (copies.length < 2) {
@@ -239,7 +234,8 @@ export const subdivideEdges = (shape: TShape, edgeIds: string[]) => {
 
 /**
  * Cuts surfaces into triangles round a new point inside each: a line from it to every corner.
- * The pieces keep the surface's fill. Returns the new points' ids.
+ * The pieces keep the surface's fill.
+ * Returns the new points' ids.
  */
 export const fanSurfaces = (shape: TShape, surfaceKeys: string[]) => {
 	const index = indexShape(shape);
@@ -256,8 +252,7 @@ export const fanSurfaces = (shape: TShape, surfaceKeys: string[]) => {
 			continue;
 		}
 
-		// The middle of the corners when that's inside (it looks right for anything convex),
-		// else a point that surely is.
+		// The middle of the corners when that's inside, else a point that surely is.
 		const mean: TVec = [0, 0];
 
 		for (const id of corners) {
@@ -293,7 +288,7 @@ export const fanSurfaces = (shape: TShape, surfaceKeys: string[]) => {
 	return made;
 };
 
-/** Whether `p` sees every side of the outline from the same side (so it's inside, and lines to the corners stay inside). */
+/** Whether `p` sees every side of the outline from the same side. */
 const isConvexAround = (polygon: TVec[], p: TVec) => {
 	let sign = 0;
 
@@ -321,8 +316,8 @@ export interface IFacetLight extends Pick<TFacets, "lightAngle" | "contrast" | "
 }
 
 /**
- * Colours every surface as a facet of one lit solid, as fills that stay (`doc/look/facets.ts`; a
- * shape's own `facets` shades them anew whenever it's drawn instead). Only `surfaceKeys` when given.
+ * Colours every surface as a facet of one lit solid, as fills that stay.
+ * A shape's own `facets` shades them anew whenever it's drawn instead.
  */
 export const shadeFacets = (shape: TShape, light: IFacetLight, surfaceKeys?: string[]) => {
 	const surfaces = freshTopologyOf(shape).surfaces;

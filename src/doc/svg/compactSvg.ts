@@ -13,11 +13,9 @@ import type { TResolvedPaint } from "../look/paint";
 import { simplified } from "../patterns/shared/parts";
 
 /**
- * A display list written as the smallest SVG that draws the same: for a stylesheet, where every
- * byte is sent to everyone who opens the page. `doc/svg/svg.ts` writes SVG to be opened, taken apart
- * and drawn on in another app; this one is only ever looked at. Surfaces of one color are joined
- * into one outline, what's out of sight is left out, curves that are arcs are written as arcs,
- * and every number is rounded and counted from the one before it.
+ * A display list written as the smallest SVG that draws the same: for a stylesheet.
+ * `doc/svg/svg.ts` writes SVG to be opened, taken apart and drawn on in another app.
+ * This one is only ever looked at.
  */
 
 /** Pictures it can't write (a glow, a blend, a conic gradient, grain), which `doc/svg/svg.ts` can. */
@@ -79,9 +77,8 @@ const isFolded = ({ sides }: IRun) => {
 };
 
 /**
- * An area's outlines, each turned so that the nonzero rule fills what the even-odd one does: the
- * outer ones one way round and holes the other. Turned so, areas can lie over one another in one
- * path and none cuts a hole in the next.
+ * An area's outlines, each turned so that the nonzero rule fills what the even-odd one does.
+ * Turned so, areas can lie over one another in one path and none cuts a hole in the next.
  */
 const turnedAlike = (runs: IRun[]): IRun[] =>
 	runs.map((run) => {
@@ -146,8 +143,8 @@ const withFewerSides = (run: IRun): IRun => {
 	}
 
 	const all = [...sides.map(({ from }) => from), sides[sides.length - 1].to];
-	// One that comes back to where it began has no line from end to end to be held against, so
-	// it's taken in two, out to its farthest place and home.
+	// One that comes back to where it began has no line from end to end to be held against.
+	// So it's taken in two, out to its farthest place and home.
 	const outFrom = all.map(([x, y]) => Math.hypot(x - all[0][0], y - all[0][1]));
 	const farthest = outFrom.indexOf(Math.max(...outFrom));
 	const spots = [
@@ -162,8 +159,9 @@ const withFewerSides = (run: IRun): IRun => {
 };
 
 /**
- * Areas of one color as one outline: a side two of them share is run along once each way, which
- * leaves the area whole without it. What's left is followed round, whichever way it's joined.
+ * Areas of one color as one outline.
+ * A side two of them share is run along once each way, which leaves the area whole without it.
+ * What's left is followed round, whichever way it's joined.
  */
 const joinedAreas = (runs: IRun[]): IRun[] => {
 	const left = new Map<string, ISide[]>();
@@ -676,11 +674,7 @@ const areaOf = (spots: TVec[]) =>
 		}, 0),
 	) / 2;
 
-/**
- * The looks that lie side by side over the whole of it and leave nothing between them, as a
- * tiling's cells do: how many from the first on, or 0 when something shows through or they lie
- * over one another.
- */
+/** The looks that lie side by side over the whole of it and leave nothing between them. */
 const tiledBy = (drawn: IDrawn[], view: IBounds) => {
 	const whole = (view.maxX - view.minX) * (view.maxY - view.minY);
 	let covered = 0;
@@ -760,8 +754,8 @@ interface ICompactOptions {
 }
 
 /**
- * A display list as a small SVG. Throws `NotCompactError` for a picture with something in it
- * this doesn't write.
+ * A display list as a small SVG.
+ * Throws `NotCompactError` for a picture with something in it this doesn't write.
  */
 export const compactSvg = (
 	list: IDisplayList,
@@ -799,8 +793,8 @@ export const compactSvg = (
 		backgroundColor = drawn.shift()?.look.get("fill") ?? null;
 	}
 
-	// Of cells that cover everything, the color that takes the most to say needn't be drawn: it's
-	// what shows where no other is.
+	// Of cells that cover everything, the color that takes the most to say needn't be drawn.
+	// It's what shows where no other is.
 	const datas = new Map(
 		drawn.map((one) => [
 			one,

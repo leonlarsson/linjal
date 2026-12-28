@@ -18,16 +18,14 @@ interface IConfirmDialogProps {
 	danger?: boolean;
 	/** What the button that closes it without acting says; "Cancel" by default. */
 	cancelLabel?: string;
-	/**
-	 * The confirm button can't be pressed until this many seconds have gone by, counted down in
-	 * its label: for what destroys a lot, so a second click in a row never answers.
-	 */
+	/** The confirm button can't be pressed until this many seconds have gone by, counted down in its label. */
 	confirmDelaySeconds?: number;
 }
 
 /**
- * A modal yes/no question. Use it instead of `window.confirm`. Cancel and Escape close it
- * without acting (a press outside doesn't, so a stray click never answers); its title bar moves it.
+ * A modal yes/no question.
+ * Use it instead of `window.confirm`.
+ * Cancel and Escape close it without acting (a press outside doesn't, so a stray click never answers).
  */
 export const ConfirmDialog = ({
 	open,
@@ -96,8 +94,8 @@ export const ConfirmDialog = ({
 							}}
 						>
 							{confirmDelaySeconds > 0 ? (
-								// The label with its count is always laid out, so the button keeps one width
-								// from the first second to the last.
+								// The label with its count is always laid out.
+								// So the button keeps one width from the first second to the last.
 								<span className={styles.counted}>
 									<span aria-hidden="true">{`${confirmLabel} (${confirmDelaySeconds})`}</span>
 

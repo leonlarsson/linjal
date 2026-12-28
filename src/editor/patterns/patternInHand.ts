@@ -6,14 +6,13 @@ import { type IPatternPicture, patternFromLink } from "./patternLink";
 import { pageHistory, startHistory } from "./pictureHistory";
 
 /**
- * The pattern in hand, which the generator and the patterns' start page share: this tab's with its
- * undo steps, or the one this browser showed last. It needs nothing of the editor, so a page the
- * server sends can ask for it.
+ * The pattern in hand, which the generator and the patterns' start page share.
+ * It needs nothing of the editor, so a page the server sends can ask for it.
  */
 
 /**
- * Keeps the pattern in hand, as its link: the page's address stays clean, so this is what a reload
- * or a later visit opens on.
+ * Keeps the pattern in hand, as its link.
+ * The page's address stays clean, so this is what a reload or a later visit opens on.
  */
 export const rememberPattern = (link: string) => {
 	try {

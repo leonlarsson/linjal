@@ -16,14 +16,14 @@ import { toolOf } from "../tools";
 import { shapesFromSvg } from "./importSvg";
 
 /**
- * Bringing files in: an SVG becomes shapes that can be edited and animated (and so does a PDF's
- * first page, or an .ai file's, which holds its artwork as a PDF), and a document file is
- * opened. Images (PNG, JPEG and the like) aren't taken: a document holds drawings only.
+ * Bringing files in: an SVG becomes shapes that can be edited and animated.
+ * Images (PNG, JPEG and the like) aren't taken: a document holds drawings only.
  */
 
 /**
- * Adds shapes on top; with a name, and more than one of them, as a group of that name. The
- * groups the shapes came with (`inner`) go inside it.
+ * Adds shapes on top.
+ * With a name, and more than one of them, as a group of that name.
+ * The groups the shapes came with (`inner`) go inside it.
  */
 const addShapes = (shapes: TShape[], groupName?: string, inner: TGroup[] = []) => {
 	const state = editor();
@@ -48,8 +48,9 @@ const addShapes = (shapes: TShape[], groupName?: string, inner: TGroup[] = []) =
 const nameOfFile = (file: File) => file.name.replace(/\.[^.]+$/, "") || "Imported";
 
 /**
- * Brings SVG code in as shapes. `from` is what to call where it came from: a file's name, or
- * "the pasted SVG". Returns whether anything was added.
+ * Brings SVG code in as shapes.
+ * `from` is what to call where it came from: a file's name, or "the pasted SVG".
+ * Returns whether anything was added.
  */
 export const importSvgText = (
 	text: string,
@@ -128,9 +129,9 @@ const isSvgFile = (file: File) =>
 const isPdfFile = (file: File) => file.type === "application/pdf" || /\.(pdf|ai)$/i.test(file.name);
 
 /**
- * Takes what a paste brought from outside: copied files (SVGs, PDFs) or SVG
- * code as text, alone or inside HTML. Returns whether there was anything of that kind, so the
- * caller knows not to paste the editor's own copied shapes as well.
+ * Takes what a paste brought from outside: copied files or SVG code as text, alone or inside HTML.
+ * Returns whether there was anything of that kind.
+ * So the caller knows not to paste the editor's own copied shapes as well.
  */
 export const importFromPaste = (data: DataTransfer | null) => {
 	if (!data) {
@@ -201,8 +202,8 @@ const startWithArtwork = async (bringIn: () => unknown) => {
 };
 
 /**
- * Brings files in where there's no document to bring them into, or the open one is to stay as it
- * is: artwork gets a blank artboard of its own first.
+ * Brings files in where there's no document to bring them into, or the open one is to stay as it is.
+ * Artwork gets a blank artboard of its own first.
  */
 export const startFromFiles = async (files: File[], handles: (IFileHandle | null)[] = []) => {
 	const bringIn = () => importFiles(files, handles);

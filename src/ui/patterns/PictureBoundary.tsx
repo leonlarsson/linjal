@@ -21,11 +21,7 @@ interface IPictureBoundaryProps {
 
 const Nothing = () => null;
 
-/**
- * Round a pattern's large picture: one that can't be drawn says so in its place, and the rest of
- * the page (its settings, undo, the line under it) goes on working, so it can be changed into one
- * that can.
- */
+/** Round a pattern's large picture. */
 export const PictureBoundary = ({
 	picture,
 	controls,

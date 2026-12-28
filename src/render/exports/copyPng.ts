@@ -11,12 +11,8 @@ interface ICopyPngOptions {
 }
 
 /**
- * Puts a document's picture on the clipboard as a PNG, to paste straight into a chat or another
- * app, and says how it went. Whether it got there, for the button that asked to tick.
- *
- * Call it straight from the click. The clipboard is asked at once, with the picture still being
- * made: a browser only lets a click copy, and some have forgotten the click by the time a large
- * picture is ready.
+ * Puts a document's picture on the clipboard as a PNG.
+ * Call it straight from the click.
  */
 export const copyAsPng = async (doc: TDoc, { time, scale = 1 }: ICopyPngOptions) => {
 	if (typeof ClipboardItem === "undefined" || !navigator.clipboard?.write) {

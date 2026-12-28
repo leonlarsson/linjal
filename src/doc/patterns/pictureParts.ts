@@ -1,7 +1,4 @@
-/**
- * Which part of a picture stands for all of it where there's only room for a small one: read off
- * a render of it, so it holds for any pattern without a word about its kind.
- */
+/** Which part of a picture stands for all of it where there's only room for a small one. */
 
 import type { TVec } from "#/lib/math";
 
@@ -23,21 +20,8 @@ export interface IPicturePart {
 export const WHOLE_PICTURE: IPicturePart = { x: 0, y: 0, width: 1, height: 1 };
 
 export interface IPictureReader {
-	/**
-	 * How much of what's in the picture is still there once its render is made `times` smaller,
-	 * from 0 (all of it run together into one color) to 1.
-	 */
+	/** How much of what's in the picture is still there once its render is made `times` smaller. */
 	keptWhenSmaller: (times: number) => number;
-	/**
-	 * Where a window of this size (shares of the whole) looks most like the whole: with all its
-	 * colors, each in the measure the whole has it, and near the middle among places as good. Where
-	 * it only has to show them (`isFullest`), it's better the more there is well inside it, off its
-	 * edges, on a picture that's mostly bare; else it's to be as full as the whole and no fuller.
-	 * Its score goes from 0 to 1, and `covered` is how much of it, or of its inside where it's to be
-	 * the fullest, is anything but the picture's commonest color. Where it is comes as shares of the
-	 * way across and down (`at`), which `near` takes: it's then taken from elsewhere only where
-	 * that's plainly more like the whole.
-	 */
 	partLike: (
 		window: { width: number; height: number },
 		isFullest: boolean,
@@ -222,10 +206,7 @@ const strengthOf = ({ data }: IPixels) => {
 /** Less than this in both pictures is as good as nothing. */
 const LEAST_STRENGTH = 0.4;
 
-/**
- * How much of what's in two pictures of one size is different: 0 is nothing, and 1 about as much
- * as there is in them, however faint that is.
- */
+/** How much of what's in two pictures of one size is different. */
 export const changeBetween = (one: IPixels, other: IPixels) => {
 	const strength = Math.max(strengthOf(one), strengthOf(other));
 
@@ -245,8 +226,9 @@ export const changeBetween = (one: IPixels, other: IPixels) => {
 const LEAST_CHANGE = 0.14;
 
 /**
- * Whether a setting's values can be told apart by the same place at each of them. It asks nothing
- * about the kind or the setting, so one is pictured wherever it does something that shows.
+ * Whether a setting's values can be told apart by the same place at each of them.
+ * It asks nothing about the kind or the setting.
+ * So one is pictured wherever it does something that shows.
  */
 export const isTold = (seen: IPixels[]) =>
 	seen.some((one, i) =>
@@ -310,9 +292,8 @@ const lightIn = ({ data }: IPixels) => {
 };
 
 /**
- * Whether two pictures drawn very small, so only where their large things lie is left of them, have
- * those in the same places, whatever colors they're in, dark on light or light on dark. In one
- * that's nearly even all over there's nothing to go by, so it's like no other.
+ * Whether two pictures drawn very small,.
+ * In one that's nearly even all over there's nothing to go by, so it's like no other.
  */
 export const isLaidAlike = (one: IPixels, other: IPixels) => {
 	const [here, there] = [lightIn(one), lightIn(other)];
@@ -361,9 +342,9 @@ const neverFalls = (values: number[]) =>
 	values.every((value, i) => value >= 0.85 * Math.max(0, ...values.slice(0, i)));
 
 /**
- * Whether pictures from the least to the most of a size, or of a count, look like it: nothing in
- * them seems to shrink, or to get fewer, on the way. A small piece of a large picture can lie about
- * that, by where the few large marks happen to be.
+ * Whether pictures from the least to the most of a size, or of a count, look like it.
+ * Nothing in them seems to shrink, or to get fewer, on the way.
+ * A small piece of a large picture can lie about that, by where the few large marks happen to be.
  */
 export const looksLikeMore = (seen: IPixels[], of: "size" | "count") => {
 	const edges = seen.map(edgesIn);
@@ -378,8 +359,8 @@ export const looksLikeMore = (seen: IPixels[], of: "size" | "count") => {
 };
 
 /**
- * Whether one thing is another with nothing changed but amounts, as a dragged slider changes them:
- * a picture of the one then still says what the other looks like. A seed is no amount.
+ * Whether one thing is another with nothing changed but amounts.
+ * A seed is no amount.
  */
 export const isOnlyNudged = (before: unknown, after: unknown): boolean => {
 	if (typeof before !== "object" || typeof after !== "object" || !before || !after) {

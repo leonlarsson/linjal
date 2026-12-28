@@ -27,11 +27,7 @@ import {
 
 import { sceneOf } from "./asciiScenes";
 
-/**
- * ASCII: a picture typed in characters. A scene says how bright each place of a grid is, and the
- * place gets a character with as much ink as that. All alike characters of one color are one shape,
- * so a page of ten thousand of them is a few dozen shapes.
- */
+/** ASCII: a picture typed in characters. */
 
 export type TAsciiScene = z.output<typeof AsciiSceneSchema>;
 
@@ -271,8 +267,9 @@ export const ascii = (options: TPattern): IPatternMade => {
 		(inColor * all.length + glyph) * swells + swell;
 	const strays = own.unrest * 1.2;
 	/**
-	 * The looks that can ever come up. Each is a shape whether or not it has a character in it just
-	 * now, so a picture that moves is the same shapes all the way through.
+	 * The looks that can ever come up.
+	 * Each is a shape whether or not it has a character in it just now.
+	 * So a picture that moves is the same shapes all the way through.
 	 */
 	const everUsed = new Set<number>();
 

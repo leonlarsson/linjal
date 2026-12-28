@@ -30,10 +30,8 @@ const keptSettings = () => {
 };
 
 /**
- * The paper last printed on in this browser, turned the way this document lies, and one sheet of
- * it: a poster's settings are kept, but nobody wants eight sheets for not looking. A pattern that
- * repeats starts by going on all over it, unless its tile is larger than the paper: that would
- * show less than was on the screen.
+ * The paper last printed on in this browser, turned the way this document lies, and one sheet of it.
+ * A poster's settings are kept, but nobody wants eight sheets for not looking.
  */
 export const startingPrintSettings = (doc: TDoc): TPrintSettings => {
 	const last = keptSettings();

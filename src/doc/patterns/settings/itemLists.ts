@@ -163,12 +163,7 @@ const placedFaultsOf = (settings: TPatternSettings) =>
 		(id) => ScanlinesFaultSchema.parse({ id }),
 	);
 
-/**
- * What of a pattern can be placed on a picture of a size: a heat map's hotspots, a land's peaks and
- * its orbs, the shapes in a line, a city's centers and parks, warps and tunnels, the things in a
- * Pixel land, a guilloche's rosettes and ribbons, plants, an Engraving's objects and lights, and the
- * sounds in a Spectrogram.
- */
+/** What of a pattern can be placed on a picture of a size. */
 export const placedListsOf = (settings: TPatternSettings, picture = FULL_HD): IPlacedList[] => {
 	switch (settings.kind) {
 		case "heatmap":

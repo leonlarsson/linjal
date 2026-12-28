@@ -30,11 +30,7 @@ import { boxOnPage, type ITurn, sizeOnPage, type TStage } from "./stage";
 import { EASE } from "./timing";
 import type { IReadyMotion } from "./types";
 
-/**
- * The motions that bring a drawing in, and take it out again before the loop ends. Going out is
- * never coming in backwards: it's quicker, it gathers itself first, and it goes on the way it
- * was going.
- */
+/** The motions that bring a drawing in, and take it out again before the loop ends. */
 
 /** How lively a part can be: a small thing hops and spins, a large one would make the page lurch. */
 const nimbleness = (part: IPart) => lerp(1, 0.3, Math.min(part.bulk * 2.2, 1));
@@ -146,10 +142,7 @@ const colorsBeside = (shape: TShape) => {
 	return colors;
 };
 
-/**
- * A mesh has more colours than can each be flooded in. A copy of its lines draws itself, each line
- * in the colour beside it, and the mesh comes up as one behind them.
- */
+/** A mesh has more colours than can each be flooded in. */
 const drawMesh = (stage: TStage, shape: TShape, comes: ITurn, goes: ITurn | null) => {
 	const hasLine = shape.stroke.enabled && shape.stroke.width > 0;
 	const width = hasLine ? shape.stroke.width : (hairline(stage) * 0.6) / sizeOnPage(shape);
@@ -359,8 +352,6 @@ export const COMING_IN: IReadyMotion[] = [
 				const height = box.maxY - box.minY;
 				const pad =
 					Math.max(height * 0.02, stage.size * 0.008) + (stage.isJoined ? stage.size * 0.03 : 0);
-				// The window is open to the sky while things come up into it, and to the ground while
-				// they leave over its top: only the edge that hides something is ever near.
 				const open = height * 2 + stage.size * 0.4;
 				const masks = stage.hideOutside(
 					parts,
@@ -736,8 +727,8 @@ export const COMING_IN: IReadyMotion[] = [
 				return;
 			}
 
-			// A soft edge can't cross a gradient, so everything's seen through a window with a clean
-			// one, which slides over the drawing and on.
+			// A soft edge can't cross a gradient.
+			// So everything's seen through a window with a clean one, which slides over the drawing and on.
 			const [cos, sin] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)];
 			const across = Math.hypot(stage.width, stage.height) / 2 + 2;
 			// Only as long as the drawing is that way, so it's there from the first moment.

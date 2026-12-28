@@ -164,8 +164,8 @@ const fromOklab = ([L, A, B]: TLab, a: number): IRgba => {
 };
 
 /**
- * Colors read already, with where they are in OKLab: a pattern blends its few colors over and
- * over, and getting there and back is most of what a blend costs. Emptied when it's full.
+ * Colors read already, with where they are in OKLab.
+ * Emptied when it's full.
  */
 const read = new Map<string, { rgba: Readonly<IRgba>; lab: Readonly<TLab> }>();
 const MOST_READ = 512;
@@ -277,7 +277,10 @@ export const lightnessOf = (color: string) => toOklab(parseColor(color))[0];
 /** Black or white, whichever reads on top of `color`. */
 export const contrastOn = (color: string) => (lightnessOf(color) > 0.62 ? "#000000" : "#ffffff");
 
-/** How much light a colour gives, from 0 to 1. To the last digit as it is: patterns that are kept pick their inks by it. */
+/**
+ * How much light a colour gives, from 0 to 1.
+ * To the last digit as it is: patterns that are kept pick their inks by it.
+ */
 const luminanceOf = (color: string) => {
 	const { r, g, b } = parseColor(color);
 	const linear = (value: number) =>

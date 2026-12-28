@@ -30,9 +30,8 @@ interface IMoveOf {
 }
 
 /**
- * How a picture would be moved to look as it would with other settings, in its own px: larger
- * for another size, turned for another angle, along for another middle. Null where something
- * else was changed, or more than one of them.
+ * How a picture would be moved to look as it would with other settings, in its own px.
+ * Null where something else was changed, or more than one of them.
  */
 export const moveBetween = (
 	from: TSettings,
@@ -104,11 +103,8 @@ interface IWanted {
 }
 
 /**
- * For a pattern that takes long to draw, dragged on its picture: until the real one comes, the
- * last one is made larger, turned or moved at once. Only where that's true to it: many patterns
- * aren't laid out larger or turned as a whole (their colors stay, or other cells come), and a
- * picture that did something else first would be worse than one that waits. So each real picture
- * is held against the last one moved and unmoved, and what's nearer is done from then on.
+ * For a pattern that takes long to draw, dragged on its picture.
+ * Until the real one comes, the last one is made larger, turned or moved at once.
  */
 export const newPictureFollower = () => {
 	/** By kind, style and what's changed: what a picture is moved about, or null to leave it. */

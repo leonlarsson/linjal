@@ -39,10 +39,9 @@ interface IPatternBarProps extends Pick<ComponentProps<typeof PageMenu>, "at" | 
 }
 
 /**
- * The top bar of every page patterns are made and worked on, the same on each: the pages menu, and
- * at the right what's done with a picture one likes, with everything else in a menu at the end. It's
- * one row in any window: on a phone its buttons are their icons, and what still doesn't fit moves
- * into that menu.
+ * The top bar of every page patterns are made and worked on, the same on each.
+ * It's one row in any window.
+ * On a phone its buttons are their icons, and what still doesn't fit moves into that menu.
  */
 export const PatternBar = ({
 	at,

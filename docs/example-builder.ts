@@ -19,14 +19,6 @@ import {
 } from "#/doc/starters/streetKit";
 import { seededRandom, type TVec } from "#/lib/math";
 
-/**
- * A worked example for docs/drawing-documents.md: a lighthouse at night, small enough to read
- * in one go, using each of the building blocks once. Build and look at it with
- *
- *   pnpm doc:build docs/example-builder.ts /tmp/lighthouse.json
- *   pnpm doc:render /tmp/lighthouse.json /tmp/lighthouse.png --times 0,2,4,6
- */
-
 const WIDTH = 960;
 const HEIGHT = 540;
 const LOOP = 8;
@@ -52,8 +44,9 @@ export const build = (): TDoc => {
 	const shapes: TShape[] = [];
 	const tracks: TTrack[] = [];
 
-	// Bottom first. The sky is one rectangle with a gradient; the background colour under it
-	// only shows if something is see-through.
+	// Bottom first.
+	// The sky is one rectangle with a gradient.
+	// The background colour under it only shows if something is see-through.
 	shapes.push(
 		patch("Sky", box(0, 0, WIDTH, SEA), gradient("#070b1c", "#27345f", 90, "#131a3a"), {
 			isLocked: true,
@@ -70,8 +63,8 @@ export const build = (): TDoc => {
 	});
 	shapes.push(stars);
 
-	// Light is a radial gradient that ends see-through, blended with Add, under the thing that
-	// shines. It's cheaper and softer than a large glow.
+	// Light is a radial gradient that ends see-through, blended with Add, under the thing that shines.
+	// It's cheaper and softer than a large glow.
 	shapes.push(
 		patch(
 			"Moon halo",
@@ -89,8 +82,9 @@ export const build = (): TDoc => {
 		}),
 	);
 
-	// The sea: a gradient, and wave lines that are one shape with the Wave effect. An effect
-	// loops by itself; nothing here needs a keyframe.
+	// The sea: a gradient, and wave lines that are one shape with the Wave effect.
+	// An effect loops by itself.
+	// Nothing here needs a keyframe.
 	shapes.push(patch("Sea", box(0, SEA, WIDTH, HEIGHT), gradient("#16224a", "#060a18", 90)));
 	const waveLines = Array.from({ length: 7 }, (_, row): TVec[] => {
 		const y = SEA + 14 + row * 19;
@@ -168,8 +162,9 @@ export const build = (): TDoc => {
 		),
 	);
 
-	// The beam: a triangle whose gradient ends see-through, turning around the lamp. `origin`
-	// is the point a shape turns around, in its own space. Sway is an effect, so it loops.
+	// The beam: a triangle whose gradient ends see-through, turning around the lamp.
+	// `origin` is the point a shape turns around, in its own space.
+	// Sway is an effect, so it loops.
 	shapes.push(
 		parts("Beam", [[LAMP, [LAMP[0] - 620, LAMP[1] - 70], [LAMP[0] - 620, LAMP[1] + 70]]], true, {
 			origin: LAMP,
@@ -195,8 +190,9 @@ export const build = (): TDoc => {
 	shapes.push(lamp);
 	tracks.push(loopTrack(lamp.id, "glow.radius", [26, 44, 26, 44]));
 
-	// Something that travels rides a line (`follow`): no keyframes, and the line can be
-	// reshaped after. The line is a shape too; hidden, it still carries its rider.
+	// Something that travels rides a line (`follow`): no keyframes, and the line can be reshaped after.
+	// The line is a shape too.
+	// Hidden, it still carries its rider.
 	const course = curves(
 		"Boat's course",
 		[

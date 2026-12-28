@@ -125,7 +125,8 @@ export const examplesStartingWith = (kind: TPatternKind): IPatternExample[] => [
 ];
 
 /**
- * What a kind's page shows under its first picture: the other examples it has, then as many of its throws as make it two full rows.
+ * What a kind's page shows under its first picture.
+ * The other examples it has, then as many of its throws as make it two full rows.
  */
 export const showcaseOfKind = (kind: TPatternKind): IShownPattern[] => {
 	const [, ...others] = examplesOfKind(kind);

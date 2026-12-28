@@ -1,18 +1,11 @@
 import { clamp, fractionOf, smooth } from "#/lib/math";
 
 /**
- * How an engraving's lines are laid and cut. Lines lie on a surface at even steps of a coordinate
- * of its own, which bunch together on the page where it turns away. So that they stay as far apart
- * as asked, a line belongs to a rank (every line, every other, every fourth ...), and where they
- * come too close the lowest rank thins to nothing and ends in a point, the rest taking on its ink.
- * Nothing begins or ends at once, so nothing pops when the form or the light moves.
+ * How an engraving's lines are laid and cut.
+ * Lines lie on a surface at even steps of a coordinate of its own.
  */
 
-/**
- * A line as it's cut: where it runs, close together, and how wide it is there, 0 where it's lifted.
- * A picture has a hundred thousand such places, so they're rows of numbers which the next line
- * uses again: whoever takes one reads it there and then.
- */
+/** A line as it's cut: where it runs, close together, and how wide it is there, 0 where it's lifted. */
 export interface ICut {
 	/** How many places it has: what its rows hold after those was another line's. */
 	count: number;
@@ -44,10 +37,7 @@ export const startCut = (cut: ICut, line: number, flicksRound = 0) => {
 	cut.flicksRound = flicksRound;
 };
 
-/**
- * Takes a line on to its next place. Of a stretch where it's lifted only the two ends say
- * anything, how far it is from there to where it's on the paper, so those between are left out.
- */
+/** Takes a line on to its next place. */
 export const cutTo = (
 	cut: ICut,
 	x: number,
@@ -115,10 +105,7 @@ export const cutAlong = ({ xs, ys, widths, depths }: ILine, onCut: TOnCut, wide 
 	onCut(lineCut);
 };
 
-/**
- * How far a place is inside something nearer, in px along the page: over 0 it's hidden, by however
- * much, and just under 0 it's that far from its edge.
- */
+/** How far a place is inside something nearer, in px along the page. */
 export type THides = (x: number, y: number, depth: number) => number;
 
 /** One laying of lines over the forms, and what it takes to be cut. */
@@ -133,24 +120,20 @@ export interface IHatch {
 }
 
 /**
- * A hair, in px, line spacings or turns alike: less than shows, and far more than the last digits
- * browsers' math differs in. Two things that are as long as each other come out a digit apart in
- * one browser and not in the next, so nothing is decided by which is longer: only by whether one
- * is longer by more than this. A shared link would draw other points elsewhere (`nudge-math.mjs`).
+ * A hair, in px, line spacings or turns alike.
+ * Two things that are as long as each other come out a digit apart in one browser and not in the next.
+ * So nothing is decided by which is longer: only by whether one is longer by more than this.
  */
 export const HAIR = 1e-6;
 
 /**
- * A share far larger than two ways to work out one number differ by. What a quick way rules out by
- * more than this the exact one would too, so only what's close is asked for exactly, and what's
- * drawn is the same to the last digit.
+ * A share far larger than two ways to work out one number differ by.
+ * What a quick way rules out by more than this the exact one would too.
+ * So only what's close is asked for exactly, and what's drawn is the same to the last digit.
  */
 export const SURELY = 1e-9;
 
-/**
- * From where to where a straight line lies within its limits, which for each way it runs are where
- * it starts, how fast it goes, and the least and most there is that way: `[0, -1]` if nowhere.
- */
+/** From where to where a straight line lies within its limits. */
 export const spanWithin = (
 	limits: [start: number, pace: number, low: number, high: number][],
 ): [number, number] => {
@@ -195,10 +178,7 @@ const THINNEST = 0.075;
 export const wholeAt = ({ startsAt, breaksOver }: IHatch, dark: number) =>
 	(dark - startsAt) / breaksOver;
 
-/**
- * How wide line number `line` is where all of them lie `apart` px from each other and it's as dark as
- * `dark` (0 to 1), before it's broken into flicks.
- */
+/** How wide a line is where all of them lie `apart` px from each other and it's as dark as `dark`. */
 export const widthAt = (
 	{ spacing, weight, startsAt }: IHatch,
 	line: number,
@@ -247,11 +227,7 @@ export const widthAt = (
 /** How long a line's flicks are where they first part, in line spacings. */
 export const FLICK_LENGTH = 3.4;
 
-/**
- * How much of its width a line has where it's broken up, `along` it in flicks. Each flick has a
- * lightness of its own at which it goes, spread evenly over the paper (so neighbors never go
- * together or line up), and draws in to a dot before it does.
- */
+/** How much of its width a line has where it's broken up, `along` it in flicks. */
 const flickAt = (line: number, along: number, whole: number, flicksRound: number) => {
 	const at = along + line * 0.618034 + HAIR;
 	const flick = Math.floor(at);
@@ -348,9 +324,8 @@ const roomForSpots = (count: number) => {
 const fieldCut = newCut();
 
 /**
- * The lines of a hatch over a field: where `us`, the coordinate they're laid by, passes a whole
- * number. `darks` is how dark it is at each corner, `runs` how far along its lines a corner is, and
- * `depthAt` how near a place on it is, for a field that doesn't lie on the page.
+ * The lines of a hatch over a field.
+ * `darks` is how dark it is at each corner, `runs` how far along its lines a corner is.
  */
 export const cutField = (
 	{ columns, rows, step, minX, minY }: IField,
@@ -565,10 +540,7 @@ const TAPER_SLACK = 0.18;
 /** How many numbers a knot has. */
 export const PER_KNOT = 7;
 
-/**
- * Lines as few points each, called knots: a knot is its place, the handle on towards the next one,
- * the handle back towards the one before, and how wide the line is there.
- */
+/** Lines as few points each, called knots. */
 export interface IInk {
 	/** `PER_KNOT` numbers for each knot, line after line, and how many numbers there are. */
 	knots: Float64Array;
@@ -602,21 +574,12 @@ export interface IStops {
 	hides?: THides | null;
 	/** Where its own surface ends, as `THides` says it: it's cut there as wide as it is. */
 	ends?: THides | null;
-	/**
-	 * How far off its place the plate it's on is laid, and how large the page is, whose edges cut it
-	 * as an end does: nothing's cut past them, wherever the plate is laid.
-	 */
 	plate?: { shiftX: number; shiftY: number; width: number; height: number } | null;
 	/**
-	 * How near what's in front of it it begins to thin, in line spacings, and how much of it is left
-	 * there. An outline goes to a point, so one that comes out from behind another does so little by
-	 * little.
+	 * How near what's in front of it it begins to thin.
+	 * An outline goes to a point, so one that comes out from behind another does so little by little.
 	 */
 	thins?: { over: number; to: number };
-	/**
-	 * The hand that cuts it, which moves it a little once it's known what shows of it: moved before,
-	 * it would be out of sight wherever its own surface falls away steeply.
-	 */
 	waver?: TWaver;
 }
 
@@ -662,10 +625,7 @@ const roomInHand = (count: number) => {
 	}
 };
 
-/**
- * Prints a cut line, as a line of knots for each stretch that's on the paper: broken into flicks
- * where it's light, thinned towards whatever stands before it, and cut right where it goes under.
- */
+/** Prints a cut line, as a line of knots for each stretch that's on the paper. */
 export const printCut = (ink: IInk, cut: ICut, stops: IStops, lengths: ILengths) => {
 	const { count, xs, ys, widths, depths, alongs, wholes, line, flicksRound } = cut;
 
@@ -914,8 +874,9 @@ const SHARP = Math.sin(0.25) * Math.sin(0.25);
 const SHARPEST = Math.sin(0.6) * Math.sin(0.6);
 
 /**
- * Turns the sharp corners of the line in hand into bends, as a burin goes round them: a thick line
- * would fold over on their inner side. The sharper the more, so none jumps as what it lies on moves.
+ * Turns the sharp corners of the line in hand into bends, as a burin goes round them.
+ * A thick line would fold over on their inner side.
+ * The sharper the more, so none jumps as what it lies on moves.
  */
 const roundCorners = (count: number) => {
 	const [xs, ys] = [handX, handY];
@@ -995,9 +956,9 @@ const WAY_OVER = 0.7;
 const STRAIGHT_ENOUGH = Math.cos(0.35);
 
 /**
- * The fewest places of the line in hand that keep its course and its taper, as knots, and whether
- * there's anything to print. Its course is held to closely: which places stay changes with its
- * widths, so a line that only came near would shift under a light that moves.
+ * The fewest places of the line in hand that keep its course and its taper.
+ * Its course is held to closely: which places stay changes with its widths.
+ * So a line that only came near would shift under a light that moves.
  */
 const printThinned = (ink: IInk, held: number, longest: number, spacing: number): boolean => {
 	roundCorners(held);
@@ -1145,10 +1106,6 @@ const printThinned = (ink: IInk, held: number, longest: number, spacing: number)
 	return true;
 };
 
-/**
- * Whether a curve between two places of the line in hand, which runs one way at the first and
- * another at the second, passes all in between, in no sharp bend.
- */
 const isTrue = (from: number, to: number, wayX: number, wayY: number, toX: number, toY: number) => {
 	if (wayX * toX + wayY * toY < STRAIGHT_ENOUGH) {
 		return false;
@@ -1214,8 +1171,8 @@ export const softNoise = (seed: number) => {
 };
 
 /**
- * Cuts as a hand makes them: a little off their course and uneven in their pressure, but true
- * at the page's edges, where they'd else stop short.
+ * Cuts as a hand makes them: a little off their course and uneven in their pressure.
+ * But true at the page's edges, where they'd else stop short.
  */
 export const byHand = (
 	strength: number,

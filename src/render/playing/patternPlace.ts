@@ -15,8 +15,8 @@ import type { IRect } from "../canvas/context";
 import type { IFramePlace } from "./patternFrame";
 
 /**
- * At what scale, and which part of it, a playing pattern's pictures are made
- * (`patternPlayer.ts`): so that its pixels are the canvas's, and no more of them than are seen.
+ * At what scale, and which part of it, a playing pattern's pictures are made (`patternPlayer.ts`).
+ * So that its pixels are the canvas's, and no more of them than are seen.
  */
 
 /** The most pixels in one picture, a window of a sharp screen: more than that is drawn coarser. */
@@ -113,9 +113,9 @@ export const wholeAt = (view: TMatrix, bounds: IBounds): IFramePlace => {
 };
 
 /**
- * The whole pattern at the canvas's scale where that's no more than twice what's seen of it, so
- * nothing is missing as the view moves; else what's seen and some way round it. `fineness` is how
- * many of the canvas's pixels there are for each of the picture's, along a side.
+ * The whole pattern at the canvas's scale where that's no more than twice what's seen of it.
+ * So nothing is missing as the view moves.
+ * Else what's seen and some way round it.
  */
 export const placeFor = (
 	matrix: TMatrix,

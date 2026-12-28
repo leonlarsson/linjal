@@ -61,10 +61,7 @@ export const setShapeLocked = (shapeId: string, isLocked: boolean) =>
 		shape.isLocked = isLocked;
 	});
 
-/**
- * Names a shape. With several selected and this one among them, they're all named, numbered
- * from the top of the layer list down.
- */
+/** Names a shape. */
 export const renameShape = (shapeId: string, name: string) => {
 	const state = editor();
 	const picked = state.selection.shapeIds;

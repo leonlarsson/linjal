@@ -20,8 +20,8 @@ interface IStartAnewScreenProps extends ErrorComponentProps {
 }
 
 /**
- * A page that broke, most likely over the picture in hand, which it would open on again at every
- * visit: a new one takes its place, and this one's link can be copied first.
+ * A page that broke, most likely over the picture in hand, which it would open on again at every visit.
+ * A new one takes its place, and this one's link can be copied first.
  */
 export const StartAnewScreen = ({
 	error,

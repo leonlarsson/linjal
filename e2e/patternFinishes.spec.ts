@@ -10,8 +10,8 @@ const PICTURE = {
 };
 
 /**
- * How far the picture on the page is from what an export of it with this look would be: the most
- * any square of 20 px differs by, of 255. By squares, since the page may put it half a pixel off.
+ * How far the picture on the page is from what an export of it with this look would be.
+ * By squares, since the page may put it half a pixel off.
  */
 const offFrom = (page: Page, lookId: string | null) =>
 	page.evaluate(

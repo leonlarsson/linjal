@@ -21,7 +21,7 @@ describe("rounded corners", () => {
 	it("takes the corners off a square by the area a circle would", () => {
 		const square = rectShape(0, 0, 100, 100, { cornerRadius: 20 });
 		// A square of 100 with corners of 20: 10000 − (4 − π) · 20².
-		// (Measured along short straight pieces, so a little under.)
+		// (Measured along short straight pieces, so a little under.).
 		expect(Math.abs(areaOf(square) - (10000 - (4 - Math.PI) * 400))).toBeLessThan(20);
 		const path = pathOfSurface(freshTopologyOf(square).surfaces[0], indexShape(square));
 		expect(path.filter((segment) => segment[0] === "C")).toHaveLength(4);

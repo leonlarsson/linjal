@@ -19,8 +19,8 @@ const SPOTS = Array.from({ length: 120 }, (_, i) => {
 const LOOKED_AT_WIDTH = 640;
 
 /**
- * A small picture of a land, to ask how much of an orb it leaves to see. With `hasHorizon`, land
- * that ends in the picture has its horizon go on beside it, where nothing should be put lower.
+ * A small picture of a land, to ask how much of an orb it leaves to see.
+ * With `hasHorizon`, land that ends in the picture has its horizon go on beside it.
  */
 const lookAt = (settings: TPatternSettings, size: ISize, hasHorizon = false) => {
 	const scale = Math.min(LOOKED_AT_WIDTH / size.width, 1);
@@ -66,8 +66,6 @@ const placeFor = (orb: TOrb, others: TOrb[], picture: TPicture, random: () => nu
 	const radius = (orb.size * shorter) / 2;
 	const canSet = orb.size >= LEAST_SETTING;
 	const goesDown = random() < 0.5 && canSet;
-	// All of it in the picture, unless it's a planet too large for that, and a large one over the
-	// land: where that ends in the picture, its end would cut the orb straight down.
 	const inset = Math.min(radius / width + Math.max(canSet ? beside : 0, 0.03), 0.45);
 	const topmost = Math.min(radius / height + 0.03, 0.4);
 	let best = { orb, worth: Number.NEGATIVE_INFINITY };
@@ -106,8 +104,9 @@ const placeFor = (orb: TOrb, others: TOrb[], picture: TPicture, random: () => nu
 };
 
 /**
- * Settings with a new land under a sky someone had a hand in: every sun and moon as it was, in a
- * new place that suits this land. The largest gets its place first, the rest theirs round it.
+ * Settings with a new land under a sky someone had a hand in.
+ * Every sun and moon as it was, in a new place that suits this land.
+ * The largest gets its place first, the rest theirs round it.
  */
 export const withSkyPlacedAnew = <T extends TPatternSettings>(settings: T, size = FULL_HD): T => {
 	if (!hasPlacedSky(settings)) {
@@ -129,11 +128,7 @@ export const withSkyPlacedAnew = <T extends TPatternSettings>(settings: T, size 
 const HIDDEN_BELOW = 0.3;
 const SHOWN_AGAIN = 0.5;
 
-/**
- * Settings whose land came out a little different from what it was in others (another seed, higher
- * peaks): each sun and moon stays where it is, but for one the land now hides, which comes up as
- * far as it takes to be seen.
- */
+/** Settings whose land came out a little different from what it was in others. */
 export const withSkyKeptInSight = <T extends TPatternSettings>(
 	from: TPatternSettings,
 	settings: T,

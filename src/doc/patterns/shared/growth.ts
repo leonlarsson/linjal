@@ -3,10 +3,9 @@ import { clamp, type IBounds, lerp, type TVec } from "#/lib/math";
 import { type IWrap, wayIntoTile, waysToShown } from "./wrap";
 
 /**
- * Where Botanical's plants find room: every stem, leaf and flower stands in it as a few circles,
- * what's to grow asks how hard it would press on what's there, and the widest bare place left is
- * found at once. On a tile that repeats the room goes round, so what stands across an edge is in
- * the way on the far side too.
+ * Where Botanical's plants find room.
+ * On a tile that repeats the room goes round.
+ * So what stands across an edge is in the way on the far side too.
  */
 
 /** A round part of something that takes room. */
@@ -26,10 +25,7 @@ interface IStood extends IRound {
 
 export interface IRoom {
 	add: (rounds: IRound[], owner: number, spots?: number[]) => void;
-	/**
-	 * Every round that may come nearer to a place than `reach` (some more than once), with how far
-	 * its rim is and the way the place was moved to meet it.
-	 */
+	/** Every round that may come nearer to a place than `reach`. */
 	near: (at: TVec, reach: number, see: (stood: IStood, off: number, by: TVec) => void) => void;
 	barest: () => { at: TVec; reach: number };
 	close: (at: TVec, reach: number) => void;

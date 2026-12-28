@@ -16,11 +16,7 @@ import {
 
 import { LETTERING } from "./lettering";
 
-/**
- * What the Neon Street starter is drawn with: a street seen in one-point perspective, measured
- * in metres, and the few kinds of shape everything in it is made of (flat-filled outlines, neon
- * tubes, lettering).
- */
+/** What the Neon Street starter is drawn with. */
 
 export const PAGE_WIDTH = 1280;
 export const PAGE_HEIGHT = 720;
@@ -35,8 +31,8 @@ const EYE_HEIGHT = 1.6;
 export const scaleAt = (depth: number) => 1 / (1 + depth);
 
 /**
- * A spot in the street on the page: `x` metres right of the middle of the road, `y` metres
- * above it, at `depth` (0 is the front of the picture; every 1 is about four metres further).
+ * A spot in the street on the page, in metres.
+ * `depth` is 0 at the front of the picture, and every 1 is about four metres further.
  */
 export const spot = (x: number, y: number, depth: number): TVec => {
 	const scale = scaleAt(depth) * METRE;
@@ -135,8 +131,8 @@ const middleOf = (points: TPoint[]): TVec => {
 };
 
 /**
- * One shape made of several lines that don't touch: window panes, the tubes of a sign, drops
- * of rain. Closed ones are surfaces, filled when the look has a fill.
+ * One shape made of several lines that don't touch: window panes, the tubes of a sign, drops of rain.
+ * Closed ones are surfaces, filled when the look has a fill.
  */
 export const parts = (name: string, lines: TVec[][], isClosed: boolean, look: TLook): TShape => {
 	const points: TPoint[] = [];
@@ -351,8 +347,8 @@ export const lettering = (
 };
 
 /**
- * Katakana as a sign maker bends them: single strokes in a box 100 wide and 100 tall. Enough
- * of them for a few words a street like this would have up.
+ * Katakana as a sign maker bends them: single strokes in a box 100 wide and 100 tall.
+ * Enough of them for a few words a street like this would have up.
  */
 const KANA = new Map<string, TVec[][]>([
 	[
@@ -600,10 +596,7 @@ export const track = (shape: TShape, property: string, keys: TKey[]): TTrack => 
 	keys: keys.map(([time, value, ease = "easeInOut"]) => ({ id: newId(), time, value, ease })),
 });
 
-/**
- * A tube that flickers: lit, except for the moments in `outages` (each a start and a length,
- * in seconds), when it drops to `low`.
- */
+/** A tube that flickers: lit, except for the moments in `outages`, when it drops to `low`. */
 export const flicker = (shape: TShape, outages: [number, number][], low = 0.15): TTrack =>
 	track(shape, "opacity", [
 		[0, 1, "hold"],

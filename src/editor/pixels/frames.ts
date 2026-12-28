@@ -33,8 +33,8 @@ import {
 } from "./pictures";
 
 /**
- * The frames of the picture that's drawn on. The one that's worked on is the one at the playhead, so
- * going to a frame moves the playhead there.
+ * The frames of the picture that's drawn on.
+ * The one that's worked on is the one at the playhead, so going to a frame moves the playhead there.
  */
 
 /** Whether the frames next to the one drawn on show faintly behind it. */

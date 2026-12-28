@@ -1,14 +1,9 @@
 import { thousandths } from "#/lib/math";
 
 /**
- * Artwork from a PDF page, as SVG: the paths a page draws, with their fills and lines, so the
- * SVG importer can turn them into shapes. An .ai file saved the usual way carries its artwork
- * as a PDF too, so it comes in the same way.
- *
- * It reads what drawings are made of: paths, colours (grey, RGB, CMYK, the colour spaces built
- * on them, spot colours), line widths, caps, joins and dashes, opacity, transforms and the
- * drawings a page reuses (form XObjects). Text, pictures and smooth shadings are left out and
- * counted, as the SVG importer does with what it can't hold. Clipping is not applied.
+ * Artwork from a PDF page, as SVG.
+ * The paths a page draws, with their fills and lines, so the SVG importer can turn them into shapes.
+ * An .ai file saved the usual way carries its artwork as a PDF too, so it comes in the same way.
  */
 
 type TPdf = number | boolean | null | IPdfName | IPdfString | IPdfRef | IPdfDict | TPdf[];

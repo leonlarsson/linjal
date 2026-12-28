@@ -9,9 +9,8 @@ import { canvasTokens } from "./tokens";
 const CLEAR_PER_LINE = 1.6;
 
 /**
- * Where what's drawn repeats: the center, the mirror lines (dashed, as a shape's own are) and,
- * where copies are only turned, a faint ray to each. Across the artboard and no further, and
- * quiet, since the picture is drawn over them.
+ * Where what's drawn repeats: the center, the mirror lines and.
+ * Across the artboard and no further, and quiet, since the picture is drawn over them.
  */
 export const drawSymmetryGuides = (ctx: CanvasRenderingContext2D, state: IEditorState) => {
 	const repeats = canRepeat(state.tool) ? symmetryInHand(state) : null;

@@ -5,9 +5,9 @@ import type { TEffect, TEffectKind } from "../schema/animation";
 import type { TShape } from "../schema/shape";
 
 /**
- * Effects: motions a shape makes by itself, over and over. Each one happens a whole number of
- * times per loop of the animation and ends where it began, so whatever is combined, the loop
- * is seamless. They're applied to a posed copy of the shape, after its keyframes.
+ * Effects: motions a shape makes by itself, over and over.
+ * Each one happens a whole number of times per loop of the animation and ends where it began.
+ * So whatever is combined, the loop is seamless.
  */
 
 interface IEffectInfo {
@@ -137,10 +137,6 @@ const beat = (phase: number) =>
 		: Math.exp(-(phase - 0.12) * 7) - Math.exp(-0.88 * 7) * phase;
 
 /** Applies a shape's effects at `time`, changing the (already copied) shape in place. */
-/**
- * The effects that work on a group as one thing: it moves, turns, grows and fades around its
- * own middle. The others (on points and strokes, and on hue) are taken by each shape in it.
- */
 const AS_ONE = new Set<TEffectKind>(["pulse", "breathe", "spin", "sway", "float", "blink", "fade"]);
 
 export const worksOnGroupAsOne = (kind: TEffectKind) => AS_ONE.has(kind);

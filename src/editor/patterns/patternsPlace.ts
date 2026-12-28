@@ -20,8 +20,7 @@ export const rememberPatternsPlace = (address: TPatternsAddress) => {
 };
 
 /**
- * Where Patterns leads from the rest of the app: back to the page this visit left, else to their
- * start page, which has what's in hand and all there is to do with it. It needs nothing of the
- * editor, so any page can ask.
+ * Where Patterns leads from the rest of the app.
+ * It needs nothing of the editor, so any page can ask.
  */
 export const patternsAddress = (): TPatternsAddress => last.address ?? "/patterns";

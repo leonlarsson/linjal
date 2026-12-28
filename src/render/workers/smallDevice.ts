@@ -5,11 +5,7 @@ export const isSmallDevice = () => {
 	return deviceMemory <= 4 || window.matchMedia("(pointer: coarse)").matches;
 };
 
-/**
- * How many workers may draw pictures at once. Each holds a hundred megabytes or more, so it goes by
- * the machine: three where there's plenty of memory and cores, two otherwise or where the browser
- * doesn't say, and one where there's next to none.
- */
+/** How many workers may draw pictures at once. */
 export const workersFor = ({
 	deviceMemory,
 	hardwareConcurrency = 2,

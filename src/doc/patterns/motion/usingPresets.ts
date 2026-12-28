@@ -68,11 +68,7 @@ export const withPreset = (
 	};
 };
 
-/**
- * Many settings changed at once by a hand that means none of them (a mood), on a pattern that
- * moves: the presets are made again for them, as after a throw, and a setting with keyframes of
- * one's own is left as it was with them, so moving a slider throws nobody's keyframes away.
- */
+/** Many settings changed at once by a hand that means none of them, on a pattern that moves. */
 export const withMovedKept = <T extends TPatternSettings>(
 	motion: TPatternMotion,
 	before: T,
@@ -95,8 +91,8 @@ export const withMovedKept = <T extends TPatternSettings>(
 };
 
 /**
- * What a throw gave, with each sun, moon, peak and valley that moves by keyframes of its place
- * where it was: its way was laid by hand, and a new place would take the keyframes with it.
+ * What a throw gave, with what moves by keyframes of its place left where it was.
+ * A new place would take the keyframes with it.
  */
 export const withMovingSkyKept = <T extends TPatternSettings>(
 	motion: TPatternMotion,
@@ -137,12 +133,7 @@ export const withMovingSkyKept = <T extends TPatternSettings>(
 	};
 };
 
-/**
- * The motion a throw of new settings keeps (Randomize, Remix, Reset): each preset that was on,
- * made again for the new settings where it can move them, at the speed and amount it had; and of
- * the keyframes of one's own, with `keepsOwn` those of settings the throw left as they were (the
- * rest would pull the new pattern back towards the old), and none without.
- */
+/** The motion a throw of new settings keeps. */
 export const motionAfterThrow = (
 	motion: TPatternMotion,
 	before: TPatternSettings,

@@ -1,13 +1,6 @@
 import type { TBlockPose, TPixelFrame, TPlacedBlock } from "./schema";
 import { keptRotation } from "./turnedBlock";
 
-/**
- * A block from one frame to the next. It's one block all along: what it is in the first frame, and in
- * each frame it's changed in how it is from there on, until the next it's changed in, as a painted
- * layer holds its drawing. Everything that can be set about a block can differ, where it stands, its
- * size and a 3D one's angle alike; what's painted on it goes with it in all of them.
- */
-
 /** A block as it is in the frames it's changed in, kept, so the same one is the same object. */
 const posed = new WeakMap<TBlockPose, { from: TPlacedBlock; placed: TPlacedBlock }>();
 
@@ -194,9 +187,8 @@ export interface INumberSet {
 }
 
 /**
- * The frames between a change and the one before it, each a step of the way: where it stands, its size
- * and every setting that's a number, as the numbers read: from 0 to 355 is nearly the whole way round.
- * What isn't a number changes when it's there. Steps worked out before are worked out again.
+ * The frames between a change and the one before it, each a step of the way.
+ * Steps worked out before are worked out again.
  */
 export const withGapFilled = (
 	placed: TPlacedBlock,

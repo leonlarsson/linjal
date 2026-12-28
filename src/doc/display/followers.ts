@@ -75,9 +75,9 @@ const measuredLineOf = (shape: TShape) => {
 };
 
 /**
- * Shapes and groups that ride a line are carried to where they are on it now: a shape by its
- * origin, a group by the middle of everything in it. The line is taken as it's drawn at this
- * moment, so moving, reshaping or animating the line takes its riders with it.
+ * Shapes and groups that ride a line are carried to where they are on it now.
+ * The line is taken as it's drawn at this moment.
+ * So moving, reshaping or animating the line takes its riders with it.
  */
 const TRAIL_PIECE_COUNT = 128;
 
@@ -87,13 +87,6 @@ const TRAIL_BAND_COUNT = 24;
 
 const TRAIL_CAP_STEPS = 10;
 
-/**
- * A trail's outline on the page: down one side of the line from the trail's far end to the
- * rider and back up the other, round at the rider. One band a run when the colour is the same
- * all along, several when it fades, each a step fainter. `placeAt` gives where a distance along
- * the line is on the page for something going `way` along it (1 forward, -1 back), and which
- * way that's heading.
- */
 const trailBands = (
 	trail: TTrail,
 	runs: ITrailRun[],
@@ -262,8 +255,7 @@ export const poseFollowers = (
 				pathOfGroup(doc, posed.base.groupId).includes(group),
 			);
 			const { follow } = poseGroup(doc, group, time);
-			// Its middle as the document has it, not as it's posed: what moves inside the group
-			// (a moon going round) mustn't shake the whole of it on its line.
+			// Its middle as the document has it, not as it's posed.
 			const box = boundsOf(
 				members.flatMap((posed) => {
 					const matrix = matrixOfShape(posed.base);
@@ -292,11 +284,7 @@ export const poseFollowers = (
 	return trails;
 };
 
-/**
- * A text that follows a line rides it at every moment: where keyframes or effects have moved
- * the line's points, the letters are put along it as it is now, and wherever the line is
- * moved, turned or resized as a whole (by itself or by its group), the text is too.
- */
+/** A text that follows a line rides it at every moment. */
 export const poseTextsOnLines = (shapes: IPosedShape[], byId: Map<string, IPosedShape>) => {
 	for (const posed of shapes) {
 		const onPath = posed.base.text?.onPath;

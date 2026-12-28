@@ -21,21 +21,15 @@ import { withPlainGradients } from "./gradients";
 import { tallnessOf } from "./pathWords";
 import { cornersOf, FEWEST_STRIPES, isOneCell, STRAIGHT, WholeMove } from "./wholeMove";
 
-/**
- * Follows everything a display list draws from one moment to the next, so that what's the same
- * thing in each of them is known to be: a shape's fill is one path that moves, not a new one for
- * every frame. What comes out is a list of tracks in the order they're drawn, each with its
- * numbers at every moment, ready for the fewest keyframes to be found that say the same.
- */
-
 /** Rows wider than this are a path's, and there can be hundreds of megabytes of those. */
 const MOST_PRECISE = 8;
 
 export type TNumbers = Float32Array | Float64Array;
 
 /**
- * Numbers a moment. The last are kept once, for as long as they stay the same. A long row is kept
- * in single precision, which is a ten thousandth of a pixel.
+ * Numbers a moment.
+ * The last are kept once, for as long as they stay the same.
+ * A long row is kept in single precision, which is a ten thousandth of a pixel.
  */
 export class Rows {
 	readonly size: number;
@@ -465,8 +459,8 @@ const lookOf = (item: IDrawItem) => {
 };
 
 /**
- * Marks of several sizes in one path as a path to each size, which says of a mark no more than
- * where it is. Not where they'd show through each other.
+ * Marks of several sizes in one path as a path to each size.
+ * Not where they'd show through each other.
  */
 const sizeBySize = (item: IDrawItem): IDrawItem[] => {
 	const { path, fill, stroke } = item;
@@ -655,11 +649,6 @@ const MOST_TURNS = 2500;
 /** A path of more than this share of another's numbers may as well be that one, a moment later. */
 const ABOUT_AS_MUCH = 0.25;
 
-/**
- * Which of the things that are left is which of those there were, in the order they're drawn:
- * those of a kind whose paths say about as much. A few stitches that come along aren't the
- * thousands there were before, though they're now drawn first.
- */
 const likestInTurn = (known: ITold[], free: number[], now: ITold[], from: number, to: number) => {
 	const pairs: [now: number, known: number][] = [];
 	const count = to - from;
@@ -743,10 +732,8 @@ const stillThere = (known: ITold[], now: ITold[], reach: number): number[] | nul
 };
 
 /**
- * Which of the things known (in the order they're drawn) each thing drawn now is, or -1 for a new
- * one. What says who it is is believed; else it's the nearest of the same make within `reach`,
- * and what lies between two that are known is taken in turn. Never in another order: what's drawn
- * over what doesn't change.
+ * Which of the things known (in the order they're drawn) each thing drawn now is, or -1 for a new one.
+ * What says who it is is believed.
  */
 export const pairedUp = (known: ITold[], now: ITold[], reach: number): number[] => {
 	const all = stillThere(known, now, reach);
@@ -1101,8 +1088,8 @@ export class Follower {
 		const looks = items.map(lookOf);
 
 		if (isTrail) {
-			// A band of a trail is told by how far behind its rider it is, the last being at it. It
-			// goes farther in a moment than the next is away, so where it is says nothing.
+			// A band of a trail is told by how far behind its rider it is, the last being at it.
+			// It goes farther in a moment than the next is away, so where it is says nothing.
 			const before = track.slots.length - items.length;
 			const bands = items.map((item, i) => {
 				const known = track.slots[before + i] as ISlot | undefined;
@@ -1136,8 +1123,7 @@ export class Follower {
 				color: colorOfItem(item),
 			}),
 		);
-		// A shape that turns fast goes farther in a moment than its copies are apart: what's
-		// drawn by the same path as before, one for one, is the same thing wherever it went.
+		// A shape that turns fast goes farther in a moment than its copies are apart.
 		const fresh = track.slots.filter((slot) => slot.shown.last === at - 1);
 		const isSame =
 			fresh.length === items.length &&
@@ -1165,8 +1151,9 @@ export class Follower {
 	}
 
 	/**
-	 * Puts the things of a group that go together, as the cells of a tiling that turns: in a frame
-	 * that goes with them, where most of them stay as they are. Says whether they do.
+	 * Puts the things of a group that go together, as the cells of a tiling that turns.
+	 * In a frame that goes with them, where most of them stay as they are.
+	 * Says whether they do.
 	 */
 	private putTogether(track: IGroupTrack, items: IDrawItem[], looks: string[], at: number) {
 		if (!track.frame && !canGoTogether(track, items)) {
@@ -1273,8 +1260,7 @@ export class Follower {
 		}
 
 		const pairs = known.map((nth) => (nth < 0 ? -1 : fresh[nth]));
-		// Those that aren't the same any more, as a cell that's cut by the edge: the nearest, where
-		// it can be told that they're pieces of one.
+		// Those that aren't the same any more.
 		// Only stripes, of which none is known, show other parts of themselves far apart.
 		const farthest = known.some((nth) => nth >= 0) ? this.reach : Number.POSITIVE_INFINITY;
 		const mayBeOne = (was: number, i: number, away: number) => {

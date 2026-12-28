@@ -12,8 +12,8 @@ interface IPatternKeptOptions extends Pick<IPictureHistory, "past" | "picture" |
 }
 
 /**
- * Keeps the pattern in hand: in this browser, so a later visit opens on it, and the steps to it for
- * the tab, so loading the page again comes back to them. The address stays clean meanwhile.
+ * Keeps the pattern in hand.
+ * The address stays clean meanwhile.
  */
 export const usePatternKept = ({
 	past,

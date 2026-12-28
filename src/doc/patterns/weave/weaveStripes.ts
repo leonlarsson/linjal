@@ -4,11 +4,6 @@ import { mod, seededRandom } from "#/lib/math";
 
 import { weaveStyleOf } from "./weaveDrafts";
 
-/**
- * The order a Weave's strands are set up in, side by side: dealt by an order and a run, or
- * written down as stripes, so many strands of a color and a width and then so many of the next.
- */
-
 type TWeave = TPattern["weave"];
 
 export type TWeaveStripe = TWeave["warpStripes"][number];
@@ -80,8 +75,8 @@ export const colorOrderOf = (
 			return (index) => strands[mirrored(index, strands.length)];
 		}
 		case "cabin":
-			// Two colors by turns, which swap places every so often: the same cloth reads as
-			// stripes down, then as stripes across.
+			// Two colors by turns, which swap places every so often: the same cloth reads as stripes down.
+			// Then as stripes across.
 			return (index) => mod(index + Math.floor(index / (run * 2)), Math.min(colorCount, 2));
 		case "mixed":
 			return (index) =>
@@ -97,10 +92,7 @@ export const dealOf = ({ weftOrder, weftRun, warpOrder, warpRun }: TWeave, sort:
 		? { order: warpOrder, run: warpRun, isWarps: true }
 		: { order: weftOrder, run: weftRun, isWarps: false };
 
-/**
- * Which of `count` strand colors a lay of one of `sorts` is dealt: all of them, or its share when
- * they're split, and one of them where there are too few to go round.
- */
+/** Which of `count` strand colors a lay of one of `sorts` is dealt. */
 export const marksDealt = (splitsColors: boolean, count: number, sort: number, sorts: number) => {
 	const all = Array.from({ length: count }, (_, i) => i);
 
@@ -260,10 +252,7 @@ export const newStripe = (stripes: TWeaveStripe[], id: string, colorCount: numbe
 	});
 };
 
-/**
- * Stripes that keep their colors as those are put in another order or one is taken out: `movedTo`
- * says which number each has now, or for one that's gone, that of the color in its place.
- */
+/** Stripes that keep their colors as those are put in another order or one is taken out. */
 export const withStripeColors = (
 	weave: TWeave,
 	movedTo: (colorNumber: number) => number,

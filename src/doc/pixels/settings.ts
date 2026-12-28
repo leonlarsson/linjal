@@ -275,8 +275,8 @@ const choiceSets = (setting: TSetting, value: unknown): TSets =>
 	(setting.kind === "choice" && setting.choices.find(({ id }) => id === value)?.sets) || {};
 
 /**
- * What a setting is given, the nearest first: what was set, what a choice brings along, what the version
- * has. A choice nobody changed is the version's own, so there the version has the say.
+ * What a setting is given, the nearest first.
+ * A choice nobody changed is the version's own, so there the version has the say.
  */
 const givenOf = (setting: TSetting, sets: TSets, starts: TSets, brought: IBrought) =>
 	[
@@ -355,8 +355,8 @@ export const allSettingsOf = (recipe: IBlockRecipe): readonly TSetting[] => {
 };
 
 /**
- * The settings that change something in one version, each with what it starts as there: what a panel
- * shows. Given what was set, those a choice brings along start as it says.
+ * The settings that change something in one version, each with what it starts as there.
+ * Given what was set, those a choice brings along start as it says.
  */
 export const settingsOf = (
 	recipe: IBlockRecipe,
@@ -398,8 +398,9 @@ export const versionsOf = ({
 		: [{ id: PLAIN, name, tags }, ...versions.map(({ id, name, tags }) => ({ id, name, tags }))];
 
 /**
- * What every setting of a block comes to. A pick is always thrown, also when it's set, and the other
- * settings throw for themselves, so setting one (or adding one to a recipe later) moves nothing else.
+ * What every setting of a block comes to.
+ * A pick is always thrown, also when it's set, and the other settings throw for themselves.
+ * So setting one moves nothing else.
  */
 export const valuesOf = (
 	{ recipe, sets: starts }: IVersionOfBlock,

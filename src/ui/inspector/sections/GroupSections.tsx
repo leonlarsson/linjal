@@ -63,8 +63,8 @@ export const GroupLookSection = ({ group }: { group: TGroup }) => {
 };
 
 /**
- * What's in a group, and the way to its shapes' own settings: the panel shows a group's settings
- * alone, so this steps into it with every shape selected, to style them together.
+ * What's in a group, and the way to its shapes' own settings: the panel shows a group's settings alone.
+ * So this steps into it with every shape selected, to style them together.
  */
 export const ContentsSection = ({ group, count }: { group: TGroup; count: number }) => (
 	<Section title="Contents" id="group-contents">

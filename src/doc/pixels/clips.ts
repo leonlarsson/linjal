@@ -1,8 +1,8 @@
 import type { TFrameClip, TPixels } from "./schema";
 
 /**
- * A picture's frames often hold several animations one after another: standing, walking, a jump. Each is
- * a clip, a run of frames with a name, that can be played and exported alone.
+ * A picture's frames often hold several animations one after another: standing, walking, a jump.
+ * Each is a clip, a run of frames with a name, that can be played and exported alone.
  */
 
 /** The frames of a clip, in the picture's order. */
@@ -13,8 +13,9 @@ export const framesOfClip = ({ frames }: Pick<TPixels, "frames">, { frameIds }: 
 };
 
 /**
- * A picture's clips after its frames changed: each a run still, with what was put inside it. `moved` was
- * taken from its place, so it leaves a clip unless it landed in or beside it; a copy joins what it's a copy of.
+ * A picture's clips after its frames changed: each a run still, with what was put inside it.
+ * `moved` was taken from its place, so it leaves a clip unless it landed in or beside it.
+ * A copy joins what it's a copy of.
  */
 export const withClipsKept = (
 	pixels: TPixels,

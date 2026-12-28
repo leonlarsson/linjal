@@ -4,11 +4,9 @@ import { seededRandom } from "#/lib/math";
 import { base64Of, pngChunk } from "./grain";
 
 /**
- * Specks: what finishes strew over a picture (`doc/finishes/index.ts`), as grain, as a shade that
- * thickens, as ink worn off. They come from one square tile of soft hills and hollows that
- * repeats: flooding it to where a share of it is under makes specks that cover that share. The
- * more it's flooded the larger each of them grows, and what was covered stays covered, so areas
- * laid one inside the other, each flooded a little more, grow denser without a seam.
+ * Specks: what finishes strew over a picture (`doc/finishes/index.ts`), as grain.
+ * They come from one square tile of soft hills and hollows that repeats.
+ * Flooding it to where a share of it is under makes specks that cover that share.
  */
 
 /** How many places along each side of a tile, and how many of them a speck is across. */
@@ -155,11 +153,7 @@ const landOfTile = (tile: TSpeckTile, seed: number): ISpeckLand => {
 
 const EDGE = 0.9;
 
-/**
- * How strong the specks are in each place of the tile, from 0 to 1. With `detail` 2 it's worked
- * out at twice as many places each way, from the land between them, for a picture so large that
- * the tile's own places would show.
- */
+/** How strong the specks are in each place of the tile, from 0 to 1. */
 const strengthsOf = ({ tile, seed, cover, isSoft }: ISpeckLook, detail: 1 | 2) => {
 	const { heights, floods } = landOfTile(tile, seed);
 	const flood = floods[Math.round(Math.min(Math.max(cover, 0), 1) * FLOOD_STEPS)];
@@ -255,9 +249,9 @@ const stored = (raw: Uint8Array) => {
 };
 
 /**
- * How strong the specks are, told in as few steps as nobody notices, two or four bits to a place:
- * a file carries several tiles, and as whole colors each would be a megabyte. Row by row, each
- * after the byte that a PNG, and a PDF too, starts one with: 0, since it's told as it is.
+ * How strong the specks are, told in as few steps as nobody notices, two or four bits to a place.
+ * A file carries several tiles, and as whole colors each would be a megabyte.
+ * Row by row, each after the byte that a PNG, and a PDF too, starts one with: 0.
  */
 export const speckRows = (look: ISpeckLook, detail: 1 | 2) => {
 	const strengths = strengthsOf(look, detail);

@@ -45,9 +45,8 @@ export interface ILookTarget {
 	/** Changes the look in place. `coalesce` names the control, so one drag is one undo step. */
 	change: (recipe: (look: ILook) => void, coalesce: string) => void;
 	/**
-	 * Sets a setting that can be keyframed, by its path (`stroke.dashLength`, see
-	 * `doc/animation/animatable.ts`): as a keyframe where the shapes have keyframes for it. The brush has
-	 * no keyframes and just changes.
+	 * Sets a setting that can be keyframed, by its path.
+	 * The brush has no keyframes and just changes.
 	 */
 	set: (property: string, value: TKeyValue) => void;
 	/** Takes a property's keyframes away, as part of the change named by `coalesce`. */
@@ -72,10 +71,7 @@ interface ITrimFieldProps extends ILookSectionProps {
 	disabled: boolean;
 }
 
-/**
- * The part of the line that's drawn, as shares of its length: one setting of the line, shown
- * with its stroke and with its stamps, which it trims alike.
- */
+/** The part of the line that's drawn. */
 export const TrimField = ({ target, hint, disabled }: ITrimFieldProps) => {
 	const { stroke } = target.look;
 

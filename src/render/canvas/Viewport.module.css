@@ -62,8 +62,9 @@
 }
 
 /*
- * Where the keyboard's pointer is: a light cross edged in dark, so it shows on any artwork, open
- * in the middle to see what's under it. Holding the button down (a drag), it's a box.
+ * Where the keyboard's pointer is.
+ * A light cross edged in dark, so it shows on any artwork, open in the middle to see what's under it.
+ * Holding the button down (a drag), it's a box.
  */
 .crosshair {
 	--arm: linear-gradient(var(--text), var(--text));

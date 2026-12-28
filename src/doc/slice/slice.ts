@@ -25,22 +25,15 @@ import {
 } from "./sliceCourse";
 
 /**
- * A slice: one picture cut by lines, arcs and round windows, with a pattern or a plain color of its own in each
- * piece. The cuts are kept in the order they were made, each with the pieces it went through and
- * what came on its other side, so any of them can be moved or taken away later.
- *
- * A piece is a window: its pattern lies behind it, larger than what shows, and can be slid and sized
- * there. It's made at a size of its own, so it's the same one whatever shape the picture has.
+ * A slice: one picture cut by lines, arcs and round windows.
+ * The cuts are kept in the order they were made.
  */
 
 /** The most pieces a picture can hold; the page stops at `PIECES_OFFERED`. */
 export const MOST_PIECES = 40;
 export const PIECES_OFFERED = 16;
 
-/**
- * The least of the picture a piece may be, how narrow beside the picture's shorter side, and how
- * sharp its corners, in radians: less of any is a sliver.
- */
+/** The least of the picture a piece may be. */
 export const LEAST_PIECE = 0.035;
 const LEAST_WIDTH = 0.13;
 const LEAST_CORNER = (28 * Math.PI) / 180;
@@ -78,10 +71,7 @@ export const SliceCutSchema = z.object({
 });
 export type TSliceCut = z.output<typeof SliceCutSchema>;
 
-/**
- * Where a pattern lies behind its piece: its middle, as shares of the picture, and how many of the
- * picture's px one of its own is, where the picture's shorter side is `FRAME_SIDE`.
- */
+/** Where a pattern lies behind its piece: its middle. */
 export const SliceFrameSchema = z.object({
 	x: z.number().min(-20).max(20).default(0.5),
 	y: z.number().min(-20).max(20).default(0.5),
@@ -303,8 +293,9 @@ const madeBefore = ({ width, height, gap, cuts, pieces }: TSlice, before?: TMade
 };
 
 /**
- * Where everything in a picture is. `gapOf` says how wide a cut's gap is, in px, for one that's
- * moving; the picture's own unless given.
+ * Where everything in a picture is.
+ * `gapOf` says how wide a cut's gap is, in px, for one that's moving.
+ * The picture's own unless given.
  */
 export const placedSlice = (
 	slice: TSlice,
@@ -450,8 +441,8 @@ export const placedOnce = (slice: TSlice): IPlacedSlice => {
 };
 
 /**
- * Which pieces of a picture aren't where or what they were in another; null for all of them, where a
- * window has moved and what was under it shows.
+ * Which pieces of a picture aren't where or what they were in another.
+ * Null for all of them, where a window has moved and what was under it shows.
  */
 export const changedPieces = (from: IPlacedSlice, to: IPlacedSlice): Set<string> | null => {
 	const before = new Map(from.pieces.map((one) => [one.piece.id, one]));
@@ -594,20 +585,15 @@ const planWindow = (slice: TSlice, middle: TVec, radius: number): ICutPlan | nul
 	return null;
 };
 
-/**
- * How many lines are looked at with the whole picture cut by them, for whether anything's hidden then.
- * One that's any good is among the first twenty or so, and each look is by far the most there is to do.
- */
 const MOST_LOOKS = 24;
 
 /** How far from its arc the outlines are that a line is tried with, in px. */
 const TRIED = { off: 3 };
 
 /**
- * What a stroke from one place to another would cut: every piece it goes well into, side to side,
- * as far as there may be more of them (`most`). Where that leaves a sliver the line is moved aside
- * or turned, as little as it takes, or else goes through fewer pieces. Null where there's nothing to
- * cut; with `isStrict` also where every way leaves something thin or sharp, though not a speck.
+ * What a stroke from one place to another would cut.
+ * Every piece it goes well into, side to side, as far as there may be more of them (`most`).
+ * Where that leaves a sliver the line is moved aside or turned.
  */
 export const planCut = (
 	slice: TSlice,
@@ -875,10 +861,7 @@ export interface ILaidPattern {
 	scale: number;
 }
 
-/**
- * How a piece's pattern lies behind it: as its frame says, or as near to that as still leaves
- * pattern everywhere in the piece.
- */
+/** How a piece's pattern lies behind it. */
 export const laidPattern = (
 	{ frame, patternSize }: Pick<TSlicePiece, "frame" | "patternSize">,
 	outline: TVec[],

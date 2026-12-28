@@ -21,8 +21,8 @@ const SolidPaintSchema = z.object({
 });
 
 /**
- * On a gradient: each surface takes the one color the gradient has at its middle, flat,
- * in place of the gradient running through it. Null or left out, it runs through.
+ * On a gradient: each surface takes the one color the gradient has at its middle, flat.
+ * Null or left out, it runs through.
  */
 const PerSurfaceSchema = z
 	.object({
@@ -37,8 +37,8 @@ const LinearPaintSchema = z.object({
 	/** The direction it runs in, in degrees: 0 is left to right, 90 top to bottom. */
 	gradientAngle: z.number().default(90),
 	/**
-	 * Where it starts and ends, each as a share of the box it spans ([0, 0] is the box's top
-	 * left corner). Without one it lies across the whole box in the direction of `gradientAngle`.
+	 * Where it starts and ends, each as a share of the box it spans ([0, 0] is the box's top left corner).
+	 * Without one it lies across the whole box in the direction of `gradientAngle`.
 	 */
 	gradientLine: z.tuple([VecSchema, VecSchema]).nullish(),
 	span: PaintSpanSchema.default("surface"),
@@ -56,11 +56,7 @@ const RadialPaintSchema = z.object({
 	perSurface: PerSurfaceSchema,
 });
 
-/**
- * A gradient that runs round a middle: its first color where `gradientAngle` points, on
- * round clockwise to its last. With `gradientTurns` it's a spiral: the colors also move
- * round as they go out, that many whole turns by the time they're `gradientRadius` away.
- */
+/** A gradient that runs round a middle. */
 const ConicPaintSchema = z.object({
 	kind: z.literal("conic"),
 	stops: z.array(GradientStopSchema).min(2),
@@ -77,10 +73,9 @@ const ConicPaintSchema = z.object({
 });
 
 /**
- * A gradient that runs in from the outline: its first color along every side, its last as far
- * in as `edgeReach`, and the last on across the rest. Every side has the same colors, and they
- * meet in mitred seams at the corners, as a frame's moulding does. It's worked out on each
- * surface by itself, from that surface's own outline.
+ * A gradient that runs in from the outline.
+ * Every side has the same colors, and they meet in mitred seams at the corners.
+ * It's worked out on each surface by itself, from that surface's own outline.
  */
 const EdgePaintSchema = z.object({
 	kind: z.literal("edge"),
@@ -122,9 +117,8 @@ const HatchPaintSchema = z.object({
 });
 
 /**
- * Grain: specks of a colour, each its own strength, over a background or nothing (`doc/look/grain.ts`).
- * It's fixed to the page, as paper is: shapes side by side share one grain rather than each
- * repeating it from its own corner, and what moves, moves over it.
+ * Grain: specks of a colour, each its own strength, over a background or nothing.
+ * It's fixed to the page.
  */
 const GrainPaintSchema = z.object({
 	kind: z.literal("grain"),

@@ -21,8 +21,8 @@ export const startingSettingsOf = (id: TPatternKind): Omit<TPattern, "box"> => (
 });
 
 /**
- * What the Simple settings show of a kind beside its style: one amount (`simpleAmount`) and its
- * marks' shape, with any of its own it names (`simpleOwn`). The rest is under All.
+ * What the Simple settings show of a kind beside its style.
+ * The rest is under All.
  */
 export const simpleSettingsOf = (kind: IPatternKind): TPatternSetting[] => {
 	const amount = kind.simpleAmount ?? (kind.uses.includes("size") ? "size" : "count");
@@ -34,10 +34,9 @@ export const simpleSettingsOf = (kind: IPatternKind): TPatternSetting[] => {
 const DEFAULT_SEPARATION = RidgelinesOrbSchema.shape.separation.parse(undefined);
 
 /**
- * The settings the Simple settings leave out for these settings' kind, by the names the fields
- * show, each with whether it differs from `since` (where the kind starts, unless given: the
- * settings as last thrown or opened). A frame counts as changed whenever there is one, since it's
- * easy to miss. Only settings that change what this kind draws are listed.
+ * The settings the Simple settings leave out for these settings' kind.
+ * A frame counts as changed whenever there is one, since it's easy to miss.
+ * Only settings that change what this kind draws are listed.
  */
 const underAll = (
 	settings: Omit<TPattern, "box">,
@@ -227,12 +226,7 @@ const underAll = (
 export const settingsUnderAll = (settings: Omit<TPattern, "box">): string[] =>
 	underAll(settings).map(({ name }) => name);
 
-/**
- * What All's half of the settings switch is marked for, by the names the fields show: the
- * settings Simple leaves out that differ from `since` (the settings as last thrown or opened,
- * so what Randomize throws isn't marked and what's changed after is), and a frame whenever
- * there is one.
- */
+/** What All's half of the settings switch is marked for, by the names the fields show. */
 export const changedUnderAll = (
 	settings: Omit<TPattern, "box">,
 	since?: Omit<TPattern, "box">,

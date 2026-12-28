@@ -17,8 +17,9 @@ import styles from "./ExamplePicture.module.css";
 const PLAYED_WIDTH = 640;
 
 /**
- * An example's loop, played over its still picture. Everything in it is made by workers, which
- * are there only while this is: one is mounted for the tile that plays, never for a list of them.
+ * An example's loop, played over its still picture.
+ * Everything in it is made by workers, which are there only while this is.
+ * One is mounted for the tile that plays, never for a list of them.
  */
 const PlayingPicture = ({
 	example,

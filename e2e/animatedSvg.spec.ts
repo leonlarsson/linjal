@@ -64,10 +64,6 @@ const showAnimatedSvg = (page: Page, source: ISource) =>
 		source,
 	);
 
-/**
- * How far what the browser shows of it at a moment is from a picture of the document then: how
- * much a channel is off on average, and in the worst square of 8 by 8 pixels, of 255.
- */
 const offAt = async (page: Page, size: { width: number; height: number }, share: number) => {
 	const time = await page.evaluate((share) => {
 		const { root, doc } = (globalThis as never as { shownSvg: { root: SVGSVGElement; doc: TDoc } })

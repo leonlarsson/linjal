@@ -5,13 +5,6 @@ import type { TVec } from "#/lib/math";
 
 import { exampleOf, type IPatternExampleFile } from "../examples/patternExamples";
 
-/**
- * The worlds a cut opens: patterns picked by eye from the examples and from throws, each with what
- * a picture of several needs to know about it. Which side of light and dark it can be on, where its
- * subject is, so a cut never takes the sun or the tower, and what it's like, so what comes beside
- * it is something else.
- */
-
 /** What one is made of, mostly: two alike side by side are one thing cut for no reason. */
 export type TSliceTexture =
 	| "land"

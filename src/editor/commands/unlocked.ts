@@ -6,8 +6,8 @@ import { editor, selectedShapes } from "../store/store";
 import { editShape } from "../tools/shared";
 
 /**
- * What the menus, the keys and the buttons do. Each command works on the store as it is now,
- * and does nothing when it doesn't apply (the menus show those greyed out).
+ * What the menus, the keys and the buttons do.
+ * Each command works on the store as it is now, and does nothing when it doesn't apply.
  */
 
 export const unlocked = (shapes: TShape[]) => shapes.filter((shape) => !shape.isLocked);

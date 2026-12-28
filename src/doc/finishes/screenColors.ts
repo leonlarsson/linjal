@@ -11,11 +11,9 @@ import {
 } from "./screenStrokes";
 
 /**
- * How bright each stroke of a cell has to be for the cell to have a color, seen from so far away
- * that its strokes run together. Red, green and blue strokes that are all as bright as each other
- * don't make gray: they're of different strengths, each has some of the others' colors in it, and
- * their halo lies over them all. So what a cell comes to is worked out from its strokes as they're
- * drawn, whatever their colors and widths, and the strokes that come to a color are looked for.
+ * How bright each stroke of a cell has to be for the cell to have a color, seen from.
+ * Red, green and blue strokes that are all as bright as each other don't make gray.
+ * So what a cell comes to is worked out from its strokes as they're drawn.
  */
 
 type TRgb = [number, number, number];
@@ -30,10 +28,7 @@ export interface IScreenCell {
 	halo: number;
 }
 
-/**
- * The halo's color over a cell whose strokes are this bright: added to what's under it on a dark
- * glass, and on a light one what's left of it.
- */
+/** The halo's color over a cell whose strokes are this bright. */
 export const haloOver = (
 	strokes: { rgb: TRgb; strength: number }[],
 	lights: number[],
@@ -182,8 +177,6 @@ const colorsFor = (cell: IScreenCell): IScreenColors | null => {
 
 		for (let round = 0; round < rounds; round++) {
 			let moved = 0;
-			// Ever smaller steps: where a strong halo is all but full, a little more light seems to take a
-			// great deal, and it would go to and fro.
 			const furthest = 0.2 / (1 + round * 0.3);
 
 			for (let i = 0; i < lights.length; i++) {
@@ -214,10 +207,6 @@ const colorsFor = (cell: IScreenCell): IScreenColors | null => {
 
 		return lights;
 	};
-	/**
-	 * What a color of the picture should come to, where white comes to `white`: from the glass up on
-	 * a dark one. On a light one each of red, green and blue takes the other two away.
-	 */
 	const wantedOf = ([r, g, b]: TRgb, white: number): TRgb =>
 		isDark
 			? [

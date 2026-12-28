@@ -1,17 +1,6 @@
 /**
- * Untrusted JSON made safe to handle: a deep copy without the key
- * that reaches an object's prototype when assigned (`__proto__`),
- * refusing nesting deeper than any document needs. What the server is sent
- * (a document to share or to check) goes through it first, so later merges,
- * `z.record` parsing and recursive walks can't be turned against it. No React.
- *
- * `JSON.parse('{"__proto__": {...}}')` makes an own property named
- * `__proto__`; copying or merging it with plain assignment (`target[key] =`)
- * sets the target's prototype instead, so lookups on it fall through to
- * attacker-chosen values. Dropping it at the door closes that for good.
- * `constructor` and `prototype` stay: assigning them makes an ordinary own
- * property, nothing here walks paths through them, and real data uses them (a
- * table's "constructor" column).
+ * Untrusted JSON made safe to handle.
+ * So later merges, `z.record` parsing and recursive walks can't be turned against it.
  */
 
 /** The key that reaches a prototype when assigned: never copied from untrusted input. */

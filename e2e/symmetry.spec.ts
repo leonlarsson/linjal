@@ -2,11 +2,6 @@ import type { Page } from "@playwright/test";
 
 import { act, expect, goToPage, onCanvas, openEditor, read, test } from "./editor";
 
-/**
- * Drawing with symmetry, with a real pointer: what's drawn repeats on the canvas while the
- * button is still down, and is one ordinary shape and one undo step once it's let go.
- */
-
 type TSpot = [number, number];
 
 const CENTER: TSpot = [450, 450];

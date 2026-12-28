@@ -1,5 +1,7 @@
-/* The bar along the bottom of a picture or a column, drawn as the top bar is. What's in it can
-   go by its width (a container query on `bottom-bar`), since it's as wide as the column it's under. */
+/*
+ * The bar along the bottom of a picture or a column, drawn as the top bar is.
+ * What's in it can go by its width (a container query on `bottom-bar`).
+ */
 .bar {
 	box-sizing: border-box;
 	flex: none;
@@ -41,8 +43,7 @@
 	min-width: 0;
 }
 
-/* Too narrow for all three with a scrub bar long enough to use: the middle first, on a row as
-   tall as the rest and as wide as the bar. */
+/* Too narrow for all three with a scrub bar long enough to use. */
 @container bottom-bar (max-width: 800px) {
 	.row:has(> .middle) {
 		flex-wrap: wrap;

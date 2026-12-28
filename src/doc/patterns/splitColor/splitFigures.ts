@@ -6,9 +6,9 @@ import { lerp, TAU, type TVec } from "#/lib/math";
 import { cross3, dot3, unit3 } from "#/lib/vector3";
 
 /**
- * What Split color draws, about 1 tall with its middle at 0. Three sorts: flat ones and solid ones
- * are sides, each an outline in a plane of its own, which lines are laid across; round ones have a
- * line wound round them from one end to the other.
+ * What Split color draws, about 1 tall with its middle at 0.
+ * Three sorts: flat ones and solid ones are sides, each an outline in a plane of its own.
+ * Round ones have a line wound round them from one end to the other.
  */
 
 export type TSplitFigure = TPattern["split"]["figures"][number];

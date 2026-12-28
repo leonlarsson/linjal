@@ -32,8 +32,8 @@ const drawSeam = (ctx: TContext, item: IDrawItem, view: TMatrix) => {
 const hasRowsThatMeet = ([first]: TPath) => first?.[0] === "R" && first[2];
 
 /**
- * Whether a group is pixel art's rows and nothing else, each now less than a pixel tall. `depth` is
- * how many of the groups drawn as one that it's in are being drawn already.
+ * Whether a group is pixel art's rows and nothing else, each now less than a pixel tall.
+ * `depth` is how many of the groups drawn as one that it's in are being drawn already.
  */
 export const hasSmallRows = (
 	{ items, glow, opacity, blend, clips, layers }: IDrawGroup,
@@ -74,14 +74,12 @@ export const withTallerRows = (group: IDrawGroup, view: TMatrix): IDrawGroup => 
 });
 
 /**
- * Draws items in order. Surfaces that share an edge would show what's under them along it,
- * since each is smoothed at its edge by itself: so a run of them first gets every outline as
- * a hairline of its own paint, and then the fills go over those. An edge between two colours
- * is then a blend of the two, where it lies, and one between two of a colour isn't seen.
+ * Draws items in order.
+ * Surfaces that share an edge would show what's under them along it.
+ * An edge between two colours is then a blend of the two.
  */
 export const drawItems = (ctx: TContext, items: IDrawItem[], view: TMatrix) => {
-	// One save round them all: each item sets all it draws with, so only one with a clip
-	// needs its own (a pattern's thousands of cells would otherwise save and restore each).
+	// One save round them all: each item sets all it draws with, so only one with a clip needs its own.
 	ctx.save();
 
 	for (let at = 0; at < items.length; ) {

@@ -10,10 +10,8 @@ import { EXPIRES_HEADER, SHARE_KINDS, type TShareKind } from "#/lib/shares";
 import { type IPatternPicture, patternFromLink, patternToLink } from "../patterns/patternLink";
 
 /**
- * What's shared by link, in the browser, for every kind (`lib/shares.ts`: documents and
- * patterns): sharing one (a public snapshot on the site's servers, kept until it expires or for
- * good), the links this browser shared with the keys that stop them, and reading a share back,
- * waiting out the minute a new link can take to reach everywhere.
+ * What's shared by link, in the browser, for every kind.
+ * It keeps the links this browser shared with the keys that stop them.
  */
 
 /** A link this browser shared, with the key that stops it. */
@@ -27,8 +25,8 @@ export interface ISharedLink {
 	expiresAt: string | null;
 	deleteKey: string;
 	/**
-	 * What it's a link of, so the share dialog can show what's open's own links: a document's id,
-	 * or a pattern's fingerprint (`patternSourceOf()`). Links kept before this say nothing.
+	 * What it's a link of, so the share dialog can show what's open's own links.
+	 * Links kept before this say nothing.
 	 */
 	of?: string;
 	/** When this browser shared it. Links kept before this say nothing. */
@@ -42,8 +40,9 @@ const stillShared = (links: readonly ISharedLink[]) =>
 	links.filter((link) => link.expiresAt === null || Date.parse(link.expiresAt) > Date.now());
 
 /**
- * Links kept before patterns could be shared are all documents', and say no kind. A browser that
- * keeps nothing for a site throws as soon as its storage is named, so that's asked in here too.
+ * Links kept before patterns could be shared are all documents', and say no kind.
+ * A browser that keeps nothing for a site throws as soon as its storage is named.
+ * So that's asked in here too.
  */
 const loadLinks = (): ISharedLink[] => {
 	try {
@@ -76,10 +75,7 @@ export const useSharedLinks = keepOnHotReload("sharedLinks", () =>
 
 /** Why sharing or reading a share didn't work, in words. */
 export class ShareError extends Error {
-	/**
-	 * The site isn't taking shares now (it answered 503: sharing is paused by its owner, or isn't
-	 * set up): the share dialog says so in place, not only in a toast.
-	 */
+	/** The site isn't taking shares now: the share dialog says so in place, not only in a toast. */
 	readonly isPaused: boolean;
 
 	constructor(message: string, { isPaused = false } = {}) {
@@ -118,10 +114,6 @@ export interface IShareRequest {
 	of: string;
 }
 
-/**
- * A short fingerprint of a text (53 bits of a fast string hash, in base 36): enough to tell this
- * browser's own patterns apart, never a secret or a check.
- */
 const fingerprintOf = (text: string) => {
 	let h1 = 0xdeadbeef;
 	let h2 = 0x41c6ce57;
@@ -207,16 +199,10 @@ const ARRIVING_SECONDS = 60;
 /** How often a link that isn't here yet is asked again, in milliseconds. */
 export const TRY_AGAIN_MS = 4000;
 
-/**
- * A link this browser didn't just share is asked this many times at most: a mistyped or expired
- * one says so in seconds, not after a minute of asking the site every few seconds.
- */
+/** A link this browser didn't just share is asked this many times at most. */
 export const MOST_TRIES = 4;
 
-/**
- * The seconds left to keep asking for a link that wasn't there after `tries` tries, since
- * `started` (ms), or null to give up.
- */
+/** The seconds left to keep asking for a link that wasn't there after `tries` tries. */
 export const secondsLeftToTry = (
 	tries: number,
 	started: number,
@@ -234,12 +220,7 @@ export const secondsLeftToTry = (
 export const sharedFromHere = (id: string) =>
 	useSharedLinks.getState().links.some((link) => link.id === id);
 
-/**
- * A share's text, from this site only, with when its link expires (null: kept permanently). A link
- * shared moments ago may not have reached this part of the world yet: it's asked again every few
- * seconds, `onWaiting` told each time, for up to a minute when this browser shared it, else
- * MOST_TRIES times, before giving up.
- */
+/** A share's text, from this site only, with when its link expires (null: kept permanently). */
 const fetchShared = async (
 	kind: TShareKind,
 	id: string,
@@ -275,8 +256,8 @@ const fetchShared = async (
 };
 
 /**
- * A shared document, read as the editor reads any document and given an id of its own, so
- * opening someone's link never touches a document kept here under the same id.
+ * A shared document, read as the editor reads any document and given an id of its own.
+ * So opening someone's link never touches a document kept here under the same id.
  */
 export const fetchSharedDoc = async (
 	id: string,

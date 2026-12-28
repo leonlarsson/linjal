@@ -1,6 +1,6 @@
 /**
- * Path data in as few letters as it takes, and the same letters for every moment of a path that
- * moves: a browser goes from one to the next only where they're made of the same pieces.
+ * Path data in as few letters as it takes, and the same letters for every moment of a path that moves.
+ * A browser goes from one to the next only where they're made of the same pieces.
  */
 
 import { PILL_CURVES } from "../geometry/path";
@@ -215,10 +215,7 @@ const isStraight = (x: number, y: number, row: ArrayLike<number>, at: number, al
 	return true;
 };
 
-/**
- * A path of one make at several moments (`rows`), as path data written alike: `values` a browser
- * can go between, or just the one for a path that's still.
- */
+/** A path of one make at several moments (`rows`). */
 export const pathData = (make: string, rows: ArrayLike<number>[], decimals: number): string[] => {
 	const unit = 10 ** decimals;
 	const pens = rows.map(newPen);

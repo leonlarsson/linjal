@@ -1,8 +1,4 @@
-/**
- * Paths drawn with fewer points where nobody can see the difference. What's drawn is often made
- * of many short pieces (a line's outline, a wave's), and a path that moves says each of its
- * points at every keyframe. The same ones are left out at every one, so its make stays its own.
- */
+/** Paths drawn with fewer points where nobody can see the difference. */
 
 /** A path's letters and its numbers at each of its moments. */
 export interface IMade {
@@ -141,10 +137,6 @@ const alongCurves = (
 	return places;
 };
 
-/**
- * The handles of the one curve that goes from a place through others to the last of them, by
- * least squares, or null when it would be farther off than `allowed` somewhere.
- */
 const oneCurve = (
 	x: number,
 	y: number,

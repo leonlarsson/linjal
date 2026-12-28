@@ -3,13 +3,6 @@ import { clamp, lerp } from "#/lib/math";
 
 import type { TGradientStop } from "../schema/paint";
 
-/**
- * Working on a gradient's stops: where they lie in order, the colour between them, and the
- * gradient editor's tools. A gradient is drawn by blending each channel straight from one stop
- * to the next (as canvas and SVG both do), so the colour between stops is worked out that way
- * too: a stop added there, or one taken away by Simplify, leaves the picture as it was.
- */
-
 /** The stops' indices in the order they lie along the gradient (ties in the order kept). */
 export const stopOrder = (stops: TGradientStop[]) =>
 	stops.map((_, i) => i).sort((a, b) => stops[a].offset - stops[b].offset || a - b);
@@ -48,9 +41,9 @@ export const colorAtOffset = (stops: TGradientStop[], offset: number) => {
 };
 
 /**
- * The stops that make a visible difference: a stop whose colour is within `tolerance` (in
- * channel levels, 0 to 255) of what the stops kept on each side would blend to there is left
- * out. The first and last always stay. Returned in order along the gradient.
+ * The stops that make a visible difference.
+ * The first and last always stay.
+ * Returned in order along the gradient.
  */
 export const simplifyStops = (stops: TGradientStop[], tolerance: number): TGradientStop[] => {
 	const sorted = stopOrder(stops).map((i) => stops[i]);
@@ -92,8 +85,8 @@ export const simplifyStops = (stops: TGradientStop[], tolerance: number): TGradi
 };
 
 /**
- * The stops `picked` spread evenly between the first and last of them, in the order they lie;
- * with fewer than three picked, every stop is spread across the whole gradient.
+ * The stops `picked` spread evenly between the first and last of them, in the order they lie.
+ * With fewer than three picked, every stop is spread across the whole gradient.
  */
 export const spreadStops = (stops: TGradientStop[], picked: number[]): TGradientStop[] => {
 	const chosen = picked.length >= 3 ? picked : stops.map((_, i) => i);
@@ -148,11 +141,9 @@ export const adjustColor = (
 };
 
 /**
- * Recolours the stops `picked` as the stop `main` goes from its colour to `to`: each takes the
- * new hue, and the same share more or less of saturation, brightness and opacity as `main`
- * did. So a band of shades picked whole becomes that band in the colour chosen, its shading
- * kept, whichever of its stops is the main one. `main` itself gets `to` exactly. (Turning
- * every hue by the same angle instead is `adjustColor()`.)
+ * Recolours the stops `picked` as the stop `main` goes from its colour to `to`.
+ * So a band of shades picked whole becomes that band in the colour chosen.
+ * `main` itself gets `to` exactly.
  */
 export const recolorStops = (
 	stops: TGradientStop[],
@@ -204,8 +195,8 @@ export const recolorStops = (
 };
 
 /**
- * Moves the stops `moving` by `delta` together, never past either end: the move is cut short
- * so the one nearest an end stops there and the rest keep their spacing.
+ * Moves the stops `moving` by `delta` together, never past either end.
+ * The move is cut short so the one nearest an end stops there and the rest keep their spacing.
  */
 export const moveStops = (
 	stops: TGradientStop[],

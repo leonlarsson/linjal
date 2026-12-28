@@ -35,8 +35,8 @@ interface IRulersProps {
 }
 
 /**
- * Rulers along the top and left of the canvas, in the artboard's own px from its corner. A
- * drag out of the top one makes a horizontal guide, out of the left one a vertical guide.
+ * Rulers along the top and left of the canvas, in the artboard's own px from its corner.
+ * A drag out of the top one makes a horizontal guide, out of the left one a vertical guide.
  */
 export const Rulers = ({ canvas }: IRulersProps) => {
 	const top = useRef<HTMLCanvasElement>(null);

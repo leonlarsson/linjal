@@ -5,9 +5,9 @@ import type { TVec } from "#/lib/math";
 import { drawDisplayList } from "../canvas/drawCanvas";
 
 /**
- * A pattern's tile laid over a canvas again and again, to look at: how it repeats, never what's
- * exported. Every copy starts and ends on whole pixels of the screen, so no seam shows that
- * isn't in the tile itself.
+ * A pattern's tile laid over a canvas again and again, to look at.
+ * Every copy starts and ends on whole pixels of the screen.
+ * So no seam shows that isn't in the tile itself.
  */
 
 /** Where the copies go, in the canvas's pixels. */

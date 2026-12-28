@@ -8,16 +8,16 @@ import type { TGradientStop } from "../schema/paint";
 import { type PdfFile, pdfNumber, type TPdfRef } from "./pdfFile";
 
 /**
- * A gradient's colors as a PDF has them. PDF knows gradients along a line and out from a middle;
- * one round a middle is a fan of thin triangles, each blending from one color to the next. How
- * see-through a gradient is comes apart from its colors, as a grey one of its own that masks it.
+ * A gradient's colors as a PDF has them.
+ * PDF knows gradients along a line and out from a middle.
+ * One round a middle is a fan of thin triangles, each blending from one color to the next.
  */
 
 export type TPdfGradient = Extract<TResolvedPaint, { kind: "linear" | "radial" | "conic" }>;
 
 /**
- * What a gradient is written of: its colors, or how see-through it is, as greys. Those are
- * written as colors too, since not every reader draws the triangles of a grey one.
+ * What a gradient is written of: its colors, or how see-through it is, as greys.
+ * Those are written as colors too, since not every reader draws the triangles of a grey one.
  */
 export type TChannel = "color" | "alpha";
 
@@ -59,9 +59,8 @@ const levelsBetween = (one: TGradientStop, other: TGradientStop) => {
 };
 
 /**
- * The stops in runs that a reader draws right, each a shading of its own. In one with a hard edge
- * the reader would put it at the nearest of its steps, which can be off by many pixels, and one
- * that changes over and over would show the steps.
+ * The stops in runs that a reader draws right, each a shading of its own.
+ * In one with a hard edge the reader would put it at the nearest of its steps.
  */
 const runsOf = (stops: TGradientStop[]): TGradientStop[][] => {
 	const sorted = inOrder(stops);
@@ -177,9 +176,8 @@ const addFan = (
 };
 
 /**
- * A gradient, or how see-through it is, as shadings other objects can name, each drawn over the
- * one before: most take one. The first covers all before where it starts and the last all after
- * it, as a gradient's end colors do.
+ * A gradient, or how see-through it is.
+ * The first covers all before where it starts and the last all after it.
  */
 export const addShadings = async (
 	file: PdfFile,
@@ -195,8 +193,8 @@ export const addShadings = async (
 	return runs.map((stops, i) => {
 		const first = stops[0];
 		const last = stops[stops.length - 1];
-		// One color more under the next run, so nothing shows between the two; and a run that's one
-		// stop, the color after a hard edge at the very end, gets a length.
+		// One color more under the next run, so nothing shows between the two.
+		// And a run that's one stop, the color after a hard edge at the very end, gets a length.
 		const run =
 			i < runs.length - 1 || stops.length === 1 || last.offset === first.offset
 				? [...stops, { ...last, offset: last.offset + PART_OVERLAP }]

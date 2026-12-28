@@ -12,8 +12,8 @@ import styles from "./PatternWelcome.module.css";
 const SHOWN = ["afterglow", "sun-and-moon", "jukebox", "trellis", "downtown", "moonrise"];
 
 /**
- * Their own pattern as it was when they were greeted, its first color until it's drawn: another for
- * each moment of one that plays would never be done, and blink.
+ * Their own pattern as it was when they were greeted, its first color until it's drawn.
+ * Another for each moment of one that plays would never be done, and blink.
  */
 const OwnPicture = ({ picture }: { picture: IPatternPicture }) => {
 	const [still] = useState(() => ({ ...picture, motion: undefined }));

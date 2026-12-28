@@ -4,10 +4,9 @@ import type { IDrawItem } from "../display/drawList";
 import type { TResolvedPaint } from "../look/paint";
 
 /**
- * Gradients in as few stops as say the same. A light that runs along a thread comes with a stop
- * at every crossing it has passed, so each of them moves and their number changes all the time.
- * With only the stops that turn, and its line drawn in to the first and last of them, it's a few
- * stops that stay as they are on a line that slides.
+ * Gradients in as few stops as say the same.
+ * A light that runs along a thread comes with a stop at every crossing it has passed.
+ * So each of them moves and their number changes all the time.
  */
 
 /** Gradients of no more stops than this are left as someone made them. */
@@ -17,8 +16,9 @@ const FEW_STOPS = 8;
 const COLOR_GIVE = 2;
 
 /**
- * The same between even steps. A light fades smoothly and is drawn in straight steps, finer
- * where it happens to have a stop more: this is how far that's off the same light without it.
+ * The same between even steps.
+ * A light fades smoothly and is drawn in straight steps, finer where it happens to have a stop more.
+ * This is how far that's off the same light without it.
  */
 const EVEN_GIVE = 6;
 
@@ -86,8 +86,8 @@ const turningStops = (stops: IStop[]) => {
 const EVEN_STEPS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16];
 
 /**
- * The colors at even steps from the first stop to the last, where that says the same as they do:
- * those stay where they are along a light that moves, wherever it has stops of its own.
+ * The colors at even steps from the first stop to the last, where that says the same as they do.
+ * Those stay where they are along a light that moves, wherever it has stops of its own.
  */
 const evenStops = (stops: IStop[]): IStop[] | null => {
 	const [start, end] = [stops[0].offset, stops[stops.length - 1].offset];

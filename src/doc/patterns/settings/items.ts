@@ -146,8 +146,8 @@ export interface IPlacedItem {
 }
 
 /**
- * An Op art with one more thing that bends it. At no Overall strength it would do nothing, however
- * it's set, so that goes back to where it starts.
+ * An Op art with one more thing that bends it.
+ * At no Overall strength it would do nothing, however it's set, so that goes back to where it starts.
  */
 export const withOneMoreBend = (
 	opArt: TPatternSettings["opArt"],

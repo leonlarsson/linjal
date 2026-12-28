@@ -596,10 +596,9 @@ const HomeShell = () => (
 );
 
 /**
- * A document from a link, open to be looked at (the store's `viewing`): the artwork alone across
- * the window, playing, under a bar that says where it's from, with Close, Export… and Edit a
- * copy. The canvas still zooms and moves, and nothing is kept until then; no menus, tools or
- * panels, and none of the editor's shortcuts but Ctrl+P.
+ * A document from a link, open to be looked at (the store's `viewing`).
+ * The canvas still zooms and moves, and nothing is kept until then.
+ * No menus, tools or panels, and none of the editor's shortcuts but Ctrl+P.
  */
 const ViewShell = () => {
 	const viewing = useEditor((s) => s.viewing);
@@ -614,8 +613,8 @@ const ViewShell = () => {
 		}
 	}, [viewing]);
 	const setDialog = useEditor((s) => s.setDialog);
-	// On a phone the bar keeps its buttons whole: the name moves to the line under it, which
-	// wraps, and Export is its icon.
+	// On a phone the bar keeps its buttons whole.
+	// The name moves to the line under it, which wraps, and Export is its icon.
 	const isSmall = useMediaQuery("(max-width: 600px)");
 	usePlayback();
 	usePrintKey(useDialogInFront() === null ? () => setDialog("print") : null);
@@ -677,10 +676,6 @@ const ViewShell = () => {
 
 const PREVIEW_ZOOMS = [0.25, 0.5, 1, 2, 4, 8];
 
-/**
- * Under a previewed document: play and a scrub bar with the time, when anything in it moves
- * (a still drawing has nothing to play), and the zoom controls, with their keys.
- */
 const ViewFoot = ({ moves }: { moves: boolean }) => {
 	const isPlaying = useEditor((s) => s.isPlaying);
 	const setPlaying = useEditor((s) => s.setPlaying);
@@ -737,11 +732,6 @@ export const AppShell = () => {
 	const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
 	const setPreferences = useEditor((s) => s.setPreferences);
 	const { isDropping, dropHandlers } = useFileDrop(importFiles);
-	// Whether the document to show is known. Until it is, nothing of the editor is drawn: the
-	// store begins with a starter in it, and showing that for a moment before the document
-	// that was open last would be showing the wrong thing.
-	// Back from the patterns page, it's known already: shown in the first frame, not after an
-	// empty one.
 	const [isReady, setReady] = useState(isOpenAlready);
 	const isHome = useEditorAddress(isReady);
 	const isViewing = useEditor((s) => s.viewing !== null);

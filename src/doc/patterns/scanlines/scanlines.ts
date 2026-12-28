@@ -36,12 +36,6 @@ import {
 import { layPicture, type TScanlinesPicture } from "./scanlinePictures";
 import { ghostsShownWith, picturesIn, strokesIn } from "./scanlinesLook";
 
-/**
- * Scanlines: an old tube screen seen from close by. What's on it is laid down as light
- * (`doc/patterns/scanlines/scanlinePictures.ts`), rolled over by bands and spoiled by faults here, and drawn
- * in the strokes of `doc/finishes/screenStrokes.ts`.
- */
-
 type TScanlines = TPattern["scanlines"];
 
 /** The most strokes a screen has, lit or not: finer than that, its rows are taken larger. */
@@ -208,8 +202,6 @@ const screenOf = (options: TPattern, strokeCount: number, coarser = 1) => {
 	const larger = Math.max(Math.sqrt(wanted / MOST_SCREEN_STROKES), 1) * coarser;
 	const row = size * (Math.ceil(larger * 4 - 1e-6) / 4);
 	const cell = row * cellWidth;
-	// Laid out from the middle, a row or two past the edges, where fringes and longer strokes of
-	// rows outside still show.
 	const rows = Math.ceil(tall / row / 2) * 2 + 2 + (stagger > 0 ? 2 : 0);
 	const cells = Math.ceil(wide / cell / 2) * 2 + 2;
 	const [x, y] = [(box.minX + box.maxX - cells * cell) / 2, (box.minY + box.maxY - rows * row) / 2];
@@ -369,16 +361,16 @@ const cellWayOf = (
 };
 
 /**
- * How much of a stroke's color its halo has. Strokes side by side are a third of the light each,
- * so from afar it's the halo that makes them add up: the smaller they are, the more of it. Large
- * ones stay pure.
+ * How much of a stroke's color its halo has.
+ * Strokes side by side are a third of the light each.
+ * So from afar it's the halo that makes them add up: the smaller they are, the more of it.
  */
 const haloOf = ({ halo, strokeLayout }: TScanlines, row: number) =>
 	halo * (strokeLayout === "beside" ? haloShareAt(row) : 0.7 * clamp((row - 22) / 14, 0, 1));
 
 /**
- * Whether strokes of a cell are so wide that they lie over each other, where their light has to
- * add up. The rest are drawn plainly, which takes a browser half as long.
+ * Whether strokes of a cell are so wide that they lie over each other.
+ * The rest are drawn plainly, which takes a browser half as long.
  */
 const areCrowded = (strokes: ICellStroke[], layout: TPattern["scanlines"]["strokeLayout"]) =>
 	layout === "beside" &&
@@ -391,8 +383,9 @@ const areCrowded = (strokes: ICellStroke[], layout: TPattern["scanlines"]["strok
 	);
 
 /**
- * Everything on a screen as strokes, the lowest first. There are as many lots whatever is on it,
- * empty where nothing is that bright, so what's one shape stays that shape while it all moves.
+ * Everything on a screen as strokes, the lowest first.
+ * There are as many lots whatever is on it, empty where nothing is that bright.
+ * So what's one shape stays that shape while it all moves.
  */
 export const screenMarks = (options: TPattern, coarser = 1): IScreenMarks[] => {
 	const { box, colors, scanlines, seed } = options;

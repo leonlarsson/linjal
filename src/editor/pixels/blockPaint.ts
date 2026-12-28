@@ -18,11 +18,7 @@ import { notifyOfStroke } from "../asking/toasts";
 
 import { type IPress, layerSeenIn, layerToWorkOn } from "./under";
 
-/**
- * Painting on a block (`doc/pixels/ownPaint.ts`). While a stroke goes on, its paint is a layer like any
- * other, right over the block and under whatever stands before it, so a tool needs to know nothing of
- * blocks; when it ends that paint is the block's own.
- */
+/** Painting on a block (`doc/pixels/ownPaint.ts`). */
 export interface IOnBlock {
 	blockId: string;
 	layerId: string;
@@ -101,8 +97,8 @@ const frontAt = ({ blocks }: TBlockLayer, press: IPress) => {
 };
 
 /**
- * The block a stroke paints on: the one that's picked, where it's begun on, beside or in a gap of it, and for a tool
- * that works on what's there also the one that's seen there. Null when it goes on a layer.
+ * The block a stroke paints on: the one that's picked.
+ * Null when it goes on a layer.
  */
 export const blockToPaint = (
 	given: TPixels,
@@ -136,8 +132,8 @@ export const blockToPaint = (
 const saidOf = new Set<string>();
 
 /**
- * Says that a stroke begun on a block that can't have paint of its own goes on a layer over it. What's
- * in front there counts, whichever layer the stroke is on.
+ * Says that a stroke begun on a block that can't have paint of its own goes on a layer over it.
+ * What's in front there counts, whichever layer the stroke is on.
  */
 export const sayIfOver = (given: TPixels, press: IPress) => {
 	const pixels = withBlocksOf(given, press.frameId);

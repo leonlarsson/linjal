@@ -80,8 +80,6 @@ describe("facets lit by other shapes", () => {
 		};
 		const [underBar, besideBar] = shadesBy("area");
 		const [underMiddle, besideMiddle] = shadesBy("middle");
-		// Under the bar is as lit as can be, and the square beside it is lit from the bar's
-		// end, 50 away, not from its middle, 100 away, which reaches nothing there.
 		expect(underBar).toBeGreaterThan(besideBar);
 		expect(besideBar).toBeGreaterThan(besideMiddle);
 		expect(underBar).toBeGreaterThanOrEqual(underMiddle);

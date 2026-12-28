@@ -3,9 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { APP_DESCRIPTION } from "#/lib/app";
 import { EDITOR_PREVIEW_IMAGE, pageHead } from "#/lib/head";
 
-// A link straight to a starter: /template/neon-street. The editor around it opens the starter to
-// be looked at, and the address stays this link until it's edited or closed; an id that isn't a
-// starter's just opens the editor (`editor/keeping/linkArrival.ts`).
+// A link straight to a starter: /template/neon-street.
 export const Route = createFileRoute("/_editor/template/$id")({
 	head: async ({ params }) => {
 		// Asked for here, or the pattern generator's page would fetch every starter too.

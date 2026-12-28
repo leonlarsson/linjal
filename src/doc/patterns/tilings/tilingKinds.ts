@@ -6,8 +6,8 @@ import { largestAlike, sizeFor } from "../shared/parts";
 import { finestPenrose } from "./tilings";
 
 /**
- * How far apart the points of shards are at the least. Joining is slow for a great many points, so
- * they're fewer than in the even meshes.
+ * How far apart the points of shards are at the least.
+ * Joining is slow for a great many points, so they're fewer than in the even meshes.
  */
 export const finestShard = (box: TPattern["box"]) => sizeFor(box, 2, 2) * 1.6;
 
@@ -124,8 +124,8 @@ export const chevronsKind: IPatternKind = {
 	variants: [
 		{ value: "up", label: "Up" },
 		{ value: "down", label: "Down" },
-		// Chevrons as they were first: the zigzag turns as often as the band's size says, so
-		// `count` doesn't apply.
+		// Chevrons as they were first.
+		// The zigzag turns as often as the band's size says, so `count` doesn't apply.
 		{
 			value: "classic",
 			label: "Classic",

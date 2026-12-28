@@ -37,9 +37,9 @@ import {
 import { docOfLinkInAddress, leaveLinkAddress } from "./linkArrival";
 
 /**
- * Where work is kept. Every document has a slot of its own in this browser (`library.ts`),
- * written as it changes; which one is open is remembered, so it's there on coming back.
- * Starting something new never replaces anything: the document in hand stays in its slot.
+ * Where work is kept.
+ * Every document has a slot of its own in this browser (`library.ts`), written as it changes.
+ * Which one is open is remembered, so it's there on coming back.
  */
 
 const PREFIX = APP_NAME.toLowerCase();
@@ -73,8 +73,8 @@ const write = (key: string, value: string | null) => {
 };
 
 /**
- * A document just started from a starter or a blank artboard, as it was started: it gets no
- * slot until something in it changes, so looking at a starter doesn't leave a copy behind.
+ * A document just started from a starter or a blank artboard, as it was started.
+ * It gets no slot until something in it changes, so looking at a starter doesn't leave a copy behind.
  */
 const fresh: { doc: TDoc | null } = { doc: null };
 
@@ -138,8 +138,9 @@ interface IStartOptions {
 }
 
 /**
- * Opens a document, leaving the one in hand in its slot. A document from a file that shares
- * its id with one kept here is opened as a document of its own, so neither replaces the other.
+ * Opens a document, leaving the one in hand in its slot.
+ * A document from a file that shares its id with one kept here is opened as a document of its own.
+ * So neither replaces the other.
  */
 export const startDoc = async (doc: TDoc, { isFresh = false, then }: IStartOptions = {}) => {
 	await saveNow();
@@ -168,10 +169,7 @@ export const startDoc = async (doc: TDoc, { isFresh = false, then }: IStartOptio
 	return opened.id;
 };
 
-/**
- * Closes what's open, which stays in its slot, and shows the start page. An untouched blank
- * document takes its place in the store, kept nowhere, and the next visit starts here too.
- */
+/** Closes what's open, which stays in its slot, and shows the start page. */
 export const goHome = async () => {
 	await saveNow();
 	const blank = newDoc({ name: "Untitled" });
@@ -183,10 +181,7 @@ export const goHome = async () => {
 	editor().setHome(true);
 };
 
-/**
- * Closes a document the editor broke over, as `goHome()` does, and whatever dialog was open on it,
- * which would otherwise open again with the next one.
- */
+/** Closes a document the editor broke over. */
 export const leaveBrokenDoc = async () => {
 	await goHome();
 	editor().setDialog(null);
@@ -273,8 +268,8 @@ export const duplicateKeptDoc = async ({ id }: IDocCard) => {
 };
 
 /**
- * Deletes a document from this browser, after asking: there's no way back. When it's the one
- * that's open, the start page shows: never another document in its place.
+ * Deletes a document from this browser, after asking: there's no way back.
+ * When it's the one that's open, the start page shows: never another document in its place.
  */
 export const deleteKeptDoc = (doc: IDocCard, then: () => void) => {
 	ask({
@@ -306,8 +301,9 @@ export interface IPatternsPlace {
 }
 
 /**
- * How the patterns pages are gone to: the router's own navigation, handed over by the editor, so
- * nothing is loaded again; before that, the browser's.
+ * How the patterns pages are gone to.
+ * The router's own navigation, handed over by the editor, so nothing is loaded again.
+ * Before that, the browser's.
  */
 const patternPage: { go: (place: IPatternsPlace) => void } = {
 	go: ({ to, link }) => window.location.assign(link ? `${to}#${link}` : to),
@@ -318,9 +314,8 @@ export const setPatternPageGoer = (go: (place: IPatternsPlace) => void) => {
 };
 
 /**
- * Leaves the editor for the patterns, once what's open is kept: they're other routes, and coming
- * back finds the document as it was left. It goes to where they were left (`patternsAddress()`),
- * unless it's said where to.
+ * Leaves the editor for the patterns, once what's open is kept.
+ * It goes to where they were left (`patternsAddress()`), unless it's said where to.
  */
 export const openPatternPage = async (place: IPatternsPlace = { to: patternsAddress() }) => {
 	await saveNow();
@@ -333,12 +328,7 @@ const arrival: { doc: TDoc | null; viewing: IViewing | null; options: IStartOpti
 	options: {},
 };
 
-/**
- * Has the editor open this document when it starts, instead of what was last worked on. With
- * `viewing` (a template's or a shared link), it opens to be looked at: the artwork alone, kept
- * nowhere until Edit a copy, and Close goes back to what was open before. It's kept once it's
- * changed, or from the start where it's someone's own work already (`isFresh` off).
- */
+/** Has the editor open this document when it starts, instead of what was last worked on. */
 export const openOnArrival = (
 	doc: TDoc,
 	viewing: IViewing | null = null,
@@ -409,8 +399,8 @@ export const closeViewedDoc = async () => {
 };
 
 /**
- * Whether shortcuts that are one key alone work, for the patterns page: it reads this one preference
- * itself, since a visit that begins there never starts the editor.
+ * Whether shortcuts that are one key alone work, for the patterns page.
+ * It reads this one preference itself, since a visit that begins there never starts the editor.
  */
 export const singleKeysWork = () => {
 	try {
@@ -444,8 +434,9 @@ const readPreferences = () => {
 };
 
 /**
- * The one document an earlier version kept is given a slot. It's only taken out of its old
- * place once it's safely in the new one; one that can't be read stays where it is.
+ * The one document an earlier version kept is given a slot.
+ * It's only taken out of its old place once it's safely in the new one.
+ * One that can't be read stays where it is.
  */
 const moveOldDoc = async () => {
 	const old = read(OLD_DOC_KEY);
@@ -478,8 +469,8 @@ const moveOldDoc = async () => {
 };
 
 /**
- * Opens what this browser was last working on. Returns whether nothing was open last and no
- * link asked for a document: the start page shows then.
+ * Opens what this browser was last working on.
+ * Returns whether nothing was open last and no link asked for a document: the start page shows then.
  */
 export const openStored = () => {
 	if (!opening) {
@@ -497,10 +488,9 @@ export const openStored = () => {
 		return opening;
 	}
 
-	// The editor mounting again in the same visit (back from the patterns page, say): what's
-	// kept was read the first time and isn't read over what's open now. A document that asked
-	// to be opened on the way here still is; otherwise things are as they were left.
-	// Each waits for the one before, so none answers while a document is still being opened.
+	// The editor mounting again in the same visit.
+	// A document that asked to be opened on the way here still is.
+	// Otherwise things are as they were left.
 	opening = opening.then(async () => {
 		const asked = arrival.doc;
 		const { viewing } = arrival;
@@ -521,15 +511,12 @@ let opening: Promise<boolean> | null = null;
 let hasOpened = false;
 
 /**
- * Reads what's kept here while another page shows (the patterns page), once the browser has a
- * moment, so going to the editor after it opens on it at once instead of on an empty screen.
+ * Reads what's kept here while another page shows, once the browser has a moment.
+ * So going to the editor after it opens on it at once instead of on an empty screen.
  */
 export const readKeptSoon = () => whenIdle(() => void openStored());
 
-/**
- * Whether the editor, mounting again in this visit, can show what's open at once: what's kept
- * has been read, and no document waits to be opened on the way in.
- */
+/** Whether the editor, mounting again in this visit, can show what's open at once. */
 export const isOpenAlready = () => hasOpened && arrival.doc === null;
 
 const readStoredOnce = async () => {
@@ -592,10 +579,9 @@ const readStoredOnce = async () => {
 export const countKeptDocs = () => countStored().catch(() => 0);
 
 /**
- * Deletes everything the app keeps in this browser: every document, the preferences, panel
- * sizes and folds, the last pattern settings, this tab's undo steps on the patterns page (another
- * tab's go with that tab), and which files documents were saved to. Files on disk aren't touched.
- * Says whether it all went; the caller then starts the page over, as on a first visit.
+ * Deletes everything the app keeps in this browser.
+ * Files on disk aren't touched.
+ * Says whether it all went.
  */
 export const deleteEverything = async () => {
 	saving.isOff = true;
@@ -679,8 +665,8 @@ const showFileOf = async (docId: string) => {
 };
 
 /**
- * Save: back to the file the document was opened from or last saved to, where the browser
- * can write to one. Without such a file it asks where to save, like Save as.
+ * Save: back to the file the document was opened from or last saved to.
+ * Without such a file it asks where to save, like Save as.
  */
 export const saveDocToFile = async () => {
 	const { doc, preferences } = editor();

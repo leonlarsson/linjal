@@ -22,8 +22,8 @@ const moveTo = (popup: HTMLElement, x: number, y: number) => {
 const keepOnScreen = (popup: HTMLElement) => {
 	const rect = popup.getBoundingClientRect();
 	const offset = offsetOf(popup);
-	// Back in from the right or bottom first, then from the left or top: when it can't all fit,
-	// the title bar's corner is the one that stays reachable.
+	// Back in from the right or bottom first, then from the left or top.
+	// When it can't all fit, the title bar's corner is the one that stays reachable.
 	const x = Math.max(
 		Math.min(0, window.innerWidth - EDGE_MARGIN - rect.right),
 		EDGE_MARGIN - rect.left,
@@ -39,11 +39,9 @@ const keepOnScreen = (popup: HTMLElement) => {
 };
 
 /**
- * Lets a dialog be moved by its title bar: spread the returned handlers on
- * the title bar, and position the popup with `--drag-x` / `--drag-y` added to
- * its centring transform. It stays inside the window, and opens in the centre
- * again: the offset lives on the popup element, which closing removes, so
- * nothing is stored. Presses on buttons in the bar don't drag.
+ * Lets a dialog be moved by its title bar.
+ * It stays inside the window, and opens in the centre again.
+ * The offset lives on the popup element, which closing removes, so nothing is stored.
  */
 export const useDialogDrag = () => {
 	const drag = useRef<{

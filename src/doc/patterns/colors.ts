@@ -46,11 +46,7 @@ export const colorsFor = (id: TPatternKind, colors: string[]) =>
 export const colorSetsFor = (id: TPatternKind): IColorSet[] =>
 	PATTERN_COLOR_SETS.map((set) => ({ ...set, colors: colorsFor(id, set.colors) }));
 
-/**
- * Four colours made up from a seed that go together, dark first: one hue for the dark base,
- * and from there round the wheel by even steps (a near neighbour, or far across) while each
- * is lighter than the last and the last is pale.
- */
+/** Four colours made up from a seed that go together, dark first. */
 export const randomColors = (seed: number): string[] => {
 	const random = seededRandom(seed * 40503 + 7);
 	const hue = random() * 360;
@@ -84,10 +80,9 @@ export const canTurnColors = ({ kind, colors }: Pick<TPattern, "kind" | "colors"
 };
 
 /**
- * A pattern's colours turned by `colorOffset`, each part of the way to the next one's: a whole
- * turn through them is 1, and each blends into its neighbour on the way, so cycling is smooth.
- * A tiling's every colour turns; elsewhere the first, the backdrop, stays as it is. A kind that
- * turns its own (`turnsOwnColors`) is given them as they are.
+ * A pattern's colours turned by `colorOffset`, each part of the way to the next one's.
+ * A whole turn through them is 1, and each blends into its neighbour on the way, so cycling is smooth.
+ * A tiling's every colour turns.
  */
 export const turnedColors = (
 	options: Pick<TPattern, "kind" | "colors" | "colorOffset">,

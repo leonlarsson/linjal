@@ -212,10 +212,7 @@
 	background: var(--panel-header);
 }
 
-/*
- * What's selected in the timeline is keyframes, so a shape selected on the canvas isn't filled
- * in here like a selection: it's a bar at the row's edge, and the others' names are quieter.
- */
+/* What's selected in the timeline is keyframes,. */
 .shapeLabel[data-selected] {
 	box-shadow: inset 2px 0 0 var(--text-muted);
 }

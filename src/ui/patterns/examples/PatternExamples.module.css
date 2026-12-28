@@ -7,8 +7,7 @@
 	display: none;
 }
 
-/* A band of its own, from edge to edge of the column: examples are something to start from, not a
-   setting, and between two lines they don't read as one more field. */
+/* A band of its own, from edge to edge of the column. */
 .examples {
 	display: flex;
 	flex-direction: column;

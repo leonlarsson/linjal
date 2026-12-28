@@ -63,10 +63,6 @@ const Preview = ({ layout, color }: { layout: ITextLayout | null; color: string 
 	return <canvas ref={canvas} className={styles.preview} aria-label="Text preview" />;
 };
 
-/**
- * What to write, in which font, how large: for new text, or for a text shape whose words are
- * being changed (`editText`). Either way it stays text, to change again later.
- */
 const TextForm = ({ onClose }: { onClose: () => void }) => {
 	const brush = useEditor((s) => s.brush);
 	const palette = useEditor((s) => s.doc.palette);

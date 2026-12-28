@@ -58,9 +58,8 @@ interface IViewportProps {
 	hasRulers: boolean;
 	onContextMenu: (at: { x: number; y: number }) => void;
 	/**
-	 * Looking, not editing (a template or a shared link, previewed): no tool is told of
-	 * the pointer and nothing is drawn over the artwork; a drag moves the view, the wheel zooms
-	 * it, and a press doesn't stop playback.
+	 * Looking, not editing: no tool is told of the pointer and nothing is drawn over the artwork.
+	 * A drag moves the view, the wheel zooms it, and a press doesn't stop playback.
 	 */
 	isViewOnly?: boolean;
 }
@@ -82,10 +81,7 @@ const overlapOf = (one: IRect, other: IRect): IRect | null => {
 	return right > x && bottom > y ? { x, y, width: right - x, height: bottom - y } : null;
 };
 
-/**
- * What of the artwork's reach to keep as a picture: what's in a canvas `width` × `height` and
- * as much again each way, less where that would be too many pixels, or nothing at all.
- */
+/** What of the artwork's reach to keep as a picture. */
 const keptRectOf = (reach: IRect, width: number, height: number): IRect | null => {
 	for (const share of [1, 0.5, 0.25]) {
 		const round = {
@@ -174,10 +170,7 @@ const PEN_ERASER = 32;
 /** How far apart two taps of a finger still count as one spot, in px. */
 const TAP_REACH = 28;
 
-/**
- * The view of the document: one canvas that draws the artwork and the editor's marks over it,
- * and hands the pointer to the tool in hand.
- */
+/** The view of the document. */
 export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IViewportProps) => {
 	const viewing = useRef(isViewOnly);
 	viewing.current = isViewOnly;
@@ -213,8 +206,8 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		hasPen: false,
 	});
 
-	// Set up before the page is first painted, and drawn then too, so the canvas never shows a
-	// frame with nothing on it (on the way back from the patterns page, say).
+	// Set up before the page is first painted, and drawn then too.
+	// So the canvas never shows a frame with nothing on it.
 	useLayoutEffect(() => {
 		const element = canvas.current;
 		const holder = frame.current;
@@ -226,18 +219,16 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 
 		let scheduled = 0;
 		let hasFitted = false;
-		// What the last frame drew, kept while what it's made from is the same, so a frame that
-		// only moves the view, points at something or selects it builds nothing again; and the
-		// pieces of groups that glow, fade or blend, kept while they and the zoom stay the same.
+		// What the last frame drew, kept while what it's made from is the same.
+		// So a frame that only moves the view, points at something or selects it builds nothing again.
+		// And the pieces of groups that glow, fade or blend, kept while they and the zoom stay the same.
 		let lastBuilt: { doc: TDoc; time: number; pictures: string; list: IDisplayList } | null = null;
 		let lastFaint: { built: IDisplayList; inside: string; list: IDisplayList } | null = null;
 		let lastDrawnList: IDisplayList | null = null;
 		let lastDrawnView: TMatrix | null = null;
 		const keptLayers = newLayerKeep();
-		// The artwork as one picture, kept while it and the zoom stay the same: a frame that only
-		// moves the view, or changes what's selected or pointed at, puts it back in one go and
-		// draws the overlay over it. It holds what's in the window and some way round it (`rect`,
-		// of all the artwork reaches, `reach`), and is made again when a pan goes past that.
+		// The artwork as one picture, kept while it and the zoom stay the same.
+		// It holds what's in the window and some way round it.
 		let keptArt: {
 			list: IDisplayList;
 			view: TMatrix;
@@ -254,8 +245,8 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			}
 		};
 
-		// While the playhead moves, patterns too heavy for the page are shown by pictures of their
-		// frames; once it has stood still a moment, everything is drawn from its shapes again.
+		// While the playhead moves, patterns too heavy for the page are shown by pictures of their frames.
+		// Once it has stood still a moment, everything is drawn from its shapes again.
 		const player = openPatternPlayer(() => schedule());
 		let movedAt = Number.NEGATIVE_INFINITY;
 		let lastHead: { docId: string; time: number; isPlaying: boolean } | null = null;
@@ -398,9 +389,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 					letGoOfArt();
 				}
 
-				// Only once a frame draws what the last one did at the same zoom (the view moving,
-				// not the artwork): while it plays, is dragged or zooms, each frame's picture is
-				// new, and one kept would only be thrown away.
+				// Only once a frame draws what the last one did at the same zoom.
 				const hasRested = lastDrawnView !== null && isSameZoom(lastDrawnView, view);
 				nextLayerFrame(keptLayers, isAsBefore && hasRested);
 
@@ -652,8 +641,9 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			touched.touches.set(event.pointerId, [event.clientX - box.left, event.clientY - box.top]);
 
 			if (touched.touches.size === 2) {
-				// Two fingers move and zoom the view. The first finger's press is never told to
-				// the tool; if it already was (the second came late), what it began is dropped.
+				// Two fingers move and zoom the view.
+				// The first finger's press is never told to the tool.
+				// If it already was (the second came late), what it began is dropped.
 				if (touched.pending) {
 					window.clearTimeout(touched.pending.timer);
 					touched.pending = null;
@@ -708,8 +698,8 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 				(isTouch ? TAP_REACH : 5);
 		const count = isRepeat && last ? last.count + 1 : 1;
 		now.lastDown = { time: event.timeStamp, at: pointer.screen, count };
-		// A guide under the Select tool is taken hold of before anything under it; a double click
-		// on it types where it is.
+		// A guide under the Select tool is taken hold of before anything under it.
+		// A double click on it types where it is.
 		const guide =
 			!isTouch && event.button === 0 && state.tool === "select" ? guideAt(pointer.doc) : null;
 

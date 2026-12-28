@@ -32,9 +32,9 @@ const TAB_ROOM = 25;
 const DIVIDER_ROOM = 11;
 
 /**
- * Tabs as a strip of icons down a panel's side, in groups: one group for each thing the panel
- * holds settings of. In a panel too low for all of them the strip lies along its top instead, so
- * no tab is ever out of sight. The arrow keys move along them, Enter or Space opens the one with focus.
+ * Tabs as a strip of icons down a panel's side, in groups.
+ * In a panel too low for all of them the strip lies along its top instead.
+ * So no tab is ever out of sight.
  */
 export const RailTabs = ({
 	label,

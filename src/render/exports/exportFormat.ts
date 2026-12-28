@@ -33,9 +33,9 @@ const isHeavyAsGif = ({ width, height, animation }: TDoc) =>
 	animation.duration > 6 || width * height > 1_000_000;
 
 /**
- * The format the export dialog opens on: the one last used for a document like this one, still or
- * moving. Before that, a PNG of a still one, and a GIF of one that moves, or a video where it's
- * large. `wants` is for an export that was asked for as an animation, or as a print.
+ * The format the export dialog opens on.
+ * Before that, a PNG of a still one, and a GIF of one that moves, or a video where it's large.
+ * `wants` is for an export that was asked for as an animation, or as a print.
  */
 export const startingFormatOf = (doc: TDoc, wants?: TWantedExport): TExportFormat => {
 	if (wants === "print") {

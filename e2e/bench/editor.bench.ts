@@ -6,8 +6,7 @@ import { openEditor } from "../editor";
 import { measureFrames, profile, rowOf } from "./harness";
 
 /**
- * The editor's canvas: panning, zooming, selecting, playing and editing, on starters
- * (`BENCH_TEMPLATES`, ids) and document files (`BENCH_DOCS`, paths), 120 frames each.
+ * The editor's canvas.
  * `BENCH_PROFILE=1` adds a CPU profile of each run.
  */
 const PAN = "s.setView({ zoom: s.view.zoom, x: s.view.x + (i % 40 < 20 ? 4 : -4), y: s.view.y });";

@@ -17,8 +17,8 @@ const madeAtImport = vi.hoisted(() => {
 	return { made, note };
 });
 
-// Ids are cut from random bytes drawn many at a time, so it's the ids that are asked about: only
-// the first of them would show in the bytes.
+// Ids are cut from random bytes drawn many at a time, so it's the ids that are asked about.
+// Only the first of them would show in the bytes.
 vi.mock("#/doc/ids", () => {
 	let count = 0;
 
@@ -33,9 +33,8 @@ vi.mock("#/doc/ids", () => {
 });
 
 /**
- * The Workers runtime refuses random numbers, timers and requests while a module is imported, and
- * then the server sends that page without its picture. The dev server lets them pass, so only this
- * tells: what a page needs of the kind is made when it's first asked for.
+ * The Workers runtime refuses random numbers, timers and requests while a module is imported.
+ * And then the server sends that page without its picture.
  */
 test("no page makes an id or a random number, or asks the time, as its modules are imported", async () => {
 	const { made, note } = madeAtImport;

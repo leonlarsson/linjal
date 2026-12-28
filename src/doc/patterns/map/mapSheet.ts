@@ -13,9 +13,9 @@ import { type IMapLand, LAND_PIECES, landOf } from "./mapLand";
 import { type IMapPlaces, placesOn } from "./mapPlaces";
 
 /**
- * The sheet a map is drawn on: its land and places, its inks, and the ways of drawing that every
- * trade shares. It's measured in units of its own, a hundredth of the pattern's size, about its
- * middle, so a map drawn larger has larger letters and signs too.
+ * The sheet a map is drawn on.
+ * It's measured in units of its own, a hundredth of the pattern's size, about its middle.
+ * So a map drawn larger has larger letters and signs too.
  */
 
 /** What a style draws its map with when nothing is turned up or down. */
@@ -503,8 +503,8 @@ export const makeSheet = (options: TPattern, look: IMapLook, groupId: string) =>
 	const heavy = Math.round(options.heavyLineEvery);
 	const levels = clamp(Math.round(options.count), 1, MOST_LEVELS);
 	const levelStep = 1 / (levels + 0.6);
-	// The land is as high as makes each contour line a round number of meters, so that what's
-	// written beside a top and what's written on the lines round it agree.
+	// The land is as high as makes each contour line a round number of meters.
+	// So that what's written beside a top and what's written on the lines round it agree.
 	const wanted = (780 + seededRandom(seed * 3 + 1)() * 2400) * levelStep;
 	const interval = INTERVALS.find((meters) => meters >= wanted * 0.8) ?? 1000;
 	const highest = interval / levelStep;
@@ -756,8 +756,9 @@ export const makeSheet = (options: TPattern, look: IMapLook, groupId: string) =>
 	const names = share("names");
 	let asked = 0;
 	/**
-	 * Words beside a place, wherever there's room for them; false if there's none. Each time one is
-	 * asked for it's told whether it shows by how many names there are.
+	 * Words beside a place, wherever there's room for them.
+	 * False if there's none.
+	 * Each time one is asked for it's told whether it shows by how many names there are.
 	 */
 	const label = (at: TVec, lines: string[], wants: ILabel) => {
 		const {

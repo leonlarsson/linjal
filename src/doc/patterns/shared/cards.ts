@@ -12,7 +12,7 @@ import type { IRect, TPen } from "./pen";
 type TReadoutCard = z.output<typeof ReadoutCardSchema>;
 type TReadouts = z.output<typeof ReadoutsSchema>;
 
-/** What patterns made of cards share: where the cards lie, their inks, their frames, and what bends what's drawn on them. */
+/** What patterns made of cards share. */
 
 /** Ways a long side is cut in two, so a board has large cards beside small ones. */
 const CUTS = [0.382, 0.5, 0.618, 0.34, 0.66];
@@ -231,10 +231,7 @@ export const cardRectOf = (
 	return outer;
 };
 
-/**
- * Cards that were dealt, as ones of someone's own that are drawn in the very same places: dealt
- * ones stand a whole gap from the picture's edge, and others half of one.
- */
+/** Cards that were dealt. */
 export const heldCards = <T extends { x: number; y: number; width: number; height: number }>(
 	cards: T[],
 	{ width, height }: { width: number; height: number },

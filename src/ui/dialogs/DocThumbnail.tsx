@@ -38,8 +38,9 @@ interface IDocThumbnailProps {
 }
 
 /**
- * A small picture of a kept document that fills its place: its whole artboard. It's read and made away from
- * the page, once it's in view or nearly, so a long list of heavy ones costs what's seen of it.
+ * A small picture of a kept document that fills its place: its whole artboard.
+ * It's read and made away from the page, once it's in view or nearly.
+ * So a long list of heavy ones costs what's seen of it.
  */
 export const DocThumbnail = ({ docId, changedAt }: IDocThumbnailProps) => {
 	const canvas = useRef<HTMLCanvasElement>(null);

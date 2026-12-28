@@ -17,10 +17,7 @@ interface IPlayInHandOptions<T> {
 	fromLink: (link: string) => T | null;
 }
 
-/**
- * The picture in hand of a page to play on, as the page opens on it: the one a link holds, else this
- * tab's with its undo steps, else the one this browser showed last, else none.
- */
+/** The picture in hand of a page to play on. */
 export const playInHand = <T extends object>({
 	name,
 	key,
@@ -55,8 +52,8 @@ export const playInHand = <T extends object>({
 		return picture && { history: startHistory(picture), linked: null };
 	};
 	/**
-	 * What the page opens on; null for someone new. What was in hand is an undo back from what a link
-	 * brings, and stays where the link holds no picture (`isUnreadable`).
+	 * What the page opens on.
+	 * Null for someone new.
 	 */
 	const opening = (hash: string): { inHand: ITabSteps<T> | null; isUnreadable: boolean } => {
 		const inHand = now();
@@ -90,11 +87,7 @@ export const playInHand = <T extends object>({
 
 		return inHand && linkIfAny(inHand.history.picture, toLink);
 	};
-	/**
-	 * The way out for a page whose picture can't be drawn, as `startWithNewPattern()` is for a
-	 * pattern: the first of these that isn't that one takes its place, those before it stay an undo
-	 * away, and its link is set aside.
-	 */
+	/** The way out for a page whose picture can't be drawn. */
 	const startAnew = (pictures: [T, ...T[]]) => {
 		const broken = linkInHand();
 		setAside(`${key}SetAside`, broken);

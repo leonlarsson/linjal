@@ -10,11 +10,9 @@ import { type ISentList, newListSender } from "../playing/patternWire";
 import type { IPoolRequest } from "./workerPool";
 
 /**
- * Makes a pattern's picture away from the page (`usePatternList()`): its shapes, then what
- * to draw, which a fine pattern takes a good part of a second over. The page only draws it.
- * What's drawn as well is made here too: small pictures of patterns (`smallPictures.ts`), the
- * one in hand where that would hold the page up (`paintPicture.ts`), and the frames of any
- * document that's exported (`exportWork.ts`), by workers that do nothing else.
+ * Makes a pattern's picture away from the page (`usePatternList()`): its shapes.
+ * Then what to draw, which a fine pattern takes a good part of a second over.
+ * The page only draws it.
  */
 
 export interface IPatternRequest {

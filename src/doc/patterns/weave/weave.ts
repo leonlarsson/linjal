@@ -53,17 +53,9 @@ import {
 import { ofStrand, SALT } from "./weaveStripes";
 
 /**
- * Strands going over and under each other, as they lie (`patternWeaveLays.ts`) by the structure
- * they're woven in (`patternWeaveDrafts.ts`).
- *
- * Nothing is cut out of anything: every strand is drawn whole, one lay over the next, and then
- * the floats of the lay that went first are drawn once more, over what was drawn on them. So two
- * pieces of a strand always meet over that same strand, and no hairline shows between them.
- *
- * A float is a thick line, and a strand's floats come again at even steps, so they're one dashed
- * line rather than a shape each: cloth of ten thousand crossings is a few hundred lines, in one
- * shape for each level and shade. A strand that changes color along itself is a shape of its own,
- * those same lines painted with a gradient that runs along it.
+ * Strands going over and under each other.
+ * Nothing is cut out of anything: every strand is drawn whole, one lay over the next.
+ * And then the floats of the lay that went first are drawn once more, over what was drawn on them.
  */
 
 /** The most a stroke's width and dashes may be in a document (`StrokeSchema`). */
@@ -183,8 +175,8 @@ const shadesOf = (
 type TRepeated = Pick<ILine, "dash"> & { from: number; to: number };
 
 /**
- * A stretch along a strand that comes again every `period` px, `count` times or all the way from
- * `lo` to `hi`: one dashed line, or a line each where they're few or long.
+ * A stretch along a strand that comes again every `period` px, `count` times or all the way.
+ * One dashed line, or a line each where they're few or long.
  */
 const repeated = ({ from, length, period, count }: IRun, lo: number, hi: number) => {
 	const gap = period - length;
@@ -305,9 +297,8 @@ const partsOfLines = (
 let plainShape: TShape | null = null;
 
 /**
- * Everything about a shape that's the same for all of a weave's: read through the schema once,
- * since there can be hundreds. Made when first asked for: a server in the Workers runtime may make
- * no id while its code loads, and answers every page with an error if it tries.
+ * Everything about a shape that's the same for all of a weave's.
+ * Read through the schema once, since there can be hundreds.
  */
 const plainShapeOf = () => {
 	plainShape ??= newShape({ fill: null });
@@ -408,8 +399,8 @@ const gradientBetween = (
 ): TStroke["paint"] => {
 	const way: TVec = [to[0] - from[0], to[1] - from[1]];
 	const [width, height] = [bounds.maxX - bounds.minX, bounds.maxY - bounds.minY];
-	// Lines all along one another take up no room one way, so the gradient is laid along them:
-	// where it's at each end's share of its way.
+	// Lines all along one another take up no room one way.
+	// So the gradient is laid along them: where it's at each end's share of its way.
 	const shareAt = (t: number): TVec => {
 		if (width < 1e-3) {
 			const across = (bounds.minX - from[0]) * way[0];
@@ -500,8 +491,9 @@ const litOf = (color: string) => {
 };
 
 /**
- * The colors as they are away from a light: a little deeper the stronger it is, as silk is, so
- * even a white strand has something to be lit from. What's between the strands stays as it is.
+ * The colors as they are away from a light.
+ * A little deeper the stronger it is, as silk is, so even a white strand has something to be lit from.
+ * What's between the strands stays as it is.
  */
 const inHalfLight = (colors: string[], shines: TWeave["shines"]) => {
 	const strength = Math.max(0, ...shines.map((one) => one.strength));
@@ -543,8 +535,8 @@ const strengthOfLevels = (strength: number, levels: number, all: number) =>
 	1 - (1 - Math.min(strength, 0.999)) ** (levels / all);
 
 /**
- * Which of a float's shades each go of a light is laid over: it falls on a strand in several,
- * each higher up it, so the ends stay darker than the top.
+ * Which of a float's shades each go of a light is laid over.
+ * It falls on a strand in several, each higher up it, so the ends stay darker than the top.
  */
 const sheenShadesOf = (darks: number) => {
 	const goes = Math.min(darks, 6);
@@ -575,7 +567,10 @@ interface IColorStop {
 	light: number;
 }
 
-/** The color of a streak on a strand. One that would come out the strand's own is a little lighter, or darker on a pale one. */
+/**
+ * The color of a streak on a strand.
+ * One that would come out the strand's own is a little lighter, or darker on a pale one.
+ */
 const streakColorOf = (
 	color: string,
 	choice: TWeave["streaks"][number]["colorFrom"],
@@ -588,7 +583,10 @@ const streakColorOf = (
 	return other === color ? shade(color, lightnessOf(color) > 0.86 ? -0.14 : 0.16) : other;
 };
 
-/** A place along a strand, moved off the end of a float when it's all but there, so no sliver of another color is left at it. */
+/**
+ * A place along a strand, moved off the end of a float when it's all but there.
+ * So no sliver of another color is left at it.
+ */
 const offEnds = ({ lap }: ILay, { floats }: IStrand, at: number) => {
 	for (const { from, length, period, count } of floats) {
 		// Into the last of them that starts before it, where they aren't without end.
@@ -615,9 +613,8 @@ const offEnds = ({ lap }: ILay, { floats }: IStrand, at: number) => {
 const FADE_STEPS = [0, 0.25, 0.5, 0.75, 1];
 
 /**
- * How a strand is colored along itself as the pattern flows and its colors turn, as stops for a
- * gradient, or null when it's one color all along. Whether it has streaks, and where, is its own
- * throw, whatever the other strands do.
+ * How a strand is colored along itself as the pattern flows and its colors turn.
+ * Whether it has streaks, and where, is its own throw, whatever the other strands do.
  */
 const colorsAlong = (
 	options: TPattern,
@@ -640,8 +637,8 @@ const colorsAlong = (
 
 		const places = one.length + one.spacing;
 		const period = places * lay.unit;
-		// At rest it starts as a strand it crosses does, and a whole turn takes it a whole number
-		// of places on, so it's back where it was.
+		// At rest it starts as a strand it crosses does, and a whole turn takes it a whole number of places on.
+		// So it's back where it was.
 		const thrown = Math.floor(ofStrand(seed, SALT.streakAt + salt, strand.index) * places);
 		const gone = mod(flowShift * one.speed, 1) * period;
 		const half = (one.length * lay.unit) / 2;
@@ -754,11 +751,6 @@ const fibersOf = (
 	}).filter((fiber) => fiber.length > 0.5 * lay.desktopPx);
 };
 
-/**
- * The points and edges of lines all round stretches of strands, with round corners. Each starts
- * midway along a side and ends in the same place without being joined there: closed, it would be
- * a surface, and thousands of those take a second to find and are never filled.
- */
 const partsOfLoops = (lay: ILay, middle: TVec, pieces: IPiece[]) => {
 	const idOf = numberedIds("w");
 	const points: TPoint[] = [];
@@ -890,11 +882,7 @@ const edgeLinesOf = (
 	return [lineShape(`${lay.name} lines`, partsOfLines(lines), at, stroke)];
 };
 
-/**
- * A lay's strands `line` px smaller all round, for lines that go all the way round each float:
- * the float is drawn whole in the line's color first, and then the strand inside it, which takes
- * one dashed line where outlining each float would take a loop for every one.
- */
+/** A lay's strands `line` px smaller all round, for lines that go all the way round each float. */
 const inset = (lay: ILay, line: number): ILay => ({
 	...lay,
 	strands: lay.strands.map((strand) => ({
@@ -985,9 +973,8 @@ const drawingOf = (options: TPattern, colored: IColoredLay, at: IPlace) => {
 };
 
 /**
- * A piece a single line can draw, near enough: one with corners a little round takes three that
- * overlap, and light laid over it would be twice as strong where they do. So it's round all the
- * way, or square and a little shorter to stay inside the corners.
+ * A piece a single line can draw, near enough.
+ * So it's round all the way, or square and a little shorter to stay inside the corners.
  */
 const inOneLine = (lay: ILay, piece: IPiece): IPiece => {
 	const most = Math.min(piece.width, piece.length) / 2;
@@ -1155,8 +1142,7 @@ export const weaveIn = (asked: TPattern): IPatternMade => {
 			return [lay, { lay, layIndex, sheens, colors }];
 		}),
 	);
-	// Where nothing shows between the strands they're laid whole all the same, or the ground would
-	// show as hairlines where one ends on the next.
+	// Where nothing shows between the strands they're laid whole all the same.
 	const areLaidWhole = weave.tucksUnder || (hasDraft(options.variant) && !showsUnder(options));
 	const strands = passes.flatMap(({ lay, isFloats }) =>
 		byFinish(options, colored.get(lay) as IColoredLay).flatMap((one) => {

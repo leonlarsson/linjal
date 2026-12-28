@@ -19,9 +19,9 @@ import type { TFinish } from "./finishSchema";
 import { lightOfPicture } from "./pictureLight";
 
 /**
- * The picture typed in characters: read in a grid, and each place of it given one with as much ink
- * as that place stands out from the picture's ground. Nothing of the picture itself is left under
- * them. The characters are those of the ASCII pattern (`doc/finishes/asciiCharacters.ts`).
+ * The picture typed in characters.
+ * Nothing of the picture itself is left under them.
+ * The characters are those of the ASCII pattern (`doc/finishes/asciiCharacters.ts`).
  */
 
 type TAsciiFinish = Extract<TFinish, { kind: "ascii" }>;

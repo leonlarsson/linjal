@@ -7,19 +7,14 @@ import { type IGroupTrack, type ISlot, PathTrack, Presence, Rows } from "./follo
 import { cornersOf, isOneCell, STRAIGHT } from "./wholeMove";
 
 /**
- * A tiling is cut by the box it fills, so a cell out at the edge has another outline every moment
- * as it all turns, and between two of them there'd be a gap at the edge. But all a cell is ever
- * seen as is a piece of the whole cell: drawn whole, and cut by the edge itself, it never changes.
+ * A tiling is cut by the box it fills,.
+ * But all a cell is ever seen as is a piece of the whole cell.
  * That's only done to a cell where it's the same picture at every moment.
  */
 
 /** How far apart two corners are that are one, in px: what reckoning in and out leaves. */
 const SAME_CORNER = 0.03;
 
-/**
- * How much of a cell may be there that wasn't drawn, or the other way about: in px², and in px
- * along its whole outline.
- */
 const MOST_OFF = 4;
 const MOST_OFF_ALONG = 0.01;
 

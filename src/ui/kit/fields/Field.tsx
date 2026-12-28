@@ -24,8 +24,7 @@ interface IFieldProps {
 }
 
 /**
- * The bare field row, for custom controls: the label in a fixed column on the left, the
- * control filling the rest, an optional action at the far right, and an optional hint on the label.
+ * The bare field row, for custom controls.
  * Every field in the kit is laid out this way, so rows line up down a panel.
  */
 export const Field = ({

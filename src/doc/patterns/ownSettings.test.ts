@@ -239,9 +239,6 @@ describe("the settings only one kind goes by", () => {
 		}
 	});
 
-	// A setting is tried in the few looks that between them reach every reason there is to grey one,
-	// with every style and every state in one of them: all of each with all of the other took minutes
-	// and found nothing more. A new reason that none of them reaches gets a look of its own here.
 	it.each([
 		["sheet", 0],
 		["sheet", 2],

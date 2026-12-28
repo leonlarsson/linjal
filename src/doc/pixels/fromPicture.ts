@@ -6,8 +6,9 @@ import { SHADES, type TColor } from "./ramps";
 import type { TOwnColor } from "./schema";
 
 /**
- * A picture made into paint: each pixel is the color most of its place has, never a mix of two, so an
- * outline stays an outline. Where a color lies between two there are, a grid of dots can say so.
+ * A picture made into paint.
+ * Each pixel is the color most of its place has, never a mix of two, so an outline stays an outline.
+ * Where a color lies between two there are, a grid of dots can say so.
  */
 
 /** How many places across and down in a pixel are looked at. */
@@ -58,10 +59,7 @@ export type TMatcher = ReturnType<typeof matcherOf>;
 
 const DITHER_REACH = 0.13;
 
-/**
- * Red, green, blue and how solid, drawn `LOOKS_IN_PIXEL` times as large both ways as the paint that's
- * made. The matcher's colors are counted as paint does, `SHADES` to a color, from the first of `from`.
- */
+/** Red, green, blue and how solid, drawn `LOOKS_IN_PIXEL` times as large as the paint that's made. */
 export const paintFromPicture = (
 	data: Uint8ClampedArray,
 	{ width, height }: { width: number; height: number },
@@ -181,9 +179,8 @@ export const countColors = (pictures: readonly Uint8ClampedArray[]) => {
 };
 
 /**
- * So many colors that stand for all of a picture's: the most of it first, then each time the one the
- * others are the furthest from, moved to the middle of what falls to each of them. A small bright thing
- * keeps its color, since how far off it is counts for more than how much of it there is.
+ * So many colors that stand for all of a picture's.
+ * A small bright thing keeps its color.
  */
 export const mainColors = (counted: ReturnType<typeof countColors>, most: number): TColor[] => {
 	const all = counted.map(({ color, count }) => ({ color, count, lab: labOfColor(color) }));

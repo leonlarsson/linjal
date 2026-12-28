@@ -1,9 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 /**
- * The Workers runtime lets nothing random be made while code loads, only while a request is
- * answered. One id made as a module loads and every page of the site answers with an error, which
- * neither the build nor the dev server says.
+ * The Workers runtime lets nothing random be made while code loads, only while a request is answered.
+ * One id made as a module loads and every page of the site answers with an error.
  */
 describe("the code the server loads", () => {
 	it("makes nothing random as it loads", async () => {

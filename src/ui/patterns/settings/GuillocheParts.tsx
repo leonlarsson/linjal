@@ -17,8 +17,8 @@ interface IInkFieldProps {
 }
 
 /**
- * Which of the pattern's colors a part of a guilloche is drawn in, and in what order: a click
- * takes one out or puts it in as the last, and the last one left stays.
+ * Which of the pattern's colors a part of a guilloche is drawn in, and in what order.
+ * A click takes one out or puts it in as the last, and the last one left stays.
  */
 export const InkField = ({ name, colors, inks, onChange }: IInkFieldProps) => {
 	const marks = markColorsOf(colors);

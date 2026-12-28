@@ -67,8 +67,8 @@ interface IExplorePlayerProps {
 	isHeld: boolean;
 	onTime: (time: number) => void;
 	/**
-	 * Where in the page's bar its play bar goes. The bar itself isn't this one's, as it's there from
-	 * wall to wall, and the keyboard stays where it is in it.
+	 * Where in the page's bar its play bar goes.
+	 * The bar itself isn't this one's.
 	 */
 	slot: HTMLElement | null;
 }

@@ -76,10 +76,7 @@ const lchOf = (color: TColor): [lightness: number, vividness: number, hue: numbe
 	];
 };
 
-/**
- * A ramp in a few numbers: the hue it starts and ends at, how dark and how light, how vivid, and how late
- * the hue turns (1 evenly, unless given): at 2 and more the shadows stay blue and only the lights are gold.
- */
+/** A ramp in a few numbers. */
 export type TRampRecipe = readonly [
 	darkHue: number,
 	lightHue: number,
@@ -298,10 +295,7 @@ export const rampOfHexes = (hexes: readonly string[]): TColor[] => {
 /** The shade a color of one's own is given as, in the ramp made round it. */
 export const OWN_SHADE = 4;
 
-/**
- * A ramp round one color: darker and cooler below it, lighter and warmer above, with that very color,
- * to the digit, as shade `OWN_SHADE`.
- */
+/** A ramp round one color. */
 export const rampRound = (hex: string): string[] => {
 	const [lightness, vividness, hue] = lchOf(rgbOf(hex));
 

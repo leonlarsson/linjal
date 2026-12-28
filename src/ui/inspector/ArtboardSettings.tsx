@@ -27,8 +27,8 @@ import {
 import styles from "./ArtboardSettings.module.css";
 
 /**
- * How the artboard is resized: its size, what holds still and whether the artwork follows. The
- * inspector's Artboard section and the Artboard tool's bar show the same settings.
+ * How the artboard is resized: its size, what holds still and whether the artwork follows.
+ * The inspector's Artboard section and the Artboard tool's bar show the same settings.
  */
 
 const PRESETS: { label: string; width: number; height: number }[] = [
@@ -103,8 +103,8 @@ export const ArtboardFields = () => {
 
 					if (size) {
 						setArtboardSize({ width: size.width, height: size.height }, false);
-						// Picked from a list, it can be many times what it was, or a fraction. (One that's typed or dragged
-						// goes through sizes on its way, and the view would jump about under it.)
+						// Picked from a list, it can be many times what it was, or a fraction.
+						// (One that's typed or dragged goes through sizes on its way, and the view would jump about under it.).
 						fitArtboardIfLost();
 					}
 				}}

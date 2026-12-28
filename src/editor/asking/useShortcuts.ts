@@ -680,16 +680,8 @@ export const shortcutCommands = (): ICommand[] => {
 };
 
 /**
- * The editor's keyboard shortcuts, registered with TanStack Hotkeys. They're listed for
- * people in Help → Keyboard shortcuts (`ui/dialogs/KeysDialog.tsx`), which reads the same registrations.
- *
- * Every one leaves text fields alone (`ignoreInputs`), so Ctrl+C, Ctrl+A and Backspace do
- * what they always do while typing; a slider just dragged isn't typed in, so Ctrl's keys work
- * there (`unlessTyping()`). While a dialog is open they stand down, or Delete would
- * delete what's selected behind it and Tab couldn't move through it; beside one that shows its
- * settings on the artwork, undoing and zooming still work. Those that are one key alone (V, K, ?)
- * can be switched off in Preferences: someone who talks to their computer, or whose hands slip,
- * sets them off without meaning to.
+ * The editor's keyboard shortcuts, registered with TanStack Hotkeys.
+ * They're listed for people in Help → Keyboard shortcuts (`ui/dialogs/KeysDialog.tsx`).
  */
 export const useShortcuts = (dialog: "over" | "beside" | null) => {
 	const usesSingleKeys = useEditor((s) => s.preferences.usesSingleKeys);
@@ -716,9 +708,9 @@ export const useShortcuts = (dialog: "over" | "beside" | null) => {
 		{ ignoreInputs: true },
 	);
 
-	// Space is held to pan, so it plays and pauses on a tap: let go without having dragged. Left to
-	// itself it gives way to whatever Space works (a button, a switch, a tab) and to every input; a
-	// slider is an input too but has no use for it, so there it's asked for by itself.
+	// Space is held to pan, so it plays and pauses on a tap: let go without having dragged.
+	// Left to itself it gives way to whatever Space works (a button, a switch, a tab) and to every input.
+	// A slider is an input too but has no use for it, so there it's asked for by itself.
 	const pressSpace = () => {
 		spaceGesture.downAt = performance.now();
 		spaceGesture.hasPanned = false;

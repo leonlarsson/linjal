@@ -34,8 +34,7 @@
 	overflow-y: auto;
 	/* What the keyboard goes to stops clear of the pinned header and footer, not under them. */
 	scroll-padding-block: 56px 48px;
-	/* The scrollbar's room is always kept, so the fields don't shift when a kind has more of them,
-	   and on both sides, so the lines across the column stop as far from each edge. */
+	/* The scrollbar's room is always kept, so the fields don't shift when a kind has more of them. */
 	scrollbar-gutter: stable both-edges;
 }
 
@@ -44,8 +43,7 @@
 	flex-shrink: 0;
 }
 
-/* A group of the column's settings: the kit's section, out to the column's edges as the
-   inspector's are, so its header and hairline run across. */
+/* A group of the column's settings. */
 .section {
 	margin: 0 -10px;
 }
@@ -236,8 +234,10 @@
 	/* The actions on a row of their own under the name, Copy link at its left. */
 }
 
-/* Narrow and short both, as a window zoomed to 400% is: no room to give each part its own, so the
-   page scrolls as one. */
+/*
+ * Narrow and short both, as a window zoomed to 400% is.
+ * No room to give each part its own, so the page scrolls as one.
+ */
 @media (max-width: 539px) and (max-height: 500px) {
 	.page {
 		grid-template-rows: auto 60dvh auto;
@@ -267,8 +267,10 @@
 	display: contents;
 }
 
-/* A narrow bar (a phone's): the size alone on its button, so it fits beside the zoom. With a play
-   bar and the tiles beside it too, in a wider one already. */
+/*
+ * A narrow bar (a phone's): the size alone on its button, so it fits beside the zoom.
+ * With a play bar and the tiles beside it too, in a wider one already.
+ */
 @container bottom-bar (max-width: 600px) {
 	.sizeName {
 		display: none;

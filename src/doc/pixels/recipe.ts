@@ -39,7 +39,10 @@ export type TSettingValue = string | number | boolean | IHeldBlock | null;
 /** What was set, by the setting's id. What nobody set isn't there. */
 export type TSets = Readonly<Record<string, TSettingValue | readonly [number, number]>>;
 
-/** Something about a block that can be chosen. Parts name it, "$pan", and unless it's set it's thrown from `starts`. */
+/**
+ * Something about a block that can be chosen.
+ * Parts name it, "$pan", and unless it's set it's thrown from `starts`.
+ */
 export type TSetting = { id: string; name: string; hint?: string } & (
 	| {
 			kind: "color";
@@ -191,7 +194,11 @@ export type TPart = IPartCommon &
 				at?: TPlace;
 				size: readonly [TThrown, TThrown];
 		  }
-		| /** Drawn by hand, a row to a line, its foot's middle at `at`. A digit is a shade; a letter is looked up in `key`; anything else is nothing. */ {
+		| /**
+		 * Drawn by hand, a row to a line, its foot's middle at `at`.
+		 * A digit is a shade.
+		 * A letter is looked up in `key`.
+		 */ {
 				part: "pixels";
 				at?: TPlace;
 				rows: readonly string[];
@@ -260,16 +267,15 @@ export interface IBlockRecipe extends IBlockLook {
 	tags?: string;
 	/** One plain sentence on what it looks like, for whoever can't see it. */
 	about?: string;
-	/** Choices thrown once for the whole block, so a house's walls match: a part says "$wall" to take one. Each is a setting too. */
+	/**
+	 * Choices thrown once for the whole block, so a house's walls match: a part says "$wall" to take one.
+	 * Each is a setting too.
+	 */
 	picks?: Readonly<Record<string, TOneOf>>;
 	settings?: readonly TSetting[];
 	versions?: readonly IVersion[];
 	parts: readonly TPart[];
-	/**
-	 * In place of parts: what it's built of in the round, seen from above on a corner (`solid/`). Every one
-	 * can be turned and tilted (`viewOf()` in `settings.ts`), and shadows, snow and what's behind what come
-	 * by themselves.
-	 */
+	/** In place of parts: what it's built of in the round, seen from above on a corner (`solid/`). */
 	solid?: (model: Model, values: TValues) => void;
 	/** Where what's built is seen from; from above on its corner unless given. */
 	camera?: TCameraId;

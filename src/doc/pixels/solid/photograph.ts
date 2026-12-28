@@ -22,16 +22,6 @@ import type { IModelLamp, Model } from "./model";
 import type { IFinish, IPlane, TSolid } from "./shapes";
 import { add, type T3 } from "./vector";
 
-/**
- * A model seen as a pixel picture. The camera looks down so that level edges run two pixels along for each
- * one down, the cleanest a slanted line gets. Every pixel is several looks drawn together, and what comes
- * out is no color: what it's of, how light it lies in its corner, and which way it faces, as every block's
- * is, so palettes and lights work on it as on anything painted.
- *
- * A model that's turned stays where it is, and the camera and the sun go round it. So its solids and what
- * each place sees of the sky are worked out once, and another angle costs two looks at it.
- */
-
 interface ICamera {
 	toward: T3;
 	scale: number;
@@ -92,7 +82,7 @@ const cameraAt = (id: TCameraId, tilt?: number, turn = 0): ICamera => {
 			};
 };
 
-/** How many looks there are across a pixel, and how many of them must land for it to be there, and how fine the sun looks. */
+/** How many looks there are across a pixel, and how many of them must land for it to be there. */
 const FULL = { fine: 3, least: 4, skies: 1, sun: 1.3 };
 /** For one that's still being turned: a look a pixel, and one in so many of the sky's lights. */
 const QUICK: typeof FULL = { fine: 1, least: 1, skies: 4, sun: 0.8 };
@@ -164,10 +154,7 @@ const findFacing = (solid: TSolid, face: number, x: number, y: number, z: number
 
 const placeOf = new Map<TMaterial, number>(MATERIALS.map((material, i) => [material, i]));
 
-/**
- * The pixels of the textures that walls and roofs had lately, by pieces so many a side: turned a little,
- * a model shows the same ones again.
- */
+/** The pixels of the textures that walls and roofs had lately, by pieces so many a side. */
 const PIECE = 64;
 const texels = keepLately<string, (ITexel | undefined)[]>(400 * PIECE * PIECE);
 const textureNames = new WeakMap<ITexture, number>();

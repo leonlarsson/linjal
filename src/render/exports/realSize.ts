@@ -2,10 +2,7 @@ import { MM_PER_INCH, mmOf, type TPrintUnit } from "#/doc/print/paper";
 
 import { largestInCanvas } from "./index";
 
-/**
- * How large a picture is out in the world, for the formats that can say so in their file: an SVG,
- * and a PNG, which also has so many pixels to each inch of it.
- */
+/** How large a picture is out in the world, for the formats that can say so in their file. */
 export interface IRealSize {
 	/** `px` says nothing about the world: the picture is as many pixels as it's drawn at. */
 	unit: TPrintUnit;

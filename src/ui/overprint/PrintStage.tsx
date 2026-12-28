@@ -116,9 +116,9 @@ const hintOf = (kind: TDrag["kind"] | null, ink: TOverprintInk | null) => {
 const eased = (share: number) => (share < 0.5 ? 2 * share ** 2 : 1 - (2 - 2 * share) ** 2 / 2);
 
 /**
- * The print, as large as there's room for: an ink is slid by dragging it, and the one that's picked
- * has handles to size and turn it by. The wheel and two fingers zoom, and a drag on bare paper moves
- * the sheet, as on every picture here. Printed, its inks go down one by one, and it hangs framed.
+ * The print, as large as there's room for.
+ * An ink is slid by dragging it, and the one that's picked has handles to size and turn it by.
+ * The wheel and two fingers zoom, and a drag on bare paper moves the sheet, as on every picture here.
  */
 export const PrintStage = ({
 	print,
@@ -166,8 +166,8 @@ export const PrintStage = ({
 	});
 	const sharpness = Math.min(window.devicePixelRatio || 1, 2);
 
-	// While an ink is in someone's hand, where it is is the stage's own: the page hears of it once,
-	// when it's let go, so nothing else is worked out meanwhile.
+	// While an ink is in someone's hand, where it is is the stage's own.
+	// The page hears of it once, when it's let go, so nothing else is worked out meanwhile.
 	const [inHand, setInHand] = useState<TOverprintInk | null>(null);
 	const drag = useRef<TDrag | null>(null);
 	const [isDragging, setIsDragging] = useState<TDrag["kind"] | null>(null);
@@ -545,8 +545,8 @@ export const PrintStage = ({
 	useArrows(stage, { name: "Slide ink", onMove: slidBy, enabled: !!picked && isOnTable });
 	const inset = picked ? marginOf({ ...print, margin: marginOfPlate(picked, print) }) : 0;
 	const sheet = { width: print.width * zoom, height: print.height * zoom };
-	// Every print hangs framed: one that's saved without a frame, in the plain one it could have,
-	// which isn't there until then.
+	// Every print hangs framed.
+	// One that's saved without a frame, in the plain one it could have, which isn't there until then.
 	const frames = framesRound({
 		...print,
 		frames: isFramed ? print.frames : [FIRST_FRAME],

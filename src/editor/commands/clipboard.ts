@@ -154,10 +154,7 @@ export const takePaste = () => {
 	isPasteTaken = true;
 };
 
-/**
- * Ctrl+V: pastes the shapes copied here, unless the system's clipboard holds something from
- * outside (an SVG), which the page's paste event brings in right after the key.
- */
+/** Ctrl+V: pastes the shapes copied here. */
 export const pasteSoon = () => {
 	isPasteTaken = false;
 	setTimeout(() => {

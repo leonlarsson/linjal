@@ -9,11 +9,8 @@ import { type ILayerKeep, newLayerKeep, nextLayerFrame } from "../canvas/keptLay
 import { wholeLookOf } from "../canvas/looks";
 
 /**
- * A picture that takes long to draw, looked at closely: while only the view moves, what was drawn
- * last is moved with it, and it's drawn sharp again once the view has rested. While the view holds
- * still, what's drawn first and stays as it is (a pattern under grain that lives, or under a
- * finish being set) is kept as one picture, and only what's over it is drawn again. And where
- * drawing holds the page up, one that keeps changing is drawn coarse until it rests.
+ * A picture that takes long to draw, looked at closely.
+ * While the view holds still, what's drawn first and stays as it is is kept as one picture.
  */
 
 /** Where a picture is put in a canvas: its corner and how many of the canvas's pixels one of its is. */

@@ -19,8 +19,8 @@ import { pixelShape } from "./shape";
 import { drawOnce, type IToolOptions, newCanvas, type TSpot, toolOf } from "./tools";
 
 /**
- * Whole pictures to open and take apart, each made of what anyone has: the tools, the textures, the
- * blocks and their light. Nothing in them is a picture of its own, so they get better as those do.
+ * Whole pictures to open and take apart, each made of what anyone has.
+ * Nothing in them is a picture of its own, so they get better as those do.
  */
 
 export interface IPixelScene {

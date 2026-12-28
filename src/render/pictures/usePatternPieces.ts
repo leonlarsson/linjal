@@ -16,8 +16,8 @@ import { NotWantedError, openWorkerPool } from "../workers/workerPool";
 import type { IPiece, IPieceWork, ITrack, ITrackWork } from "./patternPieces";
 
 /**
- * One worker, let go of once it's been idle a while: the picture itself comes first. Where there
- * are no workers there are no such pictures, since the page would stand still for each of them.
+ * One worker, let go of once it's been idle a while: the picture itself comes first.
+ * Where there are no workers there are no such pictures.
  */
 const openOwn = <TJob, TWork, TMade>(workOf: (job: TJob) => TWork) =>
 	openWorkerPool<TJob, TWork, TMade>({
@@ -103,11 +103,9 @@ const drawnOf = (key: string): IDrawnSets => {
 };
 
 /**
- * The pattern in hand in each set of colors, by `colorSetKey()`: the same part of it in all of
- * them, `size` pixels large. They're drawn one after the other, however long a pattern takes, and
- * no more of them once it changes. While a slider is dragged the last ones stay, and after Shuffle,
- * until those of the pattern as it is now take their places; any other change (Remix, another style,
- * an example) is another pattern, which starts with none, so no set shows a pattern that's gone.
+ * The pattern in hand in each set of colors, by `colorSetKey()`.
+ * They're drawn one after the other.
+ * While a slider is dragged the last ones stay.
  */
 export const useColorSetPictures = (
 	settings: TPatternSettings,
@@ -116,8 +114,8 @@ export const useColorSetPictures = (
 	size: ISize,
 	isNear: boolean,
 ): TSetPictures => {
-	// Whatever its own colors are, it's one pattern: in any set, it's the same. What lies over all of
-	// it says nothing about its colors.
+	// Whatever its own colors are, it's one pattern: in any set, it's the same.
+	// What lies over all of it says nothing about its colors.
 	const uncolored = { ...apartFromColors(settings), finishes: [] };
 	const keyOf = (of: typeof uncolored) => JSON.stringify([of, picture.width, picture.height]);
 	const key = keyOf(uncolored);
@@ -199,8 +197,8 @@ const keepTrack = (key: string, image: ImageBitmap | null) => {
 };
 
 /**
- * Whether tracks of one pattern can stay until those of another are drawn: where only amounts have
- * changed or it was shuffled. Not in other colors: a heavy pattern's would be the old ones for long.
+ * Whether tracks of one pattern can stay until those of another are drawn.
+ * Not in other colors: a heavy pattern's would be the old ones for long.
  */
 export const canStay = (before: TPatternSettings, now: TPatternSettings) => {
 	const [was, is] = [before, now].map((settings) => ({ ...settings, finishes: [] }));
@@ -253,8 +251,9 @@ export const trackWorkOf = ({
 };
 
 /**
- * What a track goes by: all it's drawn from. What two sliders have at their least, or a mood at its
- * calmest, can be the very same pattern, so no one value says which track it is.
+ * What a track goes by: all it's drawn from.
+ * What two sliders have at their least, or a mood at its calmest, can be the very same pattern.
+ * So no one value says which track it is.
  */
 export const trackKeyOf = (work: ITrackWork) => JSON.stringify(work);
 
@@ -290,9 +289,8 @@ const trackMadeOf = (key: string, work: ITrackWork) => {
 };
 
 /**
- * A slider's track as the pattern in hand is at the values along it, or null where they can't be
- * told apart. A slider's own value changes nothing in its track. Nothing is worked out until the
- * pattern has been left alone a moment, so a slider is dragged as fast as one with a plain track.
+ * A slider's track as the pattern in hand is at the values along it.
+ * A slider's own value changes nothing in its track.
  */
 export const useTrackPicture = ({
 	settings,

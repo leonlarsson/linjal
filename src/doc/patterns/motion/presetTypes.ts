@@ -50,11 +50,7 @@ export type TMotionPresetId =
 	| "fault"
 	| "flicker";
 
-/**
- * One of the ways a pattern moves that's a click away. Each moves one setting, so any of them
- * can be on at once, each with its own speed and amount: its tracks are made from those, and
- * read back from them (`tuneOf()`), so nothing but the keyframes is kept.
- */
+/** One of the ways a pattern moves that's a click away. */
 export interface IPatternMotionPreset {
 	id: TMotionPresetId;
 	name: string;
@@ -63,8 +59,8 @@ export interface IPatternMotionPreset {
 	/** The setting it moves; `movedBy()` is which one in some settings. */
 	property: string;
 	/**
-	 * The same in these settings, where it's another in some kinds or one of a list's: null when
-	 * there's none to move.
+	 * The same in these settings, where it's another in some kinds or one of a list's.
+	 * Null when there's none to move.
 	 */
 	propertyIn?: (settings: TPatternSettings) => string | null;
 	lengthFor?: (settings: TPatternSettings) => number | null;

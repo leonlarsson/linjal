@@ -37,8 +37,9 @@ export const widthAtSpread = (shape: TLandform["shape"], spread: number) =>
 	thousandths(shape === "crater" ? 0.25 + spread * 0.75 : 0.14 + spread * 0.9);
 
 /**
- * Settings in another style. Landforms nobody placed are the style's own, so they change with it;
- * those someone did stay, and Massif and Crater say which of the two they are.
+ * Settings in another style.
+ * Landforms nobody placed are the style's own, so they change with it.
+ * Those someone did stay, and Massif and Crater say which of the two they are.
  */
 export const withLandStyle = <T extends TPatternSettings>(settings: T, variant: string): T => {
 	const { landforms } = settings.ridgelines;
@@ -197,8 +198,8 @@ export const tallestOf = ({ variant, height, ridgelines }: TPattern) =>
 const WAVES_IN_VALLEY = 0.7;
 
 /**
- * The landforms of a land as they stand with the view moved on by so many lines, and puts them
- * on a line's heights. `wound` is how far the way has wound sideways by then, in hills.
+ * The landforms of a land as they stand with the view moved on by so many lines.
+ * `wound` is how far the way has wound sideways by then, in hills.
  */
 export const landformsOf = (
 	options: TPattern,
@@ -229,8 +230,8 @@ export const landformsOf = (
 				return [{ form, own, x, down, half, reach, risen: 1 }];
 			}
 
-			// It comes up at the horizon, and is let go of once it's under the front; at rest it's whole
-			// wherever it stands, with nothing of it left at the other end.
+			// It comes up at the horizon, and is let go of once it's under the front.
+			// At rest it's whole wherever it stands, with nothing of it left at the other end.
 			const [rises, risesTo] = [Math.min(0, along - 0.15), Math.min(0.15, along)];
 			const goes = Math.max(1, along);
 			const goesTo = Math.min(goes + 0.3, along + round);
@@ -270,8 +271,8 @@ export const landformsOf = (
 			return;
 		}
 
-		// The horizon stays level over a valley: a flight's next line comes in flat there, and would
-		// close it at once.
+		// The horizon stays level over a valley.
+		// A flight's next line comes in flat there, and would close it at once.
 		const sinks = many === 1 ? 1 : smoothstep(gap, gap * 2 + 0.12, view.alongAt(down));
 		const ups = new Float64Array(xs.length);
 		const downs = new Float64Array(xs.length);
@@ -457,8 +458,8 @@ export const newLandform = (
 };
 
 /**
- * Settings a throw gave with the landforms someone placed on the land before it: each as far back
- * as it stood there, wherever the new land's horizon and front are.
+ * Settings a throw gave with the landforms someone placed on the land before it.
+ * Each as far back as it stood there, wherever the new land's horizon and front are.
  */
 export const withLandformsStanding = <T extends TPatternSettings>(
 	before: TPatternSettings,

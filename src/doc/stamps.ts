@@ -13,9 +13,8 @@ import type { TStamps } from "./schema/shape";
 import { measurePath } from "./text/textOnPath";
 
 /**
- * Stamps: copies of a shape set along a line (`TStamps`). This is where along each line they go
- * and how each is turned and sized, in the line's own space; the display list puts the stamped
- * shape there (`stampsOf()`), so the canvas, exports and hit testing all agree.
+ * Stamps: copies of a shape set along a line (`TStamps`).
+ * This is where along each line they go and how each is turned and sized, in the line's own space.
  */
 
 /** The most stamps one shape draws, so a tiny spacing on a long line can't stall the editor. */
@@ -26,9 +25,8 @@ export interface IStampSpot {
 	/** The line's direction there, in radians. */
 	angle: number;
 	/**
-	 * Which stamp this is: the same one keeps its number as the stamps flow along, so its random
-	 * variations go with it. Flowing, the numbers repeat once along the line, so a stamp that
-	 * comes round again is the same one and the loop is seamless.
+	 * Which stamp this is.
+	 * The same one keeps its number as the stamps flow along, so its random variations go with it.
 	 */
 	slot: number;
 }
@@ -48,17 +46,16 @@ export const stampNoise = (seed: number, slot: number, salt: number) => {
 const SLOTS_PER_LINE = 100_003;
 
 /**
- * One stamp on each point that's on no line (a dot placed by a click), upright: how a click
- * places a single stamp. Their slots are negative, apart from those along lines.
+ * One stamp on each point that's on no line, upright: how a click places a single stamp.
+ * Their slots are negative, apart from those along lines.
  */
 export const looseStampSpots = (points: TVec[]): IStampSpot[] =>
 	points.slice(0, MAX_STAMPS).map((spot, index) => ({ spot, angle: 0, slot: -1 - index }));
 
 /**
- * Where the stamps go along each line at `time`. By spacing, a run is centered on an open line
- * and fits a closed one exactly (the spacing is rounded so they meet evenly); by count, an open
- * line has one at each end. Flowing, they travel the whole line a whole number of times each
- * loop, as on a belt: what leaves the end comes in at the start.
+ * Where the stamps go along each line at `time`.
+ * By spacing, a run is centered on an open line and fits a closed one exactly.
+ * By count, an open line has one at each end.
  */
 export const stampSpots = (
 	stamps: Pick<TStamps, "spread" | "spacing" | "count" | "flowLaps">,
@@ -70,8 +67,8 @@ export const stampSpots = (
 	const spots: IStampSpot[] = [];
 	const phase = duration > 0 ? (((time / duration) % 1) + 1) % 1 : 0;
 	const paths = chains.map(measurePath);
-	// The trim runs along the whole shape, one line after another, as the stroke's does: stamps
-	// stay where they are and those past it aren't drawn, so a trim that grows lays them down.
+	// The trim runs along the whole shape, one line after another, as the stroke's does.
+	// Stamps stay where they are and those past it aren't drawn, so a trim that grows lays them down.
 	const whole = paths.reduce((sum, path) => sum + path.total, 0);
 	const isTrimmed = trim.start > 0 || trim.end < 1;
 	const keptFrom = trim.start * whole;
@@ -134,9 +131,8 @@ export const stampSpots = (
 };
 
 /**
- * Where one stamp is, in the line's own space: moved to the side of the line, turned and sized
- * as the settings and its own random variations say. The stamped shape's anchor goes to (0, 0)
- * before this.
+ * Where one stamp is, in the line's own space.
+ * The stamped shape's anchor goes to (0, 0) before this.
  */
 export const stampMatrix = (
 	stamps: Pick<

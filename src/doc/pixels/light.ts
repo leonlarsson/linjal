@@ -18,7 +18,10 @@ const NIGHT = 1.9;
 /** How many shades a lamp has to add before all of what it lights takes its warmth. */
 const ALL_WARM = 3.4;
 
-/** By day a lamp's warmth is too faint to see: this share of it at noon, less the darker it is, is left out, or it would show as stray dots. */
+/**
+ * By day a lamp's warmth is too faint to see.
+ * This share of it at noon, less the darker it is, is left out, or it would show as stray dots.
+ */
 const FAINT = 0.34;
 
 /** Pixels are asked about in runs, so the lamps that reach one are found once for a square of so many. */
@@ -61,10 +64,7 @@ const lampsNear = <TLamp extends { x: number; y: number; reach: number }>(
 /** How much of a lamp's light is seen, the more the darker it is. */
 export const darknessOf = (daylight: number) => 1.08 - daylight;
 
-/**
- * What lights a picture of so many colors, as a function that gives the place each pixel gets: its shade
- * and what each light adds by which way it faces, and in the warm colors where a lamp's light is on it.
- */
+/** What lights a picture of so many colors. */
 export const lightingOf = ({ lights, daylight }: ILighting, colorCount: number) => {
 	const shining = lights.filter(({ isHidden }) => !isHidden);
 	const suns = shining.filter(({ kind }) => kind === "sun");

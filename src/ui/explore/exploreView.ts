@@ -27,11 +27,8 @@ import {
 import { wheelTurns } from "./exploreWheel";
 
 /**
- * Explore's camera: which wall it's at, what it's on the way to and how far along, moved by the
- * wheel, fingers, a drag, a click and the keys alike. Each frame it only moves the pictures that
- * are there (`transform` and `opacity`, which take no layout and no drawing); the page is drawn
- * again just when there are other pictures to move. Whatever is done halfway goes on from where
- * things are: nothing on screen ever jumps to a place (`eases`).
+ * Explore's camera: which wall it's at, what it's on the way to and how far along.
+ * Each frame it only moves the pictures that are there, which takes no layout and no drawing.
  */
 
 /** Where a picture is laid out on its wall: in the middle, or one of the six. */
@@ -75,11 +72,7 @@ const LEAST_DRAGGED = 0.2;
 const WHEEL_REST = 130;
 /** At each wall it waits for a new scroll, or this long, so none is flown past. */
 const PAUSE_AT_WALL = 320;
-/**
- * How long after it has come somewhere it's said to rest, in ms. What waits for that (the finest
- * picture, the bars, the browser's history) takes longer than a frame, and would be seen as a
- * hitch while the last of the way is still gone.
- */
+/** How long after it has come somewhere it's said to rest, in ms. */
 const RESTS_AFTER = 180;
 /** How far out past the first wall it gives before it comes back. */
 const GIVE = 0.07;
@@ -128,10 +121,6 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 	};
 	const nextStep = () => (aim && aim.kind !== "fill" ? toward : null);
 
-	/**
-	 * The one that's pointed at, which is likely where someone goes next: its own six are put on the
-	 * page unseen while nothing moves, as doing it on setting off is felt on a slow computer.
-	 */
 	const pointedStep = () =>
 		aim ? null : (sixHere().find((one) => one && one.id === pointedId) ?? null);
 
@@ -395,10 +384,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		return isEasing;
 	};
 
-	/**
-	 * Changes where things are meant to be (another wall, another aim) without anything on screen
-	 * moving for it: what each is off by is gone little by little.
-	 */
+	/** Changes where things are meant to be without anything on screen moving for it. */
 	const eased = (change: () => void) => {
 		const before = new Map(lastPoses);
 		change();
@@ -906,8 +892,9 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 			write(performance.now(), 0);
 		},
 		/**
-		 * Something was made. On the way somewhere the page is only drawn again for what shows there:
-		 * the rest waits until it's come.
+		 * Something was made.
+		 * On the way somewhere the page is only drawn again for what shows there.
+		 * The rest waits until it's come.
 		 */
 		made: (made: TExploreMade) => {
 			ask();

@@ -100,10 +100,6 @@ interface IShown {
 
 const NOTHING: IShown = { sheets: null, copy: "" };
 
-/**
- * The ready-made picture on the wall, which stays under what's drawn in its place, and the one
- * before it until that has faded away.
- */
 const useHungPictures = (
 	hung: IHung | null,
 	before: IKeptLook | null,
@@ -184,8 +180,8 @@ export const PrintRoom = ({
 			y: Math.min(Math.max((event.clientY - top - (height - tall) / 2) / tall, 0), 1),
 		});
 	};
-	// What the way on says while it's gone by: keeping the pattern for it makes it one to continue
-	// with, and the words would change under the hand.
+	// What the way on says while it's gone by.
+	// Keeping the pattern for it makes it one to continue with, and the words would change under the hand.
 	const [saysOwn, setSaysOwn] = useState<boolean | null>(null);
 	const isOwn = isKnown && isKept;
 	const isCalledOwn = saysOwn ?? isOwn;
@@ -256,8 +252,6 @@ export const PrintRoom = ({
 				<p>{`Vector art from ${PATTERN_KINDS.length} kinds of pattern, each yours to change. Free, in your browser.`}</p>
 
 				<div className={styles.acts}>
-					{/* One and the same link whatever it says: one that's swapped for another as it's pressed
-					    loads the page anew, and whoever comes that way isn't known to be new there. */}
 					<Link
 						{...hand.link}
 						className={`${styles.main} ${isCalledOwn ? styles.forOwn : styles.forNew}`}

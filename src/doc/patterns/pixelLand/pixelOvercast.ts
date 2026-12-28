@@ -171,9 +171,9 @@ export const paintLowCloud = (
 };
 
 /**
- * Cloud lying on the tops of what's behind it, down to a row. Above them it's the sky's own, so
- * nobody sees where the one ends, and its underside hangs in folds and rags before the rock.
- * `tops` is the first row of the land behind at each column.
+ * Cloud lying on the tops of what's behind it, down to a row.
+ * Above them it's the sky's own.
+ * So nobody sees where the one ends, and its underside hangs in folds and rags before the rock.
  */
 export const paintCrestCloud = (
 	scene: IScene,

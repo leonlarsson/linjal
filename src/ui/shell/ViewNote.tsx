@@ -22,8 +22,8 @@ interface IViewNoteProps {
 }
 
 /**
- * The line under a link preview's top bar (a document's or a pattern's): that it's only being
- * looked at, where it's from, and what keeps it.
+ * The line under a link preview's top bar.
+ * That it's only being looked at, where it's from, and what keeps it.
  */
 export const ViewNote = ({ children, back, name }: IViewNoteProps) => (
 	<aside className={styles.note} aria-label="About this link">

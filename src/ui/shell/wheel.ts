@@ -1,10 +1,6 @@
 import type { TVec } from "#/lib/math";
 
-/**
- * What a turn of the wheel means over a picture, as on the editor's canvas: a mouse's wheel zooms,
- * two fingers on a trackpad move it, a pinch there (which comes as Ctrl and the wheel) zooms, and
- * Shift makes a mouse's wheel move it across.
- */
+/** What a turn of the wheel means over a picture. */
 export const zoomOfWheel = ({
 	deltaX,
 	deltaY,

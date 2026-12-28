@@ -4,8 +4,8 @@ import { SHADES } from "./ramps";
 export const NOTHING = 0xffff;
 
 /**
- * A picture drawn: each pixel its color's place in the document's list times `SHADES`, plus a shade. As
- * many places again follow for the same colors in a lamp's light (`warmFrom()`).
+ * A picture drawn: each pixel its color's place in the document's list times `SHADES`, plus a shade.
+ * As many places again follow for the same colors in a lamp's light (`warmFrom()`).
  */
 export interface IDrawnPixels {
 	width: number;

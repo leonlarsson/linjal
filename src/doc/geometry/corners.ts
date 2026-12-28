@@ -14,12 +14,9 @@ import {
 } from "./bezier";
 
 /**
- * Rounded corners. A point where exactly two edges meet at an angle can be rounded off by a
- * radius (its own, or its shape's): the document keeps the corner as it was, and what's drawn
- * takes a short cut around it. So the radius can be changed, keyframed or taken away again.
- *
- * Each edge is shortened at its rounded ends and an arc joins the two cuts. Fills, strokes and
- * hit testing all walk the same shortened edges and arcs (`IShapeIndex.corners`), so they agree.
+ * Rounded corners.
+ * A point where exactly two edges meet at an angle can be rounded off by a radius.
+ * The document keeps the corner as it was, and what's drawn takes a short cut around it.
  */
 
 export interface ICorner {
@@ -202,8 +199,6 @@ export const cornersOf = (shape: TCornered): ICorners | null => {
 			return;
 		}
 
-		// The arc starts where the first edge now ends, heading on the way that edge was going,
-		// and lands on the second edge's cut heading the way that edge leaves.
 		const firstEndsHere = first.b === wish.pointId;
 		const from = firstEndsHere ? firstCurve[3] : firstCurve[0];
 		const to = second.a === wish.pointId ? secondCurve[0] : secondCurve[3];
@@ -237,8 +232,8 @@ export const cornersOf = (shape: TCornered): ICorners | null => {
 };
 
 /**
- * How a point's corner lies, in the shape's own space: the way into the corner (between its
- * two edges) and the angle between them. Null when the point isn't a corner that can be rounded.
+ * How a point's corner lies, in the shape's own space.
+ * Null when the point isn't a corner that can be rounded.
  */
 export const cornerAt = (
 	shape: Pick<TShape, "points" | "edges">,
@@ -284,9 +279,9 @@ const handleOf = (from: TVec, to: TVec): TVec | null => {
 };
 
 /**
- * Makes the rounded corners real: each becomes two points with a curved edge between them,
- * and the radii are set to none. For what works on the outline itself (combining shapes).
- * Changes the shape in place.
+ * Makes the rounded corners real.
+ * Each becomes two points with a curved edge between them, and the radii are set to none.
+ * For what works on the outline itself (combining shapes).
  */
 export const bakeCorners = (shape: TShape) => {
 	const corners = cornersOf(shape);

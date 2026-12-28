@@ -2,8 +2,8 @@
 let ownCopy: string | null = null;
 
 /**
- * Set when the browser wouldn't let Copy write to the system's clipboard, which then still
- * holds whatever it held before; with it, the text a paste from outside last brought in.
+ * Set when the browser wouldn't let Copy write to the system's clipboard.
+ * With it, the text a paste from outside last brought in.
  */
 let isCopyUnwritten = false;
 
@@ -23,10 +23,7 @@ export const ownCopyIs = (text: string) => {
 	});
 };
 
-/**
- * Whether text from the system's clipboard is what Copy here put there, or what was there
- * (and already pasted in) before a Copy here that the browser kept off the clipboard.
- */
+/** Whether text from the system's clipboard is what Copy here put there. */
 export const isOwnCopy = (text: string) =>
 	ownCopy !== null &&
 	(text.trim() === ownCopy.trim() || (isCopyUnwritten && text.trim() === lastOutside));

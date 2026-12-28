@@ -108,8 +108,8 @@ const BarSlider = ({ icon, label, words, slider }: IBarSliderProps) => (
 );
 
 /**
- * The line under the picture while its pattern is cropped, in place of the usual one: so the only
- * zoom there is the pattern's, not how near the picture is looked at.
+ * The line under the picture while its pattern is cropped, in place of the usual one.
+ * So the only zoom there is the pattern's, not how near the picture is looked at.
  */
 export const CropBar = ({ cropping, size }: ICropBarProps) => {
 	const { crop, onChange, onDone, onCancel } = cropping;
@@ -296,9 +296,8 @@ const placeOfPulled = ({ left, top, width, height }: IPlace, { corner, share }: 
 });
 
 /**
- * Over the picture while its pattern is cropped: the frame holds still, the rest of the pattern
- * shows faint round it, and a drag anywhere moves the pattern under it. The wheel and a pinch zoom,
- * two fingers turn, and a corner pulled in picks the part that then fills the frame.
+ * Over the picture while its pattern is cropped.
+ * The wheel and a pinch zoom, two fingers turn.
  */
 export const CropOverlay = ({ cropping, picture, room, whole, size, frame }: ICropOverlayProps) => {
 	const { crop, onChange, onDone, onCancel } = cropping;

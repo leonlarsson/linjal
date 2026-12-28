@@ -46,11 +46,9 @@ const METAL = "#141826";
 const RIM = "#39415f";
 
 /**
- * The lamps on the truss: where each hangs, the colours it goes through, how far it swings
- * to either side, how wide its cone opens at its narrowest and widest, how far into its
- * swing it is when the loop starts, and how many times it swings across in a loop (an even
- * number, so the loop ends where it began; the inner lamps swing more often, so the four
- * never line up for long).
+ * The lamps on the truss.
+ * Each swings an even number of times, so the loop ends where it began.
+ * The inner ones swing more often, so the four never line up for long.
  */
 const LAMPS = [
 	{
@@ -133,9 +131,9 @@ const onTheBeat = (low: number, high: number, offset = 0): TTrack["keys"] =>
 	]).flat();
 
 /**
- * A mesh of triangles over a box: rows of points, every other row half a cell along, each
- * straying a little. Its top and bottom rows stay level; its sides are ragged, so the box is
- * given wider than what's to be covered.
+ * A mesh of triangles over a box.
+ * Its top and bottom rows stay level.
+ * Its sides are ragged, so the box is given wider than what's to be covered.
  */
 const meshOf = (
 	box: { x: number; y: number; width: number; height: number },
@@ -201,8 +199,8 @@ const crowdRow = (baseline: number, size: number, random: () => number): TVec[] 
 		const top = shoulder - head * 2.1;
 		outline.push([x, shoulder + size * 0.3], [x + width * 0.16, shoulder]);
 
-		// An arm in the air, now and then, from the shoulder before the neck: it leans away
-		// from the head, narrows to the wrist and ends in a hand.
+		// An arm in the air, now and then, from the shoulder before the neck.
+		// It leans away from the head, narrows to the wrist and ends in a hand.
 		if (random() < 0.3) {
 			const reach = size * (0.75 + random() * 0.45);
 			const lean = -size * (0.14 + random() * 0.18);
@@ -242,13 +240,8 @@ const crowdRow = (baseline: number, size: number, random: () => number): TVec[] 
 };
 
 /**
- * A night on stage: lamps on a truss sweep a faceted wall and the floor under it, over a
- * booth, two stacks of speakers and a crowd. Every lamp is a spotlight (`light.cone`) of
- * the wall and the floor. A lamp's head swings by keyframes of its rotation, which is what
- * turns its cone; the cone opens and narrows (`light.cone.width`), and the lens changes
- * colour (`fill`), which is the colour of its light and of its beam in the air
- * (`light.cone.beam`). The floor lights flash on the beat by their strength
- * (`light.strength`); the speakers and the crowd keep the same beat.
+ * A night on stage: lamps on a truss sweep a faceted wall and the floor under it.
+ * Every lamp is a spotlight (`light.cone`), its head turned by keyframes of its rotation.
  */
 export const createSpotlightsDoc = (): TDoc => {
 	const random = seededRandom(11);
@@ -262,8 +255,8 @@ export const createSpotlightsDoc = (): TDoc => {
 		floorLights: makeGroup("Floor lights"),
 		lamps: makeGroup("Lamps"),
 		truss: makeGroup("Truss"),
-		// What a group holds lies together in the order of the shapes, so the floor, far
-		// below the stage's front, is by itself.
+		// What a group holds lies together in the order of the shapes.
+		// So the floor, far below the stage's front, is by itself.
 		stageFront: makeGroup("Stage front"),
 	};
 	const nested = [
@@ -276,9 +269,6 @@ export const createSpotlightsDoc = (): TDoc => {
 	];
 	const groupOf = (name: string) => nested.find((group) => group.name === name)?.id ?? null;
 
-	// The lamps on the truss. Each is a clamp, a yoke that hangs from it, and a head that
-	// turns in the yoke: a barrel, the dark mouth at its end, and the lens in the mouth,
-	// which is the light. The three parts of the head turn about the same spot by the same keys.
 	const lenses: TShape[] = [];
 	const lampParts = LAMPS.flatMap((lamp) => {
 		const groupId = groupOf(`${lamp.name} lamp`);

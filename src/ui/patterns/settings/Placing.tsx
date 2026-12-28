@@ -258,10 +258,7 @@ export const PlacedRows = <T extends { id: string; isPlaced?: boolean; isHidden?
 	);
 };
 
-/**
- * Placing hotspots, peaks or orbs on the picture: which list's are being placed, if any, and which
- * one of each list is picked, here and there.
- */
+/** Placing hotspots, peaks or orbs on the picture. */
 export interface IPicturePlaces {
 	placingIn: IPlacedList["id"] | null;
 	onPlacingIn: (list: IPlacedList["id"] | null) => void;

@@ -87,10 +87,6 @@ const pictureToKeep = async (slice: TSlice, shownWide: number) => {
 	return made ? readAsAddress(made) : "";
 };
 
-/**
- * What the page opens on in a room of a size: a pattern the generator handed over, uncut, comes
- * before what was in hand, and is an undo away from it.
- */
 const openingIn = (size: TSliceSize): TSliceInHand & { isUnreadable: boolean } => {
 	const { inHand, isUnreadable } = openingSlice(window.location.hash);
 	const { picture } = patternBrought;

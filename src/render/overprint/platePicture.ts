@@ -4,11 +4,7 @@ import { docOfOverprint, docOfPlate, type TOverprint, type TPlate } from "#/doc/
 import { spareCanvas } from "../canvas/context";
 import { drawDisplayList, renderToCanvas } from "../canvas/drawCanvas";
 
-/**
- * A plate's picture says only how much ink there is everywhere, as how see-through it is: a color
- * put in it, its strength and where it lies then cost nothing to change, and what comes out is the
- * very color the plate drawn in that ink has, since a thinner coat is that much less of it.
- */
+/** A plate's picture says only how much ink there is everywhere. */
 export const makePlate = (plate: TPlate, width: number): Promise<ImageBitmap> => {
 	const list = buildDisplayList(docOfPlate(plate), 0);
 	const canvas = renderToCanvas(list, width / plate.width);

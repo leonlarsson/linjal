@@ -60,14 +60,8 @@ const effect = (kind: TEffectKind, rest: Partial<TEffect> = {}): TEffect => ({
 });
 
 /**
- * A narrow street at night, in light rain: a noodle stall and its lanterns on the left, a
- * corner shop and its vending machines on the right, signs all the way down, a train crossing
- * at the far end. Everything is ordinary shapes, so every tube, window and raindrop can be
- * picked and changed.
- */
-/**
- * The thing a shape is part of, going by its name: "Left 1 wall" and "Left 1 pipes" are both
- * of "Left 1", "Karaoke tubes" and "Karaoke halo" of "Karaoke", "Drop 3" is one of the "Drops".
+ * A narrow street at night, in light rain.
+ * Everything is ordinary shapes, so every tube, window and raindrop can be picked and changed.
  */
 const thingOf = (name: string) => {
 	const words = name.replace(/,|'s\b/g, "").split(" ");
@@ -134,9 +128,9 @@ export const createStreetDoc = (): TDoc => {
 		});
 
 	/**
-	 * The halo a bright sign has in wet air: wide, soft, and nothing to do with its outline. A
-	 * long sign gets a row of them, since a halo is round. One that's given the moments its sign
-	 * goes out dims with it.
+	 * The halo a bright sign has in wet air: wide, soft, and nothing to do with its outline.
+	 * A long sign gets a row of them, since a halo is round.
+	 * One that's given the moments its sign goes out dims with it.
 	 */
 	const bloom = (
 		name: string,
@@ -2275,8 +2269,6 @@ export const createStreetDoc = (): TDoc => {
 	);
 
 	scene.sort((a, b) => b.depth - a.depth);
-	// Neighbours in the drawing order that are parts of one thing make a group, and the street
-	// is kept in stretches from its far end to the front, so the layer list reads as the picture.
 	const groups: TGroup[] = [];
 	const stretches = STRETCHES.map((stretch) => ({ ...stretch, group: makeGroup(stretch.name) }));
 

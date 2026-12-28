@@ -214,8 +214,8 @@ test("subdividing an edge selects only the new point, which a press just beside 
 	expect(
 		await read(page, (s) => [s.selection.pointIds.length, s.selection.edgeIds.length]),
 	).toEqual([1, 0]);
-	// A press a little to the right of it, still on the line, takes the point and not the line:
-	// the ends stay where they were.
+	// A press a little to the right of it, still on the line, takes the point and not the line.
+	// The ends stay where they were.
 	const middle = await onCanvas(page, [250, 256]);
 	await page.mouse.move(middle.x + 9, middle.y);
 	await page.mouse.down();
@@ -722,8 +722,8 @@ test("a glow draws the same after a larger one as it does by itself", async ({ p
 		const { renderToCanvas: after } = await import(
 			"/src/render/canvas/drawCanvas.ts?after" as string
 		);
-		// From the smallest up on one, and each after a larger one on the other: of sizes that
-		// divide by how much smaller the blur is made, and sizes that don't.
+		// From the smallest up on one, and each after a larger one on the other.
+		// Of sizes that divide by how much smaller the blur is made, and sizes that don't.
 		const sizes = [40, 40.5, 41, 41.5, 42];
 		const wanted = sizes.map((radius) => pixelsOf(alone, radius));
 
@@ -938,13 +938,12 @@ test("the gradient editor picks, moves, copies, removes and tidies stops on a wi
 	expect(added?.offset).toBeCloseTo(0.95, 2);
 	expect(Number.parseInt(added?.color.slice(1, 3) ?? "0", 16)).toBeGreaterThan(230);
 
-	// Simplify takes away what makes no difference: a straight blend needs only its ends
-	// (and the stops that were moved off it).
+	// Simplify takes away what makes no difference: a straight blend needs only its ends.
 	await editor.getByRole("button", { name: "Simplify" }).click();
 	expect((await stopsOf()).length).toBeLessThan(10);
 
-	// With several stops picked, the colour picker recolours them all: each takes the hue
-	// chosen and keeps its own shade.
+	// With several stops picked, the colour picker recolours them all.
+	// Each takes the hue chosen and keeps its own shade.
 	await editor.locator("[data-row]").last().click();
 	await editor
 		.locator("[data-row]")
@@ -1201,8 +1200,7 @@ test("text wraps in a box, follows a line, and keeps its font across a reload", 
 	expect(kept.lineId).toBeNull();
 	expect(kept.y).toBeCloseTo(moved.y, 3);
 	await page.keyboard.press("Control+z");
-	// A document from before texts kept where their letters stand on the line: opening it
-	// lays the text out again, with nothing to undo.
+	// A document from before texts kept where their letters stand on the line.
 	await act(page, (s) => {
 		const old = structuredClone(s.doc);
 		const onPath = old.shapes[0].text?.onPath;
@@ -1285,7 +1283,8 @@ test("with auto-select off, a drag moves the selection wherever it starts", asyn
 	expect(await read(page, (s) => s.selection.shapeIds)).toEqual([fish]);
 	expect(await xOfFish()).toBeGreaterThan(before + 5);
 
-	// Ctrl selects for one press; with auto-select back on, a press selects again.
+	// Ctrl selects for one press.
+	// With auto-select back on, a press selects again.
 	// Each press lands apart from the last, so none of them counts as a double click.
 	const another = await onCanvas(page, [240, 230]);
 	await page.keyboard.down("Control");

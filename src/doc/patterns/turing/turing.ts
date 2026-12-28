@@ -472,8 +472,8 @@ const grownPattern = (options: TPattern): IPatternMade => {
 		return clamp(inkAt(at) + bleed + wash - worn, 0, 1);
 	};
 
-	// Read closer than it was grown, so its outlines are smooth. One place past each side of the
-	// box is bare ground, which closes every outline right along the side.
+	// Read closer than it was grown, so its outlines are smooth.
+	// One place past each side of the box is bare ground, which closes every outline right along the side.
 	const step = Math.max(wave / 9, Math.sqrt((width * height) / 150_000));
 	const columns = Math.max(Math.round(width / step), 4);
 	const rows = Math.max(Math.round(height / step), 4);

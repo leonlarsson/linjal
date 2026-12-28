@@ -24,8 +24,8 @@ import {
 import { movesOf } from "./engravingLook";
 
 /**
- * What an engraving's things lie on or hang in front of: cloth in folds, a sea, a sky. Cloth and sea
- * are a field of heights, which says both how dark each place is and how the lines run over it.
+ * What an engraving's things lie on or hang in front of: cloth in folds, a sea, a sky.
+ * Cloth and sea are a field of heights.
  */
 
 export interface ISheet {
@@ -51,8 +51,8 @@ const stepFor = (size: number) => clamp(size * 0.9, 2, 40);
 const SHADOW_STEPS = 4;
 
 /**
- * What changes slowly over a field, asked for at every `by`th corner and evened out between:
- * a grid of numbers for each that `ask` gives of a place.
+ * What changes slowly over a field, asked for at every `by`th corner and evened out between.
+ * A grid of numbers for each that `ask` gives of a place.
  */
 const coarseOf = (field: IField, by: number, ask: (x: number, y: number) => number[]) => {
 	const { minX, minY, step, columns, rows } = field;
@@ -107,9 +107,8 @@ const cornersIn = (
 const DENT_REACH = 6;
 
 /**
- * How deep the balls something throws its shadow by press the cloth, at each corner of a field
- * within a box: as deep as the one that presses it most there. Asked ball by ball, each only about
- * the corners it reaches, and for balls of one size only about the nearest.
+ * How deep the balls something throws its shadow by press the cloth.
+ * Asked ball by ball, each only about the corners it reaches.
  */
 const dentIn = (
 	{ minX, minY, step, columns, rows }: IField,
@@ -229,8 +228,8 @@ const keptGrounds = keptByKey<ReturnType<typeof freshGroundOf>>(MOST_CLOTHS);
 const MOST_LAID = 6;
 
 /**
- * How far the first line on cloth is from its edge, in line spacings. The hair keeps numbers off
- * the very middle between two that a field can hold, where a last digit says which it becomes.
+ * How far the first line on cloth is from its edge, in line spacings.
+ * The hair keeps numbers off the very middle between two that a field can hold.
  */
 const LAID_AT = 0.5 + HAIR;
 
@@ -290,8 +289,8 @@ const freshGroundOf = (
 };
 
 /**
- * Cloth: rounded ridges with sharp valleys between, that wander, part and run together. `thingsBy`
- * says what lies on it: while that's the same, so are its forms.
+ * Cloth: rounded ridges with sharp valleys between, that wander, part and run together.
+ * `thingsBy` says what lies on it: while that's the same, so are its forms.
  */
 export const clothOf = (
 	options: TPattern,

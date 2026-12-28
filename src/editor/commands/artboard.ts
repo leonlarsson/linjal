@@ -18,10 +18,6 @@ import { cornerOf, editor, type IToolOptions } from "../store/store";
 
 const SIZE_KEY = "artboard-size";
 
-/**
- * A size being typed or scrubbed, as one run: each step starts over from the document as it was
- * when the run began, so passing through 1 px on the way to 1280 rounds nothing away.
- */
 const run = keepOnHotReload("artboard-run", () => ({
 	from: null as TDoc | null,
 	last: null as TDoc | null,
@@ -115,8 +111,8 @@ const sizeRunFrom = (): TDoc => {
 };
 
 /**
- * Changes the artboard's size as its fields and presets do: held at the anchor, the artwork
- * scaled or left alone by the switch. One side alone takes the other along when they're linked.
+ * Changes the artboard's size as its fields and presets do.
+ * One side alone takes the other along when they're linked.
  */
 export const setArtboardSize = (change: Partial<ISize>, isRun = true) => {
 	const { doc, toolOptions } = editor();
@@ -134,8 +130,8 @@ export const setArtboardSize = (change: Partial<ISize>, isRun = true) => {
 };
 
 /**
- * How the artboard is resized from now on. What was resized before stays as it is, as an undo
- * step of its own, rather than being worked out again by the new setting.
+ * How the artboard is resized from now on.
+ * What was resized before stays as it is.
  */
 export const setArtboardOptions = (
 	options: Partial<

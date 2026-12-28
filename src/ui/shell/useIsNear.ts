@@ -34,8 +34,8 @@ const watchOf = (scroller: Element | null): IWatch => {
 };
 
 /**
- * Whether an element is in view, or about to be scrolled into it, in the box that scrolls it
- * (the window without one). For what's costly to show and there may be hundreds of.
+ * Whether an element is in view, or about to be scrolled into it, in the box that scrolls it.
+ * For what's costly to show and there may be hundreds of.
  */
 export const useIsNear = (
 	element: RefObject<Element | null>,

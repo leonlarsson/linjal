@@ -183,10 +183,6 @@ const imageOfLook = (look: TBlockLook, time = 0): IBlockImage | null => {
 	return made;
 };
 
-/**
- * The images of the very blocks that stand in a picture, by when: one that's placed is never changed in
- * place, so finding its image again costs nothing, however many there are.
- */
 const imagesOfPlaced = new WeakMap<TBlockLook, Map<number, IBlockImage>>();
 
 export const imageOfPlaced = (placed: TBlockLook, time = 0): IBlockImage | null => {
@@ -315,10 +311,7 @@ const nextAhead = (look: TBlockLook, making: ReadonlySet<string>) => {
 
 const making = new Set<string>();
 
-/**
- * Makes the next of a block's rough looks from other angles, away from the page, and says whether there
- * was one left to make.
- */
+/** Makes the next of a block's rough looks from other angles, away from the page. */
 export const makeOneAhead = async (look: TBlockLook) => {
 	const build = builderHere();
 	const next = build && nextAhead(look, making);
@@ -362,8 +355,8 @@ const SLOW_FROM = 12_000;
 const isBuilt = (look: TBlockLook) => built.get(builtKeyOf(look)) ?? null;
 
 /**
- * Has a look of a placed block built, and stands it there when it's done, unless a newer one is there by
- * then. With enough on their way it isn't begun: the next draw asks for whatever is wanted by then.
+ * Has a look of a placed block built, and stands it there when it's done.
+ * With enough on their way it isn't begun: the next draw asks for whatever is wanted by then.
  */
 const askFor = (id: string, look: TBlockLook) => {
 	const key = builtKeyOf(look);
@@ -403,11 +396,7 @@ const farFrom = (look: TBlockLook, other: TBlockLook) => {
 	return isAlike ? farBetween(view, wanted) : Number.POSITIVE_INFINITY;
 };
 
-/**
- * A placed block to look at. While its new look is being built it stands there as it last was, a large
- * one soon drawn roughly in its new look, so a setting that's changed never leaves a hole and one that's
- * dragged is followed. What makes a file waits for the true one (`whenBuilt()`).
- */
+/** A placed block to look at. */
 export const imageToShow = (placed: TPlacedBlock, time = 0): IBlockImage | null => {
 	const { id, block } = placed;
 	const recipe = blockOf(block);

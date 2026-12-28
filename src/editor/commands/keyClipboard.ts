@@ -52,9 +52,8 @@ export const copySelectedKeys = () => {
 };
 
 /**
- * What the copied keyframes are pasted onto when it isn't where they came from: a group selected
- * whole, or the shapes selected. Null when they go back: what they came from is all that's
- * selected (or is in the group that is), or nothing is.
+ * What the copied keyframes are pasted onto when it isn't where they came from.
+ * Null when they go back: what they came from is all that's selected, or nothing is.
  */
 const otherTargets = (sources: string[]) => {
 	const state = editor();
@@ -79,10 +78,9 @@ const otherTargets = (sources: string[]) => {
 };
 
 /**
- * Pastes the copied keyframes with the first at the playhead: onto the shapes and groups they
- * came from, or, with others selected, onto each of those (what one's keyframes can give
- * another: every setting both have, but not points and surfaces; a move starts from where each
- * is). The document's own keyframes only ever go back to the document.
+ * Pastes the copied keyframes with the first at the playhead, onto what they came from.
+ * With others selected, onto each of those, the settings both have.
+ * The document's own only ever go back to the document.
  */
 export const pasteKeys = () => {
 	const state = editor();

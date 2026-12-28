@@ -109,10 +109,7 @@ export const seenOf = (
 	};
 };
 
-/**
- * Which runs of a line's places one curve can take without being seen to differ, joined two by
- * two: 1 is the whole line, and each has its halves at twice its number and one more.
- */
+/** Which runs of a line's places one curve can take without being seen to differ, joined two by two. */
 export const joinedRuns = (ys: Float64Array, tolerance: number, longest: number) => {
 	const count = ys.length - 1;
 	const joined = new Uint8Array(count * 2).fill(1, count);

@@ -5,8 +5,8 @@ import type { TEdge, TPoint } from "../schema/shape";
 import { curveOfEdge, flattenCurve } from "./bezier";
 
 /**
- * Whether a shape's edges cross. Its surfaces are worked out from how its edges lie
- * (`doc/geometry/topology.ts`), which only says what they are while no edge crosses another.
+ * Whether a shape's edges cross.
+ * Its surfaces are worked out from how its edges lie (`doc/geometry/topology.ts`).
  */
 
 /** As near as this, in px, is touching. */

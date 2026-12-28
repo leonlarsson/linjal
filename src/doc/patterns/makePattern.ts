@@ -137,8 +137,9 @@ const OTHERS: Partial<Record<TPatternKind, (options: TPattern, wrap?: IWrap) => 
 };
 
 /**
- * What a pattern is before its finishes: its shapes, and the groups they're in. One that repeats is made
- * for its tile, the box; `shown` asks for more of the sheet its tiles make, from the same settings.
+ * What a pattern is before its finishes: its shapes, and the groups they're in.
+ * One that repeats is made for its tile, the box.
+ * `shown` asks for more of the sheet its tiles make, from the same settings.
  */
 const unfinishedPattern = (options: TPattern, shown?: TBox): IPatternMade => {
 	const repeats = isRepeating(options);
@@ -149,8 +150,8 @@ const unfinishedPattern = (options: TPattern, shown?: TBox): IPatternMade => {
 		return { shapes: [], groups: [] };
 	}
 
-	// Made for the box inside the margin, with its kind's own variant and marks; the group
-	// keeps the settings as they were given.
+	// Made for the box inside the margin, with its kind's own variant and marks.
+	// The group keeps the settings as they were given.
 	const within = {
 		...options,
 		box,
@@ -177,8 +178,9 @@ const unfinishedPattern = (options: TPattern, shown?: TBox): IPatternMade => {
 	}
 
 	const made = (OTHERS[kind.id] ?? layersIn)(within, wrap);
-	// Filled shapes outlined, when asked: everything but what they lie on. Centred, the outline
-	// is the shape's own stroke; to a side, it's a line of its own, placed by `placedLine()`.
+	// Filled shapes outlined, when asked: everything but what they lie on.
+	// Centred, the outline is the shape's own stroke.
+	// To a side, it's a line of its own, placed by `placedLine()`.
 	const placedGroups: TGroup[] = [];
 	const isOutlined = (shape: TShape) => shape.name !== "Backdrop" && shape.fill !== null;
 	const outlineOf = (shape: TShape) =>
@@ -237,9 +239,8 @@ const unfinishedPattern = (options: TPattern, shown?: TBox): IPatternMade => {
 let lastWhole: { key: string; made: IPatternMade } | null = null;
 
 /**
- * A pattern cropped in its picture: made whole, as ever, and then its shapes brought nearer,
- * turned and moved, inside what holds still (`doc/patterns/shared/crop.ts`). The whole one is kept, so while only
- * where it's cropped changes (a drag, a slow push in) nothing has to be made again.
+ * A pattern cropped in its picture: made whole.
+ * The whole one is kept, so while only where it's cropped changes nothing has to be made again.
  */
 const croppedPattern = (options: TPattern, crop: TPattern["crop"]): IPatternMade => {
 	// The frame is made below, and doesn't make another pattern of it.

@@ -14,11 +14,7 @@ declare module "@tanstack/react-router" {
 	}
 }
 
-/**
- * The browser's own Back and Forward go along the trail: each wall come to is a place in its
- * history, one after another as they are on the trail, and going back out on the page goes back
- * there too, so Back never leads in again to what was just come out of.
- */
+/** The browser's own Back and Forward go along the trail. */
 export const useExploreHistory = (view: TExploreView, { trail, isResting }: IExploreShown) => {
 	const { history } = useRouter();
 	const key = useLocation({ select: ({ state }) => state.exploreAt });
@@ -27,8 +23,7 @@ export const useExploreHistory = (view: TExploreView, { trail, isResting }: IExp
 	const afterwards = useRef<(() => void) | null>(null);
 
 	useEffect(() => {
-		// Asked of the view, not of what was drawn: a page that opens on another trail than the first
-		// wall's (a link, a reload) is on it before this runs, but was drawn with the first wall.
+		// Asked of the view, not of what was drawn.
 		const { trail: now, isResting: isThere } = view.shown;
 
 		if (!isThere) {

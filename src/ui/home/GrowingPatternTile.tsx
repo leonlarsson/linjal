@@ -41,11 +41,7 @@ interface IGrowingPatternTileProps {
 	awaitsLines: boolean;
 }
 
-/**
- * The large tile: a pattern, or, once a line is drawn beside it, that line as it's drawn and then
- * the pattern that grows out of it. The pattern is a ready-made picture, and the growing is done
- * away from the page, so neither costs it anything.
- */
+/** The large tile: a pattern, or the line drawn beside it and the pattern that grows out of it. */
 export const GrowingPatternTile = ({
 	ref,
 	piece,

@@ -7,9 +7,9 @@ import type { TShape } from "#/doc/schema/shape";
 import type { IEditorState, IPreview } from "../store/store";
 
 /**
- * The document as the canvas shows it, which isn't always as it is: Solo leaves out all but
- * some shapes, and Outline view draws every path as a thin line with nothing filled. Only the
- * canvas and picking on it read this; the document itself, and every export, are untouched.
+ * The document as the canvas shows it.
+ * Only the canvas and picking on it read this.
+ * The document itself, and every export, are untouched.
  */
 
 type TState = Pick<IEditorState, "doc" | "soloIds" | "preferences" | "view" | "isPlaying">;
@@ -80,8 +80,8 @@ export const withPreview = (doc: TDoc, preview: IPreview | null): TDoc => {
 };
 
 /**
- * How wide Outline view draws its lines, null when it's off: one screen pixel at any zoom, in
- * steps so zooming doesn't rebuild it every frame.
+ * How wide Outline view draws its lines, null when it's off.
+ * One screen pixel at any zoom, in steps so zooming doesn't rebuild it every frame.
  */
 const outlineWidthOf = (state: Pick<IEditorState, "preferences" | "view" | "isPlaying">) =>
 	state.preferences.showsOutlines && !state.isPlaying
@@ -130,12 +130,6 @@ export const shownDocOf = (state: TState): TDoc => {
 	return shown;
 };
 
-/**
- * While the playhead moves, patterns that move may be shown by pictures of them: the canvas then
- * draws a document with a rectangle in place of each (`render/playing/patternPlayer.ts`), and leaves it
- * here for whoever asks what's on the canvas without anything being changed by it, so pointing
- * at the picture doesn't make every shape of the pattern again for each frame.
- */
 let played: { of: TDoc[]; doc: TDoc; time: number } | null = null;
 
 /** `of` is the document it stands for, as it is and as Solo and Outline view have it. */
@@ -144,8 +138,8 @@ export const setPlayedDoc = (now: typeof played) => {
 };
 
 /**
- * The document's shapes as the canvas shows them at the playhead: to point at, or to draw marks
- * over. What changes the document asks `sceneOf()`, which has every shape there is.
+ * The document's shapes as the canvas shows them at the playhead: to point at, or to draw marks over.
+ * What changes the document asks `sceneOf()`, which has every shape there is.
  */
 export const sceneShown = ({ doc, time }: Pick<IEditorState, "doc" | "time">): IScene =>
 	played?.of.includes(doc) ? sceneOf(played.doc, played.time) : sceneOf(doc, time);

@@ -6,19 +6,13 @@ import { whyNoMapAngle } from "../map/map";
 import type { TPattern } from "../patternSchema";
 import { markColorsOf } from "../shared/parts";
 
-/**
- * Whether a pattern's angle only turns its colors, its shapes staying where they are: a tiling
- * not laid along one, whose gradient it is, and Truchet and One line, whose lines hold theirs as one.
- */
+/** Whether a pattern's angle only turns its colors, its shapes staying where they are. */
 export const isAngleOfColors = ({ kind, oneLine }: Pick<TPattern, "kind" | "oneLine">) =>
 	kind === "truchet" ||
 	(kind === "oneLine" && oneLine.nib === 0) ||
 	(patternKindOf(kind).family === "mesh" && !patternKindOf(kind).uses.includes("angle"));
 
-/**
- * Why Line width changes nothing on a kind drawn in lines, or null when it does: One line's is a
- * share of the room it has, so it never touches itself however fine or coarse it runs.
- */
+/** Why Line width changes nothing on a kind drawn in lines, or null when it does. */
 export const whyNoLineWidth = ({ kind }: Pick<TPattern, "kind">): string | null =>
 	kind === "oneLine" ? "One line's width is its Thickness, under The line." : null;
 
@@ -90,9 +84,8 @@ export const whyNoAngle = (
 const BANDED_KINDS: TPatternKind[] = ["chevrons", "stripes", "rays"];
 
 /**
- * Why a pattern doesn't go by its colours' shares, or null when it does: a mesh's gradient
- * (not the spiral, which runs there and back), its Mixed colours, or Tiled bands. `label` is
- * a few words to show in place of the shares, `detail` the whole reason and what to do.
+ * Why a pattern doesn't go by its colours' shares, or null when it does.
+ * `label` is a few words to show in place of the shares, `detail` the whole reason and what to do.
  */
 export const whySharesDontApply = (
 	options: Pick<TPattern, "kind" | "coloring" | "gradientShape" | "colors">,
@@ -137,10 +130,7 @@ export const whySharesDontApply = (
 export const whyLineStyleIsOff = ({ kind }: Pick<TPattern, "kind">): string | null =>
 	patternKindOf(kind).whyNoLineStyle ?? null;
 
-/**
- * Why a pattern's lines can't be put to one side of their edges, or null when they can: only
- * outlines and contour bands' lines run along one shape's edge.
- */
+/** Why a pattern's lines can't be put to one side of their edges, or null when they can. */
 export const whyLinePositionIsOff = (
 	options: Pick<TPattern, "kind" | "variant">,
 ): string | null => {

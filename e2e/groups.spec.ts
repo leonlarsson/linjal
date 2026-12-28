@@ -582,8 +582,8 @@ test("a shape in a group that an effect has turned still follows the pointer", a
 	await page.mouse.move(grab.x, (grab.y + drop.y) / 2, { steps: 2 });
 	await page.mouse.move(drop.x, drop.y, { steps: 2 });
 	await page.mouse.up();
-	// It went where the pointer took it: down the page by 40, so a click there finds it, and
-	// one where it was finds nothing.
+	// It went where the pointer took it.
+	// Down the page by 40, so a click there finds it, and one where it was finds nothing.
 	const picked = () => read(page, (s) => s.selection.shapeIds.length);
 	await page.waitForTimeout(650);
 	const empty = await onCanvas(page, [20, 480]);

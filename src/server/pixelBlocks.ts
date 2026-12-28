@@ -129,7 +129,10 @@ export const pngOfPalette = (paletteId: string, scale: number) => {
 	return pngOfShown(sheet.shown, scale);
 };
 
-/** Several blocks on one sheet, each with its name and size under it: as many as can be named at once. A group is as large as it is. */
+/**
+ * Several blocks on one sheet, each with its name and size under it: as many as can be named at once.
+ * A group is as large as it is.
+ */
 export const MOST_ON_SHEET = 70;
 
 export const pngOfBlocks = (

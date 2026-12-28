@@ -174,8 +174,7 @@ export const ExplorePage = () => {
 
 	const isUnreadable = useRef(false);
 	const come = useRef<IPatternPicture>(null);
-	// The server only knows the first wall, so that's where it starts, and it's elsewhere, if it is
-	// to be, before it's seen (`EXPLORE_ARRIVAL_SCRIPT` hides the wall until then).
+	// The server only knows the first wall, so that's where it starts.
 	useLayoutEffect(() => {
 		come.current ??= patternBrought.picture ?? linkedPicture();
 		patternBrought.picture = null;

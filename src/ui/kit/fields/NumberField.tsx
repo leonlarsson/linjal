@@ -26,8 +26,8 @@ interface INumberFieldProps {
 }
 
 /**
- * A number. Type it, nudge it with the arrow keys (Shift for bigger steps), or drag the label
- * left and right to scrub it.
+ * A number.
+ * Type it, nudge it with the arrow keys, or drag the label left and right to scrub it.
  */
 export const NumberField = ({
 	label,

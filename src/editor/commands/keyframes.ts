@@ -7,8 +7,8 @@ import { notify } from "../asking/toasts";
 import { editedShape, editor, selectedShapes } from "../store/store";
 
 /**
- * Sets a keyframe for a property at the playhead, or removes the one that's there. `sets`
- * says which, for doing the same to several properties at once.
+ * Sets a keyframe for a property at the playhead, or removes the one that's there.
+ * `sets` says which, for doing the same to several properties at once.
  */
 export const toggleKey = (shapeId: string, property: string, sets?: boolean) => {
 	const state = editor();

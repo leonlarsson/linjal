@@ -4,9 +4,8 @@ import type { IEditorState } from "../store/store";
 const FOLLOWS_PER_SECOND = 4;
 
 /**
- * The time whose settings a panel with very many fields shows: the playhead's, but while it plays
- * only a whole frame a few times a second. Numbers can't be read any faster, and drawing every
- * field again for each frame leaves the page no time for what's being dragged.
+ * The time whose settings a panel with very many fields shows: the playhead's.
+ * But while it plays only a whole frame a few times a second.
  */
 export const panelTimeOf = ({ time, isPlaying, doc }: IEditorState): number => {
 	if (!isPlaying) {

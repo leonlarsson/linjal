@@ -20,11 +20,7 @@ interface IOpening {
 	isNewcomer: boolean;
 }
 
-/**
- * What the page opens with: the pattern a link it was opened by holds (someone's shared
- * pattern, which this browser then keeps), else what this tab had in hand, else the one this
- * browser showed last, else, on a first visit, one of those picked for it.
- */
+/** What the page opens with. */
 export const openingOf = (): IOpening => {
 	const fallback = {
 		settings: firstPattern(),

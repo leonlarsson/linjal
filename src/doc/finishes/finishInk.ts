@@ -13,12 +13,8 @@ import { BARE_GROUND, colorsSeen, type ISeenColor } from "./finishReading";
 import type { TFinish } from "./finishSchema";
 
 /**
- * One ink: a picture of any colors as the plate that would print it in a single ink, every color a
- * thinner or thicker coat of it. What there's most of is left as paper, since a plate that covers
- * the whole sheet prints nothing anyone can see, and what's left is spread over all the ink can do.
- *
- * What a color comes to goes by a line through the picture's own colors, the way they differ most:
- * mostly from light to dark, but two colors as light as each other are still told apart.
+ * One ink: a picture of any colors as the plate that would print it in a single ink.
+ * What there's most of is left as paper.
  */
 
 type TInk = Extract<TFinish, { kind: "ink" }>;
@@ -128,8 +124,6 @@ export const coversOf = (
 			},
 			{ at: light, amount: 0 },
 		);
-	// Where there's most of the picture, and there the very tone there's most of: that's the ground,
-	// and what's a little to either side of it is still ground.
 	const { at: amongMost, amount } = mostOf(tones, alike);
 	const most = { at: mostOf(near(amongMost, alike), 0).at, amount };
 	const middle = tones.reduce((sum, { at, share }) => sum + at * share, 0);
@@ -146,8 +140,8 @@ export const coversOf = (
 	const leavesGround = isGround && !hasPaper && Math.abs(full - most.at) > reach * 0.4;
 	const clear = leavesGround ? most.at : edge;
 	const none = leavesGround ? alike : 0;
-	// A coat can't be thinner than none, so what lies past the ground is a thin one of its own:
-	// left as paper too it would be lost.
+	// A coat can't be thinner than none, so what lies past the ground is a thin one of its own.
+	// Left as paper too it would be lost.
 	const thicknessAt = (at: number) => {
 		const far = Math.max(Math.abs(at - clear) - none, 0);
 
@@ -189,10 +183,7 @@ const withUnseen = (seen: ISeenColor[], groups: IDrawGroup[]): ISeenColor[] => {
 	return [...seen, ...[...missed].map((color) => ({ color, share: UNSEEN_SHARE }))];
 };
 
-/**
- * So thick a coat of ink on a paper. A thin one is less of the ink, not a paler ink: what's in
- * between is as far between the two as there's ink, channel by channel, as light through it is.
- */
+/** So thick a coat of ink on a paper. */
 const coatOf = (paper: string, ink: string, cover: number, alpha: number) => {
 	const [from, to] = [parseColor(paper), parseColor(ink)];
 
@@ -218,11 +209,7 @@ export const inkReadingOf = (groups: IDrawGroup[], sheet: IFinishSheet): IInkRea
 	return { colors: withUnseen(colors, groups), bare };
 };
 
-/**
- * The picture with every color in it as thick a coat of the one ink as it comes to, on its paper.
- * One that moves is judged as it is at rest (`sheet.atRest`), so a color is the same coat all
- * through its loop: judged frame by frame, what's paper and what's ink would change places.
- */
+/** The picture with every color in it as thick a coat of the one ink as it comes to, on its paper. */
 export const inOneInk = (
 	groups: IDrawGroup[],
 	{ id, color: ink, paperColor, strength, prints }: TInk,
@@ -248,9 +235,9 @@ export const inOneInk = (
 };
 
 /**
- * A finish that's judged by the picture at rest, as a moving pattern's settings have it at a time: it
- * takes along what the pattern is then, wherever that frame is made and drawn. It's no part of a
- * document or a link.
+ * A finish that's judged by the picture at rest, as a moving pattern's settings have it at a time.
+ * It takes along what the pattern is then, wherever that frame is made and drawn.
+ * It's no part of a document or a link.
  */
 type TPosedFinish = TFinish & { atRest?: TPatternSettings };
 

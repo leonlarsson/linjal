@@ -3,9 +3,9 @@ import { newId } from "../ids";
 import { DOCUMENT_ID, DocSchema, type TDoc } from "../schema";
 
 /**
- * Reads a document from outside (a file, storage, a paste): anything that isn't trusted to be
- * in today's shape. What it holds that can't be used (tracks of shapes that are gone, edges
- * to missing points) is taken out. Returns null when it can't be a document at all.
+ * Reads a document from outside: anything that isn't trusted to be in today's shape.
+ * What it holds that can't be used is taken out.
+ * Returns null when it can't be a document at all.
  */
 export const repairDoc = (input: unknown): TDoc | null => {
 	if (typeof input !== "object" || input === null || Array.isArray(input)) {

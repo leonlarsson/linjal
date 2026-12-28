@@ -3,9 +3,9 @@ import { clamp, lerp } from "#/lib/math";
 import type { IPlot, TCityPlace } from "./cityPlan";
 
 /**
- * What stands in an Isometric city: buildings, as boxes, roofs, drums and domes standing on one
- * another, and trees. Measured in plots each way and in heights, knowing nothing of px or colors;
- * `patternCity.ts` draws them. What stands beside what is given from the front to the back.
+ * What stands in an Isometric city: buildings.
+ * Measured in plots each way and in heights, knowing nothing of px or colors.
+ * `patternCity.ts` draws them.
  */
 
 export type TRoof =

@@ -33,8 +33,8 @@ const easeBackwards = (key: TKeyframe): Pick<TKeyframe, "ease" | "easeCurve"> =>
 };
 
 /**
- * The picked keyframes of a track played backwards over the same stretch of time: the last
- * value comes first, and each way from one keyframe to the next is the old way mirrored.
+ * The picked keyframes of a track played backwards over the same stretch of time.
+ * The last value comes first, and each way from one keyframe to the next is the old way mirrored.
  */
 export const reverseKeys = (track: TTrack, picked: Set<string>, start: number, end: number) => {
 	const those = track.keys.filter((key) => picked.has(key.id));
@@ -68,9 +68,9 @@ export const reverseKeys = (track: TTrack, picked: Set<string>, start: number, e
 };
 
 /**
- * The picked keyframes of a track again and again until the loop's end, each run starting
- * where the one before stopped. Keyframes of the track already in the way give way. Returns
- * the ids of the keyframes made.
+ * The picked keyframes of a track again and again until the loop's end.
+ * Keyframes of the track already in the way give way.
+ * Returns the ids of the keyframes made.
  */
 export const repeatKeys = (
 	track: TTrack,
@@ -133,8 +133,8 @@ export const repeatKeys = (
 };
 
 /**
- * Where keyframes go when one of them is dragged with the others stretching: times scale
- * about the far end of the picked stretch from the grabbed one.
+ * Where keyframes go when one of them is dragged with the others stretching.
+ * Times scale about the far end of the picked stretch from the grabbed one.
  */
 export const stretchedTimes = (
 	times: Map<string, number>,

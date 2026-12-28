@@ -14,8 +14,9 @@ import { OwnColorSchema, PaintBoxSchema } from "./schema";
 import type { IPiece } from "./selection";
 
 /**
- * A brush of one's own: some pixels of a picture, put down again wherever it's drawn. It holds its paint
- * as a layer does, with any colors of one's own among it, so it can be used in any picture.
+ * A brush of one's own: some pixels of a picture, put down again wherever it's drawn.
+ * It holds its paint as a layer does, with any colors of one's own among it.
+ * So it can be used in any picture.
  */
 
 /** The largest one, a side. */

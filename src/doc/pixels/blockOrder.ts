@@ -27,9 +27,8 @@ const overlap = (one: TPlacedBlock, other: TPlacedBlock) => {
 };
 
 /**
- * The picture with these blocks one step further back or to the front: just behind the first block they
- * cover, or just before the first that covers them, on that block's layer. What they don't touch is
- * passed over, since going past it would show nothing, and so is what's hidden or locked. Null when there's no such block.
+ * The picture with these blocks one step further back or to the front.
+ * Null when there's no such block.
  */
 export const withBlocksStepped = (
 	pixels: TPixels,

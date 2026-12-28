@@ -89,9 +89,8 @@ export const contoursKind: IPatternKind = {
 	variants: [
 		{ value: "lines", label: "Lines" },
 		{ value: "bands", label: "Bands", thrownOutlinedAs: "outlined", ground: "covered" },
-		// Bands with their contour lines is Bands with Contour lines on. These two draw as
-		// links from before that did: Map with Outlines (its lines, and a line round each
-		// band), and Bands with Outlines (a line round each band, in Line color).
+		// Bands with their contour lines is Bands with Contour lines on.
+		// These two draw as links from before that did: Map with Outlines, and Bands with Outlines.
 		{
 			value: "map",
 			label: "Map",

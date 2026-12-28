@@ -181,11 +181,6 @@ test("the artboard fits the artwork and the selection from the Object menu", asy
 	expect(await firstShapeOnScreen(page)).toEqual(before);
 });
 
-/**
- * The biggest thing resizing promises: that the picture is the same one. Every template, and a
- * document with a bit of every feature, scaled and compared with the original exported at that
- * scale; and put on a larger artboard, with the part that was there before compared with it.
- */
 test("a resized document exports the same picture, pixel by pixel", async ({ page }) => {
 	test.setTimeout(240_000);
 	await openEditor(page);

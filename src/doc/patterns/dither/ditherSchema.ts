@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /** What only a Dither goes by: how its picture is lit, and how that's broken into specks. */
 export const DitherSchema = z.object({
-	/** Which specks go on first as the tone rises: an ordered grid, a screen of dots or lines, noise, or error passed on from speck to speck. */
+	/** Which specks go on first as the tone rises. */
 	method: z
 		.enum(["bayer2", "bayer4", "bayer8", "dots", "lines", "crosshatch", "noise", "smooth", "crisp"])
 		.default("bayer4"),

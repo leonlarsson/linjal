@@ -9,8 +9,8 @@ import { env } from "cloudflare:workers";
 
 const MOST_BYTES = 8_000_000;
 
-// Says whether a document opens and what in it would be dropped or never drawn: the same check
-// as `pnpm doc:check`, for whoever wrote a document without the repo. Nothing sent is kept.
+// Says whether a document opens and what in it would be dropped or never drawn.
+// Nothing sent is kept.
 export const Route = createFileRoute("/api/check")({
 	server: {
 		handlers: {

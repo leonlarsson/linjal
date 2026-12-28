@@ -8,14 +8,7 @@ import { patternKindOf } from "../kinds/kinds";
 import type { TPattern } from "../patternSchema";
 import { hiddenOfPattern, withPatternRemade } from "../remake";
 
-/**
- * Patterns that move. A pattern group's settings take keyframes like any group's, by their
- * paths (`pattern.size`, `pattern.colors.2`, `pattern.lineDashOffset`), and a pattern whose
- * settings have keyframes is drawn from its settings as they are at the time asked: its shapes
- * made again by `withPatternRemade()`, as Change pattern makes them, so they keep their ids and
- * whatever is set on them. A pattern without keyframes is drawn from the shapes the document
- * holds, so a still pattern is drawn exactly as before.
- */
+/** Patterns that move. */
 
 export const PATTERN_PATH = "pattern.";
 
@@ -38,10 +31,7 @@ export const movingPatternsOf = (doc: Pick<TDoc, "groups" | "animation">): TGrou
 export const hasMovingPatterns = (doc: Pick<TDoc, "groups" | "animation">) =>
 	movingPatternsOf(doc).length > 0;
 
-/**
- * The settings with what goes round on the last of its kind's steps, for a kind drawn as if frame
- * by frame: the frames of a loop that are alike then have the very same settings.
- */
+/** The settings with what goes round on the last of its kind's steps. */
 export const inSteps = <T extends Pick<TPattern, "kind" | "flowShift" | "pixelLand">>(
 	settings: T,
 ): T => {
@@ -73,10 +63,8 @@ export const posePatternOf = (
 };
 
 /**
- * How much of what's made is kept per document, by what the shapes made hold (`weightOf()`): every
- * frame of a light pattern's loop, so playing it again makes nothing, and the last few of a heavy
- * one, whose hundreds of frames would take all the memory there is. Each shares every shape but
- * the pattern's own with the document.
+ * How much of what's made is kept per document, by what the shapes made hold (`weightOf()`).
+ * Each shares every shape but the pattern's own with the document.
  */
 const MOST_KEPT_WEIGHT = 400_000;
 
@@ -115,8 +103,8 @@ const posedDocs = new WeakSet<TDoc>();
 let last: { doc: TDoc; time: number; posed: TDoc } | null = null;
 
 /**
- * The document with every pattern that moves made as it is at `time`. The very document it
- * was given when nothing moves, so everything downstream keeps what it kept.
+ * The document with every pattern that moves made as it is at `time`.
+ * The very document it was given when nothing moves, so everything downstream keeps what it kept.
  */
 export const withPatternsAt = (doc: TDoc, time: number): TDoc => {
 	if (posedDocs.has(doc)) {

@@ -159,9 +159,9 @@ interface IPatternVariationsProps {
 }
 
 /**
- * Choosing instead of setting: the pattern in hand in the middle, the largest, with six variations
- * round it, three close to it and three further off. A click on one makes it the pattern in hand,
- * with six of its own; Six more throws six others for the same one.
+ * Choosing instead of setting.
+ * A click on one makes it the pattern in hand, with six of its own.
+ * Six more throws six others for the same one.
  */
 export const PatternVariations = ({
 	picture,

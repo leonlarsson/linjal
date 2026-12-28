@@ -1,10 +1,4 @@
-/**
- * What can be shared by link, and how: a **document** (the editor's, at `/d/<id>`) or a
- * **pattern** (the patterns page's, at `/p/<id>`). Both are kept on the site's servers under a
- * random id, public to anyone with the link until it expires, and stopped early with the key
- * that came with it. One set of code serves both, on the server (`server/shares.ts`) and in the
- * browser (`editor/sharing/shares.ts`, `ui/dialogs/ShareDialog.tsx`); this is what they agree on. No React, no DOM.
- */
+/** What can be shared by link, and how. */
 
 import { APP_NAME } from "./app";
 import {
@@ -96,9 +90,9 @@ const LINK_WORDS: Record<TShareKind, { what: string; description: string; image:
 	};
 
 /**
- * A share link's page head: "A pattern shared on Linjal", what it is, and never indexed. It names
- * nothing in it: a document's name is whatever the sharer typed, which a preview would carry as
- * the site's own words, and a pattern's kind read as a name only confuses. The page shows them.
+ * A share link's page head: "A pattern shared on Linjal", what it is, and never indexed.
+ * It names nothing in it: a document's name is whatever the sharer typed.
+ * The page shows them.
  */
 export const sharedLinkHead = (kind: TShareKind, id: string) => {
 	const words = LINK_WORDS[kind];

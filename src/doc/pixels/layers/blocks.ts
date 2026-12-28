@@ -15,9 +15,8 @@ import type { ILayerKind } from "./kind";
 import { problemsInBoxes } from "./paint";
 
 /**
- * A placed block's image, the last one while a new one is built, and where its top left is; null while there's none to draw. `time` is how far
- * through its picture's frames it is, from 0 to 1: a flame flickers from one to the next. `ids` are the picture's colors,
- * for whoever draws it.
+ * A placed block's image, the last one while a new one is built, and where its top left is.
+ * Null while there's none to draw.
  */
 export const blockAt = (
 	placed: TPlacedBlock,

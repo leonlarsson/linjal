@@ -32,9 +32,9 @@ export const Route = createRootRoute({
 			{ name: "keywords", content: APP_KEYWORDS.join(", ") },
 			{ name: "application-name", content: APP_NAME },
 			{ name: "apple-mobile-web-app-title", content: APP_NAME },
-			// Read two ways: a chat app edges a link's preview with it, and a browser tints its bars
-			// with it. The page as sent says the mark's green, for the preview; the script below
-			// makes it the app's dark as soon as a browser runs the page, so its bars stay dark.
+			// Read two ways: a chat app edges a link's preview with it, and a browser tints its bars with it.
+			// The page as sent says the mark's green, for the preview.
+			// The script below makes it the app's dark as soon as a browser runs the page, so its bars stay dark.
 			{ name: "theme-color", content: APP_BRAND_COLOR },
 			{ name: "color-scheme", content: "dark" },
 			{ property: "og:type", content: "website" },
@@ -67,10 +67,9 @@ export const Route = createRootRoute({
 			},
 		],
 		links: [
-			// Nothing is painted until the page is there to its end, by when a script the router puts
-			// after its contents has scrolled it to where it was. A browser may otherwise show a part of
-			// a page, at its top, for a moment when it's loaded again. Those that don't know this go on
-			// without it.
+			// Nothing is painted until the page is there to its end.
+			// A browser may otherwise show a part of a page, at its top, for a moment when it's loaded again.
+			// Those that don't know this go on without it.
 			{ rel: "expect", href: `#${PAGE_END_ID}`, blocking: "render" },
 			// The interface's font, asked for with the page instead of once its stylesheet is read.
 			{ rel: "preload", href: interFont, as: "font", type: "font/woff2", crossOrigin: "anonymous" },

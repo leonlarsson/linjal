@@ -1,7 +1,4 @@
-/**
- * What a picture looks like, in a few numbers read off a small render of it: enough to say whether
- * two are alike to someone looking at them side by side, and whether one has anything in it.
- */
+/** What a picture looks like, in a few numbers read off a small render of it. */
 
 /** How wide the render to read is, in pixels; as tall as the picture's shape makes it. */
 export const LOOK_WIDTH = 96;
@@ -156,11 +153,8 @@ const layoutApart = (one: IPictureLook, other: IPictureLook) => {
 };
 
 /**
- * How different two pictures of the same shape look: 0 the same, about 0.1 a difference to look
- * for, 0.2 one nobody misses, 1 and up nothing alike. Where the parts of a texture lie counts
- * only as far as it shows from a step back, so a fine mosaic dealt again is the same mosaic, and
- * against how strong the pictures are, so a few pale marks somewhere else are as different as
- * bright ones.
+ * How different two pictures of the same shape look.
+ * Where the parts of a texture lie counts only as far as it shows from a step back,.
  */
 export const lookDistance = (one: IPictureLook, other: IPictureLook) => {
 	const layout = layoutApart(one, other);
@@ -191,9 +185,9 @@ export const richnessOf = ({ covered, contrast, coarse }: IPictureLook) =>
 const SAME_TO_THE_EYE = 0.03;
 
 /**
- * Whether two pictures are the same to someone looking from one to the other. `lookDistance()`
- * goes by how strong they are, so between two dim or pale ones it can be large where there's next
- * to nothing to see; this goes by what there is to see.
+ * Whether two pictures are the same to someone looking from one to the other.
+ * `lookDistance()` goes by how strong they are.
+ * So between two dim or pale ones it can be large where there's next to nothing to see.
  */
 export const isNearlySame = (one: IPictureLook, other: IPictureLook) =>
 	layoutApart(one, other) + Math.abs(one.fine - other.fine) + Math.abs(one.coarse - other.coarse) <

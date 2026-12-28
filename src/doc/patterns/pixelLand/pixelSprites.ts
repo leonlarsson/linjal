@@ -1,11 +1,5 @@
 import { clamp, smooth } from "#/lib/math";
 
-/**
- * What stands and floats in a Pixel land, each from a recipe that's drawn for the height it has in
- * whole pixels, so a pine of six pixels is a pine and not a small picture of a large one. A sprite
- * is drawn from where it stands: x to either side of its middle, y up from its foot.
- */
-
 /** What a pixel of a sprite is, which the hour and the distance turn into a color. */
 export type TInk = "dark" | "base" | "lit" | "snow" | "snowDim" | "lamp" | "pale" | "paleDim";
 export type TPut = (x: number, y: number, ink: TInk) => void;
@@ -38,10 +32,7 @@ export const bumpsOf = (seed: number, x: number, y: number) => {
 	return top + (under - top) * v;
 };
 
-/**
- * What `bumpsOf()` gives, for many places one after another: it holds on to the four throws round
- * the last one, since the next is nearly always between the same four.
- */
+/** What `bumpsOf()` gives, for many places one after another. */
 export const bumpsField = (seed: number) => {
 	const held = new Float64Array(4);
 	let [atX, atY] = [0.5, 0.5];
@@ -602,8 +593,8 @@ export const drawPuffy = (
 };
 
 /**
- * A cloud drawn out flat by the wind: a long lens, thick to one side and thin to the other, with a
- * streak or two come loose from it. Its rows end in long steps, never all at one place.
+ * A cloud drawn out flat by the wind.
+ * Its rows end in long steps, never all at one place.
  */
 export const drawFlat = (
 	put: TPut,

@@ -22,8 +22,8 @@ export const finestSizeIn = (settings: TPatternSettings, { width, height }: ISiz
 export const SIZE_LIMITS: [number, number] = [6, 300];
 
 /**
- * What a pattern's size goes between in its slider and on its picture: from the first step that
- * still changes something. A size kept from before may be smaller, and draws what the least does.
+ * What a pattern's size goes between in its slider and on its picture.
+ * A size kept from before may be smaller, and draws what the least does.
  */
 export const sizeRangeIn = (settings: TPatternSettings, picture: ISize): [number, number] => {
 	const { sizeRange, sizeStep = 1 } = patternKindOf(settings.kind);
@@ -35,10 +35,7 @@ export const sizeRangeIn = (settings: TPatternSettings, picture: ISize): [number
 	return [from, Math.max(most, from * 2)];
 };
 
-/**
- * The box a pattern is made for: its own with the margin off it all round, which never takes more
- * than leaves something to fill, and the margin as that left it.
- */
+/** The box a pattern is made for: its own with the margin off it all round. */
 export const boxInsideMargin = (whole: TBox, wanted: number) => {
 	const { minX, minY, maxX, maxY } = whole;
 	const margin = Math.min(wanted, (maxX - minX) / 2 - 1, (maxY - minY) / 2 - 1);

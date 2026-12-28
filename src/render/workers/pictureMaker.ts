@@ -14,9 +14,8 @@ export interface IPictureMaker<TRequest> {
 }
 
 /**
- * Someone to make pictures one after another, in the order they're asked for: a worker, or the
- * page where there can't be one, each in a task of its own. The next is sent once the one before
- * is there, so what's dropped meanwhile is never made.
+ * Someone to make pictures one after another, in the order they're asked for.
+ * The next is sent once the one before is there, so what's dropped meanwhile is never made.
  */
 export const startPictureMaker = <TRequest extends { id: number }>(
 	kind: "lines" | "still",

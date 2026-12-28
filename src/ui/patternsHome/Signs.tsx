@@ -49,8 +49,8 @@ const Mode = ({ id, name, about }: Omit<IMode, "to">) => (
 );
 
 /**
- * The modes as blocks of color along the foot of the first screen, each with its sign. One that
- * isn't open yet says so, and leads nowhere.
+ * The modes as blocks of color along the foot of the first screen, each with its sign.
+ * One that isn't open yet says so, and leads nowhere.
  */
 export const Signs = ({ modes }: { modes: IMode[] }) => (
 	<nav className={styles.signs} aria-label="More to do with patterns">
@@ -95,10 +95,7 @@ const darkOrLight = (color: string, isRight: (color: string) => boolean) => {
 	return color;
 };
 
-/**
- * The signs' colors, by the names their styles have for them: three of the pattern's own that
- * aren't the wall's, which is their fourth, and on each block words that can be read there.
- */
+/** The signs' colors, by the names their styles have for them. */
 export const signsPaint = (colors: string[], wall: string): Record<string, string> => {
 	const { ground, blocks, dark, light } = tonesOf(colors);
 	const found: string[] = [];

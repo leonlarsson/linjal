@@ -14,8 +14,8 @@ import {
 import { drawItems } from "./drawItems";
 
 /**
- * The part of the canvas a group can touch, glow included: only that much is blurred and
- * blended. Unclamped (`isWhole`), all of what it reaches, on the canvas or off it.
+ * The part of the canvas a group can touch, glow included: only that much is blurred and blended.
+ * Unclamped (`isWhole`), all of what it reaches, on the canvas or off it.
  */
 export const reachOf = (
 	group: IDrawGroup,
@@ -95,9 +95,9 @@ export interface ILayer {
 }
 
 /**
- * Spare canvases to draw a group on by itself before it's blended in. Drawing from a canvas
- * costs by the canvas's whole size, not by the part that's used, so they come in sizes and a
- * small group gets a small one. Kept and reused; the least recently used are let go.
+ * Spare canvases to draw a group on by itself before it's blended in.
+ * Drawing from a canvas costs by the canvas's whole size, not by the part that's used.
+ * So they come in sizes and a small group gets a small one.
  */
 const layers = new Map<string, ILayer>();
 
@@ -156,11 +156,7 @@ export const isMaskedAlike = ({ clips: one = [] }: IDrawGroup, { clips: other = 
 /** How a group's glow is drawn: its blur made on a canvas `shrink` times smaller. */
 const glowShrinkOf = (blur: number) => (blur >= 12 ? 4 : blur >= 5 ? 2 : 1);
 
-/**
- * Draws a group's items onto `layer` (the part `rect` of the canvas, its corner at the layer's
- * corner), and its glow, blurred, onto a canvas from `blurredOf` a `shrink`th the size: the
- * pieces `stampLayers()` puts on the canvas.
- */
+/** Draws a group's items onto `layer`. */
 export const makeLayers = (
 	group: IDrawGroup,
 	view: TMatrix,
@@ -204,8 +200,6 @@ export const makeLayers = (
 	}
 
 	const blur = (group.glow.radius / 2) * scaleOf(view);
-	// A wide blur is soft enough to be made at a half or a quarter of the size, which costs
-	// a quarter or a sixteenth as much, and it's made on a canvas no larger than the group.
 	const shrink = glowShrinkOf(blur);
 	const smallWidth = Math.ceil(rect.width / shrink);
 	const smallHeight = Math.ceil(rect.height / shrink);
@@ -218,8 +212,6 @@ export const makeLayers = (
 	const small = blurred.ctx;
 	small.save();
 	small.setTransform(1, 0, 0, 1, 0, 0);
-	// A pixel past the edge too: where the size doesn't divide by `shrink`, stretching the glow
-	// back reads that far, and an earlier, larger glow would show there as a thin line.
 	small.clearRect(0, 0, smallWidth + 1, smallHeight + 1);
 	small.beginPath();
 	small.rect(0, 0, smallWidth, smallHeight);
@@ -289,8 +281,8 @@ export const stampLayers = (
 };
 
 /**
- * Spare canvases for groups drawn as one, by how deep the group is: kept apart from the shapes'
- * own, so a group's canvas is never let go while its shapes are still being drawn on it.
+ * Spare canvases for groups drawn as one, by how deep the group is: kept apart from the shapes' own.
+ * So a group's canvas is never let go while its shapes are still being drawn on it.
  */
 const groupLayers = new Map<string, ILayer>();
 
@@ -302,8 +294,8 @@ export const groupLayerOf = (
 ): ILayer | null => {
 	const fittingWidth = layerSizeFor(width);
 	const fittingHeight = layerSizeFor(height);
-	// One canvas per depth and size: a larger group than the last gets a larger one. One whose pixels are
-	// read is another, kept where reading them is quick.
+	// One canvas per depth and size: a larger group than the last gets a larger one.
+	// One whose pixels are read is another, kept where reading them is quick.
 	// A much smaller group has one of its own too, since drawing from a canvas costs by all of it.
 	const fourth = Math.round(Math.log2(fittingWidth * fittingHeight) / 2);
 	const key = `${depth} ${fourth}${isRead ? " read" : ""}`;
@@ -382,10 +374,7 @@ const reachInMasks = (group: IDrawGroup, view: TMatrix): IRect | null => {
 	}, whole);
 };
 
-/**
- * The part of a canvas, in its pixels, that drawing `list` with `view` touches, glows
- * included, on the canvas or off it (within the artboard, if it's clipped to it).
- */
+/** The part of a canvas, in its pixels, that drawing `list` with `view` touches, glows included. */
 export const reachOfList = (
 	list: IDisplayList,
 	view: TMatrix,
@@ -425,9 +414,8 @@ export const reachOfList = (
 };
 
 /**
- * A group's glow by itself, blurred but no stronger than it comes, for files that can't blur: the
- * pixels of a picture of `box`, which is what of it lies `within` that, at `scale` to one of the
- * document's px. Null when none of it does.
+ * A group's glow by itself, blurred but no stronger than it comes, for files that can't blur.
+ * Null when none of it does.
  */
 export const glowPixelsOf = (
 	group: IDrawGroup,

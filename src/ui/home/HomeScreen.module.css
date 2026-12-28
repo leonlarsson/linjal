@@ -1,5 +1,4 @@
-/* The page scrolls. Its first screen is the large place beside the tiles and the row to start
-   from, with the next thing showing under them. */
+/* The page scrolls. */
 .page {
 	container: start / size;
 	position: relative;
@@ -49,8 +48,10 @@
 	min-height: 0;
 }
 
-/* The large one beside a column of the others, with the generator's sign under it: as many rows as
-   there are others, whose number the page gives. */
+/*
+ * The large one beside a column of the others, with the generator's sign under it.
+ * As many rows as there are others, whose number the page gives.
+ */
 .tiles {
 	display: grid;
 	grid-template-rows: repeat(calc(var(--small-count) - 1), minmax(0, 1fr)) var(--band);
@@ -98,8 +99,10 @@
 	pointer-events: none;
 }
 
-/* Under the first screen a column in the middle, so what's in it is half as large as across the
-   whole window. */
+/*
+ * Under the first screen a column in the middle.
+ * So what's in it is half as large as across the whole window.
+ */
 .below {
 	max-width: min(78cqw + 48px, 1700px);
 	margin: 0 auto;

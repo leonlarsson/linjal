@@ -81,11 +81,7 @@ const looksSame = (one: TDoc, other: TDoc, time: number) => {
 	return changed / (a.length / 4) < 0.002;
 };
 
-/**
- * Whether the drawing goes on past its artboard as if the artboard weren't there. One that ends
- * there changes right at the edge, along more of it than it does between any lines beside each
- * other a little further in: a sky with only the background past it, dots cut in half.
- */
+/** Whether the drawing goes on past its artboard as if the artboard weren't there. */
 const goesOnPast = (doc: TDoc, time: number, reach: number) => {
 	// The artboard's own pattern always goes on, and its lines may well lie along the edge.
 	const bare: TDoc = { ...doc, background: { ...doc.background, pattern: "none" } };
@@ -145,10 +141,8 @@ const goesOnPast = (doc: TDoc, time: number, reach: number) => {
 };
 
 /**
- * The document with the patterns that fill its artboard made as much larger as is printed round
- * it, where that leaves them as they were inside: one that repeats goes on for as long as it's
- * asked to, while most others would be laid out anew. As it is at `time`, not moving. `isWhole`
- * says that there's nothing else in it, so all of it goes on.
+ * The document with the patterns that fill its artboard made as much larger as is printed round it.
+ * Only one that repeats goes on, since most others would be laid out anew.
  */
 const withPatternsPast = (whole: TDoc, time: number, reach: number) => {
 	const still = withPatternsAt(whole, time);
@@ -231,8 +225,8 @@ const withTilesAcross = (
 };
 
 /**
- * A document with a pattern's group made anew, drawn from its shapes from here on: made again from
- * its settings, it would be its old size.
+ * A document with a pattern's group made anew, drawn from its shapes from here on.
+ * Made again from its settings, it would be its old size.
  */
 const drawnFromShapes = (
 	doc: TDoc,
@@ -304,8 +298,9 @@ export const printableOf = (doc: TDoc, time: number, wanted: TPrintSettings): IP
 };
 
 /**
- * The picture a poster's sheets each show a part of, drawn once: a heavy drawing on forty sheets
- * would else be drawn forty times. Its left top corner is where the first sheet's part starts.
+ * The picture a poster's sheets each show a part of, drawn once.
+ * A heavy drawing on forty sheets would else be drawn forty times.
+ * Its left top corner is where the first sheet's part starts.
  */
 const pictureOfSheets = ({ list, layout }: IPrintable, scale: number) => {
 	const [{ artworks }] = layout.pages;

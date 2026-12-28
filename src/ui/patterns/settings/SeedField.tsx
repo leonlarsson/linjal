@@ -28,10 +28,9 @@ export const useSeedWord = (): ISeedWord => {
 };
 
 /**
- * A seed to type, as a world's seed is in a game: a word or a whole number (`seedOfText()`), so
- * a throw someone liked can be told and typed again. The pattern follows each keystroke. The word typed stays on show while it's
- * still the seed in use; once anything else changes the seed (Shuffle steps it), the number
- * shows. For any seed that's thrown: a pattern's now, the others later.
+ * A seed to type, as a world's seed is in a game.
+ * A word or a whole number (`seedOfText()`), so a throw someone liked can be told and typed again.
+ * The pattern follows each keystroke.
  */
 export const SeedField = ({
 	label = "Seed",
@@ -43,8 +42,7 @@ export const SeedField = ({
 }: ISeedFieldProps) => {
 	const own = useSeedWord();
 	const typed = word ?? own;
-	// The word as typed (spaces too, while it's being typed), so the box isn't put back under the
-	// cursor as the pattern follows it.
+	// The word as typed, so the box isn't put back under the cursor as the pattern follows it.
 	const shown =
 		typed.text !== "" && isTextOfSeed(typed.text, value, most) ? typed.text : String(value);
 	// Each keystroke throws the pattern at once; Enter or leaving the box only tidies it.

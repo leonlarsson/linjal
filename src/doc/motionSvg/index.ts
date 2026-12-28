@@ -4,12 +4,7 @@ import { Follower } from "./follow";
 import type { IMoment } from "./moments";
 import { type IMotionSvgOptions, MotionWriter } from "./write";
 
-/**
- * An animation as one SVG that plays by itself, in a browser or an `<img>`. It's handed what's
- * drawn at each of its moments (`momentsOf()` says which are worth a look), follows every shape
- * from one to the next and writes each down once with the keyframes that take it there, so it
- * moves as smoothly as the screen does and grows with what's in it, not with how long it is.
- */
+/** An animation as one SVG that plays by itself, in a browser or an `<img>`. */
 export const startMotionSvg = (duration: number, options: IMotionSvgOptions = {}) => {
 	const follower = new Follower();
 

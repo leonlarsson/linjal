@@ -143,8 +143,9 @@ import { useLook } from "#/lib/look";
 import { PixelIcon } from "../pixelLook/PixelIcon";
 
 /**
- * Every icon the app draws, by the name the app calls it. This is the only file that imports
- * the icon library, so swapping a glyph (or the library) happens here and nowhere else.
+ * Every icon the app draws, by the name the app calls it.
+ * This is the only file that imports the icon library.
+ * So swapping a glyph happens here and nowhere else.
  */
 const ICONS = {
 	select: MousePointer2,
@@ -295,8 +296,8 @@ export type TIconName = keyof typeof ICONS;
 export const ICON_NAMES = Object.keys(ICONS) as TIconName[];
 
 /**
- * Drawn solid instead of as an outline: a state shown by shape as well as colour (a keyframe
- * that's set, recording), or a glyph that would otherwise be the same as another (stop and rect).
+ * Drawn solid instead of as an outline.
+ * A state shown by shape as well as colour, or a glyph that would otherwise be the same as another.
  */
 const FILLED: ReadonlySet<TIconName> = new Set<TIconName>([
 	"select",

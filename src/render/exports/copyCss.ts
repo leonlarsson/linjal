@@ -15,8 +15,9 @@ const sizeInWords = (bytes: number) => {
 };
 
 /**
- * Puts text that's still being made on the clipboard. The clipboard is asked at once, where a
- * browser can wait for what goes on it: some have forgotten the click by the time it's made.
+ * Puts text that's still being made on the clipboard.
+ * The clipboard is asked at once, where a browser can wait for what goes on it.
+ * Some have forgotten the click by the time it's made.
  */
 const copyText = async (text: Promise<string>) => {
 	if (typeof ClipboardItem === "undefined" || !navigator.clipboard?.write) {
@@ -44,9 +45,9 @@ const saveInstead = async (made: IPatternCss, name: string) => {
 };
 
 /**
- * Copies a pattern's picture as a `background` rule for a stylesheet and says how large it is;
- * one that's large can be saved as a file in place of it. Whether it was copied, for the button
- * that asked to tick. Call it straight from the click, as `copyAsPng()`.
+ * Copies a pattern's picture as a `background` rule for a stylesheet and says how large it is.
+ * One that's large can be saved as a file in place of it.
+ * Whether it was copied, for the button that asked to tick.
  */
 export const copyAsCss = async (
 	picture: IPatternPicture,

@@ -99,8 +99,8 @@ export const SliceBar = (props: ISliceBarProps) => {
 		stage.current?.focus({ preventScroll: true });
 	};
 	const bar = useRef<HTMLDivElement>(null);
-	// From here too, and after a click on a button, which gives the keyboard back to the page. The
-	// picture hears it by itself, and a menu that's open closes first.
+	// From here too, and after a click on a button, which gives the keyboard back to the page.
+	// The picture hears it by itself, and a menu that's open closes first.
 	const lettingGo = hotkeyWhen(
 		(target) =>
 			(picked !== null || chosen !== null) &&

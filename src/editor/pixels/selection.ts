@@ -46,8 +46,9 @@ import {
 import { pixelUnder, placeOf } from "./stroke";
 
 /**
- * Selecting pixels, and moving, copying, flipping and turning what's selected. What's moved is held
- * over the picture until something else is done to it, so what it passes over isn't lost.
+ * Selecting pixels, and moving, copying, flipping and turning what's selected.
+ * What's moved is held over the picture until something else is done to it.
+ * So what it passes over isn't lost.
  */
 interface IHeld {
 	shapeId: string;

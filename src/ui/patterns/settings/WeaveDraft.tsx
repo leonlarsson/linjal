@@ -30,9 +30,9 @@ const AS_IT_IS = "asItIs";
 const CUSTOM = "custom";
 
 /**
- * How the strands go over and under, as a weaver writes it down: a square for each crossing,
- * filled where the strand that runs down is on top. It shows whichever style is in hand, and a
- * click on a crossing goes on from there, as a draft of one's own.
+ * How the strands go over and under, as a weaver writes it down.
+ * A square for each crossing, filled where the strand that runs down is on top.
+ * It shows whichever style is in hand, and a click on a crossing goes on from there.
  */
 export const WeaveDraft = ({ style, settings, disabledReason, onChange }: IWeaveDraftProps) => {
 	const isOwn = style.id === "own";

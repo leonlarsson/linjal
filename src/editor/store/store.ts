@@ -46,11 +46,7 @@ const withSurfaceTracksFollowing = (before: TDoc, after: TDoc) => {
 	});
 };
 
-/**
- * The editor's state: the document with its history, and everything about how it's being
- * looked at and worked on (the selection, the view, the playhead, the tool), which never goes
- * into the document.
- */
+/** The editor's state. */
 
 export type TToolId =
 	| "select"
@@ -121,13 +117,16 @@ export interface IToolOptions {
 export interface IPreferences {
 	snapsToGrid: boolean;
 	snapsToPoints: boolean;
-	/** Auto-select: a press on the canvas with the Select tool selects what's under it. Off, it moves what's already selected, wherever it lands. */
+	/**
+	 * Auto-select: a press on the canvas with the Select tool selects what's under it.
+	 * Off, it moves what's already selected, wherever it lands.
+	 */
 	selectsOnClick: boolean;
 	gridSize: number;
 	showsGrid: boolean;
 	/**
-	 * The editor's marks over the artwork: the selection's box and handles, guides, the grid,
-	 * the artboard's edge. Off, the canvas shows the artwork alone, though everything still works.
+	 * The editor's marks over the artwork.
+	 * Off, the canvas shows the artwork alone, though everything still works.
 	 */
 	showsExtras: boolean;
 	showsRulers: boolean;
@@ -163,8 +162,8 @@ export interface IPreferences {
 	/** Shows the New document window on every start, not only when nothing was open last. */
 	opensNewOnStart: boolean;
 	/**
-	 * Save writes back to the file a document was opened from or last saved to, where the
-	 * browser can. Off, Save always downloads a copy.
+	 * Save writes back to the file a document was opened from or last saved to, where the browser can.
+	 * Off, Save always downloads a copy.
 	 */
 	savesToSameFile: boolean;
 	/** Shortcuts that are one key alone (V, K, ?) work. Off, only those with Ctrl, Alt or a named key do. */
@@ -255,17 +254,12 @@ interface ICommitOptions {
 	/** Commits in a row with the same key become one undo step (a drag, a slider, typing). */
 	coalesce?: string;
 	/**
-	 * Where the document's corner now lies, when the edit moves everything in it (the artboard
-	 * grew to the left): see `cornerOf()`. The view moves along, so what's drawn stays put.
+	 * Where the document's corner now lies, when the edit moves everything in it: see `cornerOf()`.
+	 * The view moves along, so what's drawn stays put.
 	 */
 	corner?: [number, number];
 }
 
-/**
- * Where a document's top left corner lies from where it was as the document was opened. An edit
- * that moves the corner moves everything's coordinates, and the view follows by the difference,
- * on undo and redo too. It's about looking at the document, so it's kept beside it, not in it.
- */
 const corners = keepOnHotReload("doc-corners", () => new WeakMap<TDoc, [number, number]>());
 
 export const cornerOf = (doc: TDoc): [number, number] => corners.get(doc) ?? [0, 0];
@@ -310,14 +304,14 @@ export interface IEditorState {
 	preferences: IPreferences;
 	dialog: TDialog;
 	/**
-	 * Nothing is open: the start page shows in the editor's place. A document is still in the
-	 * store (an untouched one nothing shows), so nothing has to cope with there being none.
+	 * Nothing is open: the start page shows in the editor's place.
+	 * A document is still in the store, so nothing has to cope with there being none.
 	 */
 	isHome: boolean;
 	setHome: (isHome: boolean) => void;
 	/**
-	 * A document from a link (a template, or one shared by link) open to be looked at: the
-	 * artwork alone, playing, under a bar that offers to edit a copy. Not kept until then.
+	 * A document from a link open to be looked at.
+	 * Not kept until then.
 	 */
 	viewing: IViewing | null;
 	setViewing: (viewing: IViewing | null) => void;
@@ -343,8 +337,8 @@ export interface IEditorState {
 	undo: () => void;
 	redo: () => void;
 	/**
-	 * Changes the document as part of the step it's already at: no undo step of its own. For
-	 * finishing an edit that had to wait (a font still on its way), never for an edit itself.
+	 * Changes the document as part of the step it's already at: no undo step of its own.
+	 * For finishing an edit that had to wait (a font still on its way), never for an edit itself.
 	 */
 	amendDoc: (recipe: (doc: Draft<TDoc>) => void) => void;
 	openDoc: (doc: TDoc) => void;
@@ -374,10 +368,7 @@ export interface IEditorState {
 	/** Steps into a group to work on what's in it (null: back out to the whole document). */
 	enterGroup: (groupId: string | null) => void;
 	setStatus: (status: string | null) => void;
-	/**
-	 * What a dialog would make of the document with its settings as they are, shown on the
-	 * canvas without touching the document.
-	 */
+	/** What a dialog would make of the document, shown on the canvas without touching it. */
 	preview: IPreview | null;
 	setPreview: (preview: IPreview | null) => void;
 	/** The pattern group the Generate pattern dialog is changing, or null when it makes a new one. */
@@ -387,9 +378,8 @@ export interface IEditorState {
 }
 
 /**
- * What's kept in step with every change, by code the store can't reach from here (text set
- * along a line is laid out again when the line changes, which takes its font). It's given the
- * document before and after a commit and returns the one to keep, as part of the same undo step.
+ * What's kept in step with every change, by code the store can't reach from here.
+ * It's given the document before and after a commit and returns the one to keep.
  */
 const following = keepOnHotReload("doc-following", () => ({
 	follow: (_before: TDoc, next: TDoc): TDoc => next,
@@ -431,10 +421,7 @@ const selectionIn = (doc: TDoc, selection: ISelection): ISelection => {
 	};
 };
 
-/**
- * The document the editor has before any is opened, made when it's first asked for: a server may
- * import this for a page that has no editor, and the Workers runtime makes no ids at import.
- */
+/** The document the editor has before any is opened, made when it's first asked for. */
 const unopened = { doc: null as TDoc | null };
 
 /** Tools for either kind of drawing: the others are the vector ones, or the pixel ones. */

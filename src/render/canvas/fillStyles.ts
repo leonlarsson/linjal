@@ -8,9 +8,9 @@ import { scaleOf } from "#/lib/math";
 import { contextOf, spareCanvas, type TContext } from "./context";
 
 /**
- * Grain tiles drawn once per look, the most recent kept: enough for a picture with many
- * looks (stripes each a step stronger), so a frame never draws one again; a slider drag makes
- * many more, and the oldest go. A tile is 256 KB.
+ * Grain tiles drawn once per look, the most recent kept.
+ * Enough for a picture with many looks, so a frame never draws one again.
+ * A slider drag makes many more, and the oldest go.
  */
 const GRAIN_TILES_KEPT = 64;
 

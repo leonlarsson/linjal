@@ -1,13 +1,9 @@
 import { clamp, type IBounds, lerp, mod, type TVec } from "#/lib/math";
 
 /**
- * A picture as a screen gets it: not shapes but light, one row after the other, each row a run of
- * pixels. Shapes are laid into it one over another, and what comes out is asked for its light at
- * any place along a row. The strokes a screen is drawn with are made from that
- * (`doc/finishes/screenStrokes.ts`), and know nothing of what's on it.
- *
- * Lengths are in rows both ways, so a circle is a circle: `x` from 0 to `width`, `y` from 0 to
- * `rows`.
+ * A picture as a screen gets it.
+ * Shapes are laid into it one over another.
+ * The strokes a screen is drawn with are made from that.
  */
 
 export interface IScreenView {
@@ -153,8 +149,8 @@ export const filled = (view: IScreenView, loops: TVec[][]): TCovering => {
 };
 
 /**
- * A line one row high: on each row it passes, a level dash from where it comes in to where it
- * goes out, at least `least` wide. A slanting line is a staircase of them.
+ * A line one row high.
+ * A slanting line is a staircase of them.
  */
 export const dashed = (view: IScreenView, a: TVec, b: TVec, least: number): TCovering => {
 	const [top, foot] = a[1] <= b[1] ? [a, b] : [b, a];
@@ -204,8 +200,9 @@ export const noLight = ({ pixels, rows }: IScreenView, channels: number): TScree
 	Array.from({ length: channels }, () => new Float32Array(pixels * rows));
 
 /**
- * Lays a thing into the light. `strength` below 0 takes light away from what's there; `shares`
- * is how much of each channel it's in.
+ * Lays a thing into the light.
+ * `strength` below 0 takes light away from what's there.
+ * `shares` is how much of each channel it's in.
  */
 export const layInto = (
 	light: TScreenLight,
@@ -251,8 +248,8 @@ export const layInto = (
 };
 
 /**
- * Reads a row of light anywhere along it, softened over `soft` rows' heights, as a beam does that
- * can't go on and off at once. Past an end the row goes round where it's told to, else on as it was.
+ * Reads a row of light anywhere along it, softened over `soft` rows' heights.
+ * Past an end the row goes round where it's told to, else on as it was.
  */
 export const newRowReader = (view: IScreenView, soft: number) => {
 	const { pixels, pixel } = view;

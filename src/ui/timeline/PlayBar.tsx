@@ -18,10 +18,7 @@ interface IPlayBarProps {
 	keyTimes?: number[];
 }
 
-/**
- * Play, a scrub bar and the time, for something that moves: under a link preview's artwork
- * and under the patterns page's picture alike, at the left of their `BottomBar`.
- */
+/** Play, a scrub bar and the time, for something that moves. */
 export const PlayBar = ({
 	isPlaying,
 	onPlayingChange,

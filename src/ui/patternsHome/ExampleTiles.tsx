@@ -36,8 +36,8 @@ interface IExampleTileProps {
 }
 
 /**
- * An example by its own preview, which it has for links to it, or a small one of it. Its ground is
- * there before that is.
+ * An example by its own preview, which it has for links to it, or a small one of it.
+ * Its ground is there before that is.
  */
 const ExampleTile = ({ example, isLazy, isAmongAll, ...ofLink }: IExampleTileProps) => (
 	<li>
@@ -92,8 +92,8 @@ interface IExampleTilesProps {
 }
 
 /**
- * A few finished patterns, others each time the page is loaded or at a press, each a link to its own
- * page. Show all grows the row into a wall of every one, with what to find one by.
+ * A few finished patterns, others each time the page is loaded or at a press.
+ * Show all grows the row into a wall of every one, with what to find one by.
  */
 export const ExampleTiles = ({ examples: sent, search }: IExampleTilesProps) => {
 	const [examples, setExamples] = useState(sent);

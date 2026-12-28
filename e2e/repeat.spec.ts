@@ -134,8 +134,6 @@ test("a repeat that stays live is stamps along a circle, the count a setting", a
 	expect(made.isStroked).toBe(false);
 	expect(made.selected).toEqual([made.ringId]);
 	expect(made.steps).toBe(steps + 1);
-	// The copies are where a made repeat puts them: the first on the bar, the next a quarter turn
-	// round and lying across (only a bar turned a quarter reaches 445, 256).
 	const selectsAt = async (at: [number, number]) => {
 		await act(page, (s) => s.select({ ...s.selection, shapeIds: [] }));
 		const spot = await onCanvas(page, at);

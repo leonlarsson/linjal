@@ -102,14 +102,8 @@ import {
 } from "./patternLink";
 
 /**
- * What every kind draws in every way a link can ask, and what a grid's seed throws, as fingerprints: links are public and
- * other apps make them, so a change that alters any of these alters what links out there show.
- *
- * When one of these fails, the change makes the same settings draw something else. Either undo
- * that, or make it on purpose: raise `PATTERN_LINK_VERSION`, turn an older link's settings into
- * ones that draw what they drew (in `patternFromLink()`, with a test against the old drawing),
- * say so in the commit message, and only then write the new fingerprints here
- * (`FINGERPRINTS=1 pnpm vitest run src/editor/patterns/patternFingerprints.test.ts` prints them).
+ * What every kind draws in every way a link can ask, and what a grid's seed throws.
+ * When one of these fails, the change makes the same settings draw something else.
  */
 const FINGERPRINTS: Record<string, string> = {
 	"triangles seed 1": "a4cc7fdbaa7d5683",
@@ -3116,10 +3110,6 @@ const fingerprintOf = (picture: IPatternPicture) => {
 		}
 
 		if (value && typeof value === "object") {
-			// A surface's key is its edges' ids sorted, which is another order each time: sorted
-			// again once they're plain, and the surfaces in the order of their keys. A group's
-			// settings aren't what's drawn: a new setting whose default draws as before shouldn't
-			// fail this.
 			return `{${Object.entries(value)
 				.filter(([key, inner]) => key !== "pattern" && inner !== undefined)
 				.map(([key, inner]): [string, unknown] => {
@@ -4347,10 +4337,6 @@ const SKIES: [string, object[]][] = [
 	],
 ];
 
-/**
- * Every kind with each of its variants, mark shapes and colorings, each gradient shape, its
- * lines in each style, uneven shares, and its settings at their ends: whatever a link can say.
- */
 const PICTURES: [string, IPatternPicture][] = [
 	...PATTERN_KINDS.flatMap((kind) => {
 		const base = { kind: kind.id, size: kind.picture.size * 2, count: kind.picture.count ?? 4 };
@@ -4799,9 +4785,9 @@ const PICTURES: [string, IPatternPicture][] = [
 ];
 
 /**
- * Links made for version 1, as they drew then (fingerprints taken with that version's code), for
- * what version 2 changed: Contours' Map and Outlines, and Line color on kinds drawn in lines. Each
- * alone and as a grid's own tile. They must draw the same however the generator changes.
+ * Links made for version 1.
+ * Each alone and as a grid's own tile.
+ * They must draw the same however the generator changes.
  */
 const VERSION_1_COLORS = ["#18062a", "#0c33aa", "#49ecec", "#a5f8ba"];
 const VERSION_1_BASE = {
@@ -5102,10 +5088,7 @@ const VERSION_22_GRIDS: [number, string][] = [
 	[99, "5643fd5cd8861746"],
 ];
 
-/**
- * Lands of version 13 links whose lines run in waves of other heights than they start with, as
- * they drew then: their waves shared out one height, however high each was.
- */
+/** Lands of version 13 links whose lines run in waves of other heights than they start with. */
 const VERSION_13_WAVES: [string, object, string][] = [
 	[
 		"one low wave",
@@ -8017,8 +8000,7 @@ const SOLID_RED = PaintSchema.parse({ kind: "solid", color: "#ff0000" });
 const DASHED = { hasLines: true, lineStyle: "dashed", lineWidth: 3 } as const;
 
 /**
- * Moving links as they're out there: the keyframes written out, never made by a preset, since a
- * link holds those and not the preset's name (a preset can change; what it once wrote can't).
+ * Moving links as they're out there: the keyframes written out, never made by a preset.
  * Every setting that takes keyframes, every ease, and every kind with what the presets move.
  */
 const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][] = [
@@ -8546,8 +8528,8 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			motion: outAndBack({ [`heat.connections.c1.${part}`]: [from, to] }),
 		},
 	]),
-	// The examples pinned so far. A new one needs none of its own: every setting, ease and kind it
-	// could be made of is pinned above.
+	// The examples pinned so far.
+	// A new one needs none of its own: every setting, ease and kind it could be made of is pinned above.
 	...PATTERN_EXAMPLES.filter(
 		({ id }) => `example ${id} at ${MOMENTS[0]}` in MOVING_FINGERPRINTS,
 	).map(({ id, settings, motion }): (typeof MOVING)[number] => [
@@ -8717,8 +8699,7 @@ describe("what links draw", () => {
 		expect(fingerprintOf(picture)).toBe(fingerprintOf(picture));
 	});
 
-	// The fingerprints can't see this: they take ids by order, and Facets strays a surface by its
-	// name, made of its edges' ids, when it's drawn.
+	// The fingerprints can't see this.
 	it("shades a Facets pattern the same each time it's made", () => {
 		const picture: IPatternPicture = {
 			settings: { ...DEFAULT_PATTERN, kind: "triangles", coloring: "facets", seed: 4242 },

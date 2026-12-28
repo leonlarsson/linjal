@@ -1,8 +1,4 @@
-/**
- * The server sends Explore on its first wall. Come by a link to a pattern, or back to a wall
- * further in, that isn't what's to be seen first: a script in the head hides it until the page has
- * the right one (`ui/explore/ExplorePage.tsx`, which takes this away again).
- */
+/** The server sends Explore on its first wall. */
 export const EXPLORE_ARRIVAL_ID = "explore-arrival";
 
 export const EXPLORE_ARRIVAL_SCRIPT = `(() => {

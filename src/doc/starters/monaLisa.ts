@@ -50,10 +50,7 @@ const hexOf = ([r, g, b]: TRgb) =>
 		)
 		.join("")}`;
 
-// The portrait as a painting would have it, in shares of the artboard (u across, v down): a
-// woman seated half-length, her face turned three-quarters and lit from the left, hair falling
-// past her shoulders, hands folded, before a hazy landscape whose horizon sits higher on the
-// left than on the right, a road winding on one side and a lake and bridge on the other.
+// The portrait as a painting would have it, in shares of the artboard.
 
 type TUv = [number, number];
 
@@ -108,10 +105,6 @@ const boxOf = (outline: TUv[]) => {
 	return box;
 };
 
-/**
- * Where each outline crosses each row of the artboard's pixels, from left to right: the mesh
- * asks tens of thousands of times whether a spot is inside, and a row is worked out only once.
- */
 const crossingsByRow = new WeakMap<TUv[], Map<number, number[]>>();
 
 const crossingsAt = (outline: TUv[], row: number) => {
@@ -855,11 +848,7 @@ const strokeOf = (color: string, width: number) => ({
 	join: "round" as const,
 });
 
-/**
- * A portrait in light and glass: the famous half-length sitter as a low-poly mesh, each facet
- * the color of the painting beneath it turned to blue light, its wires glowing, a scan sweeping
- * down that lights them as it passes, and the whole mesh trembling a little.
- */
+/** A portrait in light and glass. */
 export const createMonaLisaDoc = (): TDoc => {
 	const spots = meshPoints();
 	const corners = triangulate(spots);
@@ -927,8 +916,6 @@ export const createMonaLisaDoc = (): TDoc => {
 		effects: [tremble()],
 	});
 
-	// The scan: a band that sweeps down the loop. The wires light up in a long soft trail above
-	// its line, as a gradient in their stroke that slides down with it, so nothing ends hard.
 	const bandHeight = 220;
 	const trail = 200;
 	// From above the artboard to below it, the trail included, so the loop starts over unseen.

@@ -46,9 +46,10 @@
 	font-size: var(--text-label);
 }
 
-/* The column's header, pinned at its top: the throws in one row. Randomize (a whole new
-   pattern) and Remix take the room, Shuffle and Reset are icons. Pulled out over the column's
-   padding (`--column-pad`, the owner's), so it runs edge to edge and sits flush when pinned. */
+/*
+ * The column's header, pinned at its top: the throws in one row.
+ * Randomize (a whole new pattern) and Remix take the room, Shuffle and Reset are icons.
+ */
 .head {
 	position: sticky;
 	top: calc(-1 * var(--column-pad, 10px));
@@ -66,16 +67,14 @@
 
 .throws {
 	display: grid;
-	/* Randomize and Remix share what's left, and each icon after them (Shuffle, Reset, the search)
-	   is a column of its own as wide as it is. */
+	/* Randomize and Remix share what's left. */
 	grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr);
 	grid-auto-columns: auto;
 	grid-auto-flow: column;
 	gap: 6px;
 }
 
-/* Under something else (a picked tile's bar), it starts where that ends instead of pulling up
-   over the column's padding, which would cover it. */
+/* Under something else (a picked tile's bar), it starts where that ends. */
 .head:not(:first-child) {
 	margin-top: 0;
 }
@@ -85,8 +84,10 @@
 	grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr) auto;
 }
 
-/* The column's footer, pinned at its bottom: which settings are listed. It ends the column
-   (`margin-top: auto`) when the settings are fewer than its height. */
+/*
+ * The column's footer, pinned at its bottom: which settings are listed.
+ * It ends the column (`margin-top: auto`) when the settings are fewer than its height.
+ */
 .foot {
 	position: sticky;
 	bottom: calc(-1 * var(--column-pad, 10px));
@@ -162,9 +163,11 @@
 	min-width: 0;
 }
 
-/* A list of things a pattern has several of (borders, placed hotspots) across the whole column: its
-   name and Add on a row, then a row each, a sample and a few words. The one picked is filled, and
-   its settings show under its row. */
+/*
+ * A list of things a pattern has several of across the whole column: its name and Add on a row.
+ * Then a row each, a sample and a few words.
+ * The one picked is filled, and its settings show under its row.
+ */
 .pickSection {
 	display: flex;
 	flex-direction: column;
@@ -176,8 +179,10 @@
 	display: none;
 }
 
-/* Picked on the picture, the settings go from one row to another: the browser would scroll the panel
-   to keep what's under them in place. */
+/*
+ * Picked on the picture, the settings go from one row to another.
+ * The browser would scroll the panel to keep what's under them in place.
+ */
 .pickSection[data-holds-still] {
 	overflow-anchor: none;
 }
@@ -365,14 +370,18 @@
 	color: var(--text-muted);
 }
 
-/* A group under All: the kit's section, out to the column's edges as the inspector's are, so
-   its header and hairline run across and its own gutter lines the fields up again. */
+/*
+ * A group under All: the kit's section, out to the column's edges as the inspector's are.
+ * So its header and hairline run across and its own gutter lines the fields up again.
+ */
 .section {
 	margin: 0 calc(-1 * var(--column-pad, 10px));
 }
 
-/* What the sections under it are about: the kind in hand, or the picture whatever is in it. Quiet,
-   on the sections' own line, with more room above than below, so it belongs to what follows. */
+/*
+ * What the sections under it are about: the kind in hand, or the picture whatever is in it.
+ * Quiet, on the sections' own line, with more room above than below, so it belongs to what follows.
+ */
 .chapter {
 	margin: 0 calc(-1 * var(--column-pad, 10px));
 	padding: 14px var(--column-pad, 10px) 4px;
@@ -397,8 +406,10 @@
 	flex: 1;
 }
 
-/* Where the Simple settings end: a quiet line with the way to every setting. Its hairline runs
-   across the column, as every line between its parts does (the header's, a section's). */
+/*
+ * Where the Simple settings end: a quiet line with the way to every setting.
+ * Its hairline runs across the column, as every line between its parts does.
+ */
 .more {
 	display: flex;
 	align-items: center;
@@ -443,8 +454,7 @@
 	display: none;
 }
 
-/* Straight after a section, whose own hairline is already there: the last of the settings the
-   search looks through (before the line it says nothing was found on). */
+/* Straight after a section. */
 .found:has(> .section + .nothingFound) + .more {
 	border-top: 0;
 }
@@ -471,8 +481,7 @@
 	display: block;
 }
 
-/* Randomize says Random where the row has no room for the whole word: measured, the row's
-   content needs 272px for Randomize (102), Remix (74), three icons (24 each) and their gaps. */
+/* Randomize says Random where the row has no room for the whole word. */
 .short {
 	display: none;
 }
@@ -487,8 +496,10 @@
 	}
 }
 
-/* Undo and Redo beside the throws (a phone) are two icons more, 60px with their gaps; on the
-   smallest phones the throws then lose their icons too. */
+/*
+ * Undo and Redo beside the throws (a phone) are two icons more, 60px with their gaps.
+ * On the smallest phones the throws then lose their icons too.
+ */
 @container (max-width: 331px) {
 	.head[data-with-undo] .long {
 		display: none;
@@ -505,8 +516,10 @@
 	}
 }
 
-/* Half of a small phone held sideways: no room for the words either, so the icons alone, the
-   words still read out. */
+/*
+ * Half of a small phone held sideways: no room for the words either.
+ * So the icons alone, the words still read out.
+ */
 @container (max-width: 270px) {
 	.head[data-with-undo] .throws {
 		grid-template-columns: 1fr 1fr;
@@ -531,8 +544,7 @@
 	}
 }
 
-/* A block of the settings that isn't a field (the kinds, the presets): no box of its
-   own, gone while a search doesn't find it. */
+/* A block of the settings that isn't a field: no box of its own, gone while a search doesn't find it. */
 .searchable {
 	display: contents;
 }

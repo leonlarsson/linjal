@@ -16,10 +16,7 @@ interface IMotionShelfProps {
 	pictureSize: { width: number; height: number };
 }
 
-/**
- * What can move the pattern in hand, each its icon over a small picture of the pattern, which plays it
- * while it's pointed at: switches, so several can move it at once.
- */
+/** What can move the pattern in hand, each its icon over a small picture of the pattern. */
 export const MotionShelf = ({ moves, pictureSize }: IMotionShelfProps) => {
 	const [pointed, setPointed] = useState<IPatternMotionPreset | null>(null);
 	const isStill = useMediaQuery("(prefers-reduced-motion: reduce)");

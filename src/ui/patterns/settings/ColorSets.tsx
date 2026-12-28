@@ -18,9 +18,8 @@ interface IColorSetsProps {
 	label?: string;
 	hasRandom?: boolean;
 	/**
-	 * What each set does, as a picture by its `colorSetKey()`, shown in its chip in place of the
-	 * colors once there is one: drawn just now, or the address of a ready-made one. The chips are
-	 * then taller, whether or not there is.
+	 * What each set does, as a picture by its `colorSetKey()`, in place of its colors once there is one.
+	 * The chips are taller whether or not there is, so nothing jumps.
 	 */
 	pictures?: ReadonlyMap<string, ImageBitmap | string>;
 }

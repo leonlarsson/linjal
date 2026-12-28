@@ -8,12 +8,6 @@ import { applyMatrix, type IBounds, invert, mod, type TVec } from "#/lib/math";
 
 import { type IWrap, stepped, wayIntoTile } from "./wrap";
 
-/**
- * For tests alone: whether copies of a picture laid side by side join. It's worked out from the
- * display list, not from pixels: what color shows at a place is asked of every shape there, so
- * two edges can be held to one another to a thousandth of a px.
- */
-
 interface IPiece {
 	from: TVec;
 	to: TVec;
@@ -397,11 +391,7 @@ const APART = 1e-3;
 
 const ASIDE = [0.0137, -0.0137];
 
-/**
- * Where a tile's copies wouldn't join, in words, or null when they do: along each edge the color
- * at every place is that of the same place one step on, and where the color changes, it changes
- * at the same place to within a thousandth of a px.
- */
+/** Where a tile's copies wouldn't join, in words, or null when they do. */
 export const seamFault = (colorAt: TColorAt, wrap: IWrap, spots = 160): string | null => {
 	const { tile } = wrap;
 	const edges: { from: TVec; along: TVec; aside: TVec; by: TVec }[] = [
@@ -493,11 +483,7 @@ export const seamFault = (colorAt: TColorAt, wrap: IWrap, spots = 160): string |
 	return null;
 };
 
-/**
- * Where one drawing of the sheet differs from another made for another part of it, in words, or
- * null when they show the same: asked at places strewn over `box`, the first drawing at the same
- * place in its own tile.
- */
+/** Where one drawing of the sheet differs from another made for another part of it. */
 export const sheetFault = (
 	tileColorAt: TColorAt,
 	otherColorAt: TColorAt,

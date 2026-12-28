@@ -23,8 +23,9 @@ const canvasFor = (width: number, height: number) => {
 };
 
 /**
- * What plays a page's moving patterns (`patternPlayer.ts`) with workers of its own, started when
- * a frame is first asked for; null where a worker can't draw. `onReady` is told of each new one.
+ * What plays a page's moving patterns.
+ * Null where a worker can't draw.
+ * `onReady` is told of each new one.
  */
 export const openPatternPlayer = (onReady: () => void): IPatternPlayer | null => {
 	if (typeof OffscreenCanvas === "undefined" || typeof Worker === "undefined") {

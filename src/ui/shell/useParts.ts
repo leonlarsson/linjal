@@ -9,9 +9,8 @@ const partsShown = () =>
 	);
 
 /**
- * F6 and Shift+F6 go from one part of the window to the next (the top bar, the tools, the canvas,
- * the layers…), landing on what's chosen there (the tool in hand, the open tab): with a hundred stops between the
- * menus and the timeline, Tab alone is a long way round.
+ * F6 and Shift+F6 go from one part of the window to the next, landing on what's chosen there.
+ * With a hundred stops between the menus and the timeline, Tab alone is a long way round.
  */
 export const useParts = (enabled: boolean) => {
 	const goBy = (step: 1 | -1) => () => {

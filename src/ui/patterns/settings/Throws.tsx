@@ -17,10 +17,8 @@ interface IColumnHeadProps {
 }
 
 /**
- * The column's header, pinned at its top as it scrolls: what throws the pattern (Randomize,
- * Remix, Shuffle and Reset; a grid's Randomize all). Above the settings, not in any group of them,
- * since it changes every one; the picture's size isn't in the column, so nothing above it can
- * look as if it's thrown too.
+ * The column's header, pinned as it scrolls: what throws the pattern.
+ * It's above the settings and in no group of them, since it changes every one.
  */
 export const ColumnHead = ({ hasUndo = false, under, children }: IColumnHeadProps) => (
 	<div className={styles.head} data-with-undo={hasUndo ? "" : undefined}>
@@ -59,11 +57,6 @@ interface ISeedProps {
 export const SEED_HINT =
 	"Any word or number. The same one always gives the same pattern, so you can share it or come back to it.";
 
-/**
- * Shuffle, which steps the seed; with a seed to type, a right-click on it (a long press where
- * that's what a right-click is) opens the Seed field in a popup, a quicker way to a seed than
- * showing All.
- */
 const ShuffleButton = ({
 	isForAll,
 	onShuffle,
@@ -114,10 +107,7 @@ const ShuffleButton = ({
 	);
 };
 
-/**
- * The throws, in the column's header: Randomize (a new kind too), Remix (the same kind),
- * Shuffle (the same settings) and Reset, for one pattern or every tile of a grid alike.
- */
+/** The throws, in the column's header. */
 export const Throws = ({
 	isForAll = false,
 	onRandomize,
@@ -141,9 +131,6 @@ export const Throws = ({
 	}, [isSearching]);
 	const holds = <HoldButtons settings={isForAll ? undefined : settings} />;
 
-	// Searching, the box takes the row; left empty, it gives the row back to the throws. The holds
-	// stay under both: were the header to grow as the box is left, what's pressed under it would move
-	// away before the press is let go, and the click be lost.
 	if (search && (isSearching || search.query !== "")) {
 		return (
 			<div

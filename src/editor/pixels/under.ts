@@ -5,12 +5,6 @@ import type { IPixelTool, TSpot } from "#/doc/pixels/tools";
 
 import { layerInHand } from "./pictures";
 
-/**
- * What a tool that works on what's there works on. That's the layer in hand where it has something, and
- * else the blocks one sees there: what's done to one is painted on it (`blockPaint.ts`), or where it can be
- * turned, on a layer right over its own, so what stands in front stays in front.
- */
-
 const countIn = ({ at, width }: IDrawnPixels, { left, top, right, bottom }: IPixelBox) => {
 	let count = 0;
 
@@ -43,8 +37,8 @@ export interface IPress {
 }
 
 /**
- * The front layer that has something right where one presses, however thin that is (a lamp post before
- * a wood), or else fills at least a third of what's round it; null when none does.
+ * The front layer that has something right where one presses.
+ * Null when none does.
  */
 export const layerSeenIn = (pixels: TPixels, { spot, size, frameId }: IPress) => {
 	const wide = boxRound(pixels, spot, size);

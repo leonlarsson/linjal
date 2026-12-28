@@ -1,6 +1,9 @@
 import type { IBounds, TVec } from "#/lib/math";
 
-/** Numbers from 0 to 1 that are the same every time for the same seed, so a scatter can be shown before it's made. */
+/**
+ * Numbers from 0 to 1 that are the same every time for the same seed.
+ * So a scatter can be shown before it's made.
+ */
 export const seededRandom = (seed: number) => {
 	let state = (Math.floor(seed) >>> 0) + 0x6d2b79f5;
 
@@ -14,10 +17,7 @@ export const seededRandom = (seed: number) => {
 	};
 };
 
-/**
- * Spots strewn along a line: anywhere along its length, and up to `spread` to either side of
- * it, thicker near the line than far from it.
- */
+/** Spots strewn along a line. */
 export const scatterAlong = (
 	total: number,
 	at: (along: number) => { spot: TVec; angle: number },

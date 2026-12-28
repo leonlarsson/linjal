@@ -127,10 +127,8 @@ const CLEARLY_MORE = 1.2;
 const MOST_COVERED = 0.7;
 
 /**
- * Pictures side by side, or one, as they show the most where a part of them is drawn this small:
- * as they are, or where their lines would be too thin to see, with all of them heavier. They're
- * as many times heavier in each, so lines that are wider in one still are; and no heavier than
- * leaves most of every one as it was: lines so close that they run into one would hide it.
+ * Pictures side by side, or one.
+ * They're as many times heavier in each, so lines that are wider in one still are.
  */
 const madeToBeSeen = (lists: IDisplayList[], parts: IPicturePart[], size: ISize) => {
 	const middle = Math.floor(lists.length / 2);
@@ -223,8 +221,8 @@ const madeSmaller = (picture: IPatternPicture): IPatternPicture => {
 const PIECE_FINER = 2;
 
 /**
- * The part to show of a picture: as much of it as can still be told so small, and closer where
- * that's all but bare, at its fullest.
+ * The part to show of a picture.
+ * As much of it as can still be told so small, and closer where that's all but bare, at its fullest.
  */
 const partFor = (list: IDisplayList, piece: ISize): IPicturePart => {
 	const read = readWhole(list);
@@ -260,8 +258,8 @@ const TRACK_CELLS = 3.2;
 
 /**
  * The same amount of the pattern at each value, all as large, so what's more or larger looks it.
- * It's the very same place in all of them, but where cells or marks are more or larger along the
- * track: each then shows what's usual in it, or a place that happens to be bare would tell a lie.
+ * It's the very same place in all of them, but where cells or marks are more or larger along the track.
+ * Each then shows what's usual in it, or a place that happens to be bare would tell a lie.
  */
 const partsAlong = (
 	lists: IDisplayList[],
@@ -276,8 +274,7 @@ const partsAlong = (
 
 	for (const closer of closers) {
 		const window = { width: most.width / closer, height: most.height / closer };
-		// The slices keep near one place, or how far down a picture each is would look like the
-		// setting's own doing: bands from top to bottom would change color along it.
+		// The slices keep near one place.
 		const near = isOnePlace ? undefined : reads[middle].partLike(window, false).at;
 		const tried = reads.map((read) => {
 			const kept = read.keptWhenSmaller((window.width * READ_WIDTH) / slice.width);
@@ -300,8 +297,8 @@ const partsAlong = (
 const MELT = 14;
 
 /**
- * A tiling whose colors run across the picture has them run down its track instead: all of them are
- * in each slice then, and from end to end nothing changes but the setting.
+ * A tiling whose colors run across the picture has them run down its track instead.
+ * All of them are in each slice then, and from end to end nothing changes but the setting.
  */
 const withColorsDown = (picture: IPatternPicture): IPatternPicture => {
 	const { settings } = picture;

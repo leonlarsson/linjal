@@ -56,9 +56,8 @@ const asLeaf = (color: string, ground: string) => {
 };
 
 /**
- * The colors of a set that any kind takes, as plants wear them: its greenest or coolest for the
- * leaves, its warmest for the flowers and its palest for what's in them, with tones between them
- * where it has too few. One of six already says which is which, and one of two has no more to give.
+ * The colors of a set that any kind takes.
+ * One of six already says which is which, and one of two has no more to give.
  */
 export const plantColorsOf = (colors: string[]): string[] => {
 	if (colors.length < 3 || colors.length > 5) {

@@ -6,11 +6,9 @@ import { isRecord } from "#/lib/isRecord";
 import { grownBy, type IPatternPicture, pictureAcross } from "./patternLink";
 
 /**
- * The prints the patterns' start page hangs on its wall (`ui/patternsHome/`): what someone with no
- * pattern here yet is met by, and what their first presses of Randomize give. Each is a throw
- * picked by eye and composed for the sheet: one subject in two or three colors, on a wall that's
- * its alone. To add one, put it in the list and bake it (`node scripts/bake-start-page.mjs prints
- * <id>`); to take one away, take it off the list and its two pictures away.
+ * The prints the patterns' start page hangs on its wall (`ui/patternsHome/`).
+ * Each is a throw picked by eye and composed for the sheet.
+ * One subject in two or three colors, on a wall that's its alone.
  */
 
 type TChanges<T> = {
@@ -35,13 +33,9 @@ export interface IPrint {
 /** The version of the generator they're thrown by, so each stays as it is when kinds are added. */
 const AS_OF = 15;
 
-/**
- * The two shapes of a sheet: over the words on a phone or a narrow window, and at their side in a wide
- * one (`WIDE_SHEET` in `ui/patternsHome/pictures.ts`).
- */
+/** The two shapes of a sheet. */
 export type TSheet = "upright" | "wide";
 
-/** What they're composed on, and how much larger the picture is that's made of it: 1080 by 1350, and 1440 by 1080. */
 const COMPOSED_ON: Record<TSheet, { width: number; height: number }> = {
 	upright: { width: 720, height: 900 },
 	wide: { width: 960, height: 720 },
@@ -284,10 +278,7 @@ const sheetIn = ({ width, height }: { width: number; height: number }, shape: nu
 	return { width: Math.round(tall * shape), height: Math.round(tall) };
 };
 
-/**
- * How large the next picture is after one: as large, unless that's only the other sheet's size, which
- * nobody chose.
- */
+/** How large the next picture is after one: as large, unless that's only the other sheet's size. */
 export const sizeAfter = ({ width, height }: IPatternPicture, sheet: TSheet) => {
 	const other = sizeOfSheet(sheet === "wide" ? "upright" : "wide");
 
@@ -310,9 +301,9 @@ export const printFor = (
 };
 
 /**
- * A picture as it hangs on the wall: made for the sheet, so what stands in it (a cabin, a sun, which
- * are placed by shares of it) stands in the sheet too, where a crop would cut it off. A grid stays
- * as it is.
+ * A picture as it hangs on the wall.
+ * Made for the sheet, so what stands in it stands in the sheet too, where a crop would cut it off.
+ * A grid stays as it is.
  */
 export const onSheet = (picture: IPatternPicture, shape: number): IPatternPicture =>
 	picture.grid.enabled ? picture : { ...picture, ...sheetIn(picture, shape) };

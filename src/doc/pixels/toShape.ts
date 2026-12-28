@@ -8,9 +8,9 @@ import type { TEdge, TPoint, TShape } from "../schema/shape";
 import { hexOf, type IPixelPicture, NOTHING } from "./draw";
 
 /**
- * A pixel picture as one shape of points and edges: each patch of a color is a surface of its own, so it
- * can be filled, moved by its corners and animated as any drawing can. Neighbors share their edges, which
- * is what keeps gaps from showing between them.
+ * A pixel picture as one shape of points and edges: each patch of a color is a surface of its own.
+ * So it can be filled, moved by its corners and animated as any drawing can.
+ * Neighbors share their edges, which is what keeps gaps from showing between them.
  */
 
 /** The most edges made: past that the editor would be slow with it. */

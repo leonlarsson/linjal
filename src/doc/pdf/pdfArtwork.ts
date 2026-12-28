@@ -33,14 +33,8 @@ import { addShadings, evenAlphaOf, type TPdfGradient } from "./pdfGradients";
 import { addPicture, addPixels, addSpecks, GrainPictures, type IPixels } from "./pdfPictures";
 
 /**
- * A display list written into a PDF, as one drawing its pages can show, as many times as they
- * like. Like `doc/svg/svg.ts` it decides nothing about how anything looks, and needs no browser: what
- * PDF has no form for, a blur, it's handed as a picture, and all else stays lines and shapes.
- */
-
-/**
- * How wide the hairline under two surfaces that share an edge is, in the document's px. A screen
- * smooths each surface's edge by itself, which would let what's under them show along it.
+ * How wide the hairline under two surfaces that share an edge is, in the document's px.
+ * A screen smooths each surface's edge by itself, which would let what's under them show along it.
  */
 const SEAM_WIDTH = 0.6;
 
@@ -52,12 +46,6 @@ const BLEND_NAMES: Record<Exclude<TBlend, "add">, string> = {
 	overlay: "Overlay",
 };
 
-/**
- * Add, made of what PDF has: half of what's added laid over half of what's there, and that
- * doubled by dodging it with a grey as strong, which stops at white as adding does. The two are a
- * hair apart, so that readers who count in whole levels, rounding or cutting off, come back to the
- * level they started from where nothing is added, however often that's done.
- */
 const ADD_HALF = 0.4999;
 const DODGE_GREY = 0.502;
 
@@ -123,11 +111,7 @@ const isPlainMix = ({ opacity, blend }: IMix) => opacity >= 1 && blend === "norm
 const isCoveredFirst = ({ backdrop: [ground] }: IDisplayList) =>
 	ground?.fill?.paint.kind === "solid" && isOpaque(ground.fill.paint);
 
-/**
- * Whether something blended with Add is drawn with Screen in a PDF, over something it then shows
- * on a little darker than on the screen (`mix()` below says when: on a see-through page, and
- * inside a group that's mixed by itself).
- */
+/** Whether something blended with Add is drawn with Screen in a PDF, where it shows a little darker. */
 export const drawsAddAsScreen = (list: IDisplayList) => {
 	const isCovered = isCoveredFirst(list);
 
@@ -197,8 +181,8 @@ const isSameDrawing = (one: IDrawItem, other: IDrawItem) =>
 	one.clip === other.clip;
 
 /**
- * How many items a drawing repeated in several places is made of (a mirror's copies, stamps along
- * a line); all of them when it isn't one.
+ * How many items a drawing repeated in several places is made of.
+ * All of them when it isn't one.
  */
 const itemsPerCopy = (items: IDrawItem[]) => {
 	const count = items.findIndex(
@@ -254,9 +238,8 @@ const byCurve = (values: number[], value: number) => {
 };
 
 /**
- * Groups as one print of them has them: moved, and in the colors its curves make of theirs. A file
- * can't be told of the curves in a way every reader follows. What's added to what's under it is
- * lighter by as much as its curve is there, near white where ink darkens paper.
+ * Groups as one print of them has them: moved, and in the colors its curves make of theirs.
+ * A file can't be told of the curves in a way every reader follows.
  */
 const printedGroups = (groups: IDrawGroup[], { matrix, curves }: IPrint, isInk: boolean) => {
 	const made = recolored(groups, (color, isAdded) => {
@@ -438,8 +421,9 @@ class ArtworkWriter {
 	}
 
 	/**
-	 * How see-through what's drawn next is. Nothing is said while everything's solid, so a drawing
-	 * with nothing see-through in it has nothing of the kind a printer would have to flatten.
+	 * How see-through what's drawn next is.
+	 * Nothing is said while everything's solid.
+	 * So a drawing with nothing see-through in it has nothing of the kind a printer would have to flatten.
 	 */
 	private fade(content: PdfContent, alpha: number, which: "ca" | "CA") {
 		if (alpha < 0.9995) {
@@ -482,8 +466,7 @@ class ArtworkWriter {
 
 		if (blend !== "normal") {
 			this.isSeeThrough = true;
-			// On nothing at all there's nothing to add to: Screen leaves such a place as Add would,
-			// and is the nearest there is where it's half there.
+			// On nothing at all there's nothing to add to.
 			this.look(content, "BM", `/BM/${BLEND_NAMES[blend === "add" ? "screen" : blend]}`);
 		}
 
@@ -502,9 +485,8 @@ class ArtworkWriter {
 	}
 
 	/**
-	 * Adds something to what's there (`ADD_HALF` says how), within its box. It's drawn on black
-	 * first, which adds nothing; and the grey that doubles lies on black too, which dodges nothing,
-	 * so along the box's own edge, half covered, the two undo each other.
+	 * Adds something to what's there (`ADD_HALF` says how), within its box.
+	 * It's drawn on black first, which adds nothing.
 	 */
 	private async add(
 		content: PdfContent,
@@ -565,8 +547,9 @@ class ArtworkWriter {
 	}
 
 	/**
-	 * Shapes in order. Neighbors that share a group drawn as one (`layers[depth]`) are drawn apart
-	 * together first, as on the canvas; those behind the same masks go behind them together.
+	 * Shapes in order.
+	 * Neighbors that share a group drawn as one (`layers[depth]`) are drawn apart together first.
+	 * Those behind the same masks go behind them together.
 	 */
 	private async run(content: PdfContent, groups: IDrawGroup[], depth: number, isCovered: boolean) {
 		let at = 0;
@@ -745,8 +728,8 @@ class ArtworkWriter {
 	}
 
 	/**
-	 * Items in order, with hairlines of their own paint under a run of surfaces that share edges,
-	 * as the canvas draws them. A drawing repeated in several places is written once.
+	 * Items in order, with hairlines of their own paint under a run of surfaces that share edges.
+	 * A drawing repeated in several places is written once.
 	 */
 	private async items(content: PdfContent, items: IDrawItem[], opacity = 1): Promise<void> {
 		const count = items.length > 1 ? itemsPerCopy(items) : items.length;
@@ -879,11 +862,6 @@ class ArtworkWriter {
 		}
 	}
 
-	/**
-	 * The circles of a path where each can be drawn by itself: the outline is then the same every
-	 * time, which packs to a few bytes a dot. Not where two lie over each other and that shows, nor
-	 * where they blend: for each thing that does, some readers draw all that's under it again.
-	 */
 	private sharedCircles(
 		content: PdfContent,
 		path: TPath,
@@ -985,8 +963,6 @@ class ArtworkWriter {
 			await this.maskBy(content, paint, path, brush);
 		}
 
-		// One drawn in parts, or in triangles, which some readers lay a little over each other, is
-		// drawn whole before it's faded: where two meet would show in it otherwise.
 		const isInParts = paint.kind === "conic" || shadings.length > 1;
 
 		if (isInParts && (even === null || alpha < 0.9995)) {

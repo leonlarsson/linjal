@@ -89,8 +89,7 @@
 	box-shadow: 0 0 0 5px var(--divider);
 }
 
-/* What stands on the land is told apart from what's in its sky, tunnels from warps, and a ribbon's
-   places from rosettes: square, not round. */
+/* What stands on the land is told apart from what's in its sky, tunnels from warps. */
 .handle:is([data-list="landforms"], [data-list="tunnels"], [data-list="ribbons"])::before {
 	border-radius: 2px;
 }

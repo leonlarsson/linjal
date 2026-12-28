@@ -164,7 +164,10 @@ const timesOf = (keyIds: string[]) => {
 	return times;
 };
 
-/** Moves the selected keyframes by so many frames, all by as much: they stop where the first of them meets an end. */
+/**
+ * Moves the selected keyframes by so many frames, all by as much.
+ * They stop where the first of them meets an end.
+ */
 const moveKeysBy = (frames: number) => {
 	const { doc, selectedKeyIds } = useEditor.getState();
 	const { duration, framesPerSecond } = doc.animation;
@@ -218,8 +221,8 @@ const KeyMark = ({ mark, of, ruler }: IKeyMarkProps) => {
 				const width = Math.max((ruler.current?.clientWidth ?? 0) - LANE_PADDING * 2, 1);
 				let hasMoved = false;
 				const draggedId = mark.keyIds[0];
-				// The diamond under the pointer is redrawn as its keyframes move, so the drag
-				// listens on the window rather than on the diamond.
+				// The diamond under the pointer is redrawn as its keyframes move.
+				// So the drag listens on the window rather than on the diamond.
 				const onMove = (move: PointerEvent) => {
 					const dx = move.clientX - startX;
 
@@ -265,11 +268,6 @@ const KeyMark = ({ mark, of, ruler }: IKeyMarkProps) => {
 	);
 };
 
-/**
- * How many frames apart the ruler's numbers are: a step an animator counts in (a quarter, a
- * half or a whole second, then round numbers of seconds), the smallest that leaves room for
- * the numbers.
- */
 const labelStepOf = (frameCount: number, framesPerSecond: number) => {
 	const steps = [0.25, 0.5, 1, 2, 5, 10, 15, 30, 60]
 		.map((seconds) => seconds * framesPerSecond)
@@ -741,8 +739,8 @@ export const Timeline = () => {
 		memberIds: membersByGroup.get(group.id) ?? [],
 		pattern: group.pattern,
 	}));
-	// The document's own keyframes (its background) have a row too, shown with nothing selected:
-	// a click on its name lets go of everything, which is where the document's settings are.
+	// The document's own keyframes have a row too, shown with nothing selected.
+	// A click on its name lets go of everything, which is where the document's settings are.
 	const documentRows = hasKeys(DOCUMENT_ID)
 		? [{ id: DOCUMENT_ID, name: "Document", effects: [], memberIds: [] as string[] }]
 		: [];
@@ -764,8 +762,6 @@ export const Timeline = () => {
 		...shapes
 			.filter((shape) => {
 				const moves = shape.effects.some((effect) => effect.enabled) || hasKeys(shape.id);
-				// Selected as part of a group selected whole, which has its own row, a shape that
-				// doesn't move adds an empty row (a pattern's shape, after Change pattern).
 				const isInWhole = wholeMembers.has(shape.id);
 
 				return onlySelected
@@ -914,8 +910,8 @@ export const Timeline = () => {
 		return clamp(share, 0, 1) * duration;
 	};
 
-	// Pressing on the ruler moves the playhead there, and dragging scrubs. The keyframes picked
-	// stay picked: looking at another moment isn't letting go of them.
+	// Pressing on the ruler moves the playhead there, and dragging scrubs.
+	// The keyframes picked stay picked: looking at another moment isn't letting go of them.
 	const scrub = {
 		onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => {
 			if (event.button !== 0) {

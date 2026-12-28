@@ -7,12 +7,7 @@ const LEAST_PUSHED = 0.3;
 /** Weaker than this beside the strongest of its scroll, a turn is what's left of it gliding on. */
 const FALLING = 0.85;
 
-/**
- * Which turns of the wheel are asked for. A trackpad glides on long after the fingers have let go,
- * so once a wall is reached what's left of that scroll is passed over, however long it lasts, until
- * someone scrolls again: after a rest, or by pushing harder than it had come down to. A wheel that's
- * kept turning, notch by notch and each as strong as the last, goes on once the pause is over.
- */
+/** Which turns of the wheel are asked for. */
 export const wheelTurns = () => {
 	let last = Number.NEGATIVE_INFINITY;
 	let strongest = 0;

@@ -4,11 +4,6 @@ import type { TBrush } from "./pixelScene";
 import { bumpsField, chanceOf, waveOf } from "./pixelSprites";
 import { paintTuft } from "./pixelStones";
 
-/**
- * What a wood is made of for somebody standing in it: trees so near that their bark and their
- * leaves show, young ones coming up between them, and what grows over the ground.
- */
-
 /** Puts down a pixel of bark, in tones from 0 in a crack to 4 in the light. */
 export type TBark = (x: number, y: number, tone: number) => void;
 
@@ -514,10 +509,7 @@ export const paintSpruce = (brush: TBrush, plant: INearPlant, isRooted: boolean)
 	}
 };
 
-/**
- * A young spruce: a thin leader, and a whorl of light boughs for each year it has grown. No two are
- * alike: one is slim and one full, one leans, one has lost its lower boughs, and one its top.
- */
+/** A young spruce: a thin leader, and a whorl of light boughs for each year it has grown. */
 export const paintYoungSpruce = (brush: TBrush, plant: INearPlant, isRooted: boolean) => {
 	const { x, y, tall, seed, light } = plant;
 	const h = Math.max(Math.round(tall), 5);

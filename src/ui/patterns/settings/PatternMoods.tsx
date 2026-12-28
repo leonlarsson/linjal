@@ -40,11 +40,7 @@ interface IPatternMoodsProps {
 	onChange: (settings: TPatternSettings, motion: TPatternMotion) => void;
 }
 
-/**
- * The moods as sliders, each between two words and starting where the pattern is. A slider works
- * from the pattern as it was when it was first moved, for as long as nothing else changes, so it
- * can go to an end and back and be where it was: colors drawn together have lost what they were.
- */
+/** The moods as sliders, each between two words and starting where the pattern is. */
 export const PatternMoods = ({
 	settings,
 	motion = STILL,

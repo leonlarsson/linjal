@@ -19,11 +19,9 @@ type TBreathe = () => Promise<void>;
 const GUESS_COUNT = 5;
 
 /**
- * Rows of pixels as PNG keeps them and a PDF can too: each byte as how far off it is from a guess
- * made from its neighbors, each row by whichever guess comes closest. A glow is then nearly all
- * noughts, which pack to next to nothing. The guesses are in the order PNG numbers them: none, the
- * byte to the left, the one above, the middle of both, and whichever of those two or the corner
- * is nearest to where they lead. All five are worked out together, since a large glow has millions.
+ * Rows of pixels as PNG keeps them and a PDF can too.
+ * A glow is then nearly all noughts, which pack to next to nothing.
+ * The guesses are in the order PNG numbers them.
  */
 export const guessedRows = async (
 	bytes: Uint8Array,
@@ -99,11 +97,6 @@ const addTinted = (file: PdfFile, color: string, mask: TPdfRef) => {
 	);
 };
 
-/**
- * A picture's colors at half its size, each square of four counting by how much of it shows. A
- * glow's colors change slowly while its strength doesn't, and where it's faint a pixel's own color
- * is mostly rounding, which looks like nothing and packs badly.
- */
 const halvedColors = async ({ width, height, data }: IPixels, breathe: TBreathe) => {
 	const [across, down] = [Math.ceil(width / 2), Math.ceil(height / 2)];
 	const bytes = new Uint8Array(across * down * 3);
@@ -225,10 +218,7 @@ export const addSpecks = async (file: PdfFile, look: ISpeckLook, detail: 1 | 2) 
 /** How much finer than its specks a grain tile is written at most. */
 const FINEST_GRAIN = 4;
 
-/**
- * A grain tile's strengths `times` as fine, each place blended from the specks round it as the
- * canvas smooths them: many printers' programs would draw the specks as hard squares.
- */
+/** A grain tile's strengths `times` as fine. */
 const smoothedStrengths = (seed: number, times: number) => {
 	const strengths = grainStrengths(seed);
 	const side = GRAIN_TILE * times;
@@ -272,10 +262,6 @@ export class GrainPictures {
 		return known;
 	}
 
-	/**
-	 * A tile of specks of a grain's color, at their strongest, fine enough for where each px of
-	 * the document is `density` dots across.
-	 */
 	of(grain: { color: string; seed: number; size: number }, density: number): Promise<TPdfRef> {
 		const color = grain.color.slice(0, 7);
 		const times = Math.min(Math.max(Math.round((grain.size * density) / 1.5), 1), FINEST_GRAIN);

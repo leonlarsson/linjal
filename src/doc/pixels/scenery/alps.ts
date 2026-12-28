@@ -112,8 +112,9 @@ export const alps = ({
 	}
 
 	if (!area) {
-		// A low range is rough and deep as a high one is, which can take its peaks over the top: it's
-		// lowered as one until they're all there. One that fits stays as it is.
+		// A low range is rough and deep as a high one is, which can take its peaks over the top.
+		// It's lowered as one until they're all there.
+		// One that fits stays as it is.
 		let much = 1;
 
 		for (let z = 0; z < DEEP; z++) {

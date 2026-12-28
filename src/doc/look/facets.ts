@@ -4,19 +4,7 @@ import { centerOf, degToRad, hashToUnit, type IBounds, type TVec } from "#/lib/m
 import { type IShapeIndex, type ISurface, polygonsOfSurface } from "../geometry/topology";
 import type { TFacets } from "../schema/look";
 
-/**
- * Facets: a shape's surfaces shaded as the faces of one lit solid. Nothing is solid here, so
- * it's a trick of place: a surface on the side of the shape the light comes from is lighter,
- * one on the far side darker, and each strays a little from its neighbours (by its own key,
- * so it's the same every frame). A shape with `facets.enabled` is shaded so whenever it's
- * drawn (the display list), which is what lets the light be keyframed; `shadeFacets()` in
- * `doc/operations.ts` writes the same shades into the surfaces as fills that stay.
- */
-
-/**
- * A light that is a shape, as the lit shape has it: what it shines from, in the lit shape's
- * own space (a place is a line of no length), how far it reaches there, and its colour.
- */
+/** A light that is a shape. */
 export interface IFacetLightSpot {
 	lines: [TVec, TVec][];
 	areas: TVec[][][];
@@ -25,7 +13,6 @@ export interface IFacetLightSpot {
 	color: string | null;
 	/** How much of its light it gives, from 0 to 1. All of it when left out. */
 	strength?: number;
-	/** A spotlight's cone: where it opens from, which way (a unit vector), half its width in radians, and how much of it fades. */
 	cone?: { from: TVec; towards: TVec; halfWidth: number; softness: number };
 }
 
@@ -123,10 +110,8 @@ type TFacetLight = Pick<TFacets, "lightAngle" | "contrast" | "variation"> &
 	Partial<Pick<TFacets, "focus" | "lightTint">>;
 
 /**
- * What shades a piece of a shape: given the piece's outline, and the key of the surface it's
- * of, its colour: `color` lighter or darker by how lit the piece is. With `spots` the lights
- * are those shapes and fade with the distance from them, each adding to the others and, by
- * `lightTint`, colouring what it lights; without, the light comes from `lightAngle`.
+ * What shades a piece of a shape.
+ * Without, the light comes from `lightAngle`.
  */
 const shaderOf = (color: string, box: IBounds, light: TFacetLight, spots: IFacetLightSpot[]) => {
 	const middle = centerOf(box);
@@ -148,9 +133,8 @@ const shaderOf = (color: string, box: IBounds, light: TFacetLight, spots: IFacet
 			y += point[1] / polygon.length;
 		}
 
-		// A cone's edge cuts across surfaces, so its share is taken at several places on the
-		// piece (its middle and halfway to each corner): one on the edge is partly lit, and
-		// the cone keeps a clean edge on a coarse mesh.
+		// A cone's edge cuts across surfaces, so its share is taken at several places on the piece.
+		// One on the edge is partly lit, and the cone keeps a clean edge on a coarse mesh.
 		const places: TVec[] = [
 			[x, y],
 			...(polygon.length <= 8
@@ -211,9 +195,8 @@ const turnOf = (a: TVec, b: TVec, c: TVec) =>
 	(b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
 
 /**
- * An outline cut into triangles, by taking off one corner at a time where the cut lies
- * inside the outline (so one that bends inwards comes out right). Empty for what isn't an
- * outline.
+ * An outline cut into triangles, also one that bends inwards.
+ * Empty for what isn't an outline.
  */
 const trianglesOf = (outline: TVec[]): TVec[][] => {
 	if (outline.length < 3) {
@@ -284,8 +267,8 @@ const quartersOf = ([a, b, c]: TVec[]): TVec[][] => {
 };
 
 /**
- * Whether a light can reach anything within `radius` of `middle`: not when that's all
- * further off than its reach, or all outside its cone.
+ * Whether a light can reach anything within `radius` of `middle`.
+ * Not when that's all further off than its reach, or all outside its cone.
  */
 const canLight = (spot: IFacetLightSpot, middle: TVec, radius: number) => {
 	const { box, reach, cone } = spot;
@@ -317,10 +300,8 @@ const canLight = (spot: IFacetLightSpot, middle: TVec, radius: number) => {
 const MOST_CORNERS = 24;
 
 /**
- * Each surface in pieces, each piece with its own colour, by the surface's key: the light
- * worked out `detail` steps finer than the surfaces, every step four times the pieces. A
- * surface with a hole, with too many corners to be a facet, or out of every light's reach,
- * isn't in it and is shaded as one (`facetColorsOf`).
+ * Each surface in pieces, each piece with its own colour, by the surface's key.
+ * A surface with a hole, with too many corners to be a facet.
  */
 export const facetPiecesOf = (
 	color: string,
@@ -341,8 +322,7 @@ export const facetPiecesOf = (
 			continue;
 		}
 
-		// A surface no light can reach is one colour all over: it stays one piece, which is
-		// most of a large mesh under a few lights, and what keeps detail from costing too much.
+		// A surface no light can reach is one colour all over: it stays one piece.
 		if (spots.length > 0) {
 			const middle: TVec = [0, 0];
 

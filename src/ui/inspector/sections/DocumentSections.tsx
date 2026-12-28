@@ -52,8 +52,9 @@ export const PatternInside = () => {
 };
 
 /**
- * The document's colours, offered by every color field. A click picks one to change or remove
- * below; the add button puts a new one at the end, picked.
+ * The document's colours, offered by every color field.
+ * A click picks one to change or remove below.
+ * The add button puts a new one at the end, picked.
  */
 export const PaletteSection = ({ palette }: { palette: string[] }) => {
 	const commit = useEditor((s) => s.commit);

@@ -20,9 +20,9 @@ const stampedBy = (doc: TDoc, { stamps }: TShape) => {
 };
 
 /**
- * A shape still being drawn as things to draw: the document with that shape alone, through the
- * same display list as everything else, so it shows live just as it'll be. The Viewport draws
- * it over the artwork it keeps, so a frame costs the line in hand however much is drawn already.
+ * A shape still being drawn as things to draw.
+ * The Viewport draws it over the artwork it keeps.
+ * So a frame costs the line in hand however much is drawn already.
  */
 export const listOfDrawnShape = (state: IEditorState, shape: TShape): IDisplayList => {
 	const { doc } = state;

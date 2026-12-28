@@ -5,8 +5,9 @@ import { withLayers } from "./layers";
 import { isPaintLayer, sheetAt, type TPaintLayer, type TPixelFrame, type TPixels } from "./schema";
 
 /**
- * A picture's frames in time. They play on their own, a whole number of times in the document's
- * loop, so a picture that's one step of something never jumps where the loop starts over.
+ * A picture's frames in time.
+ * They play on their own, a whole number of times in the document's loop.
+ * So a picture that's one step of something never jumps where the loop starts over.
  */
 
 /** How long a new frame shows: an eighth of a second, which falls on whole frames at 24 a second. */
@@ -75,9 +76,8 @@ export const loopFor = (pixels: TPixels, least: number) => {
 const greatestShared = (a: number, b: number): number => (b === 0 ? a : greatestShared(b, a % b));
 
 /**
- * The fewest frames a second that hold a drawing whose only motion is one picture's frames: one for
- * each where they show as long as each other, else one for each stretch they all last a whole number
- * of. Null where anything else moves, which has to be drawn as often as ever.
+ * The fewest frames a second that hold a drawing whose only motion is one picture's frames.
+ * Null where anything else moves, which has to be drawn as often as ever.
  */
 export const rateOfFrames = ({ shapes, groups, animation }: TDoc): number | null => {
 	const shown = shapes.filter(({ isHidden }) => !isHidden);
@@ -127,8 +127,9 @@ const withSheet = (
 });
 
 /**
- * A frame after another, with the same length. On the layer that's drawn on it has a drawing of its
- * own, the same as there or empty; the other layers hold theirs, so a background is drawn once.
+ * A frame after another, with the same length.
+ * On the layer that's drawn on it has a drawing of its own, the same as there or empty.
+ * The other layers hold theirs, so a background is drawn once.
  */
 export const withFrameAdded = (
 	pixels: TPixels,

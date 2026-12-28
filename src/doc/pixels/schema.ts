@@ -13,14 +13,7 @@ import {
 } from "./ramps";
 import { PaintRowsSchema } from "./written";
 
-/**
- * A pixel picture: what a shape holds in `pixels`, as a text holds its words in `text`. It's laid
- * across the box of the shape's points, so how large a pixel is on the page is that box over how many
- * there are, and moving, resizing and scaling the shape need nothing from here. What there could be
- * several of is a list from the start (layers, frames, lights, palettes, colors), each with an id of
- * its own. What a later version adds (a kind of layer, a kind of light, a setting) is read past here
- * and written back as it came, so a picture never loses anything by being opened in an older tab.
- */
+/** A pixel picture: what a shape holds in `pixels`, as a text holds its words in `text`. */
 
 /** The largest picture: more pixels than this and a stroke can't keep up on a phone. */
 export const MOST_PIXELS_ACROSS = 1024;
@@ -78,17 +71,7 @@ export const FrameClipSchema = z.looseObject({
 });
 export type TFrameClip = z.output<typeof FrameClipSchema>;
 
-/**
- * A box of painted pixels. `looks` are the different ones there are in it: what each is of (a place
- * in `colors`), how light it is in eighths of a shade, which way it faces in eighths to the
- * right and down, and 1 where the light doesn't change it; zeros at the end are left out. `pixels`
- * is base64 of whole numbers, seven bits to a byte with the lowest first and the eighth bit on
- * wherever more follow. Row by row from the top left, each number is four times a thing plus what
- * kind it is: 0 for one pixel of a look (its place counted from 1; 0 is an empty pixel), 1 for the
- * same with the next number saying how many more pixels are alike, 2 for so many pixels the same as
- * those that begin as far back as the next number says (which may reach into the ones it writes, so a
- * pattern goes on). 3 is spare; one that can't be read leaves the rest of the box empty.
- */
+/** A box of painted pixels. */
 export const PaintBoxSchema = z.looseObject({
 	x: PlaceSchema.int(),
 	y: PlaceSchema.int(),
@@ -118,8 +101,8 @@ const layerShape = {
 };
 
 /**
- * A layer painted by hand: a sheet per frame. A frame without one shows the last that has. A sheet's
- * paint is boxes, so a stroke writes only those it touched and the rest are the ones there were.
+ * A layer painted by hand: a sheet per frame.
+ * A frame without one shows the last that has.
  */
 const PaintLayerSchema = z.looseObject({
 	...layerShape,
@@ -187,8 +170,8 @@ const BlockPoseSchema = z.looseObject({
 export type TBlockPose = z.output<typeof BlockPoseSchema>;
 
 /**
- * A block standing in the picture (`block.ts`): which one, in which version, and where, never its
- * pixels. Only what was changed about it is kept, so a block that's drawn better later is better here too.
+ * A block standing in the picture (`block.ts`).
+ * Only what was changed about it is kept, so a block that's drawn better later is better here too.
  */
 export const PlacedBlockSchema = z.looseObject({
 	id: IdSchema,
@@ -249,8 +232,8 @@ export const hasBlocks = ({ layers }: TPixels) =>
 const colorIds = new WeakMap<TPixels, readonly string[]>();
 
 /**
- * A picture's colors in the order paint counts them: the app's, then its own, then any it's painted
- * with that this version doesn't know (they come out gray, and are kept).
+ * A picture's colors in the order paint counts them: the app's.
+ * Then its own, then any it's painted with that this version doesn't know.
  */
 export const colorIdsOf = (pixels: TPixels): readonly string[] => {
 	let ids = colorIds.get(pixels);
@@ -374,8 +357,9 @@ export const colorsOf = (pixels: TPixels) => {
 const WARMTH = 0.42;
 
 /**
- * The same as one row of red, green and blue, as pixels are colored from it: every color's shades, then
- * all of them again as a lamp has them. A palette that's a handful of colors stays those, lit or not.
+ * The same as one row of red, green and blue, as pixels are colored from it: every color's shades.
+ * Then all of them again as a lamp has them.
+ * A palette that's a handful of colors stays those, lit or not.
  */
 export const tableOf = (pixels: TPixels) => {
 	const ramps = colorsOf(pixels).map((ramp) =>

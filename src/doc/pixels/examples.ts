@@ -12,8 +12,9 @@ export interface IPixelExample {
 }
 
 /**
- * What a program that's asked for pixel art can read before it makes its own. The first two are written
- * by hand as rows of text; the rest are the app's own scenes, built of blocks.
+ * What a program that's asked for pixel art can read before it makes its own.
+ * The first two are written by hand as rows of text.
+ * The rest are the app's own scenes, built of blocks.
  */
 export const PIXEL_EXAMPLES: readonly IPixelExample[] = [
 	{

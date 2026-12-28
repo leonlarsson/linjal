@@ -1,5 +1,7 @@
-/* The motions scroll by themselves over their settings, which stay in view: picking one and
-   seeing what its settings do is one look. */
+/*
+ * The motions scroll by themselves over their settings, which stay in view.
+ * Picking one and seeing what its settings do is one look.
+ */
 .form {
 	display: flex;
 	flex: 1;
@@ -117,8 +119,10 @@
 	font-weight: 600;
 }
 
-/* On a phone the dialog is a low sheet under the artwork: the pictures are one row to swipe
-   along, held in place while the settings scroll under them. */
+/*
+ * On a phone the dialog is a low sheet under the artwork.
+ * The pictures are one row to swipe along, held in place while the settings scroll under them.
+ */
 @media (max-width: 600px) {
 	.scroller {
 		position: sticky;

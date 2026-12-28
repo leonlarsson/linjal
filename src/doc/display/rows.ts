@@ -8,8 +8,8 @@ const FEWEST_ROWS = 24;
 const MANY_ROWS = 400;
 
 /**
- * Kept by the lines they're of: a moving picture hands on those that stay as they are, and what's
- * the very same path is traced once.
+ * Kept by the lines they're of.
+ * A moving picture hands on those that stay as they are, and what's the very same path is traced once.
  */
 const keptRows = new WeakMap<
 	TEdge[],
@@ -47,10 +47,8 @@ const rowsAt = (points: TShape["points"], edges: TEdge[], width: number): TPath 
 };
 
 /**
- * A shape that's nothing but level lines, each with two points of its own, some right under others
- * as pixel art's rows are, or very many of them: where each starts, ends and lies, in one array, or null for any other
- * shape. A moving picture keeps every frame it has made, and tens of thousands of lines weigh a
- * tenth as much so.
+ * A shape that's nothing but level lines.
+ * A moving picture keeps every frame it has made.
  */
 export const rowsOf = ({ points, edges, stroke }: TShape): TPath | null => {
 	if (

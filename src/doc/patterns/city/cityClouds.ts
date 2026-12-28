@@ -3,10 +3,8 @@ import { clamp, type IBounds, lerp, smoothstep, type TVec } from "#/lib/math";
 import { ownRandom } from "./cityPlan";
 
 /**
- * The clouds over an Isometric city, and the shadows they leave on it. They go across in a few
- * rows. In one turn of the flow each comes to the next one's place, and has turned into it on
- * the way, a small one growing and another going, so it's all as it was without any cloud having
- * to hurry across.
+ * The clouds over an Isometric city, and the shadows they leave on it.
+ * They go across in a few rows.
  */
 
 export interface ICloud {

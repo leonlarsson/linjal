@@ -13,9 +13,8 @@ import type { IPosedShape } from "./posed";
 import { localBoundsOf } from "./reach";
 
 /**
- * A spotlight's cone in the light's own space: where it opens from (the point it shines
- * from, else the middle of its box), which way, half its width in radians. Null when the
- * light shines all round.
+ * A spotlight's cone in the light's own space: where it opens from.
+ * Null when the light shines all round.
  */
 export const lightConeOf = ({
 	shape,
@@ -46,10 +45,7 @@ export const lightConeOf = ({
 
 const DEFAULT_REACH = 200;
 
-/**
- * How far a light's cone is drawn, on the page: its own reach, else the farthest that
- * anything it lights lets it reach.
- */
+/** How far a light's cone is drawn, on the page. */
 export const lightReachOf = (doc: TDoc, shape: TShape) =>
 	shape.light.reach ?? litReachesOf(doc.shapes).get(shape.id) ?? DEFAULT_REACH;
 
@@ -84,11 +80,7 @@ export const lightColorOf = ({ fill, stroke }: TShape) =>
 
 const BEAM_STEPS = 6;
 
-/**
- * A spotlight's beam in the air, on the page: wedges from where the cone opens, each fading
- * to nothing where the light's reach ends, the narrower ones inside the wider so that the
- * beam is fullest where the cone's light is and fades over its soft edge.
- */
+/** A spotlight's beam in the air, on the page. */
 export const beamItemsOf = (posed: IPosedShape, reach: number): IDrawItem[] => {
 	const cone = lightConeOf(posed);
 	const { isOff, strength } = posed.shape.light;
@@ -138,9 +130,8 @@ export const beamItemsOf = (posed: IPosedShape, reach: number): IDrawItem[] => {
 };
 
 /**
- * What a shape shines from when it's a light, in its own space: its lines (curves in short
- * straight pieces, a point on no line as a line of no length) and, for `area`, what they
- * enclose. Null when there's nothing of it.
+ * What a shape shines from when it's a light, in its own space.
+ * Null when there's nothing of it.
  */
 export const lightSourceOf = ({
 	shape,

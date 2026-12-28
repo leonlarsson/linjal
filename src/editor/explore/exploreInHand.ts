@@ -12,8 +12,8 @@ import {
 import { hereOf, type IExploreStep, type ITrail, wallKeyOf } from "./explore";
 
 /**
- * Where someone has been in Explore, kept for as long as the tab is: a reload, or the browser's
- * Back to it, is on the same wall. A new visit starts on the first one.
+ * Where someone has been in Explore, kept for as long as the tab is.
+ * A new visit starts on the first one.
  */
 export const TRAIL_KEY = `${APP_NAME.toLowerCase()}:exploreTrail`;
 

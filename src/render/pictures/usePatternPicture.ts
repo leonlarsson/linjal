@@ -81,9 +81,8 @@ export const usePicturesWaiting = () =>
 
 /**
  * The address of a pattern's small picture, or null until it's made (empty when it can't be).
- * It's made by a few workers, in the order they're asked for, and kept for the visit by its
- * `id`. Mount what uses it only in view: one scrolled past before its turn is never made. A
- * moving one's is its first frame.
+ * It's made by a few workers, in the order they're asked for, and kept for the visit by its `id`.
+ * Mount what uses it only in view: one scrolled past before its turn is never made.
  */
 export const usePatternPicture = (id: string, pictureOf: () => IPatternPicture): string | null => {
 	const made = useSyncExternalStore(

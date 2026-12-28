@@ -126,11 +126,9 @@ const LinkRow = ({ link, meta, isDone, onCopy, onStop }: ILinkRowProps) => (
 );
 
 /**
- * Sharing by link, for whatever is shared (`lib/shares.ts`): a public snapshot on the site's
- * servers, for as long as picked, made only when asked, saying plainly that anyone with the link
- * can open it until then. Lists the links of this kind this browser shared, each with Stop
- * sharing. The editor's File → Share this document… (`DocumentShareDialog`) and the patterns
- * page's Share this pattern… are both this.
+ * Sharing by link, for whatever is shared (`lib/shares.ts`).
+ * Lists the links of this kind this browser shared, each with Stop sharing.
+ * The editor's File → Share this document….
  */
 export const ShareDialog = ({ kind, open, onClose, name, of, request }: IShareDialogProps) => {
 	const words = WORDS[kind];
@@ -169,8 +167,8 @@ export const ShareDialog = ({ kind, open, onClose, name, of, request }: IShareDi
 			if (asking.current === ask) {
 				setMade(link);
 
-				// On the clipboard at once, so there's nothing more to do. A browser that only lets a
-				// click copy (the share took a moment) says no quietly: Copy link is right there.
+				// On the clipboard at once, so there's nothing more to do.
+				// A browser that only lets a click copy says no quietly: Copy link is right there.
 				try {
 					await navigator.clipboard.writeText(link.url);
 					markDone(link.id);

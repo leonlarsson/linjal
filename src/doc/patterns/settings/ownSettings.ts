@@ -105,8 +105,8 @@ export const ownSettingsOf = (kind: TPattern["kind"]): TOwnSetting[] =>
 const ALL = Object.values(OWN_GROUPS).flatMap((groups) => groups.flatMap((one) => one.settings));
 
 /**
- * What a setting of one kind's own is called, by its path; one of a list's by its place too where
- * the settings are given, past the first, which goes by its name alone.
+ * What a setting of one kind's own is called, by its path.
+ * One of a list's by its place too where the settings are given, past the first.
  */
 export const ownSettingName = (path: string, settings?: object) => {
 	const parts = path.split(".");
@@ -151,8 +151,8 @@ export const OWN_KEYS = [
 ] as const;
 
 /**
- * What the first of a list is like while the list is empty: there, but drawing nothing. By the
- * list's name, with its group's where two kinds have a list of one name.
+ * What the first of a list is like while the list is empty: there, but drawing nothing.
+ * By the list's name, with its group's where two kinds have a list of one name.
  */
 const WHEN_EMPTY: Record<string, { id: string }> = {
 	grounds: { ...HeatGroundSchema.parse({ id: "g1", style: "none" }) },
@@ -240,10 +240,7 @@ export const patchByHand = (
 	return { ...anew, ...ownPatch({ ...settings, ...anew }, path, value) };
 };
 
-/**
- * The settings with everything a kind's own list measures in px `by` times as large, in every
- * item of a list, whether or not the fields show it.
- */
+/** The settings with everything a kind's own list measures in px `by` times as large. */
 export const withOwnScaled = <T extends TPatternSettings>(settings: T, by: number): T =>
 	ownSettingsOf(settings.kind).reduce((next, one) => {
 		if (one.type !== "number" || !one.isInPx) {
@@ -261,8 +258,9 @@ export const withOwnScaled = <T extends TPatternSettings>(settings: T, by: numbe
 	}, settings);
 
 /**
- * A kind's own settings thrown at random, over those given. Each has a throw of its own, by its
- * path, so a setting added later changes nothing about what a seed gives the others.
+ * A kind's own settings thrown at random, over those given.
+ * Each has a throw of its own, by its path.
+ * So a setting added later changes nothing about what a seed gives the others.
  */
 export const withOwnThrown = <T extends TPatternSettings>(settings: T, random: () => number): T => {
 	const throwOf = Math.floor(random() * MOST_SEED);

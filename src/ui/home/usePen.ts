@@ -23,9 +23,9 @@ const LEAST = 24;
 const isUpright = (x: number, y: number) => Math.abs(y) >= Math.abs(x) * 1.6;
 
 /**
- * Drawing on a part of a page that scrolls. A mouse or a pen draws at once. A finger does both:
- * set out sideways, or rested a moment first, it draws; swept up or down, it scrolls the page as
- * it would anywhere (the place says `touch-action: pan-y`).
+ * Drawing on a part of a page that scrolls.
+ * A mouse or a pen draws at once.
+ * A finger does both: set out sideways, or rested a moment first, it draws.
  */
 export const usePen = (place: RefObject<HTMLElement | null>, pen: IPen) => {
 	const latest = useRef(pen);

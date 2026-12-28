@@ -27,10 +27,6 @@ const throwsOf = (seed: number) => {
 };
 
 type TThrows = ReturnType<typeof throwsOf>;
-/**
- * What a style deals. It isn't told the colors, or another set of them would deal other pictures:
- * what's lit in some of them says so by their places (`inks`).
- */
 type TDeals = (throws: TThrows) => TWanted[];
 
 /** Two of three colors' light at once, which is bright where one alone would be dim. */
@@ -54,11 +50,7 @@ const lumaOf = (color: string) => {
 	return r * 0.3 + g * 0.59 + b * 0.11;
 };
 
-/**
- * Colors any kind takes as a screen does: the one that stands out most against the ground is its
- * light, since a dim first one would leave most of it dull, and the one that does least hangs
- * under that.
- */
+/** Colors any kind takes as a screen does. */
 export const lightsFrom = ([ground, ...rest]: string[]): string[] => {
 	const outOf = (color: string) => Math.abs(lumaOf(color) - lumaOf(ground));
 	const byLight = [...rest].sort((one, other) => outOf(other) - outOf(one));

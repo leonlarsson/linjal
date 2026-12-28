@@ -212,8 +212,8 @@ export const distribute = (along: "horizontal" | "vertical") => {
 export const flipSelection = (across: "horizontal" | "vertical") =>
 	eachSelected((shape) => {
 		if (shape.text || shape.pixels) {
-			// Text is flipped by its transform: its points are drawn again from its words. A pixel
-			// picture too: its points are only the box it lies in.
+			// Text is flipped by its transform: its points are drawn again from its words.
+			// A pixel picture too: its points are only the box it lies in.
 			if (across === "horizontal") {
 				shape.transform.scaleX *= -1;
 			} else {

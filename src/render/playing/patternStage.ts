@@ -112,7 +112,8 @@ const startHand = (): IStageHand => {
 let hands: { growing: IStageHand; pictures: IStageHand } | null = null;
 
 /**
- * Two, so a pattern grows while the pictures of others are made; one where there's no room for two.
+ * Two, so a pattern grows while the pictures of others are made.
+ * One where there's no room for two.
  * They're started when first asked for and stay for the visit.
  */
 export const stageHands = () => {

@@ -16,9 +16,9 @@ export const keysPastEnd = (doc: TDoc) =>
 	);
 
 /**
- * Sets how long the loop is. With the `lengthStretchesKeys` preference every keyframe keeps
- * its place in the loop, so the whole animation slows down or speeds up; without it keyframes
- * keep their times, and a longer loop is room for more.
+ * Sets how long the loop is.
+ * With the `lengthStretchesKeys` preference every keyframe keeps its place in the loop.
+ * So the whole animation slows down or speeds up.
  */
 export const setLoopLength = (seconds: number) => {
 	const state = editor();

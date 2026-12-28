@@ -4,9 +4,9 @@ import { patternSettingName } from "#/doc/patterns/settings/settingNames";
 import { whyNoAngle } from "#/doc/patterns/settings/whyGreyed";
 
 /**
- * What a hand moving over the print changes (`usePlayed.ts`): one of its settings from left to right and
- * another up and down. Where something in it has a place (a sun, a bulge, a middle), that's what
- * follows the hand; a city and a land have their day from left to right.
+ * What a hand moving over the print changes (`usePlayed.ts`).
+ * Where something in it has a place (a sun, a bulge, a middle), that's what follows the hand.
+ * A city and a land have their day from left to right.
  */
 
 export interface IAxis {

@@ -12,10 +12,9 @@ import type { TPattern } from "../patternSchema";
 import { inSteps, isPatternTrack, PATTERN_PATH } from "./patternsAt";
 
 /**
- * A pattern picture's motion (the patterns page's, and a link's): the loop's length and the
- * keyframes of its settings, each track named by the setting's path in the settings (`size`,
- * `colors.2`, `lineDashOffset`). Made into a document, they're the pattern group's tracks
- * (`pattern.<path>`), so the editor's timeline shows the same keyframes.
+ * A pattern picture's motion.
+ * Made into a document, they're the pattern group's tracks (`pattern.<path>`).
+ * So the editor's timeline shows the same keyframes.
  */
 export const PatternMotionSchema = z.object({
 	/** One loop, in seconds. */
@@ -59,8 +58,8 @@ export const motionOfGroup = (doc: Pick<TDoc, "animation">, groupId: string): TP
 });
 
 /**
- * A document's animation with a pattern group's settings keyframed as `motion` says, in place
- * of the keyframes they had; the very animation it had when neither has any.
+ * A document's animation with a pattern group's settings keyframed as `motion` says.
+ * The very animation it had when neither has any.
  */
 export const withMotionOf = (
 	doc: Pick<TDoc, "animation">,

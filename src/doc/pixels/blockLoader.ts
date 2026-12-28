@@ -5,11 +5,7 @@ import type * as blockKit from "./blockKit";
 import { tellAll } from "./blockNews";
 import { isBlockLayer } from "./schema";
 
-/**
- * The blocks, fetched when they're first needed. Drawing can't wait, so a picture is drawn without its
- * blocks until they're here, and whoever shows it draws it again then (`onBlocks()`); what makes a file
- * waits for them first (`blocksFor()`).
- */
+/** The blocks, fetched when they're first needed. */
 
 export type TBlockKit = typeof blockKit;
 

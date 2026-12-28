@@ -16,20 +16,14 @@ import type { TEdge, TPoint, TShape } from "../schema/shape";
 
 import type { IPosedShape } from "./posed";
 
-/**
- * The surfaces that make up the area a shape encloses: its filled ones, or all of them when
- * none is filled (an outline encloses what's inside it).
- */
+/** The surfaces that make up the area a shape encloses. */
 export const enclosingSurfaces = ({ shape, topology }: IPosedShape) => {
 	const filled = topology.surfaces.filter((surface) => paintOfSurface(shape, surface.key));
 
 	return filled.length > 0 ? filled : topology.surfaces;
 };
 
-/**
- * What's worked out from a shape's outlines alone, kept while they're the same: a pattern that
- * moves makes most of its shapes from the outlines of the frame before, in other colors at most.
- */
+/** What's worked out from a shape's outlines alone, kept while they're the same. */
 interface IOutline extends Pick<TShape, "points" | "cornerRadius"> {
 	topology: ITopology;
 	index: IShapeIndex;
@@ -69,16 +63,16 @@ export interface IChain {
 	curves: TCurve[];
 	isClosed: boolean;
 	/**
-	 * How much of its width it has where each curve starts and, last, where the last one ends: one
-	 * more than there are curves. Left out where its points say nothing of it (`widthShare`).
+	 * How much of its width it has where each curve starts and, last, where the last one ends.
+	 * One more than there are curves.
+	 * Left out where its points say nothing of it (`widthShare`).
 	 */
 	shares?: number[];
 }
 
 /**
- * Edges strung together into lines, so corners along a line are joined rather than capped. Points
- * and edges go by their numbers in the order they're come to, since a fine pattern's lines have
- * tens of thousands.
+ * Edges strung together into lines, so corners along a line are joined rather than capped.
+ * Points and edges go by their numbers in the order they're come to.
  */
 export const chainsOf = (edges: TEdge[], index: IShapeIndex): IChain[] => {
 	const { corners, pointById } = index;
@@ -259,9 +253,9 @@ export const chainPath = (chains: IChain[]): TPath => {
 
 /** Keeps only the part of the chains between two shares of their whole length. */
 /**
- * The part of a shape's lines its stroke's trim leaves drawn, as curves in the shape's own
- * space; null when nothing is trimmed away. For finding what's under the pointer: the part
- * that isn't drawn isn't there to be clicked.
+ * The part of a shape's lines its stroke's trim leaves drawn, as curves in the shape's own space.
+ * Null when nothing is trimmed away.
+ * For finding what's under the pointer: the part that isn't drawn isn't there to be clicked.
  */
 export const drawnCurvesOf = (shape: TShape, index: IShapeIndex): TCurve[] | null => {
 	const { trimStart, trimEnd } = shape.stroke;

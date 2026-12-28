@@ -28,8 +28,9 @@ const searchOf = ({ family, isMovingOnly, query }: ILookedFor): IExamplesSearch 
 const TYPED_MS = 300;
 
 /**
- * The wall of all the examples: whether it's out and what's looked for on it. Its address says both, so
- * the server draws it as it was left, a copied link shows the same, and Back finds it again.
+ * The wall of all the examples: whether it's out and what's looked for on it.
+ * Its address says both.
+ * So the server draws it as it was left, a copied link shows the same, and Back finds it again.
  */
 export const useExamplesWall = (search: IExamplesSearch | undefined) => {
 	const navigate = useNavigate();
