@@ -541,7 +541,6 @@ export const NOT_LENGTHS = {
 		"pattern.flux.power",
 		"pattern.flux.burn",
 		"pattern.flux.bloom",
-		"pattern.flux.density",
 		"pattern.flux.thickness",
 		"pattern.flux.wear",
 		"pattern.flux.wearLength",
