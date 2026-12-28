@@ -35,8 +35,11 @@ export const KindTiles = () => {
 		}
 	}, []);
 	const toggle = () => {
-		lastSeen.showsAll = !showsAll;
-		setShowsAll(!showsAll);
+		// Searched, it's the way from those found to all of them.
+		const next = isSearched || !showsAll;
+		lastSeen.showsAll = next;
+		setShowsAll(next);
+		search("");
 	};
 	return (
 		<section className={shelf.section} aria-labelledby="kinds">
@@ -51,6 +54,7 @@ export const KindTiles = () => {
 					<div className={`${styles.fields} ${styles.kindSearch}`}>
 						<SearchField
 							isBoxed
+							size="lg"
 							label="Search the kinds"
 							placeholder="Search kinds"
 							value={query}
@@ -60,11 +64,13 @@ export const KindTiles = () => {
 						/>
 					</div>
 
-					{!isSearched && (
-						<Button aria-expanded={showsAll} aria-controls="all-kinds" onClick={toggle}>
-							{showsAll ? "Show fewer" : `Show all ${KINDS_IN_ORDER.length}`}
-						</Button>
-					)}
+					<Button
+						aria-expanded={showsAll && !isSearched}
+						aria-controls="all-kinds"
+						onClick={toggle}
+					>
+						{showsAll && !isSearched ? "Show fewer" : `Show all ${KINDS_IN_ORDER.length}`}
+					</Button>
 				</div>
 			</div>
 

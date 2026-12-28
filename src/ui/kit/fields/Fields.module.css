@@ -1241,6 +1241,10 @@
 	background: var(--surface-sunken);
 }
 
+.well[data-search][data-size="lg"] {
+	height: 28px;
+}
+
 .well[data-search][data-boxed]:hover {
 	border-color: var(--border-strong);
 }

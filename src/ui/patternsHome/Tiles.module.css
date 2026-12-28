@@ -65,7 +65,8 @@
 }
 
 .kindSearch {
-	flex: 1 1 200px;
+	flex: none;
+	width: 260px;
 	min-width: 0;
 }
 
@@ -88,8 +89,6 @@
 
 .action {
 	display: flex;
-	align-items: center;
-	min-height: 28px;
 	gap: 8px;
 	margin-left: auto;
 }
@@ -116,6 +115,10 @@
 	.actions {
 		order: 2;
 		margin-left: 0;
+	}
+
+	.kindSearch {
+		flex: 1;
 	}
 
 	.actions:has(.kindSearch) {
