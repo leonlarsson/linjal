@@ -2,6 +2,7 @@ import { mixColors } from "#/lib/color";
 import { clamp, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import { noiseField } from "../shared/noise";
+import { simplified } from "../shared/outlines";
 import type { IRect, TPen } from "../shared/pen";
 
 import type { TFieldLines } from "./fieldLinesSchema";
@@ -31,6 +32,8 @@ interface ILightOptions {
 	/** What light is made of: black on a dark ground, white on a light one, where it's ink instead. */
 	nothing: string;
 	time: number;
+	/** The picture's corner: places are counted from there until they're drawn, so it's alike anywhere. */
+	corner: TVec;
 }
 
 const MOST_SHEETS = 18;
@@ -70,7 +73,10 @@ const resampled = (spots: TVec[], step: number, phase: number) => {
  * Draws lines as light on an old screen.
  * They lie in sheets, and where sheets cross their light adds up and burns towards white.
  */
-export const makeLight = ({ look, thin, seed, short, nothing, time }: ILightOptions, pen: TPen) => {
+export const makeLight = (
+	{ look, thin, seed, short, nothing, time, corner }: ILightOptions,
+	pen: TPen,
+) => {
 	const sheetCount = 1 + Math.round(look.burn * (MOST_SHEETS - 1));
 	const sheets = Array.from({ length: sheetCount }, () => [] as (() => void)[]);
 	const worn = noiseField(seed + 41, short * 0.045 * look.wearLength, 0.9, time);
@@ -88,8 +94,10 @@ export const makeLight = ({ look, thin, seed, short, nothing, time }: ILightOpti
 		if (step > 0 && spots.length > 1) {
 			const wide = WIDTH_STEP ** Math.round(Math.log(width) / Math.log(WIDTH_STEP));
 			sheets[mod(sheet, sheetCount)].push(() => {
-				pen.through(window);
-				pen.line(spots, { color: mixColors(nothing, color, step), width: wide });
+				pen.through({ ...window, x: window.x + corner[0], y: window.y + corner[1] });
+				const fewer = simplified(spots, short * 0.0005);
+				const there = fewer.map(([x, y]): TVec => [x + corner[0], y + corner[1]]);
+				pen.line(there, { color: mixColors(nothing, color, step), width: wide });
 			});
 		}
 	};

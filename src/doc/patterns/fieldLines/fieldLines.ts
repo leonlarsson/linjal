@@ -35,13 +35,12 @@ const finely = (spots: TVec[], step: number) =>
 	});
 
 /** Moves places as worn tape does: bands of the picture slip sideways, and all of it winds round. */
-const warpOf = ({ fieldLines: look, seed, box }: TPattern) => {
+const warpOf = ({ fieldLines: look, seed }: TPattern, [width, height]: TVec) => {
 	if (look.slip === 0 && look.twist === 0) {
 		return null;
 	}
 
-	const [height, middle] = [box.maxY - box.minY, middleOf(box)];
-	const short = Math.min(box.maxX - box.minX, height);
+	const [short, middle] = [Math.min(width, height), [width / 2, height / 2]];
 	const random = seededRandom(seed * 61 + 5);
 	const slips = Array.from(
 		{ length: look.slipCount },
@@ -53,7 +52,7 @@ const warpOf = ({ fieldLines: look, seed, box }: TPattern) => {
 		const far = Math.sqrt(dx * dx + dy * dy) / short;
 		const turn = look.twist * Math.exp(-((far * 1.6) ** 2));
 		const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
-		const band = Math.floor(clamp((y - box.minY) / height, 0, 0.9999) * look.slipCount);
+		const band = Math.floor(clamp(y / height, 0, 0.9999) * look.slipCount);
 
 		return [
 			middle[0] + dx * cos - dy * sin + slips[band] * look.slip * short * 0.5,
@@ -77,12 +76,20 @@ export const fieldLines = (options: TPattern): IPatternMade => {
 	const isPaper = lightnessOf(colors[0]) > 0.62;
 	const thin = Math.max(short * 0.0013, 0.35);
 	const light = makeLight(
-		{ look, thin, seed, short, nothing: isPaper ? "#ffffff" : "#000000", time },
+		{
+			look,
+			thin,
+			seed,
+			short,
+			nothing: isPaper ? "#ffffff" : "#000000",
+			time,
+			corner: [box.minX, box.minY],
+		},
 		pen,
 	);
-	const whole: IRect = { x: box.minX, y: box.minY, width, height };
-	const place = (x: number, y: number): TVec => [box.minX + x * width, box.minY + y * height];
-	const warp = warpOf(options);
+	const whole: IRect = { x: 0, y: 0, width, height };
+	const place = (x: number, y: number): TVec => [x * width, y * height];
+	const warp = warpOf(options, [width, height]);
 	const shine = (ray: Parameters<typeof light.ray>[0]) =>
 		light.ray(warp ? { ...ray, spots: finely(ray.spots, short * 0.02).map(warp) } : ray);
 	const { power, density } = look;
@@ -98,12 +105,12 @@ export const fieldLines = (options: TPattern): IPatternMade => {
 			const [high, starts, reach, bright, wide] = Array.from({ length: 5 }, random);
 			const long = 0.06 + reach ** 2 * 0.5;
 			const start = mod(starts + time, 1) * (1.1 + long) - long - 0.05;
-			const y = high * height + box.minY;
+			const y = high * height;
 			shine({
 				spots: Array.from(
 					{ length: Math.ceil(long * 50) + 2 },
 					(_, k, all = Math.ceil(long * 50) + 1): TVec => {
-						const x = box.minX + (start + (k / all) * long) * width;
+						const x = (start + (k / all) * long) * width;
 
 						return [x, y + (wobble(x * 0.5, y) - 0.5) * look.windRoughness * short * 0.12];
 					},
@@ -119,7 +126,7 @@ export const fieldLines = (options: TPattern): IPatternMade => {
 	for (const [index, part] of fieldPartsIn(options).entries()) {
 		const window = {
 			...whole,
-			x: box.minX + part.seenFrom * width,
+			x: part.seenFrom * width,
 			width: Math.max(part.seenTo - part.seenFrom, 0) * width,
 		};
 

@@ -165,7 +165,7 @@ export const FIELD_LINES_GROUPS: IOwnGroup[] = [
 				"fieldLines.power",
 				"Power",
 				"How much light there is, from a few dim threads to all of it burning.",
-				{ max: 200, thrown: [70, 150], moods: { loud: 1, busy: 1 } },
+				{ max: 200, thrown: [85, 150], moods: { loud: 1, busy: 1 } },
 			),
 			percent(
 				"fieldLines.burn",
