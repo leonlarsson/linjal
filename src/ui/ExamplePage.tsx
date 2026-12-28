@@ -4,7 +4,7 @@ import { type MouseEvent, useMemo } from "react";
 
 import { addressOfExample, linkToExample, PATTERN_KIND_PAGES } from "#/doc/patternPages";
 import { exampleOfAddress, examplesBeside, shownFromOf } from "#/editor/exampleLinks";
-import { examplesOfKind } from "#/editor/kindShowcase";
+import { examplesStartingWith } from "#/editor/kindShowcase";
 import { type IPatternExample, pictureOfExample } from "#/editor/patternExamples";
 
 import { generatorLinkTo } from "./generatorLink";
@@ -23,17 +23,14 @@ const ExampleView = ({ example }: { example: IPatternExample }) => {
 	const router = useRouter();
 	// What the browser remembers of how it was come to, the page as it was sent can't know.
 	const state = useLocation({ select: (location) => location.state });
-	const openedFrom = useHydrated() ? state.openedFrom : undefined;
+	const { openedFrom, firstKind = example.kind } = useHydrated() ? state : {};
 	const { previous, next } = useMemo(
 		() =>
-			examplesBeside(
-				example,
-				openedFrom === "kind" ? examplesOfKind(example.kind).map((one) => one.example) : undefined,
-			),
-		[example, openedFrom],
+			examplesBeside(example, openedFrom === "all" ? undefined : examplesStartingWith(firstKind)),
+		[example, openedFrom, firstKind],
 	);
 	const linkTo = (one: IPatternExample) =>
-		({ ...linkToExample(one), state: { openedFrom }, replace: true }) as const;
+		({ ...linkToExample(one), state: { openedFrom, firstKind }, replace: true }) as const;
 	const step = (by: -1 | 1) => void navigate(linkTo(by === 1 ? next : previous));
 	const stepByKey = (by: -1 | 1) => () => {
 		// Held by the keyboard, the picture is moved about by the arrows.
@@ -55,7 +52,8 @@ const ExampleView = ({ example }: { example: IPatternExample }) => {
 	const goBack = (event: MouseEvent) => {
 		// Come from there, it's gone back to as it was left, as far down and with what was looked for.
 		const isPlain = !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
-		if (openedFrom && isPlain && router.history.canGoBack()) {
+		const isBehind = openedFrom === "all" || openedFrom === example.kind;
+		if (isBehind && isPlain && router.history.canGoBack()) {
 			event.preventDefault();
 			router.history.back();
 		}

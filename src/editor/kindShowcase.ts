@@ -15,6 +15,7 @@ import {
 } from "#/doc/patterns";
 import { colorWordsOf } from "#/lib/colorWords";
 
+import { mixedExamples } from "./exampleList";
 import {
 	EXAMPLE_SIZE,
 	groundColorOf,
@@ -109,6 +110,12 @@ export const examplesOfKind = (kind: TPatternKind): IShownExample[] => {
 	);
 	return [...named, ...rest.map((example) => ({ example }))];
 };
+
+/** Every example, a kind's own first in its page's order and then all the others, the kinds mixed. */
+export const examplesStartingWith = (kind: TPatternKind): IPatternExample[] => [
+	...examplesOfKind(kind).map(({ example }) => example),
+	...mixedExamples(PATTERN_EXAMPLES).filter((one) => one.kind !== kind),
+];
 
 /**
  * What a kind's page shows under its first picture: the other examples it has, then as many of its throws as make it two full rows.

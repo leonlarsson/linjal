@@ -161,6 +161,15 @@ test("a picture leads to its own page, the kind's others beside it, and its link
 	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrolled);
 	// Come to by its link, it leads there all the same.
 	await page.goto("/patterns/weave/fireflies");
+	const back = page.getByRole("complementary").getByRole("link");
+	await expect(back).toHaveText("Weave");
+	// Past the kind's own the arrows go on to the others, each naming its own kind, and back again.
+	await expect(async () => {
+		await page.keyboard.press("ArrowRight");
+		await expect(back).not.toHaveText("Weave", { timeout: 200 });
+	}).toPass();
+	await page.keyboard.press("ArrowLeft");
+	await expect(back).toHaveText("Weave");
 	await page.getByRole("link", { name: "Weave", exact: true }).click();
 	await isAt(page, "/patterns/weave");
 	// Come to from all of them, it says so and leads back to what was looked for.

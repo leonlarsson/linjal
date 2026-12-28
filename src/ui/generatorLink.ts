@@ -1,3 +1,4 @@
+import type { TPatternKind } from "#/doc/patterns";
 import { type IPatternPicture, patternToLink } from "#/editor/patternLink";
 
 declare module "@tanstack/react-router" {
@@ -8,8 +9,10 @@ declare module "@tanstack/react-router" {
 		opensAt?: number;
 		/** The pattern in hand is the first they ever had, made on the page they came from. */
 		isNewHere?: boolean;
-		/** An example come to from its kind's page, whose own are then beside it, or from all of them. */
-		openedFrom?: "kind" | "all";
+		/** Where the example first opened was: on its kind's page, or among all of them. */
+		openedFrom?: TPatternKind | "all";
+		/** The kind of the example first opened, whose others the arrows go through before the rest. */
+		firstKind?: TPatternKind;
 	}
 }
 
