@@ -2,7 +2,7 @@ import { hundredths, TAU, type TVec } from "#/lib/math";
 
 import { easeAlongCurve } from "../animation/easing";
 import { combineShapes } from "../geometry/boolean";
-import { freshTopologyOf } from "../geometry/topology";
+import { freshTopologyOf } from "../geometry/topology/findSurfaces";
 import { WIDTH_PROFILES } from "../geometry/widthProfile";
 import { newId } from "../ids";
 import { makeEdge, makePoint, newShape } from "../makers";

@@ -2,9 +2,10 @@ import { clamp, type IBounds, TAU } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 
-import type { IForm, TDarkAt } from "./engravingForms";
-import { HAIR, SURELY } from "./engravingLines";
+import { type IForm, type TDarkAt } from "./engravedForm";
+import { HAIR } from "./engravingLines";
 import { movesOf } from "./engravingLook";
+import { SURELY } from "./inkedLines";
 
 /** How dark each place in an engraving is. */
 

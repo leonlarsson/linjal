@@ -19,7 +19,7 @@ import {
 import { SupportMenuItem } from "../shell/SupportLink";
 import { usePrintKey } from "../shell/usePrintKey";
 
-import { ExportDocDialog } from "./ExportDialog";
+import { ExportDocDialog } from "./ExportDocDialog";
 
 const PNG_SCALES = [1, 2, 4];
 

@@ -1,7 +1,8 @@
 import { mixColors, shade } from "#/lib/color";
 import { centerOf, degToRad, hashToUnit, type IBounds, type TVec } from "#/lib/math";
 
-import { type IShapeIndex, type ISurface, polygonsOfSurface } from "../geometry/topology";
+import { type ISurface } from "../geometry/topology/findSurfaces";
+import { type IShapeIndex, polygonsOfSurface } from "../geometry/topology/shapeIndex";
 import type { TFacets } from "../schema/look";
 
 /** A light that is a shape. */

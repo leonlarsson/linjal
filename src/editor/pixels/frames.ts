@@ -19,7 +19,8 @@ import { keepOnHotReload } from "#/lib/hot";
 
 import { editor } from "../store/store";
 
-import { numbersOf, pickedBlocks } from "./blocks";
+import { numbersOf } from "./blockChanges";
+import { pickedBlocks } from "./blockPicking";
 import { commitPixels } from "./live";
 import { pixelOptions } from "./options";
 import { pickedFramesOf } from "./pickedFrames";

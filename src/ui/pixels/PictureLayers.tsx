@@ -13,7 +13,7 @@ import {
 	type TPlacedBlock,
 	tableOf,
 } from "#/doc/pixels/schema";
-import { dropBlock, pickBlockInList, pickBlocks } from "#/editor/pixels/blocks";
+import { dropBlock, pickBlockInList, pickBlocks } from "#/editor/pixels/blockPicking";
 import {
 	addLayer,
 	dropLayer,

@@ -12,7 +12,8 @@ import {
 } from "#/lib/math";
 
 import type { TPath } from "../geometry/path";
-import type { IShapeIndex, ITopology } from "../geometry/topology";
+import { type ITopology } from "../geometry/topology/findSurfaces";
+import { type IShapeIndex } from "../geometry/topology/shapeIndex";
 import type { IFacetLightSpot } from "../look/facets";
 import type { TDoc } from "../schema";
 import type { TBlend } from "../schema/look";

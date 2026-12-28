@@ -12,17 +12,8 @@ import { placedListsOf } from "../settings/itemLists";
 import type { IOwnNumber, TOwnSetting } from "../settings/kinds";
 import { ownPatch, ownSettingsOf } from "../settings/ownSettings";
 
-import { tubeForm } from "./engravingForms";
-import {
-	cutAlong,
-	type ILine,
-	type IStops,
-	newInk,
-	PER_KNOT,
-	printCut,
-	type TWaver,
-	widthAt,
-} from "./engravingLines";
+import { tubeForm } from "./engravedTube";
+import { cutAlong, type ILine } from "./engravingLines";
 import {
 	hasSky,
 	newForm,
@@ -36,6 +27,8 @@ import {
 	FORM_SETTINGS,
 	HATCH_SETTINGS,
 } from "./engravingSettings";
+import { widthAt } from "./hatchFields";
+import { type IStops, newInk, PER_KNOT, printCut, type TWaver } from "./inkedLines";
 
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 const START: TPatternSettings = { ...startingSettingsOf("engraving"), size: 7 };

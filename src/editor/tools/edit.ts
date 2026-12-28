@@ -9,7 +9,7 @@ import {
 	setPointSmooth,
 	splitEdge,
 } from "#/doc/geometry/network";
-import { edgeIdsOfSurfaceKey } from "#/doc/geometry/topology";
+import { edgeIdsOfSurfaceKey } from "#/doc/geometry/topology/findSurfaces";
 import type { TShape } from "#/doc/schema/shape";
 import {
 	applyMatrix,

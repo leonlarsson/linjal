@@ -13,7 +13,9 @@ import {
 	setPointSmooth,
 	splitEdge,
 } from "./geometry/network";
-import { carryOverSurfaces, freshTopologyOf, surfaceAt, topologyOf } from "./geometry/topology";
+import { freshTopologyOf, topologyOf } from "./geometry/topology/findSurfaces";
+import { surfaceAt } from "./geometry/topology/shapeIndex";
+import { carryOverSurfaces } from "./geometry/topology/surfaceFills";
 import { gridShape, newDoc, polygonShape, polylineShape, rectShape } from "./makers";
 import { fanSurfaces } from "./operations";
 import { DOCUMENT_ID, DocSchema } from "./schema";

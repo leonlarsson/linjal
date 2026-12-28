@@ -3,7 +3,7 @@ import { applyMatrix, centerOf, degToRad, IDENTITY, isEmptyBounds, type TVec } f
 
 import { curveOfEdge, flattenCurve } from "../geometry/bezier";
 import { polygonPath } from "../geometry/path";
-import { polygonsOfSurface } from "../geometry/topology";
+import { polygonsOfSurface } from "../geometry/topology/shapeIndex";
 import { mainColorOf, tint } from "../look/paint";
 import type { TDoc } from "../schema";
 import type { TShape } from "../schema/shape";

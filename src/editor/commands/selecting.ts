@@ -1,6 +1,6 @@
 import { sceneOf } from "#/doc/display/scene";
 import { connectedPoints } from "#/doc/geometry/network";
-import { topologyOf } from "#/doc/geometry/topology";
+import { topologyOf } from "#/doc/geometry/topology/findSurfaces";
 import { membersOf, unitOf } from "#/doc/groups";
 import type { TShape } from "#/doc/schema/shape";
 

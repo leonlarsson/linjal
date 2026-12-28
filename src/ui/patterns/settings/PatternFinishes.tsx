@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 
+import { type IFinishColor } from "#/doc/finishes/finishKinds/kindParts";
 import { FINISH_LOOKS, lookOfFinishes } from "#/doc/finishes/finishLooks";
 import type { TFinish, TFinishKind } from "#/doc/finishes/finishSchema";
-import { finishNameOf, type IFinishColor } from "#/doc/finishes/finishSettings";
+import { finishNameOf } from "#/doc/finishes/finishSettings";
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { NO_LOOK, OWN_LOOK, useLookPictures } from "#/render/pictures/useLookPictures";
 import { ColorField, Icon, type TIconName, Tooltip } from "#/ui/kit";

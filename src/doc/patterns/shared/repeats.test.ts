@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { buildDisplayList } from "#/doc/display/buildDisplayList";
-import { indexShape, polygonsOfSurface, topologyOf } from "#/doc/geometry/topology";
+import { topologyOf } from "#/doc/geometry/topology/findSurfaces";
+import { indexShape, polygonsOfSurface } from "#/doc/geometry/topology/shapeIndex";
 import { newDoc } from "#/doc/makers";
 import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";

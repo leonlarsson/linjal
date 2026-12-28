@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { topologyOf } from "#/doc/geometry/topology";
+import { topologyOf } from "#/doc/geometry/topology/findSurfaces";
 import { withKind } from "#/doc/patterns/kinds/changeKind";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { makePattern } from "#/doc/patterns/makePattern";

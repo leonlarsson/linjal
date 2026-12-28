@@ -11,7 +11,8 @@ import {
 } from "#/lib/math";
 
 import { pointInsidePolygons } from "../geometry/bezier";
-import { freshTopologyOf, indexShape, polygonsOfSurface } from "../geometry/topology";
+import { freshTopologyOf } from "../geometry/topology/findSurfaces";
+import { indexShape, polygonsOfSurface } from "../geometry/topology/shapeIndex";
 import { makeEdge, makePoint, newShape } from "../makers";
 import type { TPaint } from "../schema/paint";
 import type { TEdge, TPoint, TShape } from "../schema/shape";

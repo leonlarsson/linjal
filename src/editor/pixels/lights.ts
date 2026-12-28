@@ -20,7 +20,7 @@ import { reachScale } from "../canvas/pointer";
 import { requestRedraw } from "../canvas/toolOverlay";
 import { editor } from "../store/store";
 
-import { changeOneBlock } from "./blocks";
+import { changeOneBlock } from "./blockChanges";
 import { around, commitPixels, hideLive, showLive } from "./live";
 import { isPixelToolInHand, LIGHTS_ID, pixelOptions } from "./options";
 import { changePixels, pictureInHand, type TPixelShape } from "./pictures";

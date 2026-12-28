@@ -3,7 +3,7 @@ import type { z } from "zod";
 import { clamp } from "#/lib/math";
 
 import { defOf, innerOf } from "../checking/schemaWalk";
-import { paintOfSurface } from "../geometry/topology";
+import { paintOfSurface } from "../geometry/topology/surfaceFills";
 import { patternSettingName } from "../patterns/settings/settingNames";
 import { BackgroundSchema, DOCUMENT_ID, GroupSchema, type IDocOwner, type TGroup } from "../schema";
 import type { TKeyValue } from "../schema/animation";

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { topologyOf } from "#/doc/geometry/topology";
+import { topologyOf } from "#/doc/geometry/topology/findSurfaces";
 import { membersOf, pathOfGroup } from "#/doc/groups";
 import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { shuffled } from "#/doc/patterns/holds";

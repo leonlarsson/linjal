@@ -56,7 +56,7 @@ import {
 import { SYMMETRY_KEY, toggleSymmetry } from "../commands/symmetry";
 import { openDocFromFile, saveDocAs, saveDocToFile } from "../keeping/persistence";
 import { isTabForPoints } from "../keeping/tabKey";
-import { flipBlocks, nudgeBlocks } from "../pixels/blocks";
+import { flipBlocks, nudgeBlocks } from "../pixels/blockChanges";
 import { usePixelBrowser } from "../pixels/browser";
 import { addFrame, stepPixelFrame } from "../pixels/frames";
 import { nudgeLight } from "../pixels/lights";

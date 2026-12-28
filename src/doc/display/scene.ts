@@ -14,7 +14,7 @@ import {
 
 import { applyEffects, worksOnGroupAsOne } from "../animation/effects";
 import { poseGroup, poseShape, tracksOfShape } from "../animation/pose";
-import { topologyOf } from "../geometry/topology";
+import { topologyOf } from "../geometry/topology/findSurfaces";
 import { masksOf, pathOfGroup } from "../groups";
 import type { IFacetLightSpot } from "../look/facets";
 import { withPatternsAt } from "../patterns/motion/patternsAt";

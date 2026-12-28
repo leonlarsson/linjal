@@ -1,4 +1,4 @@
-import { lampsOf } from "#/doc/finishes/finishSettings";
+import { lampsOf } from "#/doc/finishes/finishLamps";
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 
 import { DAY_PACE } from "./loopLengths";

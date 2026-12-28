@@ -6,7 +6,7 @@ import { centerOf, isEmptyBounds } from "#/lib/math";
 
 import { valueAt, writeAnimated } from "../animating/animate";
 import { boundsOfShape, boundsOfShapes } from "../canvas/hitTest";
-import { arrangeBlocks } from "../pixels/blocks";
+import { arrangeBlocks } from "../pixels/blockChanges";
 import { editedShape, editor, type IEditorState, selectedShapes } from "../store/store";
 import { pointsOfSelection } from "../tools/edit";
 

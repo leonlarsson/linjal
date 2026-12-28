@@ -8,7 +8,7 @@ import {
 	useState,
 } from "react";
 
-import { allPlacedOf } from "#/doc/finishes/finishSettings";
+import { allPlacedOf } from "#/doc/finishes/finishLamps";
 import { unfinishedMarginOf } from "#/doc/finishes/finishSheet";
 import {
 	centerAt,

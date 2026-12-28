@@ -22,7 +22,7 @@ import {
 	ridersOf,
 } from "#/editor/commands/follow";
 import { useEditor } from "#/editor/store/store";
-import { pickLine } from "#/editor/tools/select";
+import { pickLine } from "#/editor/tools/selectParts/picking";
 import {
 	Button,
 	ColorField,

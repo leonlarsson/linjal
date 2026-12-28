@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { surfaceAt } from "#/doc/geometry/topology";
+import { surfaceAt } from "#/doc/geometry/topology/shapeIndex";
 
 import { NOTHING } from "./draw";
 import { outlinesOfPicture } from "./toShape";

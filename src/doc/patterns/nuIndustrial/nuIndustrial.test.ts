@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { isInsidePolygons } from "#/doc/geometry/bezier";
-import { topologyOf } from "#/doc/geometry/topology";
+import { topologyOf } from "#/doc/geometry/topology/findSurfaces";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { makePattern } from "#/doc/patterns/makePattern";
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";

@@ -2,7 +2,8 @@ import { type Draft, produce } from "immer";
 import { create } from "zustand";
 
 import { surfaceOfProperty, surfaceTrackRenames } from "#/doc/animation/animatable";
-import { freshTopologyOf, keepSurfaces } from "#/doc/geometry/topology";
+import { keepSurfaces } from "#/doc/geometry/topology/crossing";
+import { freshTopologyOf } from "#/doc/geometry/topology/findSurfaces";
 import { deepestGroupHolding, tidyGroups } from "#/doc/groups";
 import { syncLinked } from "#/doc/links";
 import { DEFAULT_BRUSH, type IBrush } from "#/doc/makers";

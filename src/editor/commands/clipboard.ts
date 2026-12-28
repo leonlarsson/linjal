@@ -1,7 +1,7 @@
 import { pointProperty } from "#/doc/animation/animatable";
 import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { removeEdges, removePoints } from "#/doc/geometry/network";
-import { edgeIdsOfSurfaceKey } from "#/doc/geometry/topology";
+import { edgeIdsOfSurfaceKey } from "#/doc/geometry/topology/findSurfaces";
 import { groupsForCopies, tracksForCopiedGroups } from "#/doc/groups";
 import { newId } from "#/doc/ids";
 import { copyOfShape } from "#/doc/operations";
@@ -11,7 +11,7 @@ import type { TShape } from "#/doc/schema/shape";
 import { displayListToSvg } from "#/doc/svg/svg";
 
 import { notify } from "../asking/toasts";
-import { duplicateBlocks, removeBlocks } from "../pixels/blocks";
+import { duplicateBlocks, removeBlocks } from "../pixels/blockChanges";
 import { removePickedLight } from "../pixels/lights";
 import {
 	copyPixels,

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { allPlacedOf } from "#/doc/finishes/finishSettings";
+import { allPlacedOf } from "#/doc/finishes/finishLamps";
 import { unfinishedMarginOf } from "#/doc/finishes/finishSheet";
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { pickedIn } from "#/doc/patterns/settings/itemLists";

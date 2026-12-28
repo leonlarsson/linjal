@@ -23,7 +23,7 @@ import {
 import { poseGroup } from "../animation/pose";
 import { bakeCorners } from "../geometry/corners";
 import type { TPath } from "../geometry/path";
-import { indexShape } from "../geometry/topology";
+import { indexShape } from "../geometry/topology/shapeIndex";
 import { pathOfGroup } from "../groups";
 import type { TDoc, TGroup } from "../schema";
 import type { TFollow, TShape, TTrail } from "../schema/shape";

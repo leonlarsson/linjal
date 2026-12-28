@@ -10,7 +10,7 @@ import {
 	setPointSmooth,
 	weldPoints,
 } from "#/doc/geometry/network";
-import { topologyOf } from "#/doc/geometry/topology";
+import { topologyOf } from "#/doc/geometry/topology/findSurfaces";
 import { mainColorOf } from "#/doc/look/paint";
 import { fanSurfaces, shadeFacets, subdivideEdges } from "#/doc/operations";
 import type { TPaint } from "#/doc/schema/paint";

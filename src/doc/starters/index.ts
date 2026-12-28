@@ -4,7 +4,7 @@ import type { TDoc } from "../schema";
 import { createKaleidoscopeDoc } from "./kaleidoscope";
 import { createLightShowDoc } from "./lightShow";
 import { createLitGemDoc } from "./litGem";
-import { createMonaLisaDoc } from "./monaLisa";
+import { createMonaLisaDoc } from "./monaLisa/monaLisa";
 import { createPrismDoc } from "./prism";
 import { createSolarDoc } from "./solar/solar";
 import { createSpectrumDoc } from "./spectrum";

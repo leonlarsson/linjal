@@ -4,6 +4,7 @@ import { describe, expect, test } from "vitest";
 import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import type { IDisplayList, IDrawGroup } from "#/doc/display/drawList";
 import { withFinishes } from "#/doc/finishes";
+import { LAMP_COLORS, LAMP_SETTINGS } from "#/doc/finishes/finishLamps";
 import { FINISH_LOOKS } from "#/doc/finishes/finishLooks";
 import { filled, type IFinishSheet, laid } from "#/doc/finishes/finishParts";
 import {
@@ -18,8 +19,6 @@ import {
 	finishColorsOf,
 	finishListOf,
 	finishSettingsOf,
-	LAMP_COLORS,
-	LAMP_SETTINGS,
 	newFinish,
 } from "#/doc/finishes/finishSettings";
 import { lightOfPicture } from "#/doc/finishes/pictureLight";

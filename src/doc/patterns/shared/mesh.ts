@@ -1,9 +1,9 @@
+import { crossingOfCells } from "#/doc/geometry/topology/crossing";
 import {
-	crossingOfCells,
 	edgeIdsOfSurfaceKey,
 	freshTopologyOf,
 	surfaceKeyOf,
-} from "#/doc/geometry/topology";
+} from "#/doc/geometry/topology/findSurfaces";
 import { colorOfGradientAt, type TGradientPaint } from "#/doc/look/paint";
 import { newShapeOf } from "#/doc/makers";
 import { FacetsSchema } from "#/doc/schema/look";

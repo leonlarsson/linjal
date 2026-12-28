@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 
-import { allPlacedOf } from "#/doc/finishes/finishSettings";
+import { allPlacedOf } from "#/doc/finishes/finishLamps";
 import { CITY_LISTS, cityThingNameOf } from "#/doc/patterns/city/cityThings";
 import { foldListOf, hatchListOf } from "#/doc/patterns/engraving/engravingSettings";
 import { linesOf } from "#/doc/patterns/lines";

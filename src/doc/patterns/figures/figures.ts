@@ -15,7 +15,7 @@ import { mixColors } from "#/lib/color";
 import { clamp, lerp, mod, seededRandom, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import type { IFact } from "../readouts/instruments";
+import { type IFact } from "../readouts/instrumentParts";
 import {
 	bendOf,
 	cardRectOf,

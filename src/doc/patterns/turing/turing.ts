@@ -1,4 +1,4 @@
-import { surfaceKeyOf } from "#/doc/geometry/topology";
+import { surfaceKeyOf } from "#/doc/geometry/topology/findSurfaces";
 import { makeGroup, makePoint, newShape } from "#/doc/makers";
 import {
 	type TTuring,

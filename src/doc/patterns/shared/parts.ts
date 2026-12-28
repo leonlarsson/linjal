@@ -1,4 +1,4 @@
-import { surfaceKeyOf, topologyOf } from "#/doc/geometry/topology";
+import { surfaceKeyOf, topologyOf } from "#/doc/geometry/topology/findSurfaces";
 import { newId } from "#/doc/ids";
 import { makeEdge, makePoint, newShapeOf, rectShape } from "#/doc/makers";
 import type { TGroup } from "#/doc/schema";

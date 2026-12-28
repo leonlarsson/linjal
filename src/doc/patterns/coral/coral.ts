@@ -1,5 +1,5 @@
 import { isInsidePolygons } from "#/doc/geometry/bezier";
-import { surfaceKeyOf } from "#/doc/geometry/topology";
+import { surfaceKeyOf } from "#/doc/geometry/topology/findSurfaces";
 import { makeEdge, makeGroup, makePoint, newShape, rectShape } from "#/doc/makers";
 import {
 	CORAL_STYLES,

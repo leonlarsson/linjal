@@ -1,4 +1,4 @@
-import { surfaceKeyOf } from "#/doc/geometry/topology";
+import { surfaceKeyOf } from "#/doc/geometry/topology/findSurfaces";
 import { makeGroup, newShapeOf } from "#/doc/makers";
 import { type TGroup } from "#/doc/schema";
 import { type TStroke } from "#/doc/schema/look";

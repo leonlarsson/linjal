@@ -4,7 +4,8 @@ import { polylineShape, rectShape } from "../makers";
 
 import { signedArea } from "./bezier";
 import { bakeCorners, cornersOf } from "./corners";
-import { freshTopologyOf, indexShape, pathOfSurface, polygonsOfSurface } from "./topology";
+import { freshTopologyOf } from "./topology/findSurfaces";
+import { indexShape, pathOfSurface, polygonsOfSurface } from "./topology/shapeIndex";
 
 const areaOf = (shape: ReturnType<typeof rectShape>) => {
 	const index = indexShape(shape);

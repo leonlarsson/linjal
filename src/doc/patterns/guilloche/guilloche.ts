@@ -1,4 +1,4 @@
-import { surfaceKeyOf } from "#/doc/geometry/topology";
+import { surfaceKeyOf } from "#/doc/geometry/topology/findSurfaces";
 import { newId } from "#/doc/ids";
 import { makeGroup, newShape, rectShape } from "#/doc/makers";
 import { GuillocheRingSchema } from "#/doc/patterns/guilloche/guillocheSchema";

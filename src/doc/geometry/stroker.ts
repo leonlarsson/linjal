@@ -10,7 +10,9 @@ import type { TEdge, TPoint, TShape } from "../schema/shape";
 import { flattenCurve, isInsidePolygons, splitCurve, type TCurve } from "./bezier";
 import { type ICombined, resolveNetwork } from "./boolean";
 import { bakeCorners } from "./corners";
-import { freshTopologyOf, indexShape, paintOfSurface, polygonsOfSurface } from "./topology";
+import { freshTopologyOf } from "./topology/findSurfaces";
+import { indexShape, polygonsOfSurface } from "./topology/shapeIndex";
+import { paintOfSurface } from "./topology/surfaceFills";
 import { profiledPolygons } from "./widthProfile";
 
 type TJoin = TStroke["join"];

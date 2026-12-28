@@ -1,4 +1,4 @@
-import { topologyOf } from "#/doc/geometry/topology";
+import { topologyOf } from "#/doc/geometry/topology/findSurfaces";
 import {
 	groupIdsUnder,
 	groupOf,

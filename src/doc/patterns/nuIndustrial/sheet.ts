@@ -1,4 +1,4 @@
-import { surfaceKeyOf } from "#/doc/geometry/topology";
+import { surfaceKeyOf } from "#/doc/geometry/topology/findSurfaces";
 import { newShapeOf } from "#/doc/makers";
 import { type TDotShape } from "#/doc/schema/look";
 import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";

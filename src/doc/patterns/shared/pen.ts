@@ -1,6 +1,6 @@
 import type { z } from "zod";
 
-import { surfaceKeyOf } from "#/doc/geometry/topology";
+import { surfaceKeyOf } from "#/doc/geometry/topology/findSurfaces";
 import { newShapeOf } from "#/doc/makers";
 import type { ShapeSchema, TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { letterWidth, type TLetterFace } from "#/doc/text/characters";

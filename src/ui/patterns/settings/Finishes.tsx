@@ -1,8 +1,14 @@
 import { type ReactNode, useState } from "react";
 
-import type { TFinish } from "#/doc/finishes/finishSchema";
 import {
 	allPlacedOf,
+	LAMP_COLORS,
+	LAMP_SETTINGS,
+	lampsOf,
+	withLamps,
+} from "#/doc/finishes/finishLamps";
+import type { TFinish } from "#/doc/finishes/finishSchema";
+import {
 	FINISH_WORDS,
 	finishColorsOf,
 	finishListOf,
@@ -10,11 +16,7 @@ import {
 	finishSettingsOf,
 	finishTextOf,
 	finishThrowOf,
-	LAMP_COLORS,
-	LAMP_SETTINGS,
-	lampsOf,
 	whyNoFinishThrow,
-	withLamps,
 } from "#/doc/finishes/finishSettings";
 import { hasSplitMiddle } from "#/doc/finishes/finishSplit";
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";

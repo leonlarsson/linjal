@@ -22,13 +22,9 @@ import {
 	removeLoosePoints,
 	splitEdge,
 } from "./network";
-import {
-	freshTopologyOf,
-	type IHalfEdge,
-	indexShape,
-	paintOfSurface,
-	polygonsOfSurface,
-} from "./topology";
+import { freshTopologyOf, type IHalfEdge } from "./topology/findSurfaces";
+import { indexShape, polygonsOfSurface } from "./topology/shapeIndex";
+import { paintOfSurface } from "./topology/surfaceFills";
 
 /**
  * Combining shapes by the areas they enclose.

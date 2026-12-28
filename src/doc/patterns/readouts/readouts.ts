@@ -24,7 +24,8 @@ import {
 import { backdropOf, type IPatternMade, middleOf, throwOfId } from "../shared/parts";
 import { type IRect, makePen } from "../shared/pen";
 
-import { type IFact, INSTRUMENTS, type TInstrument } from "./instruments";
+import { type IFact, type TInstrument } from "./instrumentParts";
+import { INSTRUMENTS } from "./instruments";
 
 /**
  * Readouts: cards with an instrument each, drawn in thin lines on quiet paper with one accent.

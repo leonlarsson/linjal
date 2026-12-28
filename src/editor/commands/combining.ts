@@ -6,13 +6,13 @@ import { combineShapes, type ICombined, type TBooleanKind } from "#/doc/geometry
 import { bakeCorners, cornerRadiusOf } from "#/doc/geometry/corners";
 import { connectedPoints } from "#/doc/geometry/network";
 import { offsetOfShape, outlineOfShapeStroke } from "#/doc/geometry/stroker";
+import { addCrossingOf } from "#/doc/geometry/topology/crossing";
 import {
-	addCrossingOf,
 	edgeIdsOfSurfaceKey,
 	freshTopologyOf,
-	paintOfSurface,
 	topologyOf,
-} from "#/doc/geometry/topology";
+} from "#/doc/geometry/topology/findSurfaces";
+import { paintOfSurface } from "#/doc/geometry/topology/surfaceFills";
 import { newId } from "#/doc/ids";
 import { applyTransform, centerOrigin, transformPoints } from "#/doc/operations";
 import type { TDoc } from "#/doc/schema";

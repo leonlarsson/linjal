@@ -5,7 +5,8 @@ import type { TShape } from "../schema/shape";
 
 import { signedArea } from "./bezier";
 import { combineShapes, type ICombined, type TBooleanKind } from "./boolean";
-import { freshTopologyOf, indexShape, polygonsOfSurface } from "./topology";
+import { freshTopologyOf } from "./topology/findSurfaces";
+import { indexShape, polygonsOfSurface } from "./topology/shapeIndex";
 
 const areaOf = (result: ICombined | null) => {
 	if (!result) {

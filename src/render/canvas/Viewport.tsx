@@ -45,7 +45,7 @@ import { drawDisplayList } from "./drawCanvas";
 import { listOfDrawnShape } from "./drawnShape";
 import { isSameZoom, newLayerKeep, nextLayerFrame } from "./keptLayers";
 import { reachOfList } from "./layers";
-import { drawOverlay } from "./overlay";
+import { drawOverlay } from "./overlay/overlay";
 import { Rulers } from "./Rulers";
 import { drawSymmetryGuides } from "./symmetryGuides";
 import { canvasTokens } from "./tokens";

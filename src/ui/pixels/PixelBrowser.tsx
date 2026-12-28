@@ -10,11 +10,11 @@ import { blocksFor, type TBlockKit } from "#/doc/pixels/block/blockLoader";
 import { PIXEL_PALETTES } from "#/doc/pixels/paint/ramps";
 import { TEXTURE_GROUPS } from "#/doc/pixels/paint/textureList";
 import { pictureOf, pictureUrl } from "#/doc/pixels/picture/draw";
-import type { IPixelScene } from "#/doc/pixels/scenes";
+import { type IPixelScene } from "#/doc/pixels/scenes/sceneParts";
 import type { TPixels } from "#/doc/pixels/schema";
 import { type IPixelTool, OWN_BRUSH_ID, TOOL_GROUPS, TOOLS } from "#/doc/pixels/tools";
 import { startDoc } from "#/editor/keeping/persistence";
-import { dragBlockOut, takeBlock } from "#/editor/pixels/blocks";
+import { dragBlockOut, takeBlock } from "#/editor/pixels/blockPlacing";
 import {
 	BROWSER_WIDTHS,
 	closeBrowserIfNarrow,

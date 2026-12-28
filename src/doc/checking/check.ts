@@ -9,7 +9,7 @@ import {
 } from "../animation/animatable";
 import { clipTimesOf } from "../animation/clips";
 import { matrixOfShape } from "../display/posed";
-import { freshTopologyOf } from "../geometry/topology";
+import { freshTopologyOf } from "../geometry/topology/findSurfaces";
 import { pathOfGroup } from "../groups";
 import { isPainted, problemsInPixels } from "../pixels/picture/shape";
 import { DOCUMENT_ID, DocSchema, docOwnerOf, type TDoc } from "../schema";

@@ -8,11 +8,10 @@ import { buildDisplayList } from "../display/buildDisplayList";
 import {
 	edgeIdsOfSurfaceKey,
 	freshTopologyOf,
-	indexShape,
-	paintOfSurface,
-	polygonsOfSurface,
 	topologyOf,
-} from "../geometry/topology";
+} from "../geometry/topology/findSurfaces";
+import { indexShape, polygonsOfSurface } from "../geometry/topology/shapeIndex";
+import { paintOfSurface } from "../geometry/topology/surfaceFills";
 import { membersOf } from "../groups";
 import { newDoc } from "../makers";
 import type { TShape } from "../schema/shape";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { freshTopologyOf } from "../geometry/topology";
+import { freshTopologyOf } from "../geometry/topology/findSurfaces";
 
 import {
 	ellipseSubpath,

@@ -14,15 +14,14 @@ import {
 	changeLooks,
 	cleanBlocks,
 	duplicateBlocks,
-	finerPixelsFor,
 	orderBlocks,
 	paintBlocks,
-	pickedBlocks,
 	removeBlocks,
 	shuffleLooks,
 	stepBlocks,
-	takeBlock,
-} from "#/editor/pixels/blocks";
+} from "#/editor/pixels/blockChanges";
+import { pickedBlocks } from "#/editor/pixels/blockPicking";
+import { finerPixelsFor, takeBlock } from "#/editor/pixels/blockPlacing";
 import { buildLooksAhead, nextTurn } from "#/editor/pixels/blocksAhead";
 import { PLACE_ID, usePixelOptions } from "#/editor/pixels/options";
 import { useEditor } from "#/editor/store/store";

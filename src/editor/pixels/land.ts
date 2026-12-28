@@ -19,17 +19,15 @@ import type { TVec } from "#/lib/math";
 
 import { editor, NO_SELECTION } from "../store/store";
 
+import { blockUnder, pickBlocks, pickedBlocks } from "./blockPicking";
 import {
-	blockUnder,
 	newSeed,
-	pickBlocks,
-	pickedBlocks,
 	pictureToPlaceOn,
 	posingIn,
 	reachOfBlocks,
 	spotIn,
 	withBlocks,
-} from "./blocks";
+} from "./blockPlacing";
 import { commitPixels, hideLive, type IFound, showLive } from "./live";
 import { LANDS, pixelOptions, pixelToolOf, tipOf } from "./options";
 import { blockLayerFor, canChange } from "./pictures";

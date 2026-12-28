@@ -1,5 +1,9 @@
 import { combineShapes } from "#/doc/geometry/boolean";
-import { edgeIdsOfSurfaceKey, freshTopologyOf, surfaceKeyOf } from "#/doc/geometry/topology";
+import {
+	edgeIdsOfSurfaceKey,
+	freshTopologyOf,
+	surfaceKeyOf,
+} from "#/doc/geometry/topology/findSurfaces";
 import { newShapeOf } from "#/doc/makers";
 import type { TPaint } from "#/doc/schema/paint";
 import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";

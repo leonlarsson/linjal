@@ -12,7 +12,7 @@ import {
 	segmentCrossing,
 	splitCurve,
 } from "./bezier";
-import { renameEdgeInSurfaces } from "./topology";
+import { renameEdgeInSurfaces } from "./topology/surfaceFills";
 import { sharesOfEdge } from "./widthProfile";
 
 /**

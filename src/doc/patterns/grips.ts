@@ -1,7 +1,7 @@
 import { clamp, type TVec } from "#/lib/math";
 import type { ISize } from "#/lib/size";
 
-import { allPlacedOf } from "../finishes/finishSettings";
+import { allPlacedOf } from "../finishes/finishLamps";
 
 import { patternKindOf, whyLeftOut } from "./kinds/kinds";
 import type { TPatternSetting } from "./kinds/kindTypes";

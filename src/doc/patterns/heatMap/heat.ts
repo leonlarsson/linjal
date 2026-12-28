@@ -1,4 +1,4 @@
-import { surfaceKeyOf } from "#/doc/geometry/topology";
+import { surfaceKeyOf } from "#/doc/geometry/topology/findSurfaces";
 import { makeGroup, newShapeOf } from "#/doc/makers";
 import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { mixColors } from "#/lib/color";

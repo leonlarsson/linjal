@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { turnBetween } from "#/lib/math";
 
-import { allPlacedOf } from "../finishes/finishSettings";
+import { allPlacedOf } from "../finishes/finishLamps";
 import { ShapeSchema } from "../schema/shape";
 
 import { centerAt, patternGripsOf, pulledTo, turnedTo, withPlaceCopied } from "./grips";

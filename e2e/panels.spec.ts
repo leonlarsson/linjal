@@ -2051,7 +2051,7 @@ test("a low wave is dragged on the picture from where others lie too, and goes a
 
 		return kept.pattern.ridgelines?.waves ?? [];
 	};
-	await unfold(page, /^Waves\s*3$/);
+	await unfold(page, /^Waves/);
 	await page.getByRole("button", { name: "Place on picture, waves" }).click();
 	// Its height's handle keeps off it, however low it is.
 	await page.getByRole("button", { name: "Wave 3 on the picture" }).hover();

@@ -1,7 +1,7 @@
 import type { FIGURE_WORDS, FIGURES } from "#/doc/patterns/figures/figureSchema";
 import { clamp, degToRad, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
 
-import type { IFact, IInks } from "../readouts/instruments";
+import { type IFact, type IInks } from "../readouts/instrumentParts";
 import { arcOf, type TPen } from "../shared/pen";
 
 /**

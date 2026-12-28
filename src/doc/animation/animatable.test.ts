@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildDisplayList } from "../display/buildDisplayList";
 import { symmetryMatrices } from "../display/posed";
-import { freshTopologyOf } from "../geometry/topology";
+import { freshTopologyOf } from "../geometry/topology/findSurfaces";
 import { makeGroup, newDoc, polylineShape, rectShape } from "../makers";
 import {
 	applySymmetry,

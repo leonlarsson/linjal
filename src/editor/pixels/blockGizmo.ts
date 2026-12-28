@@ -17,7 +17,9 @@ import {
 } from "../canvas/gizmo";
 import { editor, type IEditorState } from "../store/store";
 
-import { beginMoving, goOnShaping, pickedAsShown, pickedBlocks, spotIn } from "./blocks";
+import { beginMoving, goOnShaping, pickedAsShown } from "./blockMoving";
+import { pickedBlocks } from "./blockPicking";
+import { spotIn } from "./blockPlacing";
 import { around } from "./live";
 import { pixelOptions } from "./options";
 import { placeOf } from "./stroke";

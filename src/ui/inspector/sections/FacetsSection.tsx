@@ -1,7 +1,7 @@
-import { topologyOf } from "#/doc/geometry/topology";
+import { topologyOf } from "#/doc/geometry/topology/findSurfaces";
 import { changeAnimated, changeShapes } from "#/editor/animating/change";
 import { setOverlay } from "#/editor/canvas/toolOverlay";
-import { pickShape } from "#/editor/tools/select";
+import { pickShape } from "#/editor/tools/selectParts/picking";
 import {
 	Button,
 	Field,

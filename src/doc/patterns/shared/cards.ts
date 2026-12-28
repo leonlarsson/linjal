@@ -5,7 +5,7 @@ import { contrastOf, mixColors } from "#/lib/color";
 import type { IBounds } from "#/lib/math";
 import { clamp, seededRandom, TAU, type TVec } from "#/lib/math";
 
-import type { IInks } from "../readouts/instruments";
+import { type IInks } from "../readouts/instrumentParts";
 
 import type { IRect, TPen } from "./pen";
 

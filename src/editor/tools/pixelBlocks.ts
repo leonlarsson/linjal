@@ -9,15 +9,12 @@ import { setOverlay } from "../canvas/toolOverlay";
 import { beginShaping, blockHandleAt, goOnWithHandle } from "../pixels/blockGizmo";
 import {
 	beginMoving,
-	blockUnder,
 	dropMoving,
 	endMoving,
 	goOnMoving,
-	pickBlocks,
-	pickBlocksIn,
 	pickedAsShown,
-	pickedBlocks,
-} from "../pixels/blocks";
+} from "../pixels/blockMoving";
+import { blockUnder, pickBlocks, pickBlocksIn, pickedBlocks } from "../pixels/blockPicking";
 import { pixelOptions } from "../pixels/options";
 import { sidesOfGrid, type TSide } from "../pixels/outline";
 import { pictureInHand, type TPixelShape } from "../pixels/pictures";

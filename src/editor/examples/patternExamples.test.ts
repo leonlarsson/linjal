@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { freshTopologyOf } from "#/doc/geometry/topology";
+import { freshTopologyOf } from "#/doc/geometry/topology/findSurfaces";
 import { copyOfShape } from "#/doc/operations";
 import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";

@@ -8,19 +8,17 @@ import { type ILit, tonedBy, unitOf } from "./engravingLight";
 import {
 	cutTo,
 	HAIR,
-	type IHatch,
 	type ILine,
 	isCrowdedOut,
 	newCut,
 	rankOf,
-	softNoise,
 	spanWithin,
 	startCut,
-	type THides,
 	type TOnCut,
-	wholeAt,
-	widthAt,
 } from "./engravingLines";
+import { softNoise } from "./handNoise";
+import { type IHatch, wholeAt, widthAt } from "./hatchFields";
+import { type THides } from "./inkedLines";
 
 /**
  * An engraving's sea.

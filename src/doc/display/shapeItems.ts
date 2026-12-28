@@ -5,7 +5,7 @@ import { curveLength, isInsidePolygons } from "../geometry/bezier";
 import { curvedOutline } from "../geometry/curvedOutline";
 import { polygonPath, type TPath } from "../geometry/path";
 import { isPlainLines } from "../geometry/plainLines";
-import { pathOfSurface, polygonsOfSurface } from "../geometry/topology";
+import { pathOfSurface, polygonsOfSurface } from "../geometry/topology/shapeIndex";
 import { profiledOutline } from "../geometry/widthProfile";
 import { facetColorsOf, facetPiecesOf } from "../look/facets";
 import {

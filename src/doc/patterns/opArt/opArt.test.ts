@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { freshTopologyOf } from "#/doc/geometry/topology";
+import { freshTopologyOf } from "#/doc/geometry/topology/findSurfaces";
 import { withVariant } from "#/doc/patterns/kinds/changeKind";
 import { makePattern } from "#/doc/patterns/makePattern";
 import { MOST_TUNNELS, OpArtTunnelSchema, OpArtWarpSchema } from "#/doc/patterns/opArt/opArtSchema";

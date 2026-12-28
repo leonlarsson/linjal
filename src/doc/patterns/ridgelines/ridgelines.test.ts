@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { localBoundsOf } from "#/doc/display/reach";
 import { isInsidePolygons } from "#/doc/geometry/bezier";
-import { indexShape, polygonsOfSurface, topologyOf } from "#/doc/geometry/topology";
+import { topologyOf } from "#/doc/geometry/topology/findSurfaces";
+import { indexShape, polygonsOfSurface } from "#/doc/geometry/topology/shapeIndex";
 import { colorOfGradientAt, type TGradientPaint } from "#/doc/look/paint";
 import { withVariant } from "#/doc/patterns/kinds/changeKind";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";

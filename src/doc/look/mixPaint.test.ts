@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { surfaceProperty, surfaceTrackRenames } from "../animation/animatable";
 import { poseShape } from "../animation/pose";
 import { splitEdge } from "../geometry/network";
-import { freshTopologyOf } from "../geometry/topology";
+import { freshTopologyOf } from "../geometry/topology/findSurfaces";
 import { rectShape } from "../makers";
 import type { TPaint } from "../schema/paint";
 import { createPrismDoc } from "../starters/prism";

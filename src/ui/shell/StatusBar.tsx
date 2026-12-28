@@ -1,6 +1,6 @@
 import { formatForDisplay } from "@tanstack/react-hotkeys";
 
-import { topologyOf } from "#/doc/geometry/topology";
+import { topologyOf } from "#/doc/geometry/topology/findSurfaces";
 import { wholeGroupOf } from "#/doc/groups";
 import { fitArtboard, zoomAt, zoomToActualSize, zoomToSelection } from "#/editor/canvas/view";
 import { showDocumentSettings } from "#/editor/commands/selecting";

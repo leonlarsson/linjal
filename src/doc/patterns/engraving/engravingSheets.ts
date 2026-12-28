@@ -4,24 +4,12 @@ import { clamp, degToRad, type IBounds, lerp, TAU } from "#/lib/math";
 import type { TPattern } from "../patternSchema";
 import { middleOf, throwOfId } from "../shared/parts";
 
-import type { IForm } from "./engravingForms";
+import { type IForm } from "./engravedForm";
 import { AMBIENT, blockedBy, darkOf, givenBy, type ILit, tonedBy, unitOf } from "./engravingLight";
-import {
-	cutTo,
-	HAIR,
-	type IField,
-	type IHatch,
-	newCut,
-	rankOf,
-	slopesOf,
-	softNoise,
-	spanWithin,
-	startCut,
-	type TOnCut,
-	wholeAt,
-	widthAt,
-} from "./engravingLines";
+import { cutTo, HAIR, newCut, rankOf, spanWithin, startCut, type TOnCut } from "./engravingLines";
 import { movesOf } from "./engravingLook";
+import { softNoise } from "./handNoise";
+import { type IField, type IHatch, slopesOf, wholeAt, widthAt } from "./hatchFields";
 
 /**
  * What an engraving's things lie on or hang in front of: cloth in folds, a sea, a sky.

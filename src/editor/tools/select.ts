@@ -1,20 +1,7 @@
-import { produce } from "immer";
-
-import { worksOnGroupAsOne } from "#/doc/animation/effects";
 import { lightConeOf } from "#/doc/display/lights";
-import type { IPosedShape } from "#/doc/display/posed";
-import { sceneOf } from "#/doc/display/scene";
-import {
-	groupsForCopies,
-	membersOf,
-	pathOfGroup,
-	tracksForCopiedGroups,
-	unitOf,
-} from "#/doc/groups";
+import { unitOf } from "#/doc/groups";
 import { moveOrigin } from "#/doc/operations";
 import { wordOfLetters } from "#/doc/readyMotions/keepUp";
-import type { TDoc } from "#/doc/schema";
-import type { TShape } from "#/doc/schema/shape";
 import { editText } from "#/editor/canvas/textInHand";
 import {
 	angleOf,
@@ -30,42 +17,37 @@ import {
 	type TVec,
 } from "#/lib/math";
 
-import { valueAt, writeAnimated } from "../animating/animate";
+import { writeAnimated } from "../animating/animate";
 import { changeAnimated } from "../animating/change";
-import {
-	cursorOfHandle,
-	gizmoHandleAt,
-	gizmoOf,
-	OPPOSITE,
-	type TGizmoHandle,
-} from "../canvas/gizmo";
+import { cursorOfHandle, gizmoOf, OPPOSITE, type TGizmoHandle } from "../canvas/gizmo";
 import { drawnBoundsOf } from "../canvas/hitTest";
 import { coneHandlesOf } from "../canvas/lightCone";
 import { reachScale } from "../canvas/pointer";
-import { boxWidthAt, textBoxHandleOf } from "../canvas/textBoxHandle";
+import { boxWidthAt } from "../canvas/textBoxHandle";
 import { clearOverlay, setOverlay, toolOverlay } from "../canvas/toolOverlay";
-import { copiesWithTracks } from "../commands/clipboard";
 import { isRiding, releaseFollow, slideRidersTo } from "../commands/follow";
 import { exitGroup } from "../commands/groups";
-import { type IFollowingSide, snapDragToGuides, snapResizeToGuides } from "../commands/guides";
+import { snapDragToGuides, snapResizeToGuides } from "../commands/guides";
 import { selectUnderPointer } from "../commands/selecting";
 import { changeText } from "../commands/text";
 import { enterPixels } from "../pixels/pictures";
-import { editor, enteredGroupOf, type IEditorState, NO_SELECTION, shapeById } from "../store/store";
+import { editor, enteredGroupOf, NO_SELECTION, shapeById } from "../store/store";
 
-import { isInDoc, lineUnder, pickableAt, sceneNow } from "./shared";
-import type { IPointer, ITool } from "./types";
+import {
+	coneHandleAt,
+	handleAt,
+	originAt,
+	type TConeHandle,
+	TEXT_BOX_HINT,
+	textBoxAt,
+} from "./selectParts/handles";
+import { copyToMove, type IStart, moveThroughGroups, startsOf } from "./selectParts/moving";
+import { linePick, stopPickingLine } from "./selectParts/picking";
+import { followingSides, resizeStarts } from "./selectParts/resizing";
+import { isInDoc, pickableAt, sceneNow } from "./shared";
+import { type IPointer, type ITool } from "./types";
 
-interface IStart {
-	x: number;
-	y: number;
-	rotation: number;
-	scaleX: number;
-	scaleY: number;
-	originOnPage: TVec;
-}
-
-type TDrag =
+export type TDrag =
 	| {
 			kind: "move";
 			from: TVec;
@@ -104,313 +86,8 @@ type TDrag =
 	| { kind: "cone"; shapeId: string; handle: TConeHandle };
 
 let drag: TDrag | null = null;
+
 let gestureCount = 0;
-
-const moveThroughGroups = (
-	starts: Map<string, IStart>,
-): [number, number, number, number] | null => {
-	const { doc, time } = editor();
-	const [probeId] = starts.keys();
-	const groupIds = new Set(doc.groups.map((group) => group.id));
-	const hasGroupMotion =
-		doc.groups.some(
-			(group) =>
-				group.transform.rotation !== 0 ||
-				group.transform.scaleX !== 1 ||
-				group.transform.scaleY !== 1 ||
-				group.effects.some((effect) => effect.enabled && worksOnGroupAsOne(effect.kind)),
-		) || doc.animation.tracks.some((track) => groupIds.has(track.shapeId));
-
-	if (!hasGroupMotion || probeId === undefined) {
-		return null;
-	}
-
-	const placeAfter = (dx: number, dy: number): TVec | null => {
-		const trial = produce(doc, (draft) => {
-			for (const [id, start] of starts) {
-				writeAnimated(draft, id, "transform.x", start.x + dx);
-				writeAnimated(draft, id, "transform.y", start.y + dy);
-			}
-		});
-		const posed = sceneOf(trial, time).byId.get(probeId);
-
-		return posed ? applyMatrix(posed.matrix, posed.shape.origin) : null;
-	};
-	const at = placeAfter(0, 0);
-	const right = placeAfter(1, 0);
-	const down = placeAfter(0, 1);
-
-	if (!at || !right || !down) {
-		return null;
-	}
-
-	const a = right[0] - at[0];
-	const b = down[0] - at[0];
-	const c = right[1] - at[1];
-	const d = down[1] - at[1];
-	const det = a * d - b * c;
-
-	if (
-		Math.abs(det) < 1e-6 ||
-		(Math.abs(a - 1) < 1e-6 && Math.abs(d - 1) < 1e-6 && Math.abs(b) < 1e-6 && Math.abs(c) < 1e-6)
-	) {
-		return null;
-	}
-
-	return [d / det, -b / det, -c / det, a / det];
-};
-
-const numberAt = (shapeId: string, property: string) => {
-	const { doc, time } = editor();
-	const shape = shapeById(doc, shapeId);
-	const value = shape ? valueAt(doc, shape, property, time) : null;
-
-	return typeof value === "number" ? value : 0;
-};
-
-const startsOf = (shapeIds: string[]) => {
-	const starts = new Map<string, IStart>();
-	const { doc } = editor();
-
-	for (const id of shapeIds) {
-		const shape = shapeById(doc, id);
-
-		if (!shape || shape.isLocked) {
-			continue;
-		}
-
-		const x = numberAt(id, "transform.x");
-		const y = numberAt(id, "transform.y");
-		starts.set(id, {
-			x,
-			y,
-			rotation: numberAt(id, "transform.rotation"),
-			scaleX: numberAt(id, "transform.scaleX"),
-			scaleY: numberAt(id, "transform.scaleY"),
-			originOnPage: [shape.origin[0] + x, shape.origin[1] + y],
-		});
-	}
-
-	return starts;
-};
-
-/** Makes what's being resized so many times as wide and as tall as it was, around the anchor. */
-const resizeStarts = (doc: TDoc, starts: Map<string, IStart>, anchor: TVec, [fx, fy]: TVec) => {
-	for (const [id, start] of starts) {
-		const onItsSide = Math.abs(Math.sin(degToRad(start.rotation))) > Math.SQRT1_2;
-		writeAnimated(doc, id, "transform.scaleX", start.scaleX * (onItsSide ? fy : fx));
-		writeAnimated(doc, id, "transform.scaleY", start.scaleY * (onItsSide ? fx : fy));
-		const shape = doc.shapes.find((candidate) => candidate.id === id);
-
-		if (!shape) {
-			continue;
-		}
-
-		const origin: TVec = [
-			anchor[0] + (start.originOnPage[0] - anchor[0]) * fx,
-			anchor[1] + (start.originOnPage[1] - anchor[1]) * fy,
-		];
-		writeAnimated(doc, id, "transform.x", origin[0] - shape.origin[0]);
-		writeAnimated(doc, id, "transform.y", origin[1] - shape.origin[1]);
-	}
-};
-
-/**
- * The sides of the selection's box that follow the pointer while it's resized, for guides to pull.
- * Where a side comes is read off the box as it would be.
- * So it's right for shapes at an angle and in groups that move them too.
- */
-const followingSides = (
-	state: IEditorState,
-	{ handle, starts, from }: Extract<TDrag, { kind: "resize" }>,
-	{ anchor, factors, isHeld }: { anchor: TVec; factors: TVec; isHeld: boolean },
-): IFollowingSide[] => {
-	const boxAt = (at: TVec) => {
-		const doc = produce(state.doc, (draft) => resizeStarts(draft, starts, anchor, at));
-
-		return gizmoOf({ ...state, doc })?.bounds;
-	};
-	const sideOf = (index: 0 | 1): IFollowingSide[] => {
-		const span = from[index] - anchor[index];
-		const isAcross = index === 0;
-
-		if (!(isAcross ? /[ew]/ : /[ns]/).test(handle) || Math.abs(span) < 1e-6) {
-			return [];
-		}
-
-		const main = Math.abs(factors[index]) || 1;
-
-		return [
-			{
-				axis: isAcross ? "vertical" : "horizontal",
-				along: isHeld ? [factors[0] / main, factors[1] / main] : isAcross ? [1, 0] : [0, 1],
-				span: isHeld ? span * Math.sign(factors[index] || 1) : span,
-				at: (now) => {
-					const box = boxAt(now);
-					const isFar = span > 0 === now[index] >= 0;
-
-					if (!box) {
-						return Number.NaN;
-					}
-
-					return isAcross ? (isFar ? box.maxX : box.minX) : isFar ? box.maxY : box.minY;
-				},
-			},
-		];
-	};
-
-	return [...sideOf(0), ...sideOf(1)];
-};
-
-const TEXT_BOX_HINT = "Drag: set the width the text wraps at · Double-click: no wrapping";
-
-const textBoxAt = (pointer: IPointer) => {
-	const state = editor();
-	const handle = textBoxHandleOf(state);
-
-	return handle && distance(handle.at, pointer.doc) <= (8 * reachScale()) / state.view.zoom
-		? handle
-		: null;
-};
-
-/**
- * The one selected shape, with a symmetry, whose origin mark is under the pointer.
- * A handle of the box lying on the same spot is taken first, so this is asked after.
- */
-const originAt = (pointer: IPointer) => {
-	const state = editor();
-
-	if (state.selection.shapeIds.length !== 1) {
-		return null;
-	}
-
-	const posed = sceneNow().byId.get(state.selection.shapeIds[0]);
-
-	// Only where it's what a symmetry works around.
-	// Elsewhere it lies in the middle of the shape, which is where a shape is taken to be moved.
-	if (!posed || posed.base.isLocked || posed.base.text || posed.shape.symmetry.kind === "none") {
-		return null;
-	}
-
-	const at = applyMatrix(posed.matrix, posed.shape.origin);
-
-	return distance(at, pointer.doc) <= (8 * reachScale()) / state.view.zoom ? posed : null;
-};
-
-type TConeHandle = "aim" | "width";
-
-const coneHandleAt = (pointer: IPointer): { posed: IPosedShape; handle: TConeHandle } | null => {
-	const state = editor();
-
-	if (state.selection.shapeIds.length !== 1) {
-		return null;
-	}
-
-	const posed = sceneNow().byId.get(state.selection.shapeIds[0]);
-	const cone = posed && !posed.base.isLocked ? coneHandlesOf(posed, state.view.zoom) : null;
-
-	if (!posed || !cone) {
-		return null;
-	}
-
-	const reach = (8 * reachScale()) / state.view.zoom;
-
-	if (distance(cone.aim, pointer.doc) <= reach) {
-		return { posed, handle: "aim" };
-	}
-
-	return cone.edges.some((edge) => distance(edge, pointer.doc) <= reach)
-		? { posed, handle: "width" }
-		: null;
-};
-
-/** The gizmo handle under the pointer, or "turn" for the one that turns. */
-export const handleAt = (pointer: IPointer): TGizmoHandle | "turn" | null => {
-	const state = editor();
-	const gizmo = gizmoOf(state);
-
-	return gizmo && gizmoHandleAt(gizmo, pointer.doc, state.view.zoom);
-};
-
-/** A line being asked for: the next press on one hands it over, anything else calls it off. */
-let linePick: {
-	find: (at: TVec) => { id: string; shapeIds: string[] } | null;
-	onPick: (id: string) => void;
-} | null = null;
-
-/** Asks for a line with the Select tool. */
-export const pickLine = (
-	status: string,
-	accepts: (shape: TShape) => boolean,
-	onPick: (lineId: string) => void,
-) => {
-	const state = editor();
-
-	if (state.tool !== "select") {
-		state.setTool("select");
-	}
-
-	linePick = {
-		find: (at) => {
-			const line = lineUnder(at, accepts);
-
-			return line ? { id: line.id, shapeIds: [line.id] } : null;
-		},
-		onPick,
-	};
-	state.setStatus(status);
-};
-
-/**
- * Asks for a shape with the Select tool.
- * Its id goes to `onPick`.
- * What `refuses` says no to (by id, and its shapes) can't be picked.
- */
-export const pickShape = (
-	status: string,
-	refuses: (id: string, shapeIds: string[]) => boolean,
-	onPick: (id: string) => void,
-) => {
-	const state = editor();
-
-	if (state.tool !== "select") {
-		state.setTool("select");
-	}
-
-	linePick = {
-		find: (at) => {
-			const state = editor();
-			const inside = enteredGroupOf(state);
-
-			for (const posed of pickableAt(at, undefined, true)) {
-				const path = pathOfGroup(state.doc, posed.base.groupId);
-				const from = inside === null ? 0 : path.findIndex((group) => group.id === inside) + 1;
-				const candidates = [
-					...path.slice(from).map((group) => ({
-						id: group.id,
-						shapeIds: membersOf(state.doc, group.id).map((shape) => shape.id),
-					})),
-					{ id: posed.base.id, shapeIds: [posed.base.id] },
-				];
-				const taken = candidates.find(({ id, shapeIds }) => !refuses(id, shapeIds));
-
-				if (taken) {
-					return taken;
-				}
-			}
-
-			return null;
-		},
-		onPick,
-	};
-	state.setStatus(status);
-};
-
-const stopPickingLine = () => {
-	linePick = null;
-	setOverlay({ hover: null, cursor: null, pointedIds: [] });
-	editor().setStatus(null);
-};
 
 const isInSelectionBox = (pointer: IPointer) => {
 	const box = gizmoOf(editor())?.bounds;
@@ -667,24 +344,6 @@ const onDown = (pointer: IPointer) => {
 		isAlt: pointer.alt,
 		hasPicked: !keeps,
 	};
-};
-
-const copyToMove = () => {
-	const state = editor();
-	const moving = state.selection.shapeIds;
-	const originals = state.doc.shapes.filter((shape) => moving.includes(shape.id));
-	const { copies, copiedTracks } = copiesWithTracks(originals, state.doc.animation.tracks, 0);
-	const groups = groupsForCopies(state.doc, originals, copies);
-	const groupTracks = tracksForCopiedGroups(state.doc.animation.tracks, copies, groups);
-	state.commit((doc) => {
-		doc.groups.push(...groups);
-		doc.shapes.push(...copies);
-		doc.animation.tracks.push(...copiedTracks, ...groupTracks);
-	});
-	const ids = copies.map((copy) => copy.id);
-	state.select({ ...NO_SELECTION, shapeIds: ids });
-
-	return startsOf(ids);
 };
 
 const hover = (pointer: IPointer) => {

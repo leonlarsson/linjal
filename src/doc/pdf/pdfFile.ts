@@ -1,3 +1,15 @@
+import {
+	binaryOf,
+	type ILexer,
+	type IPdfDict,
+	isDict,
+	isName,
+	isRef,
+	readToken,
+	readValue,
+	skipWhite,
+	type TPdf,
+} from "./pdfValues";
 /**
  * A PDF file put together piece by piece.
  * It knows nothing of drawings.
@@ -208,4 +220,261 @@ const fingerprintOf = (parts: Uint8Array[]) => {
 	}
 
 	return Array.from(state, (word) => word.toString(16).padStart(8, "0")).join("");
+};
+
+export interface IPdfFile {
+	objects: Map<number, TPdf>;
+}
+
+export const resolve = (file: IPdfFile, value: TPdf | undefined, depth = 0): TPdf => {
+	if (isRef(value) && depth < 32) {
+		return resolve(file, file.objects.get(value.num) ?? null, depth + 1);
+	}
+
+	return value ?? null;
+};
+
+export const entryOf = (file: IPdfFile, dict: TPdf | undefined, key: string): TPdf =>
+	isDict(dict) ? resolve(file, dict.entries.get(key)) : null;
+
+export const numberOf = (value: TPdf, fallback: number) =>
+	typeof value === "number" ? value : fallback;
+
+/** Every object in the file, found by reading it from start to end (no cross-reference table needed). */
+export const objectsOf = (bytes: Uint8Array, text: string): Map<number, TPdf> => {
+	const objects = new Map<number, TPdf>();
+	const header = /(\d+)\s+(\d+)\s+obj\b/g;
+
+	for (let match = header.exec(text); match; match = header.exec(text)) {
+		const lexer: ILexer = { text, at: header.lastIndex };
+		const value = readValue(lexer);
+		skipWhite(lexer);
+
+		if (isDict(value) && text.startsWith("stream", lexer.at)) {
+			let start = lexer.at + 6;
+
+			if (text[start] === "\r") {
+				start++;
+			}
+
+			if (text[start] === "\n") {
+				start++;
+			}
+
+			const length = value.entries.get("Length");
+			let end = typeof length === "number" ? start + length : -1;
+
+			if (end < 0 || !/^\s*endstream/.test(text.slice(end, end + 32))) {
+				end = text.indexOf("endstream", start);
+
+				if (end < 0) {
+					end = text.length;
+				}
+
+				// The line break before "endstream" isn't part of the data.
+				while (end > start && (text[end - 1] === "\n" || text[end - 1] === "\r")) {
+					end--;
+				}
+			}
+
+			value.stream = bytes.subarray(start, end);
+			header.lastIndex = end;
+		} else {
+			header.lastIndex = lexer.at;
+		}
+
+		objects.set(Number(match[1]), value);
+	}
+
+	return objects;
+};
+
+const inflate = async (bytes: Uint8Array): Promise<Uint8Array> => {
+	const stream = new Blob([bytes as BlobPart])
+		.stream()
+		.pipeThrough(new DecompressionStream("deflate"));
+	const reader = stream.getReader();
+	const parts: Uint8Array[] = [];
+	let total = 0;
+
+	try {
+		for (;;) {
+			const { done, value } = await reader.read();
+
+			if (done) {
+				break;
+			}
+
+			parts.push(value);
+			total += value.length;
+		}
+	} catch {
+		// Bytes past the end of the packed data: what came before them is kept.
+	}
+
+	const whole = new Uint8Array(total);
+	let at = 0;
+
+	for (const part of parts) {
+		whole.set(part, at);
+		at += part.length;
+	}
+
+	return whole;
+};
+
+const ascii85 = (bytes: Uint8Array) => {
+	const text = binaryOf(bytes).replace(/\s/g, "").replace(/^<~/, "").replace(/~>.*$/, "");
+	const out: number[] = [];
+	let group: number[] = [];
+
+	for (const char of text) {
+		if (char === "z" && group.length === 0) {
+			out.push(0, 0, 0, 0);
+			continue;
+		}
+
+		group.push(char.charCodeAt(0) - 33);
+
+		if (group.length === 5) {
+			const value = group.reduce((sum, digit) => sum * 85 + digit, 0);
+			out.push((value >>> 24) & 255, (value >>> 16) & 255, (value >>> 8) & 255, value & 255);
+			group = [];
+		}
+	}
+
+	if (group.length > 1) {
+		const count = group.length - 1;
+
+		while (group.length < 5) {
+			group.push(84);
+		}
+
+		const value = group.reduce((sum, digit) => sum * 85 + digit, 0);
+		out.push(...[(value >>> 24) & 255, (value >>> 16) & 255, (value >>> 8) & 255].slice(0, count));
+	}
+
+	return Uint8Array.from(out);
+};
+
+const asciiHex = (bytes: Uint8Array) => {
+	const hex = binaryOf(bytes)
+		.replace(/>.*$/s, "")
+		.replace(/[^0-9a-fA-F]/g, "");
+	const out = new Uint8Array(Math.ceil(hex.length / 2));
+
+	for (let i = 0; i < out.length; i++) {
+		out[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2).padEnd(2, "0"), 16);
+	}
+
+	return out;
+};
+
+/** A stream's bytes with its filters undone, or null when one of them can't be. */
+export const streamBytes = async (file: IPdfFile, dict: IPdfDict): Promise<Uint8Array | null> => {
+	let bytes = dict.stream ?? new Uint8Array();
+	const filter = resolve(file, dict.entries.get("Filter"));
+	const filters = (Array.isArray(filter) ? filter : [filter]).map((each) => resolve(file, each));
+
+	for (const each of filters) {
+		if (!isName(each)) {
+			continue;
+		}
+
+		switch (each.value) {
+			case "FlateDecode":
+			case "Fl":
+				bytes = await inflate(bytes);
+				break;
+			case "ASCII85Decode":
+			case "A85":
+				bytes = ascii85(bytes);
+				break;
+			case "ASCIIHexDecode":
+			case "AHx":
+				bytes = asciiHex(bytes);
+				break;
+			default:
+				return null;
+		}
+	}
+
+	return bytes;
+};
+
+/** Objects packed inside object streams, added where the file doesn't hold them directly. */
+export const unpackObjectStreams = async (file: IPdfFile) => {
+	for (const value of [...file.objects.values()]) {
+		const type = entryOf(file, value, "Type");
+
+		if (!isDict(value) || !isName(type) || type.value !== "ObjStm") {
+			continue;
+		}
+
+		const bytes = await streamBytes(file, value);
+
+		if (!bytes) {
+			continue;
+		}
+
+		const text = binaryOf(bytes);
+		const count = numberOf(entryOf(file, value, "N"), 0);
+		const first = numberOf(entryOf(file, value, "First"), 0);
+		const lexer: ILexer = { text, at: 0 };
+		const places: [number, number][] = [];
+
+		for (let i = 0; i < count; i++) {
+			const num = readToken(lexer);
+			const offset = readToken(lexer);
+
+			if (num?.type === "number" && offset?.type === "number") {
+				places.push([num.value, offset.value]);
+			}
+		}
+
+		for (const [num, offset] of places) {
+			if (!file.objects.has(num)) {
+				file.objects.set(num, readValue({ text, at: first + offset }));
+			}
+		}
+	}
+};
+
+export const firstPageOf = (file: IPdfFile): IPdfDict | null => {
+	const typeOf = (value: TPdf) => {
+		const type = entryOf(file, value, "Type");
+
+		return isName(type) ? type.value : "";
+	};
+	const catalogs = [...file.objects.values()].filter((value) => typeOf(value) === "Catalog");
+	const inherited = new Map<string, TPdf>();
+	let node = entryOf(file, catalogs[catalogs.length - 1] ?? null, "Pages");
+
+	for (let depth = 0; depth < 32 && isDict(node); depth++) {
+		if (typeOf(node) === "Page") {
+			const entries = new Map(inherited);
+
+			for (const [key, value] of node.entries) {
+				entries.set(key, value);
+			}
+
+			return { kind: "dict", entries };
+		}
+
+		for (const key of ["Resources", "MediaBox", "CropBox"]) {
+			const value = node.entries.get(key);
+
+			if (value !== undefined) {
+				inherited.set(key, value);
+			}
+		}
+
+		const kids = entryOf(file, node, "Kids");
+		node = Array.isArray(kids) ? resolve(file, kids[0]) : null;
+	}
+
+	// No page tree to follow: the first page object found.
+	const page = [...file.objects.values()].find((value) => typeOf(value) === "Page");
+
+	return isDict(page) ? page : null;
 };

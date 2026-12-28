@@ -1,4 +1,4 @@
-import { freshTopologyOf } from "#/doc/geometry/topology";
+import { freshTopologyOf } from "#/doc/geometry/topology/findSurfaces";
 import { makeEdge, makePoint } from "#/doc/makers";
 import { numberedIds } from "#/doc/patterns/shared/parts";
 import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";

@@ -13,7 +13,9 @@ import type { TDoc } from "../schema";
 import type { TShape } from "../schema/shape";
 
 import { removeEdges, splitEdge } from "./network";
-import { freshTopologyOf, keepSurfaces, surfaceAt } from "./topology";
+import { keepSurfaces } from "./topology/crossing";
+import { freshTopologyOf } from "./topology/findSurfaces";
+import { surfaceAt } from "./topology/shapeIndex";
 
 /** Six triangles round a middle, 100 out to each corner, each a surface of its own colour. */
 const wheel = (): TDoc => {

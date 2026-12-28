@@ -5,7 +5,8 @@ import { ellipseShape, polylineShape, rectShape } from "../makers";
 import { signedArea } from "./bezier";
 import type { ICombined } from "./boolean";
 import { offsetOfShape, outlineOfShapeStroke } from "./stroker";
-import { freshTopologyOf, indexShape, polygonsOfSurface } from "./topology";
+import { freshTopologyOf } from "./topology/findSurfaces";
+import { indexShape, polygonsOfSurface } from "./topology/shapeIndex";
 
 const areaOf = (result: ICombined | null) => {
 	if (!result) {

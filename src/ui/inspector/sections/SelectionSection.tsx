@@ -2,7 +2,7 @@ import { pointProperty, surfaceProperty } from "#/doc/animation/animatable";
 import { isStraightEdge } from "#/doc/geometry/bezier";
 import { cornerRadiusOf } from "#/doc/geometry/corners";
 import { isPointSmooth } from "#/doc/geometry/network";
-import { topologyOf } from "#/doc/geometry/topology";
+import { topologyOf } from "#/doc/geometry/topology/findSurfaces";
 import type { TDoc } from "#/doc/schema";
 import type { TShape } from "#/doc/schema/shape";
 import { changeAnimated } from "#/editor/animating/change";

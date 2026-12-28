@@ -13,7 +13,7 @@ import { copyAsCss } from "#/render/exports/copyCss";
 import { copyAsPng } from "#/render/exports/copyPng";
 import type { TWantedExport } from "#/render/exports/exportFormat";
 
-import { ExportDocDialog } from "../export/ExportDialog";
+import { ExportDocDialog } from "../export/ExportDocDialog";
 import {
 	Menu,
 	MenuItem,

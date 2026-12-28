@@ -15,36 +15,28 @@ import {
 	throwOfId,
 } from "../shared/parts";
 
-import {
-	ballForm,
-	heapForm,
-	hidesOf,
-	type IForm,
-	joinedForm,
-	type TDarkAt,
-	type TPlace3,
-	tubeForm,
-} from "./engravingForms";
+import { ballForm } from "./engravedBall";
+import { type IForm, type TDarkAt, type TPlace3 } from "./engravedForm";
+import { heapForm } from "./engravedHeap";
+import { joinedForm } from "./engravedJoined";
+import { hidesOf } from "./engravedOutline";
+import { tubeForm } from "./engravedTube";
 import { darkOn, type ILit, litBy, unitOf } from "./engravingLight";
+import { cutAlong, HAIR, type ILine, type TOnCut } from "./engravingLines";
+import { hasSky, movesOf, type TEngravingForm } from "./engravingLook";
+import { horizonOf, seaOf } from "./engravingSea";
+import { clothOf, cutRays, DISK, skyOf } from "./engravingSheets";
+import { byHand } from "./handNoise";
+import { cutField, type IHatch } from "./hatchFields";
 import {
-	byHand,
-	cutAlong,
-	cutField,
 	DRAWN_IN,
-	HAIR,
-	type IHatch,
 	type IInk,
-	type ILine,
 	type IStops,
 	newInk,
 	PER_KNOT,
 	printCut,
 	type THides,
-	type TOnCut,
-} from "./engravingLines";
-import { hasSky, movesOf, type TEngravingForm } from "./engravingLook";
-import { horizonOf, seaOf } from "./engravingSea";
-import { clothOf, cutRays, DISK, skyOf } from "./engravingSheets";
+} from "./inkedLines";
 
 /** Engraving: a picture of solid, lit things made only of lines, as an old steel or copper plate is. */
 

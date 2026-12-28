@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import type { TBlockKit } from "#/doc/pixels/block/blockLoader";
 import type { TPixelLight } from "#/doc/pixels/schema";
 import { nameOfPlaced } from "#/doc/search";
-import { pickBlockInList } from "#/editor/pixels/blocks";
+import { pickBlockInList } from "#/editor/pixels/blockPicking";
 import {
 	addLight,
 	changeLight,
