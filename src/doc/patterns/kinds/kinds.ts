@@ -5,8 +5,8 @@ import { isometricCityKind } from "../city/isometricCityKind";
 import { coralKind } from "../coral/coralKind";
 import { ditherKind } from "../dither/ditherKind";
 import { engravingKind } from "../engraving/engravingKind";
-import { fieldLinesKind } from "../fieldLines/fieldLinesKind";
 import { figuresKind } from "../figures/figuresKind";
+import { filamentsKind } from "../filaments/filamentsKind";
 import { glassLightsKind } from "../glassLights/glassLightsKind";
 import { growthKind } from "../growth/growthKind";
 import { guillocheKind } from "../guilloche/guillocheKind";
@@ -121,7 +121,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 	circuitBoardKind,
 	coralKind,
 	mapKind,
-	fieldLinesKind,
+	filamentsKind,
 ];
 
 /** A kind's entry; an unknown id is the first. */

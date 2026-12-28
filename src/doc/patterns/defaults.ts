@@ -5,8 +5,8 @@ import { CitySchema } from "./city/citySchema";
 import { CoralSchema } from "./coral/coralSchema";
 import { DitherSchema } from "./dither/ditherSchema";
 import { EngravingSchema } from "./engraving/engravingSchema";
-import { FieldLinesSchema } from "./fieldLines/fieldLinesSchema";
 import { FiguresSchema } from "./figures/figureSchema";
+import { FilamentsSchema } from "./filaments/filamentsSchema";
 import { GlassLightsSchema } from "./glassLights/glassLightSchema";
 import { GrowthSchema } from "./growth/growthSchema";
 import { partsOfStyle } from "./guilloche/guillocheLook";
@@ -93,7 +93,7 @@ export const DEFAULT_PATTERN: Omit<TPattern, "box"> = {
 	turing: TuringSchema.parse({}),
 	circuitBoard: CircuitBoardSchema.parse({}),
 	coral: CoralSchema.parse({}),
-	fieldLines: FieldLinesSchema.parse({}),
+	filaments: FilamentsSchema.parse({}),
 	map: MapSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",

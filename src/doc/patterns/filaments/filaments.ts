@@ -9,7 +9,7 @@ import { middleOf } from "../shared/outlines";
 import { backdropOf } from "../shared/outlinesShape";
 import { type IRect, makePen } from "../shared/pen";
 
-import { fieldPartsIn } from "./fieldDeals";
+import { filamentPartsIn } from "./filamentDeals";
 import { makeLight } from "./light";
 import { raysOfPart } from "./partRays";
 
@@ -35,7 +35,7 @@ const finely = (spots: TVec[], step: number) =>
 	});
 
 /** Moves places as worn tape does: bands of the picture slip sideways, and all of it winds round. */
-const warpOf = ({ fieldLines: look, seed }: TPattern, [width, height]: TVec) => {
+const warpOf = ({ filaments: look, seed }: TPattern, [width, height]: TVec) => {
 	if (look.slip === 0 && look.twist === 0) {
 		return null;
 	}
@@ -62,12 +62,12 @@ const warpOf = ({ fieldLines: look, seed }: TPattern, [width, height]: TVec) => 
 };
 
 /** Lines of light that burn where they cross, seen on an old screen. */
-export const fieldLines = (options: TPattern): IPatternMade => {
-	const { box, colors, seed, flowShift, fieldLines: look } = options;
+export const filaments = (options: TPattern): IPatternMade => {
+	const { box, colors, seed, flowShift, filaments: look } = options;
 	const time = mod(flowShift, 1);
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
 	const short = Math.min(width, height);
-	const group = makeGroup("Field lines");
+	const group = makeGroup("Filaments");
 	const pen = makePen({
 		groupId: group.id,
 		origin: middleOf(box),
@@ -123,7 +123,7 @@ export const fieldLines = (options: TPattern): IPatternMade => {
 		}
 	}
 
-	for (const [index, part] of fieldPartsIn(options).entries()) {
+	for (const [index, part] of filamentPartsIn(options).entries()) {
 		const window = {
 			...whole,
 			x: part.seenFrom * width,

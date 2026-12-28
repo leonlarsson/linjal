@@ -2,9 +2,9 @@ import { lerp } from "#/lib/math";
 
 import type { TThrows } from "../shared/throws";
 
-import type { TFieldPart, TFieldPartKind, TFieldStyle } from "./fieldLinesSchema";
+import type { TFilamentPart, TFilamentPartKind, TFilamentStyle } from "./filamentsSchema";
 
-export type TWantedPart = { kind: TFieldPartKind } & Partial<Omit<TFieldPart, "id" | "kind">>;
+export type TWantedPart = { kind: TFilamentPartKind } & Partial<Omit<TFilamentPart, "id" | "kind">>;
 
 /** What a seed deals a picture from. */
 export interface IDeal extends TThrows {
@@ -17,14 +17,14 @@ export interface IDeal extends TThrows {
 	inks: [number, number, number];
 }
 
-interface IFieldStyle {
+interface IFilamentStyle {
 	label: string;
 	deals: (deal: IDeal) => TWantedPart[];
 }
 
 const round = { spread: 360, uneven: 0 };
 
-export const FIELDS: Record<TFieldStyle, IFieldStyle> = {
+export const FILAMENTS: Record<TFilamentStyle, IFilamentStyle> = {
 	eclipse: {
 		label: "Eclipse",
 		deals: ({ between, chance, pick, at, near, inks: [a, b, c] }) => {
@@ -448,12 +448,194 @@ export const FIELDS: Record<TFieldStyle, IFieldStyle> = {
 			},
 		],
 	},
+	flare: {
+		label: "Flare",
+		deals: ({ between, chance, pick, at, near, inks: [a, b, c] }) => {
+			// A small sun whole in the picture, or a large one whose edge alone is seen.
+			const isWhole = chance(0.3);
+			const from = pick([-90, -90, 90, 0, 180]);
+			const far = isWhole ? between(0.2, 0.3) : between(0.6, 1.5);
+			const turned = (from * Math.PI) / 180;
+			const off = far - between(0.12, 0.3);
+			const sun = isWhole
+				? at
+				: {
+						x: 0.5 - Math.cos(turned) * (0.4 + (off * 9) / 16) + between(-0.15, 0.15),
+						y: 0.5 - Math.sin(turned) * (0.45 + off),
+					};
+			const wide = isWhole ? 360 : between(50, 90) / Math.max(far, 0.8);
+			const ink = { colorNumber: a, endColorNumber: b };
+
+			return [
+				{
+					kind: "loops" as const,
+					...sun,
+					...ink,
+					size: far,
+					angle: from + between(-8, 8),
+					spread: wide,
+					turns: isWhole ? pick([5, 7, 9]) : pick([1, 2, 3, 4]),
+					bend: between(-14, 14),
+					hollow: between(0.05, 0.4),
+					lines: pick([140, 220, 320]),
+					uneven: between(0.4, 1),
+					strength: 0.95,
+				},
+				{
+					kind: "sweep" as const,
+					...sun,
+					size: far + between(0.15, 0.6) * near,
+					hollow: far / (far + 0.5),
+					angle: from,
+					spread: isWhole ? 360 : wide * 2.4,
+					bend: between(-30, 30),
+					lines: 260,
+					uneven: 1,
+					colorNumber: b,
+					endColorNumber: c,
+					strength: 0.45,
+				},
+				{
+					kind: "rings" as const,
+					...sun,
+					...round,
+					size: far,
+					hollow: 1 - between(0.05, 0.14) / Math.max(far, 0.4),
+					lines: 22,
+					colorNumber: b,
+					endColorNumber: a,
+					strength: 1.1,
+				},
+			];
+		},
+	},
+	globe: {
+		label: "Globe",
+		deals: ({ between, chance, pick, at, near, inks: [a, b, c] }) => {
+			const size = between(0.26, 0.46) * near;
+			const tilt = between(-50, 50);
+
+			return [
+				{
+					kind: "globe" as const,
+					...at,
+					size,
+					angle: tilt,
+					spread: between(10, 100),
+					lines: pick([28, 48, 80, 130]),
+					hollow: between(0, 1),
+					uneven: between(0, 1),
+					colorNumber: a,
+					endColorNumber: b,
+					strength: 1.7,
+				},
+				// The light round its edge, on the side its sun is.
+				{
+					kind: "rings" as const,
+					...at,
+					size: size * between(1.08, 1.35),
+					hollow: 0.76,
+					angle: between(-180, 180),
+					spread: between(150, 360),
+					lines: 40,
+					uneven: 1,
+					colorNumber: b,
+					endColorNumber: c,
+					strength: 1.1,
+				},
+				...Array.from({ length: pick([0, 1, 1, 2]) }, (_, i) => ({
+					kind: "orbit" as const,
+					...at,
+					size: size * between(3.2, 4.4) * (1 + i * 0.5),
+					angle: tilt + i * between(30, 80),
+					spread: between(12, 50),
+					lines: pick([48, 72, 12]),
+					hollow: between(0.2, 0.9),
+					uneven: 0.2,
+					colorNumber: c,
+					endColorNumber: a,
+					strength: 0.8,
+				})),
+				...(chance(0.5)
+					? [
+							{
+								kind: "streaks" as const,
+								...at,
+								size: 1.6,
+								spread: 360,
+								lines: 260,
+								hollow: 0.3,
+								colorNumber: b,
+								endColorNumber: c,
+								strength: 0.9,
+							},
+						]
+					: []),
+			];
+		},
+	},
+	warp: {
+		label: "Warp",
+		deals: ({ between, pick, chance, at, way, inks: [a, b, c] }) => {
+			const wound = chance(0.45) ? between(1, 6) : 0;
+
+			return [
+				{
+					kind: "streaks" as const,
+					...at,
+					size: between(1.1, 1.7),
+					spread: 360,
+					turns: wound,
+					hollow: between(0.02, 0.2),
+					uneven: between(0.2, 1),
+					lines: pick([420, 800, 1200]),
+					colorNumber: a,
+					endColorNumber: b,
+					strength: 2,
+				},
+				{
+					kind: chance(0.5) ? ("rings" as const) : ("sweep" as const),
+					...at,
+					...round,
+					size: between(0.25, 1.4),
+					hollow: between(0.05, 0.4),
+					bend: way * between(0, 160),
+					lines: pick([14, 40, 90]),
+					colorNumber: c,
+					endColorNumber: b,
+					strength: 0.5,
+				},
+			];
+		},
+	},
 };
 
 /** What may come beside a picture's main thing, so that two of a style are seldom alike. */
-export const extraOf = ({ between, pick, at, way, inks: [a, b, c] }: IDeal): TWantedPart => {
+export const extraOf = ({
+	between,
+	chance,
+	pick,
+	at,
+	way,
+	inks: [a, b, c],
+}: IDeal): TWantedPart => {
 	const quiet = { colorNumber: c, endColorNumber: pick([a, b, c]), strength: between(0.35, 0.6) };
+	const isTorn = chance(0.25);
 	const [from, to] = way === 1 ? [between(0.6, 0.85), 1] : [0, between(0.15, 0.4)];
+
+	if (isTorn) {
+		return {
+			kind: "slab" as const,
+			x: (from + to) / 2,
+			size: to - from,
+			angle: way === 1 ? 180 : 0,
+			bend: between(-50, 50),
+			lines: pick([40, 80, 150]),
+			uneven: between(0.3, 1),
+			hollow: between(0.2, 0.8),
+			...quiet,
+		};
+	}
 
 	return pick<() => TWantedPart>([
 		() => ({
@@ -465,17 +647,6 @@ export const extraOf = ({ between, pick, at, way, inks: [a, b, c] }: IDeal): TWa
 			spread: between(40, 200),
 			lines: Math.round(between(12, 60)),
 			uneven: 0.8,
-			...quiet,
-		}),
-		() => ({
-			kind: "slab" as const,
-			x: (from + to) / 2,
-			size: to - from,
-			angle: way === 1 ? 180 : 0,
-			bend: between(-50, 50),
-			lines: pick([40, 80, 150]),
-			uneven: between(0.3, 1),
-			hollow: between(0.2, 0.8),
 			...quiet,
 		}),
 		() => ({

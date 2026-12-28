@@ -4,20 +4,20 @@ import { type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 import { placedEdits } from "../settings/placedEdits";
 
-import { dealsOf, fieldPartsIn, newFieldPart, partNameOf } from "./fieldDeals";
+import { dealsOf, filamentPartsIn, newFilamentPart, partNameOf } from "./filamentDeals";
 import {
-	FIELD_PARTS,
-	MOST_FIELD_PARTS,
-	type TFieldPart,
-	type TFieldPartKind,
-} from "./fieldLinesSchema";
+	FILAMENT_PARTS,
+	MOST_FILAMENT_PARTS,
+	type TFilamentPart,
+	type TFilamentPartKind,
+} from "./filamentsSchema";
 
 const only =
-	(...kinds: TFieldPartKind[]) =>
-	({ kind }: TFieldPart) =>
+	(...kinds: TFilamentPartKind[]) =>
+	({ kind }: TFilamentPart) =>
 		!kinds.includes(kind);
 
-const colorOf = (path: string, name: string, hint: string): TOwnSetting<TFieldPart> => ({
+const colorOf = (path: string, name: string, hint: string): TOwnSetting<TFilamentPart> => ({
 	type: "number",
 	path,
 	name,
@@ -28,8 +28,8 @@ const colorOf = (path: string, name: string, hint: string): TOwnSetting<TFieldPa
 	isUnderAll: true,
 });
 
-/** The settings of each part of a Field lines (`fieldLines.parts`). */
-export const FIELD_PART_SETTINGS: TOwnSetting<TFieldPart>[] = [
+/** The settings of each part of a Filaments (`filaments.parts`). */
+export const FILAMENT_PART_SETTINGS: TOwnSetting<TFilamentPart>[] = [
 	{
 		type: "choice",
 		path: "kind",
@@ -49,7 +49,7 @@ export const FIELD_PART_SETTINGS: TOwnSetting<TFieldPart>[] = [
 		name: "Lines",
 		hint: "How many lines it's made of.",
 		min: 1,
-		max: 600,
+		max: 2000,
 		step: 1,
 	},
 	{
@@ -83,17 +83,17 @@ export const FIELD_PART_SETTINGS: TOwnSetting<TFieldPart>[] = [
 		max: 720,
 		step: 1,
 		suffix: "°",
-		isLeftOut: only("sweep", "slab", "curtain", "knot"),
+		isLeftOut: only("sweep", "slab", "curtain", "knot", "loops"),
 	},
 	{
 		type: "number",
 		path: "turns",
 		name: "Waves",
-		hint: "How many waves, folds or loops it has. For a magnet, how far the wind has blown its field.",
+		hint: "How many waves, folds or groups of loops it has. A magnet's field is blown out by it, and streaks are wound.",
 		min: 0,
 		max: 40,
 		step: 0.1,
-		isLeftOut: only("curtain", "strings", "knot", "signal", "magnet"),
+		isLeftOut: only("curtain", "strings", "knot", "signal", "magnet", "loops", "streaks"),
 	},
 	percent("hollow", "Hollow", "How much of its middle is empty.", {
 		isLeftOut: ({ kind }) => kind === "curtain",
@@ -108,24 +108,24 @@ export const FIELD_PART_SETTINGS: TOwnSetting<TFieldPart>[] = [
 		isUnderAll: true,
 	}),
 	percent("x", "Across", "How far across the picture it is.", {
-		min: -100,
-		max: 200,
+		min: -200,
+		max: 300,
 		isUnderAll: true,
 	}),
 	percent("y", "Down", "How far down the picture it is.", {
-		min: -100,
-		max: 200,
+		min: -200,
+		max: 300,
 		isUnderAll: true,
 	}),
 ];
 
-/** The parts of a Field lines, each where its middle is. */
-export const placedFieldPartsOf = (settings: TPatternSettings): IPlacedList => {
-	const { fieldLines } = settings;
-	const parts = fieldPartsIn(settings);
+/** The parts of a Filaments, each where its middle is. */
+export const placedFilamentPartsOf = (settings: TPatternSettings): IPlacedList => {
+	const { filaments } = settings;
+	const parts = filamentPartsIn(settings);
 
 	return {
-		id: "fieldParts",
+		id: "filamentParts",
 		name: "Part",
 		names: "Parts",
 		items: parts.map(({ id, x, y, kind }) => ({
@@ -135,56 +135,57 @@ export const placedFieldPartsOf = (settings: TPatternSettings): IPlacedList => {
 			name: partNameOf({ kind }),
 			addedAs: kind,
 		})),
-		most: MOST_FIELD_PARTS,
+		most: MOST_FILAMENT_PARTS,
 		adds: dealsOf(),
 		...placedEdits({
 			items: parts,
 			letter: "f",
-			withThem: (next: TFieldPart[]) => ({
-				fieldLines: { ...fieldLines, dealsParts: false, parts: next },
+			withThem: (next: TFilamentPart[]) => ({
+				filaments: { ...filaments, dealsParts: false, parts: next },
 			}),
-			newOne: (id, what) => newFieldPart(id, FIELD_PARTS.find((one) => one === what) ?? "sweep"),
+			newOne: (id, what) =>
+				newFilamentPart(id, FILAMENT_PARTS.find((one) => one === what) ?? "sweep"),
 			isLike: (one, what) => one.kind === what,
 		}),
 	};
 };
 
-const noGhosts = ({ fieldLines }: TPatternSettings) =>
-	fieldLines.ghostStrength === 0 ? "Turn up Ghosts first." : null;
+const noGhosts = ({ filaments }: TPatternSettings) =>
+	filaments.ghostStrength === 0 ? "Turn up Ghosts first." : null;
 
-const noWind = ({ fieldLines }: TPatternSettings) =>
-	fieldLines.windStrength === 0 ? "Turn up Wind first." : null;
+const noWind = ({ filaments }: TPatternSettings) =>
+	filaments.windStrength === 0 ? "Turn up Wind first." : null;
 
-export const FIELD_LINES_GROUPS: IOwnGroup[] = [
+export const FILAMENTS_GROUPS: IOwnGroup[] = [
 	{
-		id: "field-lines-light",
+		id: "filaments-light",
 		title: "Light",
 		keywords: "power bright burn glow bloom strong calm intensity exposure lines",
 		settings: [
 			percent(
-				"fieldLines.power",
+				"filaments.power",
 				"Power",
 				"How much light there is, from a few dim threads to all of it burning.",
 				{ max: 200, thrown: [85, 150], moods: { loud: 1, busy: 1 } },
 			),
 			percent(
-				"fieldLines.burn",
+				"filaments.burn",
 				"Burn",
 				"How much light adds up where lines cross, until it's white.",
 				{ thrown: [30, 100], moods: { loud: 1 } },
 			),
-			percent("fieldLines.bloom", "Soft light", "How much light lies round every line.", {
+			percent("filaments.bloom", "Soft light", "How much light lies round every line.", {
 				max: 200,
 				thrown: [30, 130],
 				moods: { light: 1 },
 			}),
-			percent("fieldLines.density", "Lines", "How many lines there are, next to usual.", {
+			percent("filaments.density", "Lines", "How many lines there are, next to usual.", {
 				min: 10,
 				max: 300,
 				thrown: [60, 140],
 				moods: { busy: 1 },
 			}),
-			percent("fieldLines.thickness", "Line width", "How wide the lines are, next to usual.", {
+			percent("filaments.thickness", "Line width", "How wide the lines are, next to usual.", {
 				min: 30,
 				max: 800,
 				thrown: [80, 160],
@@ -192,29 +193,29 @@ export const FIELD_LINES_GROUPS: IOwnGroup[] = [
 		],
 	},
 	{
-		id: "field-lines-wear",
+		id: "filaments-wear",
 		title: "Wear",
 		keywords: "retro old worn faded ghost washed out tape glitch slip vhs double copy analog",
 		settings: [
 			percent(
-				"fieldLines.wear",
+				"filaments.wear",
 				"Wear",
 				"How much of every line is lost on the way. At 0% they're all clean.",
 				{ thrown: [30, 90], moods: { wild: 1 } },
 			),
-			percent("fieldLines.wearLength", "Wear length", "How long the worn stretches are.", {
+			percent("filaments.wearLength", "Wear length", "How long the worn stretches are.", {
 				min: 10,
 				max: 800,
 				thrown: [50, 250],
-				whyOff: ({ fieldLines }) => (fieldLines.wear === 0 ? "Turn up Wear first." : null),
-				ownerPath: "fieldLines.wear",
+				whyOff: ({ filaments }) => (filaments.wear === 0 ? "Turn up Wear first." : null),
+				ownerPath: "filaments.wear",
 				label: "Length",
 			}),
-			percent("fieldLines.washed", "Washed out", "How far black is from really black.", {
+			percent("filaments.washed", "Washed out", "How far black is from really black.", {
 				thrown: [10, 70],
 			}),
 			percent(
-				"fieldLines.ghostStrength",
+				"filaments.ghostStrength",
 				"Ghosts",
 				"How strong the faint copies of every line are.",
 				{
@@ -224,26 +225,26 @@ export const FIELD_LINES_GROUPS: IOwnGroup[] = [
 			),
 			{
 				type: "number",
-				path: "fieldLines.ghostCount",
+				path: "filaments.ghostCount",
 				name: "Ghost copies",
 				hint: "How many copies each line has, every one fainter than the last.",
 				min: 1,
 				max: 6,
 				step: 1,
 				whyOff: noGhosts,
-				ownerPath: "fieldLines.ghostStrength",
+				ownerPath: "filaments.ghostStrength",
 				label: "Copies",
 			},
-			percent("fieldLines.ghostShift", "Ghost distance", "How far each copy lies from the last.", {
+			percent("filaments.ghostShift", "Ghost distance", "How far each copy lies from the last.", {
 				max: 30,
 				step: 0.1,
 				whyOff: noGhosts,
-				ownerPath: "fieldLines.ghostStrength",
+				ownerPath: "filaments.ghostStrength",
 				label: "Distance",
 			}),
 			{
 				type: "number",
-				path: "fieldLines.ghostAngle",
+				path: "filaments.ghostAngle",
 				name: "Ghost angle",
 				hint: "Which way the copies lie.",
 				min: -180,
@@ -252,37 +253,37 @@ export const FIELD_LINES_GROUPS: IOwnGroup[] = [
 				suffix: "°",
 				thrown: [-180, 180],
 				whyOff: noGhosts,
-				ownerPath: "fieldLines.ghostStrength",
+				ownerPath: "filaments.ghostStrength",
 				label: "Angle",
 			},
 			percent(
-				"fieldLines.slip",
+				"filaments.slip",
 				"Tape slip",
 				"How far bands of the picture have slipped sideways, as on worn tape.",
 				{ thrown: [10, 50], thrownOften: 0.2, moods: { wild: 1 } },
 			),
 			{
 				type: "number",
-				path: "fieldLines.slipCount",
+				path: "filaments.slipCount",
 				name: "Slipped bands",
 				hint: "How many bands the picture is cut into.",
 				min: 2,
 				max: 60,
 				step: 1,
 				thrown: [4, 24],
-				whyOff: ({ fieldLines }) => (fieldLines.slip === 0 ? "Turn up Tape slip first." : null),
-				ownerPath: "fieldLines.slip",
+				whyOff: ({ filaments }) => (filaments.slip === 0 ? "Turn up Tape slip first." : null),
+				ownerPath: "filaments.slip",
 				label: "Bands",
 			},
 		],
 	},
 	{
-		id: "field-lines-space",
+		id: "filaments-space",
 		title: "Wind and dust",
 		keywords: "wind dust stars specks twist swirl background space",
 		settings: [
 			percent(
-				"fieldLines.windStrength",
+				"filaments.windStrength",
 				"Wind",
 				"Long faint lines that blow across behind it all.",
 				{
@@ -290,17 +291,17 @@ export const FIELD_LINES_GROUPS: IOwnGroup[] = [
 					thrownOften: 0.35,
 				},
 			),
-			percent("fieldLines.windRoughness", "Wind roughness", "How much the wind is thrown about.", {
+			percent("filaments.windRoughness", "Wind roughness", "How much the wind is thrown about.", {
 				max: 300,
 				thrown: [0, 200],
 				whyOff: noWind,
-				ownerPath: "fieldLines.windStrength",
+				ownerPath: "filaments.windStrength",
 				label: "Roughness",
 			}),
-			percent("fieldLines.dust", "Dust", "How many specks there are.", { thrown: [0, 80] }),
+			percent("filaments.dust", "Dust", "How many specks there are.", { thrown: [0, 80] }),
 			{
 				type: "number",
-				path: "fieldLines.twist",
+				path: "filaments.twist",
 				name: "Twist",
 				hint: "How far the whole picture is wound round its middle.",
 				min: -3,

@@ -38,8 +38,8 @@ const DEALT: Partial<Record<TPatternSettings["kind"], IDealt>> = {
 		goesByStyle: false,
 		goesByCount: false,
 	},
-	fieldLines: {
-		group: "fieldLines",
+	filaments: {
+		group: "filaments",
 		deals: "dealsParts",
 		list: "parts",
 		goesByStyle: true,

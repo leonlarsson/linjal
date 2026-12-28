@@ -210,10 +210,10 @@ const SECTIONS: (IPlacedSection | IListSection)[] = [
 		inSimple: "section",
 	},
 	{
-		list: "fieldParts",
-		foldId: "field-lines-parts",
+		list: "filamentParts",
+		foldId: "filaments-parts",
 		keywords:
-			"sweep rings beam torn block slab curtain strings knot signal magnet orbit place add move cut",
+			"sweep rings beam torn block slab curtain strings knot signal magnet orbit loops flare sun globe planet streaks stars place add move cut",
 		summary: inPicture,
 		inSimple: "section",
 	},

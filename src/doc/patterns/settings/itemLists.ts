@@ -33,10 +33,10 @@ import {
 	placedEngravingLightsOf,
 	placedFormsOf,
 } from "../engraving/engravingSettings";
-import { partNameOf } from "../fieldLines/fieldDeals";
-import type { TFieldPart } from "../fieldLines/fieldLinesSchema";
-import { FIELD_PART_SETTINGS, placedFieldPartsOf } from "../fieldLines/fieldLinesSettings";
 import { FIGURE_CARD_SETTINGS, placedFigureCardsOf } from "../figures/figureSettings";
+import { partNameOf } from "../filaments/filamentDeals";
+import type { TFilamentPart } from "../filaments/filamentsSchema";
+import { FILAMENT_PART_SETTINGS, placedFilamentPartsOf } from "../filaments/filamentsSettings";
 import { GLASS_LIGHT_SETTINGS, placedGlassLightsOf } from "../glassLights/glassLightSettings";
 import {
 	BORDER_SETTINGS,
@@ -202,8 +202,8 @@ export const placedListsOf = (settings: TPatternSettings, picture = FULL_HD): IP
 			return [placedTuringOf(settings)];
 		case "circuitBoard":
 			return [placedCircuitOf(settings)];
-		case "fieldLines":
-			return [placedFieldPartsOf(settings)];
+		case "filaments":
+			return [placedFilamentPartsOf(settings)];
 		case "coral":
 			return [placedCoralOf(settings)];
 		case "map":
@@ -331,10 +331,10 @@ const ITEM_LISTS: Record<
 		itemOf: (item) => MAP_PIECE_NAMES[(item as TMapPiece).kind],
 		settings: MAP_PIECE_SETTINGS,
 	},
-	"fieldLines.parts": {
+	"filaments.parts": {
 		item: "Part",
-		itemOf: (item) => partNameOf(item as TFieldPart),
-		settings: FIELD_PART_SETTINGS,
+		itemOf: (item) => partNameOf(item as TFilamentPart),
+		settings: FILAMENT_PART_SETTINGS,
 	},
 	"coral.pieces": {
 		item: "Piece",

@@ -4,7 +4,7 @@ import { clamp, degToRad, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/
 import { noiseField } from "../shared/noise";
 import { arcOf as openArcOf } from "../shared/pen";
 
-import type { TFieldPart, TFieldPartKind } from "./fieldLinesSchema";
+import type { TFilamentPart, TFilamentPartKind } from "./filamentsSchema";
 import type { IRay } from "./light";
 import { edgeLine, fieldLine, type IMagnet, orbitAt } from "./magnet";
 
@@ -64,7 +64,7 @@ const besideOf =
 		at[1] + go * Math.sin(aim) + up * Math.cos(aim),
 	];
 
-const magnetOf = ({ hollow, turns, angle }: TFieldPart, { at, far }: IPartDrawn): IMagnet => ({
+const magnetOf = ({ hollow, turns, angle }: TFilamentPart, { at, far }: IPartDrawn): IMagnet => ({
 	at,
 	reach: far * 0.5,
 	tilt: degToRad(angle) + Math.PI / 2,
@@ -72,7 +72,7 @@ const magnetOf = ({ hollow, turns, angle }: TFieldPart, { at, far }: IPartDrawn)
 	body: Math.max(far * 0.12 * hollow, 1),
 });
 
-const DRAWN: Record<TFieldPartKind, (part: TFieldPart, room: IPartDrawn) => TPartRay[]> = {
+const DRAWN: Record<TFilamentPartKind, (part: TFilamentPart, room: IPartDrawn) => TPartRay[]> = {
 	sweep: ({ bend, hollow, uneven }, { at, far, aim, opens, count, random, time }) =>
 		Array.from({ length: count }, (_, i) => {
 			const share = (i + 0.5) / count;
@@ -126,7 +126,7 @@ const DRAWN: Record<TFieldPartKind, (part: TFieldPart, room: IPartDrawn) => TPar
 			return {
 				spots: arcOf(at, radius, a, b, 30),
 				share,
-				level: (1 - share * 0.75) * strong * comesAndGoes(share),
+				level: 0.75 * (1 - share * 0.75) * strong * comesAndGoes(share),
 				width: clamp((far / count / thin) * 0.72, 0.8, 60),
 				wear: 0.7,
 			};
@@ -169,7 +169,7 @@ const DRAWN: Record<TFieldPartKind, (part: TFieldPart, room: IPartDrawn) => TPar
 			return {
 				spots: along(12, (k) => [from + way * far * Math.max(end, 0.02) * k, y]),
 				share,
-				level: 0.5 + read * 0.6,
+				level: 0.36 + read * 0.45,
 				width: (height / count / thin) * lerp(1, 0.2, hollow),
 				wear: 0.55,
 			};
@@ -322,6 +322,126 @@ const DRAWN: Record<TFieldPartKind, (part: TFieldPart, room: IPartDrawn) => TPar
 		return [...field, ...front];
 	},
 
+	loops: ({ turns, bend, hollow, uneven }, { at, far, aim, opens, count, random, time }) => {
+		// Arches one inside the other, with both feet on the edge of a disk.
+		const groups = Math.max(Math.round(turns), 1);
+
+		return Array.from({ length: groups }, (_, group): TPartRay[] => {
+			const middle = aim + ((group + 0.5) / groups - 0.5 + (random() - 0.5) * 0.3 * uneven) * opens;
+			const wide = (opens / groups) * lerp(0.5, 0.25 + random() * 0.55, uneven);
+			const tall = far * lerp(0.6, 0.2 + random() * 1.1, uneven);
+			const lean = degToRad(bend) * lerp(1, random() * 2 - 1, uneven);
+			const late = random() * TAU;
+			const many = Math.max(Math.round(count / groups), 2);
+
+			return Array.from({ length: many }, (_, i) => {
+				const share = (i + random() * 0.7) / many;
+				const size = lerp(hollow, 1, share);
+				const stray = (random() - 0.5) * 0.14 * uneven;
+				const swell = 1 + 0.07 * Math.sin(time * TAU + late + share);
+
+				return {
+					spots: along(46, (k) => {
+						const up = Math.sin(k * Math.PI);
+						const side = -Math.cos(k * Math.PI) * (1 + up * 0.55);
+						const angle = middle + (side * size + stray) * wide + lean * up * up * size;
+						const radius = far + tall * size * swell * up;
+
+						return [at[0] + Math.cos(angle) * radius, at[1] + Math.sin(angle) * radius];
+					}),
+					share,
+					level: (0.35 + random() * 0.75) * (0.8 + 0.4 * Math.cos((share - time) * TAU + late)),
+					width: 1 + random() * 0.5,
+					wear: 0.8,
+				};
+			});
+		}).flat();
+	},
+
+	globe: ({ hollow, uneven }, room) => {
+		// A ball of wire on its axis, whose far side shows through it.
+		const { far, opens, count, time, random } = room;
+		const beside = besideOf(room);
+		const [tilt, down] = [Math.cos(opens / 2), Math.sin(opens / 2)];
+		const meridians = Math.max(Math.round(count * 0.6), 2);
+		const parallels = Math.max(count - meridians, 1);
+		const seenAt = (long: number, wide: number) => {
+			const [x, y, z] = [
+				Math.cos(wide) * Math.sin(long),
+				Math.sin(wide),
+				Math.cos(wide) * Math.cos(long),
+			];
+
+			return {
+				spot: beside(x * far, (y * tilt - z * down) * far),
+				isNear: y * down + z * tilt >= 0,
+			};
+		};
+		const sidesOf = (share: number, pieces: number, at: (k: number) => [number, number]) => {
+			const level = lerp(0.9, 0.3 + random(), uneven);
+			const places = Array.from({ length: pieces + 1 }, (_, i) => seenAt(...at(i / pieces)));
+			const runs: { spots: TVec[]; isNear: boolean }[] = [];
+
+			for (const { spot, isNear } of places) {
+				const last = runs.at(-1);
+
+				if (last && last.isNear === isNear) {
+					last.spots.push(spot);
+				} else {
+					// The new run starts where the last one ended, so a line has no gap at the edge.
+					runs.push({ spots: [...(last ? last.spots.slice(-1) : []), spot], isNear });
+				}
+			}
+
+			return runs
+				.filter(({ spots }) => spots.length > 1)
+				.map(
+					({ spots, isNear }): TPartRay => ({
+						spots,
+						share,
+						level: level * (isNear ? 1 : 0.35 * (1 - hollow)),
+						width: isNear ? 1.2 : 0.9,
+						wear: 0.7,
+					}),
+				);
+		};
+
+		return [
+			...Array.from({ length: meridians }, (_, i) =>
+				sidesOf(i / meridians, 60, (k) => [(i / meridians + time) * TAU, (k - 0.5) * Math.PI]),
+			),
+			...Array.from({ length: parallels }, (_, i) =>
+				sidesOf((i + 1) / (parallels + 1), 90, (k) => [
+					k * TAU,
+					((i + 1) / (parallels + 1) - 0.5) * Math.PI,
+				]),
+			),
+		].flat();
+	},
+
+	streaks: ({ hollow, uneven, turns }, { at, far, aim, opens, count, random, time }) =>
+		Array.from({ length: count }, (_, i): TPartRay => {
+			// Each flies out from the middle, longer and quicker the farther out it is.
+			const angle = aim + ((i + random()) / count - 0.5) * opens;
+			const share = mod(random() + time * (1 + Math.floor(random() * 2)), 1);
+			const from = lerp(hollow, 1, share ** 2.2) * far;
+			const long = from * lerp(0.35, 0.05 + random() * 0.8, uneven) * (0.3 + share);
+			const wound = degToRad(turns * 20) / far;
+
+			return {
+				spots: along(turns === 0 ? 1 : 10, (k) => {
+					const radius = from + long * k;
+					const way = angle + radius * wound;
+
+					return [at[0] + Math.cos(way) * radius, at[1] + Math.sin(way) * radius];
+				}),
+				share: random(),
+				level: (0.4 + random() * 0.9) * comesAndGoes(share) * (0.3 + share),
+				width: 0.8 + share * 2.6 * random(),
+				wear: 0.4,
+			};
+		}),
+
 	orbit: ({ uneven, hollow }, { at, far, aim, opens, count, time, random }) => {
 		const flat = clamp(opens / Math.PI, 0.02, 1);
 
@@ -349,7 +469,7 @@ const DRAWN: Record<TFieldPartKind, (part: TFieldPart, room: IPartDrawn) => TPar
 };
 
 /** The lines of light that a part is made of. */
-export const raysOfPart = (part: TFieldPart, room: IPartRoom, index: number) => {
+export const raysOfPart = (part: TFilamentPart, room: IPartRoom, index: number) => {
 	const { colors, density, power, place, short, seed } = room;
 	const [first, last] = [part.colorNumber, part.endColorNumber].map(
 		(number) => colors[(number - 1) % colors.length],

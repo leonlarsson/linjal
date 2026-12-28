@@ -4,17 +4,17 @@ import { clamp, mod, type TVec, thousandths } from "#/lib/math";
 import type { TPattern } from "../patternSchema";
 import { throwsOf } from "../shared/throws";
 
+import { extraOf, FILAMENTS, type IDeal, type TWantedPart } from "./filamentStyles";
 import {
-	FIELD_PARTS,
-	FIELD_STYLES,
-	FieldLinesSchema,
-	FieldPartSchema,
-	type TFieldPart,
-	type TFieldPartKind,
-} from "./fieldLinesSchema";
-import { extraOf, FIELDS, type IDeal, type TWantedPart } from "./fieldStyles";
+	FILAMENT_PARTS,
+	FILAMENT_STYLES,
+	FilamentPartSchema,
+	FilamentsSchema,
+	type TFilamentPart,
+	type TFilamentPartKind,
+} from "./filamentsSchema";
 
-type TDealtBy = Pick<TPattern, "seed" | "variant" | "fieldLines">;
+type TDealtBy = Pick<TPattern, "seed" | "variant" | "filaments">;
 
 const PLACES: TVec[] = [
 	[0.5, 0.5],
@@ -43,8 +43,8 @@ const INKS: [number, number, number][] = [
 	[4, 3, 2],
 ];
 
-const inFull = (part: TWantedPart, id: string): TFieldPart =>
-	FieldPartSchema.parse({
+const inFull = (part: TWantedPart, id: string): TFilamentPart =>
+	FilamentPartSchema.parse({
 		...part,
 		id,
 		x: thousandths(part.x ?? 0.5),
@@ -57,15 +57,15 @@ const inFull = (part: TWantedPart, id: string): TFieldPart =>
 
 const styleNumberOf = (variant: string) =>
 	Math.max(
-		FIELD_STYLES.findIndex((one) => one === variant),
+		FILAMENT_STYLES.findIndex((one) => one === variant),
 		0,
 	);
 
 /** The parts a seed puts in. */
-export const dealtFieldParts = ({
+export const dealtFilamentParts = ({
 	seed,
 	variant,
-}: Pick<TDealtBy, "seed" | "variant">): TFieldPart[] => {
+}: Pick<TDealtBy, "seed" | "variant">): TFilamentPart[] => {
 	const style = styleNumberOf(variant);
 	const throws = throwsOf(Math.imul(seed + 1, 1597334677) + style * 7919);
 	const { between, pick, chance } = throws;
@@ -80,16 +80,16 @@ export const dealtFieldParts = ({
 	};
 	const extras = Array.from({ length: pick([0, 0, 1, 1, 2]) }, () => extraOf(deal));
 
-	return [...FIELDS[FIELD_STYLES[style]].deals(deal), ...extras].map((part, i) =>
+	return [...FILAMENTS[FILAMENT_STYLES[style]].deals(deal), ...extras].map((part, i) =>
 		inFull(part, `f${i + 1}`),
 	);
 };
 
 /** The parts in one: somebody's own, or what the seed deals. */
-export const fieldPartsIn = (settings: TDealtBy) =>
-	settings.fieldLines.dealsParts ? dealtFieldParts(settings) : settings.fieldLines.parts;
+export const filamentPartsIn = (settings: TDealtBy) =>
+	settings.filaments.dealsParts ? dealtFilamentParts(settings) : settings.filaments.parts;
 
-const PART_NAMES: Record<TFieldPartKind, string> = {
+const PART_NAMES: Record<TFilamentPartKind, string> = {
 	sweep: "Sweep",
 	rings: "Rings",
 	beam: "Beam",
@@ -100,14 +100,17 @@ const PART_NAMES: Record<TFieldPartKind, string> = {
 	signal: "Signal",
 	magnet: "Magnet",
 	orbit: "Orbits",
+	loops: "Loops",
+	globe: "Globe",
+	streaks: "Streaks",
 };
 
-export const partNameOf = ({ kind }: Pick<TFieldPart, "kind">) => PART_NAMES[kind];
+export const partNameOf = ({ kind }: Pick<TFilamentPart, "kind">) => PART_NAMES[kind];
 
 /** What can be added, by what its button says. */
-export const dealsOf = () => FIELD_PARTS.map((value) => ({ value, label: PART_NAMES[value] }));
+export const dealsOf = () => FILAMENT_PARTS.map((value) => ({ value, label: PART_NAMES[value] }));
 
-const NEW_PARTS: Record<TFieldPartKind, Partial<TFieldPart>> = {
+const NEW_PARTS: Record<TFilamentPartKind, Partial<TFilamentPart>> = {
 	sweep: { size: 1, spread: 60, bend: 60, lines: 160 },
 	rings: { size: 0.5, spread: 360, lines: 40, hollow: 0.2, uneven: 0 },
 	beam: { size: 1, angle: -60, spread: 24, lines: 100 },
@@ -118,13 +121,16 @@ const NEW_PARTS: Record<TFieldPartKind, Partial<TFieldPart>> = {
 	signal: { size: 1.8, spread: 26, turns: 7, lines: 36 },
 	magnet: { size: 0.5, angle: 90, turns: 2, lines: 140, hollow: 0.2 },
 	orbit: { size: 1, angle: -20, spread: 50, lines: 24 },
+	loops: { y: 1, size: 0.5, angle: -90, spread: 80, turns: 2, lines: 120, uneven: 0.6 },
+	globe: { size: 0.35, angle: -20, spread: 40, lines: 40, uneven: 0.3 },
+	streaks: { size: 1.4, spread: 360, lines: 260, hollow: 0.05, turns: 0 },
 };
 
-export const newFieldPart = (id: string, kind: TFieldPartKind) =>
+export const newFilamentPart = (id: string, kind: TFilamentPartKind) =>
 	inFull({ kind, ...NEW_PARTS[kind] }, id);
 
 /** What's in its small picture where it's picked: few lines, and those thick. */
-export const PICTURED_FIELD_LINES = FieldLinesSchema.parse({
+export const PICTURED_FILAMENTS = FilamentsSchema.parse({
 	...{ dealsParts: false, wear: 0.2, dust: 0, thickness: 3, ghostStrength: 0, washed: 0 },
 	parts: [
 		inFull(
@@ -139,21 +145,22 @@ export const PICTURED_FIELD_LINES = FieldLinesSchema.parse({
 });
 
 /** A throw with its light, its wear and its colors picked to go together. */
-export const fieldLinesLook = <T extends TPatternSettings>(
+export const filamentsLook = <T extends TPatternSettings>(
 	thrown: T,
 	sets: { colors: string[] }[],
 	random: () => number,
 ): T => {
 	const { pick, chance, between } = throwsOf(Math.floor(random() * 1e9));
-	const colors = chance(0.92) && sets.length > 0 ? pick(sets).colors : thrown.colors;
+	const own = sets[Math.floor(random() * sets.length)];
+	const colors = own && chance(0.92) ? own.colors : thrown.colors;
 	const isBroken = thrown.variant === "broken";
 	const isBold = chance(0.15);
 
 	return {
 		...thrown,
 		colors,
-		fieldLines: {
-			...thrown.fieldLines,
+		filaments: {
+			...thrown.filaments,
 			...(isBroken && chance(0.7) && { slip: between(0.1, 0.4) }),
 			...(isBold && { thickness: pick([2.5, 4, 6]), density: 0.4, burn: 0.4 }),
 		},

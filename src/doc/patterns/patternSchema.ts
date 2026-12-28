@@ -11,8 +11,8 @@ import { CitySchema } from "./city/citySchema";
 import { CoralSchema } from "./coral/coralSchema";
 import { DitherSchema } from "./dither/ditherSchema";
 import { EngravingSchema } from "./engraving/engravingSchema";
-import { FieldLinesSchema } from "./fieldLines/fieldLinesSchema";
 import { FiguresSchema } from "./figures/figureSchema";
+import { FilamentsSchema } from "./filaments/filamentsSchema";
 import { GlassLightsSchema } from "./glassLights/glassLightSchema";
 import { GrowthSchema } from "./growth/growthSchema";
 import { GuillocheSchema } from "./guilloche/guillocheSchema";
@@ -89,7 +89,7 @@ export const PATTERN_KIND_IDS = [
 	"turing",
 	"circuitBoard",
 	"coral",
-	"fieldLines",
+	"filaments",
 	"map",
 ] as const;
 
@@ -292,7 +292,7 @@ export const PatternSchema = z.object({
 	turing: TuringSchema.prefault({}),
 	circuitBoard: CircuitBoardSchema.prefault({}),
 	coral: CoralSchema.prefault({}),
-	fieldLines: FieldLinesSchema.prefault({}),
+	filaments: FilamentsSchema.prefault({}),
 	map: MapSchema.prefault({}),
 	/**
 	 * The box is one tile.

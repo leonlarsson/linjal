@@ -9,8 +9,8 @@ import { PATTERN_COLOR_SETS } from "./colors";
 import { coralLook } from "./coral/coralStyles";
 import { DEFAULT_PATTERN } from "./defaults";
 import { engravingLook } from "./engraving/engravingLook";
-import { fieldLinesLook } from "./fieldLines/fieldDeals";
 import { figuresLook } from "./figures/figures";
+import { filamentsLook } from "./filaments/filamentDeals";
 import { glassLightsLook } from "./glassLights/glassLayout";
 import { guillocheLook } from "./guilloche/guillocheLook";
 import { PATTERN_KINDS, patternKindOf } from "./kinds/kinds";
@@ -235,8 +235,8 @@ const withOwnLook = (
 		return circuitLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 
-	if (thrown.kind === "fieldLines") {
-		return fieldLinesLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	if (thrown.kind === "filaments") {
+		return filamentsLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 
 	if (thrown.kind === "coral") {

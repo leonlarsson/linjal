@@ -5,7 +5,7 @@ import { noiseField } from "../shared/noise";
 import { simplified } from "../shared/outlines";
 import type { IRect, TPen } from "../shared/pen";
 
-import type { TFieldLines } from "./fieldLinesSchema";
+import type { TFilaments } from "./filamentsSchema";
 
 /** One line of light, before the screen it's seen on has worn it. */
 export interface IRay {
@@ -26,7 +26,7 @@ export interface IRay {
 }
 
 interface ILightOptions {
-	look: TFieldLines;
+	look: TFilaments;
 	/** The finest line, in px. */
 	thin: number;
 	seed: number;

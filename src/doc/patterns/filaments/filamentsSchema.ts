@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const FIELD_STYLES = [
+export const FILAMENT_STYLES = [
 	"eclipse",
 	"whirlpool",
 	"curtains",
@@ -13,12 +13,15 @@ export const FIELD_STYLES = [
 	"broken",
 	"magnet",
 	"halo",
+	"flare",
+	"globe",
+	"warp",
 ] as const;
 
-export type TFieldStyle = (typeof FIELD_STYLES)[number];
+export type TFilamentStyle = (typeof FILAMENT_STYLES)[number];
 
 /** What a picture is put together from. Each is lines of light. */
-export const FIELD_PARTS = [
+export const FILAMENT_PARTS = [
 	"sweep",
 	"rings",
 	"beam",
@@ -29,25 +32,28 @@ export const FIELD_PARTS = [
 	"signal",
 	"magnet",
 	"orbit",
+	"loops",
+	"globe",
+	"streaks",
 ] as const;
 
-export type TFieldPartKind = (typeof FIELD_PARTS)[number];
+export type TFilamentPartKind = (typeof FILAMENT_PARTS)[number];
 
-export const MOST_FIELD_PARTS = 16;
+export const MOST_FILAMENT_PARTS = 16;
 
-/** One part of a Field lines. Places are shares of the picture, lengths of its shorter side. */
-export const FieldPartSchema = z.object({
+/** One part of a Filaments. Places are shares of the picture, lengths of its shorter side. */
+export const FilamentPartSchema = z.object({
 	id: z.string(),
-	kind: z.enum(FIELD_PARTS).default("sweep").catch("sweep"),
-	x: z.number().min(-1).max(2).default(0.5),
-	y: z.number().min(-1).max(2).default(0.5),
+	kind: z.enum(FILAMENT_PARTS).default("sweep").catch("sweep"),
+	x: z.number().min(-2).max(3).default(0.5),
+	y: z.number().min(-2).max(3).default(0.5),
 	size: z.number().min(0.02).max(4).default(0.8),
 	/** Which way it goes, in degrees: 0 to the right, 90 down. */
 	angle: z.number().min(-360).max(360).default(0),
 	/** How far it opens, in degrees. */
 	spread: z.number().min(1).max(360).default(60),
 	bend: z.number().min(-720).max(720).default(0),
-	lines: z.number().int().min(1).max(600).default(120),
+	lines: z.number().int().min(1).max(2000).default(120),
 	strength: z.number().min(0).max(3).default(1),
 	/** Which of the pattern's colors it starts and ends in. */
 	colorNumber: z.number().int().min(1).max(64).default(2),
@@ -63,10 +69,10 @@ export const FieldPartSchema = z.object({
 	seenTo: z.number().min(0).max(1).default(1),
 });
 
-export type TFieldPart = z.output<typeof FieldPartSchema>;
+export type TFilamentPart = z.output<typeof FilamentPartSchema>;
 
-/** The settings of Field lines. */
-export const FieldLinesSchema = z.object({
+/** The settings of Filaments. */
+export const FilamentsSchema = z.object({
 	/** How much there is of it all, from a few dim threads to a burning sheet. */
 	power: z.number().min(0).max(2).default(1),
 	/** How much light adds up where lines cross. */
@@ -94,7 +100,7 @@ export const FieldLinesSchema = z.object({
 	dust: z.number().min(0).max(1).default(0.3),
 	/** Whether the parts are the seed's own; else `parts` are somebody's. */
 	dealsParts: z.boolean().default(true),
-	parts: z.array(FieldPartSchema).max(MOST_FIELD_PARTS).default([]),
+	parts: z.array(FilamentPartSchema).max(MOST_FILAMENT_PARTS).default([]),
 });
 
-export type TFieldLines = z.output<typeof FieldLinesSchema>;
+export type TFilaments = z.output<typeof FilamentsSchema>;
