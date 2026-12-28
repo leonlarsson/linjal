@@ -11,7 +11,6 @@ import {
 	type TPatternOptions,
 } from "./index";
 import { withPlacesDealt } from "./opArt/opArtLook";
-import { ownSettingsOf } from "./ownSettings";
 import {
 	type IPictureLook,
 	isNearlyBlank,
@@ -19,6 +18,7 @@ import {
 	lookDistance,
 	lookOfPixels,
 } from "./pictureLook";
+import { ownSettingsOf } from "./settings/ownSettings";
 import { isRepeating, whyNoRepeat, whyNoRoundGradient } from "./shared/repeats";
 import {
 	NEAR_COUNT,

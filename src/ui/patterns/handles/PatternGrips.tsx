@@ -20,7 +20,7 @@ import {
 	turnedTo,
 	withPlaceCopied,
 } from "#/doc/patterns/grips";
-import type { IPlacedItem, IPlacedList } from "#/doc/patterns/ownSettings";
+import { type IPlacedItem, type IPlacedList } from "#/doc/patterns/settings/items";
 import { cropOf, placeSeenAt, seenAt } from "#/doc/patterns/shared/crop";
 import { isRepeating } from "#/doc/patterns/shared/repeats";
 import type { TPatternSettings } from "#/editor/commands/patterns";

@@ -2,7 +2,8 @@ import { useHotkeys } from "@tanstack/react-hotkeys";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 
 import { boxInsideMargin } from "#/doc/patterns";
-import { type IPlacedItem, type IPlacedList, pickedIn } from "#/doc/patterns/ownSettings";
+import { pickedIn } from "#/doc/patterns/settings/itemLists";
+import { type IPlacedItem, type IPlacedList } from "#/doc/patterns/settings/items";
 import { placeSeenAt, seenAt, type TCrop } from "#/doc/patterns/shared/crop";
 import { clamp, type TVec } from "#/lib/math";
 import {

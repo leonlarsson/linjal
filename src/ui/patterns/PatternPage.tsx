@@ -22,8 +22,9 @@ import {
 	withMovingSkyKept,
 	withSettingsEdit,
 } from "#/doc/patterns/motion";
-import { type IPlacedList, pickedIn } from "#/doc/patterns/ownSettings";
 import { addressOfExample, addressOfKind } from "#/doc/patterns/pages";
+import { pickedIn } from "#/doc/patterns/settings/itemLists";
+import { type IPlacedList } from "#/doc/patterns/settings/items";
 import { cropOf, whyNoCrop } from "#/doc/patterns/shared/crop";
 import { isRepeating } from "#/doc/patterns/shared/repeats";
 import { notify, notifyUnreadableLink } from "#/editor/asking/toasts";

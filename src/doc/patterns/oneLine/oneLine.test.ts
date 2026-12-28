@@ -22,19 +22,13 @@ import { displayListToSvg } from "#/doc/svg/svg";
 import { lightnessOf } from "#/lib/color";
 import type { TVec } from "#/lib/math";
 
-import {
-	COMPANION_SETTINGS,
-	companionListOf,
-	lineShapeSettingsOf,
-	ownPatch,
-	ownSettingsOf,
-	ownValueOf,
-	placedListsOf,
-	type TOwnSetting,
-} from "../ownSettings";
+import { placedListsOf } from "../settings/itemLists";
+import { type TOwnSetting } from "../settings/kinds";
+import { ownPatch, ownSettingsOf, ownValueOf } from "../settings/ownSettings";
 
 import { drawnPartOf } from "./oneLine";
 import { amountIn, amountsOf, lineOf as wholeLineOf } from "./oneLineCourse";
+import { COMPANION_SETTINGS, companionListOf, lineShapeSettingsOf } from "./oneLineSettings";
 
 const START = startingSettingsOf("oneLine");
 const STYLES = (patternKindOf("oneLine").variants ?? []).map(({ value }) => value);

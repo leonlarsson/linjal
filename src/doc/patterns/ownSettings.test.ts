@@ -6,6 +6,12 @@ import { HeatSchema, PatternSchema, SashikoSchema, WeaveSchema } from "../schema
 
 import { CITY_LISTS } from "./city/cityThings";
 import {
+	CONNECTION_SETTINGS,
+	newHotspot,
+	type TConnection,
+	withoutHotspot,
+} from "./heatMap/heatSettings";
+import {
 	changedUnderAll,
 	makePattern,
 	PATTERN_KINDS,
@@ -19,24 +25,19 @@ import {
 	withVariant,
 } from "./index";
 import { isKeyframable, PATTERN_MOTIONS, type TPatternMotion, withSettingsEdit } from "./motion";
+import { motifOf, type TMotifId } from "./sashiko/motifs";
+import { dealtAsChosen, newMotif } from "./sashiko/sashikoSettings";
+import { placedListsOf } from "./settings/itemLists";
+import { type TOwnSetting } from "./settings/kinds";
 import {
-	CONNECTION_SETTINGS,
-	dealtAsChosen,
-	newHotspot,
-	newMotif,
 	OWN_KEYS,
 	ownGroupsOf,
 	ownPatch,
 	ownPathIn,
 	ownSettingsOf,
 	ownValueOf,
-	placedListsOf,
-	type TConnection,
-	type TOwnSetting,
 	withOwnScaled,
-	withoutHotspot,
-} from "./ownSettings";
-import { motifOf, type TMotifId } from "./sashiko/motifs";
+} from "./settings/ownSettings";
 import { withStripeColors } from "./weave/weaveStripes";
 
 const KINDS = [

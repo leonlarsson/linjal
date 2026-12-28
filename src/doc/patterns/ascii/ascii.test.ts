@@ -7,7 +7,7 @@ import { ASCII_SCENES, type TShape } from "#/doc/schema";
 import { displayListToSvg } from "#/doc/svg/svg";
 import { characterMark, characterPath } from "#/doc/text/characters";
 
-import { placedListsOf } from "../ownSettings";
+import { placedListsOf } from "../settings/itemLists";
 
 import { ASCII_SCENE_NAMES } from "./ascii";
 

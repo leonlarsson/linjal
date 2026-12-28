@@ -9,17 +9,14 @@ import {
 	withKind,
 } from "#/doc/patterns";
 
-import {
-	ownPatch,
-	ownSettingsOf,
-	PIXEL_THING_SETTINGS,
-	placedListsOf,
-	type TOwnSetting,
-} from "../ownSettings";
+import { placedListsOf } from "../settings/itemLists";
+import { type TOwnSetting } from "../settings/kinds";
+import { ownPatch, ownSettingsOf } from "../settings/ownSettings";
 import type { TPatternOptions } from "../shared/parts";
 
 import { thingsIn } from "./pixelDealt";
 import { paintPixelLand, standsOf } from "./pixelLand";
+import { PIXEL_THING_SETTINGS } from "./pixelLandSettings";
 import { screenPlaceOf } from "./pixelScreen";
 import type { TPixelThing } from "./pixelThings";
 

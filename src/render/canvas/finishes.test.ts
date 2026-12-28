@@ -26,7 +26,7 @@ import {
 	type TPatternMotion,
 	withPreset,
 } from "#/doc/patterns/motion";
-import type { TOwnSetting } from "#/doc/patterns/ownSettings";
+import { type TOwnSetting } from "#/doc/patterns/settings/kinds";
 import {
 	FinishesSchema,
 	FinishSchema,

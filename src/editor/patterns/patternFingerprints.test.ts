@@ -9,55 +9,59 @@ import {
 	type TPatternOptions,
 	withVariant,
 } from "#/doc/patterns";
+import { ASCII_SCENE_SETTINGS } from "#/doc/patterns/ascii/asciiSettings";
+import { PLANT_SETTINGS, SPECIES_SETTINGS } from "#/doc/patterns/botanical/botanicalSettings";
 import { PLANT_NAMES, plantNamed } from "#/doc/patterns/botanical/plantsNamed";
-import { isKeyframable, settingsAt, settingValue } from "#/doc/patterns/motion";
+import { CIRCUIT_PART_SETTINGS } from "#/doc/patterns/circuitBoard/circuitSettings";
+import { CITY_PLACE_SETTINGS, CITY_THING_SETTINGS } from "#/doc/patterns/city/citySettings";
+import { CORAL_PIECE_SETTINGS } from "#/doc/patterns/coral/coralSettings";
 import {
-	ASCII_SCENE_SETTINGS,
-	BORDER_SETTINGS,
-	CIRCUIT_PART_SETTINGS,
-	CITY_PLACE_SETTINGS,
-	CITY_THING_SETTINGS,
-	COMPANION_SETTINGS,
-	CORAL_PIECE_SETTINGS,
 	ENGRAVING_LIGHT_SETTINGS,
-	FIELD_SETTINGS,
-	FIGURE_CARD_SETTINGS,
 	FOLD_SETTINGS,
 	FORM_SETTINGS,
-	GLASS_LIGHT_SETTINGS,
 	HATCH_SETTINGS,
-	type IOwnNumber,
-	LANDFORM_SETTINGS,
-	LIGHT_ROW_SETTINGS,
-	LINE_WAVE_SETTINGS,
-	lineShapeSettingsOf,
-	MAP_PIECE_SETTINGS,
-	ORB_SETTINGS,
-	OWN_KEYS,
-	ownPatch,
-	ownPathIn,
-	ownSettingsOf,
-	ownValueOf,
-	PIXEL_THING_SETTINGS,
-	PLANT_SETTINGS,
-	READOUT_CARD_SETTINGS,
+} from "#/doc/patterns/engraving/engravingSettings";
+import { FIGURE_CARD_SETTINGS } from "#/doc/patterns/figures/figureSettings";
+import { GLASS_LIGHT_SETTINGS } from "#/doc/patterns/glassLights/glassLightSettings";
+import {
+	BORDER_SETTINGS,
+	FIELD_SETTINGS,
 	RIBBON_SETTINGS,
-	RIM_SETTINGS,
 	ROSETTE_SETTINGS,
+} from "#/doc/patterns/guilloche/guillocheSettings";
+import { LIGHT_ROW_SETTINGS } from "#/doc/patterns/lightBars/lightBarSettings";
+import { MAP_PIECE_SETTINGS } from "#/doc/patterns/map/mapSettings";
+import { isKeyframable, settingsAt, settingValue } from "#/doc/patterns/motion";
+import { COMPANION_SETTINGS, lineShapeSettingsOf } from "#/doc/patterns/oneLine/oneLineSettings";
+import { WARP_SETTINGS } from "#/doc/patterns/opArt/opArtSettings";
+import { PIXEL_THING_SETTINGS } from "#/doc/patterns/pixelLand/pixelLandSettings";
+import { READOUT_CARD_SETTINGS } from "#/doc/patterns/readouts/readoutSettings";
+import {
+	LANDFORM_SETTINGS,
+	LINE_WAVE_SETTINGS,
+	ORB_SETTINGS,
+	RIM_SETTINGS,
+	WAVED_LANDFORM_SETTINGS,
+} from "#/doc/patterns/ridgelines/ridgelineSettings";
+import {
 	SCREEN_BAND_SETTINGS,
 	SCREEN_FAULT_SETTINGS,
 	SCREEN_GHOST_SETTINGS,
 	SCREEN_PICTURE_SETTINGS,
 	SCREEN_STROKE_SETTINGS,
-	SPECIES_SETTINGS,
-	SPLIT_FIGURE_SETTINGS,
-	type TOwnSetting,
-	TURING_PLACE_SETTINGS,
-	VOICE_SETTINGS,
-	WARP_SETTINGS,
-	WAVED_LANDFORM_SETTINGS,
-} from "#/doc/patterns/ownSettings";
+} from "#/doc/patterns/scanlines/scanlineSettings";
+import { type IOwnNumber, type TOwnSetting } from "#/doc/patterns/settings/kinds";
+import {
+	OWN_KEYS,
+	ownPatch,
+	ownPathIn,
+	ownSettingsOf,
+	ownValueOf,
+} from "#/doc/patterns/settings/ownSettings";
 import { whyNoRepeat } from "#/doc/patterns/shared/repeats";
+import { VOICE_SETTINGS } from "#/doc/patterns/spectrogram/spectrogramSettings";
+import { SPLIT_FIGURE_SETTINGS } from "#/doc/patterns/splitColor/splitColorSettings";
+import { TURING_PLACE_SETTINGS } from "#/doc/patterns/turing/turingSettings";
 import {
 	AsciiSchema,
 	BotanicalSchema,

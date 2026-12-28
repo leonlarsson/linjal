@@ -14,19 +14,15 @@ import { seededRandom } from "#/lib/math";
 
 import { shuffled } from "../holds";
 import { PatternMotionSchema, settingsAt, withSettingsEdit } from "../motion";
-import {
-	type IOwnNumber,
-	ownPatch,
-	ownSettingsOf,
-	placedListsOf,
-	TUNNEL_SETTINGS,
-	WARP_SETTINGS,
-} from "../ownSettings";
+import { placedListsOf } from "../settings/itemLists";
+import { type IOwnNumber } from "../settings/kinds";
+import { ownPatch, ownSettingsOf } from "../settings/ownSettings";
 import { MOST_CELLS } from "../shared/parts";
 import { bentPlace, type IBend } from "../shared/warps";
 
 import type { TWarp } from "./opArt";
 import { sheetOf } from "./opArtFigures";
+import { TUNNEL_SETTINGS, WARP_SETTINGS } from "./opArtSettings";
 import { tunnelIn } from "./opArtTunnel";
 
 const BOX = { minX: 0, minY: 0, maxX: 960, maxY: 600 };

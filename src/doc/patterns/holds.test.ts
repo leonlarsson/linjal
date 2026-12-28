@@ -20,7 +20,8 @@ import {
 	type TPatternKind,
 	withVariant,
 } from "./index";
-import { ownPatch, ownSettingsOf, ownValueOf, placedListsOf } from "./ownSettings";
+import { placedListsOf } from "./settings/itemLists";
+import { ownPatch, ownSettingsOf, ownValueOf } from "./settings/ownSettings";
 import { hasOwnThings } from "./shared/dealt";
 import { draftOf, hasDraft, showsHookedCross } from "./weave/weaveDrafts";
 

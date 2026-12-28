@@ -9,8 +9,8 @@ import {
 	thrownCountsOf,
 } from "./index";
 import { withPlacesDealt } from "./opArt/opArtLook";
-import { ownPatch, ownValueOf } from "./ownSettings";
 import { withLandformsStanding } from "./ridgelines/landforms";
+import { ownPatch, ownValueOf } from "./settings/ownSettings";
 import { whyNoRepeat } from "./shared/repeats";
 import { withSkyKeptInSight } from "./sky";
 

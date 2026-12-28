@@ -17,14 +17,11 @@ import {
 	type TPattern,
 } from "#/doc/schema";
 
-import {
-	ownPatch,
-	ownSettingsOf,
-	placedListsOf,
-	SCREEN_PICTURE_SETTINGS,
-	type TOwnSetting,
-} from "../ownSettings";
+import { placedListsOf } from "../settings/itemLists";
+import { type TOwnSetting } from "../settings/kinds";
+import { ownPatch, ownSettingsOf } from "../settings/ownSettings";
 
+import { SCREEN_PICTURE_SETTINGS } from "./scanlineSettings";
 import { MOST_SCREEN_STROKES, screenMarks, sharesOfColor } from "./scanlines";
 import { newPicture, picturesIn, withScanlinesStyle } from "./scanlinesLook";
 

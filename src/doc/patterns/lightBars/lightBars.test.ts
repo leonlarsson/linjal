@@ -8,7 +8,7 @@ import {
 } from "#/doc/patterns";
 import type { TShape } from "#/doc/schema";
 
-import { placedListsOf } from "../ownSettings";
+import { placedListsOf } from "../settings/itemLists";
 
 import { lightRowsIn, newLightRow } from "./lightLook";
 

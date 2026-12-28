@@ -22,10 +22,10 @@ import {
 	type TPatternMotion,
 	tracksOfMotion,
 } from "#/doc/patterns/motion";
-import { OWN_KEYS, withOwnScaled } from "#/doc/patterns/ownSettings";
 import { startingLandformsOf } from "#/doc/patterns/ridgelines/landforms";
 import { USUAL_HEIGHT } from "#/doc/patterns/ridgelines/ridgelineWaves";
 import { roomOfScanlines } from "#/doc/patterns/scanlines/scanlinesLook";
+import { OWN_KEYS, withOwnScaled } from "#/doc/patterns/settings/ownSettings";
 import { roomOfStyle } from "#/doc/patterns/spectrogram/spectrogramLook";
 import {
 	AnimationSchema,

@@ -6,7 +6,7 @@ import { numbersIn } from "./checking/schemaWalk";
 import { buildDisplayList } from "./displayList";
 import { newDoc, rectShape } from "./makers";
 import { makePattern, PATTERN_KINDS, randomPattern } from "./patterns";
-import { ownSettingsOf } from "./patterns/ownSettings";
+import { ownSettingsOf } from "./patterns/settings/ownSettings";
 import {
 	difference,
 	enlarged,

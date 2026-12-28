@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_PATTERN, makePattern, patternKindOf } from "#/doc/patterns";
 import { SPLIT_FIGURES, type TPattern } from "#/doc/schema";
 
-import { placedListsOf, splitFiguresIn } from "../ownSettings";
+import { placedListsOf } from "../settings/itemLists";
 
 import { sketchOfFigure } from "./splitColor";
+import { splitFiguresIn } from "./splitColorSettings";
 import { figuresIn } from "./splitLook";
 
 const BOX = { minX: 0, minY: 0, maxX: 320, maxY: 200 };

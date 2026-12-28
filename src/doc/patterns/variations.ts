@@ -23,7 +23,6 @@ import {
 	withVariant,
 } from "./index";
 import { moodOf, moodOfId, PATTERN_MOODS, whyMoodIsOff, withMood } from "./moods";
-import type { TPatternMood } from "./ownSettings";
 import {
 	type IPictureLook,
 	isNearlyBlank,
@@ -31,6 +30,7 @@ import {
 	lookDistance,
 	richnessOf,
 } from "./pictureLook";
+import { type TPatternMood } from "./settings/kinds";
 import { isRepeating, whyNoRepeat, whyNoRoundGradient } from "./shared/repeats";
 import { withSkyKeptInSight, withSkyPlacedAnew } from "./sky";
 

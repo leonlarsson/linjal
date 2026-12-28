@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { EXTRA_THROWS, NEVER_THROWN, withExtraThrow } from "./extraThrows";
 import { PATTERN_KINDS, randomPattern, type TPatternKind } from "./index";
-import { ownSettingsOf, ownValueOf } from "./ownSettings";
+import { ownSettingsOf, ownValueOf } from "./settings/ownSettings";
 
 const KINDS = PATTERN_KINDS.map(({ id }) => id).filter((id) => ownSettingsOf(id).length > 0);
 const LISTED = new Set([...Object.keys(EXTRA_THROWS), ...Object.keys(NEVER_THROWN)]);

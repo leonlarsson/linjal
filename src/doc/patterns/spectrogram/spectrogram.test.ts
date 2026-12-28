@@ -15,16 +15,12 @@ import {
 	type TPattern,
 } from "#/doc/schema";
 
-import {
-	ownPatch,
-	ownSettingsOf,
-	ownValueOf,
-	placedListsOf,
-	type TOwnSetting,
-	VOICE_SETTINGS,
-} from "../ownSettings";
+import { placedListsOf } from "../settings/itemLists";
+import { type TOwnSetting } from "../settings/kinds";
+import { ownPatch, ownSettingsOf, ownValueOf } from "../settings/ownSettings";
 
 import { newVoice, voicesIn } from "./spectrogramLook";
+import { VOICE_SETTINGS } from "./spectrogramSettings";
 import { loudnessIn, stretchesOf } from "./spectrogramSound";
 
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 270 };

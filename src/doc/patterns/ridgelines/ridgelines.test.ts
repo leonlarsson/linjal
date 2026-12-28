@@ -18,20 +18,13 @@ import { lightnessOf, parseColor } from "#/lib/color";
 
 import { NOTHING_HELD, thrownFrom } from "../holds";
 import { isKeyframable } from "../motion";
-import {
-	type IOwnNumber,
-	LANDFORM_SETTINGS,
-	newOrb,
-	ORB_SETTINGS,
-	ownPatch,
-	ownSettingsOf,
-	ownValueOf,
-	placedListsOf,
-	type TOrb,
-} from "../ownSettings";
+import { placedListsOf } from "../settings/itemLists";
+import { type IOwnNumber } from "../settings/kinds";
+import { ownPatch, ownSettingsOf, ownValueOf } from "../settings/ownSettings";
 import { alikeness, markColorsOf, rampOf } from "../shared/parts";
 
 import type { TLandform } from "./landforms";
+import { LANDFORM_SETTINGS, newOrb, ORB_SETTINGS, type TOrb } from "./ridgelineSettings";
 import { ownPaceOf, type TLineWave } from "./ridgelineWaves";
 
 type TSettings = Omit<TPatternOptions, "box">;

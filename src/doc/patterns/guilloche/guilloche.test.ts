@@ -4,18 +4,18 @@ import { makePattern, startingSettingsOf, type TPatternOptions, withVariant } fr
 import type { TShape } from "#/doc/schema";
 import { clamp } from "#/lib/math";
 
+import { placedListsOf } from "../settings/itemLists";
+import { type TOwnSetting } from "../settings/kinds";
+
+import { MOST_POINTS } from "./guilloche";
 import {
 	BORDER_SETTINGS,
 	borderListOf,
 	FIELD_SETTINGS,
 	fieldListOf,
-	placedListsOf,
 	RIBBON_SETTINGS,
 	ROSETTE_SETTINGS,
-	type TOwnSetting,
-} from "../ownSettings";
-
-import { MOST_POINTS } from "./guilloche";
+} from "./guillocheSettings";
 
 type TSettings = Omit<TPatternOptions, "box">;
 

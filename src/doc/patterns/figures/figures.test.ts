@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_PATTERN, makePattern, type TPatternOptions } from "#/doc/patterns";
 import { FIGURES, FigureCardSchema, FiguresSchema } from "#/doc/schema";
 
-import { ownSettingsOf } from "../ownSettings";
+import { ownSettingsOf } from "../settings/ownSettings";
 
 import { FIGURE_SHAPES } from "./figureShapes";
 import { figureCardsIn } from "./figures";

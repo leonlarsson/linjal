@@ -68,10 +68,24 @@ import {
 	withVariant,
 } from "#/doc/patterns";
 import { ASCII_SCENE_NAMES, asciiScenesIn, type TAsciiScene } from "#/doc/patterns/ascii/ascii";
+import { ASCII_SCENE_SETTINGS } from "#/doc/patterns/ascii/asciiSettings";
 import { speciesNamed, type TSpecies } from "#/doc/patterns/botanical/botanicalLooks";
+import {
+	PLANT_SETTINGS,
+	plantNameOf,
+	SPECIES_SETTINGS,
+	speciesListOf,
+	speciesNameOf,
+} from "#/doc/patterns/botanical/botanicalSettings";
 import { inksOf } from "#/doc/patterns/botanical/plantInks";
 import { CIRCUIT_PART_NAMES } from "#/doc/patterns/circuitBoard/circuitBoard";
+import { CIRCUIT_PART_SETTINGS } from "#/doc/patterns/circuitBoard/circuitSettings";
 import { CITY_PLACE_NAMES } from "#/doc/patterns/city/cityPlaces";
+import {
+	CITY_PLACE_SETTINGS,
+	CITY_THING_SETTINGS,
+	cityListOf,
+} from "#/doc/patterns/city/citySettings";
 import {
 	CITY_LISTS,
 	cityThingNameOf,
@@ -81,9 +95,20 @@ import {
 	type TCityList,
 } from "#/doc/patterns/city/cityThings";
 import { CORAL_PIECE_NAMES } from "#/doc/patterns/coral/coral";
+import { CORAL_PIECE_SETTINGS } from "#/doc/patterns/coral/coralSettings";
 import { formNameOf, type TEngravingForm } from "#/doc/patterns/engraving/engravingLook";
+import {
+	ENGRAVING_LIGHT_SETTINGS,
+	FOLD_SETTINGS,
+	FORM_SETTINGS,
+	foldListOf,
+	HATCH_SETTINGS,
+	hatchListOf,
+} from "#/doc/patterns/engraving/engravingSettings";
+import { FIGURE_CARD_SETTINGS } from "#/doc/patterns/figures/figureSettings";
 import { FIGURE_NAMES, figureCardsToEdit, withFigureCards } from "#/doc/patterns/figures/figures";
 import type { TGlassLight } from "#/doc/patterns/glassLights/glassLayout";
+import { GLASS_LIGHT_SETTINGS, glassLightsAt } from "#/doc/patterns/glassLights/glassLightSettings";
 import { GLASS_SHAPE_NAMES, glassShapeOf } from "#/doc/patterns/glassLights/glassShapes";
 import {
 	bandNameOf,
@@ -94,13 +119,30 @@ import {
 	type TRibbon,
 	type TRosette,
 } from "#/doc/patterns/guilloche/guillocheParts";
+import {
+	BORDER_SETTINGS,
+	borderListOf,
+	FIELD_SETTINGS,
+	fieldListOf,
+	RIBBON_SETTINGS,
+	ROSETTE_SETTINGS,
+	ribbonIdOf,
+} from "#/doc/patterns/guilloche/guillocheSettings";
+import {
+	CONNECTION_SETTINGS,
+	HOTSPOT_SETTINGS,
+	type TConnection,
+	type THotspot,
+} from "#/doc/patterns/heatMap/heatSettings";
 import { shuffled, thrownFrom } from "#/doc/patterns/holds";
+import { LIGHT_ROW_SETTINGS, lightRowsAt } from "#/doc/patterns/lightBars/lightBarSettings";
 import {
 	LIGHT_LAYOUT_NAMES,
 	LIGHT_SHAPE_NAMES,
 	type TLightRow,
 } from "#/doc/patterns/lightBars/lightLook";
 import { MAP_PIECE_NAMES } from "#/doc/patterns/map/map";
+import { MAP_PIECE_SETTINGS } from "#/doc/patterns/map/mapSettings";
 import {
 	isKeyframable,
 	keyStateIn,
@@ -114,111 +156,58 @@ import {
 	withKeyClicked,
 	withMovingSkyKept,
 } from "#/doc/patterns/motion";
-import type { TWarp } from "#/doc/patterns/opArt/opArt";
-import { warpNameOf, withPlacesDealt } from "#/doc/patterns/opArt/opArtLook";
 import {
-	AREA_SETTINGS,
-	ASCII_SCENE_SETTINGS,
-	BORDER_SETTINGS,
-	borderListOf,
-	CIRCUIT_PART_SETTINGS,
-	CITY_PLACE_SETTINGS,
-	CITY_THING_SETTINGS,
 	COMPANION_SETTINGS,
-	CONNECTION_SETTINGS,
-	CORAL_PIECE_SETTINGS,
-	cityListOf,
 	companionListOf,
 	companionNameOf,
-	dealtAsChosen,
-	ENGRAVING_LIGHT_SETTINGS,
-	FIELD_SETTINGS,
-	FIGURE_CARD_SETTINGS,
-	FOLD_SETTINGS,
-	FORM_SETTINGS,
-	fieldListOf,
-	foldListOf,
-	freeIdIn,
-	GLASS_LIGHT_SETTINGS,
-	ghostListOf,
-	glassLightsAt,
-	HATCH_SETTINGS,
-	HOTSPOT_SETTINGS,
-	hatchListOf,
-	type IItemList,
-	type IOwnGroup,
-	type IPlacedList,
-	LIGHT_ROW_SETTINGS,
-	LINE_WAVE_SETTINGS,
-	landformSettingsOf,
-	lightRowsAt,
 	lineShapeNameOf,
 	lineShapeSettingsOf,
-	MAP_PIECE_SETTINGS,
-	MOST_AREAS,
-	MOST_MOTIFS,
-	MOST_STRIPES,
-	MOTIF_OPTIONS,
-	MOTIF_SETTINGS,
-	newArea,
-	newMotif,
-	ORB_SETTINGS,
-	oneColor,
-	ownGroupsOf,
-	ownPathIn,
-	ownSettingsOf,
-	ownValueOf,
-	PIXEL_THING_SETTINGS,
-	PLANT_SETTINGS,
-	patchByHand,
-	pickedIn,
-	plantNameOf,
-	READOUT_CARD_SETTINGS,
-	RIBBON_SETTINGS,
-	RIM_SETTINGS,
-	ROSETTE_SETTINGS,
-	ribbonIdOf,
-	rimListOf,
-	SASHIKO_MOTIFS_GROUP,
-	SCREEN_BAND_SETTINGS,
-	SCREEN_FAULT_SETTINGS,
-	SCREEN_GHOST_SETTINGS,
-	SCREEN_PICTURE_SETTINGS,
-	SCREEN_STROKE_SETTINGS,
-	SPECIES_SETTINGS,
-	SPLIT_FIGURE_SETTINGS,
-	STRIPE_SETTINGS,
-	speciesListOf,
-	speciesNameOf,
-	splitFiguresIn,
-	strokeListOf,
-	type TChosenMotif,
-	type TConnection,
-	type THotspot,
 	type TLineCompanion,
 	type TLineShape,
-	type TOrb,
-	type TOwnSetting,
-	TUNNEL_SETTINGS,
-	TURING_PLACE_SETTINGS,
-	USUAL_SIZE,
-	VOICE_SETTINGS,
-	WARP_SETTINGS,
-	WEAVE_AREAS_GROUP,
-	WEAVE_STRIPES_GROUP,
-	withOwnScaled,
-} from "#/doc/patterns/ownSettings";
+} from "#/doc/patterns/oneLine/oneLineSettings";
+import type { TWarp } from "#/doc/patterns/opArt/opArt";
+import { warpNameOf, withPlacesDealt } from "#/doc/patterns/opArt/opArtLook";
+import { TUNNEL_SETTINGS, WARP_SETTINGS } from "#/doc/patterns/opArt/opArtSettings";
 import { thingsIn } from "#/doc/patterns/pixelLand/pixelDealt";
 import { ICON_HEIGHT, ICON_WIDTH, iconOfThing } from "#/doc/patterns/pixelLand/pixelIcons";
+import { PIXEL_THING_SETTINGS } from "#/doc/patterns/pixelLand/pixelLandSettings";
 import { pixelThingNameOf, type TPixelThing } from "#/doc/patterns/pixelLand/pixelThings";
+import { READOUT_CARD_SETTINGS } from "#/doc/patterns/readouts/readoutSettings";
 import {
 	READOUT_NAMES,
 	readoutCardsToEdit,
 	type TReadoutCard,
 } from "#/doc/patterns/readouts/readouts";
 import { landformNameOf, type TLandform } from "#/doc/patterns/ridgelines/landforms";
+import {
+	LINE_WAVE_SETTINGS,
+	landformSettingsOf,
+	ORB_SETTINGS,
+	RIM_SETTINGS,
+	rimListOf,
+	type TOrb,
+} from "#/doc/patterns/ridgelines/ridgelineSettings";
 import { motifOf } from "#/doc/patterns/sashiko/motifs";
+import {
+	dealtAsChosen,
+	MOST_MOTIFS,
+	MOTIF_OPTIONS,
+	MOTIF_SETTINGS,
+	newMotif,
+	oneColor,
+	SASHIKO_MOTIFS_GROUP,
+	type TChosenMotif,
+} from "#/doc/patterns/sashiko/sashikoSettings";
 import type { TScanlinesPicture } from "#/doc/patterns/scanlines/scanlinePictures";
+import {
+	ghostListOf,
+	SCREEN_BAND_SETTINGS,
+	SCREEN_FAULT_SETTINGS,
+	SCREEN_GHOST_SETTINGS,
+	SCREEN_PICTURE_SETTINGS,
+	SCREEN_STROKE_SETTINGS,
+	strokeListOf,
+} from "#/doc/patterns/scanlines/scanlineSettings";
 import {
 	lightColorOf,
 	pictureNameOf,
@@ -226,17 +215,48 @@ import {
 	strokesIn,
 	type TScanlinesStroke,
 } from "#/doc/patterns/scanlines/scanlinesLook";
+import { pickedIn } from "#/doc/patterns/settings/itemLists";
+import {
+	freeIdIn,
+	type IItemList,
+	type IPlacedList,
+	USUAL_SIZE,
+} from "#/doc/patterns/settings/items";
+import { type IOwnGroup, type TOwnSetting } from "#/doc/patterns/settings/kinds";
+import {
+	ownGroupsOf,
+	ownPathIn,
+	ownSettingsOf,
+	ownValueOf,
+	patchByHand,
+	withOwnScaled,
+} from "#/doc/patterns/settings/ownSettings";
 import { WHOLE_PATTERN } from "#/doc/patterns/shared/crop";
 import { dealtAnew, hasOwnThings } from "#/doc/patterns/shared/dealt";
 import { markColorsOf, rampOf, sharesOf } from "#/doc/patterns/shared/parts";
 import { isRepeating, whyNoRoundGradient } from "#/doc/patterns/shared/repeats";
 import { soundNameOf, voicesIn } from "#/doc/patterns/spectrogram/spectrogramLook";
+import { VOICE_SETTINGS } from "#/doc/patterns/spectrogram/spectrogramSettings";
 import type { TSpectrogramVoice } from "#/doc/patterns/spectrogram/spectrogramSound";
+import {
+	SPLIT_FIGURE_SETTINGS,
+	splitFiguresIn,
+} from "#/doc/patterns/splitColor/splitColorSettings";
 import type { TSplitFigure } from "#/doc/patterns/splitColor/splitFigures";
 import { SPLIT_FIGURE_NAMES } from "#/doc/patterns/splitColor/splitLook";
 import { TURING_PLACE_NAMES } from "#/doc/patterns/turing/turing";
+import { TURING_PLACE_SETTINGS } from "#/doc/patterns/turing/turingSettings";
 import type { TWeaveArea } from "#/doc/patterns/weave/weaveAreas";
 import { hasDraft } from "#/doc/patterns/weave/weaveDrafts";
+import {
+	AREA_SETTINGS,
+	MOST_AREAS,
+	MOST_STRIPES,
+	newArea,
+	STRIPE_SETTINGS,
+	WEAVE_AREAS_GROUP,
+	WEAVE_STRIPES_GROUP,
+} from "#/doc/patterns/weave/weaveSettings";
 import {
 	dealtStripes,
 	newStripe,

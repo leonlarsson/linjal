@@ -11,7 +11,7 @@ import {
 	whyLeftOut,
 	whyNoAngle,
 } from "./index";
-import type { IPictureSize, IPlacedList } from "./ownSettings";
+import { type IPictureSize, type IPlacedList } from "./settings/items";
 
 type TSettings = Omit<TPattern, "box">;
 

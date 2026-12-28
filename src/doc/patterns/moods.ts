@@ -15,13 +15,8 @@ import {
 	whyNoLineWidth,
 } from "./index";
 import { colorMoodOf, colorsTowards, type TGroundUse } from "./moodColors";
-import {
-	type IOwnNumber,
-	ownPatch,
-	ownSettingsOf,
-	ownValueOf,
-	type TPatternMood,
-} from "./ownSettings";
+import { type IOwnNumber, type TPatternMood } from "./settings/kinds";
+import { ownPatch, ownSettingsOf, ownValueOf } from "./settings/ownSettings";
 
 /**
  * Moods: a pattern moved between two words (calm and busy, neat and wild, quiet and loud, dark and

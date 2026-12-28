@@ -109,16 +109,6 @@ import { MOST_SQUARES } from "./oneLine/oneLineCourse";
 import { ONE_LINE_COLORS, withOneLineLook } from "./oneLine/oneLineLooks";
 import { opArtIn } from "./opArt/opArt";
 import { opArtLook, withOpArtStyle } from "./opArt/opArtLook";
-import {
-	type IPictureSize,
-	MOTIF_OPTIONS,
-	ownItemName,
-	ownSettingName,
-	ownSettingsOf,
-	ownValueOf,
-	type TPatternMood,
-	withOwnThrown,
-} from "./ownSettings";
 import { pixelLandIn } from "./pixelLand/pixelLand";
 import {
 	MOST_PIXEL_COLORS,
@@ -135,6 +125,7 @@ import { withLandStyle } from "./ridgelines/landforms";
 import { ridgelinesIn, ridgelinesLook } from "./ridgelines/ridgelines";
 import { threadsOn } from "./sashiko/cloth";
 import { finestSashiko, sashikoIn } from "./sashiko/sashiko";
+import { MOTIF_OPTIONS } from "./sashiko/sashikoSettings";
 import { scanlines as scanlinesIn } from "./scanlines/scanlines";
 import {
 	lightsFrom,
@@ -142,6 +133,10 @@ import {
 	scanlinesLook,
 	withScanlinesStyle,
 } from "./scanlines/scanlinesLook";
+import { ownItemName } from "./settings/itemLists";
+import { type IPictureSize } from "./settings/items";
+import { type TPatternMood } from "./settings/kinds";
+import { ownSettingName, ownSettingsOf, ownValueOf, withOwnThrown } from "./settings/ownSettings";
 import { type ILayerAcross, layersAcross, lengthOfEdges, shardsAcross } from "./shared/across";
 import { CROP_NAMES, cropOf, croppedShapes, WHOLE_PATTERN } from "./shared/crop";
 import { dealtAnew } from "./shared/dealt";

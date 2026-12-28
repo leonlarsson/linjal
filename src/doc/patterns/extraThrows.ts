@@ -1,7 +1,8 @@
 import { seededRandom } from "#/lib/math";
 
 import type { TPatternOptions } from "./index";
-import { type IOwnGroup, ownPatch, ownSettingsOf, ownValueOf } from "./ownSettings";
+import { type IOwnGroup } from "./settings/kinds";
+import { ownPatch, ownSettingsOf, ownValueOf } from "./settings/ownSettings";
 
 /**
  * The settings a random pattern leaves as its kind has them, kept as two lists: those that

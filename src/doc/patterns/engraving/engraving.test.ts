@@ -10,17 +10,9 @@ import { EngravingSchema } from "#/doc/schema";
 import { patternFromLink, patternToLink } from "#/editor/patterns/patternLink";
 import { TAU } from "#/lib/math";
 
-import {
-	ENGRAVING_LIGHT_SETTINGS,
-	FOLD_SETTINGS,
-	FORM_SETTINGS,
-	HATCH_SETTINGS,
-	type IOwnNumber,
-	ownPatch,
-	ownSettingsOf,
-	placedListsOf,
-	type TOwnSetting,
-} from "../ownSettings";
+import { placedListsOf } from "../settings/itemLists";
+import { type IOwnNumber, type TOwnSetting } from "../settings/kinds";
+import { ownPatch, ownSettingsOf } from "../settings/ownSettings";
 
 import { tubeForm } from "./engravingForms";
 import {
@@ -40,6 +32,12 @@ import {
 	withEngravingDealt,
 	withEngravingStyle,
 } from "./engravingLook";
+import {
+	ENGRAVING_LIGHT_SETTINGS,
+	FOLD_SETTINGS,
+	FORM_SETTINGS,
+	HATCH_SETTINGS,
+} from "./engravingSettings";
 
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 type TSettings = Omit<TPatternOptions, "box">;

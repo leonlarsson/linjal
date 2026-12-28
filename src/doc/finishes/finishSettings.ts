@@ -1,15 +1,14 @@
 import { clamp } from "#/lib/math";
 
+import { placedListsOf } from "../patterns/settings/itemLists";
 import {
 	freeIdIn,
 	type IItemList,
-	type IOwnNumber,
 	type IPictureSize,
 	type IPlacedList,
 	keptShare,
-	placedListsOf,
-	type TOwnSetting,
-} from "../patterns/ownSettings";
+} from "../patterns/settings/items";
+import { type IOwnNumber, type TOwnSetting } from "../patterns/settings/kinds";
 import { isRepeating } from "../patterns/shared/repeats";
 import { PIXEL_PALETTES } from "../pixels/ramps";
 import {

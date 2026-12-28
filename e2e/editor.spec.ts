@@ -806,8 +806,12 @@ test("a glow draws the same after a larger one as it does by itself", async ({ p
 			return [...(canvas.getContext("2d")?.getImageData(0, 0, 400, 400).data ?? [])];
 		};
 		// Each a copy of the module, whose spare canvases nothing else has drawn on.
-		const { renderToCanvas: alone } = await import("/src/render/canvas/drawCanvas.ts?alone" as string);
-		const { renderToCanvas: after } = await import("/src/render/canvas/drawCanvas.ts?after" as string);
+		const { renderToCanvas: alone } = await import(
+			"/src/render/canvas/drawCanvas.ts?alone" as string
+		);
+		const { renderToCanvas: after } = await import(
+			"/src/render/canvas/drawCanvas.ts?after" as string
+		);
 		// From the smallest up on one, and each after a larger one on the other: of sizes that
 		// divide by how much smaller the blur is made, and sizes that don't.
 		const sizes = [40, 40.5, 41, 41.5, 42];

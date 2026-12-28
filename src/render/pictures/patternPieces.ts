@@ -1,6 +1,5 @@
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { isAngleOfColors, patternKindOf } from "#/doc/patterns";
-import { withOwnScaled } from "#/doc/patterns/ownSettings";
 import {
 	areAllFilled,
 	changedShareOf,
@@ -13,6 +12,7 @@ import {
 	readPicture,
 	WHOLE_PICTURE,
 } from "#/doc/patterns/pictureParts";
+import { withOwnScaled } from "#/doc/patterns/settings/ownSettings";
 import { docOfPicture, type IPatternPicture } from "#/editor/patterns/patternLink";
 
 import { drawDisplayList, spareCanvas } from "../canvas/drawCanvas";

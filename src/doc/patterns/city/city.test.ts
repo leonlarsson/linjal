@@ -9,20 +9,15 @@ import {
 import { CityCloudsSchema, CityColorSetSchema } from "#/doc/schema";
 import { parseColor } from "#/lib/color";
 
-import {
-	CITY_PLACE_SETTINGS,
-	CITY_THING_SETTINGS,
-	cityListOf,
-	ownPatch,
-	ownSettingsOf,
-	placedListsOf,
-	type TOwnSetting,
-} from "../ownSettings";
+import { placedListsOf } from "../settings/itemLists";
+import { type TOwnSetting } from "../settings/kinds";
+import { ownPatch, ownSettingsOf } from "../settings/ownSettings";
 
 import { builtCityOf } from "./cityBuilt";
 import { cityColorsOf } from "./cityColors";
 import { cityLightAt } from "./cityLight";
 import { cityTipOf, newCityPlace, withCityTip } from "./cityPlaces";
+import { CITY_PLACE_SETTINGS, CITY_THING_SETTINGS, cityListOf } from "./citySettings";
 import { facePart, LEVEL, PART } from "./citySheet";
 import { CITY_LISTS, type TCityList } from "./cityThings";
 

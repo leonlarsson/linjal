@@ -16,15 +16,11 @@ import { lightnessOf } from "#/lib/color";
 
 import { NOTHING_HELD, withHeld } from "../holds";
 import { PATTERN_MOTIONS } from "../motion";
-import {
-	PLANT_SETTINGS,
-	placedListsOf,
-	SPECIES_SETTINGS,
-	speciesListOf,
-	type TOwnSetting,
-} from "../ownSettings";
+import { placedListsOf } from "../settings/itemLists";
+import { type TOwnSetting } from "../settings/kinds";
 
 import { plantColorsOf } from "./botanicalLooks";
+import { PLANT_SETTINGS, SPECIES_SETTINGS, speciesListOf } from "./botanicalSettings";
 import { inksOf } from "./plantInks";
 import { gardenOf } from "./plants";
 import { grownBy } from "./plantsMoved";

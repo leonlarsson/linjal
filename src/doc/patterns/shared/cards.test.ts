@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { DEFAULT_PATTERN, makePattern } from "#/doc/patterns";
 
-import { placedListsOf } from "../ownSettings";
+import { placedListsOf } from "../settings/itemLists";
 
 const PICTURES = [
 	{ width: 1920, height: 1080 },

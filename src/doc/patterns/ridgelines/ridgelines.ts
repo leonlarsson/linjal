@@ -14,7 +14,6 @@ import {
 import { lightnessOf, mixColors, parseColor, toHex, withAlpha } from "#/lib/color";
 import { clamp, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
 
-import { newOrb } from "../ownSettings";
 import { patternStrokeOf } from "../shared/marks";
 import {
 	alikeness,
@@ -30,6 +29,7 @@ import {
 } from "../shared/parts";
 
 import { isPlain, landformsOf, landViewOf, tallestOf, widthAtSpread } from "./landforms";
+import { newOrb } from "./ridgelineSettings";
 import { lineWavesOf } from "./ridgelineWaves";
 
 /**

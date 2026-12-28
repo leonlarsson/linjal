@@ -7,7 +7,7 @@ import { DEFAULT_PATTERN, PATTERN_KINDS, randomPattern, startingSettingsOf } fro
 import { partsOfStyle } from "#/doc/patterns/guilloche/guillocheLook";
 import { randomPatternFor } from "#/doc/patterns/holds";
 import { PATTERN_MOTIONS, startingTune } from "#/doc/patterns/motion";
-import { ownPatch, ownSettingsOf } from "#/doc/patterns/ownSettings";
+import { ownPatch, ownSettingsOf } from "#/doc/patterns/settings/ownSettings";
 import { whyNoRepeat } from "#/doc/patterns/shared/repeats";
 import { FinishesSchema, FinishSchema } from "#/doc/schema";
 import { agentIndex, EXAMPLE_PATTERN } from "#/lib/agentGuide";
