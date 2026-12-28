@@ -1,7 +1,7 @@
 import { labOf, parseColor, type TLab, toHex } from "#/lib/color";
 import { clamp, lerp } from "#/lib/math";
 
-import type { IDrawGroup } from "../displayList";
+import { type IDrawGroup } from "../display/drawList";
 import { type TPattern } from "../patterns/patternSchema";
 
 import { boundsOnPage, boxPath, filled, grownBox, type IFinishSheet, laid } from "./finishParts";

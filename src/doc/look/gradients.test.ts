@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildDisplayList } from "../displayList";
+import { buildDisplayList } from "../display/buildDisplayList";
 import { isInsidePolygons } from "../geometry/bezier";
 import { gridShape, newDoc, rectShape } from "../makers";
 import { type TPaint } from "../schema/paint";

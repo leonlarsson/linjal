@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { isDocAnimated, poseBackground, poseShape, sampleTrack } from "./animation/pose";
 import { checkDoc } from "./checking/check";
 import { repairDoc } from "./checking/repair";
-import { buildDisplayList } from "./displayList";
+import { buildDisplayList } from "./display/buildDisplayList";
 import {
 	addEdge,
 	addPoint,

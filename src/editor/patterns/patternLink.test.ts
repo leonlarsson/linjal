@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { checkDoc } from "#/doc/checking/check";
-import { buildDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { FinishesSchema, FinishSchema } from "#/doc/finishes/finishSchema";
 import { finishSettingsOf, newFinish } from "#/doc/finishes/finishSettings";
 import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";

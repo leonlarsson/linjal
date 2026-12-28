@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-import { buildDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { readDoc } from "#/editor/keeping/library";
 import { renderToCanvas } from "#/render/canvas/drawCanvas";
 import type { TDocPictureAsk } from "#/render/playing/docPlayer";

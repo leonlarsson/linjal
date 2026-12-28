@@ -1,4 +1,5 @@
-import { type IPosedShape, lightConeOf } from "#/doc/displayList";
+import { lightConeOf } from "#/doc/display/lights";
+import { type IPosedShape } from "#/doc/display/posed";
 import { angleOf, applyMatrix, sub, type TVec } from "#/lib/math";
 
 /**

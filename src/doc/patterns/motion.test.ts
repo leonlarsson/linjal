@@ -5,7 +5,9 @@ import { applyMatrix, degToRad, multiply, rotation, scaling, translation } from 
 import { GROUP_PROPERTIES, labelOfProperty, settingOfProperty } from "../animation/animatable";
 import { withArtboard } from "../artboard";
 import { checkDoc } from "../checking/check";
-import { buildDisplayList, matrixOfShape, sceneOf } from "../displayList";
+import { buildDisplayList } from "../display/buildDisplayList";
+import { matrixOfShape } from "../display/posed";
+import { sceneOf } from "../display/scene";
 import { newFinish } from "../finishes/finishSettings";
 import { newDoc } from "../makers";
 import { type TDoc } from "../schema";

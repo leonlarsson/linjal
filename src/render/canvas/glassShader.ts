@@ -3,7 +3,7 @@ import { clearOf, SHADE_COLOR } from "#/doc/finishes/finishGlass";
 import { parseColor } from "#/lib/color";
 import { invert, multiply, scaleOf, type TMatrix } from "#/lib/math";
 
-import type { IRect, TContext } from "./drawCanvas";
+import { type IRect, type TContext } from "./context";
 
 /**
  * Ribbed glass (`doc/finishes/finishGlass.ts`) drawn by the graphics card, in one go over the picture: for

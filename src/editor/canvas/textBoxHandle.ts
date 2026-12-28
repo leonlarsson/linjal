@@ -1,4 +1,4 @@
-import { localBoundsOf } from "#/doc/displayList";
+import { localBoundsOf } from "#/doc/display/reach";
 import { applyMatrix, isEmptyBounds, type TVec } from "#/lib/math";
 
 import type { IEditorState } from "../store/store";

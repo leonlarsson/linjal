@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { TVec } from "#/lib/math";
 
-import { buildDisplayList } from "../displayList";
+import { buildDisplayList } from "../display/buildDisplayList";
 import { ellipseShape, makeGroup, newDoc, polylineShape, rectShape } from "../makers";
 import { type TShape } from "../schema/shape";
 import { displayListToSvg } from "../svg/svg";

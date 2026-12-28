@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { newDoc } from "#/doc/makers";
 import { ASCII_SCENES } from "#/doc/patterns/ascii/asciiSchema";
 import { makePattern } from "#/doc/patterns/makePattern";

@@ -1,6 +1,7 @@
 import { readPath } from "#/doc/animation/animatable";
 import { tracksOfShape } from "#/doc/animation/pose";
-import { type IDisplayList, sceneOf } from "#/doc/displayList";
+import { type IDisplayList } from "#/doc/display/drawList";
+import { sceneOf } from "#/doc/display/scene";
 import { isPatternTrack, posePatternOf, withPatternsAt } from "#/doc/patterns/motion";
 import { type TPattern } from "#/doc/patterns/patternSchema";
 import {
@@ -14,7 +15,7 @@ import { type TDoc } from "#/doc/schema";
 import { type TTrack } from "#/doc/schema/animation";
 import { type IBounds, multiply, scaleOf, type TMatrix } from "#/lib/math";
 
-import type { IFramePicture, IPicturedItem } from "../canvas/drawCanvas";
+import { type IFramePicture, type IPicturedItem } from "../canvas/pixelPictures";
 import { NotWantedError } from "../workers/workerPool";
 
 import {

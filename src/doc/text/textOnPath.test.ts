@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { pointProperty } from "../animation/animatable";
 import { newEffect } from "../animation/effects";
-import { lineOfShape, sceneOf } from "../displayList";
+import { lineOfShape } from "../display/followers";
+import { sceneOf } from "../display/scene";
 import { newDoc, newShape } from "../makers";
 import { type TShape } from "../schema/shape";
 import { createSolarDoc } from "../starters/solar";

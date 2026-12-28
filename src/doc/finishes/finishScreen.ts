@@ -1,7 +1,7 @@
 import { mixColors, toHex } from "#/lib/color";
 import { clamp, type IBounds, invert, lerp, multiply, type TMatrix } from "#/lib/math";
 
-import type { IDrawGroup, IDrawItem } from "../displayList";
+import { type IDrawGroup, type IDrawItem } from "../display/drawList";
 import type { TPath } from "../geometry/path";
 
 import { boxPath, filled, type IFinishSheet, laid, sheetCut, unitOf } from "./finishParts";

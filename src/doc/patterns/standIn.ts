@@ -3,7 +3,7 @@ import { boundsOf, type IBounds, isEmptyBounds, type TVec } from "#/lib/math";
 
 import { worksOnGroupAsOne } from "../animation/effects";
 import { tracksOfShape } from "../animation/pose";
-import { buildDisplayList } from "../displayList";
+import { buildDisplayList } from "../display/buildDisplayList";
 import { BARE_GROUND, shareSeen } from "../finishes/finishReading";
 import { groupIdsUnder, membersOf, pathOfGroup } from "../groups";
 import { makeGroup, newDocOf, polylineShape } from "../makers";

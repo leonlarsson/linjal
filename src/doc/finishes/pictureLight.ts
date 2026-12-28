@@ -10,7 +10,7 @@ import {
 	type TVec,
 } from "#/lib/math";
 
-import type { IDrawGroup, IDrawItem, IDrawLayer } from "../displayList";
+import { type IDrawGroup, type IDrawItem, type IDrawLayer } from "../display/drawList";
 import { type IPen, type TPath, walkPath } from "../geometry/path";
 import type { TResolvedPaint } from "../look/paint";
 import { withFlatPixels } from "../pixels/flat";

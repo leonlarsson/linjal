@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { buildDisplayList, symmetryMatrices } from "../displayList";
+import { buildDisplayList } from "../display/buildDisplayList";
+import { symmetryMatrices } from "../display/posed";
 import { freshTopologyOf } from "../geometry/topology";
 import { makeGroup, newDoc, polylineShape, rectShape } from "../makers";
 import {

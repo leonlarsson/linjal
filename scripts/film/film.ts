@@ -1,6 +1,6 @@
 import "@fontsource-variable/inter";
 
-import { buildDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { type TFinish } from "#/doc/finishes/finishSchema";
 import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { DEFAULT_GRID, docOfPicture, pictureOfHeld } from "#/editor/patterns/patternLink";

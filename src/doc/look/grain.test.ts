@@ -1,7 +1,7 @@
 import { inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
-import { buildDisplayList } from "../displayList";
+import { buildDisplayList } from "../display/buildDisplayList";
 import { newDoc, rectShape } from "../makers";
 import { PaintSchema } from "../schema/paint";
 import { displayListToSvg } from "../svg/svg";

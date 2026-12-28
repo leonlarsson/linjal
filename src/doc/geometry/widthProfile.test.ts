@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { seededRandom, type TVec } from "#/lib/math";
 
-import { buildDisplayList } from "../displayList";
+import { buildDisplayList } from "../display/buildDisplayList";
 import { newDoc, newShape } from "../makers";
 import { displayListToSvg } from "../svg/svg";
 

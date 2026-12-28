@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { parseColor } from "#/lib/color";
 
-import { buildDisplayList, sceneOf } from "../displayList";
+import { buildDisplayList } from "../display/buildDisplayList";
+import { sceneOf } from "../display/scene";
 import { indexShape, polygonsOfSurface } from "../geometry/topology";
 import { ellipseShape, makeEdge, newDoc, polylineShape, rectShape } from "../makers";
 import { FacetsSchema, LightSchema } from "../schema/look";

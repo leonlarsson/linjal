@@ -1,4 +1,4 @@
-import { localBoundsOf } from "#/doc/displayList";
+import { localBoundsOf } from "#/doc/display/reach";
 import { makeGroup, newShape } from "#/doc/makers";
 import { type TGroup } from "#/doc/schema";
 import { type TGradientStop, type TPaint } from "#/doc/schema/paint";

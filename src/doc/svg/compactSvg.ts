@@ -1,7 +1,12 @@
 import { splitAlpha } from "#/lib/color";
 import { applyMatrix, type IBounds, IDENTITY, scaleOf, type TMatrix, type TVec } from "#/lib/math";
 
-import { type IDisplayList, type IDrawGroup, type IDrawItem, MITER_LIMIT } from "../displayList";
+import {
+	type IDisplayList,
+	type IDrawGroup,
+	type IDrawItem,
+	MITER_LIMIT,
+} from "../display/drawList";
 import { boundsOfRun, type IRun, type ISide, QUARTER, runsOf } from "../geometry/pathRuns";
 import { cutToBox, smallestRepeat } from "../geometry/smallestRepeat";
 import type { TResolvedPaint } from "../look/paint";

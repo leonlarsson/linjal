@@ -11,20 +11,16 @@ import { searchTextOf } from "#/doc/search";
 import { hotkeyWhen } from "#/editor/asking/typing";
 import { setOverlay } from "#/editor/canvas/toolOverlay";
 import { zoomToSelection } from "#/editor/canvas/view";
+import { arrange, dropInLayers } from "#/editor/commands/arranging";
+import { deleteSelection, duplicateSelection } from "#/editor/commands/clipboard";
 import {
-	arrange,
-	deleteSelection,
-	dropInLayers,
-	duplicateSelection,
 	groupSelection,
 	renameGroup,
-	renameShape,
 	selectGroup,
 	setGroupHidden,
 	setGroupLocked,
-	setShapeHidden,
-	setShapeLocked,
-} from "#/editor/commands";
+} from "#/editor/commands/groups";
+import { renameShape, setShapeHidden, setShapeLocked } from "#/editor/commands/hiding";
 import { linkCounts } from "#/editor/commands/links";
 import { unfoldLayer, usePixelOptions } from "#/editor/pixels/options";
 import type { TPixelShape } from "#/editor/pixels/pictures";

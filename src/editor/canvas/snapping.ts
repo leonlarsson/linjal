@@ -1,4 +1,4 @@
-import type { IPosedShape } from "#/doc/displayList";
+import { type IPosedShape } from "#/doc/display/posed";
 import { curveOfEdge, nearestOnCurve } from "#/doc/geometry/bezier";
 import { type ISymmetryFrame, type ISymmetrySpot, symmetrySpotNear } from "#/doc/symmetry";
 import { applyMatrix, distance, snapTo, type TVec } from "#/lib/math";

@@ -1,4 +1,4 @@
-import { localBoundsOf } from "#/doc/displayList";
+import { localBoundsOf } from "#/doc/display/reach";
 import { NOTHING, pictureOf, pictureUrl } from "#/doc/pixels/draw";
 import { paintOf } from "#/doc/pixels/layers/paint";
 import { copyOfPaint, type IPaint, type IPixelBox, restorePaint } from "#/doc/pixels/paint";

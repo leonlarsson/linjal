@@ -8,7 +8,7 @@ import {
 	type IDrawLayer,
 	type IPrint,
 	MITER_LIMIT,
-} from "../displayList";
+} from "../display/drawList";
 import { pathToSvg } from "../geometry/path";
 import { GRAIN_TILE, grainDataUrl } from "../look/grain";
 import { conicWedges, type TResolvedPaint, wedgesOfLine } from "../look/paint";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { checkDoc } from "#/doc/checking/check";
-import { buildDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import {
 	areaOf,
 	bulgeOf,

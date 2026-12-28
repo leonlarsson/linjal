@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildDisplayList } from "../displayList";
+import { buildDisplayList } from "../display/buildDisplayList";
 import { tidyGroups } from "../groups";
 import { ellipseShape, makeGroup, newDoc, polylineShape, rectShape } from "../makers";
 import { type TDoc } from "../schema";

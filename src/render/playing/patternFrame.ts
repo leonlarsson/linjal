@@ -1,11 +1,15 @@
-import { buildDisplayList, type IDisplayList, sceneOf } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
+import { type IDisplayList } from "#/doc/display/drawList";
+import { sceneOf } from "#/doc/display/scene";
 import { newDocOf } from "#/doc/makers";
 import { makePattern } from "#/doc/patterns/makePattern";
 import { type TPattern } from "#/doc/patterns/patternSchema";
 import { type TDoc } from "#/doc/schema";
 import { applyMatrix, boundsOf, type IBounds, type TMatrix, type TVec } from "#/lib/math";
 
-import { drawDisplayList, type IRect, reachOfList } from "../canvas/drawCanvas";
+import { type IRect } from "../canvas/context";
+import { drawDisplayList } from "../canvas/drawCanvas";
+import { reachOfList } from "../canvas/layers";
 
 /**
  * A picture of one frame of a pattern that moves, by itself on nothing: what a canvas that plays

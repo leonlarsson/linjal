@@ -8,22 +8,19 @@ import {
 	setPaintOfTarget,
 	type TGradient,
 } from "#/editor/canvas/gradientHandles";
+import { align, arrange, distribute } from "#/editor/commands/arranging";
+import { combineSelection } from "#/editor/commands/combining";
 import {
-	align,
-	arrange,
-	combineSelection,
 	connectSelection,
 	curveSelection,
 	dissolveSelection,
-	distribute,
-	exitGroup,
-	selectAllSurfaces,
 	shadeSelectionAsFacets,
 	smoothSelection,
 	subdivideSelection,
-	toggleEditing,
 	weldSelection,
-} from "#/editor/commands";
+} from "#/editor/commands/editingPoints";
+import { exitGroup } from "#/editor/commands/groups";
+import { selectAllSurfaces, toggleEditing } from "#/editor/commands/selecting";
 import { canRepeat } from "#/editor/commands/symmetry";
 import { usePixelOptions } from "#/editor/pixels/options";
 import { enteredGroupOf, type TToolId, useEditor } from "#/editor/store/store";

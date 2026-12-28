@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { checkDoc } from "../checking/check";
 import { plainIssues } from "../checking/issues";
 import { repairDoc } from "../checking/repair";
-import { buildDisplayList } from "../displayList";
+import { buildDisplayList } from "../display/buildDisplayList";
 import { newDocOf } from "../makers";
 import { startMotionSvg } from "../motionSvg";
 import { type TDoc } from "../schema";

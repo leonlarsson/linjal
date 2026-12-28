@@ -16,7 +16,10 @@ import {
 } from "#/lib/math";
 
 import { atRest, tracksOfShape } from "../animation/pose";
-import { buildDisplayList, localBoundsOf, matrixOfShape, sceneOf } from "../displayList";
+import { buildDisplayList } from "../display/buildDisplayList";
+import { matrixOfShape } from "../display/posed";
+import { localBoundsOf } from "../display/reach";
+import { sceneOf } from "../display/scene";
 import { curveOfEdge, flattenCurve, isInsidePolygons } from "../geometry/bezier";
 import { drawnBoxOf } from "../geometry/drawnBox";
 import { isMask, membersOf, pathOfGroup } from "../groups";

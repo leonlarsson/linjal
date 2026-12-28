@@ -1,4 +1,4 @@
-import { localBoundsOf } from "#/doc/displayList";
+import { localBoundsOf } from "#/doc/display/reach";
 import { type IBrushTip, type IPixelTool, isInked, reachOf, visitTip } from "#/doc/pixels/tools";
 import { editor } from "#/editor/store/store";
 import { applyMatrix, type IBounds, invert, type TMatrix, type TVec } from "#/lib/math";

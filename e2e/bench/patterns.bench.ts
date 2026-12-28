@@ -88,7 +88,7 @@ test("kinds", async ({ page }) => {
 		const { PATTERN_KINDS } = await import("/src/doc/patterns/kinds/kinds.ts" as string);
 		const { randomPattern } = await import("/src/doc/patterns/random.ts" as string);
 		const { startingSettingsOf } = await import("/src/doc/patterns/settings/simple.ts" as string);
-		const { buildDisplayList } = await import("/src/doc/displayList.ts" as string);
+		const { buildDisplayList } = await import("/src/doc/display/buildDisplayList.ts" as string);
 		const took: { kind: string; first: number; worst: number }[] = [];
 
 		for (const { id } of PATTERN_KINDS) {

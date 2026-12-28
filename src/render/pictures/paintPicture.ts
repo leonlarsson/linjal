@@ -1,6 +1,6 @@
 import type { IPatternPicture } from "#/editor/patterns/patternLink";
 
-import { spareCanvas } from "../canvas/drawCanvas";
+import { spareCanvas } from "../canvas/context";
 
 import { isHeavy, listOfPicture } from "./pictureList";
 import {

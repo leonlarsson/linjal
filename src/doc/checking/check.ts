@@ -8,7 +8,7 @@ import {
 	surfaceOfProperty,
 } from "../animation/animatable";
 import { clipTimesOf } from "../animation/clips";
-import { matrixOfShape } from "../displayList";
+import { matrixOfShape } from "../display/posed";
 import { freshTopologyOf } from "../geometry/topology";
 import { pathOfGroup } from "../groups";
 import { isPainted, problemsInPixels } from "../pixels/shape";

@@ -15,70 +15,82 @@ import {
 } from "#/editor/canvas/view";
 import {
 	align,
-	applySymmetries,
-	applyTransforms,
 	arrange,
 	centerOrigins,
-	clearKeyframes,
-	combineSelection,
-	connectSelection,
-	copySelection,
-	curveSelection,
-	cutSelection,
-	deleteKeysPastEnd,
-	deleteSelectedKeys,
-	deleteSelection,
-	deselectAll,
-	dissolveSelection,
 	distribute,
-	duplicateSelection,
-	enterGroup,
-	exitGroup,
-	fanSelection,
-	fitKeysToLoop,
 	flipSelection,
-	groupSelection,
-	groupToEnter,
-	hasSymmetryToApply,
-	hideOthers,
-	invertSelection,
+	turnSelection,
+} from "#/editor/commands/arranging";
+import { fitArtboardToArtwork, fitArtboardToSelection } from "#/editor/commands/artboard";
+import {
+	copySelection,
+	cutSelection,
+	deleteSelection,
+	duplicateSelection,
+	pasteClipboard,
+} from "#/editor/commands/clipboard";
+import {
+	combineSelection,
 	joinShapes,
-	keySelection,
-	keysPastEnd,
-	lockOthers,
-	makeClippingMask,
-	markSelectionAsDots,
 	outlineStroke,
 	partsOfShape,
-	pasteClipboard,
+	splitShapes,
+} from "#/editor/commands/combining";
+import {
+	connectSelection,
+	curveSelection,
+	dissolveSelection,
+	fanSelection,
+	markSelectionAsDots,
+	shadeSelectionAsFacets,
+	smoothSelection,
+	subdivideSelection,
+	weldSelection,
+} from "#/editor/commands/editingPoints";
+import {
+	enterGroup,
+	exitGroup,
+	groupSelection,
+	groupToEnter,
+	makeClippingMask,
 	releaseClippingMask,
+	ungroupSelection,
+} from "#/editor/commands/groups";
+import { clearGuides } from "#/editor/commands/guides";
+import {
+	hideOthers,
+	lockOthers,
+	showAll,
+	toggleSelectionHidden,
+	toggleSelectionLocked,
+	unlockAll,
+} from "#/editor/commands/hiding";
+import {
+	clearKeyframes,
+	deleteSelectedKeys,
+	keySelection,
 	repeatSelectedKeys,
-	resetTransforms,
 	reverseSelectedKeys,
+} from "#/editor/commands/keyframes";
+import { duplicateLinked, selectLinked, unlinkSelection } from "#/editor/commands/links";
+import {
+	deleteKeysPastEnd,
+	fitKeysToLoop,
+	keysPastEnd,
+	stepFrame,
+	togglePlaying,
+} from "#/editor/commands/loopLength";
+import { openPatternDialog, usePatternCommandName } from "#/editor/commands/patterns";
+import {
+	deselectAll,
+	invertSelection,
 	selectAll,
 	selectAllSurfaces,
 	selectConnected,
 	selectSame,
-	shadeSelectionAsFacets,
-	showAll,
-	smoothSelection,
-	splitShapes,
-	stepFrame,
-	subdivideSelection,
 	toggleEditing,
-	togglePlaying,
-	toggleSelectionHidden,
-	toggleSelectionLocked,
 	toggleSolo,
-	turnSelection,
-	ungroupSelection,
-	unlockAll,
-	weldSelection,
-} from "#/editor/commands";
-import { fitArtboardToArtwork, fitArtboardToSelection } from "#/editor/commands/artboard";
-import { clearGuides } from "#/editor/commands/guides";
-import { duplicateLinked, selectLinked, unlinkSelection } from "#/editor/commands/links";
-import { openPatternDialog, usePatternCommandName } from "#/editor/commands/patterns";
+} from "#/editor/commands/selecting";
 import {
 	canExpandStamps,
 	expandStamps,
@@ -87,6 +99,12 @@ import {
 } from "#/editor/commands/stamps";
 import { canRepeat, SYMMETRY_KEY, toggleSymmetry } from "#/editor/commands/symmetry";
 import { putTextOnPath, releaseTextFromPath, textAndLineOf } from "#/editor/commands/text";
+import {
+	applySymmetries,
+	applyTransforms,
+	hasSymmetryToApply,
+	resetTransforms,
+} from "#/editor/commands/transforms";
 import { pickFilesToImport } from "#/editor/importing";
 import {
 	goHome,

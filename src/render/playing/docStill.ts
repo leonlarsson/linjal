@@ -1,9 +1,10 @@
 import type { ISize } from "#/doc/artboard";
-import { buildDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { blocksFor } from "#/doc/pixels/blockLoader";
 import { readDoc } from "#/editor/keeping/library";
 
-import { renderToCanvas, spareCanvas } from "../canvas/drawCanvas";
+import { spareCanvas } from "../canvas/context";
+import { renderToCanvas } from "../canvas/drawCanvas";
 
 /** The part of the loop a still of a document shows: a loop may begin on nothing. */
 export const STILL_AT = 0.3;

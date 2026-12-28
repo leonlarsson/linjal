@@ -1,4 +1,5 @@
-import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
+import { type IDisplayList } from "#/doc/display/drawList";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import {
 	areAllFilled,
@@ -16,7 +17,8 @@ import { withOwnScaled } from "#/doc/patterns/settings/ownSettings";
 import { isAngleOfColors } from "#/doc/patterns/settings/whyGreyed";
 import { docOfPicture, type IPatternPicture } from "#/editor/patterns/patternLink";
 
-import { drawDisplayList, spareCanvas } from "../canvas/drawCanvas";
+import { spareCanvas } from "../canvas/context";
+import { drawDisplayList } from "../canvas/drawCanvas";
 
 /**
  * Small pictures of the pattern in hand for its settings: a piece of it, as large as it can be

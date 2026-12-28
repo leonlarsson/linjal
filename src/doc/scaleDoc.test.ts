@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { repairDoc } from "./checking/repair";
 import { numbersIn } from "./checking/schemaWalk";
-import { buildDisplayList } from "./displayList";
+import { buildDisplayList } from "./display/buildDisplayList";
 import { newDoc, rectShape } from "./makers";
 import { PATTERN_KINDS } from "./patterns/kinds/kinds";
 import { makePattern } from "./patterns/makePattern";

@@ -1,6 +1,7 @@
 import { type IBounds, lerp, type TVec, unionBounds } from "#/lib/math";
 
-import { localBoundsOf, symmetryMatrices } from "../displayList";
+import { symmetryMatrices } from "../display/posed";
+import { localBoundsOf } from "../display/reach";
 import {
 	curveLength,
 	curveOfEdge,

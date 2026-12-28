@@ -1,4 +1,4 @@
-import { buildDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { newDoc } from "#/doc/makers";
 import { makePattern } from "#/doc/patterns/makePattern";
 import { STILL, settingsAt } from "#/doc/patterns/motion";

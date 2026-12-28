@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { buildDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { makeEdge, makePoint, newDoc, newShape } from "#/doc/makers";
 
-import { hasSmallRows } from "./drawCanvas";
+import { hasSmallRows } from "./drawItems";
 
 /** One shape of level lines a pixel thick, so far apart. */
 const levelLines = (count: number, apart: number) => {

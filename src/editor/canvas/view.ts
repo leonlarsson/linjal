@@ -1,4 +1,4 @@
-import { sceneOf } from "#/doc/displayList";
+import { sceneOf } from "#/doc/display/scene";
 import { EMPTY_BOUNDS, isEmptyBounds, type TVec, unionBounds } from "#/lib/math";
 
 import { editor, MAX_ZOOM, MIN_ZOOM } from "../store/store";

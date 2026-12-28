@@ -1,6 +1,6 @@
 import { radToDeg, type TVec } from "#/lib/math";
 
-import { symmetryMatrices } from "../displayList";
+import { symmetryMatrices } from "../display/posed";
 import { paintOfSurface, topologyOf } from "../geometry/topology";
 import { mainColorOf } from "../look/paint";
 import { applySymmetry } from "../operations";

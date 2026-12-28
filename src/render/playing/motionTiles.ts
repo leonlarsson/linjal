@@ -1,4 +1,4 @@
-import { buildDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import {
 	boxOfOwners,
 	whyMotionIsOff,

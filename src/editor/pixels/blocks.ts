@@ -1,4 +1,4 @@
-import { localBoundsOf } from "#/doc/displayList";
+import { localBoundsOf } from "#/doc/display/reach";
 import { newId } from "#/doc/ids";
 import type { TSets } from "#/doc/pixels/block";
 import {

@@ -1,4 +1,4 @@
-import type { IDrawGroup, IDrawItem } from "../displayList";
+import { type IDrawGroup, type IDrawItem } from "../display/drawList";
 import type { TPath } from "../geometry/path";
 import type { IPixelsPaint } from "../look/paint";
 

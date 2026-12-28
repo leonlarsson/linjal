@@ -1,7 +1,7 @@
 import { parseColor } from "#/lib/color";
 import { applyMatrix, type IBounds, scaleOf, type TMatrix, type TVec } from "#/lib/math";
 
-import type { IDrawGroup, IDrawItem } from "../displayList";
+import { type IDrawGroup, type IDrawItem } from "../display/drawList";
 import type { TPath } from "../geometry/path";
 import type { TResolvedPaint } from "../look/paint";
 import { withFlatPixels } from "../pixels/flat";

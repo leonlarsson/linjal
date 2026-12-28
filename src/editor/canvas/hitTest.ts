@@ -1,11 +1,7 @@
-import {
-	drawnCurvesOf,
-	enclosingSurfaces,
-	type IPosedShape,
-	type IScene,
-	localBoundsOf,
-	stampsOf,
-} from "#/doc/displayList";
+import { drawnCurvesOf, enclosingSurfaces } from "#/doc/display/outlines";
+import { type IPosedShape, type IScene } from "#/doc/display/posed";
+import { localBoundsOf } from "#/doc/display/reach";
+import { stampsOf } from "#/doc/display/stamps";
 import { curveOfEdge, isInsidePolygons, nearestOnCurve } from "#/doc/geometry/bezier";
 import { paintOfSurface, polygonsOfSurface } from "#/doc/geometry/topology";
 import { sharesOfEdge } from "#/doc/geometry/widthProfile";

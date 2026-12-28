@@ -18,7 +18,7 @@ import {
 	type TVec,
 } from "#/lib/math";
 
-import type { IDrawGroup, IDrawLayer } from "../displayList";
+import { type IDrawGroup, type IDrawLayer } from "../display/drawList";
 import { transformPath } from "../geometry/path";
 
 import { boxPath, filled, type IFinishSheet, laid, sheetCut } from "./finishParts";

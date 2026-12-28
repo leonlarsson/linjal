@@ -1,4 +1,5 @@
-import { sceneOf, stampSourceOf, stampsOf } from "#/doc/displayList";
+import { sceneOf } from "#/doc/display/scene";
+import { stampSourceOf, stampsOf } from "#/doc/display/stamps";
 import { groupsForCopies, tracksForCopiedGroups, wholeGroupOf } from "#/doc/groups";
 import { newId } from "#/doc/ids";
 import { ellipseShape, polylineShape } from "#/doc/makers";
@@ -10,7 +11,8 @@ import { degToRad, radToDeg, type TVec } from "#/lib/math";
 import { gizmoOf } from "../canvas/gizmo";
 import { editor, NO_SELECTION, selectedShapes } from "../store/store";
 
-import { copiesWithTracks, groupOfSelection } from "./index";
+import { copiesWithTracks } from "./clipboard";
+import { groupOfSelection } from "./groups";
 
 export interface IRepeatOptions {
 	/** Round a point, each copy a step further round; or in a row, each a step further along. */

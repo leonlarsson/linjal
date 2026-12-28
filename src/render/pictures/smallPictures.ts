@@ -1,4 +1,4 @@
-import { buildDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { newDocOf } from "#/doc/makers";
 import { makePattern } from "#/doc/patterns/makePattern";
 import type { TPattern } from "#/doc/patterns/patternSchema";
@@ -6,7 +6,8 @@ import type { TOverprint, TPlate } from "#/doc/print/overprint";
 import type { TSlice } from "#/doc/slice/slice";
 import { docOfPicture, type IPatternPicture } from "#/editor/patterns/patternLink";
 
-import { bitmapFrom, renderToCanvas } from "../canvas/drawCanvas";
+import { bitmapFrom } from "../canvas/context";
+import { renderToCanvas } from "../canvas/drawCanvas";
 import { type IPrintWindow, makePlate, makePrintWindow } from "../overprint/platePicture";
 import { type IFrameWork, type IMadeFrame, makeFrame } from "../playing/patternFrame";
 import { makeSliceWindow } from "../slice/sliceWindow";

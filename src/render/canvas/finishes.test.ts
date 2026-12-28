@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
 
-import { buildDisplayList, type IDisplayList, type IDrawGroup } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
+import { type IDisplayList, type IDrawGroup } from "#/doc/display/drawList";
 import { withFinishes } from "#/doc/finishes";
 import { FINISH_LOOKS } from "#/doc/finishes/finishLooks";
 import { filled, type IFinishSheet, laid } from "#/doc/finishes/finishParts";

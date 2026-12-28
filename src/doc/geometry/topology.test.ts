@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { TVec } from "#/lib/math";
 
-import { symmetryMatrices } from "../displayList";
+import { symmetryMatrices } from "../display/posed";
 import { newDoc, newShape } from "../makers";
 import { applySymmetry } from "../operations";
 import { PATTERN_KINDS } from "../patterns/kinds/kinds";

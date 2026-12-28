@@ -1,10 +1,11 @@
 import { docMoves } from "#/doc/animation/pose";
-import { buildDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { blocksFor } from "#/doc/pixels/blockLoader";
 import { type TDoc } from "#/doc/schema";
 import { readDoc } from "#/editor/keeping/library";
 
-import { drawDisplayList, newLayerKeep, nextLayerFrame } from "../canvas/drawCanvas";
+import { drawDisplayList } from "../canvas/drawCanvas";
+import { newLayerKeep, nextLayerFrame } from "../canvas/keptLayers";
 
 import { STILL_AT } from "./docStill";
 

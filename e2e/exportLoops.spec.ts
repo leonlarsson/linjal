@@ -321,7 +321,7 @@ test("an animated SVG is as smooth at any frame rate, and moves between its fram
 	expect(fast.length).toBeLessThan(slow.length * 2);
 	// Between two of its ten frames a second it's the color the document has then.
 	const right = await page.evaluate(async () => {
-		const { buildDisplayList } = await import("/src/doc/displayList.ts" as string);
+		const { buildDisplayList } = await import("/src/doc/display/buildDisplayList.ts" as string);
 		const { parseColor } = await import("/src/lib/color.ts" as string);
 		const { doc } = globalThis.__editorStore.getState();
 		const { r, g, b } = parseColor(buildDisplayList(doc, 0.55).backdrop[0].fill.paint.color);

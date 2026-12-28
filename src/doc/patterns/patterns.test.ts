@@ -4,7 +4,7 @@ import { lightnessOf } from "#/lib/color";
 
 import { checkDoc } from "../checking/check";
 import { repairDoc } from "../checking/repair";
-import { buildDisplayList } from "../displayList";
+import { buildDisplayList } from "../display/buildDisplayList";
 import {
 	edgeIdsOfSurfaceKey,
 	freshTopologyOf,

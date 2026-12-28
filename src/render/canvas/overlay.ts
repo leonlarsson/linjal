@@ -1,11 +1,8 @@
-import {
-	type IPosedShape,
-	type IScene,
-	lightReachOf,
-	localBoundsOf,
-	sceneOf,
-	stampsOf,
-} from "#/doc/displayList";
+import { lightReachOf } from "#/doc/display/lights";
+import { type IPosedShape, type IScene } from "#/doc/display/posed";
+import { localBoundsOf } from "#/doc/display/reach";
+import { sceneOf } from "#/doc/display/scene";
+import { stampsOf } from "#/doc/display/stamps";
 import { curveOfEdge, type TCurve } from "#/doc/geometry/bezier";
 import { polygonsOfSurface } from "#/doc/geometry/topology";
 import { pathOfGroup } from "#/doc/groups";
@@ -35,9 +32,10 @@ import { parseColor, withAlpha } from "#/lib/color";
 import { chromeFont } from "#/lib/look";
 import { applyMatrix, clamp, isEmptyBounds, multiply, TAU, type TVec } from "#/lib/math";
 
-import { changedSince, pixelCanvasOf, spareCanvas } from "./drawCanvas";
+import { spareCanvas } from "./context";
 import { drawPixelGrid } from "./pixelGrid";
 import { drawPixelLights } from "./pixelLights";
+import { changedSince, pixelCanvasOf } from "./pixelPictures";
 import { canvasTokens } from "./tokens";
 
 /**

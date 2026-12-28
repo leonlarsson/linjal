@@ -1,7 +1,8 @@
-import { buildDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { docOfOverprint, docOfPlate, type TOverprint, type TPlate } from "#/doc/print/overprint";
 
-import { drawDisplayList, renderToCanvas, spareCanvas } from "../canvas/drawCanvas";
+import { spareCanvas } from "../canvas/context";
+import { drawDisplayList, renderToCanvas } from "../canvas/drawCanvas";
 
 /**
  * A plate's picture says only how much ink there is everywhere, as how see-through it is: a color

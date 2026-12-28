@@ -1,7 +1,7 @@
 import { lightnessOf, parseColor, toHex, withAlpha } from "#/lib/color";
 import { clamp, degToRad, mod, seededRandom, type TVec } from "#/lib/math";
 
-import type { IDrawGroup, IDrawItem, IDrawLayer } from "../displayList";
+import { type IDrawGroup, type IDrawItem, type IDrawLayer } from "../display/drawList";
 import { SPECK_ACROSS, SPECK_TILE } from "../look/specks";
 import { noiseField } from "../patterns/shared/parts";
 

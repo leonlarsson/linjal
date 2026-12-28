@@ -13,7 +13,7 @@ import {
 	translation,
 } from "#/lib/math";
 
-import type { IDrawGroup, IDrawLayer, IPrint } from "../displayList";
+import { type IDrawGroup, type IDrawLayer, type IPrint } from "../display/drawList";
 
 import { boxPath, filled, grownBox, type IFinishSheet, laid, sheetCut } from "./finishParts";
 import { type TFinish } from "./finishSchema";

@@ -1,6 +1,7 @@
 import { docMoves } from "#/doc/animation/pose";
 import { artworkBox } from "#/doc/artboard";
-import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
+import { type IDisplayList } from "#/doc/display/drawList";
 import { newId } from "#/doc/ids";
 import {
 	countColors,
@@ -24,7 +25,8 @@ import { type TDoc } from "#/doc/schema";
 import { type TShape } from "#/doc/schema/shape";
 import type { IBounds } from "#/lib/math";
 
-import { drawDisplayList, spareCanvas } from "../canvas/drawCanvas";
+import { spareCanvas } from "../canvas/context";
+import { drawDisplayList } from "../canvas/drawCanvas";
 
 /** Object → Turn into pixels: a drawing, or what's selected of it, drawn again as a pixel picture. */
 

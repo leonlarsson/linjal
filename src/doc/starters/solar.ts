@@ -1,7 +1,7 @@
 import { applyMatrix, boundsOf, TAU, type TVec } from "#/lib/math";
 
 import { newEffect } from "../animation/effects";
-import { matrixOfShape } from "../displayList";
+import { matrixOfShape } from "../display/posed";
 import { newId } from "../ids";
 import {
 	ellipseShape,

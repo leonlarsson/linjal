@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { curveOfEdge, pointOnCurve } from "#/doc/geometry/bezier";
 import { newDoc } from "#/doc/makers";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";

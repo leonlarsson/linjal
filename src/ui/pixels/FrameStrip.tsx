@@ -23,7 +23,7 @@ import {
 } from "#/editor/pixels/pickedFrames";
 import { layerInHand } from "#/editor/pixels/pictures";
 import { useEditor } from "#/editor/store/store";
-import { pixelCanvasOf } from "#/render/canvas/drawCanvas";
+import { pixelCanvasOf } from "#/render/canvas/pixelPictures";
 
 import { IconButton, InlineNumber, LabeledSwitch } from "../kit";
 import { useIsNear } from "../shell/useIsNear";

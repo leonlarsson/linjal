@@ -1,5 +1,5 @@
 import { docMoves } from "#/doc/animation/pose";
-import { buildDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { type TDoc } from "#/doc/schema";
 
 import { renderToCanvas } from "../canvas/drawCanvas";

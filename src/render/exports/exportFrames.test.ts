@@ -1,7 +1,8 @@
 import { GIFEncoder } from "gifenc";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
+import { type IDisplayList } from "#/doc/display/drawList";
 import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { type TDoc } from "#/doc/schema";
 import { DEFAULT_GRID, docOfPicture } from "#/editor/patterns/patternLink";

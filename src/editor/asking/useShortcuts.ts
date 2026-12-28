@@ -9,48 +9,50 @@ import {
 	zoomToActualSize,
 	zoomToSelection,
 } from "../canvas/view";
+import { arrange, nudge } from "../commands/arranging";
 import {
-	arrange,
-	combineSelection,
-	connectSelection,
 	copySelection,
 	cutSelection,
-	deleteSelectedKeys,
 	deleteSelection,
-	deselect,
-	deselectAll,
-	dissolveSelection,
 	duplicateSelection,
+	pasteSoon,
+} from "../commands/clipboard";
+import { combineSelection, joinShapes, outlineStroke, splitShapes } from "../commands/combining";
+import {
+	connectSelection,
+	dissolveSelection,
+	subdivideSelection,
+	weldSelection,
+} from "../commands/editingPoints";
+import {
 	exitGroup,
 	groupSelection,
-	hideOthers,
-	invertSelection,
-	joinShapes,
-	keySelection,
-	lockOthers,
 	makeClippingMask,
-	nudge,
-	outlineStroke,
-	pasteSoon,
 	releaseClippingMask,
+	ungroupSelection,
+} from "../commands/groups";
+import {
+	hideOthers,
+	lockOthers,
+	showAll,
+	toggleSelectionHidden,
+	toggleSelectionLocked,
+	unlockAll,
+} from "../commands/hiding";
+import { deleteSelectedKeys, keySelection } from "../commands/keyframes";
+import { duplicateLinked } from "../commands/links";
+import { stepFrame, togglePlaying } from "../commands/loopLength";
+import { openPatternDialog, patternCommandName } from "../commands/patterns";
+import {
+	deselect,
+	deselectAll,
+	invertSelection,
 	selectAll,
 	selectConnected,
 	selectUnderPointer,
-	showAll,
-	splitShapes,
-	stepFrame,
-	subdivideSelection,
 	toggleEditing,
-	togglePlaying,
-	toggleSelectionHidden,
-	toggleSelectionLocked,
 	toggleSolo,
-	ungroupSelection,
-	unlockAll,
-	weldSelection,
-} from "../commands";
-import { duplicateLinked } from "../commands/links";
-import { openPatternDialog, patternCommandName } from "../commands/patterns";
+} from "../commands/selecting";
 import { SYMMETRY_KEY, toggleSymmetry } from "../commands/symmetry";
 import { openDocFromFile, saveDocAs, saveDocToFile } from "../keeping/persistence";
 import { isTabForPoints } from "../keeping/tabKey";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { newDoc } from "#/doc/makers";
 import { isColor } from "#/lib/color";
 import type { TVec } from "#/lib/math";

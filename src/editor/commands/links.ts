@@ -3,7 +3,7 @@ import { newId } from "#/doc/ids";
 
 import { editor, NO_SELECTION, selectedShapes } from "../store/store";
 
-import { copiesWithTracks } from "./index";
+import { copiesWithTracks } from "./clipboard";
 
 /** How many shapes share a link, by its id. */
 export const linkCounts = (shapes: { linkId: string | null }[]) => {

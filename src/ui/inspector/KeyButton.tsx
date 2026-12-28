@@ -1,5 +1,5 @@
 import { keyStateOf } from "#/editor/animating/animate";
-import { toggleKey } from "#/editor/commands";
+import { toggleKey } from "#/editor/commands/keyframes";
 import { useEditor } from "#/editor/store/store";
 
 import { IconButton } from "../kit";

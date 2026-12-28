@@ -9,7 +9,8 @@ import {
 	type TVec,
 } from "#/lib/math";
 
-import { localBoundsOf, matrixOfShape } from "./displayList";
+import { matrixOfShape } from "./display/posed";
+import { localBoundsOf } from "./display/reach";
 import { pointInsidePolygons } from "./geometry/bezier";
 import { addEdge, addPoint, splitEdge } from "./geometry/network";
 import { addCrossingOf, freshTopologyOf, indexShape, polygonsOfSurface } from "./geometry/topology";

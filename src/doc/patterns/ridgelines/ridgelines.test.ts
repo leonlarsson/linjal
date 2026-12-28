@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { localBoundsOf } from "#/doc/displayList";
+import { localBoundsOf } from "#/doc/display/reach";
 import { isInsidePolygons } from "#/doc/geometry/bezier";
 import { indexShape, polygonsOfSurface, topologyOf } from "#/doc/geometry/topology";
 import { colorOfGradientAt, type TGradientPaint } from "#/doc/look/paint";

@@ -3,7 +3,7 @@ import { formatForDisplay } from "@tanstack/react-hotkeys";
 import { topologyOf } from "#/doc/geometry/topology";
 import { wholeGroupOf } from "#/doc/groups";
 import { fitArtboard, zoomAt, zoomToActualSize, zoomToSelection } from "#/editor/canvas/view";
-import { showDocumentSettings } from "#/editor/commands";
+import { showDocumentSettings } from "#/editor/commands/selecting";
 import { canRepeat, SYMMETRY_KEY } from "#/editor/commands/symmetry";
 import { usePixelOptions } from "#/editor/pixels/options";
 import { layerInHand } from "#/editor/pixels/pictures";

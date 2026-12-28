@@ -27,7 +27,7 @@ import { unfoldLayer, usePixelOptions } from "#/editor/pixels/options";
 import { layerInHand, type TPixelShape } from "#/editor/pixels/pictures";
 import { useEditor } from "#/editor/store/store";
 import { pointAtBlock } from "#/editor/tools/pixelBlocks";
-import { pixelCanvasOf } from "#/render/canvas/drawCanvas";
+import { pixelCanvasOf } from "#/render/canvas/pixelPictures";
 
 import {
 	Hint,

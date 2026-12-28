@@ -1,5 +1,5 @@
 import type { ISize } from "#/doc/artboard";
-import { buildDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { newDoc } from "#/doc/makers";
 import { type IDrawnLine, shapeOfLine } from "#/editor/patterns/drawnLines";
 

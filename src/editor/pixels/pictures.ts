@@ -1,4 +1,4 @@
-import { matrixOfShape } from "#/doc/displayList";
+import { matrixOfShape } from "#/doc/display/posed";
 import { newId } from "#/doc/ids";
 import { type IPixelPicture, showPicture } from "#/doc/pixels/draw";
 import { frameAt } from "#/doc/pixels/frames";

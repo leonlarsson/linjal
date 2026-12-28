@@ -1,4 +1,4 @@
-import { localBoundsOf } from "#/doc/displayList";
+import { localBoundsOf } from "#/doc/display/reach";
 import type { TSets } from "#/doc/pixels/block";
 import { blocksHere } from "#/doc/pixels/blockLoader";
 import { blockAt, bodyOf } from "#/doc/pixels/layers/blocks";

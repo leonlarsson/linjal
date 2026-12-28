@@ -1,7 +1,8 @@
 import { inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
-import { buildDisplayList, type IDrawLayer } from "../displayList";
+import { buildDisplayList } from "../display/buildDisplayList";
+import { type IDrawLayer } from "../display/drawList";
 import { FinishesSchema } from "../finishes/finishSchema";
 import {
 	ellipseShape,

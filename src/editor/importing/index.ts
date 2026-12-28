@@ -7,7 +7,7 @@ import { svgInText } from "#/doc/svg/svgText";
 
 import { openReadyMotions } from "../animating/readyMotions";
 import { notify } from "../asking/toasts";
-import { isOwnCopy, noteOutsidePaste } from "../commands";
+import { isOwnCopy, noteOutsidePaste } from "../commands/ownCopy";
 import type { IFileHandle } from "../keeping/fileHandles";
 import { FILE_ENDING, goHome, openDocFile, startDoc } from "../keeping/persistence";
 import { editor, NO_SELECTION } from "../store/store";

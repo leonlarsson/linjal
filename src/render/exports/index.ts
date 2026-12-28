@@ -2,7 +2,7 @@ import { quantize } from "gifenc";
 import type { EncodedPacket } from "mediabunny";
 
 import { retimeDoc } from "#/doc/animation/retime";
-import { buildDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { blocksFor } from "#/doc/pixels/blockLoader";
 import { rateOfFrames } from "#/doc/pixels/frames";
 import { PrintSettingsSchema, type TPrintSettings } from "#/doc/print/paper";

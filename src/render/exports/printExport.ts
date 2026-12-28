@@ -1,5 +1,6 @@
 import { patternsFillingArtboard } from "#/doc/artboard";
-import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
+import { type IDisplayList } from "#/doc/display/drawList";
 import { pathToSvg } from "#/doc/geometry/path";
 import { membersOf } from "#/doc/groups";
 import { variantOf } from "#/doc/patterns/kinds/kinds";
@@ -12,7 +13,8 @@ import { floorOf, type IPrintLayout, layOutPrint } from "#/doc/print/printLayout
 import { type TDoc } from "#/doc/schema";
 import type { IBounds, TMatrix } from "#/lib/math";
 
-import { drawDisplayList, glowPixelsOf } from "../canvas/drawCanvas";
+import { drawDisplayList } from "../canvas/drawCanvas";
+import { glowPixelsOf } from "../canvas/layers";
 
 import { mostScaleFor, pictureOfLayer } from "./layerPicture";
 

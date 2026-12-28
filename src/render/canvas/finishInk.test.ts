@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
-import { buildDisplayList, type IDisplayList, type IDrawGroup } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
+import { type IDisplayList, type IDrawGroup } from "#/doc/display/drawList";
 import { coversOf } from "#/doc/finishes/finishInk";
 import { FinishesSchema, type TFinish } from "#/doc/finishes/finishSchema";
 import { settingsAt, withSettingsEdit } from "#/doc/patterns/motion";

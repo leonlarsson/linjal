@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
-import { buildDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { AsciiSchema } from "#/doc/patterns/ascii/asciiSchema";
 import { ASCII_SCENE_SETTINGS } from "#/doc/patterns/ascii/asciiSettings";
 import { BotanicalSchema } from "#/doc/patterns/botanical/botanicalSchema";

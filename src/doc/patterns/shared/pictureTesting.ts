@@ -1,6 +1,6 @@
 import { newEffect } from "#/doc/animation/effects";
 import { repairDoc } from "#/doc/checking/repair";
-import type { IDisplayList, IDrawGroup, IDrawItem } from "#/doc/displayList";
+import { type IDisplayList, type IDrawGroup, type IDrawItem } from "#/doc/display/drawList";
 import { flattenCurve, nearestOnSegment } from "#/doc/geometry/bezier";
 import { type TPath, type TSegment, transformPath } from "#/doc/geometry/path";
 import type { TResolvedPaint } from "#/doc/look/paint";

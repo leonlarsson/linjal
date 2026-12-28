@@ -2,18 +2,15 @@ import { searchTextOf } from "#/doc/search";
 import { STARTERS } from "#/doc/starters";
 import { APP_NAME } from "#/lib/app";
 
-import {
-	applySymmetries,
-	repeatSelectedKeys,
-	reverseSelectedKeys,
-	selectGroup,
-	selectSame,
-} from "../commands";
 import { fitArtboardToArtwork, fitArtboardToSelection } from "../commands/artboard";
+import { selectGroup } from "../commands/groups";
 import { clearGuides } from "../commands/guides";
+import { repeatSelectedKeys, reverseSelectedKeys } from "../commands/keyframes";
 import { selectLinked, unlinkSelection } from "../commands/links";
+import { selectSame } from "../commands/selecting";
 import { expandStamps, stampAlongLine } from "../commands/stamps";
 import { putTextOnPath, releaseTextFromPath } from "../commands/text";
+import { applySymmetries } from "../commands/transforms";
 import { pickFilesToImport } from "../importing";
 import { goHome, openPatternPage, startDoc } from "../keeping/persistence";
 import { pixelOptions } from "../pixels/options";

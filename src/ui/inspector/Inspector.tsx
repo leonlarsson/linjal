@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { pointProperty, surfaceProperty, writePath } from "#/doc/animation/animatable";
 import { EASES } from "#/doc/animation/easing";
 import { poseBackground, poseGroup, poseShape } from "#/doc/animation/pose";
-import { lightReachOf } from "#/doc/displayList";
+import { lightReachOf } from "#/doc/display/lights";
 import { isStraightEdge } from "#/doc/geometry/bezier";
 import { cornerRadiusOf } from "#/doc/geometry/corners";
 import { isPointSmooth } from "#/doc/geometry/network";
@@ -33,29 +33,19 @@ import {
 	whyNoReadyMotions,
 } from "#/editor/animating/readyMotions";
 import { setOverlay } from "#/editor/canvas/toolOverlay";
+import { flipSelection, turnSelection } from "#/editor/commands/arranging";
 import {
-	applySymmetries,
-	applyTransforms,
-	clearKeys,
 	connectSelection,
 	curveSelection,
 	dissolveSelection,
 	fanSelection,
 	fillSelectedSurfaces,
-	flipSelection,
-	keyPoints,
 	markSelectionAsDots,
-	renameGroup,
-	renameShape,
-	resetTransforms,
-	selectAllSurfaces,
-	selectInside,
 	shadeSelectionAsFacets,
 	smoothSelection,
 	subdivideSelection,
-	turnSelection,
 	weldSelection,
-} from "#/editor/commands";
+} from "#/editor/commands/editingPoints";
 import {
 	canBeFollowed,
 	changeFollow,
@@ -66,6 +56,9 @@ import {
 	releaseFollow,
 	ridersOf,
 } from "#/editor/commands/follow";
+import { renameGroup, selectInside } from "#/editor/commands/groups";
+import { renameShape } from "#/editor/commands/hiding";
+import { clearKeys, keyPoints } from "#/editor/commands/keyframes";
 import { selectLinked, unlinkSelection } from "#/editor/commands/links";
 import {
 	editPattern,
@@ -73,6 +66,7 @@ import {
 	shufflePattern,
 	useWhyNoPatternInside,
 } from "#/editor/commands/patterns";
+import { selectAllSurfaces } from "#/editor/commands/selecting";
 import {
 	changeText,
 	convertTextToShapes,
@@ -84,6 +78,7 @@ import {
 	textAndLineOf,
 	textsOnLine,
 } from "#/editor/commands/text";
+import { applySymmetries, applyTransforms, resetTransforms } from "#/editor/commands/transforms";
 import { setLayer } from "#/editor/pixels/layers";
 import { LIGHTS_ID, usePixelOptions } from "#/editor/pixels/options";
 import { enterPixels, layerInHand } from "#/editor/pixels/pictures";

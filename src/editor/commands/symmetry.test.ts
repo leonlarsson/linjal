@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { newEffect } from "#/doc/animation/effects";
-import { sceneOf, symmetryMatrices } from "#/doc/displayList";
+import { symmetryMatrices } from "#/doc/display/posed";
+import { sceneOf } from "#/doc/display/scene";
 import { makeGroup, makePoint, newDoc, newShape } from "#/doc/makers";
 import { AnimationSchema } from "#/doc/schema/animation";
 import { GlowSchema, StrokeSchema } from "#/doc/schema/look";

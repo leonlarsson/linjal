@@ -9,34 +9,37 @@ import { useQuestion } from "#/editor/asking/ask";
 import { useShortcuts } from "#/editor/asking/useShortcuts";
 import { setOverlay } from "#/editor/canvas/toolOverlay";
 import { fitArtboard, zoomAt, zoomIn, zoomOut, zoomToActualSize } from "#/editor/canvas/view";
+import { arrange, flipSelection } from "#/editor/commands/arranging";
 import {
-	arrange,
-	connectSelection,
 	copySelection,
 	cutSelection,
 	deleteSelection,
-	deselectAll,
-	dissolveSelection,
 	duplicateSelection,
-	fanSelection,
-	flipSelection,
-	invertSelection,
-	keySelection,
 	pasteClipboard,
-	selectAll,
-	selectAllSurfaces,
-	selectConnected,
-	shadeSelectionAsFacets,
-	shapesUnderPointer,
-	subdivideSelection,
 	takePaste,
-	toggleEditing,
-} from "#/editor/commands";
+} from "#/editor/commands/clipboard";
+import {
+	connectSelection,
+	dissolveSelection,
+	fanSelection,
+	shadeSelectionAsFacets,
+	subdivideSelection,
+} from "#/editor/commands/editingPoints";
+import { keySelection } from "#/editor/commands/keyframes";
 import {
 	openPatternDialog,
 	outlineForPattern,
 	usePatternCommandName,
 } from "#/editor/commands/patterns";
+import {
+	deselectAll,
+	invertSelection,
+	selectAll,
+	selectAllSurfaces,
+	selectConnected,
+	shapesUnderPointer,
+	toggleEditing,
+} from "#/editor/commands/selecting";
 import { importFiles, importFromPaste } from "#/editor/importing";
 import { useLinkArrival } from "#/editor/keeping/linkArrival";
 import {

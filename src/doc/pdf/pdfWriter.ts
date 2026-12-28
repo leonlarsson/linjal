@@ -1,7 +1,7 @@
 import { APP_NAME } from "#/lib/app";
 import type { IBounds, TMatrix } from "#/lib/math";
 
-import type { IDisplayList } from "../displayList";
+import { type IDisplayList } from "../display/drawList";
 import type { TPath } from "../geometry/path";
 
 import { addArtwork, type IPdfArtworkOptions } from "./pdfArtwork";

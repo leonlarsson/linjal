@@ -655,7 +655,7 @@ test("text goes where it's clicked, and exports with a px for each pixel", async
 		const load = (path: string) => import(/* @vite-ignore */ path);
 		const { doc } = globalThis.__editorStore.getState();
 		const { renderToCanvas } = await load("/src/render/canvas/drawCanvas.ts");
-		const { buildDisplayList } = await load("/src/doc/displayList.ts");
+		const { buildDisplayList } = await load("/src/doc/display/buildDisplayList.ts");
 		const { pictureOf } = await load("/src/doc/pixels/draw.ts");
 		const { pixelSizeIn } = await load("/src/doc/pixels/shape.ts");
 		const { pixels } = doc.shapes[0];

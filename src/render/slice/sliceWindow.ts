@@ -1,7 +1,9 @@
-import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
+import { type IDisplayList } from "#/doc/display/drawList";
 import { docOfSlice, placedSlice, type TSlice } from "#/doc/slice/slice";
 
-import { drawDisplayList, spareCanvas } from "../canvas/drawCanvas";
+import { spareCanvas } from "../canvas/context";
+import { drawDisplayList } from "../canvas/drawCanvas";
 import type { IPrintWindow } from "../overprint/platePicture";
 
 /** The picture without the patterns of pieces that aren't in the window: making those takes longest. */

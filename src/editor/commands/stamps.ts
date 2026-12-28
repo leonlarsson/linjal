@@ -1,5 +1,8 @@
 import { poseShape } from "#/doc/animation/pose";
-import { localBoundsOf, matrixOfShape, sceneOf, stampsOf } from "#/doc/displayList";
+import { matrixOfShape } from "#/doc/display/posed";
+import { localBoundsOf } from "#/doc/display/reach";
+import { sceneOf } from "#/doc/display/scene";
+import { stampsOf } from "#/doc/display/stamps";
 import { membersOf, unitOf } from "#/doc/groups";
 import { newId } from "#/doc/ids";
 import { makeGroup } from "#/doc/makers";

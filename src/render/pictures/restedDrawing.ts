@@ -1,14 +1,10 @@
-import type { IDisplayList, IDrawGroup } from "#/doc/displayList";
+import { type IDisplayList, type IDrawGroup } from "#/doc/display/drawList";
 
-import {
-	drawDisplayList,
-	type ILayerKeep,
-	isOnlyGlassNew,
-	newLayerKeep,
-	nextLayerFrame,
-	spareCanvas,
-	wholeLookOf,
-} from "../canvas/drawCanvas";
+import { isOnlyGlassNew } from "../canvas/behindGlass";
+import { spareCanvas } from "../canvas/context";
+import { drawDisplayList } from "../canvas/drawCanvas";
+import { type ILayerKeep, newLayerKeep, nextLayerFrame } from "../canvas/keptLayers";
+import { wholeLookOf } from "../canvas/looks";
 
 /**
  * A picture that takes long to draw, looked at closely: while only the view moves, what was drawn

@@ -1,4 +1,4 @@
-import type { IDisplayList, IDrawItem } from "#/doc/displayList";
+import { type IDisplayList, type IDrawItem } from "#/doc/display/drawList";
 import { flattenCurve, nearestOnSegment, type TCurve } from "#/doc/geometry/bezier";
 import { type TPath, transformPath } from "#/doc/geometry/path";
 import { colorAtOffset } from "#/doc/look/gradientStops";

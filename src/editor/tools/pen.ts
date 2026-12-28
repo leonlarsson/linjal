@@ -1,4 +1,4 @@
-import type { IPosedShape } from "#/doc/displayList";
+import { type IPosedShape } from "#/doc/display/posed";
 import type { TCurve } from "#/doc/geometry/bezier";
 import {
 	addEdge,

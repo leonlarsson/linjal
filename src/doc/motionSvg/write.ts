@@ -1,7 +1,7 @@
 import { toHex } from "#/lib/color";
 import { hashToUnit, invert, multiply, type TMatrix, type TVec } from "#/lib/math";
 
-import { MITER_LIMIT } from "../displayList";
+import { MITER_LIMIT } from "../display/drawList";
 import { GRAIN_TILE, grainDataUrl } from "../look/grain";
 import { conicWedges, type ISpecksPaint, type TResolvedPaint } from "../look/paint";
 import { SPECK_TILE, speckUrl } from "../look/specks";

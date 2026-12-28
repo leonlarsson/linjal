@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildDisplayList } from "../displayList";
+import { buildDisplayList } from "../display/buildDisplayList";
 import { newDoc, newShape, rectShape } from "../makers";
 import { type TShape } from "../schema/shape";
 

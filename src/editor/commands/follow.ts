@@ -1,6 +1,7 @@
 import { shareOfDistance, startFor } from "#/doc/animation/follow";
 import { poseShape } from "#/doc/animation/pose";
-import { lineOfShape, sceneOf } from "#/doc/displayList";
+import { lineOfShape } from "#/doc/display/followers";
+import { sceneOf } from "#/doc/display/scene";
 import { wholeGroupOf } from "#/doc/groups";
 import { type TDoc } from "#/doc/schema";
 import { FollowSchema, type TFollow, type TShape } from "#/doc/schema/shape";

@@ -1,4 +1,4 @@
-import { localBoundsOf } from "#/doc/displayList";
+import { localBoundsOf } from "#/doc/display/reach";
 import { newId } from "#/doc/ids";
 import { blocksInFrame } from "#/doc/pixels/blockFrames";
 import { lightOf } from "#/doc/pixels/blockLight";

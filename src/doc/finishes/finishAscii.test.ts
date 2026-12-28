@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { parseColor } from "#/lib/color";
 import { IDENTITY } from "#/lib/math";
 
-import type { IDrawGroup } from "../displayList";
+import { type IDrawGroup } from "../display/drawList";
 
 import { finestAsciiSize, readForTyping, typed, typingGrid } from "./finishAscii";
 import { boxPath, filled, type IFinishSheet, laid } from "./finishParts";

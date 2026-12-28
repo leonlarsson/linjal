@@ -217,7 +217,7 @@ const printIn = (app, id, width, type) =>
 		async (of) => {
 			const { OFFERED_PRINTS } = await import("/src/editor/overprint/overprints.ts");
 			const { docOfOverprint } = await import("/src/doc/print/overprint.ts");
-			const { buildDisplayList } = await import("/src/doc/displayList.ts");
+			const { buildDisplayList } = await import("/src/doc/display/buildDisplayList.ts");
 			const { renderToCanvas } = await import("/src/render/canvas/drawCanvas.ts");
 			const { print } = OFFERED_PRINTS.find((one) => one.id === of.id) ?? OFFERED_PRINTS[0];
 			const list = buildDisplayList(docOfOverprint(print), 0);

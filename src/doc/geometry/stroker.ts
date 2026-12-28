@@ -1,7 +1,7 @@
 import { addTo } from "#/lib/maps";
 import { add, distance, length, scale, sub, type TVec } from "#/lib/math";
 
-import { chainsOf, type IChain } from "../displayList";
+import { chainsOf, type IChain } from "../display/outlines";
 import { newId } from "../ids";
 import { makeEdge, makePoint } from "../makers";
 import { type TStroke } from "../schema/look";

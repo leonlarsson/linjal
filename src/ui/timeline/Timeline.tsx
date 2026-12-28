@@ -30,17 +30,19 @@ import {
 import { setListedKeyIds, setTimelineInHand } from "#/editor/animating/timelineInHand";
 import { hotkeyWhen } from "#/editor/asking/typing";
 import {
-	fitKeysToLoop,
 	keySelection,
-	keysPastEnd,
 	moveKeys,
 	removeTracks,
 	setEaseOfSelectedKeys,
-	setLoopLength,
 	settleKeys,
+} from "#/editor/commands/keyframes";
+import {
+	fitKeysToLoop,
+	keysPastEnd,
+	setLoopLength,
 	stepFrame,
 	togglePlaying,
-} from "#/editor/commands";
+} from "#/editor/commands/loopLength";
 import { addFrame } from "#/editor/pixels/frames";
 import { NO_SELECTION, useEditor } from "#/editor/store/store";
 import { keepOnHotReload } from "#/lib/hot";

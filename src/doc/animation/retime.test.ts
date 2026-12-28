@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { sceneOf } from "../displayList";
+import { sceneOf } from "../display/scene";
 import { createPrismDoc } from "../starters/prism";
 
 import { retimeDoc } from "./retime";

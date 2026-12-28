@@ -1,7 +1,7 @@
 import { mixColors, parseColor, toHex } from "#/lib/color";
 import { clamp, invert, lerp, multiply, type TMatrix } from "#/lib/math";
 
-import type { IDrawGroup, IDrawItem } from "../displayList";
+import { type IDrawGroup, type IDrawItem } from "../display/drawList";
 import type { TMarkOutline } from "../geometry/path";
 import { characterMark } from "../text/characters";
 

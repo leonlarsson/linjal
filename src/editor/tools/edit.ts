@@ -1,5 +1,5 @@
 import { pointProperty } from "#/doc/animation/animatable";
-import type { IPosedShape } from "#/doc/displayList";
+import { type IPosedShape } from "#/doc/display/posed";
 import { curveOfEdge, isStraightEdge, pointOnCurve } from "#/doc/geometry/bezier";
 import {
 	edgesAtPoint,

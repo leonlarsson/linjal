@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
 
-import { buildDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { colorsSeen } from "#/doc/finishes/finishReading";
 import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";

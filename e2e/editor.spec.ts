@@ -747,7 +747,7 @@ test("a grain fill draws seeded specks, the same in SVG, and a new seed gives ne
 	// The artwork as a PNG export draws it: specks of every strength inside the shape.
 	const specks = () =>
 		page.evaluate(async () => {
-			const { buildDisplayList } = await import("/src/doc/displayList.ts" as string);
+			const { buildDisplayList } = await import("/src/doc/display/buildDisplayList.ts" as string);
 			const { renderToCanvas } = await import("/src/render/canvas/drawCanvas.ts" as string);
 			const store = (globalThis as unknown as { __editorStore: { getState: () => { doc: never } } })
 				.__editorStore;
@@ -769,7 +769,7 @@ test("a grain fill draws seeded specks, the same in SVG, and a new seed gives ne
 	expect(mean).toBeLessThan(60);
 
 	const svg = await page.evaluate(async () => {
-		const { buildDisplayList } = await import("/src/doc/displayList.ts" as string);
+		const { buildDisplayList } = await import("/src/doc/display/buildDisplayList.ts" as string);
 		const { displayListToSvg } = await import("/src/doc/svg/svg.ts" as string);
 		const store = (globalThis as unknown as { __editorStore: { getState: () => { doc: never } } })
 			.__editorStore;
@@ -791,7 +791,7 @@ test("a grain fill draws seeded specks, the same in SVG, and a new seed gives ne
 test("a glow draws the same after a larger one as it does by itself", async ({ page }) => {
 	await openEditor(page);
 	const most = await page.evaluate(async () => {
-		const { buildDisplayList } = await import("/src/doc/displayList.ts" as string);
+		const { buildDisplayList } = await import("/src/doc/display/buildDisplayList.ts" as string);
 		const { ellipseShape, newDoc } = await import("/src/doc/makers.ts" as string);
 		type TRender = (list: unknown, scale: number) => HTMLCanvasElement;
 		const pixelsOf = (render: TRender, radius: number) => {

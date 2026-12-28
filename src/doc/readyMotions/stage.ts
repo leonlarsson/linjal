@@ -11,7 +11,7 @@ import {
 } from "#/lib/math";
 
 import { readProperty } from "../animation/animatable";
-import { localBoundsOf } from "../displayList";
+import { localBoundsOf } from "../display/reach";
 import { pathOfGroup } from "../groups";
 import { linkedWith } from "../links";
 import { makeGroup, polylineShape } from "../makers";

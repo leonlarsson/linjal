@@ -6,7 +6,8 @@ import groteskUrl from "@fontsource/space-grotesk/files/space-grotesk-latin-700-
 import type { Font } from "opentype.js";
 
 import { isOutlineProperty } from "#/doc/animation/animatable";
-import { lineOfShape, sceneOf } from "#/doc/displayList";
+import { lineOfShape } from "#/doc/display/followers";
+import { sceneOf } from "#/doc/display/scene";
 import { newId } from "#/doc/ids";
 import { makeGroup, newShape } from "#/doc/makers";
 import { moveOrigin } from "#/doc/operations";

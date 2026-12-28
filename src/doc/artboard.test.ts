@@ -13,7 +13,7 @@ import {
 	withArtboard,
 } from "./artboard";
 import { repairDoc } from "./checking/repair";
-import { buildDisplayList } from "./displayList";
+import { buildDisplayList } from "./display/buildDisplayList";
 import { ellipseShape, newDoc, polylineShape, rectShape } from "./makers";
 import { DEFAULT_PATTERN } from "./patterns/defaults";
 import { PATTERN_KINDS } from "./patterns/kinds/kinds";

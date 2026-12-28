@@ -8,7 +8,7 @@ import {
 } from "#/lib/math";
 
 import { docMoves } from "./animation/pose";
-import { buildDisplayList } from "./displayList";
+import { buildDisplayList } from "./display/buildDisplayList";
 import { drawnBoxOf } from "./geometry/drawnBox";
 import { membersOf, pathOfGroup } from "./groups";
 import { makePattern } from "./patterns/makePattern";

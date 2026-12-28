@@ -1,6 +1,6 @@
 import type { Draft } from "immer";
 
-import { type IPosedShape } from "#/doc/displayList";
+import { type IPosedShape } from "#/doc/display/posed";
 import { carryOverSurfaces } from "#/doc/geometry/topology";
 import { unitOf } from "#/doc/groups";
 import { newShape } from "#/doc/makers";

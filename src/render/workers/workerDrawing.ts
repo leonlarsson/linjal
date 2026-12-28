@@ -1,4 +1,4 @@
-import type { IDisplayList } from "#/doc/displayList";
+import { type IDisplayList } from "#/doc/display/drawList";
 import type { TPath } from "#/doc/geometry/path";
 import { applyMatrix, multiply, type TMatrix, type TVec } from "#/lib/math";
 

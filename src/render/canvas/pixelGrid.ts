@@ -1,4 +1,4 @@
-import { localBoundsOf } from "#/doc/displayList";
+import { localBoundsOf } from "#/doc/display/reach";
 import { pixelOptions } from "#/editor/pixels/options";
 import { newPicture, pictureInHand } from "#/editor/pixels/pictures";
 import { usePixelPointer } from "#/editor/pixels/pointer";

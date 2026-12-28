@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { type TStroke } from "#/doc/schema/look";
 import { setOverlay } from "#/editor/canvas/toolOverlay";
-import { offsetPreview, offsetSelection } from "#/editor/commands";
+import { offsetPreview, offsetSelection } from "#/editor/commands/combining";
 import { useEditor } from "#/editor/store/store";
 
 import { Dialog, NumberField, SegmentedField, SwitchField } from "../kit";

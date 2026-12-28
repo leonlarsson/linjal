@@ -1,7 +1,7 @@
 import { labOf, parseColor, type TLab, toHex, withAlpha } from "#/lib/color";
 import { clamp, IDENTITY, invert, lerp, multiply, type TMatrix } from "#/lib/math";
 
-import type { IDrawGroup, IDrawItem } from "../displayList";
+import { type IDrawGroup, type IDrawItem } from "../display/drawList";
 import type { TPath } from "../geometry/path";
 import type { IPixelPicture } from "../pixels/draw";
 import { ditherAt, hashAt, modulo } from "../pixels/field";

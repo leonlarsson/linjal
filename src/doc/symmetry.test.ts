@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { applyMatrix, distance, type TVec } from "#/lib/math";
 
-import { sceneOf } from "./displayList";
+import { sceneOf } from "./display/scene";
 import { makePoint, newDoc, newShape } from "./makers";
 import { type TSymmetry } from "./schema/shape";
 import {

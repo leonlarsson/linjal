@@ -1,4 +1,4 @@
-import { localBoundsOf } from "#/doc/displayList";
+import { localBoundsOf } from "#/doc/display/reach";
 import type { IBrushTip, IPixelTool } from "#/doc/pixels/tools";
 import { setOverlay } from "#/editor/canvas/toolOverlay";
 import { editor } from "#/editor/store/store";

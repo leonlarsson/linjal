@@ -10,7 +10,8 @@ import {
 	useState,
 } from "react";
 
-import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
+import { type IDisplayList } from "#/doc/display/drawList";
 import { allPlacedOf } from "#/doc/finishes/finishSettings";
 import { unfinishedMarginOf } from "#/doc/finishes/finishSheet";
 import { newDocOf } from "#/doc/makers";
@@ -93,7 +94,8 @@ import {
 import { APP_NAME } from "#/lib/app";
 import { forgetHash } from "#/lib/forgetHash";
 import { SHARE_KINDS } from "#/lib/shares";
-import { drawDisplayList, newStillRuns, renderToCanvas } from "#/render/canvas/drawCanvas";
+import { drawDisplayList, renderToCanvas } from "#/render/canvas/drawCanvas";
+import { newStillRuns } from "#/render/canvas/stillRuns";
 import { canvasTokens } from "#/render/canvas/tokens";
 import { newPictureFollower } from "#/render/pictures/pictureFollower";
 import { isHeavy } from "#/render/pictures/pictureList";

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import { localBoundsOf } from "#/doc/displayList";
+import { localBoundsOf } from "#/doc/display/reach";
 import { invert, type TVec } from "#/lib/math";
 
 import { editor } from "../store/store";

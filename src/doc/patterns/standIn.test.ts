@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { applyMatrix, boundsOf, type IBounds } from "#/lib/math";
 
 import { newEffect } from "../animation/effects";
-import { sceneOf } from "../displayList";
+import { sceneOf } from "../display/scene";
 import { newFinish } from "../finishes/finishSettings";
 import { makeGroup, newDoc, newShape } from "../makers";
 import { type TDoc } from "../schema";

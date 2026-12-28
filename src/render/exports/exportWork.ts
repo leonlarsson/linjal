@@ -1,10 +1,12 @@
 import { applyPalette, GIFEncoder } from "gifenc";
 
-import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
+import { type IDisplayList } from "#/doc/display/drawList";
 import { keepOnlyLatestFrame } from "#/doc/patterns/motion";
 import { type TDoc } from "#/doc/schema";
 
-import { drawAsOnPage, renderToCanvas } from "../canvas/drawCanvas";
+import { drawAsOnPage } from "../canvas/context";
+import { renderToCanvas } from "../canvas/drawCanvas";
 import { type ISentList, newListSender } from "../playing/patternWire";
 import { newDrawingCheck } from "../workers/workerDrawing";
 import type { IPoolReply, IPoolRequest } from "../workers/workerPool";

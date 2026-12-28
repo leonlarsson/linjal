@@ -1,7 +1,7 @@
 import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 
 import type { ISize } from "#/doc/artboard";
-import { symmetryMatrices } from "#/doc/displayList";
+import { symmetryMatrices } from "#/doc/display/posed";
 import {
 	colorsOfLine,
 	DRAWING_GROUND,

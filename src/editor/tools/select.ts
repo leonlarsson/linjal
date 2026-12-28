@@ -1,7 +1,9 @@
 import { produce } from "immer";
 
 import { worksOnGroupAsOne } from "#/doc/animation/effects";
-import { type IPosedShape, lightConeOf, sceneOf } from "#/doc/displayList";
+import { lightConeOf } from "#/doc/display/lights";
+import { type IPosedShape } from "#/doc/display/posed";
+import { sceneOf } from "#/doc/display/scene";
 import {
 	groupsForCopies,
 	membersOf,
@@ -41,9 +43,11 @@ import { coneHandlesOf } from "../canvas/lightCone";
 import { reachScale } from "../canvas/pointer";
 import { boxWidthAt, textBoxHandleOf } from "../canvas/textBoxHandle";
 import { clearOverlay, setOverlay, toolOverlay } from "../canvas/toolOverlay";
-import { copiesWithTracks, exitGroup, selectUnderPointer } from "../commands";
+import { copiesWithTracks } from "../commands/clipboard";
 import { isRiding, releaseFollow, slideRidersTo } from "../commands/follow";
+import { exitGroup } from "../commands/groups";
 import { type IFollowingSide, snapDragToGuides, snapResizeToGuides } from "../commands/guides";
+import { selectUnderPointer } from "../commands/selecting";
 import { changeText } from "../commands/text";
 import { enterPixels } from "../pixels/pictures";
 import { editor, enteredGroupOf, type IEditorState, NO_SELECTION, shapeById } from "../store/store";

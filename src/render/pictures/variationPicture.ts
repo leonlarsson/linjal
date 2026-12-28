@@ -1,8 +1,9 @@
-import { buildDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { type IPictureLook, LOOK_WIDTH, lookOfPixels } from "#/doc/patterns/pictureLook";
 import { docOfPicture, type IPatternPicture } from "#/editor/patterns/patternLink";
 
-import { bitmapFrom, renderToCanvas } from "../canvas/drawCanvas";
+import { bitmapFrom } from "../canvas/context";
+import { renderToCanvas } from "../canvas/drawCanvas";
 
 /** A pattern drawn small to choose from, and what it looks like (`pictureLook.ts`). */
 export interface IVariationPicture {

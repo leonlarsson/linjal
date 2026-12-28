@@ -17,8 +17,8 @@ import {
 	type IDrawLayer,
 	type IPrint,
 	MITER_LIMIT,
-	reachOfPath,
-} from "../displayList";
+} from "../display/drawList";
+import { reachOfPath } from "../display/reach";
 import { recolored } from "../finishes/finishPlates";
 import { type TPath, transformPath } from "../geometry/path";
 import { GRAIN_TILE } from "../look/grain";

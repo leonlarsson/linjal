@@ -1,6 +1,6 @@
 import type { TVec } from "#/lib/math";
 
-import type { IChain } from "../displayList";
+import { type IChain } from "../display/outlines";
 import { type TEdge, type TPoint, type TShape } from "../schema/shape";
 
 import { flattenCurve, isStraightCurve, reverseCurve, type TCurve } from "./bezier";

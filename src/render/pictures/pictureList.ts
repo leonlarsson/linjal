@@ -1,4 +1,5 @@
-import { buildDisplayList, finishedList, type IDisplayList } from "#/doc/displayList";
+import { buildDisplayList, finishedList } from "#/doc/display/buildDisplayList";
+import { type IDisplayList } from "#/doc/display/drawList";
 import {
 	docOfPicture,
 	finishSheetOfPicture,

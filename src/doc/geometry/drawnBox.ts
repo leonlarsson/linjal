@@ -17,7 +17,7 @@ import {
 	unionBounds,
 } from "#/lib/math";
 
-import { type IDrawGroup, type IDrawItem, MITER_LIMIT } from "../displayList";
+import { type IDrawGroup, type IDrawItem, MITER_LIMIT } from "../display/drawList";
 
 import { pointOnCurve, type TCurve } from "./bezier";
 import { type TPath, withRowsDrawnOut } from "./path";

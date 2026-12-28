@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { applyMatrix, type TVec } from "#/lib/math";
 
-import { buildDisplayList, sceneOf, stampsOf } from "./displayList";
+import { buildDisplayList } from "./display/buildDisplayList";
+import { sceneOf } from "./display/scene";
+import { stampsOf } from "./display/stamps";
 import type { TCurve } from "./geometry/bezier";
 import { makeGroup, newDoc, polylineShape, rectShape } from "./makers";
 import { type TDoc } from "./schema";

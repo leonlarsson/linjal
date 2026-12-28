@@ -2,7 +2,8 @@ import { lightnessOf, mixColors, shade, splitAlpha, withAlpha } from "#/lib/colo
 import { applyMatrix, type IBounds, invert, lerp, multiply, scaleOf, type TVec } from "#/lib/math";
 
 import { surfaceProperty } from "../animation/animatable";
-import { localBoundsOf, symmetryMatrices } from "../displayList";
+import { symmetryMatrices } from "../display/posed";
+import { localBoundsOf } from "../display/reach";
 import { curveOfEdge, pointOnCurve } from "../geometry/bezier";
 import { hasStops, mainColorOf } from "../look/paint";
 import { type TEaseCurve } from "../schema/animation";

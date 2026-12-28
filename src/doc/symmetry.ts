@@ -14,7 +14,7 @@ import {
 	type TVec,
 } from "#/lib/math";
 
-import { matrixOfShape, symmetryMatrices } from "./displayList";
+import { matrixOfShape, symmetryMatrices } from "./display/posed";
 import { type TSymmetry } from "./schema/shape";
 
 /**

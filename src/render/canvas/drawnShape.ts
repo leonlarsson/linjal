@@ -1,4 +1,5 @@
-import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
+import { type IDisplayList } from "#/doc/display/drawList";
 import { membersOf } from "#/doc/groups";
 import { type TDoc } from "#/doc/schema";
 import { type TShape } from "#/doc/schema/shape";

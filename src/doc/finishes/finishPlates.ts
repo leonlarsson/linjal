@@ -12,7 +12,7 @@ import {
 	translation,
 } from "#/lib/math";
 
-import type { IDrawGroup, IDrawItem, IDrawLayer, IPrint } from "../displayList";
+import { type IDrawGroup, type IDrawItem, type IDrawLayer, type IPrint } from "../display/drawList";
 import type { TResolvedPaint } from "../look/paint";
 import { withFlatPixels } from "../pixels/flat";
 import { type TGradientStop } from "../schema/paint";

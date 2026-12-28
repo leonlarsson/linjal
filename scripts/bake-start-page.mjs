@@ -121,7 +121,7 @@ try {
 		const { PRINTS, pictureOfPrint } = await import("/src/editor/patterns/prints.ts");
 		const { pictureOfExample } = await import("/src/editor/examples/patternExamples.ts");
 		const { docOfPicture } = await import("/src/editor/patterns/patternLink.ts");
-		const { buildDisplayList } = await import("/src/doc/displayList.ts");
+		const { buildDisplayList } = await import("/src/doc/display/buildDisplayList.ts");
 		const { drawDisplayList } = await import("/src/render/canvas/drawCanvas.ts");
 		const makers = new Map();
 		const add = (shelf, id, make, shown = {}) => {

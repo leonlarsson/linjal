@@ -1,4 +1,5 @@
-import { localBoundsOf, matrixOfShape } from "#/doc/displayList";
+import { matrixOfShape } from "#/doc/display/posed";
+import { localBoundsOf } from "#/doc/display/reach";
 import { blockInFrame } from "#/doc/pixels/blockFrames";
 import { type IDrawnPixels, pictureOf, placeAt } from "#/doc/pixels/draw";
 import { colorOfPlace } from "#/doc/pixels/drawn";

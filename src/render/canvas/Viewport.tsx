@@ -1,7 +1,8 @@
 import { useKeyHold } from "@tanstack/react-hotkeys";
 import { type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useRef } from "react";
 
-import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
+import { type IDisplayList } from "#/doc/display/drawList";
 import { membersOf } from "#/doc/groups";
 import { onBlocks } from "#/doc/pixels/blockLoader";
 import { type TDoc } from "#/doc/schema";
@@ -39,15 +40,11 @@ import { openPatternPlayer } from "../playing/openPatternPlayer";
 import { withPictures } from "../playing/patternPlayer";
 
 import { buildBlocksAway } from "./builtBlocks";
-import {
-	drawDisplayList,
-	type IRect,
-	isSameZoom,
-	newLayerKeep,
-	nextLayerFrame,
-	reachOfList,
-} from "./drawCanvas";
+import { type IRect } from "./context";
+import { drawDisplayList } from "./drawCanvas";
 import { listOfDrawnShape } from "./drawnShape";
+import { isSameZoom, newLayerKeep, nextLayerFrame } from "./keptLayers";
+import { reachOfList } from "./layers";
 import { drawOverlay } from "./overlay";
 import { Rulers } from "./Rulers";
 import { drawSymmetryGuides } from "./symmetryGuides";

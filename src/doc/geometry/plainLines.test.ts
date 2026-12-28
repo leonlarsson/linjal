@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { seededRandom, type TVec } from "#/lib/math";
 
-import { buildDisplayList, localBoundsOf } from "../displayList";
+import { buildDisplayList } from "../display/buildDisplayList";
+import { localBoundsOf } from "../display/reach";
 import { makeEdge, makePoint, newDoc, newShape } from "../makers";
 import { numberedIds } from "../patterns/shared/parts";
 import { type TEdge, type TPoint, type TShape } from "../schema/shape";

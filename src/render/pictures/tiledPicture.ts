@@ -1,4 +1,4 @@
-import type { IDisplayList } from "#/doc/displayList";
+import { type IDisplayList } from "#/doc/display/drawList";
 import { stepped, type TRepeatLayout, wrapOf } from "#/doc/patterns/shared/wrap";
 import type { TVec } from "#/lib/math";
 

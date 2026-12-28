@@ -1,4 +1,4 @@
-import type { IDisplayList, IDrawGroup, IDrawLayer } from "#/doc/displayList";
+import { type IDisplayList, type IDrawGroup, type IDrawLayer } from "#/doc/display/drawList";
 import type { IBounds } from "#/lib/math";
 
 import { drawDisplayList } from "../canvas/drawCanvas";

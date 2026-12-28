@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { buildDisplayList, sceneOf } from "../displayList";
+import { buildDisplayList } from "../display/buildDisplayList";
+import { sceneOf } from "../display/scene";
 import { makeGroup, newDoc, newShape, polylineShape } from "../makers";
 import { FollowSchema, TrailSchema } from "../schema/shape";
 import { measurePath } from "../text/textOnPath";
