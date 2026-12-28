@@ -3,6 +3,8 @@ import type { IPatternPicture } from "#/editor/patternLink";
 import { notify } from "#/editor/toasts";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 
+import { glassAsImage } from "./layerPicture";
+
 /** More than this is a lot to put in a stylesheet, which a page waits for before it draws. */
 const LARGE_BYTES = 32 * 1024;
 
@@ -49,7 +51,7 @@ export const copyAsCss = async (
 ) => {
 	// A frame's wait first, so whatever was clicked can show that it's working.
 	const making = new Promise((resolve) => setTimeout(resolve, 0)).then(() =>
-		patternCss(picture, time),
+		patternCss(picture, time, glassAsImage),
 	);
 	making.catch(() => {});
 	try {

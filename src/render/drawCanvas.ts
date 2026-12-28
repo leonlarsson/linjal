@@ -7,6 +7,7 @@ import {
 	type IPrint,
 	MITER_LIMIT,
 } from "#/doc/displayList";
+import { clearOf, type IGlassPane, lightOnGlass } from "#/doc/finishGlass";
 import { GRAIN_TILE, grainPixels, type IGrainLook } from "#/doc/grain";
 import type { IPixelsPaint, TResolvedPaint } from "#/doc/paint";
 import { PILL_HANDLES, type TMarkOutline, type TPath } from "#/doc/path";
@@ -28,12 +29,15 @@ import {
 	type TVec,
 } from "#/lib/math";
 
+import { drawByStrips } from "./drawGlass";
+import { drawByShader } from "./glassShader";
+
 /**
  * Draws a display list on a 2D canvas. It decides nothing about how the document looks (the
  * list has done that); it only knows how a canvas fills, strokes, clips, blurs and blends.
  */
 
-type TContext = CanvasRenderingContext2D;
+export type TContext = CanvasRenderingContext2D;
 
 /**
  * A canvas that's drawn on and never shown. A worker has no page to make one with, but a kind of
@@ -802,7 +806,7 @@ const reachOf = (
 	return right > x && bottom > y ? { x, y, width: right - x, height: bottom - y } : null;
 };
 
-interface ILayer {
+export interface ILayer {
 	canvas: HTMLCanvasElement;
 	ctx: TContext;
 }
@@ -1058,6 +1062,20 @@ export const nextLayerFrame = (keep: ILayerKeep, isRepeat: boolean) => {
 const numberBits = new Float64Array(1);
 const numberWords = new Uint32Array(numberBits.buffer);
 
+const glassNumbers = new WeakMap<object, number>();
+
+/** The same for two panes that are alike. */
+const numberOfGlass = (glass: object) => {
+	let known = glassNumbers.get(glass);
+	if (known === undefined) {
+		const own = new Uint32Array([2166136261, 3335557567]);
+		hashInto(own, Object.values(glass));
+		known = own[0];
+		glassNumbers.set(glass, known);
+	}
+	return known;
+};
+
 const hashInto = (state: Uint32Array, value: unknown) => {
 	const mix = (word: number) => {
 		state[0] = Math.imul(state[0] ^ word, 16777619);
@@ -1088,6 +1106,11 @@ const hashInto = (state: Uint32Array, value: unknown) => {
 			hashInto(state, one);
 		}
 	} else if (value && typeof value === "object") {
+		if ("edges" in value && "bends" in value) {
+			// Glass may have hundreds of ribs, and every shape behind it says so.
+			mix(numberOfGlass(value));
+			return;
+		}
 		if ("table" in value && "at" in value) {
 			// A pixel picture: never the same number once it's another.
 			mix(pictureNumber(value as IPixelPicture) + 0x2b91);
@@ -1391,6 +1414,132 @@ const keepBlur = (
 };
 
 /**
+ * What was last drawn to be seen through glass, by how deep that is: a pattern behind glass that's
+ * being set, or that moves by itself, is drawn once, and only the glass again and again.
+ */
+interface IBehindGlass {
+	groups: IDrawGroup[];
+	view: TMatrix;
+	rect: IRect;
+	layer: ILayer;
+}
+
+const lastBehind = new Map<number, IBehindGlass>();
+
+const isSameRect = (one: IRect, other: IRect) =>
+	one.x === other.x &&
+	one.y === other.y &&
+	one.width === other.width &&
+	one.height === other.height;
+
+/** Whether two groups draw the same behind glass at a depth: outlines go by which they are, never by all in them. */
+const isDrawnAlike = (one: IDrawGroup, other: IDrawGroup, depth: number) => {
+	if (one === other) {
+		return true;
+	}
+	if (
+		one.items.length !== other.items.length ||
+		one.opacity !== other.opacity ||
+		one.blend !== other.blend ||
+		one.clips?.length !== other.clips?.length ||
+		one.items.some(
+			({ path, clip }, i) => path !== other.items[i].path || clip !== other.items[i].clip,
+		) ||
+		one.clips?.some((clip, i) => clip !== other.clips?.[i])
+	) {
+		return false;
+	}
+	const restOf = ({ items, glow, layers }: IDrawGroup) =>
+		JSON.stringify([
+			glow,
+			layers?.slice(depth + 1),
+			items.map(({ path: _, clip: __, ...rest }) => rest),
+		]);
+	return restOf(one) === restOf(other);
+};
+
+const isKeptBehind = (groups: IDrawGroup[], depth: number, view: TMatrix) => {
+	const last = lastBehind.get(depth);
+	return (
+		!!last &&
+		isSameView(last.view, view) &&
+		last.groups.length === groups.length &&
+		groups.every((group, i) => isDrawnAlike(group, last.groups[i], depth))
+	);
+};
+
+/** The canvas that what's behind glass goes on, and whether it's there already; null for a large one. */
+const behindGlassOf = (groups: IDrawGroup[], depth: number, rect: IRect, view: TMatrix) => {
+	const [width, height] = [Math.ceil(rect.width), Math.ceil(rect.height)];
+	const last = lastBehind.get(depth);
+	if (width * height > KEPT_PIXELS_EACH) {
+		return null;
+	}
+	if (last && isSameRect(last.rect, rect) && isKeptBehind(groups, depth, view)) {
+		last.groups = groups;
+		return { layer: last.layer, isDrawn: true };
+	}
+	let layer = last?.layer;
+	if (!layer || layer.canvas.width !== width || layer.canvas.height !== height) {
+		if (layer) {
+			layer.canvas.width = 0;
+			layer.canvas.height = 0;
+		}
+		layer = canvasOf(width, height) ?? undefined;
+	}
+	if (!layer) {
+		lastBehind.delete(depth);
+		return null;
+	}
+	lastBehind.set(depth, { groups, view, rect, layer });
+	return { layer, isDrawn: false };
+};
+
+const scaledRect = ({ x, y, width, height }: IRect, by: number): IRect => ({
+	x: x * by,
+	y: y * by,
+	width: width * by,
+	height: height * by,
+});
+
+/**
+ * How many times smaller what's behind glass is drawn: as small as its blur hides, and never much
+ * larger than the canvas. Glass shows what's far to the side of it, which is many windows wide
+ * once the view is zoomed far in.
+ */
+const smallerBehind = (ctx: TContext, glass: IGlassPane, rect: IRect, view: TMatrix) => {
+	const drawn = ctx.canvas.width * ctx.canvas.height;
+	const most = keeping ? Math.max(drawn * 1.5, Math.min(drawn * 3, KEPT_PIXELS_EACH)) : drawn * 3;
+	// Beside the glass it shows as it is, and would have to be drawn there again each time.
+	const spread = clearOf(glass).length > 0 ? 0 : (glass.blur / 2) * scaleOf(view);
+	return Math.max(1, Math.sqrt((rect.width * rect.height) / most), spread / 1.8);
+};
+
+/** Keeps what's drawn to where the glass isn't, and a pixel in under its edge. */
+const clipBesideGlass = (ctx: TContext, glass: IGlassPane, view: TMatrix) => {
+	const under = 1 / scaleOf(view);
+	const { minY, maxY } = glass.bounds;
+	ctx.setTransform(...multiply(view, glass.matrix));
+	ctx.beginPath();
+	for (const [from, to] of clearOf(glass)) {
+		ctx.rect(from - under, minY, to - from + under * 2, maxY - minY);
+	}
+	ctx.clip();
+	ctx.setTransform(1, 0, 0, 1, 0, 0);
+};
+
+/** Whether all that's changed since a list was last drawn there is the glass in front of it. */
+export const isOnlyGlassNew = ({ groups }: IDisplayList, view: TMatrix) => {
+	const from = groups.findIndex(({ layers }) => layers?.[0]?.glass);
+	if (from < 0) {
+		return false;
+	}
+	const id = groups[from].layers?.[0]?.id;
+	const behind = groups.filter(({ layers }) => layers?.[0]?.id === id);
+	return behind.length > groups.length / 2 && isKeptBehind(behind, 0, view);
+};
+
+/**
  * Draws shapes in order. Neighbours that share a group drawn as one (`layers[depth]`) go onto
  * a spare canvas together first, which is then faded and blended in as one picture: so a
  * half-see-through group doesn't show its own shapes through each other.
@@ -1453,16 +1602,35 @@ const drawRun = (ctx: TContext, groups: IDrawGroup[], view: TMatrix, depth: numb
 		if (keep && look) {
 			keep.seenNow.set(look, view);
 		}
+		let isKeptBehindGlass = false;
+		const smaller = layer.glass ? smallerBehind(ctx, layer.glass, rect, view) : 1;
+		// What a spare canvas holds is `rect`, and behind glass that many times smaller.
+		const small = scaledRect(rect, 1 / smaller);
 		let from = keep && look ? keptBlur(keep, look, view, rect) : null;
 		if (!from) {
-			const spare = groupLayerOf(depth, rect.width, rect.height, !!layer.prints);
+			const behind = layer.glass ? behindGlassOf(together, depth, small, view) : null;
+			const spare = behind?.layer ?? groupLayerOf(depth, small.width, small.height, !!layer.prints);
 			if (!spare) {
 				continue;
 			}
-			spare.ctx.setTransform(1, 0, 0, 1, 0, 0);
-			// Only what's put back of it: it may be as large as the whole picture, and there may be many.
-			spare.ctx.clearRect(0, 0, Math.ceil(rect.width), Math.ceil(rect.height));
-			drawRun(spare.ctx, together, multiply([1, 0, 0, 1, -rect.x, -rect.y], view), depth + 1);
+			isKeptBehindGlass = !!behind?.isDrawn;
+			if (!isKeptBehindGlass) {
+				spare.ctx.setTransform(1, 0, 0, 1, 0, 0);
+				// Only what's put back of it: it may be as large as the whole picture, and there may be many.
+				spare.ctx.clearRect(0, 0, Math.ceil(small.width), Math.ceil(small.height));
+				const ontoSpare = multiply([1 / smaller, 0, 0, 1 / smaller, -small.x, -small.y], view);
+				spare.ctx.save();
+				if (layer.glass) {
+					// Glass shows the picture mirrored past its edges, so nothing may lie there already.
+					spare.ctx.setTransform(...ontoSpare);
+					for (const clip of layer.clips ?? []) {
+						trace(spare.ctx, clip);
+						spare.ctx.clip("evenodd");
+					}
+				}
+				drawRun(spare.ctx, together, ontoSpare, depth + 1);
+				spare.ctx.restore();
+			}
 			from = (blur > 0.05 ? blurredOf(spare.canvas, rect, blur) : null) ?? {
 				canvas: spare.canvas,
 				shrink: 1,
@@ -1482,7 +1650,19 @@ const drawRun = (ctx: TContext, groups: IDrawGroup[], view: TMatrix, depth: numb
 		ctx.setTransform(1, 0, 0, 1, 0, 0);
 		ctx.globalAlpha = layer.opacity;
 		ctx.globalCompositeOperation = BLEND_OPERATION[layer.blend];
-		if (layer.prints) {
+		if (layer.glass) {
+			if (smaller > 1 && clearOf(layer.glass).length > 0) {
+				ctx.save();
+				clipBesideGlass(ctx, layer.glass, view);
+				drawRun(ctx, together, view, depth + 1);
+				ctx.restore();
+			}
+			const source = from.canvas;
+			const behind = { source, shrink: smaller, rect, view, isSame: isKeptBehindGlass };
+			if (!drawByShader(ctx, layer.glass, behind, { canvasOf: spareCanvas, smallOf: glassSmall })) {
+				drawGlassByStrips(ctx, layer.glass, { source, small, smaller, view });
+			}
+		} else if (layer.prints) {
 			drawPrints(ctx, layer.prints, from.canvas, rect, view);
 		} else {
 			ctx.drawImage(
@@ -1498,6 +1678,47 @@ const drawRun = (ctx: TContext, groups: IDrawGroup[], view: TMatrix, depth: numb
 			);
 		}
 		ctx.restore();
+	}
+};
+
+let smallForGlass: HTMLCanvasElement | null = null;
+
+const glassSmall = () => {
+	smallForGlass ??= spareCanvas();
+	return smallForGlass;
+};
+
+/** Which of the spare canvases glass draws on by the way. */
+const GLASS_USES = { seen: 5, blurred: 6, tinted: 7, through: 8, whole: 9 };
+
+/** Glass where no graphics card draws it: as small as what's behind it is, and put on the canvas from there. */
+const drawGlassByStrips = (
+	ctx: TContext,
+	glass: IGlassPane,
+	{
+		source,
+		small,
+		smaller,
+		view,
+	}: { source: HTMLCanvasElement; small: IRect; smaller: number; view: TMatrix },
+) => {
+	const { width, height } = ctx.canvas;
+	const onto = smaller > 1 ? layerOf(GLASS_USES.whole, width / smaller, height / smaller) : null;
+	const drawn = onto?.ctx ?? ctx;
+	const seenFrom = onto ? multiply([1 / smaller, 0, 0, 1 / smaller, 0, 0], view) : view;
+	if (onto) {
+		onto.ctx.setTransform(1, 0, 0, 1, 0, 0);
+		onto.ctx.clearRect(0, 0, onto.canvas.width, onto.canvas.height);
+	}
+	drawByStrips(drawn, glass, {
+		source,
+		rect: small,
+		view: seenFrom,
+		spareOf: (use, at) => layerOf(GLASS_USES[use], at.width, at.height),
+	});
+	drawRun(drawn, lightOnGlass(glass), seenFrom, 0);
+	if (onto) {
+		ctx.drawImage(onto.canvas, 0, 0, width / smaller, height / smaller, 0, 0, width, height);
 	}
 };
 
@@ -1706,7 +1927,8 @@ const placeOfLayer = (
 ): IRect | null => {
 	const out = Math.ceil(
 		((layer.blur ?? 0) / 2) * scaleOf(view) * BLUR_REACH +
-			(layer.prints ? outOfPlace(layer.prints, layer.clips ?? [], view) + 1 : 0),
+			(layer.prints ? outOfPlace(layer.prints, layer.clips ?? [], view) + 1 : 0) +
+			(layer.glass ? (layer.glass.reach + layer.glass.blur * 1.5) * scaleOf(view) + 2 : 0),
 	);
 	const { width, height } = ctx.canvas;
 	const reaches = layer.clips
