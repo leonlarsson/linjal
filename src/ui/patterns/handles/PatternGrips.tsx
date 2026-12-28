@@ -9,7 +9,6 @@ import {
 } from "react";
 
 import { allPlacedOf } from "#/doc/finishes/finishLamps";
-import { unfinishedMarginOf } from "#/doc/finishes/finishSheet";
 import {
 	centerAt,
 	type IPlaced,
@@ -19,21 +18,9 @@ import {
 	withPlaceCopied,
 } from "#/doc/patterns/grips";
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
-import type { IPlacedItem, IPlacedList } from "#/doc/patterns/settings/items";
-import { cropOf, placeSeenAt, seenAt } from "#/doc/patterns/shared/crop";
-import { isRepeating } from "#/doc/patterns/shared/repeats/whyNoRepeat";
-import { boxInsideMargin } from "#/doc/patterns/sizes";
-import {
-	add,
-	angleOf,
-	clamp,
-	degToRad,
-	radToDeg,
-	rotate,
-	scale,
-	type TVec,
-	turnBetween,
-} from "#/lib/math";
+import type { IPlacedList } from "#/doc/patterns/settings/items";
+import { cropOf } from "#/doc/patterns/shared/crop";
+import { clamp, type TVec, turnBetween } from "#/lib/math";
 import type { ISize } from "#/lib/size";
 import { inPercent } from "#/lib/words";
 import { Icon, useArrows, useKeepsFocus } from "#/ui/kit";
@@ -41,7 +28,11 @@ import { useMediaQuery } from "#/ui/shell/useMediaQuery";
 
 import type { TFinger } from "../usePictureView";
 
+import { GripWords } from "./GripWords";
+import { along, armOf, degreesOf, isInRoom, wayOf } from "./gripArm";
+import { gripPlaces } from "./gripPlaces";
 import { calledOf, DRAG_START, KEY_STEP } from "./PlaceHandles";
+import { useGripsAwake } from "./useGripsAwake";
 
 import styles from "./PatternGrips.module.css";
 
@@ -62,18 +53,6 @@ export interface IPatternGripsProps {
 	onFinger: (event: TFinger) => boolean;
 }
 
-/** How far from the middle the arm reaches, in px: the least and the most, and as shares of what's there. */
-const ARM: TVec = [84, 180];
-const ARM_OF_PICTURE = 0.62;
-const ARM_OF_ROOM = 0.42;
-/** The nearest two grips on the arm are to each other, in px: a finger takes more room. */
-const APART = { mouse: 38, finger: 48 };
-/** Which way the arm is for a pattern that has no angle, in degrees: up and to the right. */
-const REST_ANGLE = -32;
-/** How near the room's edge a grip may be, in px. */
-const EDGE = 18;
-/** How large the mark of a grip is, in px. */
-const GRIP = 24;
 /** Shift turns by steps of so many degrees, as in the editor, and sizes by so many of its own steps. */
 const TURN_STEP = 15;
 const PULL_STEPS = 10;
@@ -81,16 +60,11 @@ const PULL_STEPS = 10;
 const SLOWLY = 0.1;
 /** The middle goes to the very middle of the picture from this near, in px, unless Ctrl is held. */
 const SNAP = 7;
-/** How long they stay once the pointer rests, in ms: then the pattern is looked at, alone. */
-const SHOWN_MS = 2200;
+/** How many of the things nearest the pointer have a ring. */
 const NEAR_THINGS = 5;
-/** How near a thing a finger taps to pick it, and how far it may slip meanwhile, in px. */
+/** How near a thing a finger taps to pick it, in px. */
 const TAP_REACH = 32;
-const TAP_SLIP = 8;
 
-const degreesOf = (way: TVec) => radToDeg(angleOf(way));
-const wayOf = (degrees: number): TVec => rotate([1, 0], degToRad(degrees));
-const along = (from: TVec, way: TVec, by: number): TVec => add(from, scale(way, by));
 const keyOf = ({ listId, id }: IPlaced) => `${listId} ${id}`;
 
 /** The things on a picture to take hold of: all that's placed on it, but for what lies all over. */
@@ -144,95 +118,31 @@ export const PatternGrips = ({
 	const { pull, turn, center } = patternGripsOf(settings, picture);
 	const things = thingsOn(settings, picture);
 
-	const whole = { minX: 0, minY: 0, maxX: picture.width, maxY: picture.height };
-	/** What places are shares of, for a list or for the pattern itself: what's inside the margin. */
-	const boxOf = (list?: IPlacedList) => {
-		const margin = isRepeating(settings)
-			? 0
-			: list?.isOnWhole
-				? unfinishedMarginOf(settings)
-				: settings.margin;
-		const { box } = boxInsideMargin(whole, margin);
-
-		return {
-			left: box.minX,
-			top: box.minY,
-			width: box.maxX - box.minX,
-			height: box.maxY - box.minY,
-		};
-	};
-	const insideOf = (list?: IPlacedList) => {
-		const { left, top, width, height } = boxOf(list);
-		const shownAt = area.width / picture.width;
-
-		return {
-			left: area.left + left * shownAt,
-			top: area.top + top * shownAt,
-			width: width * shownAt,
-			height: height * shownAt,
-		};
-	};
-	// Cropped, the pattern's places are where they're seen now.
-	// What's on the whole picture isn't.
-	const crop = cropOf(settings);
-	const cropFor = (list?: IPlacedList) => (list?.isOnWhole ? null : crop);
-	const placeOf = (place: TVec, list?: IPlacedList): TVec => {
-		const inside = insideOf(list);
-		const [x, y] = seenAt(cropFor(list), boxOf(list), place);
-
-		return [inside.left + x * inside.width, inside.top + y * inside.height];
-	};
-	const shareOf = ([x, y]: TVec, list?: IPlacedList): TVec => {
-		const inside = insideOf(list);
-		const seen: TVec = [(x - inside.left) / inside.width, (y - inside.top) / inside.height];
-
-		return placeSeenAt(cropFor(list), boxOf(list), seen);
-	};
-	/** A place moved by so much of the picture, as it's seen: across is across, however it's turned. */
-	const nudged = (place: TVec, by: TVec, list?: IPlacedList): TVec => {
-		const size = boxOf(list);
-
-		return placeSeenAt(cropFor(list), size, add(seenAt(cropFor(list), size, place), by));
-	};
-	/** Whether a place is in the picture, and not in what of the pattern is outside it. */
-	const isOnShow = (place: TVec, list?: IPlacedList) =>
-		!cropFor(list) ||
-		seenAt(cropFor(list), boxOf(list), place).every((share) => share >= 0 && share <= 1);
-	const standOf = (list: IPlacedList, item: IPlacedItem): TVec => [
-		item.x,
-		item.standIn?.(boxOf(list)) ?? item.y,
-	];
-	const isInRoom = ([x, y]: TVec) =>
-		x >= EDGE && y >= EDGE && x <= room.width - EDGE && y <= room.height - EDGE;
-
-	const middle = placeOf(center && !center.whyOff ? settings.center : [0.5, 0.5]);
-	const seen = (start: number, length: number, all: number) =>
-		(Math.max(start, 0) + Math.min(start + length, all)) / 2;
-	const isMiddleShown =
-		isInRoom(middle) && isOnShow(center && !center.whyOff ? settings.center : [0.5, 0.5]);
-	const pivotNow: TVec =
-		center && isMiddleShown
-			? middle
-			: [seen(area.left, area.width, room.width), seen(area.top, area.height, room.height)];
-	const arm = Math.min(
-		clamp(Math.min(area.width, area.height) * ARM_OF_PICTURE, ...ARM),
-		Math.min(room.width, room.height) * ARM_OF_ROOM,
+	const { insideOf, placeOf, shareOf, nudged, isOnShow, standOf } = gripPlaces(
+		settings,
+		picture,
+		area,
 	);
+	const centerPlace: TVec = center && !center.whyOff ? settings.center : [0.5, 0.5];
+	const middle = placeOf(centerPlace);
+	const isMiddleShown = isInRoom(middle, room) && isOnShow(centerPlace);
 	const isCoarse = useMediaQuery("(pointer: coarse)");
-	const nearest = isCoarse ? APART.finger : APART.mouse;
-	const farthest = Math.max(turn ? arm - nearest : arm, nearest);
-	const ownWay = wayOf(turn && !turn.whyOff ? settings.angle + (crop?.rotation ?? 0) : REST_ANGLE);
-	const isFlipped =
-		!isInRoom(along(pivotNow, ownWay, arm)) && isInRoom(along(pivotNow, ownWay, -arm));
+	const resting = armOf({
+		area,
+		room,
+		middle: center && isMiddleShown ? middle : null,
+		angle: turn && !turn.whyOff ? settings.angle + (cropOf(settings)?.rotation ?? 0) : null,
+		hasTurn: turn !== null,
+		isCoarse,
+	});
+	const { length: arm, nearest, farthest } = resting;
 	const lying = held.current;
-	const pivot = lying?.what === "size" || lying?.what === "angle" ? lying.pivot : pivotNow;
+	const pivot = lying?.what === "size" || lying?.what === "angle" ? lying.pivot : resting.pivot;
 	const angleWay =
 		lying?.what === "angle"
 			? wayOf(degreesOf(lying.way) + turnBetween(lying.settings.angle, settings.angle))
 			: null;
-	const way: TVec =
-		angleWay ??
-		(lying?.what === "size" ? lying.way : isFlipped ? [-ownWay[0], -ownWay[1]] : ownWay);
+	const way: TVec = angleWay ?? (lying?.what === "size" ? lying.way : resting.way);
 	const restingReach = () => {
 		if (!pull) {
 			return 0;
@@ -292,99 +202,15 @@ export const PatternGrips = ({
 			onPick(placed.listId, placed.id);
 		}
 	};
-	const reached = useRef({ showNear, tap });
-	reached.current = { showNear, tap };
-
-	// Shown by the pointer moving anywhere over the picture's room, not only over a grip.
-	// Written straight to the page, so a press that comes right after finds the grip it's on.
-	useEffect(() => {
-		const all = grips.current;
-		const around = all?.closest<HTMLElement>("[data-holds-canvas]");
-
-		if (!all || !around) {
-			return;
-		}
-
-		let resting: ReturnType<typeof setTimeout> | undefined;
-		const sleep = () => {
-			if (held.current || all.querySelector(":hover")) {
-				resting = setTimeout(sleep, SHOWN_MS);
-
-				return;
-			}
-
-			all.removeAttribute("data-awake");
-		};
-		const wake = () => {
-			clearTimeout(resting);
-			resting = setTimeout(sleep, SHOWN_MS);
-			all.setAttribute("data-awake", "");
-		};
-		const leave = ({ pointerType }: globalThis.PointerEvent) => {
-			if (pointerType !== "touch" && !held.current) {
-				clearTimeout(resting);
-				all.removeAttribute("data-awake");
-			}
-		};
-		// Just switched on, they say so.
-		wake();
-		const placeIn = ({ clientX, clientY }: globalThis.PointerEvent): TVec => {
-			const { left, top } = all.getBoundingClientRect();
-
-			return [clientX - left, clientY - top];
-		};
-		const near = (event: globalThis.PointerEvent) => {
-			pointer.current = placeIn(event);
-			reached.current.showNear();
-		};
-		let tapped: TVec | null = null;
-		const land = (event: globalThis.PointerEvent) => {
-			near(event);
-			const isOnGrip = all.contains(event.target as Element);
-			tapped =
-				event.pointerType === "touch" && event.isPrimary && !isOnGrip ? placeIn(event) : null;
-		};
-		const lift = (event: globalThis.PointerEvent) => {
-			const at = placeIn(event);
-
-			if (tapped && Math.hypot(at[0] - tapped[0], at[1] - tapped[1]) < TAP_SLIP) {
-				reached.current.tap(at);
-			}
-
-			tapped = null;
-		};
-		const miss = () => {
-			tapped = null;
-		};
-		const onFocusIn = ({ target }: FocusEvent) => {
-			if ((target as Element).matches(":focus-visible")) {
-				all.setAttribute("data-keyed", "");
-			}
-		};
-		const onFocusOut = () => all.removeAttribute("data-keyed");
-		all.addEventListener("focusin", onFocusIn);
-		all.addEventListener("focusout", onFocusOut);
-		around.addEventListener("pointermove", wake);
-		around.addEventListener("pointermove", near);
-		around.addEventListener("pointerdown", wake);
-		around.addEventListener("pointerdown", land);
-		around.addEventListener("pointerup", lift);
-		around.addEventListener("pointercancel", miss);
-		around.addEventListener("pointerleave", leave);
-
-		return () => {
-			clearTimeout(resting);
-			all.removeEventListener("focusin", onFocusIn);
-			all.removeEventListener("focusout", onFocusOut);
-			around.removeEventListener("pointermove", wake);
-			around.removeEventListener("pointermove", near);
-			around.removeEventListener("pointerdown", wake);
-			around.removeEventListener("pointerdown", land);
-			around.removeEventListener("pointerup", lift);
-			around.removeEventListener("pointercancel", miss);
-			around.removeEventListener("pointerleave", leave);
-		};
-	}, []);
+	useGripsAwake({
+		grips,
+		isHolding: () => held.current !== null,
+		onNear: (at) => {
+			pointer.current = at;
+			showNear();
+		},
+		onTap: tap,
+	});
 
 	const take = (
 		event: PointerEvent<HTMLElement>,
@@ -610,36 +436,18 @@ export const PatternGrips = ({
 		onPointerCancel: () => letGo(true),
 		onLostPointerCapture: () => letGo(true),
 	});
-	const wordsOf = (key: string, [x, y]: TVec, words: string, arm: TVec | null) => {
+	const wordsOf = (key: string, at: TVec, words: string, armWay: TVec | null) => {
 		const isHeld = holding?.key === key;
 
-		if (!isHeld && pointed !== key) {
-			return null;
-		}
-
-		const isUnderFinger = isCoarse && isHeld;
-		const [toX, toY]: TVec = !arm || isUnderFinger ? [0, y < 64 ? 1 : -1] : [arm[1], -arm[0]];
-		const off = isUnderFinger ? 34 : GRIP / 2 + 4;
-		// About as wide as the words are, which is near enough to keep them in sight.
-		const half = Math.min(words.length * 6.5 + 14, 220) / 2;
-		const middle = clamp(
-			x + toX * (off + half),
-			half + 4,
-			Math.max(room.width - half - 4, half + 4),
-		);
-
-		return (
-			<span
-				className={styles.words}
-				style={{
-					left: `calc(50% + ${middle - x}px)`,
-					top: `calc(50% + ${toY * off}px)`,
-					translate: `-50% ${(toY - 1) * 50}%`,
-				}}
-			>
-				{words}
-			</span>
-		);
+		return isHeld || pointed === key ? (
+			<GripWords
+				at={at}
+				roomWidth={room.width}
+				way={armWay}
+				isUnderFinger={isCoarse && isHeld}
+				words={words}
+			/>
+		) : null;
 	};
 	const sizeAt = along(pivot, way, reach);
 	const angleAt = along(pivot, way, arm);
