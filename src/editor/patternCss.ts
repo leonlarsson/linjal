@@ -4,7 +4,7 @@ import { newDoc } from "#/doc/makers";
 import { STILL, settingsAt } from "#/doc/patternMotion";
 import { isRepeating } from "#/doc/patternRepeats";
 import { makePattern } from "#/doc/patterns";
-import { displayListToSvg } from "#/doc/svg";
+import { displayListToSvg, type ISvgOptions } from "#/doc/svg";
 
 import { docOfPicture, type IPatternPicture } from "./patternLink";
 
@@ -47,7 +47,11 @@ export const straightTileOf = (picture: IPatternPicture, time: number) => {
  * The picture as CSS: a `background` that holds it as an SVG. One that repeats is its smallest
  * tile, laid over whatever it's given to; any other covers it, from the middle.
  */
-export const patternCss = (picture: IPatternPicture, time = 0): IPatternCss => {
+export const patternCss = (
+	picture: IPatternPicture,
+	time = 0,
+	drawGlass?: ISvgOptions["drawGlass"],
+): IPatternCss => {
 	const repeats = !picture.grid.enabled && isRepeating(picture.settings);
 	const doc = repeats ? straightTileOf(picture, time) : docOfPicture(picture);
 	const list = buildDisplayList(doc, repeats ? 0 : time);
@@ -60,7 +64,7 @@ export const patternCss = (picture: IPatternPicture, time = 0): IPatternCss => {
 				throw error;
 			}
 			// A glow, a blend or a conic gradient: written as an SVG file has it.
-			const svg = displayListToSvg(list).replace(/>\s+</g, "><").trim();
+			const svg = displayListToSvg(list, { drawGlass }).replace(/>\s+</g, "><").trim();
 			return { svg, backgroundColor: null, width: list.width, height: list.height };
 		}
 	})();

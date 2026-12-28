@@ -45,6 +45,7 @@ import { newListReceiver, newListSender, openedList } from "./patternWire";
 import { listOfPicture } from "./pictureList";
 
 const KINDS: TFinishKind[] = [
+	"glass",
 	"grain",
 	"misprint",
 	"glow",
@@ -166,6 +167,17 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 		{ kind: "squares", colors: DARK },
 	],
 	["glow over a pale picture", { kind: "glow" }, "97b8adbad315a7c8", { colors: PALE }],
+	["glass", { kind: "glass" }, "dc9d38e2a526147c"],
+	[
+		"wavy glass at an angle over half the picture",
+		{ kind: "glass", shape: "wave", turn: 30, paneStart: 0.4, unevenness: 0.6, shift: 0.3 },
+		"f6a0b645ff353c0c",
+	],
+	[
+		"flat glass with no light on it",
+		{ kind: "glass", shape: "flat", shine: 0, shade: 0 },
+		"f64aff830e85d1b3",
+	],
 	["wear over a dark picture", { kind: "wear" }, "fe4ad709ce3ea3b9", { colors: DARK }],
 ];
 
@@ -444,10 +456,14 @@ describe("finishes", () => {
 		});
 	});
 
-	test("grain that lives and light that moves are back where they began", () => {
-		const settings = pictureOf([newFinish([], "light"), newFinish([], "grain")]).settings;
+	test("grain that lives, glass that slides and light that moves are back where they began", () => {
+		const settings = pictureOf([
+			newFinish([], "light"),
+			newFinish([], "grain"),
+			newFinish([], "glass"),
+		]).settings;
 		let motion: TPatternMotion = { duration: 4, tracks: [] };
-		for (const id of ["grain", "light"]) {
+		for (const id of ["grain", "light", "glass"]) {
 			const preset = PATTERN_MOTIONS.find((one) => one.id === id);
 			expect(preset?.whyOff?.(settings) ?? null).toBeNull();
 			if (preset) {
@@ -455,7 +471,7 @@ describe("finishes", () => {
 				expect(presetsOn(settings, motion).get(preset.id)?.speed).toBe(1);
 			}
 		}
-		expect(motion.tracks).toHaveLength(2);
+		expect(motion.tracks).toHaveLength(3);
 		// Another look keeps what moves, on its own finishes, and drops what it has nothing to move by.
 		const moving = (id: string) => {
 			const finishes = FINISH_LOOKS.find((look) => look.id === id)?.finishes ?? [];

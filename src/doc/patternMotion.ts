@@ -504,6 +504,7 @@ export type TMotionPresetId =
 	| "pulse"
 	| "grain"
 	| "light"
+	| "glass"
 	| "grow"
 	| "roll"
 	| "fault"
@@ -865,6 +866,9 @@ const daysFrom = (from: number, days: number, duration: number) => {
 
 /** How many turns grain goes through in a loop to be another twelve times a second. */
 const grainTurnsIn = (duration: number) => Math.max(Math.round(duration), 1);
+
+/** How many ribs glass moves on by in a loop. */
+const glassRibsIn = (duration: number) => Math.max(Math.round(duration / 2), 1);
 
 const FLICKER = "scanlines.flickerShift";
 const flickerTurnsIn = (duration: number) => Math.max(Math.round(duration / 2), 1);
@@ -1480,6 +1484,36 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		},
 		tuneOf: (track, _settings, duration) => {
 			const speed = lapsOf(track, duration, grainTurnsIn(duration));
+			return speed === null ? null : { speed, amount: 0 };
+		},
+	},
+	{
+		id: "glass",
+		name: "Slide glass",
+		hint: "The ribs slide along over the picture, which stays where it is.",
+		property: "finishes.glass1.shift",
+		propertyIn: ({ finishes }) => {
+			const glass = finishes.find(({ kind }) => kind === "glass");
+			return glass ? `finishes.${glass.id}.shift` : null;
+		},
+		whyOff: (settings) =>
+			isRepeating(settings)
+				? "A tile that repeats has no finishes."
+				: settings.finishes.some(({ kind }) => kind === "glass")
+					? null
+					: "Needs glass: add Ribbed glass under Finish.",
+		// A rib on every two seconds, whatever the loop's length.
+		trackFor: (settings, duration, { speed }) => {
+			const glass = settings.finishes.find((one) => one.kind === "glass");
+			return evenly(
+				`finishes.${glass?.id}.shift`,
+				glass?.shift ?? 0,
+				speed * glassRibsIn(duration),
+				duration,
+			);
+		},
+		tuneOf: (track, _settings, duration) => {
+			const speed = lapsOf(track, duration, glassRibsIn(duration));
 			return speed === null ? null : { speed, amount: 0 };
 		},
 	},

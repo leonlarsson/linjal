@@ -26,6 +26,7 @@ import {
 	LAMP_COLORS,
 	LAMP_SETTINGS,
 	lampsOf,
+	whyNoFinishThrow,
 	withLamps,
 } from "#/doc/finishSettings";
 import { ASCII_SCENE_NAMES, asciiScenesIn, type TAsciiScene } from "#/doc/patternAscii";
@@ -2248,6 +2249,8 @@ const FinishRows = ({
 												<Button
 													size="sm"
 													icon="dice"
+													disabled={!!whyNoFinishThrow(picked)}
+													disabledReason={whyNoFinishThrow(picked)}
 													onClick={() =>
 														put(withItem(finishes, { ...picked, seed: (picked.seed + 1) % 9999 }))
 													}
@@ -3958,6 +3961,7 @@ const MOTION_ICONS: Record<TMotionPresetId, TIconName> = {
 	pulse: "zap",
 	grain: "spray",
 	light: "sun",
+	glass: "ribs",
 	grow: "sprout",
 	roll: "arrowDown",
 	fault: "scissors",
