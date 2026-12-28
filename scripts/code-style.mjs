@@ -7,6 +7,7 @@ import ts from "typescript";
 
 import { gapsIn, withGaps } from "./codeStyle/blankLines.mjs";
 import { commentFaultsIn } from "./codeStyle/comments.mjs";
+import { missingPathsIn } from "./codeStyle/docPaths.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const FOLDERS = ["src", "e2e", "scripts", "docs"];
@@ -47,6 +48,12 @@ for (const path of FOLDERS.flatMap(filesIn)) {
 	}
 }
 
+const lost = missingPathsIn(ROOT);
+
+for (const { path, line, fault } of lost) {
+	console.error(`${path}:${line}  ${fault}`);
+}
+
 if (missing > 0) {
 	console.log(
 		fixes ? `Added ${missing} blank lines.` : `${missing} blank lines missing: pnpm check:fix`,
@@ -57,4 +64,4 @@ if (faults > 0) {
 	console.log(`${faults} comments to shorten by hand.`);
 }
 
-process.exitCode = faults > 0 || (missing > 0 && !fixes) ? 1 : 0;
+process.exitCode = faults > 0 || lost.length > 0 || (missing > 0 && !fixes) ? 1 : 0;

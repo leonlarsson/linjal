@@ -27,7 +27,7 @@ describe("pieces of a landscape", () => {
 	});
 
 	it("are drawn as they were in the pictures people have", () => {
-		// Changed on purpose: read "Changing how something is drawn" in AGENTS.md, then run with `--update`.
+		// Changed on purpose: read "Changing how something is drawn" in docs/code/pixels.md, then run with `--update`.
 		const prints = LANDSCAPE.blocks.map((block) => {
 			const { of, shade } = drawBlock(block, { seed: 3 }, blockOf);
 

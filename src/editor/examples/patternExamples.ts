@@ -159,7 +159,7 @@ export const exampleInHand = (
 
 /**
  * Every example in `examples/patterns/`: a file there is one, with nothing to list it in.
- * What a file has to be to get in, and how many a kind may have, is in `AGENTS.md`.
+ * What a file has to be to get in, and how many a kind may have, is in `docs/code/pattern-pages.md`.
  */
 export const PATTERN_EXAMPLES = examplesOf(
 	import.meta.glob<IPatternExampleFile>("/examples/patterns/*.json", {

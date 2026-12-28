@@ -168,7 +168,7 @@ Moving patterns played in the editor, in headless Chromium, which draws in softw
 ## Rules
 
 - What only the picture needs for every frame that plays isn't state of the page: it goes by the loop's clock (`IPlayClock`), or every panel is drawn again with it.
-- A pattern that moves should hand back the very `points` and `edges` of what stands still in it, frame after frame (as `patternCityBuilt.ts` does): everything after it goes by those arrays.
+- A pattern that moves should hand back the very `points` and `edges` of what stands still in it, frame after frame (as `cityBuilt.ts` does): everything after it goes by those arrays.
 - Don't search every shape (or group, or track) for every shape. Index once per array: documents in the store are frozen and replaced, never changed in place, so a `WeakMap` keyed by the array is always right (`lightReachOf()`, `pathOfGroup()`, the timeline's `keyedTracks`). A draft inside `commit()` isn't frozen: search it.
 - Ids are for what's kept. While something is being worked out, a point or an edge is its place in the list: a typed array instead of a `Map` of ids, and no text put together to compare two places. A pattern's own shapes are made with `newShapeOf()`, never `newShape()`, once their points and edges are there.
 - Keep what didn't change, keyed by what it's made from, and check it's used only where it gives the same pixels: the same zoom, the same place within a pixel. Exports keep nothing. What's kept is limited by how much it holds (points, bytes), never by a count of frames alone: a few hundred frames of a heavy pattern are gigabytes.
