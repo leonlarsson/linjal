@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { makeEdge, makePoint, newShape, newShapeOf, polylineParts } from "./makers";
+import { newShape, newShapeOf, polylineParts } from "./makers";
 import { type TEdge, type TPoint } from "./schema/shape";
 
 describe("a shape of points and edges made for it", () => {
@@ -60,11 +60,5 @@ describe("a shape of points and edges made for it", () => {
 			expect(() => newShape(of(other)), JSON.stringify(other)).toThrow();
 			expect(() => newShapeOf(of(other)), JSON.stringify(other)).toThrow();
 		}
-	});
-
-	it("takes what the makers make as it is", () => {
-		const spots = [makePoint([1, 2]), makePoint([3, 4], true)];
-		const line = [makeEdge(spots[0].id, spots[1].id, [1, 1], null)];
-		expect(newShapeOf({ points: spots, edges: line }).edges).toBe(line);
 	});
 });

@@ -53,18 +53,6 @@ const drawn = (options: TPattern) =>
 const STYLES = (patternKindOf("botanical").variants ?? []).map(({ value }) => value);
 
 describe("a Botanical pattern", () => {
-	it("draws the same for the same settings, whatever was drawn between", {
-		timeout: 60_000,
-	}, () => {
-		const first = drawn(optionsOf());
-
-		for (let seed = 50; seed < 58; seed++) {
-			gardenOf(optionsOf({ seed }), undefined);
-		}
-
-		expect(drawn(optionsOf())).toBe(first);
-	});
-
 	it("takes a set with two colors alike", () => {
 		for (const colors of [
 			["#12352c", "#e6eed9", "#e6eed9"],

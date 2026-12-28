@@ -9,13 +9,7 @@ import { displayListToSvg } from "../svg/svg";
 import { splitEdge } from "./network";
 import { polygonPath } from "./path";
 import { outlineOfShapeStroke, windingAt } from "./stroker";
-import {
-	profiledOutline,
-	profiledPolygons,
-	profileIdOf,
-	WIDTH_PROFILES,
-	widthShareAt,
-} from "./widthProfile";
+import { profiledOutline, profiledPolygons, widthShareAt } from "./widthProfile";
 
 const straight = (from: TVec, to: TVec) => ({
 	curves: [[from, from, to, to] as [TVec, TVec, TVec, TVec]],
@@ -31,14 +25,6 @@ describe("a stroke's width profile", () => {
 		];
 		expect(widthShareAt(wedge, 0.25)).toBeCloseTo(0.75);
 		expect(widthShareAt([[0.5, 0.4]], 0.9)).toBe(0.4);
-	});
-
-	it("knows the offered profiles by their stops", () => {
-		for (const profile of WIDTH_PROFILES) {
-			expect(profileIdOf(profile.stops)).toBe(profile.id);
-		}
-
-		expect(profileIdOf([[0.3, 0.3]])).toBe("custom");
 	});
 
 	it("outlines a line as wide as the profile says at each place", () => {

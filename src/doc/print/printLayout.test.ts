@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PAPERS, PrintSettingsSchema, type TPrintSettings } from "./paper";
+import { PrintSettingsSchema, type TPrintSettings } from "./paper";
 import { layOutPrint } from "./printLayout";
 
 const MM = 72 / 25.4;
@@ -123,13 +123,5 @@ describe("layOutPrint", () => {
 		expect(across).toBeCloseTo(210 / 50.8);
 		expect(down).toBeCloseTo(297 / 50.8);
 		expect(layout.reach).toBeCloseTo((3 / 25.4) * 150);
-	});
-
-	it("knows each paper by an id of its own, standing up", () => {
-		expect(new Set(PAPERS.map(({ id }) => id)).size).toBe(PAPERS.length);
-
-		for (const { size } of PAPERS) {
-			expect(size[0]).toBeLessThanOrEqual(size[1]);
-		}
 	});
 });

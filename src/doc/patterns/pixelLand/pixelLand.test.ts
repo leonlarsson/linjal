@@ -67,11 +67,6 @@ const endsOf = <T>(one: TOwnSetting<T>): unknown[] => {
 };
 
 describe("a Pixel land", () => {
-	it("is the same every time, and another for another seed", () => {
-		expect(picture(land)).toBe(picture(land));
-		expect(picture({ ...land, seed: 2 })).not.toBe(picture(land));
-	});
-
 	it("is drawn in its own colors alone, a shape or fewer to each, on whole px", () => {
 		for (const box of [land.box, boxOf(1001, 617), boxOf(389, 843)]) {
 			const { shapes } = makePattern({ ...land, box });

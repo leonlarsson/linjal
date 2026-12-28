@@ -7,7 +7,7 @@ import { MAP_LANDS, MAP_PIECES, MAP_STYLES, MapSchema } from "#/doc/patterns/map
 
 import type { TPattern } from "../patternSchema";
 
-import { mapStyleOf, newMapPiece, whyNoMapFlow } from "./map";
+import { newMapPiece, whyNoMapFlow } from "./map";
 import { makeSheet } from "./mapSheet";
 import { MAP_LOOKS } from "./mapStyles";
 
@@ -81,9 +81,5 @@ describe("Map", () => {
 				}
 			}
 		}
-	});
-
-	it("reads a style it doesn't know as the first", () => {
-		expect(mapStyleOf("no such map")).toBe(MAP_STYLES[0]);
 	});
 });

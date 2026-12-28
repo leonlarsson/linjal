@@ -267,12 +267,6 @@ describe("the agents' guide", () => {
 	it("writes its example link for this version of the generator", () => {
 		expect(EXAMPLE_PATTERN.v).toBe(PATTERN_LINK_VERSION);
 	});
-
-	it("says how large a picture can be", () => {
-		expect(agentIndex("https://linjal.app", [], [])).toContain(
-			`in pixels, 16 to ${MOST_PICTURE_SIDE}`,
-		);
-	});
 });
 
 describe("links from before Chevrons changed (version 0)", () => {

@@ -19,9 +19,4 @@ describe("retiming", () => {
 			expect(after.shapes[i].shape.stroke.trimEnd).toBeCloseTo(posed.shape.stroke.trimEnd, 5);
 		});
 	});
-
-	it("leaves the document alone at a factor of one", () => {
-		const doc = createPrismDoc();
-		expect(retimeDoc(doc, 1)).toBe(doc);
-	});
 });

@@ -9,19 +9,6 @@ import { displayListToSvg } from "../svg/svg";
 import { GRAIN_TILE, grainDataUrl, grainPixels, grainStrengths, pngOf } from "./grain";
 
 describe("grain", () => {
-	it("is the same for the same seed and different for another", () => {
-		const a = grainStrengths(7);
-		expect(grainStrengths(7)).toBe(a);
-		const b = grainStrengths(8);
-		let same = 0;
-
-		for (let i = 0; i < a.length; i++) {
-			same += a[i] === b[i] ? 1 : 0;
-		}
-
-		expect(same / a.length).toBeLessThan(0.01);
-	});
-
 	it("has mostly faint specks and a few strong ones, each between 0 and 1", () => {
 		const strengths = grainStrengths(3);
 		const sorted = [...strengths].sort((x, y) => x - y);

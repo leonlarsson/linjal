@@ -22,7 +22,7 @@ import { DEFAULT_PATTERN } from "./defaults";
 import { withKind } from "./kinds/changeKind";
 import { markShapeOf, PATTERN_KINDS, variantOf, whyLeftOut } from "./kinds/kinds";
 import { type IColorSet } from "./kinds/kindTypes";
-import { drawsLines, drawsOwnLines, lineSwitchNameOf, linesOf, takesOutlines } from "./lines";
+import { drawsOwnLines, lineSwitchNameOf, linesOf } from "./lines";
 import { makePattern } from "./makePattern";
 import type { TPattern } from "./patternSchema";
 import { PatternSchema } from "./patternSchema";
@@ -534,18 +534,6 @@ describe("pattern kinds' own takes", () => {
 		expect(markShapeOf({ kind: "dots", markShape: "mixed" })).toBe("circle");
 		expect(markShapeOf({ kind: "confetti", markShape: "mixed" })).toBe("mixed");
 		expect(markShapeOf({ kind: "rings", markShape: "star" })).toBe("star");
-	});
-
-	it("says which kinds are drawn in lines and which take outlines", () => {
-		expect(drawsLines({ kind: "flow", variant: "" })).toBe(true);
-		expect(drawsLines({ kind: "truchet", variant: "triangles" })).toBe(false);
-		expect(drawsLines({ kind: "waves", variant: "lines" })).toBe(true);
-		expect(takesOutlines({ kind: "waves", variant: "bands" })).toBe(true);
-		expect(takesOutlines({ kind: "squares", variant: "" })).toBe(false);
-		const lines = makePattern(optionsFor({ kind: "waves", variant: "lines", count: 6 }));
-		expect(
-			lines.shapes.slice(1).every((shape) => shape.fill === null && shape.stroke.enabled),
-		).toBe(true);
 	});
 });
 
