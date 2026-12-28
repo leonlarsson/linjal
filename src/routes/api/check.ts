@@ -1,8 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { checkDoc } from "#/doc/check";
-import { blocksForUnknown } from "#/doc/pixels/blockLoader";
-import { AGENT_PATHS, jsonAnswer } from "#/lib/agentGuide";
+import { AGENT_PATHS, jsonAnswer } from "#/lib/agentAnswers";
 import { safeJson } from "#/lib/safeJson";
 import { textUpTo } from "#/lib/textUpTo";
 import { rateLimitKeyOf } from "#/server/rateLimitKey";
@@ -53,6 +51,10 @@ export const Route = createFileRoute("/api/check")({
 				} catch {
 					return jsonAnswer({ error: "The body isn't JSON." }, 400);
 				}
+				const [{ checkDoc }, { blocksForUnknown }] = await Promise.all([
+					import("#/doc/check"),
+					import("#/doc/pixels/blockLoader"),
+				]);
 				await blocksForUnknown(input);
 				return jsonAnswer(checkDoc(input));
 			},
