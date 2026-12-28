@@ -18,7 +18,7 @@ A group of one plain fill or one line skips it (it fades and blends straight ont
 
 ## The editor's canvas keeps what it drew
 
-Where: `render/canvas/Viewport.tsx`, `ILayerKeep` in `render/canvas/drawCanvas.ts`.
+Where: `render/canvas/viewport/` (`artOnCanvas.ts`, `keptLists.ts`), `ILayerKeep` in `render/canvas/keptLayers.ts`.
 
 The display list while the document, preview and playhead are the same (so panning, pointing and selecting build nothing); once the zoom has rested, the artwork as one picture of the window and as much again round it, put back in one go while only the view moves; and each glowing, fading or blending group's pieces, found by a hash of what it draws (`lookOf()`), kept once a group has looked the same two frames running, so a still glow isn't redrawn while something else moves.
 While the playhead moves, patterns the page has been too slow for are shown by pictures of their frames, made ahead by workers and kept by the settings they're of (`render/playing/patternPlayer.ts`; see `PERFORMANCE.md`): the document drawn then has one rectangle in place of all a pattern's shapes (`doc/patterns/standIn.ts`), so whatever is done to its group is done to the picture by the same code.

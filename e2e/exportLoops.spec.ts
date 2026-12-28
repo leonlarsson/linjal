@@ -137,7 +137,7 @@ test("a video holds its loop as many times as asked, each frame in its place", a
 					loops,
 				});
 				// The copy the app uses, as its own code names it: a second one complains.
-				const code = await (await fetch("/src/render/exports/index.ts")).text();
+				const code = await (await fetch("/src/render/exports/exportVideo.ts")).text();
 				const library = /import\("([^"]*mediabunny[^"]*)"\)/.exec(code)?.[1] ?? "";
 				const { ALL_FORMATS, BlobSource, CanvasSink, Input } = await import(library);
 				const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(blob) });
