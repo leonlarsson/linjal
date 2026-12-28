@@ -222,3 +222,23 @@ test("on a phone what's out is one of a row of four, till Done", async ({ page }
 	await expect(examples).toBeHidden();
 	await expect(bar.getByRole("button", { name: "Randomize" })).toBeVisible();
 });
+
+test("a link that can't be read says so, and what was in hand stays", async ({ page }) => {
+	await page.goto("/patterns/generator");
+	const name = page.locator('button[data-tour="kinds"] > :last-child');
+	await expect(name).toBeVisible();
+	const before = await name.textContent();
+	const said = page.getByText("There's no pattern in that link");
+	// Loaded with it, then pasted into the address bar of the page already open.
+	await page.goto("/patterns");
+	await page.goto("/patterns/generator#eyJwYXR0ZXJu");
+	await expect(said).toBeVisible();
+	await page.reload();
+	await expect(said).toBeHidden();
+	await page.evaluate(() => {
+		window.location.hash = "eyJwYXR0ZXJu";
+	});
+	await expect(said).toBeVisible();
+	await expect(page).toHaveURL(/\/patterns\/generator$/);
+	await expect(name).toHaveText(before ?? "");
+});
