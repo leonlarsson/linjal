@@ -14,6 +14,9 @@ import { USUAL_LINES } from "./fluxSchema";
 import { makeLight } from "./light";
 import { raysOfPart } from "./partRays";
 
+/** More lines than this in all, and every part gets fewer, so no slider can fill the memory. */
+const MOST_LINES = 4000;
+
 /** How many lines of wind, and how many specks, there are at the most. */
 const MOST_WIND = 420;
 const MOST_DUST = 1600;
@@ -94,7 +97,9 @@ export const flux = (options: TPattern): IPatternMade => {
 	const shine = (ray: Parameters<typeof light.ray>[0]) =>
 		light.ray(warp ? { ...ray, spots: finely(ray.spots, short * 0.02).map(warp) } : ray);
 	const { power } = look;
-	const density = count / USUAL_LINES;
+	const parts = fluxPartsIn(options);
+	const wanted = (parts.reduce((sum, { lines }) => sum + lines, 0) * count) / USUAL_LINES;
+	const density = (count / USUAL_LINES) * Math.min(MOST_LINES / Math.max(wanted, 1), 1);
 	const room = { place, width, height, short, colors, seed, time, density, power, thin };
 	const ink = colors[1 % colors.length];
 
@@ -125,7 +130,7 @@ export const flux = (options: TPattern): IPatternMade => {
 		}
 	}
 
-	for (const [index, part] of fluxPartsIn(options).entries()) {
+	for (const [index, part] of parts.entries()) {
 		const window = {
 			...whole,
 			x: part.seenFrom * width,

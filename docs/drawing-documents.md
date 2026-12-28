@@ -470,7 +470,6 @@ What works: two or three colors, and one coral with room round it. `twist` near 
 **Flux** (`kind: "flux"`) is hundreds of fine lines of light that burn towards white where they cross, worn and ghosted as on an old screen. The first color is the ground, the rest are the lights; on a light ground it's ink on paper. `variant` is `flare` (loops standing on the edge of a sun), `eclipse`, `whirlpool`, `curtains`, `net`, `fountain`, `strings` (each at every moment of its swing), `knot`, `meeting` (rings from two or three places), `lantern` (beams), `broken` (pictures torn off side by side), `magnet` (a field in a wind), `halo`, `globe` (a wire planet) or `warp` (stars rushing past), and the seed composes it: what's in it, where, how near and in which colors.
 
 Its own settings are in `flux`, shares of the whole unless it says otherwise:
-
 - Its light: `power` (0 to 2, the one that goes from calm to full), `burn` (how much adds up where lines cross), `bloom` (soft light round every line), `thickness` (next to usual); the pattern's own `count` is how many lines (5 is usual, 1 to 15).
 - Its age: `wear` (0 is clean lines) and `wearLength`, `washed` (how far black is from black), `ghostStrength`, `ghostCount`, `ghostShift` and `ghostAngle` (faint copies), `slip` and `slipCount` (bands of the picture slipped sideways, as on worn tape).
 - Behind it: `windStrength` and `windRoughness` (long faint lines blowing across), `dust`, and `twist` (radians, the whole picture wound round its middle).

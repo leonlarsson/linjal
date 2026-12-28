@@ -101,7 +101,8 @@ export const makeLight = (
 			const wide = WIDTH_STEP ** Math.round(Math.log(width) / Math.log(WIDTH_STEP));
 			sheets[mod(sheet, sheetCount)].push(() => {
 				pen.through({ ...window, x: window.x + corner[0], y: window.y + corner[1] });
-				const fewer = simplified(spots, short * 0.0002);
+				// A wide line hides more of a corner than a fine one.
+				const fewer = simplified(spots, Math.max(short * 0.0004, wide * 0.25));
 				const there = fewer.map(([x, y]): TVec => [x + corner[0], y + corner[1]]);
 				pen.line(there, { color: mixColors(nothing, color, step), width: wide });
 			});

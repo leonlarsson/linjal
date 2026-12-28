@@ -1,4 +1,5 @@
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
+import { thousandths } from "#/lib/math";
 
 import { type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
@@ -102,11 +103,16 @@ export const FLUX_PART_SETTINGS: TOwnSetting<TFluxPart>[] = [
 	percent("seenTo", "Seen to", "Where across the picture it stops showing, cut off hard.", {
 		isUnderAll: true,
 	}),
-	percent("x", "Across", "How far across the picture it is.", {
-		min: -200,
-		max: 300,
-		isUnderAll: true,
-	}),
+	percent(
+		"x",
+		"Across",
+		"How far across the picture it is. Parts on one spot are dragged together.",
+		{
+			min: -200,
+			max: 300,
+			isUnderAll: true,
+		},
+	),
 	percent("y", "Down", "How far down the picture it is.", {
 		min: -200,
 		max: 300,
@@ -141,6 +147,15 @@ export const placedFluxPartsOf = (settings: TPatternSettings): IPlacedList => {
 			newOne: (id, what) => newFluxPart(id, FLUX_PARTS.find((one) => one === what) ?? "sweep"),
 			isLike: (one, what) => one.kind === what,
 		}),
+		// A globe and the rings round it lie on one spot, where only one can be taken hold of.
+		withMoved: (id, x, y) => {
+			const held = parts.find((one) => one.id === id);
+			const to = { x: thousandths(x), y: thousandths(y) };
+			const goes = (one: TFluxPart) => one.x === held?.x && one.y === held.y;
+			const next = parts.map((one) => (goes(one) ? { ...one, ...to } : one));
+
+			return { flux: { ...flux, dealsParts: false, parts: next } };
+		},
 	};
 };
 

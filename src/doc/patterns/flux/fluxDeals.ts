@@ -1,5 +1,5 @@
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
-import { clamp, mod, type TVec, thousandths } from "#/lib/math";
+import { clamp, hundredths, mod, type TVec, thousandths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import { throwsOf } from "../shared/throws";
@@ -12,6 +12,7 @@ import {
 	type TFluxPart,
 	type TFluxPartKind,
 	type TFluxStyle,
+	USUAL_LINES,
 } from "./fluxSchema";
 import { extraOf, FLUX_SCENES, type IDeal, type TWantedPart } from "./fluxStyles";
 
@@ -44,17 +45,35 @@ const INKS: [number, number, number][] = [
 	[4, 3, 2],
 ];
 
-const inFull = (part: TWantedPart, id: string): TFluxPart =>
-	FluxPartSchema.parse({
+const whole = (value: number) => Math.round(value) + 0;
+
+/** A part with nothing left out, in numbers as somebody would type them. */
+const inFull = (part: TWantedPart, id: string): TFluxPart => {
+	const full = FluxPartSchema.parse({
 		...part,
 		id,
-		x: thousandths(part.x ?? 0.5),
-		y: thousandths(part.y ?? 0.5),
-		angle: thousandths(mod((part.angle ?? 0) + 180, 360) - 180),
-		size: thousandths(clamp(part.size ?? 0.8, 0.02, 4)),
-		spread: thousandths(clamp(part.spread ?? 60, 1, 360)),
-		hollow: thousandths(clamp(part.hollow ?? 0, 0, 1)),
+		size: clamp(part.size ?? 0.8, 0.02, 4),
+		spread: clamp(part.spread ?? 60, 1, 360),
+		hollow: clamp(part.hollow ?? 0, 0, 1),
+		angle: mod((part.angle ?? 0) + 180, 360) - 180,
 	});
+
+	return {
+		...full,
+		x: thousandths(full.x),
+		y: thousandths(full.y),
+		size: hundredths(full.size),
+		angle: whole(full.angle),
+		spread: whole(full.spread),
+		bend: whole(full.bend),
+		turns: hundredths(full.turns),
+		strength: hundredths(full.strength),
+		hollow: hundredths(full.hollow),
+		uneven: hundredths(full.uneven),
+		seenFrom: thousandths(full.seenFrom),
+		seenTo: thousandths(full.seenTo),
+	};
+};
 
 /** The style a Flux has until another is picked. */
 export const FIRST_STYLE: TFluxStyle = "flare";
@@ -112,7 +131,14 @@ const PART_NAMES: Record<TFluxPartKind, string> = {
 export const partNameOf = ({ kind }: Pick<TFluxPart, "kind">) => PART_NAMES[kind];
 
 /** What can be added, by what its button says. */
-export const dealsOf = () => FLUX_PARTS.map((value) => ({ value, label: PART_NAMES[value] }));
+export const dealsOf = () =>
+	FLUX_PARTS.map((value) => ({
+		value,
+		label: PART_NAMES[value],
+		itemName: PART_NAMES[value].endsWith("s")
+			? `Set of ${PART_NAMES[value].toLowerCase()}`
+			: undefined,
+	}));
 
 const NEW_PARTS: Record<TFluxPartKind, Partial<TFluxPart>> = {
 	sweep: { size: 1, spread: 60, bend: 60, lines: 160 },
@@ -148,6 +174,9 @@ export const PICTURED_FLUX = FluxSchema.parse({
 	],
 });
 
+/** About as many lines as a throw may have and still move smoothly. */
+const MOST_THROWN = 1400;
+
 /** A throw with its light, its wear and its colors picked to go together. */
 export const fluxLook = <T extends TPatternSettings>(
 	thrown: T,
@@ -160,7 +189,7 @@ export const fluxLook = <T extends TPatternSettings>(
 	const isBroken = thrown.variant === "broken";
 	const isBold = chance(0.15);
 
-	return {
+	const next: T = {
 		...thrown,
 		colors,
 		...(isBold && { count: 2 }),
@@ -170,4 +199,9 @@ export const fluxLook = <T extends TPatternSettings>(
 			...(isBold && { thickness: pick([2.5, 4, 6]), burn: 0.4 }),
 		},
 	};
+	// Every band that slipped cuts every line once more.
+	const cuts = next.flux.slip > 0 ? 1 + next.flux.slipCount / 12 : 1;
+	const lines = fluxPartsIn(next).reduce((sum, part) => sum + part.lines, 0) * cuts;
+
+	return { ...next, count: clamp(Math.floor((MOST_THROWN * USUAL_LINES) / lines), 2, next.count) };
 };
