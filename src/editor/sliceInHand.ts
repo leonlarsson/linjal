@@ -1,4 +1,4 @@
-import type { TSlice } from "#/doc/slice";
+import type { TSlice } from "#/doc/slice/slice";
 import { APP_NAME } from "#/lib/app";
 import { SLICE_KEY } from "#/lib/keptSlice";
 

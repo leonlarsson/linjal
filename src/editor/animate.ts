@@ -1,8 +1,8 @@
 import type { Draft } from "immer";
 
-import { isAnimatable, readProperty, type TOwner, writeProperty } from "#/doc/animatable";
+import { isAnimatable, readProperty, type TOwner, writeProperty } from "#/doc/animation/animatable";
+import { sampleTrack, trackOf } from "#/doc/animation/pose";
 import { newId } from "#/doc/ids";
-import { sampleTrack, trackOf } from "#/doc/pose";
 import {
 	DOCUMENT_ID,
 	docOwnerOf,

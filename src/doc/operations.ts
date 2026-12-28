@@ -9,13 +9,13 @@ import {
 	type TVec,
 } from "#/lib/math";
 
-import { pointInsidePolygons } from "./bezier";
 import { localBoundsOf, matrixOfShape } from "./displayList";
-import { facetColorsOf } from "./facets";
+import { pointInsidePolygons } from "./geometry/bezier";
+import { addEdge, addPoint, splitEdge } from "./geometry/network";
+import { addCrossingOf, freshTopologyOf, indexShape, polygonsOfSurface } from "./geometry/topology";
 import { newId } from "./ids";
-import { addEdge, addPoint, splitEdge } from "./network";
+import { facetColorsOf } from "./look/facets";
 import type { TEdge, TFacets, TShape } from "./schema";
-import { addCrossingOf, freshTopologyOf, indexShape, polygonsOfSurface } from "./topology";
 
 /**
  * Things done to a whole shape. Like `network.ts`, these change the shape they're given in
@@ -321,7 +321,7 @@ export interface IFacetLight extends Pick<TFacets, "lightAngle" | "contrast" | "
 }
 
 /**
- * Colours every surface as a facet of one lit solid, as fills that stay (`doc/facets.ts`; a
+ * Colours every surface as a facet of one lit solid, as fills that stay (`doc/look/facets.ts`; a
  * shape's own `facets` shades them anew whenever it's drawn instead). Only `surfaceKeys` when given.
  */
 export const shadeFacets = (shape: TShape, light: IFacetLight, surfaceKeys?: string[]) => {

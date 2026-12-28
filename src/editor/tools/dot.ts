@@ -1,4 +1,4 @@
-import { addPoint } from "#/doc/network";
+import { addPoint } from "#/doc/geometry/network";
 import { distance, type TVec } from "#/lib/math";
 
 import { snap } from "../snapping";

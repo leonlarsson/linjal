@@ -2,7 +2,7 @@ import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { docOfSlice, placedOnce, type TSlice, type TSliceSize } from "#/doc/slice";
+import { docOfSlice, placedOnce, type TSlice, type TSliceSize } from "#/doc/slice/slice";
 import { patternBrought } from "#/editor/patternBrought";
 import { DEFAULT_GRID } from "#/editor/patternLink";
 import { openOnArrival, readKeptSoon } from "#/editor/persistence";

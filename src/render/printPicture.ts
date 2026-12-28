@@ -1,4 +1,4 @@
-import { placeOfInk, pressOf, type TOverprint, type TOverprintInk } from "#/doc/overprint";
+import { placeOfInk, pressOf, type TOverprint, type TOverprintInk } from "#/doc/print/overprint";
 import { multiply, type TMatrix, type TVec } from "#/lib/math";
 
 import { plateNow } from "./plates";

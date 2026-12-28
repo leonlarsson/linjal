@@ -5,7 +5,7 @@ import monoUrl from "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-n
 import groteskUrl from "@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff?url";
 import type { Font } from "opentype.js";
 
-import { isOutlineProperty } from "#/doc/animatable";
+import { isOutlineProperty } from "#/doc/animation/animatable";
 import { lineOfShape, sceneOf } from "#/doc/displayList";
 import { newId } from "#/doc/ids";
 import { makeGroup, newShape } from "#/doc/makers";
@@ -19,8 +19,8 @@ import {
 	type TShape,
 	type TText,
 } from "#/doc/schema";
-import { filledShapeFromPathData } from "#/doc/svgPath";
-import { measurePath, sizedCurves, startOnPath } from "#/doc/textOnPath";
+import { filledShapeFromPathData } from "#/doc/svg/svgPath";
+import { measurePath, sizedCurves, startOnPath } from "#/doc/text/textOnPath";
 import { keepOnHotReload } from "#/lib/hot";
 import { isEmptyBounds, type TVec } from "#/lib/math";
 

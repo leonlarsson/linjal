@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
 
 import { buildDisplayList } from "#/doc/displayList";
-import { colorsSeen } from "#/doc/finishReading";
+import { colorsSeen } from "#/doc/finishes/finishReading";
+import { DEFAULT_PATTERN, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
 import {
 	docOfOverprint,
 	docOfPlate,
@@ -15,8 +16,7 @@ import {
 	savedSizeOf,
 	type TOverprint,
 	type TOverprintInk,
-} from "#/doc/overprint";
-import { DEFAULT_PATTERN, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
+} from "#/doc/print/overprint";
 import { DocSchema } from "#/doc/schema";
 import { agentIndex, EXAMPLE_OVERPRINT } from "#/lib/agentGuide";
 import { lightnessOf } from "#/lib/color";

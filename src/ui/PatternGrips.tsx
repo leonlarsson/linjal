@@ -8,9 +8,9 @@ import {
 	useState,
 } from "react";
 
-import { allPlacedOf } from "#/doc/finishSettings";
-import { unfinishedMarginOf } from "#/doc/finishSheet";
-import { cropOf, placeSeenAt, seenAt } from "#/doc/patternCrop";
+import { allPlacedOf } from "#/doc/finishes/finishSettings";
+import { unfinishedMarginOf } from "#/doc/finishes/finishSheet";
+import { boxInsideMargin } from "#/doc/patterns";
 import {
 	centerAt,
 	type IPlaced,
@@ -19,10 +19,10 @@ import {
 	turnBetween,
 	turnedTo,
 	withPlaceCopied,
-} from "#/doc/patternGrips";
-import type { IPlacedItem, IPlacedList } from "#/doc/patternOwnSettings";
-import { isRepeating } from "#/doc/patternRepeats";
-import { boxInsideMargin } from "#/doc/patterns";
+} from "#/doc/patterns/grips";
+import type { IPlacedItem, IPlacedList } from "#/doc/patterns/ownSettings";
+import { cropOf, placeSeenAt, seenAt } from "#/doc/patterns/shared/crop";
+import { isRepeating } from "#/doc/patterns/shared/repeats";
 import type { TPatternSettings } from "#/editor/patterns";
 import { add, angleOf, clamp, degToRad, radToDeg, rotate, scale, type TVec } from "#/lib/math";
 

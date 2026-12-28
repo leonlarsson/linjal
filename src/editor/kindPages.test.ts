@@ -1,8 +1,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { addressOfKind, kindOfSlug, PATTERN_KIND_PAGES, previewOfKind } from "#/doc/patternPages";
 import { PATTERN_KINDS } from "#/doc/patterns";
+import { addressOfKind, kindOfSlug, PATTERN_KIND_PAGES, previewOfKind } from "#/doc/patterns/pages";
 import { APP_URL } from "#/lib/app";
 
 import { openingOfKind, otherKindsOf, ownPreviewOfKind, showcaseOfKind } from "./kindShowcase";

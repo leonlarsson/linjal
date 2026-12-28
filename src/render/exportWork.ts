@@ -1,7 +1,7 @@
 import { applyPalette, GIFEncoder } from "gifenc";
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
-import { keepOnlyLatestFrame } from "#/doc/patternMotion";
+import { keepOnlyLatestFrame } from "#/doc/patterns/motion";
 import type { TDoc } from "#/doc/schema";
 
 import { drawAsOnPage, renderToCanvas } from "./drawCanvas";

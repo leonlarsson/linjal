@@ -1,6 +1,6 @@
-import { isRepeating, repeatFitOf, whyNoRepeat } from "#/doc/patternRepeats";
 import { variantOf } from "#/doc/patterns";
-import { offLine } from "#/doc/patternWrap";
+import { isRepeating, repeatFitOf, whyNoRepeat } from "#/doc/patterns/shared/repeats";
+import { offLine } from "#/doc/patterns/shared/wrap";
 import type { TPatternSettings } from "#/editor/patterns";
 import { round, type TVec } from "#/lib/math";
 

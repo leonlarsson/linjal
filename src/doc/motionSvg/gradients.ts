@@ -1,7 +1,7 @@
 import { parseColor, toHex } from "#/lib/color";
 
 import type { IDrawItem } from "../displayList";
-import type { TResolvedPaint } from "../paint";
+import type { TResolvedPaint } from "../look/paint";
 
 /**
  * Gradients in as few stops as say the same. A light that runs along a thread comes with a stop

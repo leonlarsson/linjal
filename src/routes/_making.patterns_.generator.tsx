@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { PATTERN_KIND_PAGES } from "#/doc/patternPages";
+import { PATTERN_KIND_PAGES } from "#/doc/patterns/pages";
 import { GENERATOR_PREVIEW_IMAGE, pageHead, patternsHead } from "#/lib/head";
 
 // The pattern generator, which `_making.tsx` draws: for someone who wants a background and nothing

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { checkDoc } from "./check";
+import { isDocAnimated, poseBackground, poseShape, sampleTrack } from "./animation/pose";
+import { checkDoc } from "./checking/check";
+import { repairDoc } from "./checking/repair";
 import { buildDisplayList } from "./displayList";
-import { gridShape, newDoc, polygonShape, polylineShape, rectShape } from "./makers";
 import {
 	addEdge,
 	addPoint,
@@ -11,14 +12,13 @@ import {
 	isPointSmooth,
 	setPointSmooth,
 	splitEdge,
-} from "./network";
+} from "./geometry/network";
+import { carryOverSurfaces, freshTopologyOf, surfaceAt, topologyOf } from "./geometry/topology";
+import { gridShape, newDoc, polygonShape, polylineShape, rectShape } from "./makers";
 import { fanSurfaces } from "./operations";
-import { isDocAnimated, poseBackground, poseShape, sampleTrack } from "./pose";
-import { repairDoc } from "./repair";
 import { DOCUMENT_ID, DocSchema, TextSchema } from "./schema";
 import { STARTERS } from "./starters";
-import { displayListToSvg } from "./svg";
-import { carryOverSurfaces, freshTopologyOf, surfaceAt, topologyOf } from "./topology";
+import { displayListToSvg } from "./svg/svg";
 
 describe("surfaces", () => {
 	it("a closed outline has one surface, an open line none", () => {

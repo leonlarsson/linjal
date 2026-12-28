@@ -1,5 +1,5 @@
 import type { IDisplayList, IDrawGroup, IDrawItem } from "#/doc/displayList";
-import type { TPath } from "#/doc/path";
+import type { TPath } from "#/doc/geometry/path";
 
 /**
  * How a worker hands the page a display list: each outline goes over once, as plain numbers. Most

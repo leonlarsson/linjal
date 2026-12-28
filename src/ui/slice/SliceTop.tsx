@@ -1,5 +1,5 @@
 import type { TDoc } from "#/doc/schema";
-import type { TSliceSize } from "#/doc/slice";
+import type { TSliceSize } from "#/doc/slice/slice";
 
 import { DocExportMenu } from "../DocExportMenu";
 import { PatternBar } from "../PatternBar";

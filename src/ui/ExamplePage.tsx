@@ -2,7 +2,7 @@ import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useHydrated, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { type MouseEvent, useMemo } from "react";
 
-import { addressOfExample, linkToExample, PATTERN_KIND_PAGES } from "#/doc/patternPages";
+import { addressOfExample, linkToExample, PATTERN_KIND_PAGES } from "#/doc/patterns/pages";
 import { exampleOfAddress, examplesBeside, shownFromOf } from "#/editor/exampleLinks";
 import { examplesStartingWith } from "#/editor/kindShowcase";
 import { type IPatternExample, pictureOfExample } from "#/editor/patternExamples";

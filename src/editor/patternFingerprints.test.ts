@@ -2,7 +2,15 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { buildDisplayList } from "#/doc/displayList";
-import { isKeyframable, settingsAt, settingValue } from "#/doc/patternMotion";
+import {
+	DEFAULT_PATTERN,
+	PATTERN_KINDS,
+	randomPattern,
+	type TPatternOptions,
+	withVariant,
+} from "#/doc/patterns";
+import { PLANT_NAMES, plantNamed } from "#/doc/patterns/botanical/plantsNamed";
+import { isKeyframable, settingsAt, settingValue } from "#/doc/patterns/motion";
 import {
 	ASCII_SCENE_SETTINGS,
 	BORDER_SETTINGS,
@@ -48,16 +56,8 @@ import {
 	VOICE_SETTINGS,
 	WARP_SETTINGS,
 	WAVED_LANDFORM_SETTINGS,
-} from "#/doc/patternOwnSettings";
-import { PLANT_NAMES, plantNamed } from "#/doc/patternPlantsNamed";
-import { whyNoRepeat } from "#/doc/patternRepeats";
-import {
-	DEFAULT_PATTERN,
-	PATTERN_KINDS,
-	randomPattern,
-	type TPatternOptions,
-	withVariant,
-} from "#/doc/patterns";
+} from "#/doc/patterns/ownSettings";
+import { whyNoRepeat } from "#/doc/patterns/shared/repeats";
 import {
 	AsciiSchema,
 	BotanicalSchema,

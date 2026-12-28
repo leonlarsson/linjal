@@ -13,7 +13,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
-import { FINISH_LOOKS } from "#/doc/finishLooks";
+import { FINISH_LOOKS } from "#/doc/finishes/finishLooks";
 import {
 	allPlacedOf,
 	FINISH_WORDS,
@@ -28,12 +28,50 @@ import {
 	lampsOf,
 	whyNoFinishThrow,
 	withLamps,
-} from "#/doc/finishSettings";
-import { hasSplitMiddle } from "#/doc/finishSplit";
-import { ASCII_SCENE_NAMES, asciiScenesIn, type TAsciiScene } from "#/doc/patternAscii";
-import { speciesNamed, type TSpecies } from "#/doc/patternBotanicalLooks";
-import { CIRCUIT_PART_NAMES } from "#/doc/patternCircuitBoard";
-import { CITY_PLACE_NAMES } from "#/doc/patternCityPlaces";
+} from "#/doc/finishes/finishSettings";
+import { hasSplitMiddle } from "#/doc/finishes/finishSplit";
+import {
+	changedUnderAll,
+	colorSetPatch,
+	colorSetsFor,
+	colorsFor,
+	DEFAULT_PATTERN,
+	drawsOwnLines,
+	type IColorSet,
+	lineSwitchNameOf,
+	linesAreOn,
+	linesOf,
+	MARK_SHAPE_NAMES,
+	markShapeOf,
+	PATTERN_FAMILIES,
+	PATTERN_KINDS,
+	patternKindOf,
+	patternLineColor,
+	SIZE_LIMITS,
+	settingsUnderAll,
+	simpleSettingsOf,
+	sizeRangeIn,
+	startingSettingsOf,
+	type TPatternColoring,
+	type TPatternKind,
+	type TPatternLines,
+	type TPatternOptions,
+	type TPatternSetting,
+	variantOf,
+	whyLeftOut,
+	whyLinePositionIsOff,
+	whyLineStyleIsOff,
+	whyNoAngle,
+	whyNoLineWidth,
+	whySharesDontApply,
+	withKind,
+	withVariant,
+} from "#/doc/patterns";
+import { ASCII_SCENE_NAMES, asciiScenesIn, type TAsciiScene } from "#/doc/patterns/ascii/ascii";
+import { speciesNamed, type TSpecies } from "#/doc/patterns/botanical/botanicalLooks";
+import { inksOf } from "#/doc/patterns/botanical/plantInks";
+import { CIRCUIT_PART_NAMES } from "#/doc/patterns/circuitBoard/circuitBoard";
+import { CITY_PLACE_NAMES } from "#/doc/patterns/city/cityPlaces";
 import {
 	CITY_LISTS,
 	cityThingNameOf,
@@ -41,14 +79,12 @@ import {
 	type TCityClouds,
 	type TCityColorSet,
 	type TCityList,
-} from "#/doc/patternCityThings";
-import { CORAL_PIECE_NAMES } from "#/doc/patternCoral";
-import { WHOLE_PATTERN } from "#/doc/patternCrop";
-import { dealtAnew, hasOwnThings } from "#/doc/patternDealt";
-import { formNameOf, type TEngravingForm } from "#/doc/patternEngravingLook";
-import { FIGURE_NAMES, figureCardsToEdit, withFigureCards } from "#/doc/patternFigures";
-import type { TGlassLight } from "#/doc/patternGlassLayout";
-import { GLASS_SHAPE_NAMES, glassShapeOf } from "#/doc/patternGlassShapes";
+} from "#/doc/patterns/city/cityThings";
+import { CORAL_PIECE_NAMES } from "#/doc/patterns/coral/coral";
+import { formNameOf, type TEngravingForm } from "#/doc/patterns/engraving/engravingLook";
+import { FIGURE_NAMES, figureCardsToEdit, withFigureCards } from "#/doc/patterns/figures/figures";
+import type { TGlassLight } from "#/doc/patterns/glassLights/glassLayout";
+import { GLASS_SHAPE_NAMES, glassShapeOf } from "#/doc/patterns/glassLights/glassShapes";
 import {
 	bandNameOf,
 	fieldNameOf,
@@ -57,12 +93,14 @@ import {
 	type TField,
 	type TRibbon,
 	type TRosette,
-} from "#/doc/patternGuillocheParts";
-import { shuffled, thrownFrom } from "#/doc/patternHolds";
-import { landformNameOf, type TLandform } from "#/doc/patternLandforms";
-import { LIGHT_LAYOUT_NAMES, LIGHT_SHAPE_NAMES, type TLightRow } from "#/doc/patternLightLook";
-import { MAP_PIECE_NAMES } from "#/doc/patternMap";
-import { motifOf } from "#/doc/patternMotifs";
+} from "#/doc/patterns/guilloche/guillocheParts";
+import { shuffled, thrownFrom } from "#/doc/patterns/holds";
+import {
+	LIGHT_LAYOUT_NAMES,
+	LIGHT_SHAPE_NAMES,
+	type TLightRow,
+} from "#/doc/patterns/lightBars/lightLook";
+import { MAP_PIECE_NAMES } from "#/doc/patterns/map/map";
 import {
 	isKeyframable,
 	keyStateIn,
@@ -75,9 +113,9 @@ import {
 	withDuration,
 	withKeyClicked,
 	withMovingSkyKept,
-} from "#/doc/patternMotion";
-import type { TWarp } from "#/doc/patternOpArt";
-import { warpNameOf, withPlacesDealt } from "#/doc/patternOpArtLook";
+} from "#/doc/patterns/motion";
+import type { TWarp } from "#/doc/patterns/opArt/opArt";
+import { warpNameOf, withPlacesDealt } from "#/doc/patterns/opArt/opArtLook";
 import {
 	AREA_SETTINGS,
 	ASCII_SCENE_SETTINGS,
@@ -169,72 +207,42 @@ import {
 	WEAVE_AREAS_GROUP,
 	WEAVE_STRIPES_GROUP,
 	withOwnScaled,
-} from "#/doc/patternOwnSettings";
-import { markColorsOf, rampOf, sharesOf } from "#/doc/patternParts";
-import { thingsIn } from "#/doc/patternPixelDealt";
-import { ICON_HEIGHT, ICON_WIDTH, iconOfThing } from "#/doc/patternPixelIcons";
-import { pixelThingNameOf, type TPixelThing } from "#/doc/patternPixelThings";
-import { inksOf } from "#/doc/patternPlantInks";
-import { READOUT_NAMES, readoutCardsToEdit, type TReadoutCard } from "#/doc/patternReadouts";
-import { isRepeating, whyNoRoundGradient } from "#/doc/patternRepeats";
-import type { TScanlinesPicture } from "#/doc/patternScanlinePictures";
+} from "#/doc/patterns/ownSettings";
+import { thingsIn } from "#/doc/patterns/pixelLand/pixelDealt";
+import { ICON_HEIGHT, ICON_WIDTH, iconOfThing } from "#/doc/patterns/pixelLand/pixelIcons";
+import { pixelThingNameOf, type TPixelThing } from "#/doc/patterns/pixelLand/pixelThings";
+import {
+	READOUT_NAMES,
+	readoutCardsToEdit,
+	type TReadoutCard,
+} from "#/doc/patterns/readouts/readouts";
+import { landformNameOf, type TLandform } from "#/doc/patterns/ridgelines/landforms";
+import { motifOf } from "#/doc/patterns/sashiko/motifs";
+import type { TScanlinesPicture } from "#/doc/patterns/scanlines/scanlinePictures";
 import {
 	lightColorOf,
 	pictureNameOf,
 	picturesIn,
 	strokesIn,
 	type TScanlinesStroke,
-} from "#/doc/patternScanlinesLook";
-import { soundNameOf, voicesIn } from "#/doc/patternSpectrogramLook";
-import type { TSpectrogramVoice } from "#/doc/patternSpectrogramSound";
-import type { TSplitFigure } from "#/doc/patternSplitFigures";
-import { SPLIT_FIGURE_NAMES } from "#/doc/patternSplitLook";
-import {
-	changedUnderAll,
-	colorSetPatch,
-	colorSetsFor,
-	colorsFor,
-	DEFAULT_PATTERN,
-	drawsOwnLines,
-	type IColorSet,
-	lineSwitchNameOf,
-	linesAreOn,
-	linesOf,
-	MARK_SHAPE_NAMES,
-	markShapeOf,
-	PATTERN_FAMILIES,
-	PATTERN_KINDS,
-	patternKindOf,
-	patternLineColor,
-	SIZE_LIMITS,
-	settingsUnderAll,
-	simpleSettingsOf,
-	sizeRangeIn,
-	startingSettingsOf,
-	type TPatternColoring,
-	type TPatternKind,
-	type TPatternLines,
-	type TPatternOptions,
-	type TPatternSetting,
-	variantOf,
-	whyLeftOut,
-	whyLinePositionIsOff,
-	whyLineStyleIsOff,
-	whyNoAngle,
-	whyNoLineWidth,
-	whySharesDontApply,
-	withKind,
-	withVariant,
-} from "#/doc/patterns";
-import { TURING_PLACE_NAMES } from "#/doc/patternTuring";
-import type { TWeaveArea } from "#/doc/patternWeaveAreas";
-import { hasDraft } from "#/doc/patternWeaveDrafts";
+} from "#/doc/patterns/scanlines/scanlinesLook";
+import { WHOLE_PATTERN } from "#/doc/patterns/shared/crop";
+import { dealtAnew, hasOwnThings } from "#/doc/patterns/shared/dealt";
+import { markColorsOf, rampOf, sharesOf } from "#/doc/patterns/shared/parts";
+import { isRepeating, whyNoRoundGradient } from "#/doc/patterns/shared/repeats";
+import { soundNameOf, voicesIn } from "#/doc/patterns/spectrogram/spectrogramLook";
+import type { TSpectrogramVoice } from "#/doc/patterns/spectrogram/spectrogramSound";
+import type { TSplitFigure } from "#/doc/patterns/splitColor/splitFigures";
+import { SPLIT_FIGURE_NAMES } from "#/doc/patterns/splitColor/splitLook";
+import { TURING_PLACE_NAMES } from "#/doc/patterns/turing/turing";
+import type { TWeaveArea } from "#/doc/patterns/weave/weaveAreas";
+import { hasDraft } from "#/doc/patterns/weave/weaveDrafts";
 import {
 	dealtStripes,
 	newStripe,
 	type TWeaveStripe,
 	withStripeColors,
-} from "#/doc/patternWeaveStripes";
+} from "#/doc/patterns/weave/weaveStripes";
 import { HeatSchema, type TFinish } from "#/doc/schema";
 import { announce } from "#/editor/announce";
 import { holdNothing, newThrow } from "#/editor/patternChoices";

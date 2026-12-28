@@ -1,4 +1,4 @@
-import { docMoves } from "#/doc/pose";
+import { docMoves } from "#/doc/animation/pose";
 import type { TDoc } from "#/doc/schema";
 import { APP_NAME } from "#/lib/app";
 

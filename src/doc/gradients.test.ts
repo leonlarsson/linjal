@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { isInsidePolygons } from "./bezier";
 import { buildDisplayList } from "./displayList";
-import { gridShape, newDoc, rectShape } from "./makers";
-import { mixPaints } from "./mixPaint";
+import { isInsidePolygons } from "./geometry/bezier";
+import { mixPaints } from "./look/mixPaint";
 import {
 	colorOfGradientAt,
 	edgePieces,
@@ -12,9 +11,10 @@ import {
 	spiralPieces,
 	type TEdgePaint,
 	type TResolvedPaint,
-} from "./paint";
+} from "./look/paint";
+import { gridShape, newDoc, rectShape } from "./makers";
 import type { TPaint, TShape } from "./schema";
-import { displayListToSvg } from "./svg";
+import { displayListToSvg } from "./svg/svg";
 
 const BOX = { minX: 0, minY: 0, maxX: 100, maxY: 100 };
 const STOPS = [

@@ -1,6 +1,6 @@
 import { formatForDisplay } from "@tanstack/react-hotkeys";
 
-import { isGradient } from "#/doc/paint";
+import { isGradient } from "#/doc/look/paint";
 import {
 	align,
 	arrange,

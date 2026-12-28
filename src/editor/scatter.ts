@@ -2,7 +2,7 @@ import { lineOfShape } from "#/doc/displayList";
 import { makeGroup, makePoint, newShape } from "#/doc/makers";
 import { scatterAlong, scatterInside, sizesOfSpots } from "#/doc/scatter";
 import type { TShape } from "#/doc/schema";
-import { measurePath } from "#/doc/textOnPath";
+import { measurePath } from "#/doc/text/textOnPath";
 import { applyMatrix, isEmptyBounds, type TVec } from "#/lib/math";
 
 import { boundsOfShape, hitInShape } from "./hitTest";

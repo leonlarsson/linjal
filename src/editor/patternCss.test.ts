@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { whyNoRepeat } from "#/doc/patternRepeats";
 import { DEFAULT_PATTERN, PATTERN_KINDS } from "#/doc/patterns";
+import { whyNoRepeat } from "#/doc/patterns/shared/repeats";
 
 import { patternCss, straightTileOf } from "./patternCss";
 import { DEFAULT_GRID, type IPatternPicture } from "./patternLink";

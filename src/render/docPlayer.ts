@@ -1,6 +1,6 @@
+import { docMoves } from "#/doc/animation/pose";
 import { buildDisplayList } from "#/doc/displayList";
 import { blocksFor } from "#/doc/pixels/blockLoader";
-import { docMoves } from "#/doc/pose";
 import type { TDoc } from "#/doc/schema";
 import { readDoc } from "#/editor/library";
 

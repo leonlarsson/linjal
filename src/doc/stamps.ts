@@ -8,9 +8,9 @@ import {
 	translation,
 } from "#/lib/math";
 
-import type { TCurve } from "./bezier";
+import type { TCurve } from "./geometry/bezier";
 import type { TStamps } from "./schema";
-import { measurePath } from "./textOnPath";
+import { measurePath } from "./text/textOnPath";
 
 /**
  * Stamps: copies of a shape set along a line (`TStamps`). This is where along each line they go

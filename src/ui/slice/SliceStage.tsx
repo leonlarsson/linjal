@@ -30,8 +30,8 @@ import {
 	type TSlice,
 	withCutAt,
 	withoutCut,
-} from "#/doc/slice";
-import { circleOf, courseOf, LEAST_BULGE, MOST_BULGE } from "#/doc/sliceCourse";
+} from "#/doc/slice/slice";
+import { circleOf, courseOf, LEAST_BULGE, MOST_BULGE } from "#/doc/slice/sliceCourse";
 import { type IPinchStart, pinchedTo, spanOf } from "#/editor/pinch";
 import { type IStroke, strokeOf } from "#/editor/sliceStroke";
 import { cutThrough, nameOfPiece, nextIn, withPiece } from "#/editor/slices";

@@ -15,7 +15,7 @@ test("patterns", async ({ page }) => {
 	for (const kind of kinds) {
 		const link = await page.evaluate(async (kind) => {
 			const { patternToLink, DEFAULT_GRID } = await import("/src/editor/patternLink.ts" as string);
-			const { DEFAULT_PATTERN, withKind } = await import("/src/doc/patterns.ts" as string);
+			const { DEFAULT_PATTERN, withKind } = await import("/src/doc/patterns/index.ts" as string);
 			const settings = { ...withKind({ ...DEFAULT_PATTERN }, kind), size: 10 };
 
 			return patternToLink({ settings, grid: DEFAULT_GRID, width: 1920, height: 1080 });
@@ -81,7 +81,7 @@ test("kinds", async ({ page }) => {
 	const rows = await page.evaluate(async () => {
 		const { docOfPicture, DEFAULT_GRID } = await import("/src/editor/patternLink.ts" as string);
 		const { PATTERN_KINDS, randomPattern, startingSettingsOf } = await import(
-			"/src/doc/patterns.ts" as string
+			"/src/doc/patterns/index.ts" as string
 		);
 		const { buildDisplayList } = await import("/src/doc/displayList.ts" as string);
 		const took: { kind: string; first: number; worst: number }[] = [];

@@ -1,4 +1,4 @@
-import { worksOnGroupAsOne } from "./effects";
+import { worksOnGroupAsOne } from "./animation/effects";
 import { newId } from "./ids";
 import type { TDoc, TEffect, TGroup, TShape, TTrack } from "./schema";
 

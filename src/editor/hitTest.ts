@@ -1,4 +1,3 @@
-import { curveOfEdge, isInsidePolygons, nearestOnCurve } from "#/doc/bezier";
 import {
 	drawnCurvesOf,
 	enclosingSurfaces,
@@ -7,10 +6,11 @@ import {
 	localBoundsOf,
 	stampsOf,
 } from "#/doc/displayList";
+import { curveOfEdge, isInsidePolygons, nearestOnCurve } from "#/doc/geometry/bezier";
+import { paintOfSurface, polygonsOfSurface } from "#/doc/geometry/topology";
+import { sharesOfEdge } from "#/doc/geometry/widthProfile";
 import { pictureOf, placeAt } from "#/doc/pixels/draw";
 import { PILL_STRETCH, type TShape } from "#/doc/schema";
-import { paintOfSurface, polygonsOfSurface } from "#/doc/topology";
-import { sharesOfEdge } from "#/doc/widthProfile";
 import {
 	applyMatrix,
 	boundsOf,

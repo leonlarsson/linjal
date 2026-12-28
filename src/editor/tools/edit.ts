@@ -1,6 +1,6 @@
-import { pointProperty } from "#/doc/animatable";
-import { curveOfEdge, isStraightEdge, pointOnCurve } from "#/doc/bezier";
+import { pointProperty } from "#/doc/animation/animatable";
 import type { IPosedShape } from "#/doc/displayList";
+import { curveOfEdge, isStraightEdge, pointOnCurve } from "#/doc/geometry/bezier";
 import {
 	edgesAtPoint,
 	isPointSmooth,
@@ -8,9 +8,9 @@ import {
 	setEdgeCurved,
 	setPointSmooth,
 	splitEdge,
-} from "#/doc/network";
+} from "#/doc/geometry/network";
+import { edgeIdsOfSurfaceKey } from "#/doc/geometry/topology";
 import type { TShape } from "#/doc/schema";
-import { edgeIdsOfSurfaceKey } from "#/doc/topology";
 import {
 	applyMatrix,
 	boundsContain,

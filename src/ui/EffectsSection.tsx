@@ -1,4 +1,4 @@
-import { EFFECTS, effectInfo, newEffect, worksOnGroupAsOne } from "#/doc/effects";
+import { EFFECTS, effectInfo, newEffect, worksOnGroupAsOne } from "#/doc/animation/effects";
 import type { TEffect } from "#/doc/schema";
 import { changeAnimated } from "#/editor/change";
 

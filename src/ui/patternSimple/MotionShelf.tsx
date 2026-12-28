@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { IPatternMotionPreset } from "#/doc/patternMotion";
+import type { IPatternMotionPreset } from "#/doc/patterns/motion";
 import { useMotionPictures } from "#/render/useMotionPictures";
 
 import { MotionPresets, presetsMoving } from "../MotionPresets";

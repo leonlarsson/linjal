@@ -12,7 +12,7 @@ import {
 	polySubpath,
 	rectSubpath,
 	transformSubpath,
-} from "#/doc/svgPath";
+} from "#/doc/svg/svgPath";
 import { toHex, withAlpha } from "#/lib/color";
 import {
 	applyMatrix,

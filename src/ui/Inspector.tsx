@@ -1,12 +1,14 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { pointProperty, surfaceProperty, writePath } from "#/doc/animatable";
-import { isStraightEdge } from "#/doc/bezier";
-import { cornerRadiusOf } from "#/doc/corners";
+import { pointProperty, surfaceProperty, writePath } from "#/doc/animation/animatable";
+import { EASES } from "#/doc/animation/easing";
+import { poseBackground, poseGroup, poseShape } from "#/doc/animation/pose";
 import { lightReachOf } from "#/doc/displayList";
-import { EASES } from "#/doc/easing";
+import { isStraightEdge } from "#/doc/geometry/bezier";
+import { cornerRadiusOf } from "#/doc/geometry/corners";
+import { isPointSmooth } from "#/doc/geometry/network";
+import { topologyOf } from "#/doc/geometry/topology";
 import { wholeGroupOf } from "#/doc/groups";
-import { isPointSmooth } from "#/doc/network";
 import {
 	centerOrigin,
 	likelyMirrorSide,
@@ -17,7 +19,6 @@ import {
 	type TMirrorSide,
 } from "#/doc/operations";
 import { PATTERN_KINDS } from "#/doc/patterns";
-import { poseBackground, poseGroup, poseShape } from "#/doc/pose";
 import { readyMotionOf } from "#/doc/readyMotions";
 import {
 	DOCUMENT_ID,
@@ -30,7 +31,6 @@ import {
 	type TShape,
 	type TText,
 } from "#/doc/schema";
-import { topologyOf } from "#/doc/topology";
 import { changeAnimated, changeGroup, changeShapes } from "#/editor/change";
 import {
 	applySymmetries,

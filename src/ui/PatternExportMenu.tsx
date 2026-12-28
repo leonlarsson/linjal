@@ -1,8 +1,8 @@
 import { formatForDisplay } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 
-import { isRepeating } from "#/doc/patternRepeats";
 import { PATTERN_KINDS, variantOf } from "#/doc/patterns";
+import { isRepeating } from "#/doc/patterns/shared/repeats";
 import type { TDoc } from "#/doc/schema";
 import { straightTileOf } from "#/editor/patternCss";
 import { docOfPicture, type IPatternPicture, wholeSizeOf } from "#/editor/patternLink";

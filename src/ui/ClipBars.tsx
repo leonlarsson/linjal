@@ -1,6 +1,6 @@
 import { type CSSProperties, type PointerEvent as ReactPointerEvent, useState } from "react";
 
-import type { IClipTimes } from "#/doc/clips";
+import type { IClipTimes } from "#/doc/animation/clips";
 import { newId } from "#/doc/ids";
 import { pickClip, setClipTimes } from "#/editor/clips";
 import { useEditor } from "#/editor/store";

@@ -4,7 +4,7 @@ import { buildDisplayList } from "../displayList";
 import { tidyGroups } from "../groups";
 import { ellipseShape, makeGroup, newDoc, polylineShape, rectShape } from "../makers";
 import { FollowSchema, ReadyMotionSchema, type TDoc, TextSchema, type TShape } from "../schema";
-import { displayListToSvg } from "../svg";
+import { displayListToSvg } from "../svg/svg";
 
 import { withWordsInStep } from "./keepUp";
 import { frontAcross } from "./paints";

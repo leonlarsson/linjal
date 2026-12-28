@@ -1,6 +1,7 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import { type PointerEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
+import { boxInsideMargin } from "#/doc/patterns";
 import {
 	cropWith,
 	draggedCrop,
@@ -14,8 +15,7 @@ import {
 	type TCropCorner,
 	WHOLE_PATTERN,
 	zoomOfCrop,
-} from "#/doc/patternCrop";
-import { boxInsideMargin } from "#/doc/patterns";
+} from "#/doc/patterns/shared/crop";
 import type { IPatternPicture } from "#/editor/patternLink";
 import { spanOf } from "#/editor/pinch";
 import { angleOf, clamp, lerp, radToDeg, type TVec } from "#/lib/math";

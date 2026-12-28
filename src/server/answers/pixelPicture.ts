@@ -1,4 +1,4 @@
-import { plainIssues } from "#/doc/issues";
+import { plainIssues } from "#/doc/checking/issues";
 import { PixelsSchema } from "#/doc/pixels/schema";
 import { jsonAnswer } from "#/lib/agentAnswers";
 

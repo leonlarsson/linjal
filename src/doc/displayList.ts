@@ -26,6 +26,27 @@ import {
 	translation,
 } from "#/lib/math";
 
+import { applyEffects, worksOnGroupAsOne } from "./animation/effects";
+import {
+	distanceOfShare,
+	type ITrailRun,
+	isHeadingBack,
+	shareAlong,
+	trailRuns,
+} from "./animation/follow";
+import { atRest, poseBackground, poseGroup, poseShape, tracksOfShape } from "./animation/pose";
+import { withFinishes } from "./finishes";
+import type { IGlassPane } from "./finishes/finishGlass";
+import {
+	atRestOf,
+	goesByRest,
+	type IInkReading,
+	inkReadingOf,
+	type TAtRest,
+} from "./finishes/finishInk";
+import { grownBox, type IFinishSheet, unitOf } from "./finishes/finishParts";
+import { shadesIn } from "./finishes/finishPixels";
+import { unfinishedMarginOf } from "./finishes/finishSheet";
 import {
 	curveLength,
 	curveOfEdge,
@@ -36,21 +57,23 @@ import {
 	partOfCurve,
 	reverseCurve,
 	type TCurve,
-} from "./bezier";
-import { characterMark } from "./characters";
-import { bakeCorners } from "./corners";
-import { curvedOutline } from "./curvedOutline";
-import { applyEffects, worksOnGroupAsOne } from "./effects";
-import { facetColorsOf, facetPiecesOf, type IFacetLightSpot } from "./facets";
-import { withFinishes } from "./finishes";
-import type { IGlassPane } from "./finishGlass";
-import { atRestOf, goesByRest, type IInkReading, inkReadingOf, type TAtRest } from "./finishInk";
-import { grownBox, type IFinishSheet, unitOf } from "./finishParts";
-import { shadesIn } from "./finishPixels";
-import { unfinishedMarginOf } from "./finishSheet";
-import { distanceOfShare, type ITrailRun, isHeadingBack, shareAlong, trailRuns } from "./follow";
+} from "./geometry/bezier";
+import { bakeCorners } from "./geometry/corners";
+import { curvedOutline } from "./geometry/curvedOutline";
+import { polygonPath, rectPath, type TPath, transformPath } from "./geometry/path";
+import { isPlainLines, walkPlainLines } from "./geometry/plainLines";
+import {
+	type IShapeIndex,
+	type ITopology,
+	indexShape,
+	paintOfSurface,
+	pathOfSurface,
+	polygonsOfSurface,
+	topologyOf,
+} from "./geometry/topology";
+import { plainLinesOutline, profiledOutline } from "./geometry/widthProfile";
 import { groupIdsUnder, masksOf, membersOf, pathOfGroup } from "./groups";
-import { newDocOf } from "./makers";
+import { facetColorsOf, facetPiecesOf, type IFacetLightSpot } from "./look/facets";
 import {
 	colorOfGradientAt,
 	edgePieces,
@@ -62,14 +85,12 @@ import {
 	spiralPieces,
 	type TResolvedPaint,
 	tint,
-} from "./paint";
-import { polygonPath, rectPath, type TPath, transformPath } from "./path";
-import { withPatternsAt } from "./patternMotion";
+} from "./look/paint";
+import { newDocOf } from "./makers";
 import { makePattern } from "./patterns";
+import { withPatternsAt } from "./patterns/motion";
 import { pictureOf, recoloredPicture } from "./pixels/draw";
 import { frameAt } from "./pixels/frames";
-import { isPlainLines, walkPlainLines } from "./plainLines";
-import { atRest, poseBackground, poseGroup, poseShape, tracksOfShape } from "./pose";
 import {
 	PILL_STRETCH,
 	type TBackground,
@@ -87,17 +108,8 @@ import {
 	type TTransform,
 } from "./schema";
 import { looseStampSpots, stampMatrix, stampSpots } from "./stamps";
-import { measurePath, outlineAlong, sizedCurves, type TMeasuredPath } from "./textOnPath";
-import {
-	type IShapeIndex,
-	type ITopology,
-	indexShape,
-	paintOfSurface,
-	pathOfSurface,
-	polygonsOfSurface,
-	topologyOf,
-} from "./topology";
-import { plainLinesOutline, profiledOutline } from "./widthProfile";
+import { characterMark } from "./text/characters";
+import { measurePath, outlineAlong, sizedCurves, type TMeasuredPath } from "./text/textOnPath";
 
 /**
  * The display list: a document at one moment, as plain things to draw. This is the only place

@@ -1,4 +1,4 @@
-import type { TVariationWay } from "#/doc/patternVariations";
+import type { TVariationWay } from "#/doc/patterns/variations";
 import {
 	hereOf,
 	type IExploreStep,

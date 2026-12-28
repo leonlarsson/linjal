@@ -1,5 +1,5 @@
 import type { IDisplayList } from "#/doc/displayList";
-import type { TPath } from "#/doc/path";
+import type { TPath } from "#/doc/geometry/path";
 import { applyMatrix, multiply, type TMatrix, type TVec } from "#/lib/math";
 
 import { renderToCanvas } from "./drawCanvas";

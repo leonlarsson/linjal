@@ -58,7 +58,7 @@ export const Route = createFileRoute("/api/check")({
 				}
 
 				const [{ checkDoc }, { blocksForUnknown }] = await Promise.all([
-					import("#/doc/check"),
+					import("#/doc/checking/check"),
 					import("#/doc/pixels/blockLoader"),
 				]);
 				await blocksForUnknown(input);

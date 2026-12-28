@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { apartFromColors, colorSetPatch, type IColorSet } from "#/doc/patterns";
-import { type IPicturePart, isOnlyNudged } from "#/doc/pictureParts";
+import { type IPicturePart, isOnlyNudged } from "#/doc/patterns/pictureParts";
 import { DEFAULT_GRID } from "#/editor/patternLink";
 import type { TPatternSettings } from "#/editor/patterns";
 import { keepOnHotReload } from "#/lib/hot";

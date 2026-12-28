@@ -1,4 +1,4 @@
-import type { TOverprint } from "#/doc/overprint";
+import type { TOverprint } from "#/doc/print/overprint";
 import { APP_NAME } from "#/lib/app";
 import { forgetHash } from "#/lib/forgetHash";
 import { keepOnHotReload } from "#/lib/hot";

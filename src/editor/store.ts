@@ -1,14 +1,14 @@
 import { type Draft, produce } from "immer";
 import { create } from "zustand";
 
-import { surfaceOfProperty, surfaceTrackRenames } from "#/doc/animatable";
+import { surfaceOfProperty, surfaceTrackRenames } from "#/doc/animation/animatable";
+import { freshTopologyOf, keepSurfaces } from "#/doc/geometry/topology";
 import { deepestGroupHolding, tidyGroups } from "#/doc/groups";
 import { syncLinked } from "#/doc/links";
 import { DEFAULT_BRUSH, type IBrush } from "#/doc/makers";
 import { numberDrawnNames } from "#/doc/names";
 import type { TDoc, TEase, TShape } from "#/doc/schema";
 import { STARTERS } from "#/doc/starters";
-import { freshTopologyOf, keepSurfaces } from "#/doc/topology";
 import { keepOnHotReload } from "#/lib/hot";
 import { clamp } from "#/lib/math";
 

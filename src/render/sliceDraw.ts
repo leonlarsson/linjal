@@ -10,7 +10,7 @@ import {
 	type TSlice,
 	type TSlicePiece,
 	type TSliceSize,
-} from "#/doc/slice";
+} from "#/doc/slice/slice";
 import { DEFAULT_GRID } from "#/editor/patternLink";
 import type { TPatternSettings } from "#/editor/patterns";
 import { keepOnHotReload } from "#/lib/hot";

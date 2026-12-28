@@ -1,4 +1,4 @@
-import { labelOfProperty } from "#/doc/animatable";
+import { labelOfProperty } from "#/doc/animation/animatable";
 import {
 	artworkBox,
 	boxAtSize,

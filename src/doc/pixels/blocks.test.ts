@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { checkDoc } from "../check";
+import { checkDoc } from "../checking/check";
+import { repairDoc } from "../checking/repair";
 import { newDocOf } from "../makers";
-import { repairDoc } from "../repair";
 import type { TDoc } from "../schema";
 
 import { drawBlock, type IBlockRecipe, type IDrawOptions, isMadeByCode } from "./block";

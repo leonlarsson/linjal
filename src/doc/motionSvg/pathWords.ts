@@ -3,7 +3,7 @@
  * moves: a browser goes from one to the next only where they're made of the same pieces.
  */
 
-import { PILL_CURVES } from "../path";
+import { PILL_CURVES } from "../geometry/path";
 
 /** A number with nothing before its point when that's nothing: .5 and -.5. */
 const said = (steps: number, unit: number) => {

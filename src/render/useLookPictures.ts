@@ -1,4 +1,4 @@
-import { FINISH_LOOKS, seenSmall } from "#/doc/finishLooks";
+import { FINISH_LOOKS, seenSmall } from "#/doc/finishes/finishLooks";
 import type { TFinish } from "#/doc/schema";
 import type { TPatternSettings } from "#/editor/patterns";
 

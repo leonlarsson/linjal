@@ -1,6 +1,11 @@
 import { useState } from "react";
 
-import { FIRST_FRAME, type TOverprint, type TOverprintFrame, WIDEST_FRAME } from "#/doc/overprint";
+import {
+	FIRST_FRAME,
+	type TOverprint,
+	type TOverprintFrame,
+	WIDEST_FRAME,
+} from "#/doc/print/overprint";
 import {
 	framedPrint,
 	OFFERED_PRINTS,

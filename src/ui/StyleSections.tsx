@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { hasOutline } from "#/doc/characters";
-import { mainColorOf } from "#/doc/paint";
+import { profileIdOf, type TWidthStop, WIDTH_PROFILES } from "#/doc/geometry/widthProfile";
+import { mainColorOf } from "#/doc/look/paint";
 import {
 	MOST_PILL_STRETCH,
 	PILL_STRETCH,
@@ -12,7 +12,7 @@ import {
 	type TStamps,
 	type TStroke,
 } from "#/doc/schema";
-import { profileIdOf, type TWidthStop, WIDTH_PROFILES } from "#/doc/widthProfile";
+import { hasOutline } from "#/doc/text/characters";
 import { useEditor } from "#/editor/store";
 
 import { KeyButton } from "./KeyButton";
@@ -45,7 +45,7 @@ export interface ILookTarget {
 	change: (recipe: (look: ILook) => void, coalesce: string) => void;
 	/**
 	 * Sets a setting that can be keyframed, by its path (`stroke.dashLength`, see
-	 * `doc/animatable.ts`): as a keyframe where the shapes have keyframes for it. The brush has
+	 * `doc/animation/animatable.ts`): as a keyframe where the shapes have keyframes for it. The brush has
 	 * no keyframes and just changes.
 	 */
 	set: (property: string, value: TKeyValue) => void;

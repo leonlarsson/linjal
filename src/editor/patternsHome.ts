@@ -1,5 +1,3 @@
-import { motionAfterThrow, STILL, settingsAt, withSettingsEdit } from "#/doc/patternMotion";
-import { type IPageThrow, PATTERN_KIND_PAGES } from "#/doc/patternPages";
 import {
 	apartFromColors,
 	colorSetPatch,
@@ -9,6 +7,8 @@ import {
 	randomPattern,
 	type TPatternKind,
 } from "#/doc/patterns";
+import { motionAfterThrow, STILL, settingsAt, withSettingsEdit } from "#/doc/patterns/motion";
+import { type IPageThrow, PATTERN_KIND_PAGES } from "#/doc/patterns/pages";
 
 import { type IPatternPicture, pictureAcross } from "./patternLink";
 import type { TPatternSettings } from "./patterns";

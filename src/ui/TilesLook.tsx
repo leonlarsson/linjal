@@ -1,8 +1,8 @@
 import { useState } from "react";
 
-import { isRepeating, whyNoRepeat } from "#/doc/patternRepeats";
 import { variantOf } from "#/doc/patterns";
-import type { TRepeatLayout } from "#/doc/patternWrap";
+import { isRepeating, whyNoRepeat } from "#/doc/patterns/shared/repeats";
+import type { TRepeatLayout } from "#/doc/patterns/shared/wrap";
 import type { IPatternPicture } from "#/editor/patternLink";
 
 import { Button, Hint, LabeledSwitch, Popover, Segmented } from "./kit";

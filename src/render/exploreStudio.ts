@@ -1,6 +1,6 @@
-import { NOTHING_HELD } from "#/doc/patternHolds";
-import { pickVariations } from "#/doc/patternVariations";
-import type { IPictureLook } from "#/doc/pictureLook";
+import { NOTHING_HELD } from "#/doc/patterns/holds";
+import type { IPictureLook } from "#/doc/patterns/pictureLook";
+import { pickVariations } from "#/doc/patterns/variations";
 import {
 	type IExploreStep,
 	NO_SIX,

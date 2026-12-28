@@ -1,6 +1,6 @@
 import { TAU, type TVec } from "#/lib/math";
 
-import { newEffect } from "../effects";
+import { newEffect } from "../animation/effects";
 import {
 	ellipseShape,
 	makeEdge,

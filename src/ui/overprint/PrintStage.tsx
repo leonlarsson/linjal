@@ -19,7 +19,7 @@ import {
 	savedSizeOf,
 	type TOverprint,
 	type TOverprintInk,
-} from "#/doc/overprint";
+} from "#/doc/print/overprint";
 import { nameOfPattern } from "#/editor/overprints";
 import { clamp, type TVec } from "#/lib/math";
 import { SMALL_PLATE, usePlates, useSharpWindow, useWholePrint } from "#/render/plates";

@@ -10,7 +10,7 @@
  *   src/ui/slice/pictures/, the picture it opens on for windows of a few shapes, which the server
  *   sends;
  * - public/og-patterns/<slug>.jpg for the page about each kind: its name in its own colors, beside
- *   the example the page opens with or one the preview has of its own (`doc/patternPages.ts`);
+ *   the example the page opens with or one the preview has of its own (`doc/patterns/pages.ts`);
  * - public/og-examples/<id>.jpg for each example in examples/patterns/: the example itself, as it
  *   opens, with its name in a corner, and with it public/example-tiles/<id>.webp, the same picture
  *   small and without the name, which the patterns' start page shows on a phone or a tablet.
@@ -179,7 +179,7 @@ const sliceIn = (app, { which = 0, width, height, across, type = "image/png", qu
 	app.evaluate(
 		async (of) => {
 			const { composedSlice } = await import("/src/editor/slices.ts");
-			const { docOfSlice } = await import("/src/doc/slice.ts");
+			const { docOfSlice } = await import("/src/doc/slice/slice.ts");
 			const { exportDoc } = await import("/src/render/exports.ts");
 			const doc = docOfSlice(composedSlice(of.which, { width: of.width, height: of.height }));
 			// Twice as large and then brought down, so fine lines are as smooth as the page has them.
@@ -216,7 +216,7 @@ const printIn = (app, id, width, type) =>
 	app.evaluate(
 		async (of) => {
 			const { OFFERED_PRINTS } = await import("/src/editor/overprints.ts");
-			const { docOfOverprint } = await import("/src/doc/overprint.ts");
+			const { docOfOverprint } = await import("/src/doc/print/overprint.ts");
 			const { buildDisplayList } = await import("/src/doc/displayList.ts");
 			const { renderToCanvas } = await import("/src/render/drawCanvas.ts");
 			const { print } = OFFERED_PRINTS.find((one) => one.id === of.id) ?? OFFERED_PRINTS[0];
@@ -323,8 +323,8 @@ try {
 	await app.goto(`${baseURL}/patterns`);
 	const { name, url, pages, examples } = await app.evaluate(async () => {
 		const { APP_NAME, APP_URL } = await import("/src/lib/app.ts");
-		const { PATTERN_KIND_PAGES, addressOfExample } = await import("/src/doc/patternPages.ts");
-		const { patternKindOf } = await import("/src/doc/patterns.ts");
+		const { PATTERN_KIND_PAGES, addressOfExample } = await import("/src/doc/patterns/pages.ts");
+		const { patternKindOf } = await import("/src/doc/patterns/index.ts");
 		const { openingOfKind, ownPreviewOfKind } = await import("/src/editor/kindShowcase.ts");
 		const { PATTERN_EXAMPLES, pictureOfExample } = await import("/src/editor/patternExamples.ts");
 		const { shownFromOf } = await import("/src/editor/exampleLinks.ts");

@@ -10,7 +10,7 @@ import {
 	type TVec,
 } from "#/lib/math";
 
-import { readProperty } from "../animatable";
+import { readProperty } from "../animation/animatable";
 import { localBoundsOf } from "../displayList";
 import { pathOfGroup } from "../groups";
 import { linkedWith } from "../links";

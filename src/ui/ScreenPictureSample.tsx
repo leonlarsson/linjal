@@ -1,4 +1,4 @@
-import type { TScanlinesPicture } from "#/doc/patternScanlinePictures";
+import type { TScanlinesPicture } from "#/doc/patterns/scanlines/scanlinePictures";
 
 import styles from "./PatternSettings.module.css";
 

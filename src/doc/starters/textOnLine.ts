@@ -3,8 +3,8 @@ import type { TVec } from "#/lib/math";
 import { lineOfShape } from "../displayList";
 import { newShape } from "../makers";
 import type { TPaint, TShape } from "../schema";
-import { fillByRule, type ISubpath, networkOfSubpaths, transformSubpath } from "../svgPath";
-import { measurePath, sizedCurves, startOnPath } from "../textOnPath";
+import { fillByRule, type ISubpath, networkOfSubpaths, transformSubpath } from "../svg/svgPath";
+import { measurePath, sizedCurves, startOnPath } from "../text/textOnPath";
 
 import { LETTERING } from "./lettering";
 import { letterOutlines, NO_STROKE } from "./streetKit";

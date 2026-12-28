@@ -1,7 +1,7 @@
-import { surfaceProperty } from "#/doc/animatable";
+import { surfaceProperty } from "#/doc/animation/animatable";
+import { poseShape } from "#/doc/animation/pose";
 import { type IPosedShape, paintBoxOf } from "#/doc/displayList";
-import { gradientAxisOf, isGradient, type TGradientPaint } from "#/doc/paint";
-import { poseShape } from "#/doc/pose";
+import { gradientAxisOf, isGradient, type TGradientPaint } from "#/doc/look/paint";
 import type { TPaint, TShape } from "#/doc/schema";
 import { keepOnHotReload } from "#/lib/hot";
 import { applyMatrix, type IBounds, type TVec } from "#/lib/math";

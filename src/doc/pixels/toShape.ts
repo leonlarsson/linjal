@@ -1,9 +1,9 @@
 import type { TVec } from "#/lib/math";
 
+import { freshTopologyOf } from "../geometry/topology";
 import { makeEdge, makePoint } from "../makers";
-import { numberedIds } from "../patternParts";
+import { numberedIds } from "../patterns/shared/parts";
 import type { TEdge, TPoint, TShape } from "../schema";
-import { freshTopologyOf } from "../topology";
 
 import { hexOf, type IPixelPicture, NOTHING } from "./draw";
 

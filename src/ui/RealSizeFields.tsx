@@ -1,4 +1,4 @@
-import { PRINT_UNITS } from "#/doc/paper";
+import { PRINT_UNITS } from "#/doc/print/paper";
 import {
 	type IRealSize,
 	inchesOf,

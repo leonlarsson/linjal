@@ -1,4 +1,4 @@
-import { type TVariationWay, VARIATION_WAYS } from "#/doc/patternVariations";
+import { type TVariationWay, VARIATION_WAYS } from "#/doc/patterns/variations";
 
 import {
 	Menu,

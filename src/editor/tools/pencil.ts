@@ -1,5 +1,5 @@
+import { addEdge, addPoint } from "#/doc/geometry/network";
 import { newShape } from "#/doc/makers";
-import { addEdge, addPoint } from "#/doc/network";
 import type { TShape } from "#/doc/schema";
 import { applyMatrix, distance, type TVec } from "#/lib/math";
 

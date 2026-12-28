@@ -1,6 +1,12 @@
-import { MM_PER_INCH, mmOf, PRINT_UNITS, SHEETS_SIZE, type TPrintSettings } from "#/doc/paper";
-import { drawsAddAsScreen, picturesIn } from "#/doc/pdfArtwork";
-import type { IPosterLayout } from "#/doc/printLayout";
+import { drawsAddAsScreen, picturesIn } from "#/doc/pdf/pdfArtwork";
+import {
+	MM_PER_INCH,
+	mmOf,
+	PRINT_UNITS,
+	SHEETS_SIZE,
+	type TPrintSettings,
+} from "#/doc/print/paper";
+import type { IPosterLayout } from "#/doc/print/printLayout";
 import type { IPrintable } from "#/render/printExport";
 
 import { Hint } from "./kit";

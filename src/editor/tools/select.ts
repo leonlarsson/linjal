@@ -1,7 +1,7 @@
 import { produce } from "immer";
 
+import { worksOnGroupAsOne } from "#/doc/animation/effects";
 import { type IPosedShape, lightConeOf, sceneOf } from "#/doc/displayList";
-import { worksOnGroupAsOne } from "#/doc/effects";
 import {
 	groupsForCopies,
 	membersOf,

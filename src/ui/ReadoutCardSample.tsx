@@ -1,4 +1,4 @@
-import type { TReadoutCard } from "#/doc/patternReadouts";
+import type { TReadoutCard } from "#/doc/patterns/readouts/readouts";
 
 import styles from "./PatternSettings.module.css";
 

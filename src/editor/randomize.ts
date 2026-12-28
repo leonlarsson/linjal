@@ -1,5 +1,5 @@
-import { thrownFrom } from "#/doc/patternHolds";
 import { PATTERN_COLOR_SETS, PATTERN_KINDS, type TPatternKind } from "#/doc/patterns";
+import { thrownFrom } from "#/doc/patterns/holds";
 import { APP_NAME } from "#/lib/app";
 
 import { heldNow, newThrow } from "./patternChoices";

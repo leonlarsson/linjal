@@ -770,7 +770,7 @@ test("a grain fill draws seeded specks, the same in SVG, and a new seed gives ne
 
 	const svg = await page.evaluate(async () => {
 		const { buildDisplayList } = await import("/src/doc/displayList.ts" as string);
-		const { displayListToSvg } = await import("/src/doc/svg.ts" as string);
+		const { displayListToSvg } = await import("/src/doc/svg/svg.ts" as string);
 		const store = (globalThis as unknown as { __editorStore: { getState: () => { doc: never } } })
 			.__editorStore;
 

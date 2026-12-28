@@ -1,10 +1,10 @@
 import { formatForDisplay, useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
 import { useEffect, useRef, useState } from "react";
 
+import { type IMotionKinds, motionKindsOf } from "#/doc/animation/pose";
 import { groupIdsUnder, membersOf, pathOfGroup } from "#/doc/groups";
-import { mainColorOf } from "#/doc/paint";
+import { mainColorOf } from "#/doc/look/paint";
 import { isBlockLayer } from "#/doc/pixels/schema";
-import { type IMotionKinds, motionKindsOf } from "#/doc/pose";
 import type { TGroup, TShape } from "#/doc/schema";
 import { searchTextOf } from "#/doc/search";
 import {

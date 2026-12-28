@@ -1,6 +1,6 @@
 import type { IDrawGroup, IDrawItem } from "../displayList";
-import type { IPixelsPaint } from "../paint";
-import type { TPath } from "../path";
+import type { TPath } from "../geometry/path";
+import type { IPixelsPaint } from "../look/paint";
 
 import { hexOf, type IPixelPicture, NOTHING } from "./draw";
 

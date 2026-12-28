@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef } from "react";
 
-import { settingsAt } from "#/doc/patternMotion";
+import { settingsAt } from "#/doc/patterns/motion";
 import { EXAMPLE_SIZE, type IPatternExample, pictureOfExample } from "#/editor/patternExamples";
 import type { IPatternPicture } from "#/editor/patternLink";
 import { drawDisplayList } from "#/render/drawCanvas";

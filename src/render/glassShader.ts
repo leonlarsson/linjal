@@ -1,12 +1,12 @@
-import type { IGlassPane } from "#/doc/finishGlass";
-import { clearOf, SHADE_COLOR } from "#/doc/finishGlass";
+import type { IGlassPane } from "#/doc/finishes/finishGlass";
+import { clearOf, SHADE_COLOR } from "#/doc/finishes/finishGlass";
 import { parseColor } from "#/lib/color";
 import { invert, multiply, scaleOf, type TMatrix } from "#/lib/math";
 
 import type { IRect, TContext } from "./drawCanvas";
 
 /**
- * Ribbed glass (`doc/finishGlass.ts`) drawn by the graphics card, in one go over the picture: for
+ * Ribbed glass (`doc/finishes/finishGlass.ts`) drawn by the graphics card, in one go over the picture: for
  * every pixel, which rib it's in and which part of the picture that shows. What it takes goes by
  * how large the canvas is, whatever the pattern and however many the ribs. `drawGlass.ts` draws the
  * same where there's no such thing, and `seenThrough()` says it in numbers.

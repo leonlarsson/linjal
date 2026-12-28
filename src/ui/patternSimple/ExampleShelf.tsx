@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 
-import { addressOfExample } from "#/doc/patternPages";
 import type { TPatternKind } from "#/doc/patterns";
+import { addressOfExample } from "#/doc/patterns/pages";
 import { ALL_EXAMPLES, examplesFound } from "#/editor/exampleList";
 import { type IPatternExample, PATTERN_EXAMPLES } from "#/editor/patternExamples";
 

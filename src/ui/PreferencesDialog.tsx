@@ -1,4 +1,4 @@
-import { EASES } from "#/doc/easing";
+import { EASES } from "#/doc/animation/easing";
 import { ask } from "#/editor/ask";
 import { countKeptDocs, deleteEverything } from "#/editor/persistence";
 import { DEFAULT_PREFERENCES, type IPreferences, useEditor } from "#/editor/store";

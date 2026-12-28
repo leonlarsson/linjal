@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { checkDoc } from "../check";
+import { checkDoc } from "../checking/check";
 
 import { loadBlocks } from "./blockLoader";
 import { drawPixels, newUnderlay } from "./draw";

@@ -2,7 +2,7 @@ import { formatForDisplay, useHotkeys } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
 import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { docMoves } from "#/doc/pose";
+import { docMoves } from "#/doc/animation/pose";
 import { useQuestion } from "#/editor/ask";
 import {
 	arrange,

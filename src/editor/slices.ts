@@ -1,6 +1,6 @@
 import { newId } from "#/doc/ids";
-import { cropOf, WHOLE_PATTERN } from "#/doc/patternCrop";
 import { patternKindOf, type TPatternKind } from "#/doc/patterns";
+import { cropOf, WHOLE_PATTERN } from "#/doc/patterns/shared/crop";
 import { BackgroundSchema } from "#/doc/schema";
 import {
 	areaOf,
@@ -25,8 +25,8 @@ import {
 	type TSlicePiece,
 	type TSliceSize,
 	withCut,
-} from "#/doc/slice";
-import { courseOf, MOST_BULGE } from "#/doc/sliceCourse";
+} from "#/doc/slice/slice";
+import { courseOf, MOST_BULGE } from "#/doc/slice/sliceCourse";
 import { lightnessOf, mixColors } from "#/lib/color";
 import {
 	add,

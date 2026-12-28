@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { IBounds, TVec } from "#/lib/math";
 
+import { newEffect } from "./animation/effects";
 import {
 	artworkBox,
 	boxAtSize,
@@ -11,8 +12,8 @@ import {
 	sizeInProportion,
 	withArtboard,
 } from "./artboard";
+import { repairDoc } from "./checking/repair";
 import { buildDisplayList } from "./displayList";
-import { newEffect } from "./effects";
 import { ellipseShape, newDoc, polylineShape, rectShape } from "./makers";
 import {
 	DEFAULT_PATTERN,
@@ -29,8 +30,7 @@ import {
 	pictureDifference,
 	shifted,
 	track,
-} from "./pictureTesting";
-import { repairDoc } from "./repair";
+} from "./patterns/shared/pictureTesting";
 import type { TDoc, TShape } from "./schema";
 import { STARTERS } from "./starters";
 

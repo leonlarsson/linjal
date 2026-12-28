@@ -1,9 +1,37 @@
-import { isAnimatable, isOutlineProperty, pointProperty, surfaceProperty } from "#/doc/animatable";
-import { curveOfEdge, isStraightEdge, type TCurve } from "#/doc/bezier";
-import { combineShapes, type ICombined, type TBooleanKind } from "#/doc/boolean";
-import { retimedClips } from "#/doc/clips";
-import { bakeCorners, cornerRadiusOf } from "#/doc/corners";
+import {
+	isAnimatable,
+	isOutlineProperty,
+	pointProperty,
+	surfaceProperty,
+} from "#/doc/animation/animatable";
+import { retimedClips } from "#/doc/animation/clips";
+import { trackOf } from "#/doc/animation/pose";
+import { retimed } from "#/doc/animation/retime";
+import { repeatKeys, reverseKeys, spanOfKeys } from "#/doc/animation/retimeKeys";
 import { buildDisplayList, matrixOfShape, sceneOf, symmetryMatrices } from "#/doc/displayList";
+import { curveOfEdge, isStraightEdge, type TCurve } from "#/doc/geometry/bezier";
+import { combineShapes, type ICombined, type TBooleanKind } from "#/doc/geometry/boolean";
+import { bakeCorners, cornerRadiusOf } from "#/doc/geometry/corners";
+import {
+	connectedPoints,
+	connectWithLine,
+	dissolvePoint,
+	dropDoubledEdges,
+	mergePoints,
+	removeEdges,
+	removePoints,
+	setEdgeCurved,
+	setPointSmooth,
+	weldPoints,
+} from "#/doc/geometry/network";
+import { offsetOfShape, outlineOfShapeStroke } from "#/doc/geometry/stroker";
+import {
+	addCrossingOf,
+	edgeIdsOfSurfaceKey,
+	freshTopologyOf,
+	paintOfSurface,
+	topologyOf,
+} from "#/doc/geometry/topology";
 import {
 	groupIdsUnder,
 	groupOf,
@@ -16,20 +44,9 @@ import {
 	wholeGroupOf,
 } from "#/doc/groups";
 import { newId } from "#/doc/ids";
+import { mainColorOf } from "#/doc/look/paint";
 import { makeGroup } from "#/doc/makers";
 import { numberedNames } from "#/doc/names";
-import {
-	connectedPoints,
-	connectWithLine,
-	dissolvePoint,
-	dropDoubledEdges,
-	mergePoints,
-	removeEdges,
-	removePoints,
-	setEdgeCurved,
-	setPointSmooth,
-	weldPoints,
-} from "#/doc/network";
 import {
 	applySymmetry,
 	applyTransform,
@@ -41,11 +58,7 @@ import {
 	subdivideEdges,
 	transformPoints,
 } from "#/doc/operations";
-import { mainColorOf } from "#/doc/paint";
 import { paced } from "#/doc/pixels/frames";
-import { trackOf } from "#/doc/pose";
-import { retimed } from "#/doc/retime";
-import { repeatKeys, reverseKeys, spanOfKeys } from "#/doc/retimeKeys";
 import {
 	DOCUMENT_ID,
 	type TDoc,
@@ -55,15 +68,7 @@ import {
 	type TShape,
 	type TTrack,
 } from "#/doc/schema";
-import { offsetOfShape, outlineOfShapeStroke } from "#/doc/stroker";
-import { displayListToSvg } from "#/doc/svg";
-import {
-	addCrossingOf,
-	edgeIdsOfSurfaceKey,
-	freshTopologyOf,
-	paintOfSurface,
-	topologyOf,
-} from "#/doc/topology";
+import { displayListToSvg } from "#/doc/svg/svg";
 import { applyMatrix, centerOf, clamp, isEmptyBounds, scaleOf, type TVec } from "#/lib/math";
 
 import { ownerOf, removeKeyAt, SAME_TIME, setKey, valueAt, writeAnimated } from "./animate";

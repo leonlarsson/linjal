@@ -11,8 +11,8 @@ import {
 	simplifyStops,
 	spreadStops,
 	stopOrder,
-} from "#/doc/gradientStops";
-import { paintToCss } from "#/doc/paint";
+} from "#/doc/look/gradientStops";
+import { paintToCss } from "#/doc/look/paint";
 import type { TGradientStop } from "#/doc/schema";
 import { useEditor } from "#/editor/store";
 import { notify } from "#/editor/toasts";

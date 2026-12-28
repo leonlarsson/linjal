@@ -1,7 +1,7 @@
 import { applyMatrix, distance, type IBounds, type TMatrix, type TVec } from "#/lib/math";
 
-import { polygonPath } from "../path";
-import { areaOf, withinBox } from "../patternParts";
+import { polygonPath } from "../geometry/path";
+import { areaOf, withinBox } from "../patterns/shared/parts";
 
 import { type IGroupTrack, type ISlot, PathTrack, Presence, Rows } from "./follow";
 import { cornersOf, isOneCell, STRAIGHT } from "./wholeMove";

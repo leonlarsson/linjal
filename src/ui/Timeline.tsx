@@ -10,12 +10,12 @@ import {
 	useSyncExternalStore,
 } from "react";
 
-import { labelOfProperty, pointOfProperty } from "#/doc/animatable";
-import { clipTimesOf } from "#/doc/clips";
-import { EASES, nameOfEase } from "#/doc/easing";
-import { effectInfo } from "#/doc/effects";
+import { labelOfProperty, pointOfProperty } from "#/doc/animation/animatable";
+import { clipTimesOf } from "#/doc/animation/clips";
+import { EASES, nameOfEase } from "#/doc/animation/easing";
+import { effectInfo } from "#/doc/animation/effects";
+import { stretchedTimes } from "#/doc/animation/retimeKeys";
 import { pathOfGroup } from "#/doc/groups";
-import { stretchedTimes } from "#/doc/retimeKeys";
 import { DOCUMENT_ID, type TEase, type TShape, type TTrack } from "#/doc/schema";
 import {
 	addClip,

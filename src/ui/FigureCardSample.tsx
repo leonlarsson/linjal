@@ -1,4 +1,4 @@
-import type { TFigureCard } from "#/doc/patternFigures";
+import type { TFigureCard } from "#/doc/patterns/figures/figures";
 
 import styles from "./PatternSettings.module.css";
 

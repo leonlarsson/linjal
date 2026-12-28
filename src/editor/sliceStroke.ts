@@ -1,5 +1,5 @@
-import { shapeOfBulge, type TCutShape } from "#/doc/slice";
-import { LEAST_BULGE, MOST_BULGE } from "#/doc/sliceCourse";
+import { shapeOfBulge, type TCutShape } from "#/doc/slice/slice";
+import { LEAST_BULGE, MOST_BULGE } from "#/doc/slice/sliceCourse";
 import { cross, distance, dot, lerpVec, normalize, sub, type TVec } from "#/lib/math";
 
 /** What a hand drew, as a cut: its two places and what it runs along between them. */

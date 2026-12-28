@@ -6,7 +6,7 @@ import {
 	type TSlice,
 	type TSlicePiece,
 	type TSliceSize,
-} from "#/doc/slice";
+} from "#/doc/slice/slice";
 
 import {
 	heldOfLink,

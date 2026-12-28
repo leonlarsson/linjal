@@ -1,4 +1,4 @@
-import { lettersOf, PATTERN_KIND_PAGES } from "#/doc/patternPages";
+import { lettersOf, PATTERN_KIND_PAGES } from "#/doc/patterns/pages";
 import { APP_NAME } from "#/lib/app";
 import { colorWordsOf } from "#/lib/colorWords";
 

@@ -1,11 +1,17 @@
 import { type IBounds, lerp, type TVec, unionBounds } from "#/lib/math";
 
-import { curveLength, curveOfEdge, isInsidePolygons, pointOnCurve, signedArea } from "../bezier";
 import { localBoundsOf, symmetryMatrices } from "../displayList";
+import {
+	curveLength,
+	curveOfEdge,
+	isInsidePolygons,
+	pointOnCurve,
+	signedArea,
+} from "../geometry/bezier";
+import { indexShape, paintOfSurface, polygonsOfSurface, topologyOf } from "../geometry/topology";
+import { mainColorOf } from "../look/paint";
 import { makePoint, newShape, polylineShape } from "../makers";
-import { mainColorOf } from "../paint";
 import type { TEaseCurve, TPaint, TShape } from "../schema";
-import { indexShape, paintOfSurface, polygonsOfSurface, topologyOf } from "../topology";
 
 import {
 	bareCopyOf,

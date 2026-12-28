@@ -1,4 +1,4 @@
-import { pressOf, type TOverprint } from "#/doc/overprint";
+import { pressOf, type TOverprint } from "#/doc/print/overprint";
 
 import styles from "./InkCircles.module.css";
 

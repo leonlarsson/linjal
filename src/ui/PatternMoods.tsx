@@ -1,16 +1,16 @@
 import { useRef } from "react";
 
-import { withHeld } from "#/doc/patternHolds";
+import { withHeld } from "#/doc/patterns/holds";
 import {
 	type IPatternMood,
 	moodOf,
 	PATTERN_MOODS,
 	whyMoodIsOff,
 	withMood,
-} from "#/doc/patternMoods";
-import { STILL, type TPatternMotion, withMovedKept } from "#/doc/patternMotion";
-import type { TPatternMood } from "#/doc/patternOwnSettings";
-import { withSkyKeptInSight } from "#/doc/patternSky";
+} from "#/doc/patterns/moods";
+import { STILL, type TPatternMotion, withMovedKept } from "#/doc/patterns/motion";
+import type { TPatternMood } from "#/doc/patterns/ownSettings";
+import { withSkyKeptInSight } from "#/doc/patterns/sky";
 import type { TPatternSettings } from "#/editor/patterns";
 
 import { BetweenField } from "./kit";

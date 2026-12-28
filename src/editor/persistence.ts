@@ -1,6 +1,6 @@
+import { repairDoc } from "#/doc/checking/repair";
 import { newId } from "#/doc/ids";
 import { newDoc } from "#/doc/makers";
-import { repairDoc } from "#/doc/repair";
 import type { TDoc } from "#/doc/schema";
 import { APP_NAME } from "#/lib/app";
 import { downloadBlob, fileNameOf } from "#/lib/download";

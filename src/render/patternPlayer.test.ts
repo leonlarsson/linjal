@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { newDoc, newShape } from "#/doc/makers";
-import { standInIdOf, standingPatternsOf } from "#/doc/patternStandIn";
 import {
 	DEFAULT_PATTERN,
 	PATTERN_KINDS,
 	type TPatternOptions,
 	withPatternAdded,
 } from "#/doc/patterns";
+import { standInIdOf, standingPatternsOf } from "#/doc/patterns/standIn";
 import type { TDoc } from "#/doc/schema";
 import type { TMatrix } from "#/lib/math";
 

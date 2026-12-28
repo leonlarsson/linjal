@@ -1,10 +1,10 @@
 import { radToDeg, type TVec } from "#/lib/math";
 
 import { symmetryMatrices } from "../displayList";
+import { paintOfSurface, topologyOf } from "../geometry/topology";
+import { mainColorOf } from "../look/paint";
 import { applySymmetry } from "../operations";
-import { mainColorOf } from "../paint";
 import type { TPaint, TShape, TStrokePaint } from "../schema";
-import { paintOfSurface, topologyOf } from "../topology";
 
 import {
 	bareCopyOf,

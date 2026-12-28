@@ -2,8 +2,9 @@ import type { z } from "zod";
 
 import { clamp, round } from "#/lib/math";
 
-import { pointOfProperty, settingPathOf, surfaceOfProperty } from "./animatable";
-import { EFFECTS } from "./effects";
+import { pointOfProperty, settingPathOf, surfaceOfProperty } from "./animation/animatable";
+import { EFFECTS } from "./animation/effects";
+import { numbersIn } from "./checking/schemaWalk";
 import {
 	DOCUMENT_ID,
 	DocSchema,
@@ -12,7 +13,6 @@ import {
 	type TDoc,
 	type TTrack,
 } from "./schema";
-import { numbersIn } from "./schemaWalk";
 
 /**
  * The whole drawing made larger or smaller: every length in the document (positions, stroke

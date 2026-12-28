@@ -1,11 +1,4 @@
 import {
-	type IPageExample,
-	type IPagePreview,
-	type IPageThrow,
-	KIND_PAGE_LINKS,
-	PATTERN_KIND_PAGES,
-} from "#/doc/patternPages";
-import {
 	MARK_SHAPE_NAMES,
 	markShapeOf,
 	patternKindOf,
@@ -13,6 +6,13 @@ import {
 	type TPatternKind,
 	variantOf,
 } from "#/doc/patterns";
+import {
+	type IPageExample,
+	type IPagePreview,
+	type IPageThrow,
+	KIND_PAGE_LINKS,
+	PATTERN_KIND_PAGES,
+} from "#/doc/patterns/pages";
 import { colorWordsOf } from "#/lib/colorWords";
 
 import { mixedExamples } from "./exampleList";

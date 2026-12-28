@@ -1,3 +1,4 @@
+import { docMoves } from "#/doc/animation/pose";
 import { artworkBox } from "#/doc/artboard";
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { newId } from "#/doc/ids";
@@ -19,7 +20,6 @@ import {
 	type TPixels,
 } from "#/doc/pixels/schema";
 import { pixelShape } from "#/doc/pixels/shape";
-import { docMoves } from "#/doc/pose";
 import type { TDoc, TShape } from "#/doc/schema";
 import type { IBounds } from "#/lib/math";
 

@@ -1,14 +1,14 @@
-import { readPath } from "#/doc/animatable";
+import { readPath } from "#/doc/animation/animatable";
+import { tracksOfShape } from "#/doc/animation/pose";
 import { type IDisplayList, sceneOf } from "#/doc/displayList";
-import { isPatternTrack, posePatternOf, withPatternsAt } from "#/doc/patternMotion";
+import { isPatternTrack, posePatternOf, withPatternsAt } from "#/doc/patterns/motion";
 import {
 	type IStandingPattern,
 	patternMadeAt,
 	standInIdOf,
 	standingPatternsOf,
 	withStandIns,
-} from "#/doc/patternStandIn";
-import { tracksOfShape } from "#/doc/pose";
+} from "#/doc/patterns/standIn";
 import type { TDoc, TPattern, TTrack } from "#/doc/schema";
 import { type IBounds, multiply, scaleOf, type TMatrix } from "#/lib/math";
 

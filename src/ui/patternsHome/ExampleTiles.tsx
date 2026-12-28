@@ -1,7 +1,7 @@
 import { Link, useHydrated } from "@tanstack/react-router";
 import { useLayoutEffect, useRef, useState } from "react";
 
-import { linkToExample } from "#/doc/patternPages";
+import { linkToExample } from "#/doc/patterns/pages";
 import { examplesFound, type ILookedFor } from "#/editor/exampleList";
 import {
 	type IListedExample,

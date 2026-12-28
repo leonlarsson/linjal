@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkDoc } from "#/doc/check";
+import { checkDoc } from "#/doc/checking/check";
 import { buildDisplayList } from "#/doc/displayList";
 import {
 	areaOf,
@@ -22,7 +22,7 @@ import {
 	type TSlice,
 	withCutAt,
 	withoutCut,
-} from "#/doc/slice";
+} from "#/doc/slice/slice";
 import { agentIndex, EXAMPLE_SLICE } from "#/lib/agentGuide";
 import { seededRandom, type TVec } from "#/lib/math";
 

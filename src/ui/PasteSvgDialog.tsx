@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { svgInText } from "#/doc/svgText";
+import { svgInText } from "#/doc/svg/svgText";
 import { importSvgCode } from "#/editor/importing";
 import { useEditor } from "#/editor/store";
 

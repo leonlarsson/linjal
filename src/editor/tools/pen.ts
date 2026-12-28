@@ -1,5 +1,5 @@
-import type { TCurve } from "#/doc/bezier";
 import type { IPosedShape } from "#/doc/displayList";
+import type { TCurve } from "#/doc/geometry/bezier";
 import {
 	addEdge,
 	addPoint,
@@ -7,7 +7,7 @@ import {
 	edgesAtPoint,
 	removeLoosePoints,
 	splitEdge,
-} from "#/doc/network";
+} from "#/doc/geometry/network";
 import type { TShape } from "#/doc/schema";
 import {
 	applyMatrix,

@@ -7,8 +7,8 @@ import {
 	type TCutShape,
 	type TSlice,
 	type TSliceCut,
-} from "#/doc/slice";
-import { circleOf, courseOf } from "#/doc/sliceCourse";
+} from "#/doc/slice/slice";
+import { circleOf, courseOf } from "#/doc/slice/sliceCourse";
 import { clamp, distance, dot, lerp, lerpVec, normalize, sub, type TVec } from "#/lib/math";
 import { clipRound, drawLine, drawSlice, type ISlicePlace, washPiece } from "#/render/sliceDraw";
 

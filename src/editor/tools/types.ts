@@ -1,4 +1,4 @@
-import type { TCurve } from "#/doc/bezier";
+import type { TCurve } from "#/doc/geometry/bezier";
 import type { TShape } from "#/doc/schema";
 import type { IBounds, TMatrix, TVec } from "#/lib/math";
 

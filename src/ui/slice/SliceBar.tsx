@@ -8,7 +8,7 @@ import {
 	type TSlicePiece,
 	type TSliceSize,
 	withoutCut,
-} from "#/doc/slice";
+} from "#/doc/slice/slice";
 import {
 	colorChoicesOf,
 	colorSetIn,

@@ -3,9 +3,9 @@ import { describe, expect, test } from "vitest";
 
 import { buildDisplayList, type IDisplayList, type IDrawGroup } from "#/doc/displayList";
 import { withFinishes } from "#/doc/finishes";
-import { FINISH_LOOKS } from "#/doc/finishLooks";
-import { filled, type IFinishSheet, laid } from "#/doc/finishParts";
-import { finestScreenSize } from "#/doc/finishScreen";
+import { FINISH_LOOKS } from "#/doc/finishes/finishLooks";
+import { filled, type IFinishSheet, laid } from "#/doc/finishes/finishParts";
+import { finestScreenSize } from "#/doc/finishes/finishScreen";
 import {
 	finishColorsOf,
 	finishListOf,
@@ -13,19 +13,20 @@ import {
 	LAMP_COLORS,
 	LAMP_SETTINGS,
 	newFinish,
-} from "#/doc/finishSettings";
-import { rectPath } from "#/doc/path";
-import { thrownFrom } from "#/doc/patternHolds";
+} from "#/doc/finishes/finishSettings";
+import { lightOfPicture } from "#/doc/finishes/pictureLight";
+import { rectPath } from "#/doc/geometry/path";
+import { speckPixels } from "#/doc/look/specks";
+import { DEFAULT_PATTERN, randomPattern } from "#/doc/patterns";
+import { thrownFrom } from "#/doc/patterns/holds";
 import {
 	motionAfterThrow,
 	PATTERN_MOTIONS,
 	presetsOn,
 	type TPatternMotion,
 	withPreset,
-} from "#/doc/patternMotion";
-import type { TOwnSetting } from "#/doc/patternOwnSettings";
-import { DEFAULT_PATTERN, randomPattern } from "#/doc/patterns";
-import { lightOfPicture } from "#/doc/pictureLight";
+} from "#/doc/patterns/motion";
+import type { TOwnSetting } from "#/doc/patterns/ownSettings";
 import {
 	FinishesSchema,
 	FinishSchema,
@@ -33,8 +34,7 @@ import {
 	type TFinish,
 	type TFinishKind,
 } from "#/doc/schema";
-import { speckPixels } from "#/doc/specks";
-import { displayListToSvg } from "#/doc/svg";
+import { displayListToSvg } from "#/doc/svg/svg";
 import type { IPatternPicture } from "#/editor/patternLink";
 import { docOfPicture, GridSchema, patternFromLink, patternToLink } from "#/editor/patternLink";
 import type { TPatternSettings } from "#/editor/patterns";

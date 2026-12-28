@@ -12,8 +12,8 @@ import {
 } from "#/lib/math";
 
 import type { IDisplayList, IDrawGroup, IDrawItem, IDrawLayer } from "../displayList";
-import type { TResolvedPaint } from "../paint";
-import { type TPath, withMarksDrawnOut, withRowsDrawnOut } from "../path";
+import { type TPath, withMarksDrawnOut, withRowsDrawnOut } from "../geometry/path";
+import type { TResolvedPaint } from "../look/paint";
 import { pictureNumber } from "../pixels/draw";
 import type { TBlend } from "../schema";
 

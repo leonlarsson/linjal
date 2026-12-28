@@ -1,5 +1,5 @@
-import { PrintSettingsSchema, type TPrintSettings } from "#/doc/paper";
-import { layOutPrint } from "#/doc/printLayout";
+import { PrintSettingsSchema, type TPrintSettings } from "#/doc/print/paper";
+import { layOutPrint } from "#/doc/print/printLayout";
 import type { TDoc } from "#/doc/schema";
 import { APP_NAME } from "#/lib/app";
 

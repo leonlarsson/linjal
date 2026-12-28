@@ -7,12 +7,12 @@ import {
 	unionBounds,
 } from "#/lib/math";
 
+import { docMoves } from "./animation/pose";
 import { buildDisplayList } from "./displayList";
-import { drawnBoxOf } from "./drawnBox";
+import { drawnBoxOf } from "./geometry/drawnBox";
 import { membersOf, pathOfGroup } from "./groups";
-import { isPatternTrack } from "./patternMotion";
 import { makePattern, type TPatternOptions, withPatternRemade } from "./patterns";
-import { docMoves } from "./pose";
+import { isPatternTrack } from "./patterns/motion";
 import { withMotionsScaled } from "./readyMotions";
 import { scaleDoc } from "./scaleDoc";
 import type { TDoc, TGroup, TShape, TTransform } from "./schema";

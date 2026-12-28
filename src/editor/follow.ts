@@ -1,9 +1,9 @@
+import { shareOfDistance, startFor } from "#/doc/animation/follow";
+import { poseShape } from "#/doc/animation/pose";
 import { lineOfShape, sceneOf } from "#/doc/displayList";
-import { shareOfDistance, startFor } from "#/doc/follow";
 import { wholeGroupOf } from "#/doc/groups";
-import { poseShape } from "#/doc/pose";
 import { FollowSchema, type TDoc, type TFollow, type TShape } from "#/doc/schema";
-import { measurePath } from "#/doc/textOnPath";
+import { measurePath } from "#/doc/text/textOnPath";
 import { applyMatrix, type TVec } from "#/lib/math";
 
 import { writeAnimated } from "./animate";
@@ -13,7 +13,7 @@ import { sceneNow } from "./tools/shared";
 
 /**
  * Moving along a path: a shape, or a group as one, rides another shape's line a whole number
- * of times per loop (`doc/follow.ts`, placed by `poseFollowers()` in the display list). The
+ * of times per loop (`doc/animation/follow.ts`, placed by `poseFollowers()` in the display list). The
  * rider names its line (`follow.lineId`), so the line can be reshaped, moved or animated after.
  */
 

@@ -1,5 +1,5 @@
 import { buildDisplayList } from "#/doc/displayList";
-import { type IPictureLook, LOOK_WIDTH, lookOfPixels } from "#/doc/pictureLook";
+import { type IPictureLook, LOOK_WIDTH, lookOfPixels } from "#/doc/patterns/pictureLook";
 import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
 
 import { bitmapFrom, renderToCanvas } from "./drawCanvas";

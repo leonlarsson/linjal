@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { applyMatrix } from "#/lib/math";
 
+import { newEffect } from "./animation/effects";
+import { isDocAnimated } from "./animation/pose";
+import { repairDoc } from "./checking/repair";
 import { buildDisplayList, sceneOf } from "./displayList";
-import { newEffect } from "./effects";
 import { groupsForCopies, isMask, masksOf, membersOf, tidyGroups, topGroupIdOf } from "./groups";
 import { makeEdge, makeGroup, makePoint, newDoc, newShape, rectShape } from "./makers";
-import { isDocAnimated } from "./pose";
-import { repairDoc } from "./repair";
-import { displayListToSvg } from "./svg";
+import { displayListToSvg } from "./svg/svg";
 
 const docOf = (groupIds: (string | null)[], groups: string[]) =>
 	newDoc({

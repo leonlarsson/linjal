@@ -9,7 +9,7 @@ import {
 	networkOfSubpaths,
 	parsePathData,
 	transformSubpath,
-} from "../svgPath";
+} from "../svg/svgPath";
 
 import { LETTERING } from "./lettering";
 

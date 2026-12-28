@@ -1,8 +1,7 @@
 import { useMemo } from "react";
 
+import { topologyOf } from "#/doc/geometry/topology";
 import { membersOf, pathOfGroup } from "#/doc/groups";
-import { shuffled } from "#/doc/patternHolds";
-import { type TPatternMotion, withMotionOf } from "#/doc/patternMotion";
 import {
 	DEFAULT_PATTERN,
 	makePattern,
@@ -11,8 +10,9 @@ import {
 	withPatternAdded,
 	withPatternRemade,
 } from "#/doc/patterns";
+import { shuffled } from "#/doc/patterns/holds";
+import { type TPatternMotion, withMotionOf } from "#/doc/patterns/motion";
 import { PatternSchema, type TDoc, type TShape } from "#/doc/schema";
-import { topologyOf } from "#/doc/topology";
 import { APP_NAME } from "#/lib/app";
 import { keepOnHotReload } from "#/lib/hot";
 import type { IBounds } from "#/lib/math";

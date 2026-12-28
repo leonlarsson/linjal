@@ -1,13 +1,13 @@
 import { patternsFillingArtboard } from "#/doc/artboard";
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
+import { pathToSvg } from "#/doc/geometry/path";
 import { membersOf } from "#/doc/groups";
-import { POINTS_PER_MM, type TPrintSettings } from "#/doc/paper";
-import { pathToSvg } from "#/doc/path";
-import { withPatternsAt } from "#/doc/patternMotion";
-import { isRepeating } from "#/doc/patternRepeats";
 import { variantOf, withPatternRemade } from "#/doc/patterns";
-import { writePdf } from "#/doc/pdfWriter";
-import { floorOf, type IPrintLayout, layOutPrint } from "#/doc/printLayout";
+import { withPatternsAt } from "#/doc/patterns/motion";
+import { isRepeating } from "#/doc/patterns/shared/repeats";
+import { writePdf } from "#/doc/pdf/pdfWriter";
+import { POINTS_PER_MM, type TPrintSettings } from "#/doc/print/paper";
+import { floorOf, type IPrintLayout, layOutPrint } from "#/doc/print/printLayout";
 import type { TDoc } from "#/doc/schema";
 import type { IBounds, TMatrix } from "#/lib/math";
 

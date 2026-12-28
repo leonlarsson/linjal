@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { checkDoc } from "../check";
+import { checkDoc } from "../checking/check";
+import { plainIssues } from "../checking/issues";
+import { repairDoc } from "../checking/repair";
 import { buildDisplayList } from "../displayList";
-import { plainIssues } from "../issues";
 import { newDocOf } from "../makers";
 import { startMotionSvg } from "../motionSvg";
-import { repairDoc } from "../repair";
 import type { TDoc } from "../schema";
-import { displayListToSvg } from "../svg";
+import { displayListToSvg } from "../svg/svg";
 
 import { loadBlocks } from "./blockLoader";
 import { drawPixels, NOTHING, pictureOf, placeAt } from "./draw";

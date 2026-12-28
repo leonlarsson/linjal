@@ -1,7 +1,7 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import { type PointerEvent as ReactPointerEvent, useRef } from "react";
 
-import { type TWidthStop, widthShareAt } from "#/doc/widthProfile";
+import { type TWidthStop, widthShareAt } from "#/doc/geometry/widthProfile";
 import { clamp } from "#/lib/math";
 
 import { Field, useArrows, useKeepsFocus } from "./kit";

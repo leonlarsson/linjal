@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
-import { PATTERN_KIND_PAGES } from "#/doc/patternPages";
 import { patternKindOf } from "#/doc/patterns";
+import { PATTERN_KIND_PAGES } from "#/doc/patterns/pages";
 import { kindsFound } from "#/editor/kindSearch";
 import { FIRST_KINDS, KINDS_IN_ORDER } from "#/editor/patternsHome";
 

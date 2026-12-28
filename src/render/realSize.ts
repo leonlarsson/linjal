@@ -1,4 +1,4 @@
-import { MM_PER_INCH, mmOf, type TPrintUnit } from "#/doc/paper";
+import { MM_PER_INCH, mmOf, type TPrintUnit } from "#/doc/print/paper";
 
 import { largestInCanvas } from "./exports";
 

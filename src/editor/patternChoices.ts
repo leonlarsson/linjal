@@ -1,4 +1,4 @@
-import { NOTHING_HELD, PATTERN_HOLDS, type THeld, type TPatternHold } from "#/doc/patternHolds";
+import { NOTHING_HELD, PATTERN_HOLDS, type THeld, type TPatternHold } from "#/doc/patterns/holds";
 import { APP_NAME } from "#/lib/app";
 import { keepOnHotReload } from "#/lib/hot";
 

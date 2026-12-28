@@ -1,6 +1,6 @@
 import { memo, type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 
-import type { TSlice, TSlicePiece } from "#/doc/slice";
+import type { TSlice, TSlicePiece } from "#/doc/slice/slice";
 import {
 	colorSetIn,
 	colorsOfSlice,

@@ -11,21 +11,21 @@ import {
 } from "react";
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
-import { allPlacedOf } from "#/doc/finishSettings";
-import { unfinishedMarginOf } from "#/doc/finishSheet";
+import { allPlacedOf } from "#/doc/finishes/finishSettings";
+import { unfinishedMarginOf } from "#/doc/finishes/finishSheet";
 import { newDocOf } from "#/doc/makers";
-import { cropOf, whyNoCrop } from "#/doc/patternCrop";
-import { shuffled, thrownFrom } from "#/doc/patternHolds";
+import { boxInsideMargin, DEFAULT_PATTERN, makePattern, patternKindOf } from "#/doc/patterns";
+import { shuffled, thrownFrom } from "#/doc/patterns/holds";
 import {
 	motionAfterThrow,
 	type TPatternMotion,
 	withMovingSkyKept,
 	withSettingsEdit,
-} from "#/doc/patternMotion";
-import { type IPlacedList, pickedIn } from "#/doc/patternOwnSettings";
-import { addressOfExample, addressOfKind } from "#/doc/patternPages";
-import { isRepeating } from "#/doc/patternRepeats";
-import { boxInsideMargin, DEFAULT_PATTERN, makePattern, patternKindOf } from "#/doc/patterns";
+} from "#/doc/patterns/motion";
+import { type IPlacedList, pickedIn } from "#/doc/patterns/ownSettings";
+import { addressOfExample, addressOfKind } from "#/doc/patterns/pages";
+import { cropOf, whyNoCrop } from "#/doc/patterns/shared/crop";
+import { isRepeating } from "#/doc/patterns/shared/repeats";
 import { FIRST_SIZE, firstPattern, firstSizeHere, sizeOfThrow } from "#/editor/firstPatterns";
 import { kindOfPicture } from "#/editor/kindShowcase";
 import { patternBrought } from "#/editor/patternBrought";

@@ -49,7 +49,7 @@ try {
 		// The whole loop as a GIF, as the export dialog makes it.
 		const result = await page.evaluate(
 			async ({ input, scale }) => {
-				const { repairDoc } = await import("/src/doc/repair.ts");
+				const { repairDoc } = await import("/src/doc/checking/repair.ts");
 				const { exportDoc } = await import("/src/render/exports.ts");
 				const doc = repairDoc(input);
 
@@ -83,7 +83,7 @@ try {
 	for (const time of times) {
 		const result = await page.evaluate(
 			async ({ input, time, scale }) => {
-				const { repairDoc } = await import("/src/doc/repair.ts");
+				const { repairDoc } = await import("/src/doc/checking/repair.ts");
 				const { exportDoc } = await import("/src/render/exports.ts");
 				const doc = repairDoc(input);
 

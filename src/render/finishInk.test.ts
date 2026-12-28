@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
 
 import { buildDisplayList, type IDisplayList, type IDrawGroup } from "#/doc/displayList";
-import { coversOf } from "#/doc/finishInk";
-import { settingsAt, withSettingsEdit } from "#/doc/patternMotion";
+import { coversOf } from "#/doc/finishes/finishInk";
 import { randomPattern } from "#/doc/patterns";
+import { settingsAt, withSettingsEdit } from "#/doc/patterns/motion";
 import { FinishesSchema, type TDoc, type TFinish } from "#/doc/schema";
 import { MOVING_EXAMPLES, pictureOfExample } from "#/editor/patternExamples";
 import { docOfPicture, GridSchema, type IPatternPicture } from "#/editor/patternLink";

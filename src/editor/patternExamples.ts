@@ -1,5 +1,5 @@
-import { STILL, type TPatternMotion, withDuration } from "#/doc/patternMotion";
 import { DEFAULT_PATTERN, PATTERN_KINDS, patternKindOf } from "#/doc/patterns";
+import { STILL, type TPatternMotion, withDuration } from "#/doc/patterns/motion";
 import { BackgroundSchema } from "#/doc/schema";
 
 import {

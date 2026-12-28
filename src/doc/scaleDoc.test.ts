@@ -1,15 +1,20 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { repairDoc } from "./checking/repair";
+import { numbersIn } from "./checking/schemaWalk";
 import { buildDisplayList } from "./displayList";
 import { newDoc, rectShape } from "./makers";
-import { ownSettingsOf } from "./patternOwnSettings";
 import { makePattern, PATTERN_KINDS, randomPattern } from "./patterns";
-import { difference, enlarged, everything, pictureDifference } from "./pictureTesting";
-import { repairDoc } from "./repair";
+import { ownSettingsOf } from "./patterns/ownSettings";
+import {
+	difference,
+	enlarged,
+	everything,
+	pictureDifference,
+} from "./patterns/shared/pictureTesting";
 import { LENGTHS, NOT_LENGTHS, PART_PATHS, scaleDoc } from "./scaleDoc";
 import { DocSchema, PaintSchema, StrokePaintSchema, type TDoc } from "./schema";
-import { numbersIn } from "./schemaWalk";
 import { STARTERS } from "./starters";
 
 const expectDrawnLarger = (doc: TDoc, by: number, within = 0.02) => {

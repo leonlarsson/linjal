@@ -1,6 +1,6 @@
 // Checks a document file before it's opened in the editor: `pnpm doc:check <file.json>`.
 // Says whether it opens, what in it would be dropped or never drawn, and what it holds
-// (`checkDoc()` in src/doc/check.ts). Exits with 1 when it wouldn't open.
+// (`checkDoc()` in src/doc/checking/check.ts). Exits with 1 when it wouldn't open.
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,7 +35,7 @@ const server = await createServer({
 });
 
 try {
-	const { checkDoc } = await server.ssrLoadModule("/src/doc/check.ts");
+	const { checkDoc } = await server.ssrLoadModule("/src/doc/checking/check.ts");
 	const { blocksForUnknown } = await server.ssrLoadModule("/src/doc/pixels/blockLoader.ts");
 	await blocksForUnknown(input);
 	const result = checkDoc(input);

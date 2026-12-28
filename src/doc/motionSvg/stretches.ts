@@ -1,5 +1,5 @@
-import { partOfCurve } from "../bezier";
-import { areaOf } from "../patternParts";
+import { partOfCurve } from "../geometry/bezier";
+import { areaOf } from "../patterns/shared/parts";
 
 import { type IPathRun, Rows } from "./follow";
 import { cornersOf, STRAIGHT, sharedArea } from "./wholeMove";

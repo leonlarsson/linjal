@@ -5,13 +5,13 @@ import {
 	type IGlassStrip,
 	mirrorsOf,
 	type TGlassLight,
-} from "#/doc/finishGlass";
+} from "#/doc/finishes/finishGlass";
 import { applyMatrix, invert, lerp, multiply, scaleOf, type TMatrix, type TVec } from "#/lib/math";
 
 import type { ILayer, IRect, TContext } from "./drawCanvas";
 
 /**
- * Draws what's behind a pane of ribbed glass (`doc/finishGlass.ts`): a picture already drawn is
+ * Draws what's behind a pane of ribbed glass (`doc/finishes/finishGlass.ts`): a picture already drawn is
  * copied over in strips, as wide or narrow as each shows it. This is for browsers that have no
  * graphics card to ask (`glassShader.ts`), and leaves the light on the ribs to be drawn over it.
  */

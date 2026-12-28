@@ -195,7 +195,7 @@ test("a resized document exports the same picture, pixel by pixel", async ({ pag
 		// Paths the dev server serves, which TypeScript knows nothing of.
 		const load = (path: string) => import(/* @vite-ignore */ path);
 		const { STARTERS } = await load("/src/doc/starters/index.ts");
-		const { everything } = await load("/src/doc/pictureTesting.ts");
+		const { everything } = await load("/src/doc/patterns/shared/pictureTesting.ts");
 		const { scaleDoc } = await load("/src/doc/scaleDoc.ts");
 		const { withArtboard } = await load("/src/doc/artboard.ts");
 		const { exportDoc } = await load("/src/render/exports.ts");

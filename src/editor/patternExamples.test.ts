@@ -2,12 +2,12 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { freshTopologyOf } from "#/doc/geometry/topology";
 import { copyOfShape } from "#/doc/operations";
-import { STILL, settingsAt, withDuration, withPatternsAt } from "#/doc/patternMotion";
-import { addressOfExample } from "#/doc/patternPages";
-import { paintPixelLand } from "#/doc/patternPixelLand";
 import { DEFAULT_PATTERN, makePattern, PATTERN_FAMILIES, PATTERN_KINDS } from "#/doc/patterns";
-import { freshTopologyOf } from "#/doc/topology";
+import { STILL, settingsAt, withDuration, withPatternsAt } from "#/doc/patterns/motion";
+import { addressOfExample } from "#/doc/patterns/pages";
+import { paintPixelLand } from "#/doc/patterns/pixelLand/pixelLand";
 import { APP_URL } from "#/lib/app";
 
 import { exampleOfAddress } from "./exampleLinks";

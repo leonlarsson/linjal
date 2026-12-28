@@ -1,5 +1,5 @@
-import { sketchOfRow } from "#/doc/patternLightBars";
-import type { TLightRow } from "#/doc/patternLightLook";
+import { sketchOfRow } from "#/doc/patterns/lightBars/lightBars";
+import type { TLightRow } from "#/doc/patterns/lightBars/lightLook";
 
 import styles from "./PatternSettings.module.css";
 

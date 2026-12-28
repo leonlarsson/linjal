@@ -11,8 +11,8 @@ import {
 	rowsOfDraft,
 	type TDraftSettings,
 	withCrossing,
-} from "#/doc/patternWeaveDrafts";
-import { OWN_DRAFTS } from "#/doc/patternWeaveLooks";
+} from "#/doc/patterns/weave/weaveDrafts";
+import { OWN_DRAFTS } from "#/doc/patterns/weave/weaveLooks";
 import { Field, Hint, IconButton, SelectField, VectorField } from "#/ui/kit";
 
 import styles from "./WeaveDraft.module.css";

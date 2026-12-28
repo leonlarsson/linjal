@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * Writes src/doc/characterOutlines.ts: the outlines of every character on a keyboard, from the
+ * Writes src/doc/text/characterOutlines.ts: the outlines of every character on a keyboard, from the
  * app's typewriter font in two weights, as path data round the middle of their cell. Patterns are
  * plain data made without a browser, so they can't load a font: pictures made of characters are
  * typed with these.
  *
- * It also writes src/doc/letterOutlines.ts: letters and digits from the app's plain font and its
+ * It also writes src/doc/text/letterOutlines.ts: letters and digits from the app's plain font and its
  * display font, upright and leaning, each with how wide it is, for names set on a drawing.
  *
  *   node scripts/bake-characters.mjs

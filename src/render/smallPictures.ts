@@ -1,8 +1,8 @@
 import { buildDisplayList } from "#/doc/displayList";
 import { newDocOf } from "#/doc/makers";
-import type { TOverprint, TPlate } from "#/doc/overprint";
 import { makePattern, type TPatternOptions } from "#/doc/patterns";
-import type { TSlice } from "#/doc/slice";
+import type { TOverprint, TPlate } from "#/doc/print/overprint";
+import type { TSlice } from "#/doc/slice/slice";
 import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
 
 import { bitmapFrom, renderToCanvas } from "./drawCanvas";

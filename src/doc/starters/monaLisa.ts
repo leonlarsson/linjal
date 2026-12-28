@@ -1,6 +1,7 @@
 import type { TVec } from "#/lib/math";
 
-import { newEffect } from "../effects";
+import { newEffect } from "../animation/effects";
+import { topologyOf } from "../geometry/topology";
 import { newId } from "../ids";
 import {
 	ellipseShape,
@@ -14,7 +15,6 @@ import {
 	rectShape,
 } from "../makers";
 import { ShapeSchema, type TDoc, type TShape, type TTrack } from "../schema";
-import { topologyOf } from "../topology";
 
 const WIDTH = 1080;
 const HEIGHT = 1620;

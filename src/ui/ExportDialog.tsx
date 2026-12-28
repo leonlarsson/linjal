@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { clipTimesOf } from "#/doc/clips";
+import { clipTimesOf } from "#/doc/animation/clips";
+import { retimeDoc } from "#/doc/animation/retime";
 import { buildDisplayList } from "#/doc/displayList";
-import { hasFinish } from "#/doc/finishSettings";
+import { hasFinish } from "#/doc/finishes/finishSettings";
 import { pixelSizeIn } from "#/doc/pixels/shape";
-import { retimeDoc } from "#/doc/retime";
 import type { TDoc } from "#/doc/schema";
 import { useEditor } from "#/editor/store";
 import { notify } from "#/editor/toasts";

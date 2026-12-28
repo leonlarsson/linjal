@@ -1,5 +1,5 @@
-import type { TGlassLight } from "#/doc/patternGlassLayout";
-import { outlineOf, type TGlassShape } from "#/doc/patternGlassShapes";
+import type { TGlassLight } from "#/doc/patterns/glassLights/glassLayout";
+import { outlineOf, type TGlassShape } from "#/doc/patterns/glassLights/glassShapes";
 import { TAU } from "#/lib/math";
 
 import styles from "./PatternSettings.module.css";

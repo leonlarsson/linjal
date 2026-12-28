@@ -1,4 +1,4 @@
-import { readProperty } from "../animatable";
+import { readProperty } from "../animation/animatable";
 import { pathOfGroup } from "../groups";
 import type { TDoc, TEffect, TReadyMotion, TShape, TTrack } from "../schema";
 

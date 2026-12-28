@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
 
-import { PATTERN_HOLDS, seedMatters, type THeld, type TPatternHold } from "#/doc/patternHolds";
+import { PATTERN_HOLDS, seedMatters, type THeld, type TPatternHold } from "#/doc/patterns/holds";
 import { heldNow, hold, onHeldChange } from "#/editor/patternChoices";
 import type { TPatternSettings } from "#/editor/patterns";
 

@@ -1,23 +1,9 @@
 import { z } from "zod";
 
 import { type ISize, LARGEST_SIDE } from "#/doc/artboard";
-import { finishSheetOf, finishSheetOver } from "#/doc/finishSheet";
+import { finishSheetOf, finishSheetOver } from "#/doc/finishes/finishSheet";
 import { newId } from "#/doc/ids";
 import { newDocOf } from "#/doc/makers";
-import { startingCompositionOf } from "#/doc/patternEngravingLook";
-import { partsOfStyle } from "#/doc/patternGuillocheLook";
-import { shuffled } from "#/doc/patternHolds";
-import { startingLandformsOf } from "#/doc/patternLandforms";
-import {
-	PatternMotionSchema,
-	STILL,
-	type TPatternMotion,
-	tracksOfMotion,
-} from "#/doc/patternMotion";
-import { OWN_KEYS, withOwnScaled } from "#/doc/patternOwnSettings";
-import { USUAL_HEIGHT } from "#/doc/patternRidgelineWaves";
-import { roomOfScanlines } from "#/doc/patternScanlinesLook";
-import { roomOfStyle } from "#/doc/patternSpectrogramLook";
 import {
 	DEFAULT_PATTERN,
 	drawsLines,
@@ -27,6 +13,20 @@ import {
 	type TPatternOptions,
 	variantOf,
 } from "#/doc/patterns";
+import { startingCompositionOf } from "#/doc/patterns/engraving/engravingLook";
+import { partsOfStyle } from "#/doc/patterns/guilloche/guillocheLook";
+import { shuffled } from "#/doc/patterns/holds";
+import {
+	PatternMotionSchema,
+	STILL,
+	type TPatternMotion,
+	tracksOfMotion,
+} from "#/doc/patterns/motion";
+import { OWN_KEYS, withOwnScaled } from "#/doc/patterns/ownSettings";
+import { startingLandformsOf } from "#/doc/patterns/ridgelines/landforms";
+import { USUAL_HEIGHT } from "#/doc/patterns/ridgelines/ridgelineWaves";
+import { roomOfScanlines } from "#/doc/patterns/scanlines/scanlinesLook";
+import { roomOfStyle } from "#/doc/patterns/spectrogram/spectrogramLook";
 import {
 	AnimationSchema,
 	BackgroundSchema,

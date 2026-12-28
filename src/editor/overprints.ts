@@ -1,4 +1,7 @@
 import { newId } from "#/doc/ids";
+import { DEFAULT_PATTERN, patternKindOf } from "#/doc/patterns";
+import { withOwnScaled } from "#/doc/patterns/ownSettings";
+import { cropOf, WHOLE_PATTERN } from "#/doc/patterns/shared/crop";
 import {
 	FIRST_FRAME,
 	INKS_OFFERED,
@@ -6,10 +9,7 @@ import {
 	OverprintSchema,
 	type TOverprint,
 	type TOverprintInk,
-} from "#/doc/overprint";
-import { cropOf, WHOLE_PATTERN } from "#/doc/patternCrop";
-import { withOwnScaled } from "#/doc/patternOwnSettings";
-import { DEFAULT_PATTERN, patternKindOf } from "#/doc/patterns";
+} from "#/doc/print/overprint";
 import { lightnessOf } from "#/lib/color";
 import { colorWordOf } from "#/lib/colorWords";
 import { clamp, seededRandom, TAU } from "#/lib/math";

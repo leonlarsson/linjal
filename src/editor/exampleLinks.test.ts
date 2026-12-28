@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { addressOfExample } from "#/doc/patternPages";
+import { addressOfExample } from "#/doc/patterns/pages";
 import { APP_URL } from "#/lib/app";
 
 import {

@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { variationAt } from "#/doc/patternVariations";
+import { variationAt } from "#/doc/patterns/variations";
 
 import {
 	type ITrail,

@@ -1,17 +1,17 @@
 import type { ISize } from "#/doc/artboard";
-import { motionAfterThrow, STILL, settingsAt } from "#/doc/patternMotion";
+import { motionAfterThrow, STILL, settingsAt } from "#/doc/patterns/motion";
 import {
 	type IMoodStep,
 	type IPatternVariation,
 	type TVariationWay,
 	VARIATION_COUNT,
-} from "#/doc/patternVariations";
+} from "#/doc/patterns/variations";
 
 import { DEFAULT_GRID, type IPatternPicture } from "./patternLink";
 
 /**
  * Explore: walls within walls. A wall is one pattern, large, with six round it, each a step away:
- * three near it and three further off (`doc/patternVariations.ts`). Going
+ * three near it and three further off (`doc/patterns/variations.ts`). Going
  * to one of the six makes it the large one of a wall of its own, for as long as someone likes.
  * Where it's been is a trail, which is gone back along the way it was come.
  */

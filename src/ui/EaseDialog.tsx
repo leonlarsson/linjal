@@ -1,6 +1,6 @@
 import { type PointerEvent as ReactPointerEvent, useRef, useState } from "react";
 
-import { curveOfEase, DEFAULT_EASE_CURVE, easeAlongCurve } from "#/doc/easing";
+import { curveOfEase, DEFAULT_EASE_CURVE, easeAlongCurve } from "#/doc/animation/easing";
 import type { TEaseCurve } from "#/doc/schema";
 import { setEaseOfSelectedKeys } from "#/editor/commands";
 import { changeFollow, followOfRiders, ridersOf } from "#/editor/follow";

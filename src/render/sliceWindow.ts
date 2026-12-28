@@ -1,5 +1,5 @@
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
-import { docOfSlice, placedSlice, type TSlice } from "#/doc/slice";
+import { docOfSlice, placedSlice, type TSlice } from "#/doc/slice/slice";
 
 import { drawDisplayList, spareCanvas } from "./drawCanvas";
 import type { IPrintWindow } from "./platePicture";

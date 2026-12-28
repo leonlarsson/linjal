@@ -2,15 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import type { TVec } from "#/lib/math";
 
+import { easeAlongCurve } from "../animation/easing";
+import { newEffect } from "../animation/effects";
+import { docMoves } from "../animation/pose";
 import { buildDisplayList, type IDrawItem } from "../displayList";
-import { easeAlongCurve } from "../easing";
-import { newEffect } from "../effects";
-import { FINISH_LOOKS } from "../finishLooks";
+import { FINISH_LOOKS } from "../finishes/finishLooks";
+import { polygonPath, type TPath } from "../geometry/path";
 import { newDoc, newShape, polygonShape, polylineParts, rectShape } from "../makers";
-import { polygonPath, type TPath } from "../path";
-import { keptInBox, turnedAbout } from "../patternParts";
 import { makePattern, randomPattern } from "../patterns";
-import { docMoves } from "../pose";
+import { keptInBox, turnedAbout } from "../patterns/shared/parts";
 import { DocSchema, GroupSchema, type TDoc } from "../schema";
 import { STARTERS } from "../starters";
 

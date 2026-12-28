@@ -1,4 +1,4 @@
-import { clipTimesOf, freeClipName } from "#/doc/clips";
+import { clipTimesOf, freeClipName } from "#/doc/animation/clips";
 import { newId } from "#/doc/ids";
 import { framesOfClip } from "#/doc/pixels/clips";
 import type { TFrameClip, TPixels } from "#/doc/pixels/schema";

@@ -1,13 +1,13 @@
 import { toHex } from "#/lib/color";
 import { hashToUnit, invert, multiply, type TMatrix, type TVec } from "#/lib/math";
 
-import { numberOf, shortColor } from "../compactSvg";
 import { MITER_LIMIT } from "../displayList";
-import { GRAIN_TILE, grainDataUrl } from "../grain";
-import { conicWedges, type ISpecksPaint, type TResolvedPaint } from "../paint";
+import { GRAIN_TILE, grainDataUrl } from "../look/grain";
+import { conicWedges, type ISpecksPaint, type TResolvedPaint } from "../look/paint";
+import { SPECK_TILE, speckUrl } from "../look/specks";
 import { pictureUrl } from "../pixels/draw";
 import type { TBlend, TEaseCurve } from "../schema";
-import { SPECK_TILE, speckUrl } from "../specks";
+import { numberOf, shortColor } from "../svg/compactSvg";
 
 import { withFewerPoints } from "./fewerPoints";
 import {

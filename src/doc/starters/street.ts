@@ -1,11 +1,11 @@
 import { mixColors, withAlpha } from "#/lib/color";
 import { seededRandom, type TVec } from "#/lib/math";
 
-import { newEffect } from "../effects";
+import { newEffect } from "../animation/effects";
+import { WIDTH_PROFILES } from "../geometry/widthProfile";
 import { newId } from "../ids";
 import { makeGroup, newDoc } from "../makers";
 import type { TDoc, TEffect, TEffectKind, TGroup, TShape, TTrack } from "../schema";
-import { WIDTH_PROFILES } from "../widthProfile";
 
 import {
 	box,

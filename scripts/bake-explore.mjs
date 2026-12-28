@@ -47,8 +47,8 @@ const wallIn = (app, id) =>
 		async ({ example: wanted, wallSizes, relativeSize, lookWidth }) => {
 			const { PATTERN_EXAMPLES, pictureOfExample } = await import("/src/editor/patternExamples.ts");
 			const { heldOfLink, patternToLink } = await import("/src/editor/patternLink.ts");
-			const { pickVariations } = await import("/src/doc/patternVariations.ts");
-			const { NOTHING_HELD } = await import("/src/doc/patternHolds.ts");
+			const { pickVariations } = await import("/src/doc/patterns/variations.ts");
+			const { NOTHING_HELD } = await import("/src/doc/patterns/holds.ts");
 			const { drawVariation } = await import("/src/render/variationPicture.ts");
 			const { stepOf, stepOfVariation, stillOf } = await import("/src/editor/explore.ts");
 			const picture = pictureOfExample(PATTERN_EXAMPLES.find((one) => one.id === wanted));

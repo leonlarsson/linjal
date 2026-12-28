@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { clipTimesOf } from "../clips";
+import { clipTimesOf } from "../animation/clips";
 import { newDoc } from "../makers";
 
 import { withClipsKept } from "./clips";

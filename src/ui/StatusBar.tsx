@@ -1,7 +1,7 @@
 import { formatForDisplay } from "@tanstack/react-hotkeys";
 
+import { topologyOf } from "#/doc/geometry/topology";
 import { wholeGroupOf } from "#/doc/groups";
-import { topologyOf } from "#/doc/topology";
 import { showDocumentSettings } from "#/editor/commands";
 import { usePixelOptions } from "#/editor/pixels/options";
 import { layerInHand } from "#/editor/pixels/pictures";

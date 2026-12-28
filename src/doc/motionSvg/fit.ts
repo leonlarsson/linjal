@@ -1,4 +1,4 @@
-import { easeAlongCurve } from "../easing";
+import { easeAlongCurve } from "../animation/easing";
 import type { TEaseCurve } from "../schema";
 
 /**

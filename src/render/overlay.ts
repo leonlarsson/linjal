@@ -1,4 +1,3 @@
-import { curveOfEdge, type TCurve } from "#/doc/bezier";
 import {
 	type IPosedShape,
 	type IScene,
@@ -7,11 +6,12 @@ import {
 	sceneOf,
 	stampsOf,
 } from "#/doc/displayList";
+import { curveOfEdge, type TCurve } from "#/doc/geometry/bezier";
+import { polygonsOfSurface } from "#/doc/geometry/topology";
 import { pathOfGroup } from "#/doc/groups";
 import { mirrorAxesOf } from "#/doc/operations";
 import { type IDrawnPixels, type IPixelPicture, NOTHING, pictureOf } from "#/doc/pixels/draw";
 import type { TToolSets } from "#/doc/pixels/tools";
-import { polygonsOfSurface } from "#/doc/topology";
 import { draggedFrame } from "#/editor/artboardFrame";
 import { cornerHandlesOf } from "#/editor/cornerHandles";
 import { gizmoOf, ROOM_FOR_MIDDLE } from "#/editor/gizmo";

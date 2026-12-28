@@ -1,5 +1,5 @@
-import { cornerAt, cornerRadiusOf } from "#/doc/corners";
 import type { IPosedShape } from "#/doc/displayList";
+import { cornerAt, cornerRadiusOf } from "#/doc/geometry/corners";
 import { applyMatrix, length, sub, type TVec } from "#/lib/math";
 
 /**

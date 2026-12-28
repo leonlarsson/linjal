@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { FINISH_LOOKS, lookOfFinishes } from "#/doc/finishLooks";
-import { finishNameOf, type IFinishColor } from "#/doc/finishSettings";
+import { FINISH_LOOKS, lookOfFinishes } from "#/doc/finishes/finishLooks";
+import { finishNameOf, type IFinishColor } from "#/doc/finishes/finishSettings";
 import type { TFinish, TFinishKind } from "#/doc/schema";
 import type { TPatternSettings } from "#/editor/patterns";
 import { NO_LOOK, OWN_LOOK, useLookPictures } from "#/render/useLookPictures";

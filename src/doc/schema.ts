@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { storedColorOf } from "#/lib/cssColor";
 
-import { PLANT_NAMES, plantNamed } from "./patternPlantsNamed";
+import { PLANT_NAMES, plantNamed } from "./patterns/botanical/plantsNamed";
 import { PixelsSchema } from "./pixels/schema";
 
 /**
@@ -20,7 +20,7 @@ export const ColorSchema = z.string().regex(/^#([0-9a-f]{6}|[0-9a-f]{8})$/i);
 /**
  * A pattern's colour: any text, as links have always taken it (other apps write "#fff" or a
  * name), made hex, since what a pattern blends its colours by reads nothing else. Its keyframes
- * blend as colours do (`doc/animatable.ts`).
+ * blend as colours do (`doc/animation/animatable.ts`).
  */
 export const PatternColorSchema = z.string().overwrite(storedColorOf);
 
@@ -142,7 +142,7 @@ const HatchPaintSchema = z.object({
 });
 
 /**
- * Grain: specks of a colour, each its own strength, over a background or nothing (`doc/grain.ts`).
+ * Grain: specks of a colour, each its own strength, over a background or nothing (`doc/look/grain.ts`).
  * It's fixed to the page, as paper is: shapes side by side share one grain rather than each
  * repeating it from its own corner, and what moves, moves over it.
  */
@@ -199,7 +199,7 @@ export const StrokeSchema = z.object({
 	/**
 	 * How the width changes along each line: stops of [where along it, how much of `width`],
 	 * both 0 to 1, with the width running straight between them. Empty is one width all along.
-	 * See `doc/widthProfile.ts`.
+	 * See `doc/geometry/widthProfile.ts`.
 	 */
 	widthProfile: z
 		.array(z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]))
@@ -207,7 +207,7 @@ export const StrokeSchema = z.object({
 		.default([]),
 	/**
 	 * Whether a line whose points say how wide it is (`widthShare`) is outlined in curves instead of
-	 * short straight pieces: for one that bends gently all along (`doc/curvedOutline.ts`).
+	 * short straight pieces: for one that bends gently all along (`doc/geometry/curvedOutline.ts`).
 	 */
 	hasCurvedOutline: z.boolean().optional(),
 });
@@ -259,7 +259,7 @@ export const LightSchema = z.object({
 		.prefault({}),
 });
 
-/** Surfaces shaded as the faces of one lit solid, whenever the shape is drawn (`doc/facets.ts`). */
+/** Surfaces shaded as the faces of one lit solid, whenever the shape is drawn (`doc/look/facets.ts`). */
 export const FacetsSchema = z.object({
 	enabled: z.boolean().default(false),
 	/** Where the light comes from, in degrees: 0 from the right, -90 from above. */
@@ -602,7 +602,7 @@ const hasOwnIds = (items: { id: string }[]) =>
 const OWN_IDS = "Each needs an id of its own";
 
 /**
- * Finishes (`doc/finishes.ts`): what's done to a whole picture once it's drawn, so it looks
+ * Finishes (`doc/finishes/index.ts`): what's done to a whole picture once it's drawn, so it looks
  * printed, lit or worn. Every length in one is in finish units, of which a picture has 1440 to
  * the side of a square as large as it is: a pixel in a picture of 1920 by 1080, two in one of 4K.
  * So a finish looks the same however large the picture is made.
@@ -978,7 +978,7 @@ export type TFinishSheet = z.output<typeof FinishSheetSchema>;
 
 /**
  * How a shape's edges lay before some were moved across each other, kept for as long as they
- * cross: once they do, how they lie no longer says what surfaces they close (`doc/topology.ts`).
+ * cross: once they do, how they lie no longer says what surfaces they close (`doc/geometry/topology.ts`).
  */
 export const CrossingSchema = z.object({
 	/** The edges at each point where three or more meet, by the point's id, in their order round it. */
@@ -1009,7 +1009,7 @@ export const ShapeSchema = z.object({
 	/** The words this shape spells, when it's text: its points are then drawn from them (`TextSchema`). */
 	text: TextSchema.nullable().default(null),
 	/**
-	 * The radius its corners are rounded off by, where two edges meet at a point (`doc/corners.ts`).
+	 * The radius its corners are rounded off by, where two edges meet at a point (`doc/geometry/corners.ts`).
 	 * The corner stays a point in the document: only what's drawn is rounded.
 	 */
 	cornerRadius: z.number().min(0).max(10000).default(0),
@@ -1035,7 +1035,7 @@ export const ShapeSchema = z.object({
 	 * own name, place and group (`doc/links.ts`). Null for a shape that's only itself.
 	 */
 	linkId: z.string().nullable().default(null),
-	/** Only on a finishing sheet: what it does to what's under it (`doc/finishes.ts`). */
+	/** Only on a finishing sheet: what it does to what's under it (`doc/finishes/index.ts`). */
 	finish: FinishSheetSchema.optional(),
 	/** Only on a pixel picture: what's painted on it, laid across the box of its points. */
 	pixels: PixelsSchema.optional(),
@@ -1065,7 +1065,7 @@ export type TKeyframe = z.output<typeof KeyframeSchema>;
 export const TrackSchema = z.object({
 	id: z.string(),
 	shapeId: z.string(),
-	/** Which setting it moves: its path in the shape (`stroke.width`, see `doc/animatable.ts`), `pt:<point id>` or `surface:<key>`. */
+	/** Which setting it moves: its path in the shape (`stroke.width`, see `doc/animation/animatable.ts`), `pt:<point id>` or `surface:<key>`. */
 	property: z.string(),
 	/** Sorted by time. */
 	keys: z.array(KeyframeSchema).default([]),
@@ -4728,7 +4728,7 @@ export const PatternSchema = z.object({
 	map: MapSchema.prefault({}),
 	/**
 	 * The box is one tile: copies of it laid beside and under each other join without a seam, at
-	 * every moment it moves (`doc/patternRepeats.ts`). A kind that can't repeat draws as it is.
+	 * every moment it moves (`doc/patterns/shared/repeats.ts`). A kind that can't repeat draws as it is.
 	 */
 	repeats: z.boolean().default(false),
 	/**
@@ -4739,7 +4739,7 @@ export const PatternSchema = z.object({
 	/** What's done to the whole picture once it's made, in order: grain, a misprint, light. */
 	finishes: FinishesSchema.default([]),
 	/**
-	 * Which part of it shows in its picture, as with a photo in its frame (`doc/patternCrop.ts`): the
+	 * Which part of it shows in its picture, as with a photo in its frame (`doc/patterns/shared/crop.ts`): the
 	 * very same pattern shown nearer, turned and moved. It always covers the picture, so turned it
 	 * comes at least as near as its corners need. `x` and `y` say which part of it is on show, from
 	 * its left or top side at 0 to its right or bottom at 1; whole, there's nothing to choose from.

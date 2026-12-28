@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 
+import { docMoves } from "#/doc/animation/pose";
 import { membersOf, pathOfGroup } from "#/doc/groups";
 import { newId } from "#/doc/ids";
-import { docMoves } from "#/doc/pose";
 import {
 	calmOf,
 	isChangedByHand,

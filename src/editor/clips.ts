@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import { clipTimesOf, freeClipName } from "#/doc/clips";
+import { clipTimesOf, freeClipName } from "#/doc/animation/clips";
 import { newId } from "#/doc/ids";
 import { keepOnHotReload } from "#/lib/hot";
 

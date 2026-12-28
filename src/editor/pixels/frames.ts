@@ -1,5 +1,6 @@
 import { create } from "zustand";
 
+import { docMoves } from "#/doc/animation/pose";
 import { newId } from "#/doc/ids";
 import { withFullTurn } from "#/doc/pixels/blockFrames";
 import { blocksHere } from "#/doc/pixels/blockLoader";
@@ -13,7 +14,6 @@ import {
 	withOwnSheet,
 } from "#/doc/pixels/frames";
 import { isBlockLayer, type TPaintLayer, type TPixels } from "#/doc/pixels/schema";
-import { docMoves } from "#/doc/pose";
 import type { TDoc } from "#/doc/schema";
 import { keepOnHotReload } from "#/lib/hot";
 

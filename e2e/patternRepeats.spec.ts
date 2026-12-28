@@ -58,7 +58,7 @@ const worstOff = async (page: Page, pattern: Partial<TPatternSettings>, tile = p
 	return page.evaluate(
 		async ({ png, pattern }) => {
 			const [width, height] = [256, 192];
-			const { DEFAULT_PATTERN, makePattern } = await import("/src/doc/patterns.ts" as string);
+			const { DEFAULT_PATTERN, makePattern } = await import("/src/doc/patterns/index.ts" as string);
 			const { newDoc } = await import("/src/doc/makers.ts" as string);
 			const { buildDisplayList } = await import("/src/doc/displayList.ts" as string);
 			const { drawDisplayList } = await import("/src/render/drawCanvas.ts" as string);

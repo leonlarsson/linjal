@@ -1,4 +1,3 @@
-import { characterPath } from "#/doc/characters";
 import {
 	type IDisplayList,
 	type IDrawGroup,
@@ -7,13 +6,14 @@ import {
 	type IPrint,
 	MITER_LIMIT,
 } from "#/doc/displayList";
-import { clearOf, type IGlassPane, lightOnGlass } from "#/doc/finishGlass";
-import { GRAIN_TILE, grainPixels, type IGrainLook } from "#/doc/grain";
-import type { IPixelsPaint, TResolvedPaint } from "#/doc/paint";
-import { PILL_HANDLES, type TMarkOutline, type TPath } from "#/doc/path";
+import { clearOf, type IGlassPane, lightOnGlass } from "#/doc/finishes/finishGlass";
+import { PILL_HANDLES, type TMarkOutline, type TPath } from "#/doc/geometry/path";
+import { GRAIN_TILE, grainPixels, type IGrainLook } from "#/doc/look/grain";
+import type { IPixelsPaint, TResolvedPaint } from "#/doc/look/paint";
+import { type ISpeckLook, SPECK_TILE, speckKey, speckPixels } from "#/doc/look/specks";
 import { type IPixelPicture, pictureNumber, rgbaOf } from "#/doc/pixels/draw";
 import type { TBlend } from "#/doc/schema";
-import { type ISpeckLook, SPECK_TILE, speckKey, speckPixels } from "#/doc/specks";
+import { characterPath } from "#/doc/text/characters";
 import { parseColor } from "#/lib/color";
 import { keepOnHotReload } from "#/lib/hot";
 import {

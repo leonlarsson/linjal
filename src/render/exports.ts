@@ -1,14 +1,14 @@
 import { quantize } from "gifenc";
 import type { EncodedPacket } from "mediabunny";
 
+import { retimeDoc } from "#/doc/animation/retime";
 import { buildDisplayList } from "#/doc/displayList";
-import { PrintSettingsSchema, type TPrintSettings } from "#/doc/paper";
 import { blocksFor } from "#/doc/pixels/blockLoader";
 import { rateOfFrames } from "#/doc/pixels/frames";
-import { withPixelsPerInch } from "#/doc/pngSize";
-import { retimeDoc } from "#/doc/retime";
+import { PrintSettingsSchema, type TPrintSettings } from "#/doc/print/paper";
+import { withPixelsPerInch } from "#/doc/print/pngSize";
 import type { TDoc } from "#/doc/schema";
-import { displayListToSvg, type ISvgWidth } from "#/doc/svg";
+import { displayListToSvg, type ISvgWidth } from "#/doc/svg/svg";
 
 import { renderToCanvas } from "./drawCanvas";
 import { type IFrameMaker, openFrameMaker } from "./exportFrames";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { polygonPath, rectPath } from "#/doc/path";
+import { polygonPath, rectPath } from "#/doc/geometry/path";
 import { IDENTITY, type TMatrix } from "#/lib/math";
 
 import { runsAlongPixels } from "./workerDrawing";

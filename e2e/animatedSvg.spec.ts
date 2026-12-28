@@ -23,7 +23,7 @@ const showAnimatedSvg = (page: Page, source: ISource) =>
 			const { STARTERS } = await import("/src/doc/starters/index.ts" as string);
 			const { PATTERN_EXAMPLES } = await import("/src/editor/patternExamples.ts" as string);
 			const { DEFAULT_GRID, docOfPicture } = await import("/src/editor/patternLink.ts" as string);
-			const { FINISH_LOOKS } = await import("/src/doc/finishLooks.ts" as string);
+			const { FINISH_LOOKS } = await import("/src/doc/finishes/finishLooks.ts" as string);
 			const { DocSchema } = await import("/src/doc/schema.ts" as string);
 			const isIt = (one: { id: string }) => one.id === (starter ?? example);
 			const { settings, motion } = PATTERN_EXAMPLES.find(isIt) ?? {};

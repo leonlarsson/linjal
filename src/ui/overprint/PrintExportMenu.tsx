@@ -1,4 +1,4 @@
-import { savedSizeOf, type TOverprint } from "#/doc/overprint";
+import { savedSizeOf, type TOverprint } from "#/doc/print/overprint";
 
 import { DocExportMenu } from "../DocExportMenu";
 

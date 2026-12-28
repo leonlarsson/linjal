@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 
-import { plateAlone, type TOverprint, type TOverprintInk, type TPlate } from "#/doc/overprint";
+import {
+	plateAlone,
+	type TOverprint,
+	type TOverprintInk,
+	type TPlate,
+} from "#/doc/print/overprint";
 import { keepOnHotReload } from "#/lib/hot";
 
 import { type IPrintWindow, makePlate, makePrintWindow } from "./platePicture";

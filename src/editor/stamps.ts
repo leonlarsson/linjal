@@ -1,9 +1,9 @@
+import { poseShape } from "#/doc/animation/pose";
 import { localBoundsOf, matrixOfShape, sceneOf, stampsOf } from "#/doc/displayList";
 import { membersOf, unitOf } from "#/doc/groups";
 import { newId } from "#/doc/ids";
 import { makeGroup } from "#/doc/makers";
 import { copyOfShape } from "#/doc/operations";
-import { poseShape } from "#/doc/pose";
 import type { TShape } from "#/doc/schema";
 import { applyMatrix, invert, isEmptyBounds, multiply, radToDeg, type TMatrix } from "#/lib/math";
 

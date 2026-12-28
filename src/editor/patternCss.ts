@@ -1,10 +1,10 @@
-import { compactSvg, NotCompactError, svgDataUri } from "#/doc/compactSvg";
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
-import { STILL, settingsAt } from "#/doc/patternMotion";
-import { isRepeating } from "#/doc/patternRepeats";
 import { makePattern } from "#/doc/patterns";
-import { displayListToSvg, type ISvgOptions } from "#/doc/svg";
+import { STILL, settingsAt } from "#/doc/patterns/motion";
+import { isRepeating } from "#/doc/patterns/shared/repeats";
+import { compactSvg, NotCompactError, svgDataUri } from "#/doc/svg/compactSvg";
+import { displayListToSvg, type ISvgOptions } from "#/doc/svg/svg";
 
 import { docOfPicture, type IPatternPicture } from "./patternLink";
 

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { applyMatrix, type TVec } from "#/lib/math";
 
-import type { TCurve } from "./bezier";
 import { buildDisplayList, sceneOf, stampsOf } from "./displayList";
+import type { TCurve } from "./geometry/bezier";
 import { makeGroup, newDoc, polylineShape, rectShape } from "./makers";
 import { StampsSchema, type TDoc, TrackSchema } from "./schema";
 import { stampMatrix, stampSpots } from "./stamps";

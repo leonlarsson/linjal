@@ -1,12 +1,12 @@
 import { TAU, type TVec } from "#/lib/math";
 
-import { combineShapes } from "../boolean";
-import { easeAlongCurve } from "../easing";
+import { easeAlongCurve } from "../animation/easing";
+import { combineShapes } from "../geometry/boolean";
+import { freshTopologyOf } from "../geometry/topology";
+import { WIDTH_PROFILES } from "../geometry/widthProfile";
 import { newId } from "../ids";
 import { makeEdge, makePoint, newShape } from "../makers";
 import type { TKeyframe, TPaint, TShape, TStrokePaint, TTrack } from "../schema";
-import { freshTopologyOf } from "../topology";
-import { WIDTH_PROFILES } from "../widthProfile";
 
 /**
  * What the Solar System is drawn with: orbits seen at a slant, the keyframes that carry a

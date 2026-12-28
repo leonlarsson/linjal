@@ -9,7 +9,7 @@ import {
 	type TMotionPresetId,
 	withDuration,
 	withPreset,
-} from "#/doc/patternMotion";
+} from "#/doc/patterns/motion";
 
 import { ImageCanvas } from "./ImageCanvas";
 import { Hint, Icon, type TIconName, Tooltip } from "./kit";

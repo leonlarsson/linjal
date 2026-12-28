@@ -1,7 +1,7 @@
 import type { Font } from "opentype.js";
 import { useEffect, useRef, useState } from "react";
 
-import { mainColorOf } from "#/doc/paint";
+import { mainColorOf } from "#/doc/look/paint";
 import type { TText } from "#/doc/schema";
 import { shapeById, useEditor } from "#/editor/store";
 import {

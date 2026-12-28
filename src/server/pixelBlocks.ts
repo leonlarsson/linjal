@@ -1,4 +1,4 @@
-import { pngAround, pngRowsOf } from "#/doc/grain";
+import { pngAround, pngRowsOf } from "#/doc/look/grain";
 import type { TBlockKit } from "#/doc/pixels/blockLoader";
 import { pictureOf, rgbaOf } from "#/doc/pixels/draw";
 import { spotsOfText } from "#/doc/pixels/letters";

@@ -1,6 +1,6 @@
-import { sketchOfFigure } from "#/doc/patternSplitColor";
-import type { TSplitKind } from "#/doc/patternSplitFigures";
 import { DEFAULT_PATTERN } from "#/doc/patterns";
+import { sketchOfFigure } from "#/doc/patterns/splitColor/splitColor";
+import type { TSplitKind } from "#/doc/patterns/splitColor/splitFigures";
 
 import styles from "./PatternSettings.module.css";
 

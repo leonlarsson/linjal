@@ -1,5 +1,5 @@
 import { type IScene, sceneOf } from "#/doc/displayList";
-import { mainColorOf } from "#/doc/paint";
+import { mainColorOf } from "#/doc/look/paint";
 import type { TDoc, TShape } from "#/doc/schema";
 
 import type { IEditorState, IPreview } from "./store";

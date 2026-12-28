@@ -1,4 +1,4 @@
-import { curveOfEdge, type TCurve } from "#/doc/bezier";
+import { curveOfEdge, type TCurve } from "#/doc/geometry/bezier";
 import { ellipseShape, gridShape, polygonShape, rectShape } from "#/doc/makers";
 import type { TShape } from "#/doc/schema";
 import { applyMatrix, applyToDirection, type IBounds, type TVec } from "#/lib/math";

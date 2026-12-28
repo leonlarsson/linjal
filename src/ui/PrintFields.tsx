@@ -13,8 +13,8 @@ import {
 	type TPosterMarkKind,
 	type TPosterSettings,
 	type TPrintSettings,
-} from "#/doc/paper";
-import { printOrientationOf } from "#/doc/printLayout";
+} from "#/doc/print/paper";
+import { printOrientationOf } from "#/doc/print/printLayout";
 import type { TDoc } from "#/doc/schema";
 import { isRepeatingDoc, printSettingsFor } from "#/render/printExport";
 

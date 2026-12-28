@@ -1,5 +1,5 @@
 import { DEFAULT_PATTERN } from "#/doc/patterns";
-import type { IMoodStep } from "#/doc/patternVariations";
+import type { IMoodStep } from "#/doc/patterns/variations";
 import {
 	type IExploreStep,
 	type ITrail,

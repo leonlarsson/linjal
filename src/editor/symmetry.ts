@@ -1,9 +1,9 @@
+import { newEffect } from "#/doc/animation/effects";
+import { docMoves, poseShape } from "#/doc/animation/pose";
 import { type IPosedShape, matrixOfShape, sceneOf } from "#/doc/displayList";
-import { newEffect } from "#/doc/effects";
 import { newId } from "#/doc/ids";
+import { mainColorOf } from "#/doc/look/paint";
 import { DEFAULT_BRUSH, newShape } from "#/doc/makers";
-import { mainColorOf } from "#/doc/paint";
-import { docMoves, poseShape } from "#/doc/pose";
 import {
 	AnimationSchema,
 	type TDoc,

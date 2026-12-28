@@ -2,7 +2,7 @@ import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { docOfOverprint, framesRound, savedSizeOf, type TOverprint } from "#/doc/overprint";
+import { docOfOverprint, framesRound, savedSizeOf, type TOverprint } from "#/doc/print/overprint";
 import {
 	changedBetweenPrints,
 	keepOverprint,

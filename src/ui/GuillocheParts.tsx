@@ -1,8 +1,8 @@
 import type { CSSProperties } from "react";
 
-import type { TBorder, TField, TRosette } from "#/doc/patternGuillocheParts";
-import { freeIdIn } from "#/doc/patternOwnSettings";
-import { markColorsOf, rampOf } from "#/doc/patternParts";
+import type { TBorder, TField, TRosette } from "#/doc/patterns/guilloche/guillocheParts";
+import { freeIdIn } from "#/doc/patterns/ownSettings";
+import { markColorsOf, rampOf } from "#/doc/patterns/shared/parts";
 
 import { Field } from "./kit";
 

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { KIND_PAGE_LINKS } from "#/doc/patternPages";
+import { KIND_PAGE_LINKS } from "#/doc/patterns/pages";
 import { textAnswer } from "#/lib/agentAnswers";
 
 // What a language model reads first: what the app is, and where the guide, the format and the

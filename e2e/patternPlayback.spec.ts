@@ -24,7 +24,9 @@ test("a busy pattern plays by pictures, and is its own shapes again once it's pr
 	await openEditor(page);
 	await page.evaluate(async () => {
 		const { newDoc } = await import("/src/doc/makers.ts" as string);
-		const { DEFAULT_PATTERN, withPatternAdded } = await import("/src/doc/patterns.ts" as string);
+		const { DEFAULT_PATTERN, withPatternAdded } = await import(
+			"/src/doc/patterns/index.ts" as string
+		);
 		const box = { minX: 0, minY: 0, maxX: 1280, maxY: 720 };
 		const settings = { ...DEFAULT_PATTERN, kind: "isometricCity", box };
 		const added = withPatternAdded(newDoc(), settings, false);

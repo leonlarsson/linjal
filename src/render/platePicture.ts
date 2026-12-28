@@ -1,5 +1,5 @@
 import { buildDisplayList } from "#/doc/displayList";
-import { docOfOverprint, docOfPlate, type TOverprint, type TPlate } from "#/doc/overprint";
+import { docOfOverprint, docOfPlate, type TOverprint, type TPlate } from "#/doc/print/overprint";
 
 import { drawDisplayList, renderToCanvas, spareCanvas } from "./drawCanvas";
 

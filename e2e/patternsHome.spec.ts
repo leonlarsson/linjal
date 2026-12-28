@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { PATTERN_KIND_PAGES } from "#/doc/patternPages";
+import { PATTERN_KIND_PAGES } from "#/doc/patterns/pages";
 
 import { expect, goToPage, kindInHand, test } from "./editor";
 

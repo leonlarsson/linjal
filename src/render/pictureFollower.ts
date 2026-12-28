@@ -1,5 +1,5 @@
-import { matrixOfCrop } from "#/doc/patternCrop";
 import { boxInsideMargin, finestSizeIn } from "#/doc/patterns";
+import { matrixOfCrop } from "#/doc/patterns/shared/crop";
 import type { IPatternPicture } from "#/editor/patternLink";
 import {
 	around,

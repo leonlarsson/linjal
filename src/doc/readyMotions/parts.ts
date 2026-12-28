@@ -15,13 +15,13 @@ import {
 	unionBounds,
 } from "#/lib/math";
 
-import { curveOfEdge, flattenCurve, isInsidePolygons } from "../bezier";
+import { atRest, tracksOfShape } from "../animation/pose";
 import { buildDisplayList, localBoundsOf, matrixOfShape, sceneOf } from "../displayList";
-import { drawnBoxOf } from "../drawnBox";
+import { curveOfEdge, flattenCurve, isInsidePolygons } from "../geometry/bezier";
+import { drawnBoxOf } from "../geometry/drawnBox";
 import { isMask, membersOf, pathOfGroup } from "../groups";
+import { gradientAxisOf } from "../look/paint";
 import { makeGroup } from "../makers";
-import { gradientAxisOf } from "../paint";
-import { atRest, tracksOfShape } from "../pose";
 import type { TDoc, TGroup, TMotionOrder, TMotionParts, TPaint, TShape } from "../schema";
 
 /**

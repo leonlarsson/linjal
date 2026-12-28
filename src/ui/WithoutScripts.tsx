@@ -1,6 +1,6 @@
 import { useMatches } from "@tanstack/react-router";
 
-import { KIND_PAGE_LINKS } from "#/doc/patternPages";
+import { KIND_PAGE_LINKS } from "#/doc/patterns/pages";
 import { APP_NAME, APP_REPO_URL } from "#/lib/app";
 
 import styles from "./WithoutScripts.module.css";

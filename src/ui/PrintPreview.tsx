@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import type { TPrintSettings } from "#/doc/paper";
-import type { IPdfPage } from "#/doc/pdfWriter";
-import { floorOf } from "#/doc/printLayout";
+import type { IPdfPage } from "#/doc/pdf/pdfWriter";
+import type { TPrintSettings } from "#/doc/print/paper";
+import { floorOf } from "#/doc/print/printLayout";
 import type { TDoc } from "#/doc/schema";
 import { drawPrintPages, type IPrintable, printableOf } from "#/render/printExport";
 

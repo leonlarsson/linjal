@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
-import { motionOfGroup, STILL, settingsAt, withSettingsEdit } from "#/doc/patternMotion";
 import { DEFAULT_PATTERN } from "#/doc/patterns";
+import { motionOfGroup, STILL, settingsAt, withSettingsEdit } from "#/doc/patterns/motion";
 import { setDialogUndo } from "#/editor/dialogUndo";
 import { panelTimeOf } from "#/editor/panelTime";
 import { DEFAULT_GRID } from "#/editor/patternLink";

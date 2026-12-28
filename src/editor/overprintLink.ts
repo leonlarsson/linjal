@@ -5,7 +5,7 @@ import {
 	OverprintSchema,
 	type TOverprint,
 	type TOverprintInk,
-} from "#/doc/overprint";
+} from "#/doc/print/overprint";
 
 import {
 	heldOfLink,

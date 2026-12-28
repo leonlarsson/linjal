@@ -1,10 +1,10 @@
 import { lightnessOf, mixColors, shade, splitAlpha, withAlpha } from "#/lib/color";
 import { applyMatrix, type IBounds, invert, lerp, multiply, scaleOf, type TVec } from "#/lib/math";
 
-import { surfaceProperty } from "../animatable";
-import { curveOfEdge, pointOnCurve } from "../bezier";
+import { surfaceProperty } from "../animation/animatable";
 import { localBoundsOf, symmetryMatrices } from "../displayList";
-import { hasStops, mainColorOf } from "../paint";
+import { curveOfEdge, pointOnCurve } from "../geometry/bezier";
+import { hasStops, mainColorOf } from "../look/paint";
 import type { TEaseCurve, TPaint, TShape, TStrokePaint } from "../schema";
 
 import { placeOnPage } from "./parts";

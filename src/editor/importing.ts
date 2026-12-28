@@ -1,8 +1,8 @@
+import { mainColorOf } from "#/doc/look/paint";
 import { makeGroup, newDoc } from "#/doc/makers";
-import { mainColorOf } from "#/doc/paint";
-import { pdfToSvg } from "#/doc/pdf";
+import { pdfToSvg } from "#/doc/pdf/readPdf";
 import type { TGroup, TShape } from "#/doc/schema";
-import { svgInText } from "#/doc/svgText";
+import { svgInText } from "#/doc/svg/svgText";
 
 import { isOwnCopy, noteOutsidePaste } from "./commands";
 import type { IFileHandle } from "./fileHandles";
