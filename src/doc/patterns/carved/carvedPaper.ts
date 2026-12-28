@@ -1,13 +1,12 @@
 import { rectShape } from "#/doc/makers";
 import type { TShape } from "#/doc/schema/shape";
-import { type IBounds, lerp, type TVec } from "#/lib/math";
+import { clamp, type IBounds, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import { contourLines } from "../shared/contours";
 import { noiseField } from "../shared/noise";
 import { NO_STROKE, outlinesShape } from "../shared/outlinesShape";
 
-const FLECK_SAMPLES = 90_000;
+const MOST_FLECKS = 7000;
 const MOST_EDGE_POINTS = 7000;
 
 /** An outline (or a line, when it's open) with points no further apart than that. */
@@ -104,45 +103,76 @@ export const sheetEdge = ({ box, seed, carved: own }: TPattern, groupId: string)
 	);
 };
 
+/** A place for every chip, so none ever crosses another, and by chance how many of them are there. */
+const flecksOf = ({ box, seed, carved: own }: TPattern): TVec[][] => {
+	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
+	const short = Math.min(width, height);
+	const share = own.wear ** 1.6 * 0.7;
+	const side = Math.max(
+		short * 0.0075 * own.wearSize,
+		Math.sqrt((width * height * share) / MOST_FLECKS),
+	);
+	const where = noiseField(seed + 502, short * 0.22, 0.6);
+	const random = seededRandom(seed * 31 + 17);
+	const flecks: TVec[][] = [];
+
+	for (let y = side / 2; y < height; y += side) {
+		for (let x = side / 2; x < width; x += side) {
+			const [chance, size, turn, long] = [random(), random(), random(), random()];
+			const [across, down] = [random() - 0.5, random() - 0.5];
+			const ragged = [random(), random(), random(), random(), random(), random()];
+			const near = clamp((where(x, y) - 0.5) * 3.4 + 0.75, 0.12, 1.6);
+
+			if (chance > share * near) {
+				continue;
+			}
+
+			// Few are large. A long one is thin, as a scratch is.
+			const radius = side * (0.12 + 0.34 * size ** 2.5 + 0.03 * own.wear);
+			const thin = lerp(0.35, 1, long);
+			const room = side - radius * 2;
+			const [mx, my] = [box.minX + x + across * room, box.minY + y + down * room];
+			const [cos, sin] = [Math.cos(turn * TAU), Math.sin(turn * TAU)];
+			flecks.push(
+				ragged.map((far, i): TVec => {
+					const angle = ((i + far * 0.6) / ragged.length) * TAU;
+					const reach = radius * (0.62 + far * 0.38);
+					const [px, py] = [Math.cos(angle) * reach, Math.sin(angle) * reach * thin];
+
+					return [mx + px * cos - py * sin, my + px * sin + py * cos];
+				}),
+			);
+		}
+	}
+
+	return flecks;
+};
+
+/** The flecks last laid out: they lie still while the land moves, and take longer than it does. */
+let lastWorn: { key: string; outlines: TVec[][] } = { key: "", outlines: [] };
+
 /** Ink that's come off in flecks, more of it in some places than in others. */
-export const wornShape = (
-	{ box, seed, carved: own }: TPattern,
-	groupId: string,
-	sheet: string,
-): TShape | null => {
+export const wornShape = (options: TPattern, groupId: string, sheet: string): TShape | null => {
+	const { box, seed, carved: own } = options;
+
 	if (own.wear <= 0) {
 		return null;
 	}
 
-	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
-	const short = shortOf(box);
-	const side = Math.sqrt((width * height) / FLECK_SAMPLES);
-	const [columns, rows] = [Math.ceil(width / side), Math.ceil(height / side)];
-	const fine = noiseField(seed + 501, Math.max(short * 0.007 * own.wearSize, side * 2.2), 0.5);
-	const where = noiseField(seed + 502, short * 0.3, 0.6);
-	const values = new Float64Array((columns + 1) * (rows + 1));
-	const at = (c: number, r: number): TVec => [
-		box.minX + (c * width) / columns,
-		box.minY + (r * height) / rows,
-	];
+	const key = [seed, box.minX, box.minY, box.maxX, box.maxY, own.wear, own.wearSize].join(" ");
 
-	for (let r = 1; r < rows; r++) {
-		for (let c = 1; c < columns; c++) {
-			const [x, y] = [(c * width) / columns, (r * height) / rows];
-			values[r * (columns + 1) + c] = fine(x, y) + (where(x, y) - 0.5) * 0.45;
-		}
+	if (lastWorn.key !== key) {
+		lastWorn = { key, outlines: flecksOf(options) };
 	}
 
-	const outlines = contourLines({ columns, rows, values, at }, lerp(0.98, 0.6, own.wear ** 0.7))
-		.map(({ spots }) => spots)
-		.filter((spots) => spots.length > 3);
+	const { outlines } = lastWorn;
 
 	if (outlines.length === 0) {
 		return null;
 	}
 
 	return outlinesShape("Worn off", groupId, outlines, sheet, box, {
-		opacity: 0.35 + own.wear * 0.4,
+		opacity: 0.5 + own.wear * 0.35,
 	});
 };
 

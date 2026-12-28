@@ -107,13 +107,17 @@ export const cutterOf = (
 	const lean = (own.spread * 2) / short;
 	const fallAt = ([x, y]: TVec): TVec => [fall[0] + (x - sx) * lean, fall[1] + (y - sy) * lean];
 	/** The further along the fall, the nearer to whoever looks. */
-	const nearOf = (at: TVec) => dot(at, fall) + (lean * ((at[0] - sx) ** 2 + (at[1] - sy) ** 2)) / 2;
+	const nearOf = (at: TVec) =>
+		dot([at[0] - cx, at[1] - cy], fall) + (lean * ((at[0] - sx) ** 2 + (at[1] - sy) ** 2)) / 2;
 	const moved = (spots: TVec[], by: number) =>
 		spots.map((spot): TVec => {
 			const [dx, dy] = fallAt(spot);
 
 			return [spot[0] + dx * by, spot[1] + dy * by];
 		});
+
+	const isInView = ({ minX, minY, maxX, maxY }: IBounds) =>
+		maxX > box.minX && minX < box.maxX && maxY > box.minY && minY < box.maxY;
 
 	/** A flat top, lighter on the side the light comes from. */
 	const flat = (color: string, { minX, minY, maxX, maxY }: IBounds): TPaint => {
@@ -153,7 +157,7 @@ export const cutterOf = (
 				walls.push({
 					spots: run,
 					normal: [sum[0] / size, sum[1] / size],
-					near: Math.max(...run.map(nearOf)),
+					near: Math.round(Math.max(...run.map(nearOf)) * 100),
 				});
 			}
 
@@ -260,7 +264,10 @@ export const cutterOf = (
 		);
 
 		if (own.shadowStrength > 0 && own.shadowLength > 0 && depth > 0) {
-			const soft = outlines.map((one) => simplified(one, short * 0.0025));
+			// A pillar's few points are kept: on a round one, which of them go would be a toss-up.
+			const soft = outlines.map((one) =>
+				one.length > 100 ? simplified(one, short * 0.0025) : one,
+			);
 
 			for (let k = SHADOW_STEPS; k > 0; k--) {
 				pen.area(
@@ -285,7 +292,11 @@ export const cutterOf = (
 				const [nx, ny] = wall.normal;
 				const under = wall.spots.map(([x, y]): TVec => [x - nx * far, y - ny * far]);
 				const outline = [...under, ...moved(wall.spots, depth).reverse()];
-				pen.area([outline], wallPaint(wall, step, boundsOf(outline)), `${name} wall`);
+				const bounds = boundsOf(outline);
+
+				if (isInView(bounds)) {
+					pen.area([outline], wallPaint(wall, step, bounds), `${name} wall`);
+				}
 			}
 		}
 

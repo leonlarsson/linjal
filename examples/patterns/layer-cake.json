@@ -1,0 +1,25 @@
+{
+	"name": "Layer Cake",
+	"note": "Walls a third of the picture deep, with seven layers of the colors all the way down.",
+	"v": 30,
+	"pattern": {
+		"kind": "carved",
+		"variant": "flower",
+		"seed": 9,
+		"count": 5,
+		"colors": [
+			"#0f6f78",
+			"#f3ecd8",
+			"#0b2b3a",
+			"#ff7f50"
+		],
+		"carved": {
+			"depth": 0.36,
+			"bandCount": 7,
+			"darkness": 0.55,
+			"bunching": 0.1
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

@@ -79,6 +79,13 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Snowed star](https://linjal.app/patterns/turing/snowed-star)** (Turing, Maze, 10 s): Grown from a star instead of specks.
 - **[Whorl](https://linjal.app/patterns/turing/whorl)** (Turing, Fingerprint, 14 s): One fingertip, as large as the picture.
 - **[Zebra crossing](https://linjal.app/patterns/turing/zebra-crossing)** (Turing, Stripes to spots, 12 s): Stripes that part and join, larger towards one side.
+- **[Colonnade](https://linjal.app/patterns/carved/colonnade)** (Carved, Domes): Domes in rows, each cut into rings of blue and cream that end in a wall.
+- **[Desert Road](https://linjal.app/patterns/carved/desert-road)** (Carved, Canyon, 32 s): One color goes over to the next all the way up out of a canyon.
+- **[Layer Cake](https://linjal.app/patterns/carved/layer-cake)** (Carved, Flower): Walls a third of the picture deep, with seven layers of the colors all the way down.
+- **[Mint Whirl](https://linjal.app/patterns/carved/mint-whirl)** (Carved, Whirl, 28 s): Two arms wound round each other, their walls going dark into deep red.
+- **[Red Pillar](https://linjal.app/patterns/carved/red-pillar)** (Carved, Winding): Plaster walls that wind into the dark on a torn sheet, and one red thing among them.
+- **[Tower Blocks](https://linjal.app/patterns/carved/tower-blocks)** (Carved, Blocks): Blocks that lean out from one place, as towers do from right above.
+- **[White Paper](https://linjal.app/patterns/carved/white-paper)** (Carved, Flower, 32 s): Two whites and a soft shadow, with next to no wall, as stacked sheets of paper.
 
 ## Scattered
 

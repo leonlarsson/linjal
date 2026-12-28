@@ -69,6 +69,7 @@ export const linesOf = (options: Pick<TPattern, "kind" | "variant">): TPatternLi
 			"spectrogram",
 			"scanlines",
 			"growth",
+			"carved",
 		].includes(options.kind)
 	) {
 		return "none";

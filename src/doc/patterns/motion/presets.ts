@@ -278,13 +278,11 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 															: 1)
 													: settings.kind === "engraving"
 														? ENGRAVING_FLOWS[movesOf(settings.variant)].seconds
-														: settings.kind === "spectrogram"
+														: ["spectrogram", "carved"].includes(settings.kind)
 															? 20
 															: ["scanlines", "growth"].includes(settings.kind)
 																? 8
-																: ["splitColor", "lightBars", "glassLights", "carved"].includes(
-																			settings.kind,
-																		)
+																: ["splitColor", "lightBars", "glassLights"].includes(settings.kind)
 																	? 12
 																	: null,
 			whyOff: whyNoFlow,

@@ -709,8 +709,16 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		paragraphs: [
 			"Land cut into steps with deep walls that fall into the dark, in a few flat colors and with the grain of an old print, for posters and wallpapers.",
 		],
-		examples: [],
-		throws: thrownAsOf(30, [1, 2, 3, 4, 5, 6]),
+		examples: [
+			{ id: "red-pillar" },
+			{ id: "layer-cake" },
+			{ id: "colonnade" },
+			{ id: "mint-whirl" },
+			{ id: "white-paper" },
+			{ id: "tower-blocks" },
+			{ id: "desert-road" },
+		],
+		throws: thrownAsOf(30, [507, 521, 535, 563, 570, 577]),
 		related: ["coral", "contours", "turing", "arches"],
 	},
 	coral: {
