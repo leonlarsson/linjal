@@ -1,14 +1,9 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { type RefObject, useDeferredValue, useLayoutEffect, useRef, useState } from "react";
 
-import {
-	PIECES_OFFERED,
-	SLICE_GAPS,
-	type TSlice,
-	type TSlicePiece,
-	type TSliceSize,
-	withoutCut,
-} from "#/doc/slice/slice";
+import { type TSliceSize } from "#/doc/slice/pieceOutlines";
+import { withoutCut } from "#/doc/slice/planningCut";
+import { PIECES_OFFERED, SLICE_GAPS, type TSlice, type TSlicePiece } from "#/doc/slice/sliceSchema";
 import { hotkeyWhen } from "#/editor/asking/typing";
 import {
 	colorSetIn,

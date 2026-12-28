@@ -22,7 +22,7 @@ import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
 import type { IOwnNumber } from "../settings/kinds";
 import { ownPatch, ownSettingsOf, ownValueOf } from "../settings/ownSettings";
-import { alikeness, markColorsOf, rampOf } from "../shared/parts";
+import { alikeness, markColorsOf, rampOf } from "../shared/shares";
 
 import type { TLandform } from "./landforms";
 import { LANDFORM_SETTINGS, newOrb, ORB_SETTINGS, type TOrb } from "./ridgelineSettings";

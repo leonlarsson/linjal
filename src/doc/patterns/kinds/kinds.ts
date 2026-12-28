@@ -40,7 +40,7 @@ import { readoutsKind } from "../readouts/readoutsKind";
 import { ridgelinesKind } from "../ridgelines/ridgelinesKind";
 import { sashikoKind } from "../sashiko/sashikoKind";
 import { scanlinesKind } from "../scanlines/scanlinesKind";
-import type { TMarkShape } from "../shared/parts";
+import { type TMarkShape } from "../shared/markShapes";
 import { spectrogramKind } from "../spectrogram/spectrogramKind";
 import { splitColorKind } from "../splitColor/splitColorKind";
 import {

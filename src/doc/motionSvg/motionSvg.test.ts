@@ -12,7 +12,7 @@ import { polygonPath, type TPath } from "../geometry/path";
 import { newDoc, newShape, polygonShape, polylineParts, rectShape } from "../makers";
 import { makePattern } from "../patterns/makePattern";
 import { randomPattern } from "../patterns/random";
-import { keptInBox, turnedAbout } from "../patterns/shared/parts";
+import { keptInBox, turnedAbout } from "../patterns/shared/outlines";
 import { DocSchema, GroupSchema, type TDoc } from "../schema";
 import { STARTERS } from "../starters";
 

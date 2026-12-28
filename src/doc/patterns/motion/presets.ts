@@ -10,7 +10,8 @@ import {
 	whyNoAngle,
 	whyNoLineWidth,
 } from "../settings/whyGreyed";
-import { isRepeating, whyNoGrowing, whyNoTurning } from "../shared/repeats";
+import { whyNoGrowing, whyNoTurning } from "../shared/repeats/gridRepeats";
+import { isRepeating } from "../shared/repeats/whyNoRepeat";
 
 import { BREATHS, GROWN, GROWTH, grownAgain, grownShareOf } from "./breathe";
 import { lengthOfLine, loopOf, loopOfFlow } from "./loopLengths";

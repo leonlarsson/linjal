@@ -1,6 +1,6 @@
 import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import type { TOverprint } from "#/doc/print/overprint";
-import { patternForPlate } from "#/editor/overprint/overprints";
+import { patternForPlate } from "#/editor/overprint/platePatterns";
 import { patternInHand } from "#/editor/patterns/patternInHand";
 import { DEFAULT_GRID } from "#/editor/patterns/patternLink";
 

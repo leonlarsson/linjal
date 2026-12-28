@@ -6,6 +6,7 @@ import {
 	ReadoutCardSchema,
 	type ReadoutsSchema,
 } from "#/doc/patterns/readouts/readoutSchema";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import { CHARACTER_WIDTH } from "#/doc/text/characters";
 import { mixColors } from "#/lib/color";
 import { clamp, lerp, seededRandom } from "#/lib/math";
@@ -21,8 +22,10 @@ import {
 	placesOf,
 	rounded,
 } from "../shared/cards";
-import { backdropOf, type IPatternMade, middleOf, throwOfId } from "../shared/parts";
+import { middleOf } from "../shared/outlines";
+import { backdropOf } from "../shared/outlinesShape";
 import { type IRect, makePen } from "../shared/pen";
+import { throwOfId } from "../shared/shares";
 
 import { type IFact, type TInstrument } from "./instrumentParts";
 import { INSTRUMENTS } from "./instruments";

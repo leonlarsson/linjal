@@ -9,7 +9,8 @@ import { thousandths } from "#/lib/math";
 import { freeIdIn, type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
-import { CORAL_PIECE_NAMES, canRepeat, newCoralPiece, styleOfCoral } from "./coral";
+import { canRepeat } from "./coralBed";
+import { CORAL_PIECE_NAMES, newCoralPiece, styleOfCoral } from "./coralStyles";
 
 /** The settings of each part put on a Coral (`coral.pieces`). */
 export const CORAL_PIECE_SETTINGS: TOwnSetting<TCoralPiece>[] = [

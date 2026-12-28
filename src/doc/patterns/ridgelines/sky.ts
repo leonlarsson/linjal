@@ -12,15 +12,9 @@ import { clamp, hundredths, lerp, mod, smoothstep, TAU, type TVec } from "#/lib/
 
 import type { TPattern } from "../patternSchema";
 import { patternStrokeOf } from "../shared/linePaint";
-import {
-	alikeness,
-	backdropOf,
-	circlesOf,
-	markColorsOf,
-	NO_STROKE,
-	numberedIds,
-	rampOf,
-} from "../shared/parts";
+import { circlesOf } from "../shared/markShapes";
+import { backdropOf, NO_STROKE, numberedIds } from "../shared/outlinesShape";
+import { alikeness, markColorsOf, rampOf } from "../shared/shares";
 
 import { edgeOf, pointOf } from "./net";
 import type { IHole, IOrb, TOutline } from "./ridgelineParts";

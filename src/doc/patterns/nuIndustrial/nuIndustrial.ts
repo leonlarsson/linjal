@@ -1,8 +1,10 @@
 import { makeGroup } from "#/doc/makers";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import { clamp, lerp } from "#/lib/math";
 
 import { type TPattern } from "../patternSchema";
-import { backdropOf, type IPatternMade, largestAlike } from "../shared/parts";
+import { largestAlike } from "../shared/cellSizes";
+import { backdropOf } from "../shared/outlinesShape";
 
 import { sheetIn } from "./dealtSheet";
 import { FINEST_POSTER } from "./sheet";

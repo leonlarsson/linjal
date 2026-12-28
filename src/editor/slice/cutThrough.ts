@@ -1,12 +1,8 @@
 import { newId } from "#/doc/ids";
-import {
-	areaOf,
-	type ICutPlan,
-	placedTight,
-	type TSlice,
-	type TSlicePiece,
-	withCut,
-} from "#/doc/slice/slice";
+import { areaOf } from "#/doc/slice/pieceOutlines";
+import { placedTight } from "#/doc/slice/placedSlice";
+import { type ICutPlan, withCut } from "#/doc/slice/planningCut";
+import { type TSlice, type TSlicePiece } from "#/doc/slice/sliceSchema";
 
 import { withGround } from "./sliceColors";
 import { framedIn, nextIn } from "./slicePieces";

@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { variantOf } from "#/doc/patterns/kinds/kinds";
-import { isRepeating, whyNoRepeat } from "#/doc/patterns/shared/repeats";
+import { isRepeating, whyNoRepeat } from "#/doc/patterns/shared/repeats/whyNoRepeat";
 import type { TRepeatLayout } from "#/doc/patterns/shared/wrap";
 import type { IPatternPicture } from "#/editor/patterns/patternLink";
 

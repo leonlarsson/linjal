@@ -1,7 +1,7 @@
 import { GLASS_SHAPES } from "#/doc/patterns/glassLights/glassLightSchema";
 import { mod, seededRandom, TAU } from "#/lib/math";
 
-import { throwOfId } from "../shared/parts";
+import { throwOfId } from "../shared/shares";
 
 /**
  * The outlines a piece of Glass lights can have.

@@ -13,7 +13,7 @@ import { thousandths } from "#/lib/math";
 import { oneColor } from "../sashiko/sashikoSettings";
 import { freeIdIn, type IItemList, type IPlacedList, noGlow, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
-import { alikeness, markColorsOf, rampOf } from "../shared/parts";
+import { alikeness, markColorsOf, rampOf } from "../shared/shares";
 
 import {
 	isPlain,

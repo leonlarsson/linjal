@@ -1,7 +1,8 @@
 import { makeGroup } from "#/doc/makers";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 
 import { type TPattern } from "../patternSchema";
-import { backdropOf, type IPatternMade } from "../shared/parts";
+import { backdropOf } from "../shared/outlinesShape";
 
 import { seedOfThing } from "./pixelLayers";
 import {

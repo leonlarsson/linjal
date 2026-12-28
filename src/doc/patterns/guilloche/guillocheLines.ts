@@ -2,7 +2,7 @@ import type { TPattern } from "#/doc/patterns/patternSchema";
 import type { TEdge, TPoint } from "#/doc/schema/shape";
 import { clamp, type IBounds, lerp, TAU, type TMatrix } from "#/lib/math";
 
-import { numberedIds } from "../shared/parts";
+import { numberedIds } from "../shared/outlinesShape";
 
 /** The lines of a guilloche, each a formula: given how far along it is, where it lies. */
 

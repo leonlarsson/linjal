@@ -7,7 +7,7 @@ import {
 	type TLineCompanion,
 	type TLineShape,
 } from "#/doc/patterns/oneLine/oneLineSettings";
-import { markColorsOf } from "#/doc/patterns/shared/parts";
+import { markColorsOf } from "#/doc/patterns/shared/shares";
 import { percentOf } from "#/lib/words";
 
 import { PlacedRows } from "../Placing";

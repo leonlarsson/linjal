@@ -18,7 +18,7 @@ import {
 } from "#/lib/math";
 import type { ISize } from "#/lib/size";
 
-import { isRepeating } from "./repeats";
+import { isRepeating } from "./repeats/whyNoRepeat";
 
 /**
  * A pattern's crop: which part of it shows in the picture.

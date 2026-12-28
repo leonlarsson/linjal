@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
-import { isRepeating } from "#/doc/patterns/shared/repeats";
+import { isRepeating } from "#/doc/patterns/shared/repeats/whyNoRepeat";
 import { PaintField } from "#/ui/inspector/PaintField";
 import {
 	Button,

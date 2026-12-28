@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import type { TSlice } from "#/doc/slice/slice";
+import { type TSlice } from "#/doc/slice/sliceSchema";
 import { keepOnHotReload } from "#/lib/hot";
 
 import type { IPrintWindow } from "../overprint/platePicture";

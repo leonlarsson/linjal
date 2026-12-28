@@ -15,7 +15,7 @@ import { PatternMotionSchema, settingsAt } from "../motion/patternMotion";
 import { placedListsOf } from "../settings/itemLists";
 import type { IOwnNumber } from "../settings/kinds";
 import { ownPatch, ownSettingsOf } from "../settings/ownSettings";
-import { MOST_CELLS } from "../shared/parts";
+import { MOST_CELLS } from "../shared/cellSizes";
 import { bentPlace, type IBend } from "../shared/warps";
 
 import type { TWarp } from "./opArt";

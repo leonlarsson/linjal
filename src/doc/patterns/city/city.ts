@@ -1,10 +1,13 @@
 import { makeGroup } from "#/doc/makers";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import { TAU, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import { faceOf, type IFace, type IHorizonPart, newHorizon } from "../shared/horizon";
 import { patternStrokeOf } from "../shared/linePaint";
-import { backdropOf, type IPatternMade, middleOf, throwOfId, withinBox } from "../shared/parts";
+import { middleOf, withinBox } from "../shared/outlines";
+import { backdropOf } from "../shared/outlinesShape";
+import { throwOfId } from "../shared/shares";
 
 import { builtCityOf, type IBuiltCity } from "./cityBuilt";
 import { cloudsOver, type ICloud } from "./cityClouds";

@@ -4,7 +4,9 @@ import { buildDisplayList } from "../display/buildDisplayList";
 import { newDoc, newShape, rectShape } from "../makers";
 import type { TShape } from "../schema/shape";
 
-import { compactSvg, NotCompactError, shortColor, svgDataUri } from "./compactSvg";
+import { NotCompactError } from "./compact/references";
+import { shortColor } from "./compact/shortLook";
+import { compactSvg, svgDataUri } from "./compactSvg";
 
 const NO_STROKE = { enabled: false } as const;
 

@@ -1,10 +1,14 @@
 import { turnOf } from "#/doc/patterns/coral/coralGrowth";
-import { rampOf } from "#/doc/patterns/shared/parts";
+import { rampOf } from "#/doc/patterns/shared/shares";
 import { mixColors, withAlpha } from "#/lib/color";
 import { clamp, mod, type TVec } from "#/lib/math";
 
-import type { TMapSheet } from "../mapSheet";
-import { drawGrid, drawRailways, drawRoads, drawTops, drawTravelers, drawTrees } from "../mapSigns";
+import { type TMapSheet } from "../mapSheet";
+import { drawRailways, drawRoads } from "../signs/built";
+import { drawTops } from "../signs/heights";
+import { drawTrees } from "../signs/laidOver";
+import { drawGrid } from "../signs/mapFrame";
+import { drawTravelers } from "../signs/travelers";
 
 import { nameTowns, trailsOver } from "./styleParts";
 

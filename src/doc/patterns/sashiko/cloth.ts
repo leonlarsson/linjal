@@ -5,17 +5,9 @@ import { addTo } from "#/lib/maps";
 import { clamp, distance, lerp, lerpVec, seededRandom, type TVec, thousandths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import {
-	areaOf,
-	cornersOf,
-	cutBy,
-	middleOf,
-	NO_STROKE,
-	numberedIds,
-	throwOfId,
-	tidyOutline,
-	withinBox,
-} from "../shared/parts";
+import { areaOf, cornersOf, cutBy, middleOf, tidyOutline, withinBox } from "../shared/outlines";
+import { NO_STROKE, numberedIds } from "../shared/outlinesShape";
+import { throwOfId } from "../shared/shares";
 
 import { MOTIF_IDS, type TMotifId } from "./motifs";
 

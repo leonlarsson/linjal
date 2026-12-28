@@ -11,7 +11,7 @@ import {
 import { add, clamp, dot, type IBounds, mod, scale, smooth, type TVec } from "#/lib/math";
 
 import { type TPattern } from "../patternSchema";
-import { markColorsOf, throwOfId } from "../shared/parts";
+import { markColorsOf, throwOfId } from "../shared/shares";
 
 import { type ILay, type IStrand, layAt, type TWeave } from "./weaveLays";
 import { gradientBetween, type IPiece, type TPaintFor, WIDEST_LINE } from "./weaveLines";

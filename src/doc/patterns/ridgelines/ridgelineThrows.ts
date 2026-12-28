@@ -2,7 +2,7 @@ import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { RidgelinesSchema } from "#/doc/patterns/ridgelines/ridgelineSchema";
 import { lightnessOf } from "#/lib/color";
 
-import { markColorsOf } from "../shared/parts";
+import { markColorsOf } from "../shared/shares";
 
 import { widthAtSpread } from "./landforms";
 import type { TOrb } from "./ridgelineParts";

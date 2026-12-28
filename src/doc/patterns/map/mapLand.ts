@@ -3,7 +3,7 @@ import { clamp, lerp, seededRandom, smooth, type TVec } from "#/lib/math";
 
 import { turnOf } from "../coral/coralGrowth";
 import { type IContourGrid } from "../shared/contours";
-import { noiseField } from "../shared/parts";
+import { noiseField } from "../shared/noise";
 
 /**
  * The land under a map.

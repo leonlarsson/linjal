@@ -13,7 +13,7 @@ import { startingTune } from "#/doc/patterns/motion/usingPresets";
 import { randomPattern } from "#/doc/patterns/random";
 import { ownPatch, ownSettingsOf } from "#/doc/patterns/settings/ownSettings";
 import { startingSettingsOf } from "#/doc/patterns/settings/simple";
-import { whyNoRepeat } from "#/doc/patterns/shared/repeats";
+import { whyNoRepeat } from "#/doc/patterns/shared/repeats/whyNoRepeat";
 import { agentIndex, EXAMPLE_PATTERN } from "#/lib/agentGuide";
 
 import {

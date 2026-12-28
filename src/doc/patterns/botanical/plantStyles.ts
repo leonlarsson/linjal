@@ -2,7 +2,7 @@ import { clamp, degToRad, lerp, seededRandom, TAU, type TVec } from "#/lib/math"
 
 import { type TPattern } from "../patternSchema";
 import { archedTo, lengthOfSpots, voluteFrom, wayAlong } from "../shared/growth";
-import { atShareOf, middleOf } from "../shared/parts";
+import { atShareOf, middleOf } from "../shared/outlines";
 import { distanceAcross, heightOf, type IWrap, stepped, widthOf } from "../shared/wrap";
 
 import {

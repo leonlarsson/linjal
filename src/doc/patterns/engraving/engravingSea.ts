@@ -2,7 +2,7 @@ import { keptByKey } from "#/lib/maps";
 import { clamp, degToRad, lerp, smooth, TAU } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import { throwOfId } from "../shared/parts";
+import { throwOfId } from "../shared/shares";
 
 import { type ILit, tonedBy, unitOf } from "./engravingLight";
 import {

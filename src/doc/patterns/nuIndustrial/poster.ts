@@ -2,7 +2,7 @@ import { mixColors } from "#/lib/color";
 import { clamp, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import { type TPattern } from "../patternSchema";
-import { throwOfId } from "../shared/parts";
+import { throwOfId } from "../shared/shares";
 
 import { codeOf, digitsOf, pick, plainOf, WORDS } from "./codes";
 import {
@@ -11,14 +11,13 @@ import {
 	circleLoop,
 	cutBoxLoop,
 	type ILoop,
-	iconOf,
-	lettersOf,
 	placed,
 	ringLoops,
 	roundBoxLoop,
-	type TLetteringFont,
-} from "./icons";
+} from "./iconLoops";
+import { iconOf } from "./icons";
 import { hatchLoops, type IPen, tallToFit, write } from "./lettering";
+import { lettersOf, type TLetteringFont } from "./letterLoops";
 import { barcode, drawMark, marksOf, ruler } from "./marks";
 import {
 	dealtOf,

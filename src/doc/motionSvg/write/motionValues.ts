@@ -1,5 +1,6 @@
 import { type TEaseCurve } from "#/doc/schema/animation";
-import { numberOf, shortColor } from "#/doc/svg/compactSvg";
+import { shortColor } from "#/doc/svg/compact/shortLook";
+import { numberOf } from "#/doc/svg/compact/shortPaths";
 import { toHex } from "#/lib/color";
 import { hashToUnit } from "#/lib/math";
 

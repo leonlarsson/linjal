@@ -1,12 +1,14 @@
 import { makeGroup, newShape, rectShape } from "#/doc/makers";
 import { LightBarsSchema } from "#/doc/patterns/lightBars/lightBarSchema";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import type { TGradientStop } from "#/doc/schema/paint";
 import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { lightnessOf, mixColors, withAlpha } from "#/lib/color";
 import { clamp, lerp, smooth, type TVec, thousandths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import { backdropOf, type IPatternMade, markColorsOf, NO_STROKE, rampOf } from "../shared/parts";
+import { backdropOf, NO_STROKE } from "../shared/outlinesShape";
+import { markColorsOf, rampOf } from "../shared/shares";
 
 import { copiesOf, lightRowsIn, type TLightRow, turnedInPicture } from "./lightLook";
 import { outlinesOfLight } from "./lightShapes";

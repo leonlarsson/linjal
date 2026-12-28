@@ -1,17 +1,11 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
-import {
-	drawnOutline,
-	type ILaidPattern,
-	type IPlacedPiece,
-	type IPlacedSlice,
-	placedOnce,
-	placedSlice,
-	type TSlice,
-	type TSlicePiece,
-	type TSliceSize,
-} from "#/doc/slice/slice";
+import { type ILaidPattern } from "#/doc/slice/laidPattern";
+import type { IPlacedPiece } from "#/doc/slice/pieceOutlines";
+import { drawnOutline, type TSliceSize } from "#/doc/slice/pieceOutlines";
+import { type IPlacedSlice, placedOnce, placedSlice } from "#/doc/slice/placedSlice";
+import { type TSlice, type TSlicePiece } from "#/doc/slice/sliceSchema";
 import { DEFAULT_GRID } from "#/editor/patterns/patternLink";
 import { keepOnHotReload } from "#/lib/hot";
 import type { TVec } from "#/lib/math";

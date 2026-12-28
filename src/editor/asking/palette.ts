@@ -9,7 +9,7 @@ import { repeatSelectedKeys, reverseSelectedKeys } from "../commands/keyframes";
 import { selectLinked, unlinkSelection } from "../commands/links";
 import { selectSame } from "../commands/selecting";
 import { expandStamps, stampAlongLine } from "../commands/stamps";
-import { putTextOnPath, releaseTextFromPath } from "../commands/text";
+import { putTextOnPath, releaseTextFromPath } from "../commands/text/textOnLine";
 import { applySymmetries } from "../commands/transforms";
 import { pickFilesToImport } from "../importing";
 import { goHome, openPatternPage, startDoc } from "../keeping/persistence";

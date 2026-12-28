@@ -8,8 +8,8 @@ import { pairTable } from "#/lib/maps";
 import { type TPattern } from "../patternSchema";
 
 import { type ILineAcross, isLoop, lengthOfLine, linesShown } from "./across";
-import { middleOf } from "./parts";
-import { withWholeDashes } from "./repeats";
+import { middleOf } from "./outlines";
+import { withWholeDashes } from "./repeats/stripeRepeats";
 import { type IWrap } from "./wrap";
 
 /**

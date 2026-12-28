@@ -1,5 +1,6 @@
 import { surfaceKeyOf } from "#/doc/geometry/topology/findSurfaces";
 import { makeGroup, newShapeOf } from "#/doc/makers";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import { type TGroup } from "#/doc/schema";
 import { type TStroke } from "#/doc/schema/look";
 import { type TPaint } from "#/doc/schema/paint";
@@ -19,18 +20,10 @@ import {
 	patternStrokeOf,
 	placedLine,
 } from "./linePaint";
-import {
-	areaOf,
-	backdropOf,
-	type IPatternMade,
-	markColorsOf,
-	middleOf,
-	NO_STROKE,
-	noiseField,
-	rampOf,
-	simplified,
-	smoothLineParts,
-} from "./parts";
+import { noiseField } from "./noise";
+import { areaOf, middleOf, simplified, smoothLineParts } from "./outlines";
+import { backdropOf, NO_STROKE } from "./outlinesShape";
+import { markColorsOf, rampOf } from "./shares";
 import { fittedGrid, type IWrap } from "./wrap";
 
 /** The places where a field crosses a level, worked out over a grid of samples. */

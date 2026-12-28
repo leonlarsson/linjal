@@ -5,7 +5,7 @@ import { splitAlpha } from "#/lib/color";
 import type { TVec } from "#/lib/math";
 import { thousandths } from "#/lib/math";
 
-import { NO_STROKE, numberedIds } from "../shared/parts";
+import { NO_STROKE, numberedIds } from "../shared/outlinesShape";
 
 import type { TCityColors, TFacing } from "./cityColors";
 

@@ -10,12 +10,12 @@ import {
 	circleLoop,
 	cutBoxLoop,
 	type ILoop,
-	iconOf,
 	inverted,
 	loopOf,
 	placed,
 	ringLoops,
-} from "./icons";
+} from "./iconLoops";
+import { iconOf } from "./icons";
 import { hatchLoops, type IPen, tallToFit, write } from "./lettering";
 import { type IRect, type TLevel } from "./sheet";
 

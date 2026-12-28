@@ -7,7 +7,7 @@ import {
 import type { TPattern } from "#/doc/patterns/patternSchema";
 import { clamp, hundredths, seededRandom, thousandths } from "#/lib/math";
 
-import { throwOfId } from "../shared/parts";
+import { throwOfId } from "../shared/shares";
 
 import { fitOf, type IPlace, placeFrom, placeIn } from "./guillochePlaces";
 

@@ -2,7 +2,8 @@ import { seededRandom } from "#/lib/math";
 
 import { type TPattern } from "../patternSchema";
 import { roomIn } from "../shared/growth";
-import { atShareOf, throwOfId } from "../shared/parts";
+import { atShareOf } from "../shared/outlines";
+import { throwOfId } from "../shared/shares";
 import { heightOf, type IWrap, widthOf, wrapOf } from "../shared/wrap";
 
 import { bandOf, planted, stemBetween, withEnd, withLeaves } from "./plantGrowing";

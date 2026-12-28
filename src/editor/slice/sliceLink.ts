@@ -1,13 +1,13 @@
 import { z } from "zod";
 
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
+import { type TSliceSize } from "#/doc/slice/pieceOutlines";
 import {
 	SlicePieceSchema,
 	SliceSchema,
 	type TSlice,
 	type TSlicePiece,
-	type TSliceSize,
-} from "#/doc/slice/slice";
+} from "#/doc/slice/sliceSchema";
 
 import { withStoredColors } from "../patterns/heldColors";
 import {

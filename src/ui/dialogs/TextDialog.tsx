@@ -4,14 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { mainColorOf } from "#/doc/look/paint";
 import type { TText } from "#/doc/schema/shape";
 import { textLineId, textTargetId } from "#/editor/canvas/textInHand";
-import {
-	changeText,
-	DEFAULT_FONT_ID,
-	type ITextLayout,
-	layoutText,
-	loadFont,
-	placeText,
-} from "#/editor/commands/text";
+import { changeText } from "#/editor/commands/text/changingText";
+import { DEFAULT_FONT_ID, loadFont } from "#/editor/commands/text/fonts";
+import { type ITextLayout, layoutText } from "#/editor/commands/text/layout";
+import { placeText } from "#/editor/commands/text/textOnLine";
 import { shapeById, useEditor } from "#/editor/store/store";
 import { TEXT_ALIGNMENTS } from "#/ui/inspector/sections/TextSections";
 

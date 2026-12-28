@@ -1,12 +1,7 @@
-import {
-	areaOf,
-	placedTight,
-	planCut,
-	SLICE_GAPS,
-	type TCutShape,
-	type TSlice,
-	type TSliceSize,
-} from "#/doc/slice/slice";
+import { areaOf, type TSliceSize } from "#/doc/slice/pieceOutlines";
+import { placedTight } from "#/doc/slice/placedSlice";
+import { planCut } from "#/doc/slice/planningCut";
+import { SLICE_GAPS, type TCutShape, type TSlice } from "#/doc/slice/sliceSchema";
 import { scale, sub, type TVec } from "#/lib/math";
 
 import { cutThrough } from "./cutThrough";

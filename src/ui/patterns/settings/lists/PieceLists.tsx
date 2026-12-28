@@ -1,9 +1,9 @@
 import { ASCII_SCENE_NAMES, asciiScenesIn, type TAsciiScene } from "#/doc/patterns/ascii/ascii";
 import { ASCII_SCENE_SETTINGS } from "#/doc/patterns/ascii/asciiSettings";
-import { CIRCUIT_PART_NAMES } from "#/doc/patterns/circuitBoard/circuitBoard";
 import { CIRCUIT_PART_SETTINGS } from "#/doc/patterns/circuitBoard/circuitSettings";
-import { CORAL_PIECE_NAMES } from "#/doc/patterns/coral/coral";
+import { CIRCUIT_PART_NAMES } from "#/doc/patterns/circuitBoard/circuitStyles";
 import { CORAL_PIECE_SETTINGS } from "#/doc/patterns/coral/coralSettings";
+import { CORAL_PIECE_NAMES } from "#/doc/patterns/coral/coralStyles";
 import { FIGURE_CARD_SETTINGS } from "#/doc/patterns/figures/figureSettings";
 import { FIGURE_NAMES, figureCardsToEdit, withFigureCards } from "#/doc/patterns/figures/figures";
 import type { TGlassLight } from "#/doc/patterns/glassLights/glassLayout";

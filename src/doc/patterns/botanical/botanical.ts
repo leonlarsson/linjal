@@ -1,4 +1,5 @@
 import { makeGroup, newShape, rectShape } from "#/doc/makers";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import type { TStroke } from "#/doc/schema/look";
 import { ShapeSchema, type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
 import { mixColors } from "#/lib/color";
@@ -6,16 +7,11 @@ import { boundsOf, clamp, type IBounds, lerp, type TVec } from "#/lib/math";
 
 import type { ILoop } from "../opArt/opArtFigures";
 import type { TPattern } from "../patternSchema";
+import { sizeFor } from "../shared/cellSizes";
 import { wayAlong } from "../shared/growth";
 import { patternStrokeOf } from "../shared/linePaint";
-import {
-	backdropOf,
-	type IPatternMade,
-	middleOf,
-	NO_STROKE,
-	numberedIds,
-	sizeFor,
-} from "../shared/parts";
+import { middleOf } from "../shared/outlines";
+import { backdropOf, NO_STROKE, numberedIds } from "../shared/outlinesShape";
 import { type IWrap, waysToShown, wrapOf } from "../shared/wrap";
 
 import { lineThrough, type TLine } from "./leaves";

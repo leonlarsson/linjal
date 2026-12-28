@@ -4,7 +4,7 @@ import { LAYER_MOODS, LAYER_VARIANTS, MARK_MOODS } from "../kinds/kindParts";
 import type { IPatternKind } from "../kinds/kindTypes";
 import type { TPattern } from "../patternSchema";
 import { MOST_ARCHES } from "../shared/arches";
-import { MOST_CELLS } from "../shared/parts";
+import { MOST_CELLS } from "../shared/cellSizes";
 import { MOST_SCALES } from "../shared/scales";
 
 /** The most bends along a layer, however short they're asked for. */

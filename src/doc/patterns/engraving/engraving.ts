@@ -1,19 +1,14 @@
 import { makeGroup, newShapeOf } from "#/doc/makers";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import type { TPoint, TShape } from "#/doc/schema/shape";
 import { lightnessOf } from "#/lib/color";
 import { keptByKey } from "#/lib/maps";
 import { clamp, degToRad, type IBounds, lerp, seededRandom, TAU } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import {
-	atShareOf,
-	backdropOf,
-	type IPatternMade,
-	markColorsOf,
-	middleOf,
-	rampOf,
-	throwOfId,
-} from "../shared/parts";
+import { atShareOf, middleOf } from "../shared/outlines";
+import { backdropOf } from "../shared/outlinesShape";
+import { markColorsOf, rampOf, throwOfId } from "../shared/shares";
 
 import { ballForm } from "./engravedBall";
 import { type IForm, type TDarkAt, type TPlace3 } from "./engravedForm";

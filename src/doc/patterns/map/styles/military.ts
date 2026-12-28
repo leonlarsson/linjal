@@ -1,24 +1,12 @@
 import { mixColors, withAlpha } from "#/lib/color";
 import type { TVec } from "#/lib/math";
 
-import {
-	alongLine,
-	blobOf,
-	chainOf,
-	ringOf,
-	rounder,
-	spacedAlong,
-	type TMapSheet,
-} from "../mapSheet";
-import {
-	drawContourNumbers,
-	drawGrid,
-	drawHouses,
-	drawRailways,
-	drawRoads,
-	drawTops,
-	drawTravelers,
-} from "../mapSigns";
+import { alongLine, blobOf, chainOf, ringOf, rounder, spacedAlong } from "../mapLines";
+import { type TMapSheet } from "../mapSheet";
+import { drawHouses, drawRailways, drawRoads } from "../signs/built";
+import { drawContourNumbers, drawTops } from "../signs/heights";
+import { drawGrid } from "../signs/mapFrame";
+import { drawTravelers } from "../signs/travelers";
 
 import { drawTheRest, nameTowns, out } from "./styleParts";
 

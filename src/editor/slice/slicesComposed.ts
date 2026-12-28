@@ -1,11 +1,6 @@
-import {
-	asShares,
-	placedTight,
-	SLICE_GAPS,
-	type TCutShape,
-	type TSlice,
-	type TSliceSize,
-} from "#/doc/slice/slice";
+import { asShares, type TSliceSize } from "#/doc/slice/pieceOutlines";
+import { placedTight } from "#/doc/slice/placedSlice";
+import { SLICE_GAPS, type TCutShape, type TSlice } from "#/doc/slice/sliceSchema";
 import { type TVec } from "#/lib/math";
 
 import { SLICE_COLORS, type TSliceGround } from "./sliceColors";

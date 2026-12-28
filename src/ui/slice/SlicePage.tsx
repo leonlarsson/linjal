@@ -2,7 +2,10 @@ import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { docOfSlice, placedOnce, type TSlice, type TSliceSize } from "#/doc/slice/slice";
+import { docOfSlice } from "#/doc/slice/docOfSlice";
+import { type TSliceSize } from "#/doc/slice/pieceOutlines";
+import { placedOnce } from "#/doc/slice/placedSlice";
+import { type TSlice } from "#/doc/slice/sliceSchema";
 import { notifyUnreadableLink } from "#/editor/asking/toasts";
 import { unlessTyping } from "#/editor/asking/typing";
 import { openOnArrival, readKeptSoon } from "#/editor/keeping/persistence";

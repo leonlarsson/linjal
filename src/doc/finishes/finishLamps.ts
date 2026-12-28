@@ -5,7 +5,7 @@ import { type ISize } from "#/lib/size";
 import { placedListsOf } from "../patterns/settings/itemLists";
 import { freeIdIn, type IPlacedList } from "../patterns/settings/items";
 import { type TOwnSetting } from "../patterns/settings/kinds";
-import { isRepeating } from "../patterns/shared/repeats";
+import { isRepeating } from "../patterns/shared/repeats/whyNoRepeat";
 
 import { amount, type IFinishColor, share, type TFinishOf } from "./finishKinds/kindParts";
 import { FinishLampSchema, type TFinish } from "./finishSchema";

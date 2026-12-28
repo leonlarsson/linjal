@@ -1,7 +1,7 @@
 import { clamp, lerp, mod, TAU } from "#/lib/math";
 
 import { type TPattern } from "../patternSchema";
-import { throwOfId } from "../shared/parts";
+import { throwOfId } from "../shared/shares";
 
 import { CANOE_LONG, drawCanoe, type TCanoeInk } from "./pixelCanoe";
 import { paintFir, paintTallPine } from "./pixelConifers";

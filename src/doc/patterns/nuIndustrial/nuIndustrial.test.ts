@@ -8,7 +8,8 @@ import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { withPatternRemade } from "#/doc/patterns/remake";
 import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 
-import { ICON_FAMILIES, iconOf } from "./icons";
+import { ICON_FAMILIES } from "./iconFamilies";
+import { iconOf } from "./icons";
 
 const BOX = { minX: 0, minY: 0, maxX: 960, maxY: 540 };
 const STYLES = (patternKindOf("nuIndustrial").variants ?? []).map((one) => one.value);

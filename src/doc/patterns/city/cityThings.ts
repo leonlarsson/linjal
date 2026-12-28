@@ -11,7 +11,7 @@ import {
 	MOST_CITY_VEHICLES,
 } from "#/doc/patterns/city/citySchema";
 
-import { throwOfId } from "../shared/parts";
+import { throwOfId } from "../shared/shares";
 
 import { ownRandom, type TCity } from "./cityPlan";
 

@@ -13,7 +13,8 @@ import { cross, type TVec } from "#/lib/math";
 import { PATTERN_MOTIONS } from "../motion/presets";
 import type { TPattern } from "../patternSchema";
 
-import { isRepeating, repeatFitOf, whyNoRepeat } from "./repeats";
+import { repeatFitOf } from "./repeats";
+import { isRepeating, whyNoRepeat } from "./repeats/whyNoRepeat";
 import { colorsAcross, gapFault, seamFault, sheetFault } from "./seamTesting";
 import { stepped, type TRepeatLayout, wayIntoTile, wrapOf } from "./wrap";
 

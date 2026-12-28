@@ -1,6 +1,6 @@
 import { freshTopologyOf } from "#/doc/geometry/topology/findSurfaces";
 import { makeEdge, makePoint } from "#/doc/makers";
-import { numberedIds } from "#/doc/patterns/shared/parts";
+import { numberedIds } from "#/doc/patterns/shared/outlinesShape";
 import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import type { TVec } from "#/lib/math";
 

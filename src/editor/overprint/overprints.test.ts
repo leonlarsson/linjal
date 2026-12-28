@@ -25,6 +25,8 @@ import { lightnessOf } from "#/lib/color";
 
 import { DEFAULT_GRID, heldToLink } from "../patterns/patternLink";
 
+import { INK_SETS, inColorsOf, inksSaidOf, inkToAdd, namesOfInks } from "./inks";
+import { nameOfOverprint, OFFERED_PRINTS } from "./offeredPrints";
 import {
 	FIRST_PATTERN_VERSION,
 	OVERPRINT_LINK_VERSION,
@@ -32,24 +34,9 @@ import {
 	overprintOfHeld,
 	overprintToLink,
 } from "./overprintLink";
-import {
-	framedPrint,
-	INK_SETS,
-	inColorsOf,
-	inksSaidOf,
-	inkToAdd,
-	nameOfOverprint,
-	namesOfInks,
-	OFFERED_PRINTS,
-	PAPERS,
-	PLATE_PATTERNS,
-	patternForPlate,
-	platePatternIn,
-	printAround,
-	randomOverprint,
-	SHEETS,
-	turnedSheet,
-} from "./overprints";
+import { PLATE_PATTERNS, patternForPlate, platePatternIn } from "./platePatterns";
+import { printAround, randomOverprint } from "./randomPrints";
+import { framedPrint, PAPERS, SHEETS, turnedSheet } from "./sheets";
 
 const isPrintable = (print: TOverprint) => {
 	const read = OverprintSchema.safeParse(print);

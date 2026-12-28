@@ -3,7 +3,7 @@ import { boxOfPicture } from "#/doc/pixels/picture/resize";
 import { MOST_SIDES, outlinesOfPicture } from "#/doc/pixels/picture/toShape";
 
 import { notify } from "../asking/toasts";
-import { convertTextToShapes } from "../commands/text";
+import { convertTextToShapes } from "../commands/text/lettersAsShapes";
 import { editor } from "../store/store";
 
 import { frameInHand, isPicture, leavePixels } from "./pictures";

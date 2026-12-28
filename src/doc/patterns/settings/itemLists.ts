@@ -16,14 +16,14 @@ import {
 	SPECIES_SETTINGS,
 	speciesNameOf,
 } from "../botanical/botanicalSettings";
-import { CIRCUIT_PART_NAMES } from "../circuitBoard/circuitBoard";
 import { CIRCUIT_PART_SETTINGS, placedCircuitOf } from "../circuitBoard/circuitSettings";
+import { CIRCUIT_PART_NAMES } from "../circuitBoard/circuitStyles";
 import { CITY_PLACE_NAMES } from "../city/cityPlaces";
 import type { TCityPlace } from "../city/cityPlan";
 import { CITY_PLACE_SETTINGS, CITY_THING_SETTINGS, placedCityOf } from "../city/citySettings";
 import { CITY_LISTS, cityThingNameOf, type TCityList } from "../city/cityThings";
-import { CORAL_PIECE_NAMES } from "../coral/coral";
 import { CORAL_PIECE_SETTINGS, placedCoralOf } from "../coral/coralSettings";
+import { CORAL_PIECE_NAMES } from "../coral/coralStyles";
 import { formNameOf, type TEngravingForm } from "../engraving/engravingLook";
 import {
 	ENGRAVING_LIGHT_SETTINGS,

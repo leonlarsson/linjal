@@ -1,34 +1,21 @@
 import { partOfCurve, type TCurve } from "#/doc/geometry/bezier";
 import { newId } from "#/doc/ids";
 import { makeGroup, newShapeOf } from "#/doc/makers";
+import type { IPiece } from "#/doc/patterns/oneLine/lineAmounts";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { contrastOn, mixColors, shade } from "#/lib/color";
 import { clamp, degToRad, lerp, lerpVec, mod, TAU, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import {
-	backdropOf,
-	circlesOf,
-	cornersOf,
-	type IPatternMade,
-	markColorsOf,
-	middleOf,
-	NO_STROKE,
-	numberedIds,
-	outlinesParts,
-} from "../shared/parts";
+import { circlesOf } from "../shared/markShapes";
+import { cornersOf, middleOf } from "../shared/outlines";
+import { backdropOf, NO_STROKE, numberedIds, outlinesParts } from "../shared/outlinesShape";
+import { markColorsOf } from "../shared/shares";
 
-import {
-	amountsOf,
-	boxOfLine,
-	type IOneLine,
-	type IPiece,
-	lineOf,
-	roomAt,
-	smoothStep,
-	spotAlong,
-	wayAt,
-} from "./oneLineCourse";
+import { smoothStep } from "./lineAmounts";
+import { amountsOf, wayAt } from "./lineCarried";
+import { boxOfLine, type IOneLine, lineOf, roomAt, spotAlong } from "./oneLineCourse";
 
 /**
  * One line: a single unbroken line that fills the picture and never crosses itself.

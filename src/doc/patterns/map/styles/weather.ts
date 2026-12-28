@@ -1,11 +1,14 @@
 import { turnOf } from "#/doc/patterns/coral/coralGrowth";
 import { contourLines } from "#/doc/patterns/shared/contours";
-import { noiseField, simplified } from "#/doc/patterns/shared/parts";
+import { noiseField } from "#/doc/patterns/shared/noise";
+import { simplified } from "#/doc/patterns/shared/outlines";
 import { mixColors, withAlpha } from "#/lib/color";
 import { clamp, type TVec } from "#/lib/math";
 
-import { ringOf, slimLoop, spacedAlong, type TMapSheet } from "../mapSheet";
-import { drawCrossings, drawGrid } from "../mapSigns";
+import { ringOf, slimLoop, spacedAlong } from "../mapLines";
+import { type TMapSheet } from "../mapSheet";
+import { drawCrossings } from "../signs/built";
+import { drawGrid } from "../signs/mapFrame";
 
 import { drawTheRest, out } from "./styleParts";
 

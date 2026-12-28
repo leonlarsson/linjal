@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
-import { whyNoRepeat } from "#/doc/patterns/shared/repeats";
+import { whyNoRepeat } from "#/doc/patterns/shared/repeats/whyNoRepeat";
 
 import { patternCss, straightTileOf } from "./patternCss";
 import { DEFAULT_GRID, type IPatternPicture } from "./patternLink";

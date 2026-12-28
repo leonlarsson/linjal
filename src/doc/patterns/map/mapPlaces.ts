@@ -1,6 +1,6 @@
 import { seededRandom, type TVec } from "#/lib/math";
 
-import { noiseField } from "../shared/parts";
+import { noiseField } from "../shared/noise";
 
 import type { IMapLand } from "./mapLand";
 

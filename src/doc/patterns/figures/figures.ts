@@ -8,6 +8,7 @@ import {
 	FigureCardSchema,
 	type FiguresSchema,
 } from "#/doc/patterns/figures/figureSchema";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import { type IBakedFont, LETTERING } from "#/doc/starters/lettering";
 import { flattenSubpath, parsePathData } from "#/doc/svg/svgPath";
 import { CHARACTER_WIDTH } from "#/doc/text/characters";
@@ -26,10 +27,13 @@ import {
 	placesOf,
 	rounded,
 } from "../shared/cards";
-import { backdropOf, type IPatternMade, middleOf, throwOfId } from "../shared/parts";
+import { middleOf } from "../shared/outlines";
+import { backdropOf } from "../shared/outlinesShape";
 import { type IRect, makePen, type TPen } from "../shared/pen";
+import { throwOfId } from "../shared/shares";
 
-import { FIGURE_SHAPES, figureTurnOf, type IFigureRoom, type TFigure } from "./figureShapes";
+import { FIGURE_SHAPES, figureTurnOf } from "./figureShapes";
+import { type IFigureRoom, type TFigure } from "./figures/figure";
 
 /**
  * Figures: posters, each one bold shape in ink on one ground.

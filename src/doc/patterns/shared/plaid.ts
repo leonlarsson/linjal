@@ -1,17 +1,13 @@
 import { makeGroup, newShapeOf } from "#/doc/makers";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import { type TShape } from "#/doc/schema/shape";
 import { type IBounds, seededRandom, type TVec } from "#/lib/math";
 
 import { type TPattern } from "../patternSchema";
 
-import {
-	backdropOf,
-	type IPatternMade,
-	markColorsOf,
-	middleOf,
-	NO_STROKE,
-	outlinesParts,
-} from "./parts";
+import { middleOf } from "./outlines";
+import { backdropOf, NO_STROKE, outlinesParts } from "./outlinesShape";
+import { markColorsOf } from "./shares";
 import { type IWrap, plainPeriods, roomShown } from "./wrap";
 
 /** What's shown of a tile that repeats and whole turns of what's on it round that. */

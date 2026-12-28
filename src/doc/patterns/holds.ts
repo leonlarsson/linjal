@@ -9,7 +9,7 @@ import type { TPatternSettings } from "./patternSchema";
 import { randomPattern, thrownCountsOf } from "./random";
 import { withLandformsStanding } from "./ridgelines/landforms";
 import { ownPatch, ownValueOf } from "./settings/ownSettings";
-import { whyNoRepeat } from "./shared/repeats";
+import { whyNoRepeat } from "./shared/repeats/whyNoRepeat";
 import { withSkyKeptInSight } from "./sky";
 export const PATTERN_HOLDS = ["kind", "colors", "layout"] as const;
 export type TPatternHold = (typeof PATTERN_HOLDS)[number];

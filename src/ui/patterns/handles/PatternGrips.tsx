@@ -21,7 +21,7 @@ import {
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import type { IPlacedItem, IPlacedList } from "#/doc/patterns/settings/items";
 import { cropOf, placeSeenAt, seenAt } from "#/doc/patterns/shared/crop";
-import { isRepeating } from "#/doc/patterns/shared/repeats";
+import { isRepeating } from "#/doc/patterns/shared/repeats/whyNoRepeat";
 import { boxInsideMargin } from "#/doc/patterns/sizes";
 import {
 	add,

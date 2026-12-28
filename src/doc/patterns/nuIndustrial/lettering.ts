@@ -1,7 +1,8 @@
 import type { TPattern } from "#/doc/patterns/patternSchema";
 import { TAU, type TVec } from "#/lib/math";
 
-import { type ILoop, lettersOf, loopOf, placed, type TLetteringFont } from "./icons";
+import { type ILoop, loopOf, placed } from "./iconLoops";
+import { lettersOf, type TLetteringFont } from "./letterLoops";
 import { type IRect, type TLevel, type TSheet } from "./sheet";
 
 interface ILettering {

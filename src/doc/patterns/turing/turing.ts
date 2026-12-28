@@ -1,5 +1,6 @@
 import { surfaceKeyOf } from "#/doc/geometry/topology/findSurfaces";
 import { makeGroup, makePoint, newShape } from "#/doc/makers";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import {
 	type TTuring,
 	type TTuringPlace,
@@ -15,21 +16,11 @@ import { clamp, type IBounds, seededRandom, TAU, type TVec, thousandths } from "
 import type { TPattern } from "../patternSchema";
 import { contourLines, type IContourGrid } from "../shared/contours";
 import { ownLinePaint, patternStrokeOf } from "../shared/linePaint";
-import type { IPatternMade } from "../shared/parts";
-import {
-	areaOf,
-	backdropOf,
-	madeFromCorner,
-	markColorsOf,
-	middleOf,
-	NO_STROKE,
-	noiseField,
-	numberedIds,
-	rampOf,
-	simplified,
-	smoothLineParts,
-	throwAt,
-} from "../shared/parts";
+import { madeFromCorner } from "../shared/markShapes";
+import { noiseField } from "../shared/noise";
+import { areaOf, middleOf, simplified, smoothLineParts } from "../shared/outlines";
+import { backdropOf, NO_STROKE, numberedIds } from "../shared/outlinesShape";
+import { markColorsOf, rampOf, throwAt } from "../shared/shares";
 
 import {
 	depthIn,

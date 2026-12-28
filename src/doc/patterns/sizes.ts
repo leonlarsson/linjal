@@ -3,8 +3,8 @@ import type { ISize } from "#/lib/size";
 import { patternKindOf, variantOf } from "./kinds/kinds";
 import type { TBox } from "./kinds/kindTypes";
 import type { TPatternSettings } from "./patternSchema";
-import { sizeFor } from "./shared/parts";
-import { isRepeating } from "./shared/repeats";
+import { sizeFor } from "./shared/cellSizes";
+import { isRepeating } from "./shared/repeats/whyNoRepeat";
 
 /** The smallest size that still changes a pattern in a picture this large, 0 where any does. */
 export const finestSizeIn = (settings: TPatternSettings, { width, height }: ISize) => {

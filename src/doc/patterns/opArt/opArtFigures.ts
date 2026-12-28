@@ -1,7 +1,8 @@
 import { degToRad, type IBounds, mod, TAU, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import { middleOf, sizeFor } from "../shared/parts";
+import { sizeFor } from "../shared/cellSizes";
+import { middleOf } from "../shared/outlines";
 import { bentPlace, bentTo, type IBend, sheetShown } from "../shared/warps";
 
 /** The flat sheet the figure is on, and how it comes to lie on the page. */

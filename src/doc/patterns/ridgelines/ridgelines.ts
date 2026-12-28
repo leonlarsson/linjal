@@ -1,5 +1,6 @@
 import { newId } from "#/doc/ids";
 import { makeGroup, newShapeOf, rectShape } from "#/doc/makers";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import type { TStroke } from "#/doc/schema/look";
 import type { TPaint } from "#/doc/schema/paint";
 import type { TEdge, TShape } from "#/doc/schema/shape";
@@ -9,14 +10,9 @@ import { lerp3 } from "#/lib/vector3";
 
 import type { TPattern } from "../patternSchema";
 import { patternStrokeOf } from "../shared/linePaint";
-import {
-	type IPatternMade,
-	markColorsOf,
-	middleOf,
-	NO_STROKE,
-	numberedIds,
-	rampOf,
-} from "../shared/parts";
+import { middleOf } from "../shared/outlines";
+import { NO_STROKE, numberedIds } from "../shared/outlinesShape";
+import { markColorsOf, rampOf } from "../shared/shares";
 
 import { landOf } from "./land";
 import { looksOf } from "./lineLooks";

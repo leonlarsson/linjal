@@ -17,6 +17,7 @@ import {
 	toneBy,
 } from "#/doc/finishes/screenStrokes";
 import { makeGroup, newShapeOf, rectShape } from "#/doc/makers";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import { MOST_PILL_STRETCH } from "#/doc/schema/look";
 import type { TShape } from "#/doc/schema/shape";
 import { mixColors, parseColor } from "#/lib/color";
@@ -24,14 +25,9 @@ import { clamp, hashToUnit, type IBounds, lerp, mod, seededRandom, thousandths }
 
 import { bayerOf } from "../dither/dither";
 import type { TPattern } from "../patternSchema";
-import {
-	backdropOf,
-	type IPatternMade,
-	middleOf,
-	NO_STROKE,
-	numberedIds,
-	throwOfId,
-} from "../shared/parts";
+import { middleOf } from "../shared/outlines";
+import { backdropOf, NO_STROKE, numberedIds } from "../shared/outlinesShape";
+import { throwOfId } from "../shared/shares";
 
 import { layPicture, type TScanlinesPicture } from "./scanlinePictures";
 import { ghostsShownWith, picturesIn, strokesIn } from "./scanlinesLook";

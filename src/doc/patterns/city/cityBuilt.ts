@@ -1,8 +1,9 @@
 import { clamp, lerp, seededRandom, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
+import { sizeFor } from "../shared/cellSizes";
 import { faceOf, type IFace, type IHorizonPart, newHorizon } from "../shared/horizon";
-import { middleOf, sizeFor, withinBox } from "../shared/parts";
+import { middleOf, withinBox } from "../shared/outlines";
 
 import { builtBlock, greenBlock, type IBlockSetting, type IPatch } from "./cityBlocks";
 import { dressed, type ITree, type IVolume, type TStanding } from "./cityBuildings";

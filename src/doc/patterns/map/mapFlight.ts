@@ -3,9 +3,13 @@ import { clamp, type TVec } from "#/lib/math";
 
 import { turnOf } from "../coral/coralGrowth";
 
+import { alongLine, blobOf, ringOf, rounder, spacedAlong } from "./mapLines";
 import { mapNames } from "./mapPlaces";
-import { alongLine, blobOf, ringOf, rounder, spacedAlong, type TMapSheet } from "./mapSheet";
-import { drawGrid, drawRailways, drawRoads, drawTops, drawTravelers, out } from "./mapSigns";
+import { type TMapSheet } from "./mapSheet";
+import { drawRailways, drawRoads } from "./signs/built";
+import { drawTops } from "./signs/heights";
+import { drawGrid, out } from "./signs/mapFrame";
+import { drawTravelers } from "./signs/travelers";
 
 const feetAt = (sheet: TMapSheet, at: TVec) => Math.round(sheet.metersAt(at) * 3.28);
 

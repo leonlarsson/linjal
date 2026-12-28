@@ -2,7 +2,7 @@ import { GRAIN_TILE, grainDataUrl } from "#/doc/look/grain";
 import { type ISpecksPaint, type TResolvedPaint } from "#/doc/look/paint";
 import { SPECK_TILE, speckUrl } from "#/doc/look/specks";
 import { pictureUrl } from "#/doc/pixels/picture/draw";
-import { numberOf } from "#/doc/svg/compactSvg";
+import { numberOf } from "#/doc/svg/compact/shortPaths";
 
 import { type INode, node } from "../nodes";
 import { type ISlot, Rows } from "../tracks";

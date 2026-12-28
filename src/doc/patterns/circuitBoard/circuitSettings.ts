@@ -9,7 +9,7 @@ import { thousandths } from "#/lib/math";
 import { freeIdIn, type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
-import { CIRCUIT_PART_NAMES, newCircuitPart, styleOfCircuit } from "./circuitBoard";
+import { CIRCUIT_PART_NAMES, newCircuitPart, styleOfCircuit } from "./circuitStyles";
 
 /** The settings of each part put on a Circuit board (`circuitBoard.parts`). */
 export const CIRCUIT_PART_SETTINGS: TOwnSetting<TCircuitPart>[] = [

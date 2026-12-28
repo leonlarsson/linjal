@@ -1,22 +1,14 @@
 import { makeEdge, makeGroup, makePoint, newShapeOf } from "#/doc/makers";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import type { TShape } from "#/doc/schema/shape";
 import { boundsOf, degToRad, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import {
-	backdropOf,
-	circlesOf,
-	cornersOf,
-	type IPatternMade,
-	markColorsOf,
-	markOutline,
-	middleOf,
-	NO_STROKE,
-	outlinesParts,
-	rampOf,
-	type TMarkShape,
-} from "../shared/parts";
-import { gridAcross } from "../shared/repeats";
+import { circlesOf, markOutline, type TMarkShape } from "../shared/markShapes";
+import { cornersOf, middleOf } from "../shared/outlines";
+import { backdropOf, NO_STROKE, outlinesParts } from "../shared/outlinesShape";
+import { gridAcross } from "../shared/repeats/gridRepeats";
+import { markColorsOf, rampOf } from "../shared/shares";
 import {
 	copiesShown,
 	distanceAcross,

@@ -1,7 +1,9 @@
 import { useEffect, useRef } from "react";
 
 import { savedSizeOf, type TOverprint } from "#/doc/print/overprint";
-import { framedPrint, inksSaidOf, nameOfOverprint } from "#/editor/overprint/overprints";
+import { inksSaidOf } from "#/editor/overprint/inks";
+import { nameOfOverprint } from "#/editor/overprint/offeredPrints";
+import { framedPrint } from "#/editor/overprint/sheets";
 import { fitsInCanvas } from "#/render/exports";
 
 import { BigButton, Button, LabeledSwitch } from "../kit";

@@ -1,6 +1,6 @@
 import type { IPatternKind } from "../kinds/kindTypes";
 
-import { finestSplitSize } from "./splitColor";
+import { finestSplitSize } from "./splitView";
 
 export const splitColorKind: IPatternKind = {
 	id: "splitColor",

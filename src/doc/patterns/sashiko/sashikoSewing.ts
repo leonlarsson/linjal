@@ -2,7 +2,7 @@ import { mixColors } from "#/lib/color";
 import { clamp, distance, lerp, lerpVec, mod, smooth, type TVec } from "#/lib/math";
 
 import { type TPattern } from "../patternSchema";
-import { numberedIds } from "../shared/parts";
+import { numberedIds } from "../shared/outlinesShape";
 
 import {
 	gatherLines,

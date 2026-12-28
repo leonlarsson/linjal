@@ -1,19 +1,17 @@
 import { turnOf } from "#/doc/patterns/coral/coralGrowth";
 import { contourLines } from "#/doc/patterns/shared/contours";
-import { simplified } from "#/doc/patterns/shared/parts";
+import { simplified } from "#/doc/patterns/shared/outlines";
 import { mixColors, withAlpha } from "#/lib/color";
 import type { TVec } from "#/lib/math";
 
-import { slimLoop, type TMapSheet } from "../mapSheet";
-import {
-	drawCompassStar,
-	drawGrid,
-	drawRailways,
-	drawRoads,
-	drawTops,
-	drawTravelers,
-	drawTrees,
-} from "../mapSigns";
+import { slimLoop } from "../mapLines";
+import { type TMapSheet } from "../mapSheet";
+import { drawRailways, drawRoads } from "../signs/built";
+import { drawCompassStar } from "../signs/compass";
+import { drawTops } from "../signs/heights";
+import { drawTrees } from "../signs/laidOver";
+import { drawGrid } from "../signs/mapFrame";
+import { drawTravelers } from "../signs/travelers";
 
 import { nameTowns, out, trailsOver } from "./styleParts";
 

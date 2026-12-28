@@ -1,25 +1,21 @@
 import { degToRad, type IBounds, mod, seededRandom, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
+import { MOST_CELLS, sizeFor } from "../shared/cellSizes";
 import {
-	areAllSurfaces,
 	areaOf,
 	atShareOf,
-	bandColorOf,
-	bandStartsOf,
 	cornersOf,
 	coverOfTurned,
 	cutBy,
 	joinedAtCorners,
-	MOST_CELLS,
 	middleOf,
-	rayTurnsOf,
-	sharesOf,
-	sizeFor,
 	tidyOutline,
 	turnedAbout,
 	withinBox,
-} from "../shared/parts";
+} from "../shared/outlines";
+import { areAllSurfaces } from "../shared/outlinesShape";
+import { bandColorOf, bandStartsOf, rayTurnsOf, sharesOf } from "../shared/shares";
 import { fittedGrid, gridCell, type IWrap, movedBy } from "../shared/wrap";
 
 /**

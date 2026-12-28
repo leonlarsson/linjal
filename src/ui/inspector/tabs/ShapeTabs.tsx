@@ -7,7 +7,7 @@ import { motionsOn } from "#/editor/animating/readyMotions";
 import { followOfRiders, ridersOf } from "#/editor/commands/follow";
 import { renameGroup } from "#/editor/commands/groups";
 import { renameShape } from "#/editor/commands/hiding";
-import { textAndLineOf, textsOnLine } from "#/editor/commands/text";
+import { textAndLineOf, textsOnLine } from "#/editor/commands/text/textOnLine";
 import { editedShape, type ISelection, selectedShapes } from "#/editor/store/store";
 
 import { EffectsSection } from "../EffectsSection";

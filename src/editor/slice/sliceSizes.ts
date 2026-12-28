@@ -1,15 +1,13 @@
+import { asShares, onPicture, type TSliceSize } from "#/doc/slice/pieceOutlines";
+import { leastOf } from "#/doc/slice/planningCut";
+import { courseOf, MOST_BULGE } from "#/doc/slice/sliceCourse";
 import {
-	asShares,
 	FRAME_SIDE,
-	leastOf,
-	onPicture,
 	shapeOfBulge,
 	type TCutShape,
 	type TSlice,
 	type TSliceCut,
-	type TSliceSize,
-} from "#/doc/slice/slice";
-import { courseOf, MOST_BULGE } from "#/doc/slice/sliceCourse";
+} from "#/doc/slice/sliceSchema";
 import { add, clamp, cross, distance, dot, lerpVec, scale, sub, type TVec } from "#/lib/math";
 
 import { framedAll } from "./slicesComposed";

@@ -4,13 +4,9 @@ import type { TPoint, TShape } from "#/doc/schema/shape";
 import { lerp, seededRandom, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import {
-	type markColorsOf,
-	middleOf,
-	NO_STROKE,
-	numberedIds,
-	outlinesParts,
-} from "../shared/parts";
+import { middleOf } from "../shared/outlines";
+import { NO_STROKE, numberedIds, outlinesParts } from "../shared/outlinesShape";
+import { type markColorsOf } from "../shared/shares";
 
 /**
  * What Dither draws its picture with in place of specks.

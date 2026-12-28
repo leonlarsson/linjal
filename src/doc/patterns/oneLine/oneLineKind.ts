@@ -1,6 +1,6 @@
 import { ONLY_KEYS } from "../kinds/kindParts";
 import type { IPatternKind } from "../kinds/kindTypes";
-import { MOST_CELLS } from "../shared/parts";
+import { MOST_CELLS } from "../shared/cellSizes";
 
 import { MOST_SQUARES } from "./oneLineCourse";
 import { ONE_LINE_COLORS } from "./oneLineLooks";

@@ -3,7 +3,7 @@ import { clamp, smoothstep } from "#/lib/math";
 import { lerp3 } from "#/lib/vector3";
 
 import type { TPattern } from "../patternSchema";
-import { markColorsOf } from "../shared/parts";
+import { markColorsOf } from "../shared/shares";
 
 import { type ILine, type ILooks, type IPlaces, runOf, type TRgb } from "./ridgelineParts";
 import { horizonOf } from "./sky";

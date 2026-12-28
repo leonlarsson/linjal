@@ -6,6 +6,8 @@ import { docOfOverprint, framesRound, savedSizeOf, type TOverprint } from "#/doc
 import { notifyUnreadableLink } from "#/editor/asking/toasts";
 import { unlessTyping } from "#/editor/asking/typing";
 import { openOnArrival, readKeptSoon } from "#/editor/keeping/persistence";
+import { inksSaidOf } from "#/editor/overprint/inks";
+import { nameOfOverprint } from "#/editor/overprint/offeredPrints";
 import {
 	changedBetweenPrints,
 	keepOverprint,
@@ -13,13 +15,8 @@ import {
 	overprintPage,
 } from "#/editor/overprint/overprintInHand";
 import { overprintFromLink, overprintToLink } from "#/editor/overprint/overprintLink";
-import {
-	inksSaidOf,
-	nameOfOverprint,
-	patternForPlate,
-	printAround,
-	randomOverprint,
-} from "#/editor/overprint/overprints";
+import { patternForPlate } from "#/editor/overprint/platePatterns";
+import { printAround, randomOverprint } from "#/editor/overprint/randomPrints";
 import { patternBrought } from "#/editor/patterns/patternBrought";
 import { arrivedAt } from "#/editor/patterns/pictureHistory";
 import { prefersCalm } from "#/lib/calm";

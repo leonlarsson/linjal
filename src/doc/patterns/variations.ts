@@ -23,7 +23,8 @@ import {
 	richnessOf,
 } from "./pictureLook";
 import type { TPatternMood } from "./settings/kinds";
-import { isRepeating, whyNoRepeat, whyNoRoundGradient } from "./shared/repeats";
+import { whyNoRoundGradient } from "./shared/repeats/tilingRepeats";
+import { isRepeating, whyNoRepeat } from "./shared/repeats/whyNoRepeat";
 import { withSkyKeptInSight, withSkyPlacedAnew } from "./sky";
 
 export interface IPatternVariation {

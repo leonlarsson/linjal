@@ -1,6 +1,6 @@
 import { type TResolvedPaint } from "#/doc/look/paint";
 import { type TEaseCurve } from "#/doc/schema/animation";
-import { numberOf } from "#/doc/svg/compactSvg";
+import { numberOf } from "#/doc/svg/compact/shortPaths";
 import { invert, multiply, type TMatrix, type TVec } from "#/lib/math";
 
 import { type IRows } from "../fit";

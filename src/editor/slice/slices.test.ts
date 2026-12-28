@@ -2,27 +2,24 @@ import { describe, expect, it } from "vitest";
 
 import { checkDoc } from "#/doc/checking/check";
 import { buildDisplayList } from "#/doc/display/buildDisplayList";
+import { docOfSlice } from "#/doc/slice/docOfSlice";
+import { areaOf, LEAST_PIECE, soundnessOf } from "#/doc/slice/pieceOutlines";
+import { pieceAt, placedOnce, placedSlice, placedTight } from "#/doc/slice/placedSlice";
 import {
-	areaOf,
-	bulgeOf,
-	docOfSlice,
 	type ICutPlan,
-	LEAST_PIECE,
-	MOST_PIECES,
-	pieceAt,
-	placedOnce,
-	placedSlice,
-	placedTight,
 	planCut,
 	planningCut,
-	SLICE_GAPS,
-	SliceSchema,
-	soundnessOf,
-	type TCutShape,
-	type TSlice,
 	withCutAt,
 	withoutCut,
-} from "#/doc/slice/slice";
+} from "#/doc/slice/planningCut";
+import {
+	bulgeOf,
+	MOST_PIECES,
+	SLICE_GAPS,
+	SliceSchema,
+	type TCutShape,
+	type TSlice,
+} from "#/doc/slice/sliceSchema";
 import { agentIndex, EXAMPLE_SLICE } from "#/lib/agentGuide";
 import { seededRandom, type TVec } from "#/lib/math";
 

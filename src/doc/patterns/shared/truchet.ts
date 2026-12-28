@@ -1,4 +1,5 @@
 import { makeEdge, makeGroup, makePoint, newShapeOf } from "#/doc/makers";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
 import { boundsOf, lerp, seededRandom, type TVec } from "#/lib/math";
 
@@ -21,18 +22,13 @@ import {
 	strokePaintOf,
 	together,
 } from "./linePaint";
-import {
-	backdropOf,
-	type IPatternMade,
-	markColorsOf,
-	middleOf,
-	NO_STROKE,
-	noiseField,
-	outlinesParts,
-	QUARTER,
-	withGapsEmpty,
-} from "./parts";
-import { gridAcross, withWholeDashes } from "./repeats";
+import { QUARTER } from "./markShapes";
+import { noiseField } from "./noise";
+import { middleOf } from "./outlines";
+import { backdropOf, NO_STROKE, outlinesParts, withGapsEmpty } from "./outlinesShape";
+import { gridAcross } from "./repeats/gridRepeats";
+import { withWholeDashes } from "./repeats/stripeRepeats";
+import { markColorsOf } from "./shares";
 import { type IWrap } from "./wrap";
 
 /** The winding lines of Truchet arcs on a tile that repeats, each followed until it meets itself. */

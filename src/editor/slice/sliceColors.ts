@@ -1,5 +1,5 @@
 import { type TPatternSettings } from "#/doc/patterns/patternSchema";
-import { type TSlice, type TSlicePiece } from "#/doc/slice/slice";
+import { type TSlice, type TSlicePiece } from "#/doc/slice/sliceSchema";
 import { lightnessOf, mixColors } from "#/lib/color";
 
 import { type ISliceWorld, settingsOfWorld } from "./sliceWorlds";

@@ -1,7 +1,7 @@
 import type { ASCII_SCENES } from "#/doc/patterns/ascii/asciiSchema";
 import { clamp, lerp, mod, seededRandom, smoothstep, TAU } from "#/lib/math";
 
-import { noiseField } from "../shared/parts";
+import { noiseField } from "../shared/noise";
 
 export type TSceneKind = (typeof ASCII_SCENES)[number];
 

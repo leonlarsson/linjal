@@ -2,7 +2,9 @@ import { lightnessOf } from "#/lib/color";
 import { clamp, degToRad, mod, TAU, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import { atShareOf, MOST_CELLS, markColorsOf } from "../shared/parts";
+import { MOST_CELLS } from "../shared/cellSizes";
+import { atShareOf } from "../shared/outlines";
+import { markColorsOf } from "../shared/shares";
 import { bentPlace, bentTo } from "../shared/warps";
 
 import {

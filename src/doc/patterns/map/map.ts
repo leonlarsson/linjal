@@ -7,15 +7,19 @@ import {
 	type TMapStyle,
 } from "#/doc/patterns/map/mapSchema";
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import type { TVec } from "#/lib/math";
 import { hundredths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import { backdropOf, type IPatternMade, noiseField } from "../shared/parts";
+import { noiseField } from "../shared/noise";
+import { backdropOf } from "../shared/outlinesShape";
 
-import { type IMapLook, makeSheet } from "./mapSheet";
-import { drawClouds, drawFolds, drawFrame, drawPieces } from "./mapSigns";
+import { type IMapLook } from "./mapLook";
+import { makeSheet } from "./mapSheet";
 import { MAP_LOOKS } from "./mapStyles";
+import { drawClouds, drawFolds, drawPieces } from "./signs/laidOver";
+import { drawFrame } from "./signs/mapFrame";
 
 /** Maps of places that never were. */
 

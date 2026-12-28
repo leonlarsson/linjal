@@ -2,6 +2,7 @@ import { surfaceKeyOf } from "#/doc/geometry/topology/findSurfaces";
 import { newId } from "#/doc/ids";
 import { makeGroup, newShape, rectShape } from "#/doc/makers";
 import { GuillocheRingSchema } from "#/doc/patterns/guilloche/guillocheSchema";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import type { TStroke } from "#/doc/schema/look";
 import type { TShape } from "#/doc/schema/shape";
 import { lightnessOf, mixColors, parseColor, toHex } from "#/lib/color";
@@ -21,14 +22,9 @@ import {
 
 import type { TPattern } from "../patternSchema";
 import { ownLinePaint, patternStrokeOf } from "../shared/linePaint";
-import {
-	backdropOf,
-	type IPatternMade,
-	markColorsOf,
-	middleOf,
-	NO_STROKE,
-	rampOf,
-} from "../shared/parts";
+import { middleOf } from "../shared/outlines";
+import { backdropOf, NO_STROKE } from "../shared/outlinesShape";
+import { markColorsOf, rampOf } from "../shared/shares";
 
 import {
 	ringsOfRosette,

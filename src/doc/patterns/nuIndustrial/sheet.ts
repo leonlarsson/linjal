@@ -5,9 +5,9 @@ import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
 import { contrastOf } from "#/lib/color";
 import { clamp, type TVec } from "#/lib/math";
 
-import { NO_STROKE, numberedIds } from "../shared/parts";
+import { NO_STROKE, numberedIds } from "../shared/outlinesShape";
 
-import { type ILoop } from "./icons";
+import { type ILoop } from "./iconLoops";
 
 /** The finest a Poster is laid out, as a share of its shorter side. */
 export const FINEST_POSTER = 0.03;

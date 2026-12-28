@@ -1,3 +1,5 @@
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
+
 import { withFinishSheet } from "../finishes/finishSheet";
 import { newId } from "../ids";
 import { makeGroup } from "../makers";
@@ -42,9 +44,10 @@ import { cropOf, croppedShapes } from "./shared/crop";
 import { flowIn } from "./shared/flow";
 import { placedLine } from "./shared/linePaint";
 import { lineStrokeOf, meshShape } from "./shared/mesh";
-import type { IPatternMade } from "./shared/parts";
 import { plaidIn } from "./shared/plaid";
-import { isRepeating, meshAcross, withWholeDashes } from "./shared/repeats";
+import { withWholeDashes } from "./shared/repeats/stripeRepeats";
+import { meshAcross } from "./shared/repeats/tilingRepeats";
+import { isRepeating } from "./shared/repeats/whyNoRepeat";
 import { scalesIn } from "./shared/scales";
 import { truchetIn, withOwnEnds } from "./shared/truchet";
 import { type IWrap, wrapOf } from "./shared/wrap";

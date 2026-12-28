@@ -1,6 +1,7 @@
 import type { IPatternKind } from "../kinds/kindTypes";
 
-import { CIRCUIT_NAMES, finestCircuit } from "./circuitBoard";
+import { finestCircuit } from "./boardLaid";
+import { CIRCUIT_NAMES } from "./circuitStyles";
 
 export const circuitBoardKind: IPatternKind = {
 	id: "circuitBoard",

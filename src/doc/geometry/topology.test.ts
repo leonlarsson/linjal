@@ -8,7 +8,8 @@ import { applySymmetry } from "../operations";
 import { PATTERN_KINDS } from "../patterns/kinds/kinds";
 import { makePattern } from "../patterns/makePattern";
 import { startingSettingsOf } from "../patterns/settings/simple";
-import { circlesOf, numberedIds, outlinesParts } from "../patterns/shared/parts";
+import { circlesOf } from "../patterns/shared/markShapes";
+import { numberedIds, outlinesParts } from "../patterns/shared/outlinesShape";
 import type { TDoc } from "../schema";
 import type { TShape } from "../schema/shape";
 

@@ -21,7 +21,7 @@ import {
 import { hasSplitMiddle } from "#/doc/finishes/finishSplit";
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { pickedIn } from "#/doc/patterns/settings/itemLists";
-import { isRepeating } from "#/doc/patterns/shared/repeats";
+import { isRepeating } from "#/doc/patterns/shared/repeats/whyNoRepeat";
 import { FULL_HD } from "#/lib/size";
 import { percentOf } from "#/lib/words";
 import { Button, FieldRow, Hint, OwnedFields } from "#/ui/kit";

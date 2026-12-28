@@ -1,7 +1,7 @@
 import { useHydrated } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
-import { docOfSlice } from "#/doc/slice/slice";
+import { docOfSlice } from "#/doc/slice/docOfSlice";
 import { patternBrought } from "#/editor/patterns/patternBrought";
 import { lastSlice, slicePage } from "#/editor/slice/sliceInHand";
 import { composedSlice } from "#/editor/slice/slicesComposed";

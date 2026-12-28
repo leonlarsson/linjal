@@ -1,6 +1,7 @@
 import type { IPatternKind } from "../kinds/kindTypes";
 
-import { CORAL_NAMES, finestCoral } from "./coral";
+import { finestCoral } from "./coralBed";
+import { CORAL_NAMES } from "./coralStyles";
 
 export const coralKind: IPatternKind = {
 	id: "coral",

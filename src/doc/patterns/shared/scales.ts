@@ -1,22 +1,15 @@
 import { makeGroup, newShapeOf } from "#/doc/makers";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import { type TShape } from "#/doc/schema/shape";
 import { type TVec } from "#/lib/math";
 
 import { type TPattern } from "../patternSchema";
 
 import { gathered, type ILines } from "./linePaint";
-import {
-	areaOf,
-	backdropOf,
-	circlesOf,
-	type IPatternMade,
-	middleOf,
-	NO_STROKE,
-	outlinesParts,
-	regularOutline,
-	withinBox,
-} from "./parts";
-import { gridAcross } from "./repeats";
+import { circlesOf, regularOutline } from "./markShapes";
+import { areaOf, middleOf, withinBox } from "./outlines";
+import { backdropOf, NO_STROKE, outlinesParts } from "./outlinesShape";
+import { gridAcross } from "./repeats/gridRepeats";
 import { gridShown, type IWrap } from "./wrap";
 
 /** One ring of a row of scales, in its color: the rows' in turn when flat, else the rings'. */

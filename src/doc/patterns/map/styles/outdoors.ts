@@ -1,19 +1,15 @@
-import { noiseField, simplified } from "#/doc/patterns/shared/parts";
+import { noiseField } from "#/doc/patterns/shared/noise";
+import { simplified } from "#/doc/patterns/shared/outlines";
 import { mixColors, withAlpha } from "#/lib/color";
 import type { TVec } from "#/lib/math";
 
-import { alongLine, chainOf, ringOf, spacedAlong, type TMapSheet } from "../mapSheet";
-import {
-	drawContourNumbers,
-	drawGrid,
-	drawHouses,
-	drawRailways,
-	drawRoads,
-	drawTops,
-	drawTravelers,
-	drawTrees,
-	topsOn,
-} from "../mapSigns";
+import { alongLine, chainOf, ringOf, spacedAlong } from "../mapLines";
+import { type TMapSheet } from "../mapSheet";
+import { drawHouses, drawRailways, drawRoads } from "../signs/built";
+import { drawContourNumbers, drawTops, topsOn } from "../signs/heights";
+import { drawTrees } from "../signs/laidOver";
+import { drawGrid } from "../signs/mapFrame";
+import { drawTravelers } from "../signs/travelers";
 
 import { nameTowns, out, trailsOver } from "./styleParts";
 

@@ -2,7 +2,7 @@ import { BLEND_CSS } from "#/doc/svg/svg";
 import { type TVec } from "#/lib/math";
 import { escapeText } from "#/lib/words";
 
-import { numberOf } from "../svg/compactSvg";
+import { numberOf } from "../svg/compact/shortPaths";
 
 import { moveOfPath } from "./moves";
 import {

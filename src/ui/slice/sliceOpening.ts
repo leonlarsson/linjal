@@ -1,14 +1,7 @@
-import {
-	bulgeOf,
-	type IPlacedPiece,
-	type IPlacedSlice,
-	placedSlice,
-	placedTight,
-	type TCutShape,
-	type TSlice,
-	type TSliceCut,
-} from "#/doc/slice/slice";
+import type { IPlacedPiece } from "#/doc/slice/pieceOutlines";
+import { type IPlacedSlice, placedSlice, placedTight } from "#/doc/slice/placedSlice";
 import { circleOf, courseOf } from "#/doc/slice/sliceCourse";
+import { bulgeOf, type TCutShape, type TSlice, type TSliceCut } from "#/doc/slice/sliceSchema";
 import { clamp, distance, dot, lerp, lerpVec, normalize, sub, type TVec } from "#/lib/math";
 import {
 	clipRound,

@@ -1,4 +1,4 @@
-import { rampOf } from "#/doc/patterns/shared/parts";
+import { rampOf } from "#/doc/patterns/shared/shares";
 import type { TSpectrogramVoice } from "#/doc/patterns/spectrogram/spectrogramSound";
 
 import styles from "../PatternSettings.module.css";

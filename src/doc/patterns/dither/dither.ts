@@ -1,19 +1,14 @@
 import { makeGroup, newShapeOf } from "#/doc/makers";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import type { TDotShape } from "#/doc/schema/look";
 import type { TPoint, TShape } from "#/doc/schema/shape";
 import { clamp, degToRad, lerp, seededRandom, TAU } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import {
-	atShareOf,
-	backdropOf,
-	type IPatternMade,
-	markColorsOf,
-	middleOf,
-	NO_STROKE,
-	noiseField,
-	numberedIds,
-} from "../shared/parts";
+import { noiseField } from "../shared/noise";
+import { atShareOf, middleOf } from "../shared/outlines";
+import { backdropOf, NO_STROKE, numberedIds } from "../shared/outlinesShape";
+import { markColorsOf } from "../shared/shares";
 
 import { LARGE_MARKS, largeMarksIn } from "./ditherMarks";
 

@@ -1,4 +1,5 @@
 import { makeEdge, makeGroup, makePoint, newShapeOf, rectShape } from "#/doc/makers";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import type { TShape } from "#/doc/schema/shape";
 import { seededRandom, type TVec } from "#/lib/math";
 
@@ -6,23 +7,11 @@ import { PATTERN_KINDS } from "../kinds/kinds";
 import type { TPattern } from "../patternSchema";
 import { type ILayerAcross, layersAcross, lengthOfEdges } from "../shared/across";
 import { ownLinePaint, patternStrokeOf } from "../shared/linePaint";
-import {
-	areaOf,
-	atShareOf,
-	backdropOf,
-	cornersOf,
-	type IPatternMade,
-	markColorsOf,
-	middleOf,
-	NO_STROKE,
-	outlinesShape,
-	rampOf,
-	regularOutline,
-	starOutline,
-	type TMarkShape,
-	withinBox,
-} from "../shared/parts";
-import { withWholeDashes } from "../shared/repeats";
+import { regularOutline, starOutline, type TMarkShape } from "../shared/markShapes";
+import { areaOf, atShareOf, cornersOf, middleOf, withinBox } from "../shared/outlines";
+import { backdropOf, NO_STROKE, outlinesShape } from "../shared/outlinesShape";
+import { withWholeDashes } from "../shared/repeats/stripeRepeats";
+import { markColorsOf, rampOf } from "../shared/shares";
 import { type IWrap, nearestCopy, roomShown, roundsShown } from "../shared/wrap";
 
 import { LEAST_WASH, MOST_BENDS, washPatchesOf } from "./layerKinds";

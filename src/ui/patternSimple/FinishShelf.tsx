@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 
-import { isRepeating } from "#/doc/patterns/shared/repeats";
+import { isRepeating } from "#/doc/patterns/shared/repeats/whyNoRepeat";
 
 import { Hint } from "../kit";
 import { FinishLooks, NO_FINISH_ON_TILES } from "../patterns/settings/PatternFinishes";

@@ -2,7 +2,7 @@ import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { distance, hundredths, lerp, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import { numberedIds } from "../shared/parts";
+import { numberedIds } from "../shared/outlinesShape";
 
 import { edgeOf, pointOf } from "./net";
 import type { IPlaces, IRimmed, TPiece, TSettings } from "./ridgelineParts";

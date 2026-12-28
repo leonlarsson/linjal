@@ -3,21 +3,17 @@ import { type TPatternKind } from "#/doc/patterns/kinds/kindTypes";
 import { type TPatternSettings } from "#/doc/patterns/patternSchema";
 import { cropOf, WHOLE_PATTERN } from "#/doc/patterns/shared/crop";
 import { BackgroundSchema } from "#/doc/schema";
+import { frameOfLaid, laidPattern } from "#/doc/slice/laidPattern";
+import { areaOf, isInOutline, type TSliceSize } from "#/doc/slice/pieceOutlines";
+import { type IPlacedSlice, placedTight } from "#/doc/slice/placedSlice";
 import {
-	areaOf,
 	FRAME_SIDE,
-	frameOfLaid,
-	type IPlacedSlice,
-	isInOutline,
-	laidPattern,
-	placedTight,
 	SLICE_GAPS,
 	SlicePieceSchema,
 	type TSlice,
 	type TSliceFrame,
 	type TSlicePiece,
-	type TSliceSize,
-} from "#/doc/slice/slice";
+} from "#/doc/slice/sliceSchema";
 import { clamp, distance, dot, seededRandom, sub, type TVec } from "#/lib/math";
 
 import {

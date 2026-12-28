@@ -5,7 +5,8 @@ import { clamp } from "#/lib/math";
 
 import { bayerOf } from "../dither/dither";
 import type { TPattern } from "../patternSchema";
-import { middleOf, numberedIds } from "../shared/parts";
+import { middleOf } from "../shared/outlines";
+import { numberedIds } from "../shared/outlinesShape";
 
 /**
  * A screen of pixels to draw a picture on, one place in a row of a few colors to a pixel.

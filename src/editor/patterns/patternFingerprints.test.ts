@@ -76,7 +76,7 @@ import {
 	ownSettingsOf,
 	ownValueOf,
 } from "#/doc/patterns/settings/ownSettings";
-import { whyNoRepeat } from "#/doc/patterns/shared/repeats";
+import { whyNoRepeat } from "#/doc/patterns/shared/repeats/whyNoRepeat";
 import {
 	SPECTROGRAM_SOUNDS,
 	SpectrogramSchema,

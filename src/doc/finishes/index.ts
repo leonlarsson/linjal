@@ -3,7 +3,7 @@ import { clamp, degToRad, mod, seededRandom, smoothstep, type TVec } from "#/lib
 
 import type { IDrawGroup, IDrawItem, IDrawLayer } from "../display/drawList";
 import { SPECK_ACROSS, SPECK_TILE } from "../look/specks";
-import { noiseField } from "../patterns/shared/parts";
+import { noiseField } from "../patterns/shared/noise";
 
 import { readForTyping, typed, typingGrid } from "./finishAscii";
 import { behindGlass } from "./finishGlass";

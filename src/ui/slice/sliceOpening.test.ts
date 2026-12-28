@@ -1,6 +1,8 @@
 import { expect, it } from "vitest";
 
-import { type ICutPlan, placedTight, planCut, type TSlice } from "#/doc/slice/slice";
+import { placedTight } from "#/doc/slice/placedSlice";
+import { type ICutPlan, planCut } from "#/doc/slice/planningCut";
+import { type TSlice } from "#/doc/slice/sliceSchema";
 import { cutThrough } from "#/editor/slice/cutThrough";
 import { composedSlice } from "#/editor/slice/slicesComposed";
 import type { TVec } from "#/lib/math";

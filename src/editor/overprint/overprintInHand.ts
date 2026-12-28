@@ -14,8 +14,8 @@ import {
 	startHistory,
 } from "../patterns/pictureHistory";
 
+import { firstOverprint, OFFERED_PRINTS } from "./offeredPrints";
 import { overprintFromLink, overprintToLink } from "./overprintLink";
-import { firstOverprint, OFFERED_PRINTS } from "./overprints";
 
 /** Under the app's name, as everything it keeps is, so Delete everything finds them. */
 const STEPS_KEY = `${APP_NAME.toLowerCase()}:overprintSteps`;

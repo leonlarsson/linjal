@@ -7,7 +7,7 @@ import { oneColor } from "../sashiko/sashikoSettings";
 import { freeIdIn, type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
-import { FIGURE_SHAPES, type TFigure, type TFigureSetting } from "./figureShapes";
+import { FIGURE_SHAPES } from "./figureShapes";
 import {
 	FIGURE_NAMES,
 	figureCardsToEdit,
@@ -15,6 +15,7 @@ import {
 	type TFigureCard,
 	withFigureCards,
 } from "./figures";
+import { type TFigure, type TFigureSetting } from "./figures/figure";
 
 /** The settings of each card of Figures (`figures.cards`). */
 export const FIGURE_CARD_SETTINGS: TOwnSetting<TFigureCard>[] = [

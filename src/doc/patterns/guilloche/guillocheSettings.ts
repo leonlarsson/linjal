@@ -5,7 +5,7 @@ import type { ISize } from "#/lib/size";
 
 import { freeIdIn, type IItemList, type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
-import { markColorsOf } from "../shared/parts";
+import { markColorsOf } from "../shared/shares";
 
 import {
 	ADDED,

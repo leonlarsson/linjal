@@ -1,3 +1,4 @@
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import {
 	applyMatrix,
 	applyToDirection,
@@ -16,7 +17,6 @@ import { placesAsMade } from "./ids";
 import { makePattern } from "./makePattern";
 import type { TPattern } from "./patternSchema";
 import type { ICarried } from "./remake";
-import type { IPatternMade } from "./shared/parts";
 
 const PLACES_ASKED = 9;
 

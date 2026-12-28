@@ -1,7 +1,11 @@
 import { mixColors, withAlpha } from "#/lib/color";
 
-import { alongLine, blobOf, ringOf, type TMapSheet } from "../mapSheet";
-import { drawGrid, drawRailways, drawRoads, drawTops, drawTravelers } from "../mapSigns";
+import { alongLine, blobOf, ringOf } from "../mapLines";
+import { type TMapSheet } from "../mapSheet";
+import { drawRailways, drawRoads } from "../signs/built";
+import { drawTops } from "../signs/heights";
+import { drawGrid } from "../signs/mapFrame";
+import { drawTravelers } from "../signs/travelers";
 
 import { nameTowns, trailsOver } from "./styleParts";
 

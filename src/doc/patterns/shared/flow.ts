@@ -1,4 +1,5 @@
 import { makeGroup } from "#/doc/makers";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import { type TStroke } from "#/doc/schema/look";
 import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
 import { boundsOf, degToRad, seededRandom, TAU, type TVec } from "#/lib/math";
@@ -6,14 +7,10 @@ import { boundsOf, degToRad, seededRandom, TAU, type TVec } from "#/lib/math";
 import { type TPattern } from "../patternSchema";
 
 import { gathered, linesShape, ownLinePaint, patternStrokeOf, together } from "./linePaint";
-import {
-	backdropOf,
-	type IPatternMade,
-	markColorsOf,
-	noiseField,
-	simplified,
-	smoothLineParts,
-} from "./parts";
+import { noiseField } from "./noise";
+import { simplified, smoothLineParts } from "./outlines";
+import { backdropOf } from "./outlinesShape";
+import { markColorsOf } from "./shares";
 import { copiesShown, distanceAcross, type IWrap, movedBy, wayIntoTile, waysToShown } from "./wrap";
 
 /** A place on a tile that repeats and its copies past the edges, as far as `reach` from them. */

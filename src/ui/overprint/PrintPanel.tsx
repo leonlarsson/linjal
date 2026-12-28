@@ -9,14 +9,16 @@ import {
 	inkOf,
 	inkSetIn,
 	inkToAdd,
-	nameOfPattern,
 	namesOfInks,
 	newInk,
-	PAPERS,
+} from "#/editor/overprint/inks";
+import {
+	nameOfPattern,
 	PLATE_PATTERNS,
 	patternForPlate,
 	platePatternIn,
-} from "#/editor/overprint/overprints";
+} from "#/editor/overprint/platePatterns";
+import { PAPERS } from "#/editor/overprint/sheets";
 import { DEFAULT_GRID } from "#/editor/patterns/patternLink";
 
 import { BigButton, Button, Hint, Icon, IconButton, PictureTile, Unseen } from "../kit";

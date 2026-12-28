@@ -5,7 +5,8 @@ import { type TGradientStop } from "#/doc/schema/paint";
 import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
 import { add, boundsOf, dot, type IBounds, scale, type TVec, thousandths } from "#/lib/math";
 
-import { numberedIds, QUARTER } from "../shared/parts";
+import { QUARTER } from "../shared/markShapes";
+import { numberedIds } from "../shared/outlinesShape";
 
 import { desktopPxOf, type ILay, type IRun } from "./weaveLays";
 

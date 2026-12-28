@@ -1,3 +1,4 @@
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import { AT_REST } from "#/doc/schema/shape";
 import type { TVec } from "#/lib/math";
 
@@ -11,7 +12,6 @@ import { callingBySize, newIdsIn, pairedPlaces } from "./ids";
 import type { TBox } from "./kinds/kindTypes";
 import { makePattern } from "./makePattern";
 import type { TPattern } from "./patternSchema";
-import type { IPatternMade } from "./shared/parts";
 
 type TShapesAndGroups = Pick<TDoc, "shapes" | "groups">;
 

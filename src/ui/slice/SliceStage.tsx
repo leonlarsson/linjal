@@ -9,29 +9,26 @@ import {
 	useState,
 } from "react";
 
+import { frameOfLaid, type ILaidPattern, laidPattern } from "#/doc/slice/laidPattern";
+import type { IPlacedPiece } from "#/doc/slice/pieceOutlines";
+import { areaOf } from "#/doc/slice/pieceOutlines";
+import { changedPieces, type IPlacedCut, pieceAt, placedOnce } from "#/doc/slice/placedSlice";
 import {
-	areaOf,
-	bulgeOf,
-	changedPieces,
-	FRAME_SIDE,
-	frameOfLaid,
 	hasNoSliver,
 	type ICutPlan,
-	type ILaidPattern,
-	type IPlacedCut,
-	type IPlacedPiece,
-	laidPattern,
-	PIECES_OFFERED,
-	pieceAt,
-	placedOnce,
 	planningCut,
+	withCutAt,
+	withoutCut,
+} from "#/doc/slice/planningCut";
+import { circleOf, courseOf, LEAST_BULGE, MOST_BULGE } from "#/doc/slice/sliceCourse";
+import {
+	bulgeOf,
+	FRAME_SIDE,
+	PIECES_OFFERED,
 	shapeOfBulge,
 	type TCutShape,
 	type TSlice,
-	withCutAt,
-	withoutCut,
-} from "#/doc/slice/slice";
-import { circleOf, courseOf, LEAST_BULGE, MOST_BULGE } from "#/doc/slice/sliceCourse";
+} from "#/doc/slice/sliceSchema";
 import { hotkeyWhen } from "#/editor/asking/typing";
 import { type IPinchStart, pinchedTo, spanOf } from "#/editor/canvas/pinch";
 import { cutThrough } from "#/editor/slice/cutThrough";

@@ -1,7 +1,7 @@
 import type { TWarp } from "#/doc/patterns/opArt/opArt";
 import { warpNameOf } from "#/doc/patterns/opArt/opArtLook";
 import { TUNNEL_SETTINGS, WARP_SETTINGS } from "#/doc/patterns/opArt/opArtSettings";
-import { markColorsOf, rampOf } from "#/doc/patterns/shared/parts";
+import { markColorsOf, rampOf } from "#/doc/patterns/shared/shares";
 import { percentOf } from "#/lib/words";
 
 import { PlacedRows } from "../Placing";

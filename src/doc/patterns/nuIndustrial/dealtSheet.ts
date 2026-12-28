@@ -1,12 +1,14 @@
 import { makeGroup } from "#/doc/makers";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import { seededRandom } from "#/lib/math";
 
 import { type TPattern } from "../patternSchema";
 import { patternStrokeOf } from "../shared/linePaint";
-import { backdropOf, type IPatternMade, middleOf } from "../shared/parts";
+import { middleOf } from "../shared/outlines";
+import { backdropOf } from "../shared/outlinesShape";
 
 import { pick } from "./codes";
-import { boxLoop, type ILoop } from "./icons";
+import { boxLoop, type ILoop } from "./iconLoops";
 import { type IPen } from "./lettering";
 import { drawMark, iconMark, marksOf } from "./marks";
 import {

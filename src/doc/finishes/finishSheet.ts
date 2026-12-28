@@ -1,6 +1,6 @@
 import { rectShape } from "../makers";
 import type { TPattern } from "../patterns/patternSchema";
-import { isRepeating } from "../patterns/shared/repeats";
+import { isRepeating } from "../patterns/shared/repeats/whyNoRepeat";
 import type { TShape } from "../schema/shape";
 
 /** How far in from its edge a pattern's finishes begin: past what's left empty of its margin. */

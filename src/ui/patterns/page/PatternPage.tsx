@@ -7,7 +7,7 @@ import { withSettingsEdit } from "#/doc/patterns/motion/keys";
 import type { TPatternMotion } from "#/doc/patterns/motion/patternMotion";
 import { motionAfterThrow, withMovingSkyKept } from "#/doc/patterns/motion/usingPresets";
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
-import { isRepeating } from "#/doc/patterns/shared/repeats";
+import { isRepeating } from "#/doc/patterns/shared/repeats/whyNoRepeat";
 import { notify, notifyUnreadableLink } from "#/editor/asking/toasts";
 import { unlessTyping } from "#/editor/asking/typing";
 import { readSettingsMode, rememberSettingsMode } from "#/editor/commands/patterns";

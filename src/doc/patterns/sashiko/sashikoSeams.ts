@@ -1,7 +1,8 @@
 import { distance, lerpVec, type TVec } from "#/lib/math";
 
 import { type TPattern } from "../patternSchema";
-import { cutBy, throwOfId } from "../shared/parts";
+import { cutBy } from "../shared/outlines";
+import { throwOfId } from "../shared/shares";
 
 import {
 	type IPiece,

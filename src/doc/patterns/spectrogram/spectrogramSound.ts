@@ -1,7 +1,7 @@
 import type { TPattern } from "#/doc/patterns/patternSchema";
 import { clamp, lerp, mod, seededRandom, smooth, TAU } from "#/lib/math";
 
-import { throwOfId } from "../shared/parts";
+import { throwOfId } from "../shared/shares";
 
 type TSpectrogram = TPattern["spectrogram"];
 export type TSpectrogramVoice = TSpectrogram["voices"][number];

@@ -1,7 +1,9 @@
 import { makeGroup } from "#/doc/makers";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 
 import { type TPattern } from "../patternSchema";
-import { backdropOf, type IPatternMade, middleOf } from "../shared/parts";
+import { middleOf } from "../shared/outlines";
+import { backdropOf } from "../shared/outlinesShape";
 
 import { hasDraft, showsUnder } from "./weaveDrafts";
 import { byFinish, floatsDrawn, strandsDrawn } from "./weaveDrawn";

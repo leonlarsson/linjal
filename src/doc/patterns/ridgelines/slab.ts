@@ -2,7 +2,7 @@ import type { TEdge } from "#/doc/schema/shape";
 import type { TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import { numberedIds } from "../shared/parts";
+import { numberedIds } from "../shared/outlinesShape";
 
 import { landViewOf } from "./landforms";
 import { yBetween } from "./net";

@@ -34,7 +34,8 @@ import {
 	startingSettingsOf,
 } from "./settings/simple";
 import { whyLinePositionIsOff, whySharesDontApply } from "./settings/whyGreyed";
-import { areaOf, bandStartsOf, sharesOf } from "./shared/parts";
+import { areaOf } from "./shared/outlines";
+import { bandStartsOf, sharesOf } from "./shared/shares";
 import { chevronsIn } from "./tilings/tilings";
 
 const BOX = { minX: 0, minY: 0, maxX: 400, maxY: 240 };

@@ -12,7 +12,7 @@ import {
 } from "#/doc/patterns/ridgelines/ridgelineSettings";
 import { oneColor } from "#/doc/patterns/sashiko/sashikoSettings";
 import { pickedIn } from "#/doc/patterns/settings/itemLists";
-import { markColorsOf, rampOf } from "#/doc/patterns/shared/parts";
+import { markColorsOf, rampOf } from "#/doc/patterns/shared/shares";
 import { percentOf } from "#/lib/words";
 import { OwnedFields } from "#/ui/kit";
 

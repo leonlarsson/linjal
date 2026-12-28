@@ -1,10 +1,12 @@
 import { makeGroup } from "#/doc/makers";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import { mixColors } from "#/lib/color";
 import { clamp, lerp, seededRandom } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import { type IScreenPlace, screenPlaceOf, shapesOfPixels } from "../pixelLand/pixelScreen";
-import { backdropOf, type IPatternMade, throwAt } from "../shared/parts";
+import { backdropOf } from "../shared/outlinesShape";
+import { throwAt } from "../shared/shares";
 
 /** Which way the cells of a bed grow. */
 export type TGrowthWay = "on" | "right" | "left" | "slantRight" | "slantLeft" | "soft";

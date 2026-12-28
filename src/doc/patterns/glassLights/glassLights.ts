@@ -1,18 +1,14 @@
 import { makeGroup, newShape, rectShape } from "#/doc/makers";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import type { TGradientStop } from "#/doc/schema/paint";
 import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { lightnessOf } from "#/lib/color";
 import { clamp, lerp, mod, seededRandom, TAU, type TVec, thousandths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import {
-	backdropOf,
-	type IPatternMade,
-	markColorsOf,
-	NO_STROKE,
-	QUARTER,
-	throwOfId,
-} from "../shared/parts";
+import { QUARTER } from "../shared/markShapes";
+import { backdropOf, NO_STROKE } from "../shared/outlinesShape";
+import { markColorsOf, throwOfId } from "../shared/shares";
 
 import { glassLightsIn, type TGlassLight } from "./glassLayout";
 import { glassShapeOf, outlineOf, pointWaysOf, type TGlassShape } from "./glassShapes";

@@ -6,7 +6,8 @@ import { boundsOf, dot, seededRandom, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 
-import { areaOf, backOf, joined, movedOffSide, simplified, sizeFor } from "./parts";
+import { sizeFor } from "./cellSizes";
+import { areaOf, backOf, joined, movedOffSide, simplified } from "./outlines";
 import {
 	fittedGrid,
 	gridCell,

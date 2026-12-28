@@ -1,20 +1,15 @@
 import { makeGroup, newShapeOf } from "#/doc/makers";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import { type TShape } from "#/doc/schema/shape";
 import { seededRandom, TAU, type TVec } from "#/lib/math";
 
 import { type TPattern } from "../patternSchema";
 
 import { gathered } from "./linePaint";
-import {
-	backdropOf,
-	circlesOf,
-	type IPatternMade,
-	markColorsOf,
-	markOutline,
-	middleOf,
-	NO_STROKE,
-	outlinesParts,
-} from "./parts";
+import { circlesOf, markOutline } from "./markShapes";
+import { middleOf } from "./outlines";
+import { backdropOf, NO_STROKE, outlinesParts } from "./outlinesShape";
+import { markColorsOf } from "./shares";
 import { distanceAcross, type IWrap, nearestCopy, roundsShown } from "./wrap";
 
 /** Marks of an outline (or a mix of them) strewn about without touching, turned every way. */

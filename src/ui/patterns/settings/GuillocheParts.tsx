@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 
 import type { TBorder, TField, TRosette } from "#/doc/patterns/guilloche/guillocheParts";
 import { freeIdIn } from "#/doc/patterns/settings/items";
-import { markColorsOf, rampOf } from "#/doc/patterns/shared/parts";
+import { markColorsOf, rampOf } from "#/doc/patterns/shared/shares";
 import { Field } from "#/ui/kit";
 
 import styles from "./GuillocheParts.module.css";

@@ -17,7 +17,8 @@ import {
 } from "./pictureLook";
 import { randomPattern } from "./random";
 import { ownSettingsOf } from "./settings/ownSettings";
-import { isRepeating, whyNoRepeat, whyNoRoundGradient } from "./shared/repeats";
+import { whyNoRoundGradient } from "./shared/repeats/tilingRepeats";
+import { isRepeating, whyNoRepeat } from "./shared/repeats/whyNoRepeat";
 import {
 	NEAR_COUNT,
 	pickVariations,

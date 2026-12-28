@@ -2,15 +2,10 @@ import { useEffect } from "react";
 
 import type { TShape, TText } from "#/doc/schema/shape";
 import { setOverlay } from "#/editor/canvas/toolOverlay";
-import {
-	changeText,
-	convertTextToShapes,
-	loadFont,
-	PATH_OFFSET,
-	putTextOnPath,
-	releaseTextFromPath,
-	setPathOffset,
-} from "#/editor/commands/text";
+import { changeText, PATH_OFFSET, setPathOffset } from "#/editor/commands/text/changingText";
+import { loadFont } from "#/editor/commands/text/fonts";
+import { convertTextToShapes } from "#/editor/commands/text/lettersAsShapes";
+import { putTextOnPath, releaseTextFromPath } from "#/editor/commands/text/textOnLine";
 import { NO_SELECTION, useEditor } from "#/editor/store/store";
 import { pickLineForText } from "#/editor/tools/text";
 import {

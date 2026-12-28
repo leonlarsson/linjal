@@ -1,6 +1,6 @@
 import { applyMatrix, distance, type TMatrix, type TVec } from "#/lib/math";
 
-import { areaOf, cutBy } from "../patterns/shared/parts";
+import { areaOf, cutBy } from "../patterns/shared/outlines";
 
 import { stripeMove } from "./stripeMove";
 

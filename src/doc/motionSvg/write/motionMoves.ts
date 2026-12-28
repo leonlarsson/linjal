@@ -1,4 +1,4 @@
-import { numberOf } from "#/doc/svg/compactSvg";
+import { numberOf } from "#/doc/svg/compact/shortPaths";
 import { type TVec } from "#/lib/math";
 
 import { isSameMove, takenApart } from "../moves";

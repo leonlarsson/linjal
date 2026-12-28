@@ -1,9 +1,10 @@
 import { makeGroup } from "#/doc/makers";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import { lightnessOf, withAlpha } from "#/lib/color";
 import { degToRad, lerp, mod, smooth, type TVec } from "#/lib/math";
 
 import { type TPattern } from "../patternSchema";
-import { backdropOf, type IPatternMade, numberedIds } from "../shared/parts";
+import { backdropOf, numberedIds } from "../shared/outlinesShape";
 
 import {
 	clothShapes,

@@ -6,7 +6,8 @@ import type { ShapeSchema, TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { letterWidth, type TLetterFace } from "#/doc/text/characters";
 import { clamp, lerp, TAU, type TVec, thousandths } from "#/lib/math";
 
-import { cutBy, NO_STROKE } from "./parts";
+import { cutBy } from "./outlines";
+import { NO_STROKE } from "./outlinesShape";
 
 /**
  * A pen for patterns that are drawings of things rather than tilings.

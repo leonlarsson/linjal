@@ -8,22 +8,16 @@ import {
 	rectShape,
 } from "#/doc/makers";
 import { OpArtWarpSchema } from "#/doc/patterns/opArt/opArtSchema";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import type { TPaint } from "#/doc/schema/paint";
 import type { TShape } from "#/doc/schema/shape";
 import { lightnessOf, mixColors, withAlpha } from "#/lib/color";
 import { clamp, type IBounds, lerp, smooth, TAU, type TVec, thousandths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import {
-	atShareOf,
-	backdropOf,
-	type IPatternMade,
-	markColorsOf,
-	middleOf,
-	NO_STROKE,
-	numberedIds,
-	rampOf,
-} from "../shared/parts";
+import { atShareOf, middleOf } from "../shared/outlines";
+import { backdropOf, NO_STROKE, numberedIds } from "../shared/outlinesShape";
+import { markColorsOf, rampOf } from "../shared/shares";
 import { holdOf, type IBend, nearnessTo, wayOf } from "../shared/warps";
 
 import {

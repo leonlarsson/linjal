@@ -3,6 +3,7 @@ import { degToRad, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import { shardsAcross } from "../shared/across";
+import { sizeFor } from "../shared/cellSizes";
 import {
 	areaOf,
 	atShareOf,
@@ -10,13 +11,11 @@ import {
 	cutBy,
 	joined,
 	movedOffSide,
-	rayTurnsOf,
-	sharesOf,
-	sizeFor,
 	tidyOutline,
 	withinBox,
-} from "../shared/parts";
-import { stripesAcross } from "../shared/repeats";
+} from "../shared/outlines";
+import { stripesAcross } from "../shared/repeats/stripeRepeats";
+import { rayTurnsOf, sharesOf } from "../shared/shares";
 import { type IWrap, spotNames } from "../shared/wrap";
 
 import { finestShard } from "./tilingKinds";

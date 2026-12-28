@@ -6,7 +6,7 @@ import { membersOf } from "#/doc/groups";
 import { variantOf } from "#/doc/patterns/kinds/kinds";
 import { withPatternsAt } from "#/doc/patterns/motion/patternsAt";
 import { withPatternRemade } from "#/doc/patterns/remake";
-import { isRepeating } from "#/doc/patterns/shared/repeats";
+import { isRepeating } from "#/doc/patterns/shared/repeats/whyNoRepeat";
 import { writePdf } from "#/doc/pdf/pdfWriter";
 import { POINTS_PER_MM, type TPrintSettings } from "#/doc/print/paper";
 import { floorOf, type IPrintLayout, layOutPrint } from "#/doc/print/printLayout";

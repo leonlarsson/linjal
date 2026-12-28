@@ -29,7 +29,7 @@ import { isRiding, releaseFollow, slideRidersTo } from "../commands/follow";
 import { exitGroup } from "../commands/groups";
 import { snapDragToGuides, snapResizeToGuides } from "../commands/guides";
 import { selectUnderPointer } from "../commands/selecting";
-import { changeText } from "../commands/text";
+import { changeText } from "../commands/text/changingText";
 import { enterPixels } from "../pixels/pictures";
 import { editor, enteredGroupOf, NO_SELECTION, shapeById } from "../store/store";
 

@@ -17,16 +17,10 @@ import type { TPattern } from "../patternSchema";
 import type { IMesh } from "../tilings/tilings";
 
 import { patternStrokeOf } from "./linePaint";
-import {
-	atShareOf,
-	cornersOf,
-	middleOf,
-	NO_STROKE,
-	numberedIds,
-	outlinesParts,
-	sharesOf,
-} from "./parts";
-import { colorAcross, withWholeDashes } from "./repeats";
+import { atShareOf, cornersOf, middleOf } from "./outlines";
+import { NO_STROKE, numberedIds, outlinesParts } from "./outlinesShape";
+import { colorAcross, withWholeDashes } from "./repeats/stripeRepeats";
+import { sharesOf } from "./shares";
 import type { IWrap } from "./wrap";
 
 /** How far each cell of a mesh strays along its gradient, so neighbours differ a little. */

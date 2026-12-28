@@ -1,7 +1,7 @@
 import type { TPattern } from "../patternSchema";
 import type { TLandColors } from "../pixelLand/pixelLook";
 import type { TPatternMood } from "../settings/kinds";
-import type { TMarkShape } from "../shared/parts";
+import { type TMarkShape } from "../shared/markShapes";
 
 export type TPatternKind = TPattern["kind"];
 

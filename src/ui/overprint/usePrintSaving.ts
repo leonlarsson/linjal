@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { docOfOverprint, type TOverprint } from "#/doc/print/overprint";
 import { notify } from "#/editor/asking/toasts";
-import { nameOfOverprint } from "#/editor/overprint/overprints";
+import { nameOfOverprint } from "#/editor/overprint/offeredPrints";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import { exportDoc } from "#/render/exports";
 

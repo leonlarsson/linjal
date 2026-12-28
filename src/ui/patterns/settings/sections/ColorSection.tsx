@@ -2,8 +2,8 @@ import { colorSetPatch, colorSetsFor } from "#/doc/patterns/colors";
 import type { IColorSet, TPatternColoring } from "#/doc/patterns/kinds/kindTypes";
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { whySharesDontApply } from "#/doc/patterns/settings/whyGreyed";
-import { sharesOf } from "#/doc/patterns/shared/parts";
-import { whyNoRoundGradient } from "#/doc/patterns/shared/repeats";
+import { whyNoRoundGradient } from "#/doc/patterns/shared/repeats/tilingRepeats";
+import { sharesOf } from "#/doc/patterns/shared/shares";
 import { withStripeColors } from "#/doc/patterns/weave/weaveStripes";
 import { Button, ColorField, Field, IconButton, OwnedFields, SelectField } from "#/ui/kit";
 

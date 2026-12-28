@@ -43,7 +43,11 @@ import {
 	stampPairOf,
 } from "#/editor/commands/stamps";
 import { canRepeat, SYMMETRY_KEY, toggleSymmetry } from "#/editor/commands/symmetry";
-import { putTextOnPath, releaseTextFromPath, textAndLineOf } from "#/editor/commands/text";
+import {
+	putTextOnPath,
+	releaseTextFromPath,
+	textAndLineOf,
+} from "#/editor/commands/text/textOnLine";
 import {
 	applySymmetries,
 	applyTransforms,

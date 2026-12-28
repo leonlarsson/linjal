@@ -8,7 +8,7 @@ import type { INextLine } from "./symmetryOptions";
 /**
  * Opens a document and starts drawing with symmetry in it.
  * The next line repeats, looks and moves as `line` says.
- * The center is in the document's px.      await openWithSymmetry.
+ * The center is in the document's px.
  */
 export const openWithSymmetry = async (doc: TDoc, line: INextLine = {}) => {
 	const then = () => drawWithSymmetry(line);

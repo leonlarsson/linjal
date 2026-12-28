@@ -1,7 +1,8 @@
 import { clamp, degToRad, dot, type IBounds, mod, rotate, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import { cornersOf, markColorsOf, middleOf, rampOf, throwOfId } from "../shared/parts";
+import { cornersOf, middleOf } from "../shared/outlines";
+import { markColorsOf, rampOf, throwOfId } from "../shared/shares";
 
 import { wovenWith } from "./weaveAreas";
 import { draftOf, floatsOf, type IFloat } from "./weaveDrafts";

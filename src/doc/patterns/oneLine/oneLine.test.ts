@@ -24,8 +24,10 @@ import { placedListsOf } from "../settings/itemLists";
 import type { TOwnSetting } from "../settings/kinds";
 import { ownPatch, ownSettingsOf, ownValueOf } from "../settings/ownSettings";
 
+import { amountIn } from "./lineAmounts";
+import { amountsOf } from "./lineCarried";
 import { drawnPartOf } from "./oneLine";
-import { amountIn, amountsOf, lineOf as wholeLineOf } from "./oneLineCourse";
+import { lineOf as wholeLineOf } from "./oneLineCourse";
 import { COMPANION_SETTINGS, companionListOf, lineShapeSettingsOf } from "./oneLineSettings";
 
 const START = startingSettingsOf("oneLine");

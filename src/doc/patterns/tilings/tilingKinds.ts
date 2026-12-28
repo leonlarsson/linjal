@@ -1,7 +1,7 @@
 import { MESH_USES } from "../kinds/kindParts";
 import type { IPatternKind } from "../kinds/kindTypes";
 import type { TPattern } from "../patternSchema";
-import { largestAlike, sizeFor } from "../shared/parts";
+import { largestAlike, sizeFor } from "../shared/cellSizes";
 
 import { finestPenrose } from "./tilings";
 

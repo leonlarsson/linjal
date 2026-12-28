@@ -3,7 +3,7 @@ import { newDocOf } from "#/doc/makers";
 import { makePattern } from "#/doc/patterns/makePattern";
 import type { TPattern } from "#/doc/patterns/patternSchema";
 import type { TOverprint, TPlate } from "#/doc/print/overprint";
-import type { TSlice } from "#/doc/slice/slice";
+import { type TSlice } from "#/doc/slice/sliceSchema";
 import { docOfPicture, type IPatternPicture } from "#/editor/patterns/patternLink";
 
 import { bitmapFrom } from "../canvas/context";

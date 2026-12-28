@@ -1,10 +1,10 @@
-import { whyNoCoralAngle } from "../coral/coral";
+import { whyNoCoralAngle } from "../coral/coralStyles";
 import { patternKindOf, variantOf, whyLeftOut } from "../kinds/kinds";
 import type { TPatternKind } from "../kinds/kindTypes";
 import { linesOf } from "../lines";
 import { whyNoMapAngle } from "../map/map";
 import type { TPattern } from "../patternSchema";
-import { markColorsOf } from "../shared/parts";
+import { markColorsOf } from "../shared/shares";
 
 /** Whether a pattern's angle only turns its colors, its shapes staying where they are. */
 export const isAngleOfColors = ({ kind, oneLine }: Pick<TPattern, "kind" | "oneLine">) =>

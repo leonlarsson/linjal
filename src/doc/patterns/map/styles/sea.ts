@@ -2,8 +2,12 @@ import { contourLines } from "#/doc/patterns/shared/contours";
 import { mixColors, withAlpha } from "#/lib/color";
 import { lerp, mod, type TVec } from "#/lib/math";
 
-import { alongLine, chainOf, ringOf, spacedAlong, type TMapSheet } from "../mapSheet";
-import { drawCompassRose, drawGrid, drawTops, drawTravelers } from "../mapSigns";
+import { alongLine, chainOf, ringOf, spacedAlong } from "../mapLines";
+import { type TMapSheet } from "../mapSheet";
+import { drawCompassRose } from "../signs/compass";
+import { drawTops } from "../signs/heights";
+import { drawGrid } from "../signs/mapFrame";
+import { drawTravelers } from "../signs/travelers";
 
 import { drawTheRest, out } from "./styleParts";
 

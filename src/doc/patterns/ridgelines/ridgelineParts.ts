@@ -4,7 +4,7 @@ import { clamp, lerp, seededRandom, type TVec } from "#/lib/math";
 import { lerp3 } from "#/lib/vector3";
 
 import type { TPattern } from "../patternSchema";
-import { rampOf } from "../shared/parts";
+import { rampOf } from "../shared/shares";
 
 /**
  * Ridgelines: a land seen from the side, drawn in level lines one in front of the other.

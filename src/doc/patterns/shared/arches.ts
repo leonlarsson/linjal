@@ -1,21 +1,16 @@
 import { makeEdge, makeGroup, makePoint, newShapeOf } from "#/doc/makers";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
 import { seededRandom, type TVec } from "#/lib/math";
 
 import { type TPattern } from "../patternSchema";
 
 import { gathered, type ILines } from "./linePaint";
-import {
-	backdropOf,
-	backOf,
-	circlesOf,
-	type IPatternMade,
-	markColorsOf,
-	middleOf,
-	NO_STROKE,
-	QUARTER,
-} from "./parts";
-import { gridAcross } from "./repeats";
+import { circlesOf, QUARTER } from "./markShapes";
+import { backOf, middleOf } from "./outlines";
+import { backdropOf, NO_STROKE } from "./outlinesShape";
+import { gridAcross } from "./repeats/gridRepeats";
+import { markColorsOf } from "./shares";
 import { gridCell, gridShown, type IWrap } from "./wrap";
 
 /** A quarter of an ellipse round a middle, from one angle to the next a quarter turn on. */

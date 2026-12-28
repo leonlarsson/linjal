@@ -2,7 +2,7 @@ import { GuillocheRingSchema } from "#/doc/patterns/guilloche/guillocheSchema";
 import type { TPattern } from "#/doc/patterns/patternSchema";
 import { clamp, seededRandom } from "#/lib/math";
 
-import { throwOfId } from "../shared/parts";
+import { throwOfId } from "../shared/shares";
 
 import type { TRing } from "./guillocheLines";
 

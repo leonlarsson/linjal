@@ -1,7 +1,7 @@
 import { clamp, lerp } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import { throwOfId } from "../shared/parts";
+import { throwOfId } from "../shared/shares";
 
 import { type IScene, skyToneAt } from "./pixelScene";
 import { SKY } from "./pixelScreen";

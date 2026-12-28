@@ -3,7 +3,7 @@ import type { TVec } from "#/lib/math";
 import { hitInShape, shapeAt } from "../canvas/hitTest";
 import { askForText, editText } from "../canvas/textInHand";
 import { setOverlay, toolOverlay } from "../canvas/toolOverlay";
-import { canCarryText, putTextOnLine } from "../commands/text";
+import { canCarryText, putTextOnLine } from "../commands/text/textOnLine";
 import { editor, NO_SELECTION, shapeById } from "../store/store";
 
 import { pickableAt, pickReach, sceneNow } from "./shared";

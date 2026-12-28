@@ -1,19 +1,15 @@
 import { ellipseShape, makeGroup, newShapeOf, rectShape } from "#/doc/makers";
 import { turnOf } from "#/doc/patterns/pixelLand/pixelTime";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import type { TShape, TTransform } from "#/doc/schema/shape";
 import { AT_REST } from "#/doc/schema/shape";
 import { withAlpha } from "#/lib/color";
 import { clamp, lerp, TAU, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import {
-	backdropOf,
-	type IPatternMade,
-	middleOf,
-	NO_STROKE,
-	numberedIds,
-	rampOf,
-} from "../shared/parts";
+import { middleOf } from "../shared/outlines";
+import { backdropOf, NO_STROKE, numberedIds } from "../shared/outlinesShape";
+import { rampOf } from "../shared/shares";
 
 import { voicesIn } from "./spectrogramLook";
 import { loadOf, loudnessIn, type TSpectrogramVoice } from "./spectrogramSound";

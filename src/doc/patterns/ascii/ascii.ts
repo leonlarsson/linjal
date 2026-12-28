@@ -11,19 +11,15 @@ import {
 } from "#/doc/finishes/asciiCharacters";
 import { makeGroup, newShapeOf } from "#/doc/makers";
 import { ASCII_SCENES, AsciiSceneSchema, type AsciiSchema } from "#/doc/patterns/ascii/asciiSchema";
+import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
 import type { TPoint, TShape } from "#/doc/schema/shape";
 import { lightnessOf, mixColors } from "#/lib/color";
 import { clamp, degToRad, lerp, mod, seededRandom, TAU, thousandths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import {
-	backdropOf,
-	type IPatternMade,
-	markColorsOf,
-	middleOf,
-	NO_STROKE,
-	throwOfId,
-} from "../shared/parts";
+import { middleOf } from "../shared/outlines";
+import { backdropOf, NO_STROKE } from "../shared/outlinesShape";
+import { markColorsOf, throwOfId } from "../shared/shares";
 
 import { sceneOf } from "./asciiScenes";
 

@@ -7,7 +7,7 @@ import { drawsOwnLines, lineSwitchNameOf, linesAreOn, linesOf } from "../lines";
 import type { TPattern } from "../patternSchema";
 import { RidgelinesOrbSchema } from "../ridgelines/ridgelineSchema";
 import { cropOf } from "../shared/crop";
-import { isRepeating } from "../shared/repeats";
+import { isRepeating } from "../shared/repeats/whyNoRepeat";
 
 import { ownSettingsOf, ownValueOf } from "./ownSettings";
 import { whyLinePositionIsOff, whyLineStyleIsOff, whyNoAngle } from "./whyGreyed";

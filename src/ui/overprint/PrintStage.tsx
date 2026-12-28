@@ -20,7 +20,7 @@ import {
 	type TOverprint,
 	type TOverprintInk,
 } from "#/doc/print/overprint";
-import { nameOfPattern } from "#/editor/overprint/overprints";
+import { nameOfPattern } from "#/editor/overprint/platePatterns";
 import { clamp, snapTo, type TVec } from "#/lib/math";
 import { SMALL_PLATE, usePlates, useSharpWindow, useWholePrint } from "#/render/overprint/plates";
 import { drawInks, drawPaper, type ISheetPlace, inkAt } from "#/render/overprint/printPicture";

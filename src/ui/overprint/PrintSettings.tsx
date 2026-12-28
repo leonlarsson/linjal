@@ -6,14 +6,9 @@ import {
 	type TOverprintFrame,
 	WIDEST_FRAME,
 } from "#/doc/print/overprint";
-import {
-	framedPrint,
-	OFFERED_PRINTS,
-	PAPERS,
-	printAround,
-	SHEETS,
-	turnedSheet,
-} from "#/editor/overprint/overprints";
+import { OFFERED_PRINTS } from "#/editor/overprint/offeredPrints";
+import { printAround } from "#/editor/overprint/randomPrints";
+import { framedPrint, PAPERS, SHEETS, turnedSheet } from "#/editor/overprint/sheets";
 
 import {
 	Button,

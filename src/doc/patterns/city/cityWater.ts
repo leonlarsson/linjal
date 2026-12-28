@@ -1,7 +1,7 @@
 import { type IBounds, lerp, TAU, type TVec } from "#/lib/math";
 
 import { faceOf, type IFace, newHorizon } from "../shared/horizon";
-import { cutBy, withinBox } from "../shared/parts";
+import { cutBy, withinBox } from "../shared/outlines";
 
 import type { IVolume } from "./cityBuildings";
 import type { TFacing } from "./cityColors";
