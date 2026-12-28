@@ -26,6 +26,7 @@ import type { ISliceWorld } from "#/editor/sliceWorlds";
 import { hotkeyWhen } from "#/editor/typing";
 
 import { ColorSets } from "../ColorSets";
+import { ColorsInRow } from "../ColorsInRow";
 import {
 	Button,
 	IconButton,
@@ -263,9 +264,7 @@ const WholeActions = ({
 				trigger={
 					<Button aria-label="Colors">
 						<span className={styles.swatches}>
-							{(set?.colors ?? colorsOfSlice(slice).slice(0, 4)).map((color) => (
-								<i key={color} style={{ background: color }} />
-							))}
+							<ColorsInRow colors={set?.colors ?? colorsOfSlice(slice).slice(0, 4)} />
 						</span>
 					</Button>
 				}
@@ -375,9 +374,7 @@ const PieceActions = ({
 				trigger={
 					<Button aria-label="Colors of this piece">
 						<span className={styles.swatches}>
-							{colorsOfPiece(piece).map((color) => (
-								<i key={color} style={{ background: color }} />
-							))}
+							<ColorsInRow colors={colorsOfPiece(piece)} />
 						</span>
 					</Button>
 				}

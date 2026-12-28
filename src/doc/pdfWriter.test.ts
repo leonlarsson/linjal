@@ -53,7 +53,7 @@ const written = async (
 		bleed: 10,
 		pixelsPerUnit: 2,
 		drawGlow: () => soft,
-		drawBlurred: () => soft,
+		drawAsPicture: () => soft,
 		breathe: async () => {},
 		pages: [
 			{

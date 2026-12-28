@@ -1,6 +1,6 @@
 import { expect, openExamples, openMore, test } from "./editor";
 
-test("an example's page shows it alone and still, with its kind, the next one and a copy to edit", async ({
+test("an example's page shows it alone and still, with its kind, the next one and the way to the generator", async ({
 	page,
 	context,
 }) => {
@@ -21,7 +21,7 @@ test("an example's page shows it alone and still, with its kind, the next one an
 	await next.click();
 	await expect(page).toHaveTitle(new RegExp(`^${name}, `));
 	await page.getByRole("link", { name: "Previous example: Canyon" }).click();
-	await page.getByRole("button", { name: "Edit a copy" }).click();
+	await page.getByRole("button", { name: "Open in generator" }).click();
 	// In the generator just as it came, which has the link to its page too.
 	await openMore(page);
 	await expect(page.getByRole("menuitem", { name: /^Copy link to “Canyon”/ })).toBeEnabled();

@@ -43,6 +43,7 @@ import { curvedOutline } from "./curvedOutline";
 import { applyEffects, worksOnGroupAsOne } from "./effects";
 import { facetColorsOf, facetPiecesOf, type IFacetLightSpot } from "./facets";
 import { withFinishes } from "./finishes";
+import type { IGlassPane } from "./finishGlass";
 import { atRestOf, type IInkReading, inkReadingOf, type TAtRest } from "./finishInk";
 import { grownBox, type IFinishSheet, unitOf } from "./finishParts";
 import { unfinishedMarginOf } from "./finishSheet";
@@ -146,6 +147,8 @@ export interface IDrawLayer {
 	clips?: TPath[];
 	/** Put down this many times in place of once, each blended in by itself (a misprint's inks). */
 	prints?: IPrint[];
+	/** Seen through a pane of ribbed glass, which also says how far it's blurred. */
+	glass?: IGlassPane;
 }
 
 /** How a print of what's drawn differs from it: where it lies, and how light its colors come out. */

@@ -46,6 +46,7 @@ import { listOfPicture } from "./pictureList";
 
 const KINDS: TFinishKind[] = [
 	"ascii",
+	"glass",
 	"grain",
 	"misprint",
 	"glow",
@@ -187,6 +188,17 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 		{ kind: "ascii", characters: "blocks" },
 		"d727d58e8afbc265",
 		{ colors: PALE },
+	],
+	["glass", { kind: "glass" }, "dc9d38e2a526147c"],
+	[
+		"wavy glass at an angle over half the picture",
+		{ kind: "glass", shape: "wave", turn: 30, paneStart: 0.4, unevenness: 0.6, shift: 0.3 },
+		"f6a0b645ff353c0c",
+	],
+	[
+		"flat glass with no light on it",
+		{ kind: "glass", shape: "flat", shine: 0, shade: 0 },
+		"f64aff830e85d1b3",
 	],
 	["wear over a dark picture", { kind: "wear" }, "fe4ad709ce3ea3b9", { colors: DARK }],
 ];
@@ -466,14 +478,15 @@ describe("finishes", () => {
 		});
 	});
 
-	test("grain that lives, characters that change and light that moves are back where they began", () => {
+	test("what lives, is typed again, slides or moves is back where it began", () => {
 		const settings = pictureOf([
 			newFinish([], "light"),
 			newFinish([], "grain"),
 			newFinish([], "ascii"),
+			newFinish([], "glass"),
 		]).settings;
 		let motion: TPatternMotion = { duration: 4, tracks: [] };
-		for (const id of ["grain", "light", "typing"]) {
+		for (const id of ["grain", "light", "typing", "glass"]) {
 			const preset = PATTERN_MOTIONS.find((one) => one.id === id);
 			expect(preset?.whyOff?.(settings) ?? null).toBeNull();
 			if (preset) {
@@ -481,7 +494,7 @@ describe("finishes", () => {
 				expect(presetsOn(settings, motion).get(preset.id)?.speed).toBe(1);
 			}
 		}
-		expect(motion.tracks).toHaveLength(3);
+		expect(motion.tracks).toHaveLength(4);
 		// Another look keeps what moves, on its own finishes, and drops what it has nothing to move by.
 		const moving = (id: string) => {
 			const finishes = FINISH_LOOKS.find((look) => look.id === id)?.finishes ?? [];

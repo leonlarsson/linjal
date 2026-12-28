@@ -116,7 +116,8 @@ test("the page's steps are still there after a look at the editor", async ({ pag
 	await page.getByRole("button", { name: "Randomize" }).click();
 	await expect.poll(() => kept(page)).not.toBe(start);
 	await goToPage(page, "Editor");
-	await expect(page).not.toHaveURL(/patterns/);
+	// The address changes a moment before the page does.
+	await expect(page.locator("[data-home]")).toBeVisible();
 	await goToPage(page, "Pattern editor");
 	await expect(undo(page)).toBeEnabled();
 	await undo(page).click();

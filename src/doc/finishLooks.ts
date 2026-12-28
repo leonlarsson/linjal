@@ -95,6 +95,9 @@ export const FINISH_LOOKS: IFinishLook[] = [
 	look("ascii", "ASCII", "Typed in characters, each in the color of its place.", [
 		{ id: "ascii1", kind: "ascii" },
 	]),
+	look("glass", "Ribbed glass", "Seen through the ribbed glass of a shower door.", [
+		{ id: "glass1", kind: "glass" },
+	]),
 	look("screen", "RGB screen", "Shown as a screen does from close by, in red, green and blue.", [
 		{ id: "screen1", kind: "screen" },
 		{
@@ -132,7 +135,7 @@ export const lookOfFinishes = (finishes: TFinish[]) => {
 };
 
 /** How many times as coarse each is drawn in a picture a finger wide, where it'd be lost as it is. */
-const COARSER = { grain: 5, misprint: 4, wear: 3.5, light: 4, screen: 3, ascii: 4 };
+const COARSER = { grain: 5, misprint: 4, wear: 3.5, light: 4, screen: 3, ascii: 4, glass: 3 };
 
 /** Finishes for a picture as small as a button: the same ones, coarse enough to be told apart. */
 export const seenSmall = (finishes: TFinish[]): TFinish[] =>
@@ -150,6 +153,8 @@ export const seenSmall = (finishes: TFinish[]): TFinish[] =>
 				return { ...finish, size: finish.size * COARSER.screen };
 			case "ascii":
 				return { ...finish, size: finish.size * COARSER.ascii };
+			case "glass":
+				return { ...finish, size: finish.size * COARSER.glass };
 			default:
 				return finish;
 		}

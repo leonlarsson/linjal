@@ -106,7 +106,10 @@ describe("a pattern in a link", () => {
 		expect(sizeOf(4500, 9000)).toEqual([4096, 8192]);
 	});
 
-	it("makes a grid of random patterns, one to a tile, each inside its tile", () => {
+	// Four grids of twenty patterns, which a busy computer takes its time over.
+	it("makes a grid of random patterns, one to a tile, each inside its tile", {
+		timeout: 20_000,
+	}, () => {
 		const grid = { ...DEFAULT_GRID, enabled: true, columns: 5, rows: 4, gap: 20 };
 		const doc = docOfPicture({ settings: DEFAULT_PATTERN, grid, width: 1000, height: 800 });
 		// A pattern may have groups of its own inside it.

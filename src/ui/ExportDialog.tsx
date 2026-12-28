@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { clipTimesOf } from "#/doc/clips";
 import { buildDisplayList } from "#/doc/displayList";
-import { isDrawnOver } from "#/doc/finishSettings";
+import { hasFinish } from "#/doc/finishSettings";
 import { pixelSizeIn } from "#/doc/pixels/shape";
 import { retimeDoc } from "#/doc/retime";
 import type { TDoc } from "#/doc/schema";
@@ -791,11 +791,25 @@ export const ExportDocDialog = ({
 									</Hint>
 								)}
 
-								{(format.id === "gif" || format.id === "animatedSvg") && isDrawnOver(doc) && (
+								{(format.id === "gif" || format.id === "animatedSvg") &&
+									(hasFinish(doc, "screen") || hasFinish(doc, "ascii")) && (
+										<Hint>
+											A Screen or ASCII finish makes{" "}
+											{format.id === "gif" ? "a GIF" : "an animated SVG"} large.{" "}
+											{canExportVideo() && "A video is smaller."}
+										</Hint>
+									)}
+
+								{format.id === "animatedSvg" && hasFinish(doc, "glass") && (
+									<Hint tone="warning">
+										An animated SVG leaves out Ribbed glass. A GIF
+										{canExportVideo() && " or a video"} has it.
+									</Hint>
+								)}
+
+								{format.id === "svg" && hasFinish(doc, "glass") && (
 									<Hint>
-										A Screen or ASCII finish makes{" "}
-										{format.id === "gif" ? "a GIF" : "an animated SVG"} large.{" "}
-										{canExportVideo() && "A video is smaller."}
+										What's behind Ribbed glass is a picture in an SVG, not lines and shapes.
 									</Hint>
 								)}
 

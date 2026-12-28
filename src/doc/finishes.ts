@@ -3,6 +3,7 @@ import { clamp, degToRad, mod, seededRandom, type TVec } from "#/lib/math";
 
 import type { IDrawGroup, IDrawItem, IDrawLayer } from "./displayList";
 import { readForTyping, typed, typingGrid } from "./finishAscii";
+import { behindGlass } from "./finishGlass";
 import { inOneInk } from "./finishInk";
 import { lightOver } from "./finishLight";
 import {
@@ -275,7 +276,10 @@ const foldsOver: TOverlay<"folds"> = (finish, sheet) => {
 };
 
 const OVERLAYS: {
-	[K in Exclude<TFinishKind, "ink" | "misprint" | "glow" | "ascii" | "screen">]: TOverlay<K>;
+	[K in Exclude<
+		TFinishKind,
+		"ink" | "misprint" | "glow" | "ascii" | "screen" | "glass"
+	>]: TOverlay<K>;
 } = {
 	grain: grainOver,
 	light: lightOver,
@@ -400,7 +404,8 @@ const shownOf = (finishes: TFinish[]) => {
  * them print the picture itself, so they go before the rest wherever they are in the list, since
  * light that falls on a print, or a fold in it, isn't printed: the ink first, as it says what color
  * everything is, then the plates that color is printed in. Characters are typed of what was printed,
- * and a screen shows what there is by then, for the same reason before all that falls on its glass. A glow is the picture's own light, over what's
+ * and a screen shows what there is by then, for the same reason before all that falls on its glass, and ribbed
+ * glass stands in front of all of these. A glow is the picture's own light, over what's
  * there, or the screen's where it's shown on one.
  */
 export const withFinishes = (
@@ -431,13 +436,21 @@ export const withFinishes = (
 				: drawn,
 		written,
 	);
-	const picture = shown === printed ? groups : shown;
+	const seen = finishes.reduce(
+		(drawn, finish) =>
+			finish.kind === "glass"
+				? madeOnce([finish, sheet], drawn, () => behindGlass(drawn, finish, sheet))
+				: drawn,
+		shown,
+	);
+	const picture = seen === printed ? groups : seen;
 	return finishes.reduce((drawn, finish) => {
 		switch (finish.kind) {
 			case "ink":
 			case "misprint":
 			case "ascii":
 			case "screen":
+			case "glass":
 				return drawn;
 			case "glow":
 				return [
@@ -457,5 +470,5 @@ export const withFinishes = (
 			default:
 				return [...drawn, ...overlayOf(finish, sheet)];
 		}
-	}, shown);
+	}, seen);
 };

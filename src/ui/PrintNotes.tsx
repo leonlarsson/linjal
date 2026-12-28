@@ -31,7 +31,10 @@ const MANY_TILES = 300;
 export const PrintFacts = ({ printable: { list, layout }, settings }: IPrintNotesProps) => {
 	const [page] = layout.pages;
 	const toMm = MM_PER_INCH / POINTS_PER_INCH;
-	const glowCount = picturesIn(list);
+	const pictureCount = picturesIn(list);
+	const what = list.groups.some(({ layers }) => layers?.some(({ glass }) => glass))
+		? "part"
+		: "glow";
 	return (
 		<>
 			{layout.poster && (
@@ -66,9 +69,9 @@ export const PrintFacts = ({ printable: { list, layout }, settings }: IPrintNote
 			)}
 
 			<li>
-				{glowCount === 0
+				{pictureCount === 0
 					? "All lines and shapes, sharp at any size"
-					: `Lines and shapes, but ${glowCount === 1 ? "1 glow is a picture" : `${glowCount} glows are pictures`} at up to 300 dpi`}
+					: `Lines and shapes, but ${pictureCount === 1 ? `1 ${what} is a picture` : `${pictureCount} ${what}s are pictures`} at up to 300 dpi`}
 			</li>
 
 			{drawsAddAsScreen(list) && (

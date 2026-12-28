@@ -1,40 +1,8 @@
 import guide from "../../docs/drawing-documents.md?raw";
 import pixelGuide from "../../docs/pixel-art.md?raw";
 
+import { AGENT_PATHS } from "./agentAnswers";
 import { APP_NAME, APP_TAGLINE_OUTSIDE } from "./app";
-
-/** Where a program that writes documents finds what it needs, each under the site's address. */
-export const AGENT_PATHS = {
-	index: "/llms.txt",
-	guide: "/guide.md",
-	schema: "/schema.json",
-	check: "/api/check",
-	starters: "/api/starters",
-	pixelGuide: "/pixel-art.md",
-	pixelBlocks: "/api/pixel-blocks",
-	pixelPalettes: "/api/pixel-palettes",
-	pixelExamples: "/api/pixel-examples",
-	pixelPicture: "/api/pixel-picture",
-	share: "/api/user-docs",
-	sharePattern: "/api/user-patterns",
-} as const;
-
-const JSON_HEADERS = {
-	"Content-Type": "application/json; charset=utf-8",
-	"Cache-Control": "public, max-age=300",
-	"Access-Control-Allow-Origin": "*",
-	"X-Content-Type-Options": "nosniff",
-};
-
-/** An answer in JSON that any page or program may read. */
-export const jsonAnswer = (body: unknown, status = 200) =>
-	new Response(JSON.stringify(body), { status, headers: JSON_HEADERS });
-
-/** An answer in plain text or Markdown that any page or program may read. */
-export const textAnswer = (body: string, type: "text/plain" | "text/markdown") =>
-	new Response(body, {
-		headers: { ...JSON_HEADERS, "Content-Type": `${type}; charset=utf-8` },
-	});
 
 /** What follows `/patterns#` in a link to the patterns page: the JSON, in base64url. */
 export const patternLinkOf = (picture: object) => {
@@ -175,7 +143,7 @@ The patterns page makes one picture from a pattern's settings, at any size, and 
 1. Write the picture as JSON: \`{ "v": ${EXAMPLE_PATTERN.v}, "pattern": { ... }, "width": 1920, "height": 1080 }\`. \`v\` is the version of the generator the settings are written for; give it, so that when the generator changes later, the link still draws what it drew. \`pattern\` takes the settings a pattern group carries in the document (\`pattern\` on a group in ${origin}${AGENT_PATHS.schema}; leave out \`box\`), and what each kind does and which settings it reads is in the guide, under "A patterned backdrop needs no hand-written loops". Anything left out takes its default. Colors are hex; a pattern's link also takes \`#fff\`, a CSS name or \`rgb()\`, which a document doesn't. \`width\` and \`height\` are in pixels, 16 to 8192.
    To make it move, add \`"motion": { "duration": 4, "tracks": [ { "property": "lineDashOffset", "keys": [ { "id": "a", "time": 0, "value": 0, "ease": "linear" }, { "id": "b", "time": 4, "value": 1, "ease": "linear" } ] } ] }\`: the loop's length in seconds and keyframes of the settings by their path in \`pattern\` (\`size\`, \`angle\`, \`lineWidth\`, \`colors.2\`; numbers and colours only), each easing as a document's keyframes do. Made for motion, each still at 0: \`lineDashOffset\` (dashes along their lines; 0 to 1 is one dash and gap, so it loops), \`colorOffset\` (the colours turned through each other; 0 to 1 is all the way round) \`flowShift\` (what runs through a heat map, a dither, Nu Industrial, Sashiko, a weave, One line, the flight over Ridgelines or the waves along its lines, and the water, clouds, stars, birds and weather of Pixel land; loops at every whole turn), \`pixelLand.dayShift\` (Pixel land's hour, gone on through a day and a night; loops at every whole day) and \`fieldShift\` (the noise under contours, flow, a heat map, a dither, Ridgelines and One line's sway; back where it was at 1, how far it strays set by \`fieldShiftReach\`, 0.25 unless set). End each track where it starts, or a whole turn on, so it loops without a jump. A link without \`motion\` is still. What to move for each kind, and what has looked good, is in the guide under "Patterns that move".
    For a tile that repeats without a seam (fabric, wallpaper, a web page's background), add \`"repeats": true\` to \`pattern\`: \`width\` and \`height\` are then the tile's own size (512 by 512 is a good one), and \`repeatLayout\` lays its copies \`straight\`, \`halfDrop\` or \`brick\`. The page shows the tile with its copies round it, and its Export menu saves the one tile or copies it as a CSS \`background\`. Most kinds can; which ones, and what works, is in the guide under "A tile that repeats".
-   To make it look printed, lit, worn, shown on a screen or typed in characters, add \`finishes\` to \`pattern\`, a list such as \`[{ "id": "g1", "kind": "grain" }, { "id": "l1", "kind": "light", "lamps": [{ "id": "a", "shape": "window" }] }]\`; the kinds are \`grain\`, \`ink\`, \`misprint\`, \`glow\`, \`light\`, \`wear\`, \`folds\`, \`ascii\` and \`screen\`, and the guide says what each is good for.
+   To make it look printed, lit, worn, shown on a screen, typed in characters or seen through ribbed glass, add \`finishes\` to \`pattern\`, a list such as \`[{ "id": "g1", "kind": "grain" }, { "id": "l1", "kind": "light", "lamps": [{ "id": "a", "shape": "window" }] }]\`; the kinds are \`grain\`, \`ink\`, \`misprint\`, \`glow\`, \`light\`, \`wear\`, \`folds\`, \`ascii\`, \`screen\` and \`glass\`, and the guide says what each is good for.
 2. Encode it as base64url (UTF-8 bytes, \`+\` as \`-\`, \`/\` as \`_\`, no \`=\` padding) and put it after \`${origin}/patterns#\`.
 3. Give the person that link. Opening it shows the pattern, which their browser then keeps. For a short link instead, POST \`{ "link": "<what follows /patterns#>" }\` to ${origin}${AGENT_PATHS.sharePattern} (\`?expiresIn=0\` keeps it permanently, the default; or 3600, 86400, 604800, 2592000 seconds) and give them the \`url\` in the answer, a \`/p/<id>\` address that shows the same pattern to look at and export, with Edit a copy to change it; it's public to anyone with the link. To read a short link back, GET ${origin}${AGENT_PATHS.sharePattern}/<id> (the id is the 12 base64url characters after \`/p/\`): it answers with what follows \`/patterns#\` as plain text, and an \`X-Share-Expires\` header with when it goes unless it's permanent; 404 when it's gone (expired or deleted, which can't be told apart) or was shared under a minute ago elsewhere in the world, 400 when the id can't be one.
 
@@ -183,7 +151,7 @@ To send someone to make a pattern of their own, with none in particular, link to
 
 To send someone to look for a pattern they like, rather than to set one up, link to ${origin}/patterns/explore: a wall of patterns to go into, each with others like it round it. To start them from one of yours, put what follows \`/patterns#\` after \`${origin}/patterns/explore#\` instead.
 
-To send someone one ready-made pattern, link to an example's page, which shows it alone to look at, export, or edit a copy of, and is previewed with its own picture: ${origin}/patterns/<kind>/<id>, such as ${origin}/patterns/ridgelines/canyon. ${origin}/sitemap.xml lists them all. The ids are for good.
+To send someone one ready-made pattern, link to an example's page, which shows it alone to look at, export, or open in the generator, and is previewed with its own picture: ${origin}/patterns/<kind>/<id>, such as ${origin}/patterns/ridgelines/canyon. ${origin}/sitemap.xml lists them all. The ids are for good.
 
 For example, one large V of red over a thinner grey stripe and black:
 

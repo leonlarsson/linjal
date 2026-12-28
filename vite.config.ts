@@ -52,6 +52,8 @@ const config = defineConfig({
 		"import.meta.env.VITE_APP_COMMITTED_AT": JSON.stringify(git("log", "-1", "--format=%ct")),
 	},
 	resolve: { tsconfigPaths: true },
+	// Half the code for the server to read each time a new one starts, which is most of what starting takes.
+	environments: { ssr: { build: { minify: true } } },
 	plugins: [
 		cloudflare({ viteEnvironment: { name: "ssr" } }),
 

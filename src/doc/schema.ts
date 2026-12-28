@@ -839,6 +839,36 @@ export const AsciiFinishSchema = FinishIdSchema.extend({
 	shift: z.number().min(-100).max(100).default(0),
 });
 
+/** Ribbed glass in front of the picture: each rib bends what's behind it. */
+export const GlassFinishSchema = FinishIdSchema.extend({
+	kind: z.literal("glass"),
+	/** What a rib is like: round, rolling on into the next, or flat. */
+	shape: z.enum(["round", "wave", "flat"]).default("round"),
+	/** How wide a rib is. */
+	size: z.number().min(4).max(800).default(56),
+	/** Which way the ribs lie, in degrees: upright at 0. */
+	turn: z.number().min(-180).max(180).default(0),
+	/** How far a rib bends what's behind it: nothing at 0, turned over below. */
+	bend: z.number().min(-2).max(2).default(0.8),
+	/** How much the glass blurs what's behind it. */
+	softness: z.number().min(0).max(100).default(5),
+	/** How far red and blue are bent apart. */
+	parting: z.number().min(0).max(1).default(0.25),
+	/** How bright the light down each rib is. */
+	shine: z.number().min(0).max(1).default(0.45),
+	/** How dark it is where two ribs meet. */
+	shade: z.number().min(0).max(1).default(0.35),
+	/** How much some ribs are wider than others. */
+	unevenness: z.number().min(0).max(1).default(0),
+	/** Where the glass starts and ends across the picture, as shares of the way over it. */
+	paneStart: z.number().min(0).max(1).default(0),
+	paneEnd: z.number().min(0).max(1).default(1),
+	/** Which throw of uneven ribs it is. */
+	seed: z.number().int().min(0).max(9999).default(1),
+	/** How far the ribs have moved on, in ribs: each whole one is back where it started. */
+	shift: z.number().min(-1000).max(1000).default(0),
+});
+
 export const FinishSchema = z.discriminatedUnion("kind", [
 	GrainFinishSchema,
 	MisprintFinishSchema,
@@ -849,6 +879,7 @@ export const FinishSchema = z.discriminatedUnion("kind", [
 	InkFinishSchema,
 	ScreenFinishSchema,
 	AsciiFinishSchema,
+	GlassFinishSchema,
 ]);
 export type TFinish = z.output<typeof FinishSchema>;
 export type TFinishKind = TFinish["kind"];
