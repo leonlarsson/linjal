@@ -103,6 +103,11 @@
 	white-space: nowrap;
 }
 
+/* A button there has its words on the column's gutter, not its box. */
+.footAction {
+	margin-left: -8px;
+}
+
 /* The box round a strip that can't be used now, which carries the tooltip saying why. */
 .refused {
 	display: flex;
@@ -364,6 +369,32 @@
    its header and hairline run across and its own gutter lines the fields up again. */
 .section {
 	margin: 0 calc(-1 * var(--column-pad, 10px));
+}
+
+/* What the sections under it are about: the kind in hand, or the picture whatever is in it. Quiet,
+   on the sections' own line, with more room above than below, so it belongs to what follows. */
+.chapter {
+	margin: 0 calc(-1 * var(--column-pad, 10px));
+	padding: 14px var(--column-pad, 10px) 4px;
+	border-bottom: 1px solid var(--border);
+	color: var(--text-muted);
+	font-size: var(--text-label);
+}
+
+/* The colors in use, in a folded Colors. */
+.colorStrip {
+	display: inline-flex;
+	width: 72px;
+	height: 10px;
+	overflow: hidden;
+	border-radius: var(--radius-sm);
+	outline: 1px solid var(--border-strong);
+	outline-offset: -1px;
+	vertical-align: middle;
+}
+
+.colorStrip > span {
+	flex: 1;
 }
 
 /* Where the Simple settings end: a quiet line with the way to every setting. Its hairline runs

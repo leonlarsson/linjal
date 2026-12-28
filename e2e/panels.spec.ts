@@ -415,7 +415,9 @@ test("a pattern goes inside the selected shape, which masks it", async ({ page }
 	const fill = page.getByRole("button", { name: "Fill with pattern…" });
 	await fill.click();
 	// It opens set to go inside; another place is picked and Inside again.
-	const inside = page.getByRole("button", { name: "Inside", exact: true });
+	const inside = page
+		.getByRole("group", { name: "Fills" })
+		.getByRole("button", { name: "Inside", exact: true });
 	await expect(inside).toHaveAttribute("aria-pressed", "true");
 	await page.getByRole("button", { name: "Box", exact: true }).click();
 	await inside.click();
@@ -1584,7 +1586,11 @@ test("Heat map and Dither are picked, changed by settings of their own, move, an
 		.toMatchObject({ kind: "heatmap", heat: { grounds: [{ style: "hexagons" }] } });
 	// A hotspot placed by hand starts in the middle, and its place is set under it.
 	await page.getByRole("button", { name: "Add hotspot" }).click();
-	await page.getByRole("slider", { name: "Across" }).focus();
+	const across = page
+		.locator("section")
+		.filter({ has: page.getByRole("heading", { name: "Hotspots" }) })
+		.getByRole("slider", { name: "Across" });
+	await across.focus();
 	await page.keyboard.press("ArrowRight");
 	await expect
 		.poll(settings)
@@ -1598,9 +1604,9 @@ test("Heat map and Dither are picked, changed by settings of their own, move, an
 	const row = page.getByRole("button", { name: "Hotspot 1", exact: true });
 	await row.click();
 	await expect(row).toHaveAttribute("aria-expanded", "false");
-	await expect(page.getByRole("slider", { name: "Across" })).toHaveCount(0);
+	await expect(across).toHaveCount(0);
 	await row.click();
-	await expect(page.getByRole("slider", { name: "Across" })).toBeVisible();
+	await expect(across).toBeVisible();
 	// The ground's own settings are the ground's, by its name and each one's own.
 	await expect(
 		page
@@ -3997,7 +4003,6 @@ test("a pattern's line settings fold away while its lines are off, and its gradi
 	const dashLength = page
 		.getByRole("group", { name: "Line style", exact: true })
 		.getByRole("slider", { name: "Dash length" });
-	await expect(dashLength).toBeHidden();
 	await lines.click();
 	await expect(dashLength).toBeVisible();
 	await expect(dashLength).toBeDisabled();
@@ -4009,6 +4014,7 @@ test("a pattern's line settings fold away while its lines are off, and its gradi
 	await expect(coloring.getByRole("slider", { name: "Angle" })).toBeEnabled();
 	// Off, a search still finds them.
 	await lines.click();
+	await expect(dashLength).toBeHidden();
 	await page.getByRole("button", { name: "Search every setting" }).click();
 	await page.getByRole("textbox", { name: "Search settings" }).fill("line width");
 	await expect(page.getByRole("slider", { name: "Line width" })).toBeVisible();

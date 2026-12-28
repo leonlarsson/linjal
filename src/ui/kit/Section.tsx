@@ -1,9 +1,19 @@
 import { Collapsible } from "@base-ui/react/collapsible";
-import { type ReactElement, type ReactNode, useId, useState } from "react";
+import {
+	createContext,
+	type ReactElement,
+	type ReactNode,
+	useContext,
+	useEffect,
+	useId,
+	useMemo,
+	useState,
+} from "react";
 
 import { APP_NAME } from "#/lib/app";
 import { matchesFilter } from "#/lib/matchesFilter";
 
+import { Button } from "./Button";
 import { Switch } from "./fields/Switch";
 import { Icon, type TIconName } from "./Icon";
 import { PanelFilter, usePanelFilter } from "./PanelFilter";
@@ -33,6 +43,67 @@ const rememberIsOpen = (id: string, isOpen: boolean) => {
 	} catch {
 		// No storage (private mode, full): it just starts as `defaultOpen` says next time.
 	}
+};
+
+/** The sections of a panel that fold together: what was last asked of all of them, and who's there. */
+interface ISectionFolds {
+	/** Counts up each time, so asking for the same again is still heard. */
+	asked: { count: number; isOpen: boolean };
+	/** A section says it's there and whether it's open; what it gets back takes that away again. */
+	tell: (id: string, isOpen: boolean) => () => void;
+}
+
+const SectionFoldsContext = createContext<ISectionFolds | null>(null);
+const AreMostOpenContext = createContext<{
+	areMostOpen: boolean;
+	foldAll: (isOpen: boolean) => void;
+} | null>(null);
+
+/** Lets every section inside it be folded or opened at once (`FoldAllButton`). */
+export const SectionFolds = ({ children }: { children: ReactNode }) => {
+	const [asked, setAsked] = useState({ count: 0, isOpen: false });
+	const [open, setOpen] = useState<ReadonlyMap<string, boolean>>(() => new Map());
+	const folds = useMemo(
+		() => ({
+			asked,
+			tell: (id: string, isOpen: boolean) => {
+				setOpen((all) => new Map(all).set(id, isOpen));
+				return () =>
+					setOpen((all) => {
+						const rest = new Map(all);
+						rest.delete(id);
+						return rest;
+					});
+			},
+		}),
+		[asked],
+	);
+	const openCount = [...open.values()].filter(Boolean).length;
+	const areMostOpen = openCount > open.size / 2;
+	const all = useMemo(
+		() => ({
+			areMostOpen,
+			foldAll: (isOpen: boolean) => setAsked(({ count }) => ({ count: count + 1, isOpen })),
+		}),
+		[areMostOpen],
+	);
+	return (
+		<SectionFoldsContext value={folds}>
+			<AreMostOpenContext value={all}>{children}</AreMostOpenContext>
+		</SectionFoldsContext>
+	);
+};
+
+/** Folds every section round it, or opens them all when most are folded. */
+export const FoldAllButton = () => {
+	const all = useContext(AreMostOpenContext);
+	return (
+		all && (
+			<Button size="sm" variant="ghost" onClick={() => all.foldAll(!all.areMostOpen)}>
+				{all.areMostOpen ? "Fold all" : "Unfold all"}
+			</Button>
+		)
+	);
 };
 
 interface ISectionProps {
@@ -69,9 +140,14 @@ interface ISectionProps {
 		onChange: (checked: boolean) => void;
 		disabledReason?: string;
 		hint?: string;
+		/**
+		 * The section folds by its arrow like any other, on or off, with the switch at the right
+		 * end of its header. Switching it on opens it, and off folds it.
+		 */
+		keepsArrow?: boolean;
 	};
 	/** A few quiet words after the title saying what's inside, shown while it's folded. */
-	summary?: string;
+	summary?: ReactNode;
 	/**
 	 * Other words its panel's search finds it by, as it does by its title (whole, every field in
 	 * it): what someone might look for it as ("animate" for Motion, "colour" for Colors).
@@ -110,26 +186,44 @@ export const Section = ({
 	keywords,
 	isWholeTab = false,
 }: ISectionProps) => {
-	const isHeaderOnly = toggle ? !toggle.checked : isEmpty;
+	const isToggleFirst = !!toggle && !toggle.keepsArrow;
+	const isHeaderOnly = isToggleFirst ? !toggle.checked : isEmpty;
 	const switchId = useId();
+	const folds = useContext(SectionFoldsContext);
+	const askedCount = folds?.asked.count ?? 0;
 	// Kept with the id it belongs to: the same spot in a panel may show another section next.
 	const [fold, setFold] = useState(() => ({
 		id,
 		isOpen: readIsOpen(id) ?? defaultOpen,
 		wasHeaderOnly: isHeaderOnly,
+		askedCount,
 	}));
 	let isOpen = fold.isOpen;
 	if (fold.id !== id) {
 		isOpen = readIsOpen(id) ?? defaultOpen;
-		setFold({ id, isOpen, wasHeaderOnly: isHeaderOnly });
+		setFold({ id, isOpen, wasHeaderOnly: isHeaderOnly, askedCount });
+	} else if (folds && fold.askedCount !== askedCount) {
+		isOpen = folds.asked.isOpen;
+		setFold({ id, isOpen, wasHeaderOnly: isHeaderOnly, askedCount });
+		if (id) {
+			rememberIsOpen(id, isOpen);
+		}
 	} else if (fold.wasHeaderOnly !== isHeaderOnly) {
 		// Just switched on, or given its first item: it opens, whatever its fold was.
 		isOpen = fold.wasHeaderOnly ? true : isOpen;
-		setFold({ id, isOpen, wasHeaderOnly: isHeaderOnly });
+		setFold({ id, isOpen, wasHeaderOnly: isHeaderOnly, askedCount });
 		if (id && fold.wasHeaderOnly) {
 			rememberIsOpen(id, true);
 		}
 	}
+	const tell = folds?.tell;
+	useEffect(() => tell?.(switchId, isOpen), [tell, switchId, isOpen]);
+	const foldTo = (next: boolean) => {
+		setFold({ id, isOpen: next, wasHeaderOnly: isHeaderOnly, askedCount });
+		if (id) {
+			rememberIsOpen(id, next);
+		}
+	};
 	// While its panel is searched, a section is open whatever its fold, and the fold is left alone.
 	const query = usePanelFilter();
 	if (isWholeTab && query === "") {
@@ -144,7 +238,7 @@ export const Section = ({
 		<Collapsible.Root
 			render={<section />}
 			className={styles.section}
-			open={query !== "" || (toggle ? toggle.checked : isOpen && !isHeaderOnly)}
+			open={query !== "" || (isToggleFirst ? toggle.checked : isOpen && !isHeaderOnly)}
 			data-header-only={isHeaderOnly || undefined}
 			data-filtering={(query !== "" && !isTitleFound) || undefined}
 			data-filter-match={isTitleFound || undefined}
@@ -152,10 +246,7 @@ export const Section = ({
 				if (query !== "" || isHeaderOnly) {
 					return;
 				}
-				setFold({ id, isOpen: next, wasHeaderOnly: isHeaderOnly });
-				if (id) {
-					rememberIsOpen(id, next);
-				}
+				foldTo(next);
 			}}
 		>
 			<header className={styles.header}>
@@ -173,7 +264,7 @@ export const Section = ({
 							<h3 className={styles.title}>{title}</h3>
 						</span>
 					</Tooltip>
-				) : toggle ? (
+				) : isToggleFirst ? (
 					withHint(
 						toggle.hint,
 						<label className={styles.toggle} htmlFor={switchId}>
@@ -199,6 +290,23 @@ export const Section = ({
 						{summary && <span className={styles.summary}>{summary}</span>}
 					</Collapsible.Trigger>
 				)}
+
+				{toggle?.keepsArrow &&
+					!toggle.disabledReason &&
+					withHint(
+						toggle.hint,
+						<span className={styles.action}>
+							<Switch
+								label={title}
+								description={toggle.hint}
+								checked={toggle.checked}
+								onChange={(checked) => {
+									toggle.onChange(checked);
+									foldTo(checked);
+								}}
+							/>
+						</span>,
+					)}
 
 				{action && <div className={styles.action}>{action}</div>}
 			</header>
