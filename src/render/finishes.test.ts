@@ -55,6 +55,7 @@ const KINDS: TFinishKind[] = [
 	"folds",
 	"ink",
 	"screen",
+	"split",
 	"pixels",
 ];
 
@@ -110,6 +111,12 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 		"misprint in three inks, placed by hand",
 		{ kind: "misprint", inks: "three", plates: [{ id: "p1", x: 0.4, y: -0.7, turn: 1 }] },
 		"7101ff04b1d7e3a2",
+	],
+	["split color", { kind: "split" }, "398d01bb8e921a33"],
+	[
+		"split color in seven that turn and grow round a place",
+		{ kind: "split", copies: 7, turn: 4, zoom: 0.05, slant: 3, x: 0.2, y: 0.7, strength: 0.8 },
+		"c65778030cc2a89c",
 	],
 	["glow", { kind: "glow" }, "64dd764327861a72"],
 	["light", { kind: "light", lamps: [{ id: "l1" }] }, "bbced7e0ed23548b"],
@@ -283,7 +290,13 @@ describe("finishes", () => {
 			kind,
 			"",
 			// A light's own are worked in the texture that has them all, and an ink from what Auto isn't here.
-			kind === "light" ? { texture: "dots" } : kind === "ink" ? { prints: "light" } : {},
+			kind === "light"
+				? { texture: "dots" }
+				: kind === "ink"
+					? { prints: "light" }
+					: kind === "split"
+						? { turn: 3 }
+						: {},
 		]),
 		["screen", " of one color", { tube: "mono" }],
 		["pixels", " in lines and circles", { shape: "circle", outline: 1 }],
@@ -303,7 +316,10 @@ describe("finishes", () => {
 								(((setting.max - setting.min) / 3 / (setting.by ?? 1)) * 0.31 + 1e-3) *
 									((now as number) * (setting.by ?? 1) >= setting.max ? -1 : 1)
 							: !now;
-				return [setting.path, setting.path === "columns" || setting.path === "rows" ? 3 : next];
+				return [
+					setting.path,
+					["columns", "rows"].includes(setting.path) ? 3 : setting.path === "copies" ? 5 : next,
+				];
 			}),
 			...colors.map(({ path }) => [path, "#3366cc"]),
 		];
@@ -353,6 +369,22 @@ describe("finishes", () => {
 
 	// Links hold finishes, so what one draws can't change under them: a change that fails this
 	// needs a new link version, as one to a kind does (`editor/patternFingerprints.test.ts`).
+	test.each([2, 3, 4, 7, 9])(
+		"a picture split in %i colors is all there where they meet",
+		(copies) => {
+			for (const middleColor of ["red", "green", "blue"] as const) {
+				const finish = finishOf("split", { copies, middleColor, strength: 0.6 });
+				const prints = listOfPicture(pictureOf([finish]))
+					.groups.flatMap(({ layers = [] }) => layers)
+					.find((layer) => layer.prints)?.prints;
+				for (const channel of [0, 1, 2]) {
+					const all = prints?.reduce((sum, { curves }) => sum + (curves[channel].at(-1) ?? 0), 0);
+					expect(all).toBeCloseTo(1, 9);
+				}
+			}
+		},
+	);
+
 	test.each(PINNED)("%s is drawn as it always was", (_, more, fingerprint, of) => {
 		const finish = FinishSchema.parse({ id: "f1", ...more });
 		const settings = { ...DEFAULT_PATTERN, kind: "arches" as const, ...of, finishes: [finish] };

@@ -1435,10 +1435,9 @@ const OwnPatternPage = ({
 		placedList && view === "one"
 			? {
 					list: placedList,
-					// Light falls on all of the picture, its margin too where it's filled.
-					margin:
-						placedList.id === "lamps" ? unfinishedMarginOf(shownSettings) : shownSettings.margin,
-					crop: placedList.id === "lamps" ? null : cropOf(shownSettings),
+					// A finish is on all of the picture, its margin too where it's filled.
+					margin: placedList.isOnWhole ? unfinishedMarginOf(shownSettings) : shownSettings.margin,
+					crop: placedList.isOnWhole ? null : cropOf(shownSettings),
 					pickedId: pickedPlaceIds[placedList.id] ?? null,
 					onPick: (id) => pickPlace(placedList.id, id),
 					adding,

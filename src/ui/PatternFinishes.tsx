@@ -82,6 +82,7 @@ const KIND_ICONS: Record<TFinishKind, TIconName> = {
 	wear: "eraser",
 	folds: "folds",
 	screen: "screen",
+	split: "exclude",
 	pixels: "grid",
 	ascii: "text",
 	glass: "ribs",

@@ -503,6 +503,7 @@ export type TMotionPresetId =
 	| "draw"
 	| "pulse"
 	| "grain"
+	| "orbit"
 	| "shimmer"
 	| "light"
 	| "typing"
@@ -877,6 +878,10 @@ const glassRibsIn = (duration: number) => Math.max(Math.round(duration / 2), 1);
 
 const FLICKER = "scanlines.flickerShift";
 const flickerTurnsIn = (duration: number) => Math.max(Math.round(duration / 2), 1);
+
+/** How often split colors go round each other in a loop. */
+const orbitTurnsIn = (duration: number) => Math.max(Math.round(duration / 4), 1);
+const splitOf = ({ finishes }: TSettings) => finishes.find((one) => one.kind === "split");
 
 /** How often dithered dots go round in a loop: checks change eight times a second. */
 const shimmerTurnsIn = (duration: number) => Math.max(Math.round(duration / 2), 1);
@@ -1492,6 +1497,39 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		},
 		tuneOf: (track, _settings, duration) => {
 			const speed = lapsOf(track, duration, grainTurnsIn(duration));
+			return speed === null ? null : { speed, amount: 0 };
+		},
+	},
+	{
+		id: "orbit",
+		name: "Color orbit",
+		hint: "Colors that have come apart go round each other.",
+		property: "finishes.split1.shift",
+		propertyIn: (settings) => {
+			const split = splitOf(settings);
+			return split ? `finishes.${split.id}.shift` : null;
+		},
+		whyOff: (settings) => {
+			const split = splitOf(settings);
+			return isRepeating(settings)
+				? "A tile that repeats has no finishes."
+				: !split
+					? "Needs split color: add it under Finish."
+					: split.distance === 0
+						? "Needs colors apart: turn Distance up under Finish."
+						: null;
+		},
+		trackFor: (settings, duration, { speed }) => {
+			const split = splitOf(settings);
+			return evenly(
+				`finishes.${split?.id}.shift`,
+				split?.shift ?? 0,
+				speed * orbitTurnsIn(duration),
+				duration,
+			);
+		},
+		tuneOf: (track, _settings, duration) => {
+			const speed = lapsOf(track, duration, orbitTurnsIn(duration));
 			return speed === null ? null : { speed, amount: 0 };
 		},
 	},

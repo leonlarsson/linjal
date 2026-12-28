@@ -5231,6 +5231,7 @@ export interface IPlacedList extends IItemList {
 		| "bands"
 		| "faults"
 		| "lamps"
+		| "splitMiddles"
 		| "figures"
 		| "lightRows"
 		| "glassLights"
@@ -5242,6 +5243,8 @@ export interface IPlacedList extends IItemList {
 		| "figureCards"
 		| "readoutCards";
 	items: IPlacedItem[];
+	/** They have their places on the whole picture, whatever margin or crop its pattern has. */
+	isOnWhole?: boolean;
 	withMoved: (id: string, x: number, y: number) => Partial<TSettings>;
 	/** What of one its tip shows, for those that have one: its height, or its size. */
 	tipName?: string;
@@ -9872,7 +9875,7 @@ const GLASS_LIGHT_GROUPS: IOwnGroup[] = [
 			),
 			percent(
 				"glassLights.split",
-				"Color split",
+				"Color fringe",
 				"How far the colors part at each rim, as light does through glass.",
 				{},
 			),

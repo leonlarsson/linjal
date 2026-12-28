@@ -126,6 +126,9 @@ export const FINISH_LOOKS: IFinishLook[] = [
 			lamps: [{ id: "l1", x: 0.5, y: 0.46, reach: 0.95, color: "#ffffff" }],
 		},
 	]),
+	look("split", "Split color", "Its red, green and blue come apart.", [
+		{ id: "split1", kind: "split" },
+	]),
 	look("pixels", "Pixel art", "In large pixels and few colors.", [
 		{ id: "pixels1", kind: "pixels" },
 	]),
@@ -144,6 +147,7 @@ const COARSER = {
 	wear: 3.5,
 	light: 4,
 	screen: 3,
+	split: 3,
 	pixels: 3,
 	ascii: 4,
 	glass: 3,
@@ -163,6 +167,8 @@ export const seenSmall = (finishes: TFinish[]): TFinish[] =>
 				return { ...finish, textureSize: finish.textureSize * COARSER.light };
 			case "screen":
 				return { ...finish, size: finish.size * COARSER.screen };
+			case "split":
+				return { ...finish, distance: finish.distance * COARSER.split };
 			case "pixels":
 				return { ...finish, size: finish.size * COARSER.pixels };
 			case "ascii":

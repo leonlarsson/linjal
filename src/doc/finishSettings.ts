@@ -4,6 +4,7 @@ import { CHARACTER_SET_NAMES } from "./asciiCharacters";
 import { finestAsciiSize } from "./finishAscii";
 import { finestPixelSize } from "./finishPixels";
 import { finestScreenSize } from "./finishScreen";
+import { hasSplitMiddle } from "./finishSplit";
 import {
 	freeIdIn,
 	type IItemList,
@@ -296,6 +297,82 @@ const KINDS: { [K in TFinishKind]: IFinishKind<K> } = {
 			{ path: "screenColor", name: "Glass color", hint: "The screen where there's no light." },
 		],
 		textOf: ({ size, tube }) => `${size} high${tube === "mono" ? ", one color" : ""}`,
+	},
+	split: {
+		name: "Split color",
+		hint: "The picture's colors come apart, each a step out of place, and show along its edges.",
+		settings: [
+			amount(
+				"distance",
+				"Distance",
+				"How far apart the colors lie. It grows with the picture, so it looks the same at every size.",
+				[0, 80, 0.5],
+			),
+			amount("angle", "Angle", "Which way they come apart.", [-180, 180, 1], {
+				suffix: "°",
+				isLeftOut: ({ distance }) => distance === 0,
+			}),
+			share("strength", "Strength", "How much of the picture comes apart: the rest stays."),
+			amount(
+				"copies",
+				"Colors",
+				"How many colors it comes apart in: 3 are red, green and blue, and more run as a rainbow.",
+				[2, 9, 1],
+			),
+			{
+				type: "choice",
+				path: "middleColor",
+				name: "In place",
+				hint: "The color that stays where it is, between the others.",
+				options: [
+					{ value: "red", label: "Red" },
+					{ value: "green", label: "Green" },
+					{ value: "blue", label: "Blue" },
+				],
+				thrown: [],
+			},
+			share(
+				"zoom",
+				"Grow",
+				"How much larger each color is than the last: more towards the edges.",
+				{
+					min: -30,
+					max: 30,
+					step: 0.5,
+				},
+			),
+			amount(
+				"turn",
+				"Turn",
+				"How much further round each color is than the last.",
+				[-45, 45, 0.5],
+				{
+					suffix: "°",
+				},
+			),
+			amount("slant", "Slant", "How much more each color leans than the last.", [-45, 45, 0.5], {
+				suffix: "°",
+			}),
+			share("x", "Across", "Where they're all in place, from the picture's left to its right.", {
+				min: -50,
+				max: 150,
+				isLeftOut: (finish) => !hasSplitMiddle(finish),
+			}),
+			share("y", "Down", "Where they're all in place, from the picture's top to its bottom.", {
+				min: -50,
+				max: 150,
+				isLeftOut: (finish) => !hasSplitMiddle(finish),
+			}),
+			share("shift", "Orbit", "How far they've gone round each other: at 100% they're back.", {
+				min: -200,
+				max: 200,
+				isForMotion: true,
+				isLeftOut: ({ distance }) => distance === 0,
+			}),
+		],
+		colors: [],
+		textOf: ({ distance, copies }) =>
+			`${distance} apart${copies === 3 ? "" : `, ${copies} colors`}`,
 	},
 	pixels: {
 		name: "Pixels",
@@ -654,12 +731,14 @@ export const newFinish = (finishes: TFinish[], kind: TFinishKind): TFinish => {
 						? { size: 60 }
 						: kind === "glass"
 							? { turn: 90 }
-							: {};
+							: kind === "split"
+								? { angle: 90 }
+								: {};
 	return FinishSchema.parse({
 		...KINDS[kind].startsWith,
 		...more,
 		...(kind === "light" && { lamps: [newLamp([])] }),
-		...(!["glow", "ink", "screen"].includes(kind) && { seed: alike.length + 1 }),
+		...(!["glow", "ink", "screen", "split"].includes(kind) && { seed: alike.length + 1 }),
 		id: freeIdIn(finishes, kind),
 		kind,
 	});
@@ -742,6 +821,7 @@ const placedLampsOf = (settings: Pick<TSettings, "finishes">): IPlacedList | nul
 	const withThem = (next: TPlacedLamp[]) => ({ finishes: withLamps(finishes, next) });
 	return {
 		id: "lamps",
+		isOnWhole: true,
 		name: "Lamp",
 		names: "Lamps",
 		items: lamps,
@@ -765,10 +845,39 @@ const placedLampsOf = (settings: Pick<TSettings, "finishes">): IPlacedList | nul
 	};
 };
 
-/** All that can be placed on a picture of a size: what its pattern has, and the lamps that light it. */
+/** Where each split that grows, turns or leans has its colors in place, to be moved on the picture. */
+const splitMiddlesOf = ({ finishes }: Pick<TSettings, "finishes">): IPlacedList | null => {
+	const items = finishes
+		.filter((one) => one.kind === "split")
+		.filter(hasSplitMiddle)
+		.map(({ id, x, y }) => ({ id, x, y }));
+	const withMoved = (id: string, x: number, y: number) => ({
+		finishes: finishes.map((one) =>
+			one.id === id && one.kind === "split" ? { ...one, x: keptShare(x), y: keptShare(y) } : one,
+		),
+	});
+	return items.length === 0
+		? null
+		: {
+				id: "splitMiddles",
+				isOnWhole: true,
+				name: "Split middle",
+				names: "Split middles",
+				items,
+				most: items.length,
+				least: items.length,
+				withAdded: () => ({ patch: {}, id: items[0].id }),
+				withMoved,
+				without: (id) => withMoved(id, 0.5, 0.5),
+			};
+};
+
+/** All that can be placed on a picture of a size: what its pattern has, and what its finishes have. */
 export const allPlacedOf = (settings: TSettings, picture?: IPictureSize): IPlacedList[] => {
-	const lamps = isRepeating(settings) ? null : placedLampsOf(settings);
-	return [...placedListsOf(settings, picture), ...(lamps ? [lamps] : [])];
+	const ofFinishes = isRepeating(settings)
+		? []
+		: [placedLampsOf(settings), splitMiddlesOf(settings)].filter((one) => one !== null);
+	return [...placedListsOf(settings, picture), ...ofFinishes];
 };
 
 /** What a setting of a finish is called, by its path: `finishes.grain1.strength` is Grain strength. */
