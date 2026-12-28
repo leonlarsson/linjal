@@ -8,7 +8,7 @@
 
 .rows {
 	display: grid;
-	grid-template-columns: auto minmax(0, 1fr) auto auto;
+	grid-template-columns: auto auto minmax(0, 1fr) auto auto;
 	align-items: center;
 	gap: 0 10px;
 	box-sizing: border-box;
@@ -27,6 +27,11 @@
 	min-width: 0;
 }
 
+.shelves {
+	display: flex;
+	gap: 2px;
+}
+
 .throws {
 	display: grid;
 	grid-template-columns: repeat(3, auto);
@@ -40,9 +45,9 @@
 }
 
 /* A window with no room for it all in one row: the colors over the rest. */
-@media (max-width: 1100px) and (min-height: 501px) {
+@media (max-width: 1500px) and (min-height: 501px) {
 	.rows {
-		grid-template-columns: minmax(0, 1fr) auto auto;
+		grid-template-columns: minmax(0, 1fr) auto auto auto;
 		padding: 10px 14px 8px;
 	}
 
@@ -68,7 +73,7 @@
 		--title-size: 22px;
 
 		grid-template-columns: minmax(0, 1fr) auto;
-		gap: 6px 4px;
+		gap: 4px;
 		padding: 6px 16px calc(14px + env(safe-area-inset-bottom));
 	}
 
@@ -85,14 +90,22 @@
 		margin-right: -4px;
 	}
 
-	.colors {
+	.shelves {
 		grid-row: 2;
+		grid-column: 1 / -1;
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		margin: 0 -8px;
+	}
+
+	.colors {
+		grid-row: 3;
 		grid-column: 1 / -1;
 		margin: 0 -16px;
 	}
 
 	.throws {
-		grid-row: 3;
+		grid-row: 4;
 		grid-column: 1 / -1;
 		grid-template-columns: 1fr 1fr 1.24fr;
 		gap: 8px;

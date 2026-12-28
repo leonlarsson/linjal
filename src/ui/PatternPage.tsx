@@ -131,6 +131,7 @@ import { PatternWelcome } from "./PatternWelcome";
 import { PictureBoundary } from "./PictureBoundary";
 import { type IPlacingOnPicture, PlaceHandles, PlacingBar, shareInPicture } from "./PlaceHandles";
 import { SimpleBar } from "./patternSimple/SimpleBar";
+import type { TShelf } from "./patternSimple/shelves";
 import { PLAY_PAGES, type TPlayAddress } from "./playPages";
 import { ShareDialog } from "./ShareDialog";
 import { SupportLink } from "./SupportLink";
@@ -1258,7 +1259,7 @@ const OwnPatternPage = ({
 			void navigate({ to: "/patterns/editor", replace: true });
 		}
 	}, [isGenerator, grid.enabled]);
-	const [isPicking, setIsPicking] = useState(false);
+	const [shelf, setShelf] = useState<TShelf | null>(null);
 	const showSettings = (mode: TFullSettingsMode) => {
 		setSettingsMode(mode);
 		rememberSettingsMode(mode);
@@ -1853,8 +1854,17 @@ const OwnPatternPage = ({
 							</>
 						}
 						onGoToEditor={() => void navigate({ to: "/patterns/editor" })}
-						isPicking={isPicking}
-						onPickingChange={setIsPicking}
+						shelf={shelf}
+						onShelfChange={setShelf}
+						example={example}
+						onExample={({ motion: its, settings: whole }) =>
+							patternMoves.onChange(its, whole, true)
+						}
+						onFinish={(finishes) => {
+							const next = { ...settings, finishes };
+							patternMoves.onChange(motionAfterThrow(motion, settings, next, true), next);
+						}}
+						moves={patternMoves}
 					/>
 				) : (
 					<aside className={styles.side}>
@@ -2093,7 +2103,7 @@ const OwnPatternPage = ({
 								}}
 								tiles={tilesLook}
 								isBare={isSimple}
-								isPeek={isSimple && isPicking && isNarrow}
+								isPeek={isSimple && shelf !== null && isNarrow}
 							/>
 						)}
 					</PictureBoundary>

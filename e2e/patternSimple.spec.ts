@@ -132,3 +132,47 @@ test("on a phone a throw fits the phone, unless its size was picked, and saves n
 	await expect(page.getByRole("menuitem", { name: /^Print/ })).toBeVisible();
 	await expect(page.getByRole("menuitem", { name: /^Export animation/ })).toHaveCount(0);
 });
+
+test("the generator's shelves try examples, finishes and motions on the pattern in hand", async ({
+	page,
+}) => {
+	const link = Buffer.from(
+		JSON.stringify({ v: 29, pattern: { kind: "rays", seed: 5 }, width: 1920, height: 1080 }),
+	).toString("base64url");
+	await page.goto(`/patterns/generator#${link}`);
+	const bar = page.getByRole("region", { name: "Pattern", exact: true });
+	const shelf = (name: string) => bar.getByRole("button", { name, exact: true });
+	await expect(page).toHaveURL(/\/generator$/, { timeout: 30_000 });
+	await shelf("Motion").click();
+	// Still first, then what can move it. A motion switched on plays, and its play bar is in reach.
+	await shelf("Turn").click();
+	await page.getByRole("button", { name: "Pause" }).click();
+	await expect(shelf("Turn")).toHaveAttribute("aria-pressed", "true");
+
+	// A finish leaves it moving.
+	await shelf("Finish").click();
+	await expect(shelf("Turn")).toHaveCount(0);
+	await shelf("Halftone").click();
+	await expect(shelf("Halftone")).toHaveAttribute("aria-pressed", "true");
+	await shelf("Motion").click();
+	await expect(shelf("Turn")).toHaveAttribute("aria-pressed", "true");
+
+	// Settings says what's on, and leads to where it's changed.
+	await bar.getByRole("button", { name: "Settings" }).click();
+	await expect(page.getByRole("button", { name: "Motion: Turn" })).toBeVisible();
+	await page.getByRole("button", { name: "Finish: Halftone" }).click();
+	await expect(shelf("Halftone")).toBeVisible();
+	await expect(page.getByRole("button", { name: "Motion: Turn" })).toHaveCount(0);
+
+	// An example is a whole pattern, waiting to be played; the shelf stays out for the next.
+	await shelf("Examples").click();
+	await bar.getByLabel("Search the examples").fill("vortex");
+	const vortex = bar.locator("[aria-pressed]", { hasText: "Vortex" });
+	await vortex.click();
+	await expect(vortex).toHaveAttribute("aria-pressed", "true");
+	await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
+	await page.getByRole("button", { name: "Undo" }).click();
+	await expect(vortex).toHaveAttribute("aria-pressed", "false");
+	await shelf("Examples").click();
+	await expect(vortex).toHaveCount(0);
+});

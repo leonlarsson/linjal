@@ -8,20 +8,25 @@ import {
 	type TPatternKind,
 	withKind,
 } from "#/doc/patterns";
+import type { TFinish } from "#/doc/schema";
+import type { IPatternExample } from "#/editor/patternExamples";
 import type { TPatternSettings } from "#/editor/patterns";
 
 import { Button, type TIconName, TitleButton, Tooltip, useDialogInFront } from "../kit";
 import { heldWords, useHeld } from "../PatternHolds";
+import type { IPatternMoves } from "../PatternSettings";
 import { type IUndoButtonsProps, UndoButtons } from "../UndoButtons";
 import { useMediaQuery, useStackedLayout, useTinyLayout } from "../useMediaQuery";
 
 import { BasicSettings } from "./BasicSettings";
 import { ColorRow } from "./ColorRow";
+import { ExampleShelf } from "./ExampleShelf";
+import { FinishShelf } from "./FinishShelf";
 import { KindShelf } from "./KindShelf";
+import { MotionShelf } from "./MotionShelf";
+import { SHELF_ID, SHELVES, type TShelf } from "./shelves";
 
 import styles from "./SimpleBar.module.css";
-
-const SHELF_ID = "pattern-shelf";
 
 interface ISimpleBarProps
 	extends Pick<
@@ -36,14 +41,20 @@ interface ISimpleBarProps
 	onShuffle: () => void;
 	/** Undo and Redo, where the bar across the top has no room for them. */
 	undo?: IUndoButtonsProps;
-	/** The kinds are out to pick from. */
-	isPicking: boolean;
-	onPickingChange: (isPicking: boolean) => void;
+	/** What's out to pick from. */
+	shelf: TShelf | null;
+	onShelfChange: (shelf: TShelf | null) => void;
+	/** The example in hand just as it came, if it's one. */
+	example: IPatternExample | null;
+	onExample: (example: IPatternExample) => void;
+	onFinish: (finishes: TFinish[]) => void;
+	moves: IPatternMoves;
 }
 
 /**
  * The generator made simple: under a picture that has the window to itself, which pattern it is,
- * its colors, and the three throws. On a phone it's all in reach of a thumb.
+ * its colors, and the three throws, with its kinds, examples, finishes and motions a click away, each
+ * on a shelf that stays out while they're tried. On a phone it's all in reach of a thumb.
  */
 export const SimpleBar = ({
 	settings,
@@ -52,18 +63,25 @@ export const SimpleBar = ({
 	onRemix,
 	onShuffle,
 	undo,
-	isPicking,
-	onPickingChange: setIsPicking,
+	shelf,
+	onShelfChange: setShelf,
+	example,
+	onExample,
+	onFinish,
+	moves,
 	...basics
 }: ISimpleBarProps) => {
+	const isPicking = shelf !== null;
+	const toggle = (one: TShelf) => setShelf(shelf === one ? null : one);
 	const isStacked = useStackedLayout();
 	const isTiny = useTinyLayout();
 	const isShort = useMediaQuery("(min-width: 540px) and (max-width: 1100px)");
+	const isLow = useMediaQuery("(min-width: 540px) and (max-height: 500px)");
 	const hasDialog = useDialogInFront() !== null;
-	useHotkey("Escape", () => setIsPicking(false), {
+	useHotkey("Escape", () => setShelf(null), {
 		enabled: isPicking && !hasDialog,
 		conflictBehavior: "allow",
-		meta: { name: "Close patterns" },
+		meta: { name: "Close what's out" },
 	});
 	// What's held in the pattern editor, throws keep here too, so it says so.
 	const held = useHeld();
@@ -77,18 +95,46 @@ export const SimpleBar = ({
 		onChange({ ...settings, ...colorSetPatch(settings, set) });
 	return (
 		<section className={styles.bar} aria-label="Pattern" data-is-picking={isPicking || undefined}>
-			{isPicking && <KindShelf id={SHELF_ID} kind={settings.kind} onPick={takeKind} />}
+			{shelf === "kinds" && <KindShelf id={SHELF_ID} kind={settings.kind} onPick={takeKind} />}
+
+			{shelf === "examples" && (
+				<ExampleShelf kind={settings.kind} inHand={example} onPick={onExample} />
+			)}
+
+			{shelf === "finish" && (
+				<FinishShelf settings={moves.base} pictureSize={basics.pictureSize} onChange={onFinish} />
+			)}
+
+			{shelf === "motion" && <MotionShelf moves={moves} />}
 
 			<div className={styles.rows}>
 				<div className={styles.name}>
 					<TitleButton
 						about={kept ? `Throws keep its ${kept}` : "Pattern"}
 						title={patternKindOf(settings.kind).name}
-						isOpen={isPicking}
-						aria-controls={isPicking ? SHELF_ID : undefined}
+						isOpen={shelf === "kinds"}
+						aria-controls={shelf === "kinds" ? SHELF_ID : undefined}
 						data-tour="kinds"
-						onClick={() => setIsPicking(!isPicking)}
+						onClick={() => toggle("kinds")}
 					/>
+				</div>
+
+				<div className={styles.shelves}>
+					{SHELVES.map(({ id, name, icon }) => (
+						<Button
+							key={id}
+							size={size}
+							variant={shelf === id ? "soft" : "ghost"}
+							icon={isLow ? icon : undefined}
+							isCompact={isLow}
+							block={isStacked}
+							aria-expanded={shelf === id}
+							aria-controls={shelf === id ? SHELF_ID : undefined}
+							onClick={() => toggle(id)}
+						>
+							{name}
+						</Button>
+					))}
 				</div>
 
 				{!(isPicking && isStacked) && (
@@ -154,7 +200,7 @@ export const SimpleBar = ({
 
 				<div className={styles.end}>
 					{isPicking && isStacked ? (
-						<Button size={size} variant="soft" onClick={() => setIsPicking(false)}>
+						<Button size={size} variant="soft" onClick={() => setShelf(null)}>
 							Done
 						</Button>
 					) : (
@@ -165,6 +211,8 @@ export const SimpleBar = ({
 								{...basics}
 								settings={settings}
 								onChange={onChange}
+								moves={moves}
+								onShowShelf={setShelf}
 								trigger={
 									<Button
 										size={size}

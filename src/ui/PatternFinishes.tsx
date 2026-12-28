@@ -19,6 +19,10 @@ export const finishSummaryOf = (finishes: TFinish[]) =>
 		? "None"
 		: (lookOfFinishes(finishes)?.name ?? `Custom (${namesOf(finishes)})`);
 
+/** Why a tile that repeats has none. */
+export const NO_FINISH_ON_TILES =
+	"A tile that repeats takes no finish: light and folds would end where its copies meet.";
+
 interface IFinishLooksProps {
 	/** The pattern at rest, which each look is shown on. */
 	settings: TPatternSettings;
