@@ -147,6 +147,7 @@ const ColorSetField = ({ onShowAll }: IColorSectionProps) => {
 					pictureSize={pictureSize}
 					onPick={(colors, set) => change(colorSetPatch(settings, set ?? { colors }))}
 				/>
+
 				{!isAll && isOwnColors && <OwnColors onShowAll={onShowAll} />}
 			</div>
 		</Searchable>
