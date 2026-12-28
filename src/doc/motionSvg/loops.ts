@@ -1,4 +1,4 @@
-import { PathTrack } from "./follow";
+import { PathTrack } from "./tracks";
 
 /**
  * A path is often many things at once: every stitch of a thread, every band of one color.

@@ -1,6 +1,6 @@
 import { applyMatrix, invert, multiply, radToDeg, type TMatrix, type TVec } from "#/lib/math";
 
-import { eachRow, type IPathRun, Rows } from "./follow";
+import { eachRow, type IPathRun, Rows } from "./tracks";
 
 /**
  * Where a thing goes, turns and grows, apart from what it looks like.

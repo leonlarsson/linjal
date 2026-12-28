@@ -1,7 +1,7 @@
 import { partOfCurve } from "../geometry/bezier";
 import { areaOf } from "../patterns/shared/parts";
 
-import { type IPathRun, Rows } from "./follow";
+import { type IPathRun, Rows } from "./tracks";
 import { cornersOf, STRAIGHT, sharedArea } from "./wholeMove";
 
 interface IPiece {

@@ -9,7 +9,7 @@ import { createPrismDoc } from "./prism";
 import { createSolarDoc } from "./solar/solar";
 import { createSpectrumDoc } from "./spectrum";
 import { createSpotlightsDoc } from "./spotlights";
-import { createStreetDoc } from "./street";
+import { createStreetDoc } from "./street/street";
 
 export interface IStarter {
 	id: string;

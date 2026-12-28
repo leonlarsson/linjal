@@ -1,4 +1,4 @@
-import type { PathTrack } from "./follow";
+import { type PathTrack } from "./tracks";
 
 /** Dots that are there over the same moments. */
 export interface IMarkBunch {

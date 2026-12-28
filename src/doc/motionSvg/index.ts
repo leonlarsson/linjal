@@ -2,7 +2,8 @@ import type { IDisplayList } from "../display/drawList";
 
 import { Follower } from "./follow";
 import type { IMoment } from "./moments";
-import { type IMotionSvgOptions, MotionWriter } from "./write";
+import { MotionWriter } from "./write";
+import { type IMotionSvgOptions } from "./write/written";
 
 /** An animation as one SVG that plays by itself, in a browser or an `<img>`. */
 export const startMotionSvg = (duration: number, options: IMotionSvgOptions = {}) => {

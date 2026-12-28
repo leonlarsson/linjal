@@ -3,7 +3,7 @@ import { applyMatrix, distance, type IBounds, type TMatrix, type TVec } from "#/
 import { polygonPath } from "../geometry/path";
 import { areaOf, withinBox } from "../patterns/shared/parts";
 
-import { type IGroupTrack, type ISlot, PathTrack, Presence, Rows } from "./follow";
+import { type IGroupTrack, type ISlot, PathTrack, Presence, Rows } from "./tracks";
 import { cornersOf, isOneCell, STRAIGHT } from "./wholeMove";
 
 /**
