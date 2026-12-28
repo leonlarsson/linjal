@@ -1,6 +1,6 @@
 import { type CSSProperties, useState } from "react";
 
-import { type IKeptDoc, openKeptDoc } from "#/editor/keeping/persistence";
+import { type IKeptDoc, openKeptDoc } from "#/editor/keeping/keptDocs";
 import { matchesFilter } from "#/lib/matchesFilter";
 import { timeSince } from "#/lib/timeSince";
 

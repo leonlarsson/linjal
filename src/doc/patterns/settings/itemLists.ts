@@ -92,7 +92,7 @@ import {
 	SCREEN_PICTURE_SETTINGS,
 	SCREEN_STROKE_SETTINGS,
 } from "../scanlines/scanlineSettings";
-import { pictureNameOf } from "../scanlines/scanlinesLook";
+import { pictureNameOf } from "../scanlines/scanlinesAdded";
 import { soundNameOf } from "../spectrogram/spectrogramLook";
 import { placedVoicesOf, VOICE_SETTINGS } from "../spectrogram/spectrogramSettings";
 import type { TSpectrogramVoice } from "../spectrogram/spectrogramSound";

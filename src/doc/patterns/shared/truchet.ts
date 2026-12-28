@@ -10,9 +10,9 @@ import {
 	lengthOfLine,
 	linesOverCells,
 	linesShown,
-	paintAcross,
 	type TCellSide,
-} from "./across";
+} from "./across/linesAcross";
+import { paintAcross } from "./across/paintAcross";
 import { cellsShown, quarterArc } from "./arches";
 import {
 	type ILines,

@@ -4,17 +4,16 @@ import { clamp, distance, lerp, lerpVec, mod, smooth, type TVec } from "#/lib/ma
 import { type TPattern } from "../patternSchema";
 import { numberedIds } from "../shared/outlinesShape";
 
+import { gatherLines, type ILines } from "./clothLines";
 import {
-	gatherLines,
-	type ILines,
-	type IPiece,
 	type ISide,
 	insideBox,
 	insideOf,
 	middleOfOutline,
 	sidesOf,
 	without,
-} from "./cloth";
+} from "./clothOutlines";
+import { type IPiece } from "./clothPieces";
 import { type IMotif } from "./motifs";
 
 /**

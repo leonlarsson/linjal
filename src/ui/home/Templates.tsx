@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-import { startDoc } from "#/editor/keeping/persistence";
+import { startDoc } from "#/editor/keeping/saving";
 import { FIRST_SIZE, startBlank } from "#/editor/keeping/startingDocs";
 import type { ISize } from "#/lib/size";
 

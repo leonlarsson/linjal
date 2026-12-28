@@ -2,7 +2,7 @@ import { formatForDisplay } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 
 import { paletteCommands } from "#/editor/asking/palette";
-import type { ICommand } from "#/editor/asking/useShortcuts";
+import { type ICommand } from "#/editor/asking/shortcuts";
 import { useEditor } from "#/editor/store/store";
 import { TOOLS } from "#/editor/tools";
 import { copyArtboardAsPng } from "#/render/exports/copyPng";

@@ -5,7 +5,7 @@ import { openPatternDialog, randomPatternSettings } from "../commands/patterns";
 import { pickFilesToImport, startFromFiles } from "../importing";
 import { enterPixels } from "../pixels/pictures";
 
-import { startDoc } from "./persistence";
+import { startDoc } from "./saving";
 
 /**
  * The ways a document starts that the start page and File → New share.

@@ -1,4 +1,6 @@
-import { openDocFromFile, openKeptDoc, openPatternPage } from "#/editor/keeping/persistence";
+import { openKeptDoc } from "#/editor/keeping/keptDocs";
+import { openPatternPage } from "#/editor/keeping/patternsPlace";
+import { openDocFromFile } from "#/editor/keeping/savingToFile";
 import {
 	ARTBOARD_SIZES,
 	FIRST_SIZE,

@@ -2,7 +2,7 @@ import { useHotkeys } from "@tanstack/react-hotkeys";
 import { type ReactNode, type Ref, useId } from "react";
 
 import { unlessTyping } from "#/editor/asking/typing";
-import type { IKeptDoc } from "#/editor/keeping/persistence";
+import { type IKeptDoc } from "#/editor/keeping/keptDocs";
 import { APP_NAME } from "#/lib/app";
 import { sizeWords } from "#/lib/size";
 import { timeSince } from "#/lib/timeSince";

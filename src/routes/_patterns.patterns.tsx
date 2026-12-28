@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { PATTERN_KIND_PAGES } from "#/doc/patterns/pages";
+import { PATTERN_KIND_PAGES } from "#/doc/patterns/kindPages";
 import { pageHead, patternsHead } from "#/lib/head";
 
 // The patterns' start page, which `_patterns.tsx` draws.

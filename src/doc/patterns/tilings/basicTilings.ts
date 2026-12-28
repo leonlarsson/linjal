@@ -2,7 +2,7 @@ import { pairTable } from "#/lib/maps";
 import { degToRad, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import { shardsAcross } from "../shared/across";
+import { shardsAcross } from "../shared/across/shardsAcross";
 import { sizeFor } from "../shared/cellSizes";
 import {
 	areaOf,

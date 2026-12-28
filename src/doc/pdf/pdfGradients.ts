@@ -1,8 +1,8 @@
+import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { parseColor } from "#/lib/color";
 import { TAU } from "#/lib/math";
 
 import { colorAtOffset, stopOrder } from "../look/gradientStops";
-import type { TResolvedPaint } from "../look/paint";
 import type { TGradientStop } from "../schema/paint";
 
 import { type PdfFile, pdfNumber, type TPdfRef } from "./pdfFile";

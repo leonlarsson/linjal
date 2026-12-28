@@ -2,7 +2,7 @@ import type { IDisplayList, IDrawItem } from "#/doc/display/drawList";
 import { flattenCurve, nearestOnSegment, type TCurve } from "#/doc/geometry/bezier";
 import { type TPath, transformPath } from "#/doc/geometry/path";
 import { colorAtOffset } from "#/doc/look/gradientStops";
-import type { TResolvedPaint } from "#/doc/look/paint";
+import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { parseColor } from "#/lib/color";
 import { applyMatrix, type IBounds, invert, mod, type TVec } from "#/lib/math";
 

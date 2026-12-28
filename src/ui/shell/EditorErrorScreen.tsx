@@ -1,6 +1,7 @@
 import { type ErrorComponentProps, useNavigate } from "@tanstack/react-router";
 
-import { leaveBrokenDoc, saveDocAs } from "#/editor/keeping/persistence";
+import { leaveBrokenDoc } from "#/editor/keeping/saving";
+import { saveDocAs } from "#/editor/keeping/savingToFile";
 import { useEditor } from "#/editor/store/store";
 
 import { Button, Toaster, TooltipProvider } from "../kit";

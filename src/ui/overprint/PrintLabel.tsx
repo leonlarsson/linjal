@@ -4,7 +4,7 @@ import { savedSizeOf, type TOverprint } from "#/doc/print/overprint";
 import { inksSaidOf } from "#/editor/overprint/inks";
 import { nameOfOverprint } from "#/editor/overprint/offeredPrints";
 import { framedPrint } from "#/editor/overprint/sheets";
-import { fitsInCanvas } from "#/render/exports";
+import { fitsInCanvas } from "#/render/exports/canvasLimits";
 
 import { BigButton, Button, LabeledSwitch } from "../kit";
 import { useMediaQuery } from "../shell/useMediaQuery";

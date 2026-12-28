@@ -1,9 +1,9 @@
+import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { parseColor } from "#/lib/color";
 import { applyMatrix, type IBounds, scaleOf, type TMatrix, type TVec } from "#/lib/math";
 
 import type { IDrawGroup, IDrawItem } from "../display/drawList";
 import type { TPath } from "../geometry/path";
-import type { TResolvedPaint } from "../look/paint";
 import { withFlatPixels } from "../pixels/picture/flat";
 
 /**

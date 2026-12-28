@@ -1,5 +1,5 @@
 import { type IMotionKinds } from "#/doc/animation/pose";
-import { mainColorOf } from "#/doc/look/paint";
+import { mainColorOf } from "#/doc/look/paint/paintToCss";
 import { type TShape } from "#/doc/schema/shape";
 import { setOverlay } from "#/editor/canvas/toolOverlay";
 import { dropInLayers } from "#/editor/commands/arranging";

@@ -4,7 +4,7 @@ import { SashikoMotifSchema } from "#/doc/patterns/sashiko/sashikoSchema";
 import { freeIdIn, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
-import { dealtMotifs, listedMotifs, threadsOn } from "./cloth";
+import { dealtMotifs, listedMotifs, threadsOn } from "./clothPieces";
 import { MOTIF_IDS, type TMotifId } from "./motifs";
 
 /** Whether Sashiko is of more than one piece of cloth. */

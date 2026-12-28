@@ -6,12 +6,8 @@ import { useShortcuts } from "#/editor/asking/useShortcuts";
 import { takePaste } from "#/editor/commands/clipboard";
 import { importFiles, importFromPaste } from "#/editor/importing";
 import { useLinkArrival } from "#/editor/keeping/linkArrival";
-import {
-	isOpenAlready,
-	openStored,
-	setPatternPageGoer,
-	startAutosave,
-} from "#/editor/keeping/persistence";
+import { setPatternPageGoer } from "#/editor/keeping/patternsPlace";
+import { isOpenAlready, openStored, startAutosave } from "#/editor/keeping/persistence";
 import { usePixelBrowser } from "#/editor/pixels/browser";
 import { PANEL_SIZES, useEditor } from "#/editor/store/store";
 import { Viewport } from "#/render/canvas/Viewport";

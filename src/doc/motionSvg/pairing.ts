@@ -1,7 +1,7 @@
+import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { distance, type TMatrix, type TVec } from "#/lib/math";
 
 import { type IDrawItem, type IDrawLayer } from "../display/drawList";
-import { type TResolvedPaint } from "../look/paint";
 
 import { boxOfShot, type IGroupTrack, type IShot, type ISlot, isSameRow, paintRow } from "./tracks";
 import { FEWEST_STRIPES } from "./wholeMove";

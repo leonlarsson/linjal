@@ -1,4 +1,5 @@
 import type { IBrushTip, IToolOptions } from "#/doc/pixels/tools";
+import { duplicatePixels } from "#/editor/pixels/copiedPixels";
 import { usePixelMask } from "#/editor/pixels/mask";
 import {
 	LAND_ID,
@@ -14,7 +15,7 @@ import {
 } from "#/editor/pixels/options";
 import { makeBrush } from "#/editor/pixels/ownBrushes";
 import type { TPixelShape } from "#/editor/pixels/pictures";
-import { duplicatePixels, removePixels, turnPixels } from "#/editor/pixels/selection";
+import { removePixels, turnPixels } from "#/editor/pixels/selection";
 
 import {
 	IconButton,

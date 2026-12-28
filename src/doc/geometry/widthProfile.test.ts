@@ -9,7 +9,8 @@ import { displayListToSvg } from "../svg/svg";
 import { splitEdge } from "./network";
 import { polygonPath } from "./path";
 import { outlineOfShapeStroke, windingAt } from "./stroker";
-import { profiledOutline, profiledPolygons, widthShareAt } from "./widthProfile";
+import { profiledOutline, profiledPolygons } from "./widthProfile";
+import { widthShareAt } from "./widthProfiles";
 
 const straight = (from: TVec, to: TVec) => ({
 	curves: [[from, from, to, to] as [TVec, TVec, TVec, TVec]],

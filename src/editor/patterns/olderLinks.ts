@@ -8,7 +8,7 @@ import { drawsLines } from "#/doc/patterns/lines";
 import { startingLandformsOf } from "#/doc/patterns/ridgelines/landforms";
 import { RidgelinesWaveSchema } from "#/doc/patterns/ridgelines/ridgelineSchema";
 import { USUAL_HEIGHT } from "#/doc/patterns/ridgelines/ridgelineWaves";
-import { roomOfScanlines } from "#/doc/patterns/scanlines/scanlinesLook";
+import { roomOfScanlines } from "#/doc/patterns/scanlines/scanlinesStyles";
 import { roomOfStyle } from "#/doc/patterns/spectrogram/spectrogramLook";
 
 /**

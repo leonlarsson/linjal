@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
-import { hasStops, isGradient, mainColorOf } from "#/doc/look/paint";
+import { hasStops, isGradient } from "#/doc/look/paint/gradients";
+import { mainColorOf } from "#/doc/look/paint/paintToCss";
 import type { TGradientStop, TPaint, TPaintKind } from "#/doc/schema/paint";
 import { withAlpha } from "#/lib/color";
 

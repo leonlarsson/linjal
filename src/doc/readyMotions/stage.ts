@@ -26,15 +26,10 @@ import type {
 } from "../schema/animation";
 import type { TShape } from "../schema/shape";
 
-import {
-	bodiesOf,
-	findParts,
-	type ICut,
-	type IPart,
-	placeOnPage,
-	putInOrder,
-	standInRow,
-} from "./parts";
+import { bodiesOf } from "./bodies";
+import { type ICut } from "./partPieces";
+import { findParts, type IPart, placeOnPage } from "./parts";
+import { putInOrder, standInRow } from "./partsInOrder";
 import { type IMotionKey, timesOf } from "./timing";
 
 /**

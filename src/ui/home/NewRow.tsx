@@ -1,4 +1,4 @@
-import { openDocFromFile } from "#/editor/keeping/persistence";
+import { openDocFromFile } from "#/editor/keeping/savingToFile";
 import {
 	ARTBOARD_SIZES,
 	FIRST_SIZE,

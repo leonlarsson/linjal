@@ -1,7 +1,7 @@
+import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { parseColor, toHex } from "#/lib/color";
 
 import type { IDrawItem } from "../display/drawList";
-import type { TResolvedPaint } from "../look/paint";
 
 /**
  * Gradients in as few stops as say the same.

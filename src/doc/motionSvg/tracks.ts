@@ -1,9 +1,9 @@
+import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { parseColor } from "#/lib/color";
 import { round } from "#/lib/math";
 
 import { type IDrawItem } from "../display/drawList";
 import { type TPath, withMarksDrawnOut, withRowsDrawnOut } from "../geometry/path";
-import { type TResolvedPaint } from "../look/paint";
 import { pictureNumber } from "../pixels/picture/draw";
 import { type TBlend } from "../schema/look";
 

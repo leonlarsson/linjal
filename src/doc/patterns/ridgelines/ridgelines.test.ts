@@ -4,7 +4,7 @@ import { localBoundsOf } from "#/doc/display/reach";
 import { isInsidePolygons } from "#/doc/geometry/bezier";
 import { topologyOf } from "#/doc/geometry/topology/findSurfaces";
 import { indexShape, polygonsOfSurface } from "#/doc/geometry/topology/shapeIndex";
-import { colorOfGradientAt, type TGradientPaint } from "#/doc/look/paint";
+import { colorOfGradientAt, type TGradientPaint } from "#/doc/look/paint/gradients";
 import { withVariant } from "#/doc/patterns/kinds/changeKind";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { makePattern } from "#/doc/patterns/makePattern";

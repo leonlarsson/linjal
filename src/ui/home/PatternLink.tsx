@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { type IPatternsPlace, openPatternPage } from "#/editor/keeping/persistence";
+import { type IPatternsPlace, openPatternPage } from "#/editor/keeping/patternsPlace";
 import { sizeOfThrow } from "#/editor/patterns/firstPatterns";
 import { type IPatternPicture, patternToLink } from "#/editor/patterns/patternLink";
 

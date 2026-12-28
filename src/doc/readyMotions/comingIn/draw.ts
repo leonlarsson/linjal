@@ -1,6 +1,6 @@
 import { topologyOf } from "#/doc/geometry/topology/findSurfaces";
 import { paintOfSurface } from "#/doc/geometry/topology/surfaceFills";
-import { mainColorOf } from "#/doc/look/paint";
+import { mainColorOf } from "#/doc/look/paint/paintToCss";
 import { type TPaint } from "#/doc/schema/paint";
 import { type TShape } from "#/doc/schema/shape";
 

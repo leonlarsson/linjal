@@ -5,7 +5,7 @@ import { patternKindOf } from "./kinds/kinds";
 import type { IColorSet, TPatternKind } from "./kinds/kindTypes";
 import type { TPattern } from "./patternSchema";
 import { NO_LAND_COLORS } from "./pixelLand/pixelLook";
-import { threadsOn } from "./sashiko/cloth";
+import { threadsOn } from "./sashiko/clothPieces";
 
 /** The change that gives a pattern a set's colors, all of them; without a set, colors alone. */
 export const colorSetPatch = (

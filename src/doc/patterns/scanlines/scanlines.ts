@@ -30,7 +30,8 @@ import { backdropOf, NO_STROKE, numberedIds } from "../shared/outlinesShape";
 import { throwOfId } from "../shared/shares";
 
 import { layPicture, type TScanlinesPicture } from "./scanlinePictures";
-import { ghostsShownWith, picturesIn, strokesIn } from "./scanlinesLook";
+import { ghostsShownWith, strokesIn } from "./scanlinesAdded";
+import { picturesIn } from "./scanlinesStyles";
 
 type TScanlines = TPattern["scanlines"];
 

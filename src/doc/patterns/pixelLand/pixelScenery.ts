@@ -3,17 +3,17 @@ import { clamp, lerp, mod, TAU } from "#/lib/math";
 import { type TPattern } from "../patternSchema";
 import { throwOfId } from "../shared/shares";
 
-import { CANOE_LONG, drawCanoe, type TCanoeInk } from "./pixelCanoe";
-import { paintFir, paintTallPine } from "./pixelConifers";
 import {
 	paintBranch,
 	paintBroadleaf,
 	paintSpruce,
 	paintTrunk,
-	paintUndergrowth,
 	paintYoungSpruce,
-	type TBark,
-} from "./pixelForest";
+} from "./forestTrees";
+import { type TBark } from "./forestTypes";
+import { paintUndergrowth } from "./forestUndergrowth";
+import { CANOE_LONG, drawCanoe, type TCanoeInk } from "./pixelCanoe";
+import { paintFir, paintTallPine } from "./pixelConifers";
 import { headlandLines, paintHeadland, shoalOfHeadland } from "./pixelHeadland";
 import { mirrored, seedOfThing, waterRampsOf } from "./pixelLayers";
 import { type IMountain, outlineOf } from "./pixelMountains";

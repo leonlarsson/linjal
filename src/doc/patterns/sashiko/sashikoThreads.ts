@@ -5,7 +5,7 @@ import { smooth } from "#/lib/math";
 import { type TPattern } from "../patternSchema";
 import { patternStrokeOf } from "../shared/linePaint";
 
-import { linesShape } from "./cloth";
+import { linesShape } from "./clothLines";
 import { type ISewing, type IThread } from "./sashikoSewing";
 
 /** A stitch without its bow, where that's less than would be seen: dashes along a curve take long to draw. */

@@ -10,7 +10,7 @@ import type { TFinish } from "../finishes/finishSchema";
 import { unfinishedMarginOf } from "../finishes/finishSheet";
 import { transformPath } from "../geometry/path";
 import { groupIdsUnder, membersOf, pathOfGroup } from "../groups";
-import { tint } from "../look/paint";
+import { tint } from "../look/paint/stops";
 import { newDocOf } from "../makers";
 import { makePattern } from "../patterns/makePattern";
 import { withPatternsAt } from "../patterns/motion/patternsAt";

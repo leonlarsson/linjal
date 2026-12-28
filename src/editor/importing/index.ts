@@ -1,4 +1,4 @@
-import { mainColorOf } from "#/doc/look/paint";
+import { mainColorOf } from "#/doc/look/paint/paintToCss";
 import { makeGroup, newDoc } from "#/doc/makers";
 import { pdfToSvg } from "#/doc/pdf/readPdf";
 import type { TGroup } from "#/doc/schema";
@@ -9,7 +9,8 @@ import { openReadyMotions } from "../animating/readyMotions";
 import { notify } from "../asking/toasts";
 import { isOwnCopy, noteOutsidePaste } from "../commands/ownCopy";
 import type { IFileHandle } from "../keeping/fileHandles";
-import { FILE_ENDING, goHome, openDocFile, startDoc } from "../keeping/persistence";
+import { goHome, startDoc } from "../keeping/saving";
+import { FILE_ENDING, openDocFile } from "../keeping/savingToFile";
 import { editor, NO_SELECTION } from "../store/store";
 import { toolOf } from "../tools";
 

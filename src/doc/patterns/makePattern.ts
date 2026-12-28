@@ -36,7 +36,7 @@ import { readouts as readoutsDrawn } from "./readouts/readouts";
 import { ridgelinesIn } from "./ridgelines/ridgelines";
 import { sashikoIn } from "./sashiko/sashiko";
 import { scanlines as scanlinesIn } from "./scanlines/scanlines";
-import { shardsAcross } from "./shared/across";
+import { shardsAcross } from "./shared/across/shardsAcross";
 import { archesIn } from "./shared/arches";
 import { confettiIn } from "./shared/confetti";
 import { contoursIn } from "./shared/contours";

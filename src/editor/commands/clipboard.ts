@@ -12,14 +12,14 @@ import { displayListToSvg } from "#/doc/svg/svg";
 
 import { notify } from "../asking/toasts";
 import { duplicateBlocks, removeBlocks } from "../pixels/blockChanges";
-import { removePickedLight } from "../pixels/lights";
 import {
 	copyPixels,
 	duplicatePixels,
 	forgetCopiedPixels,
 	pastePixels,
-	removePixels,
-} from "../pixels/selection";
+} from "../pixels/copiedPixels";
+import { removePickedLight } from "../pixels/lights";
+import { removePixels } from "../pixels/selection";
 import { editedShape, editor, NO_SELECTION, selectedShapes } from "../store/store";
 import { editShape } from "../tools/shared";
 

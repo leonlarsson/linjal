@@ -11,7 +11,7 @@ import {
 	weldPoints,
 } from "#/doc/geometry/network";
 import { topologyOf } from "#/doc/geometry/topology/findSurfaces";
-import { mainColorOf } from "#/doc/look/paint";
+import { mainColorOf } from "#/doc/look/paint/paintToCss";
 import { fanSurfaces, shadeFacets, subdivideEdges } from "#/doc/operations";
 import type { TPaint } from "#/doc/schema/paint";
 

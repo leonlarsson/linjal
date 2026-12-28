@@ -1,7 +1,7 @@
 import { formatForDisplay } from "@tanstack/react-hotkeys";
 import { useRef, useState } from "react";
 
-import { openPatternPage } from "#/editor/keeping/persistence";
+import { openPatternPage } from "#/editor/keeping/patternsPlace";
 import { useEditor } from "#/editor/store/store";
 
 import { Button, IconButton, InlineText, Tooltip } from "../kit";

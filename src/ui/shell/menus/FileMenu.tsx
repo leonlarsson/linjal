@@ -1,11 +1,7 @@
 import { pickFilesToImport } from "#/editor/importing";
-import {
-	goHome,
-	openDocFromFile,
-	openPatternPage,
-	saveDocAs,
-	saveDocToFile,
-} from "#/editor/keeping/persistence";
+import { openPatternPage } from "#/editor/keeping/patternsPlace";
+import { goHome } from "#/editor/keeping/saving";
+import { openDocFromFile, saveDocAs, saveDocToFile } from "#/editor/keeping/savingToFile";
 import { useEditor } from "#/editor/store/store";
 import { MenuBarMenu, MenuItem, MenuSeparator } from "#/ui/kit";
 

@@ -10,7 +10,7 @@ import { clamp } from "#/lib/math";
 import { placedListsOf } from "../settings/itemLists";
 import type { TOwnSetting } from "../settings/kinds";
 
-import { MOST_POINTS } from "./guilloche";
+import { MOST_POINTS } from "./guillochePlaces";
 import {
 	BORDER_SETTINGS,
 	borderListOf,

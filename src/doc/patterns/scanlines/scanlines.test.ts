@@ -21,7 +21,8 @@ import { ownPatch, ownSettingsOf } from "../settings/ownSettings";
 
 import { SCREEN_PICTURE_SETTINGS } from "./scanlineSettings";
 import { MOST_SCREEN_STROKES, screenMarks, sharesOfColor } from "./scanlines";
-import { newPicture, picturesIn, withScanlinesStyle } from "./scanlinesLook";
+import { newPicture } from "./scanlinesAdded";
+import { picturesIn, withScanlinesStyle } from "./scanlinesStyles";
 
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 270 };
 

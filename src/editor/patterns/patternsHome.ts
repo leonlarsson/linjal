@@ -1,11 +1,12 @@
 import { colorSetPatch, colorSetsFor } from "#/doc/patterns/colors";
+import { PATTERN_KIND_PAGES } from "#/doc/patterns/kindPages";
 import { apartFromColors } from "#/doc/patterns/kinds/changeKind";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import type { IColorSet, TPatternKind } from "#/doc/patterns/kinds/kindTypes";
 import { withSettingsEdit } from "#/doc/patterns/motion/keys";
 import { STILL, settingsAt } from "#/doc/patterns/motion/patternMotion";
 import { motionAfterThrow } from "#/doc/patterns/motion/usingPresets";
-import { type IPageThrow, PATTERN_KIND_PAGES } from "#/doc/patterns/pages";
+import { type IPageThrow } from "#/doc/patterns/pageTypes";
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { randomPattern } from "#/doc/patterns/random";
 

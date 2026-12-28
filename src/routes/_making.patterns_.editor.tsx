@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { PATTERN_KIND_PAGES } from "#/doc/patterns/pages";
+import { PATTERN_KIND_PAGES } from "#/doc/patterns/kindPages";
 import { PATTERN_EDITOR_PREVIEW_IMAGE, pageHead, patternsHead } from "#/lib/head";
 
 // The pattern editor, which `_making.tsx` draws.

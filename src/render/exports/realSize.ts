@@ -1,6 +1,6 @@
 import { MM_PER_INCH, mmOf, type TPrintUnit } from "#/doc/print/paper";
 
-import { largestInCanvas } from "./index";
+import { largestInCanvas } from "./canvasLimits";
 
 /** How large a picture is out in the world, for the formats that can say so in their file. */
 export interface IRealSize {

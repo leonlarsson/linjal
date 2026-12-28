@@ -1,7 +1,7 @@
 import { lightnessOf, shade } from "#/lib/color";
 import { clamp, dot, lerp, type TVec } from "#/lib/math";
 
-import { type ILay, type TWeave } from "./weaveLays";
+import { type ILay, type TWeave } from "./weaveParts";
 
 const madeShades = new Map<string, string>();
 

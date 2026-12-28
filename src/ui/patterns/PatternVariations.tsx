@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "re
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { unlessTyping } from "#/editor/asking/typing";
-import { singleKeysWork } from "#/editor/keeping/persistence";
+import { singleKeysWork } from "#/editor/keeping/preferences";
 import type { IPatternPicture } from "#/editor/patterns/patternLink";
 import type { INearStep } from "#/editor/patterns/pictureHistory";
 import { drawDisplayList } from "#/render/canvas/drawCanvas";

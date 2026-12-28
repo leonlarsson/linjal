@@ -1,6 +1,6 @@
 import type { IScene } from "#/doc/display/posed";
 import { sceneOf } from "#/doc/display/scene";
-import { mainColorOf } from "#/doc/look/paint";
+import { mainColorOf } from "#/doc/look/paint/paintToCss";
 import type { TDoc } from "#/doc/schema";
 import type { TShape } from "#/doc/schema/shape";
 

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { profileIdOf, type TWidthStop, WIDTH_PROFILES } from "#/doc/geometry/widthProfile";
-import { mainColorOf } from "#/doc/look/paint";
+import { profileIdOf, type TWidthStop, WIDTH_PROFILES } from "#/doc/geometry/widthProfiles";
+import { mainColorOf } from "#/doc/look/paint/paintToCss";
 import type { TKeyValue } from "#/doc/schema/animation";
 import {
 	MOST_PILL_STRETCH,

@@ -3,7 +3,7 @@ import { docMoves, poseShape } from "#/doc/animation/pose";
 import { type IPosedShape, matrixOfShape } from "#/doc/display/posed";
 import { sceneOf } from "#/doc/display/scene";
 import { newId } from "#/doc/ids";
-import { mainColorOf } from "#/doc/look/paint";
+import { mainColorOf } from "#/doc/look/paint/paintToCss";
 import { DEFAULT_BRUSH, newShape } from "#/doc/makers";
 import type { TDoc } from "#/doc/schema";
 import { AnimationSchema, type TEffect } from "#/doc/schema/animation";

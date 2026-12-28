@@ -1,7 +1,7 @@
 import { type IDisplayList, type IDrawGroup } from "#/doc/display/drawList";
 import { boundsOfRun, type IRun, type ISide, runsOf } from "#/doc/geometry/pathRuns";
 import { cutToBox } from "#/doc/geometry/smallestRepeat";
-import { type TResolvedPaint } from "#/doc/look/paint";
+import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { type IBounds, IDENTITY, scaleOf, type TVec } from "#/lib/math";
 
 import { isFolded, placeKey, turnedAlike } from "./joinedAreas";

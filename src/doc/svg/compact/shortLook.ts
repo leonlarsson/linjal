@@ -1,5 +1,5 @@
 import { type IDrawItem, MITER_LIMIT } from "#/doc/display/drawList";
-import { type TResolvedPaint } from "#/doc/look/paint";
+import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { splitAlpha } from "#/lib/color";
 import { applyMatrix, type IBounds, scaleOf, type TMatrix } from "#/lib/math";
 

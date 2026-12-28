@@ -1,8 +1,7 @@
+import type { IMapLand } from "#/doc/patterns/map/landRaised";
 import { seededRandom, type TVec } from "#/lib/math";
 
 import { noiseField } from "../shared/noise";
-
-import type { IMapLand } from "./mapLand";
 
 /** Where people have settled on a land, and how they get from one place to the next. */
 

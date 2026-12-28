@@ -1,4 +1,4 @@
-import { openPatternPage } from "#/editor/keeping/persistence";
+import { openPatternPage } from "#/editor/keeping/patternsPlace";
 import { FIRST_SIZE, startBlank } from "#/editor/keeping/startingDocs";
 import { useEditor } from "#/editor/store/store";
 import { APP_NAME } from "#/lib/app";

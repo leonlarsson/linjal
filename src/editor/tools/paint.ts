@@ -1,5 +1,5 @@
 import { poseBackground } from "#/doc/animation/pose";
-import { mainColorOf } from "#/doc/look/paint";
+import { mainColorOf } from "#/doc/look/paint/paintToCss";
 import type { TPaint } from "#/doc/schema/paint";
 
 import { copiesOfPosed, hitInShape, shapeAt } from "../canvas/hitTest";

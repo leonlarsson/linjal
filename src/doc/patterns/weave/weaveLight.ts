@@ -13,8 +13,8 @@ import { add, clamp, dot, type IBounds, mod, scale, smooth, type TVec } from "#/
 import { type TPattern } from "../patternSchema";
 import { markColorsOf, throwOfId } from "../shared/shares";
 
-import { type ILay, type IStrand, layAt, type TWeave } from "./weaveLays";
 import { gradientBetween, type IPiece, type TPaintFor, WIDEST_LINE } from "./weaveLines";
+import { type ILay, type IStrand, layAt, type TWeave } from "./weaveParts";
 import { deepened } from "./weaveShades";
 import { ofStrand, SALT } from "./weaveStripes";
 

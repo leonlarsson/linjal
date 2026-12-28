@@ -1,4 +1,4 @@
-import { mainColorOf } from "#/doc/look/paint";
+import { mainColorOf } from "#/doc/look/paint/paintToCss";
 import { newShape, polylineShape } from "#/doc/makers";
 
 import { paintsOf } from "../paints";

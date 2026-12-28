@@ -1,5 +1,5 @@
-import { type TExportFormat } from "#/render/exports";
 import { type TPlayback } from "#/render/exports/exportLoops";
+import { type TExportFormat } from "#/render/exports/formats";
 
 export const SCALES = ["0.5", "1", "2", "3", "4", "8", "16"] as const;
 

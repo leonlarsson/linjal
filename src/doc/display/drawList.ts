@@ -1,8 +1,8 @@
+import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import type { TMatrix } from "#/lib/math";
 
 import type { IGlassPane } from "../finishes/finishGlass";
 import type { TPath } from "../geometry/path";
-import type { TResolvedPaint } from "../look/paint";
 import type { TBlend } from "../schema/look";
 
 /**

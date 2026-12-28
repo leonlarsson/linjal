@@ -7,7 +7,9 @@ import { throwOfId } from "../shared/shares";
 import { heightOf, type IWrap, widthOf, wrapOf } from "../shared/wrap";
 
 import { bandOf, planted, stemBetween, withEnd, withLeaves } from "./plantGrowing";
-import { filled, roomOver, STYLES } from "./plantStyles";
+import { STYLES } from "./plantStyles";
+import { roomOver } from "./plantsArranged";
+import { filled } from "./plantsStrewn";
 import { type IGarden, type IGrowing, type TBotanical } from "./plantTypes";
 
 /** How near things in a layer may be to each other before they're drawn apart, as a share of a leaf. */

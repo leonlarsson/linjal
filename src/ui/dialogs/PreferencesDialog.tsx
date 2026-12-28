@@ -1,7 +1,8 @@
 import { EASES } from "#/doc/animation/easing";
 import { ask } from "#/editor/asking/ask";
 import { notify } from "#/editor/asking/toasts";
-import { countKeptDocs, deleteEverything } from "#/editor/keeping/persistence";
+import { deleteEverything } from "#/editor/keeping/deleteEverything";
+import { countKeptDocs } from "#/editor/keeping/keptDocs";
 import { DEFAULT_PREFERENCES, type IPreferences, useEditor } from "#/editor/store/store";
 
 import { type ISettingsPage, SettingsDialog } from "../kit";

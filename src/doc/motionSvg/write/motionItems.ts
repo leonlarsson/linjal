@@ -1,5 +1,6 @@
 import { MITER_LIMIT } from "#/doc/display/drawList";
-import { conicWedges, type TResolvedPaint } from "#/doc/look/paint";
+import { conicWedges } from "#/doc/look/paint/conic";
+import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { toHex } from "#/lib/color";
 import { type TVec } from "#/lib/math";
 

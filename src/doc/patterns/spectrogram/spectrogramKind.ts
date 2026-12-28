@@ -1,6 +1,6 @@
 import type { IPatternKind } from "../kinds/kindTypes";
 
-import { finestSoundSize } from "./spectrogram";
+import { finestSoundSize } from "./soundLevels";
 import { PICTURED_SPECTROGRAM } from "./spectrogramLook";
 
 export const spectrogramKind: IPatternKind = {

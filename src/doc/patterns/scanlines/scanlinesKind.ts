@@ -1,6 +1,7 @@
 import type { IPatternKind } from "../kinds/kindTypes";
 
-import { lightsFrom, PICTURED_SCANLINES } from "./scanlinesLook";
+import { PICTURED_SCANLINES } from "./scanlinesAdded";
+import { lightsFrom } from "./scanlinesLights";
 
 export const scanlinesKind: IPatternKind = {
 	id: "scanlines",

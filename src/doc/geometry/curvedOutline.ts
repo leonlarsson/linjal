@@ -1,6 +1,5 @@
+import type { IChain } from "#/doc/geometry/chain";
 import type { TVec } from "#/lib/math";
-
-import type { IChain } from "../display/outlines";
 
 import type { TCurve } from "./bezier";
 import type { TPath } from "./path";

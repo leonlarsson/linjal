@@ -1,9 +1,9 @@
+import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { mixColors, withAlpha } from "#/lib/color";
 import { clamp, degToRad, type TVec } from "#/lib/math";
 
 import type { IDrawGroup, IDrawLayer } from "../display/drawList";
 import { polygonPath, type TPath } from "../geometry/path";
-import type { TResolvedPaint } from "../look/paint";
 import { SPECK_ACROSS } from "../look/specks";
 
 import {

@@ -13,7 +13,7 @@ import {
 	splitCurve,
 } from "./bezier";
 import { renameEdgeInSurfaces } from "./topology/surfaceFills";
-import { sharesOfEdge } from "./widthProfile";
+import { sharesOfEdge } from "./widthProfiles";
 
 /**
  * Editing a shape's points and edges.

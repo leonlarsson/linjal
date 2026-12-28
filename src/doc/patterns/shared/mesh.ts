@@ -4,7 +4,7 @@ import {
 	freshTopologyOf,
 	surfaceKeyOf,
 } from "#/doc/geometry/topology/findSurfaces";
-import { colorOfGradientAt, type TGradientPaint } from "#/doc/look/paint";
+import { colorOfGradientAt, type TGradientPaint } from "#/doc/look/paint/gradients";
 import { newShapeOf } from "#/doc/makers";
 import { FacetsSchema } from "#/doc/schema/look";
 import type { TPaint } from "#/doc/schema/paint";

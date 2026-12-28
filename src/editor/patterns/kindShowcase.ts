@@ -1,3 +1,4 @@
+import { PATTERN_KIND_PAGES } from "#/doc/patterns/kindPages";
 import {
 	MARK_SHAPE_NAMES,
 	markShapeOf,
@@ -5,13 +6,8 @@ import {
 	variantOf,
 } from "#/doc/patterns/kinds/kinds";
 import type { TPatternKind } from "#/doc/patterns/kinds/kindTypes";
-import {
-	type IPageExample,
-	type IPagePreview,
-	type IPageThrow,
-	KIND_PAGE_LINKS,
-	PATTERN_KIND_PAGES,
-} from "#/doc/patterns/pages";
+import { KIND_PAGE_LINKS } from "#/doc/patterns/pages";
+import { type IPageExample, type IPagePreview, type IPageThrow } from "#/doc/patterns/pageTypes";
 import { randomPattern } from "#/doc/patterns/random";
 import { colorWordsOf } from "#/lib/colorWords";
 import { FULL_HD } from "#/lib/size";

@@ -1,4 +1,4 @@
-import { openPatternPage } from "#/editor/keeping/persistence";
+import { openPatternPage } from "#/editor/keeping/patternsPlace";
 
 import { MenuBar, MenuBarMenu, MenuSeparator } from "../kit";
 

@@ -7,7 +7,7 @@ import { seededRandom } from "#/lib/math";
 /**
  * A document for the bench (`BENCH_DOCS`, see PERFORMANCE.md).
  * More than anyone draws by hand, so what's slow shows.
- * Make it with    pnpm doc:build e2e/bench/stressDoc.ts /tmp/stress.json.
+ * Make it with: pnpm doc:build e2e/bench/stressDoc.ts /tmp/stress.json
  */
 
 const WIDTH = 2400;

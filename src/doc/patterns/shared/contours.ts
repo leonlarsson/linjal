@@ -10,7 +10,8 @@ import { type TVec } from "#/lib/math";
 
 import { type TPattern } from "../patternSchema";
 
-import { crossingsOf, landAcross, type TCellSide } from "./across";
+import { crossingsOf, landAcross } from "./across/landAcross";
+import { type TCellSide } from "./across/linesAcross";
 import {
 	gathered,
 	type ILines,

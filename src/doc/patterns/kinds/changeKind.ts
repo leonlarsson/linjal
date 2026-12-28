@@ -6,7 +6,7 @@ import { MAP_COLOR_SETS, withMapStyle } from "../map/map";
 import { withOpArtStyle } from "../opArt/opArtLook";
 import type { TPattern } from "../patternSchema";
 import { withLandStyle } from "../ridgelines/landforms";
-import { withScanlinesStyle } from "../scanlines/scanlinesLook";
+import { withScanlinesStyle } from "../scanlines/scanlinesStyles";
 import { WHOLE_PATTERN } from "../shared/crop";
 import { dealtAnew } from "../shared/dealt";
 import { withSpectrogramStyle } from "../spectrogram/spectrogramLook";

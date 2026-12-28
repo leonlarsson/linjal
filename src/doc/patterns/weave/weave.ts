@@ -7,9 +7,10 @@ import { backdropOf } from "../shared/outlinesShape";
 
 import { hasDraft, showsUnder } from "./weaveDrafts";
 import { byFinish, floatsDrawn, strandsDrawn } from "./weaveDrawn";
-import { type ILay, passesOf } from "./weaveLays";
+import { passesOf } from "./weaveLays";
 import { colorsAlong, type IColoredLay, inHalfLight, sheenOf } from "./weaveLight";
 import { type IPlace } from "./weaveLines";
+import { type ILay } from "./weaveParts";
 
 export const weaveIn = (asked: TPattern): IPatternMade => {
 	const { box, weave, flowShift } = asked;

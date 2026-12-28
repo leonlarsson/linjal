@@ -10,7 +10,7 @@ import {
 import { topologyOf } from "#/doc/geometry/topology/findSurfaces";
 import { indexShape, polygonsOfSurface } from "#/doc/geometry/topology/shapeIndex";
 import { paintOfSurface } from "#/doc/geometry/topology/surfaceFills";
-import { mainColorOf } from "#/doc/look/paint";
+import { mainColorOf } from "#/doc/look/paint/paintToCss";
 import { makePoint, newShape } from "#/doc/makers";
 import { type TEaseCurve } from "#/doc/schema/animation";
 import { type TShape } from "#/doc/schema/shape";

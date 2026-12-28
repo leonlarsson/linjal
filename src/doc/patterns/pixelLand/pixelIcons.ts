@@ -1,16 +1,16 @@
 import type { TPattern } from "#/doc/patterns/patternSchema";
 import { colorOfLab } from "#/lib/color";
 
-import { drawCanoe } from "./pixelCanoe";
-import { paintFir, paintTallPine } from "./pixelConifers";
 import {
 	paintBranch,
 	paintBroadleaf,
 	paintSpruce,
 	paintTrunk,
-	paintUndergrowth,
 	paintYoungSpruce,
-} from "./pixelForest";
+} from "./forestTrees";
+import { paintUndergrowth } from "./forestUndergrowth";
+import { drawCanoe } from "./pixelCanoe";
+import { paintFir, paintTallPine } from "./pixelConifers";
 import { CLASS_INKS, mountainMap } from "./pixelMountains";
 import { type TLandPaint, TONES, tonesOf } from "./pixelPaints";
 import type { TBrush } from "./pixelScene";

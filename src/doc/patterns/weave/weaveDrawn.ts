@@ -5,7 +5,6 @@ import { mixColors, parseColor, toHex } from "#/lib/color";
 import { type TPattern } from "../patternSchema";
 import { ownLinePaint, patternStrokeOf } from "../shared/linePaint";
 
-import { type ILay, type IStrand, runsOn } from "./weaveLays";
 import {
 	fibersOf,
 	type IColoredLay,
@@ -26,6 +25,7 @@ import {
 	placeOn,
 	shapesOfLines,
 } from "./weaveLines";
+import { type ILay, type IStrand, runsOn } from "./weaveParts";
 import { colorAt, type IShade, shadeCountsOf, shadesOf, UNDER_TONE } from "./weaveShades";
 
 const eachOf = (lay: ILay, piece: IPiece): IPiece[] => {

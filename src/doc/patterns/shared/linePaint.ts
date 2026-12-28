@@ -7,7 +7,7 @@ import { pairTable } from "#/lib/maps";
 
 import { type TPattern } from "../patternSchema";
 
-import { type ILineAcross, isLoop, lengthOfLine, linesShown } from "./across";
+import { type ILineAcross, isLoop, lengthOfLine, linesShown } from "./across/linesAcross";
 import { middleOf } from "./outlines";
 import { withWholeDashes } from "./repeats/stripeRepeats";
 import { type IWrap } from "./wrap";

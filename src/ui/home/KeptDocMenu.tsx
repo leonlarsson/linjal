@@ -1,4 +1,4 @@
-import { deleteKeptDoc, duplicateKeptDoc, type IKeptDoc } from "#/editor/keeping/persistence";
+import { deleteKeptDoc, duplicateKeptDoc, type IKeptDoc } from "#/editor/keeping/keptDocs";
 
 import { Icon, Menu, MenuItem, MenuPopup, MenuTrigger } from "../kit";
 

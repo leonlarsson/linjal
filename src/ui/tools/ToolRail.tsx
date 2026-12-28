@@ -1,4 +1,4 @@
-import { mainColorOf } from "#/doc/look/paint";
+import { mainColorOf } from "#/doc/look/paint/paintToCss";
 import { openPatternDialog, usePatternCommandName } from "#/editor/commands/patterns";
 import { type TToolId, useEditor } from "#/editor/store/store";
 import { TOOL_RAIL, toolOf } from "#/editor/tools";

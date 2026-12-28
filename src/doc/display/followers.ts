@@ -1,3 +1,4 @@
+import type { IChain } from "#/doc/geometry/chain";
 import { splitAlpha, withAlpha } from "#/lib/color";
 import {
 	applyMatrix,
@@ -29,7 +30,7 @@ import type { TDoc, TGroup } from "../schema";
 import type { TFollow, TShape, TTrail } from "../schema/shape";
 import { measurePath, outlineAlong, sizedCurves, type TMeasuredPath } from "../text/textOnPath";
 
-import { chainsOf, type IChain } from "./outlines";
+import { chainsOf } from "./outlines";
 import {
 	type IPosedShape,
 	type IPosedTrail,

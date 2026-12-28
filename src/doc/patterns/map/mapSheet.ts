@@ -1,3 +1,4 @@
+import type { IMapLand } from "#/doc/patterns/map/landRaised";
 import { type TMap } from "#/doc/patterns/map/mapSchema";
 import { type TLetterFace } from "#/doc/text/characters";
 import { mixColors, withAlpha } from "#/lib/color";
@@ -11,7 +12,7 @@ import { simplified } from "../shared/outlines";
 import { type IPenLine, type IPenText, makePen, textWidth } from "../shared/pen";
 import { markColorsOf } from "../shared/shares";
 
-import { type IMapLand, LAND_PIECES, landOf } from "./mapLand";
+import { LAND_PIECES, landOf } from "./mapLand";
 import { alongLine, far, rimmed, slimLoop } from "./mapLines";
 import { type ILabel, type IMapInks, type IMapLook, isDarkColor } from "./mapLook";
 import { type IMapPlaces, placesOn } from "./mapPlaces";

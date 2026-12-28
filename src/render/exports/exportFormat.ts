@@ -2,7 +2,7 @@ import { docMoves } from "#/doc/animation/pose";
 import type { TDoc } from "#/doc/schema";
 import { APP_NAME } from "#/lib/app";
 
-import { canExportVideo, EXPORT_FORMATS, type TExportFormat } from "./index";
+import { canExportVideo, EXPORT_FORMATS, type TExportFormat } from "./formats";
 
 /** What an export was asked for as, where that says which formats it's about. */
 export type TWantedExport = "animation" | "print";

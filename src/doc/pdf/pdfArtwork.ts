@@ -1,3 +1,4 @@
+import type { ISpecksPaint, TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { parseColor, splitAlpha, toHex } from "#/lib/color";
 import {
 	EMPTY_BOUNDS,
@@ -22,7 +23,6 @@ import { reachOfPath } from "../display/reach";
 import { recolored } from "../finishes/finishPlates";
 import { type TPath, transformPath } from "../geometry/path";
 import { GRAIN_TILE } from "../look/grain";
-import type { ISpecksPaint, TResolvedPaint } from "../look/paint";
 import { SPECK_TILE, speckKey } from "../look/specks";
 import type { IPixelPicture } from "../pixels/picture/draw";
 import type { TBlend } from "../schema/look";

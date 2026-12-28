@@ -8,7 +8,7 @@ import {
 } from "react";
 
 import { startFromFiles } from "#/editor/importing";
-import { leaveOutUnreadable, openKeptDoc } from "#/editor/keeping/persistence";
+import { leaveOutUnreadable, openKeptDoc } from "#/editor/keeping/keptDocs";
 import { lineLookOf } from "#/editor/patterns/linesHeat";
 import { patternsOfVisit } from "#/editor/patterns/startPatterns";
 

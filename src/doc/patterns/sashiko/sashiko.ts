@@ -6,16 +6,10 @@ import { degToRad, lerp, mod, smooth, type TVec } from "#/lib/math";
 import { type TPattern } from "../patternSchema";
 import { backdropOf, numberedIds } from "../shared/outlinesShape";
 
-import {
-	clothShapes,
-	gatherLines,
-	type IPiece,
-	linesShape,
-	middleOfOutline,
-	noiseOf,
-	piecesOf,
-	sidesOf,
-} from "./cloth";
+import { gatherLines, linesShape } from "./clothLines";
+import { middleOfOutline, noiseOf, sidesOf } from "./clothOutlines";
+import { type IPiece, piecesOf } from "./clothPieces";
+import { clothShapes } from "./clothShapes";
 import { motifOf } from "./motifs";
 import { hemLinesOf, insideHems, isOpen, longerFor, seamLinesOf, sewEdges } from "./sashikoSeams";
 import {

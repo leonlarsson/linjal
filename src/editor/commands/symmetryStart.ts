@@ -1,6 +1,7 @@
 import type { TDoc } from "#/doc/schema";
 
-import { isOpenAlready, openOnArrival, startDoc } from "../keeping/persistence";
+import { isOpenAlready, openOnArrival } from "../keeping/persistence";
+import { startDoc } from "../keeping/saving";
 
 import { drawWithSymmetry } from "./symmetry";
 import type { INextLine } from "./symmetryOptions";

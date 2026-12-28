@@ -1,5 +1,5 @@
 import { GRAIN_TILE, grainPixels, type IGrainLook } from "#/doc/look/grain";
-import type { TResolvedPaint } from "#/doc/look/paint";
+import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { type ISpeckLook, SPECK_TILE, speckKey, speckPixels } from "#/doc/look/specks";
 import { parseColor } from "#/lib/color";
 import { keepOnHotReload } from "#/lib/hot";

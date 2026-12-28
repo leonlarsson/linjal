@@ -5,7 +5,8 @@ import { seededRandom, type TVec } from "#/lib/math";
 
 import { PATTERN_KINDS } from "../kinds/kinds";
 import type { TPattern } from "../patternSchema";
-import { type ILayerAcross, layersAcross, lengthOfEdges } from "../shared/across";
+import { type ILayerAcross, layersAcross } from "../shared/across/layersAcross";
+import { lengthOfEdges } from "../shared/across/linesAcross";
 import { ownLinePaint, patternStrokeOf } from "../shared/linePaint";
 import { regularOutline, starOutline, type TMarkShape } from "../shared/markShapes";
 import { areaOf, atShareOf, cornersOf, middleOf, withinBox } from "../shared/outlines";

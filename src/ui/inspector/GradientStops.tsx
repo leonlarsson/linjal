@@ -1,7 +1,7 @@
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 
 import { reverseStops } from "#/doc/look/gradientStops";
-import { paintToCss } from "#/doc/look/paint";
+import { paintToCss } from "#/doc/look/paint/paintToCss";
 import type { TGradientStop } from "#/doc/schema/paint";
 import { useEditor } from "#/editor/store/store";
 import { mixColors } from "#/lib/color";

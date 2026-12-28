@@ -1,7 +1,8 @@
+import type { IChain } from "#/doc/geometry/chain";
 import { addTo } from "#/lib/maps";
 import { add, distance, length, scale, sub, type TVec, wayOf } from "#/lib/math";
 
-import { chainsOf, type IChain } from "../display/outlines";
+import { chainsOf } from "../display/outlines";
 import { newId } from "../ids";
 import { makeEdge, makePoint } from "../makers";
 import type { TStroke } from "../schema/look";

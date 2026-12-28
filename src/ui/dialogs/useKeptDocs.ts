@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { hasKeptDocs, type IKeptDoc, keptDocs, keptDocsNow } from "#/editor/keeping/persistence";
+import { hasKeptDocs, type IKeptDoc, keptDocs, keptDocsNow } from "#/editor/keeping/keptDocs";
 
 /**
  * The documents kept in this browser, read whenever they show: the list is whatever it holds now.

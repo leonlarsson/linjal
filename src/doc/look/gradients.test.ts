@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
+
 import { buildDisplayList } from "../display/buildDisplayList";
 import { isInsidePolygons } from "../geometry/bezier";
 import { gridShape, newDoc, rectShape } from "../makers";
@@ -8,15 +10,14 @@ import type { TShape } from "../schema/shape";
 import { displayListToSvg } from "../svg/svg";
 
 import { mixPaints } from "./mixPaint";
+import { spiralPieces } from "./paint/conic";
+import { edgePieces } from "./paint/edgeGradient";
 import {
 	colorOfGradientAt,
-	edgePieces,
 	gradientAxisOf,
 	shareOfGradientAt,
-	spiralPieces,
 	type TEdgePaint,
-	type TResolvedPaint,
-} from "./paint";
+} from "./paint/gradients";
 
 const BOX = { minX: 0, minY: 0, maxX: 100, maxY: 100 };
 const STOPS = [

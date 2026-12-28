@@ -1,15 +1,51 @@
+import { surfaceKeyOf } from "#/doc/geometry/topology/findSurfaces";
+import { newId } from "#/doc/ids";
+import { newShape } from "#/doc/makers";
 import {
 	GuillocheBorderSchema,
 	GuillocheFieldSchema,
 	GuillocheRibbonSchema,
+	GuillocheRingSchema,
 	GuillocheRosetteSchema,
 } from "#/doc/patterns/guilloche/guillocheSchema";
-import type { TPattern } from "#/doc/patterns/patternSchema";
-import { clamp, hundredths, seededRandom, thousandths } from "#/lib/math";
+import { type TStroke } from "#/doc/schema/look";
+import { type TShape } from "#/doc/schema/shape";
+import { lightnessOf, mixColors } from "#/lib/color";
+import {
+	clamp,
+	hundredths,
+	type IBounds,
+	mod,
+	seededRandom,
+	type TVec,
+	thousandths,
+} from "#/lib/math";
 
-import { throwOfId } from "../shared/shares";
+import { type TPattern } from "../patternSchema";
+import { ownLinePaint, patternStrokeOf } from "../shared/linePaint";
+import { middleOf } from "../shared/outlines";
+import { markColorsOf, rampOf, throwOfId } from "../shared/shares";
 
-import { fitOf, type IPlace, placeFrom, placeIn } from "./guillochePlaces";
+import {
+	edgeLine,
+	type ILay,
+	type ITracedLine,
+	type IWoven,
+	laidLines,
+	PER_POINT,
+	partsOfLines,
+	ringLines,
+	type TRing,
+} from "./guillocheLines";
+import {
+	fitOf,
+	type IFrame,
+	type IPlace,
+	layOfBorder,
+	placeFrom,
+	placeIn,
+	type TPart,
+} from "./guillochePlaces";
 
 /** The parts of a guilloche. */
 
@@ -364,3 +400,338 @@ export const withRibbonTip = (
 	width: clamp(hundredths(Math.abs(tip - y) * shareDown(picture) * 2), 0.02, 1),
 	isPlaced: true,
 });
+
+export type TShine = TPattern["guilloche"]["shines"][number];
+
+let plainShape: TShape | null = null;
+
+/** A shape as they all start, made when it's first asked for: nothing with an id may be made as code loads. */
+const plainShapeOf = () => {
+	plainShape ??= newShape({ fill: null });
+
+	return plainShape;
+};
+
+export interface IMaking {
+	options: TPattern;
+	groupId: string;
+	inks: IInks;
+}
+
+export interface ILaidPart {
+	name: string;
+	part: TPart;
+	rings: TRing[];
+	lay: ILay;
+	from: TVec;
+	reach: number;
+}
+
+/** The pattern's colors as its parts take them, however far they've turned. */
+interface IInks {
+	ground: string;
+	/** What a part's inks are, in turn or along a gradient, printed as strongly as it is. */
+	printedOf: (inks: { tone: number }[], strength: number) => { offset: number; color: string }[];
+	/** The one ink that comes `i`th in turn. */
+	turnOf: (inks: { tone: number }[], strength: number, i: number) => string;
+}
+
+const FAINT_ON_DARK = 0.62;
+
+export const inksOf = (colors: string[], colorOffset: number): IInks => {
+	const [ground] = colors;
+	const marks = markColorsOf(colors);
+	const isDark = lightnessOf(ground) < 0.5;
+	const gone = mod(colorOffset, 1);
+	const ownOf = (inks: { tone: number }[]) =>
+		inks.length > 0 ? inks.map(({ tone }) => rampOf(marks, tone)) : marks;
+	/** The colors as a loop, a whole number apart: what comes round `at` so far along it. */
+	const roundOf = (own: string[], at: number) => {
+		const place = mod(at, own.length);
+		const i = Math.floor(place);
+
+		return mixColors(own[i], own[(i + 1) % own.length], place - i);
+	};
+	const printed = (color: string, strength: number) =>
+		mixColors(ground, color, isDark ? strength ** FAINT_ON_DARK : strength);
+	const loopOf = (inks: { tone: number }[]): [string[], number] => {
+		const own = ownOf(inks);
+
+		return own.length === 1 && gone > 0 && inks.length === 1
+			? [marks, inks[0].tone * (marks.length - 1) + gone * marks.length]
+			: [own, gone * own.length];
+	};
+
+	return {
+		ground,
+		printedOf: (inks, strength) => {
+			const [own, start] = loopOf(inks);
+			const count = ownOf(inks).length;
+
+			if (count === 1) {
+				return [{ offset: 0, color: printed(roundOf(own, start), strength) }];
+			}
+
+			const wide = count - 1;
+			const first = Math.ceil(start + 1e-6);
+			const whole = Array.from({ length: count }, (_, i) => first + i).filter(
+				(at) => at < start + wide - 1e-6,
+			);
+
+			return [start, ...whole, start + wide].map((at) => ({
+				offset: (at - start) / wide,
+				color: printed(roundOf(own, at), strength),
+			}));
+		},
+		turnOf: (inks, strength, i) => {
+			const [own, start] = loopOf(inks);
+
+			return printed(roundOf(own, start + i), strength);
+		},
+	};
+};
+
+const inksOfRing = ({ inks }: TRing, part: TPart) => (inks.length > 0 ? inks : part.inks);
+
+const HEAVIER_ON_PAPER = 1.35;
+
+/** How wide a part's lines are, in px. */
+const lineWidthOf = (part: TPart, { lineWidth, colors }: TPattern) =>
+	lineWidth *
+	part.lineScale *
+	(part.design === "wheel" && lightnessOf(colors[0]) >= 0.5 ? HEAVIER_ON_PAPER : 1);
+
+/** The lines of a part's rings, drawn `coarser` times as far apart as asked for. */
+export const wovenPart = (
+	{ part, rings, lay }: ILaidPart,
+	options: TPattern,
+	coarser: number,
+): IWoven[][] => {
+	const { colors, size, flowShift, guilloche } = options;
+
+	return rings.map((ring) =>
+		ringLines(ring, lay, {
+			spacing: (size * coarser) / part.density,
+			lineWidth: lineWidthOf(part, options),
+			flow: flowShift,
+			inkCount:
+				part.coloring === "strands"
+					? inksOfRing(ring, part).length || markColorsOf(colors).length
+					: 1,
+			loop: part.loop,
+			swell: guilloche.swell,
+			relief: guilloche.relief,
+		}),
+	);
+};
+
+export const partShapes = (
+	{ name, part, rings, lay, from, reach }: ILaidPart,
+	woven: IWoven[][],
+	{ options, groupId, inks }: IMaking,
+): TShape[] => {
+	const { box, size, guilloche } = options;
+	const lineWidth = lineWidthOf(part, options);
+	const shapes: TShape[] = [];
+	const isField = "angle" in part;
+
+	if (part.isBacked && !isField && rings.length > 0) {
+		const outermost = rings.reduce((one, other) => (other.outer.at > one.outer.at ? other : one));
+		const innermost = rings.reduce((one, other) => (other.inner.at < one.inner.at ? other : one));
+		const grown = size / lay.width;
+		const edgeOf = (ring: TRing, side: "inner" | "outer", by: number) => {
+			const gone = woven[rings.indexOf(ring)][0]?.gone ?? 0;
+
+			return edgeLine(ring, side, lay, { gone, relief: guilloche.relief }, by);
+		};
+		const outer = edgeOf(outermost, "outer", grown);
+		const isDisk = "petalCount" in part;
+		const loops = isDisk ? [outer] : [outer, edgeOf(innermost, "inner", -grown)];
+		shapes.push(backingShape(`${name} ground`, loops, inks.ground, groupId, box));
+	}
+
+	/** Lines that share an ink and a width, in the order they first come. */
+	const byInk = new Map<
+		string,
+		{ lines: ITracedLine[]; stops: { offset: number; color: string }[]; width: number }
+	>();
+	rings.forEach((ring, r) => {
+		woven[r].forEach((weaving, w) => {
+			const { weave } = weaving;
+			const own = weave.inks.length > 0 ? weave.inks : inksOfRing(ring, part);
+			const width = lineWidth * weave.lineScale;
+			const single = (i: number) => [{ offset: 0, color: inks.turnOf(own, part.strength, i) }];
+
+			for (const line of laidLines(weaving, lay)) {
+				const stops =
+					part.coloring === "strands"
+						? single(line.turn + w)
+						: part.coloring === "rings"
+							? single(r + w)
+							: inks.printedOf(own, part.strength);
+				const key = `${stops.map(({ offset, color }) => `${offset} ${color}`).join()} ${width}`;
+				const alike = byInk.get(key);
+
+				if (alike) {
+					alike.lines.push(line);
+				} else {
+					byInk.set(key, { lines: [line], stops, width });
+				}
+			}
+		});
+	});
+	let count = 0;
+
+	for (const { lines, stops, width } of byInk.values()) {
+		// Dashes are measured from where a line starts, so a dashed one stays whole.
+		const seenIn = options.lineStyle === "solid" ? box : undefined;
+		const { points, edges, bounds } = partsOfLines(lines, seenIn, width);
+
+		if (edges.length === 0) {
+			continue;
+		}
+
+		count++;
+		shapes.push({
+			...plainShapeOf(),
+			id: newId(),
+			name: byInk.size > 1 ? `${name} ink ${count}` : name,
+			groupId,
+			points,
+			edges,
+			origin: middleOf(box),
+			stroke: {
+				...patternStrokeOf(
+					{ ...options, lineWidth: width },
+					ownLinePaint(options, paintOf(part.coloring, stops, bounds, box, from, reach)),
+				),
+				...(lines.some(({ shares }) => shares) && { hasCurvedOutline: true }),
+			},
+		});
+	}
+
+	return shapes;
+};
+
+export const outsideShapes = (
+	borders: TBorder[],
+	{ box, colors, size }: TPattern,
+	frame: IFrame,
+	groupId: string,
+): TShape[] =>
+	borders
+		.filter(({ clearsOutside }) => clearsOutside)
+		.map((border) => {
+			const lay = layOfBorder(border, frame);
+			const ring = GuillocheRingSchema.parse({ id: "o" });
+			// Half as far out as the border's own ground, so the two overlap and no hairline shows between them.
+			const grown = size / 2 / lay.width;
+			const side = edgeLine(ring, "outer", lay, { gone: 0, relief: 1 }, grown);
+
+			return backingShape("Outside ground", [boxLine(box), side], colors[0], groupId, box);
+		});
+
+/** A box a little larger than the picture's, as a line round it. */
+const boxLine = ({ minX, minY, maxX, maxY }: IBounds): ITracedLine => ({
+	spots: Float64Array.from(
+		[
+			[minX - 2, minY - 2],
+			[maxX + 2, minY - 2],
+			[maxX + 2, maxY + 2],
+			[minX - 2, maxY + 2],
+		].flatMap(([x, y]) => [x, y, 0, 0, 0, 0]),
+	),
+	shares: null,
+	isClosed: true,
+	isStraight: true,
+	turn: 0,
+});
+
+const backingShape = (
+	name: string,
+	loops: ITracedLine[],
+	color: string,
+	groupId: string,
+	box: IBounds,
+): TShape => {
+	const [outer, inner] = loops;
+	const { points, edges } = partsOfLines(loops);
+
+	if (inner && !outer.isClosed) {
+		const count = outer.spots.length / PER_POINT;
+		const ends: [number, number][] = [
+			[0, count],
+			[count - 1, points.length - 1],
+		];
+		ends.forEach(([a, b], i) => {
+			edges.push({
+				...{ id: `end${i}`, a: points[a].id, b: points[b].id, handleA: null, handleB: null },
+				...{ color: null, width: null, isHidden: false },
+			});
+		});
+	}
+
+	const hole = inner?.isClosed
+		? edges.slice(outer.spots.length / PER_POINT).map(({ id }) => id)
+		: null;
+
+	return {
+		...plainShapeOf(),
+		id: newId(),
+		name,
+		groupId,
+		points,
+		edges,
+		origin: middleOf(box),
+		fill: { kind: "solid", color },
+		surfaces: hole ? { [surfaceKeyOf(hole)]: null } : {},
+		stroke: { ...plainShapeOf().stroke, enabled: false },
+	};
+};
+
+const paintOf = (
+	coloring: TPart["coloring"],
+	stops: { offset: number; color: string }[],
+	bounds: IBounds,
+	box: IBounds,
+	from: TVec,
+	reach: number,
+): TStroke["paint"] => {
+	if (stops.length === 1) {
+		return { kind: "solid", color: stops[0].color };
+	}
+
+	const [width, height] = [bounds.maxX - bounds.minX || 1, bounds.maxY - bounds.minY || 1];
+	const share = ([x, y]: TVec): TVec => [(x - bounds.minX) / width, (y - bounds.minY) / height];
+
+	if (coloring === "outward") {
+		return {
+			kind: "radial",
+			stops,
+			gradientCenter: share(from),
+			gradientRadius: Math.min(Math.max(reach / Math.max(width, height), 0.01), 4),
+			span: "shape",
+		};
+	}
+
+	const [cx, cy] = middleOf(box);
+	const [wide, tall] = [box.maxX - box.minX, box.maxY - box.minY];
+	const ends: [TVec, TVec] =
+		tall > wide
+			? [
+					[cx - wide * 0.12, box.minY],
+					[cx + wide * 0.12, box.maxY],
+				]
+			: [
+					[box.minX, cy - tall * 0.12],
+					[box.maxX, cy + tall * 0.12],
+				];
+
+	return {
+		kind: "linear",
+		stops,
+		gradientAngle: 0,
+		gradientLine: [share(ends[0]), share(ends[1])],
+		span: "shape",
+	};
+};

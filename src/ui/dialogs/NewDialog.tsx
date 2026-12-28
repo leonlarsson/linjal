@@ -4,10 +4,10 @@ import {
 	deleteKeptDoc,
 	duplicateKeptDoc,
 	type IKeptDoc,
-	openDocFromFile,
 	openKeptDoc,
-	startDoc,
-} from "#/editor/keeping/persistence";
+} from "#/editor/keeping/keptDocs";
+import { startDoc } from "#/editor/keeping/saving";
+import { openDocFromFile } from "#/editor/keeping/savingToFile";
 import {
 	ARTBOARD_SIZES,
 	FIRST_SIZE,

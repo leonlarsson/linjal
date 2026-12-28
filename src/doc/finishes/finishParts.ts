@@ -1,3 +1,4 @@
+import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import {
 	applyMatrix,
 	boundsOf,
@@ -10,7 +11,6 @@ import {
 
 import type { IDrawGroup, IDrawItem, IDrawLayer } from "../display/drawList";
 import { rectPath, type TPath, transformPath } from "../geometry/path";
-import type { TResolvedPaint } from "../look/paint";
 import type { TSpeckTile } from "../look/specks";
 import { noiseField } from "../patterns/shared/noise";
 import type { TBlend } from "../schema/look";

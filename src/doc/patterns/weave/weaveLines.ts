@@ -8,7 +8,8 @@ import { add, boundsOf, dot, type IBounds, scale, type TVec, thousandths } from 
 import { QUARTER } from "../shared/markShapes";
 import { numberedIds } from "../shared/outlinesShape";
 
-import { desktopPxOf, type ILay, type IRun } from "./weaveLays";
+import { type ILay, type IRun } from "./weaveParts";
+import { desktopPxOf } from "./weavePitch";
 
 /**
  * Strands going over and under each other.

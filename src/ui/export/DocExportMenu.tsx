@@ -4,7 +4,8 @@ import { useState } from "react";
 import type { TDoc } from "#/doc/schema";
 import { notify } from "#/editor/asking/toasts";
 import { downloadBlob, fileNameOf } from "#/lib/download";
-import { exportDoc, fitsInCanvas } from "#/render/exports";
+import { exportDoc } from "#/render/exports";
+import { fitsInCanvas } from "#/render/exports/canvasLimits";
 import { copyAsPng } from "#/render/exports/copyPng";
 
 import {

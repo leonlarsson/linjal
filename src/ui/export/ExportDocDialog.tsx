@@ -9,23 +9,8 @@ import { notify } from "#/editor/asking/toasts";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import { hundredths } from "#/lib/math";
 import { sizeInWords } from "#/lib/size";
-import {
-	canExportVideo,
-	closesOnItself,
-	defaultFrameRateOf,
-	EXPORT_FORMATS,
-	exportDoc,
-	fileExtensionOf,
-	fitsInCanvas,
-	frameCountOf,
-	frameRatesOf,
-	secondsOf,
-	sheetLayoutOf,
-	spanOf,
-	type TExportFormat,
-	type TVideoQuality,
-	VIDEO_QUALITIES,
-} from "#/render/exports";
+import { exportDoc } from "#/render/exports";
+import { fitsInCanvas } from "#/render/exports/canvasLimits";
 import { copyAsPng } from "#/render/exports/copyPng";
 import {
 	rememberExportFormat,
@@ -40,9 +25,21 @@ import {
 	type TPlayback,
 	type TWantedLoops,
 } from "#/render/exports/exportLoops";
+import { sheetLayoutOf } from "#/render/exports/exportSpriteSheet";
+import {
+	canExportVideo,
+	defaultFrameRateOf,
+	EXPORT_FORMATS,
+	fileExtensionOf,
+	frameRatesOf,
+	type TExportFormat,
+	type TVideoQuality,
+	VIDEO_QUALITIES,
+} from "#/render/exports/formats";
 import { printPdf } from "#/render/exports/printPdf";
 import { rememberPrintSettings, startingPrintSettings } from "#/render/exports/printSettings";
 import { lengthOf, mostDotsPerInchOf, startingSizeOf } from "#/render/exports/realSize";
+import { closesOnItself, frameCountOf, secondsOf, spanOf } from "#/render/exports/spans";
 
 import {
 	Button,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fitsInCanvas } from "./index";
+import { fitsInCanvas } from "./canvasLimits";
 import { inchesOf, lengthOf, mostDotsPerInchOf, startingSizeOf } from "./realSize";
 
 describe("a real size", () => {

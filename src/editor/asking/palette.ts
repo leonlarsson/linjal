@@ -12,13 +12,14 @@ import { expandStamps, stampAlongLine } from "../commands/stamps";
 import { putTextOnPath, releaseTextFromPath } from "../commands/text/textOnLine";
 import { applySymmetries } from "../commands/transforms";
 import { pickFilesToImport } from "../importing";
-import { goHome, openPatternPage, startDoc } from "../keeping/persistence";
+import { openPatternPage } from "../keeping/patternsPlace";
+import { goHome, startDoc } from "../keeping/saving";
 import { pixelOptions } from "../pixels/options";
 import { pictureInHand } from "../pixels/pictures";
 import { convertToShapes } from "../pixels/toShape";
 import { editor, type IPreferences, NO_SELECTION } from "../store/store";
 
-import { type ICommand, shortcutCommands } from "./useShortcuts";
+import { type ICommand, shortcutCommands } from "./shortcuts";
 
 /** Everything the command palette can run: the shortcuts, and what has no key of its own. */
 

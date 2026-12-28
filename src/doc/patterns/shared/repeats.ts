@@ -2,7 +2,7 @@ import { mod, scaleOf, type TVec } from "#/lib/math";
 
 import { type TPattern } from "../patternSchema";
 
-import { bendsAcross } from "./across";
+import { bendsAcross } from "./across/layersAcross";
 import { gridAcross } from "./repeats/gridRepeats";
 import { stripesFit } from "./repeats/stripeRepeats";
 import { fittedAt } from "./repeats/tilingRepeats";

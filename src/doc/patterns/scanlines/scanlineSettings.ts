@@ -17,11 +17,11 @@ import {
 	ghostsShownWith,
 	newPicture,
 	pictureNameOf,
-	picturesIn,
 	SCANLINES_ADDS,
 	strokesIn,
 	type TScanlinesStroke,
-} from "./scanlinesLook";
+} from "./scanlinesAdded";
+import { picturesIn } from "./scanlinesStyles";
 
 type TScanlinesBand = TPatternSettings["scanlines"]["bands"][number];
 

@@ -1,7 +1,7 @@
 import { clamp, lerp } from "#/lib/math";
 
+import { paintCrown } from "./forestTrees";
 import { paintFir } from "./pixelConifers";
-import { paintCrown } from "./pixelForest";
 import type { TBrush } from "./pixelScene";
 import type { IShore } from "./pixelShore";
 import { bumpsField, chanceOf, waveOf } from "./pixelSprites";

@@ -1,8 +1,8 @@
+import { WIDTH_PROFILES } from "#/doc/geometry/widthProfiles";
 import { mixColors } from "#/lib/color";
 import { type TVec } from "#/lib/math";
 
 import { newEffect } from "../../animation/effects";
-import { WIDTH_PROFILES } from "../../geometry/widthProfile";
 import type { TEffect, TEffectKind } from "../../schema/animation";
 import { facing, glow, metreAt, parts, spot, stroke } from "../streetKit";
 

@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { addressOfKind, kindOfSlug, PATTERN_KIND_PAGES, previewOfKind } from "#/doc/patterns/pages";
+import { PATTERN_KIND_PAGES } from "#/doc/patterns/kindPages";
+import { addressOfKind, kindOfSlug, previewOfKind } from "#/doc/patterns/pages";
 import { APP_NAME } from "#/lib/app";
 import { pageHead } from "#/lib/head";
 import { PATTERN_ARRIVAL_SCRIPT } from "#/lib/patternArrival";

@@ -4,16 +4,8 @@ import { type TPattern } from "../patternSchema";
 import { cutBy } from "../shared/outlines";
 import { throwOfId } from "../shared/shares";
 
-import {
-	type IPiece,
-	type ISeam,
-	type ISide,
-	insideOf,
-	middleOfOutline,
-	noiseOf,
-	sidesOf,
-	THROWS_APART,
-} from "./cloth";
+import { type ISide, insideOf, middleOfOutline, noiseOf, sidesOf } from "./clothOutlines";
+import { type IPiece, type ISeam, THROWS_APART } from "./clothPieces";
 import { type ISewing, type IWork, MOST_EDGE_STITCHES, mark, threadFor } from "./sashikoSewing";
 
 /** Whether a line lies along the picture's own edge, `by` in from it. */

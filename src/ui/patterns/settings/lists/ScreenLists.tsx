@@ -9,12 +9,12 @@ import {
 	strokeListOf,
 } from "#/doc/patterns/scanlines/scanlineSettings";
 import {
-	lightColorOf,
 	pictureNameOf,
-	picturesIn,
 	strokesIn,
 	type TScanlinesStroke,
-} from "#/doc/patterns/scanlines/scanlinesLook";
+} from "#/doc/patterns/scanlines/scanlinesAdded";
+import { lightColorOf } from "#/doc/patterns/scanlines/scanlinesLights";
+import { picturesIn } from "#/doc/patterns/scanlines/scanlinesStyles";
 import { percentOf } from "#/lib/words";
 
 import { BackToAuto } from "../BackToAuto";

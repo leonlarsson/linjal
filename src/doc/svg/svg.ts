@@ -1,3 +1,4 @@
+import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { splitAlpha } from "#/lib/color";
 import { isIdentity, round, type TMatrix } from "#/lib/math";
 import { escapeText } from "#/lib/words";
@@ -12,7 +13,7 @@ import {
 } from "../display/drawList";
 import { pathToSvg } from "../geometry/path";
 import { GRAIN_TILE, grainDataUrl } from "../look/grain";
-import { conicWedges, type TResolvedPaint, wedgesOfLine } from "../look/paint";
+import { conicWedges, wedgesOfLine } from "../look/paint/conic";
 import { SPECK_TILE, speckUrl } from "../look/specks";
 import { withFlatPixels } from "../pixels/picture/flat";
 import type { TBlend } from "../schema/look";

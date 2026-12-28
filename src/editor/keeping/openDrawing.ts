@@ -10,7 +10,7 @@ import {
 } from "../patterns/drawnLines";
 import { editor } from "../store/store";
 
-import { startDoc } from "./persistence";
+import { startDoc } from "./saving";
 
 interface IDrawing {
 	lines: IDrawnLine[];

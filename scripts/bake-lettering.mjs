@@ -2,7 +2,7 @@
 /**
  * Writes src/doc/starters/lettering.ts.
  * Starters are plain data made without a browser, so they can't load a font.
- * Signs in a starter are spelled with these.    node scripts/bake-lettering.mjs.
+ * Signs in a starter are spelled with these: node scripts/bake-lettering.mjs
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";

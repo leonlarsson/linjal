@@ -26,7 +26,7 @@ import { ownPatch, ownSettingsOf, ownValueOf } from "../settings/ownSettings";
 
 import { amountIn } from "./lineAmounts";
 import { amountsOf } from "./lineCarried";
-import { drawnPartOf } from "./oneLine";
+import { drawnPartOf } from "./lineLook";
 import { lineOf as wholeLineOf } from "./oneLineCourse";
 import { COMPANION_SETTINGS, companionListOf, lineShapeSettingsOf } from "./oneLineSettings";
 

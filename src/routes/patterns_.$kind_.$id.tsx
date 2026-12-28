@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { addressOfExample, linkToExample, PATTERN_KIND_PAGES } from "#/doc/patterns/pages";
+import { PATTERN_KIND_PAGES } from "#/doc/patterns/kindPages";
+import { addressOfExample, linkToExample } from "#/doc/patterns/pages";
 import { pageHead } from "#/lib/head";
 import { ExamplePage } from "#/ui/patterns/examples/ExamplePage";
 

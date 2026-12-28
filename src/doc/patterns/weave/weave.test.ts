@@ -13,7 +13,8 @@ import { add, dot, mod, scale, type TVec } from "#/lib/math";
 import type { TPattern } from "../patternSchema";
 
 import { draftOf, hasDraft, readOwnDraft, showsHookedCross, WEAVE_STYLES } from "./weaveDrafts";
-import { type ILay, type IPass, type IStrand, passesOf } from "./weaveLays";
+import { passesOf } from "./weaveLays";
+import { type ILay, type IPass, type IStrand } from "./weaveParts";
 import { dealtStripes } from "./weaveStripes";
 
 const BOX = { minX: 0, minY: 0, maxX: 960, maxY: 540 };

@@ -3,11 +3,12 @@ import { radToDeg, type TVec } from "#/lib/math";
 import { symmetryMatrices } from "../display/posed";
 import { topologyOf } from "../geometry/topology/findSurfaces";
 import { paintOfSurface } from "../geometry/topology/surfaceFills";
-import { mainColorOf } from "../look/paint";
+import { mainColorOf } from "../look/paint/paintToCss";
 import { applySymmetry } from "../operations";
 import type { TPaint, TStrokePaint } from "../schema/paint";
 import type { TShape } from "../schema/shape";
 
+import { type IBody } from "./bodies";
 import {
 	bareCopyOf,
 	fadedPaint,
@@ -19,7 +20,7 @@ import {
 	paintsOf,
 	passingOf,
 } from "./paints";
-import { type IBody, type IPart, placedAs } from "./parts";
+import { type IPart, placedAs } from "./parts";
 import type { TStage } from "./stage";
 import { EASE } from "./timing";
 import type { IReadyMotion } from "./types";

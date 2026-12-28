@@ -1,8 +1,8 @@
+import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { parseColor } from "#/lib/color";
 import { applyMatrix, clamp, invert, scaleOf, TAU, type TMatrix, type TVec } from "#/lib/math";
 
 import { type IPen, type TPath, walkPath } from "../geometry/path";
-import { type TResolvedPaint } from "../look/paint";
 import { type TBlend } from "../schema/look";
 import { type TGradientStop } from "../schema/paint";
 

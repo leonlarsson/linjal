@@ -4,7 +4,7 @@ import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { type TDoc } from "#/doc/schema";
 import { prefersCalm } from "#/lib/calm";
 import { renderToCanvas } from "#/render/canvas/drawCanvas";
-import { frameCountOf, type ISpan, timeOfFrame } from "#/render/exports";
+import { frameCountOf, type ISpan, timeOfFrame } from "#/render/exports/spans";
 
 import { IconButton } from "../kit";
 

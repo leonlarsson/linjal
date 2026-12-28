@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { agentIndex } from "#/lib/agentGuide";
 
-import { EXPORT_FORMATS } from "./index";
+import { EXPORT_FORMATS } from "./formats";
 
 describe("the export formats", () => {
 	it("are all named to a program that writes documents", () => {

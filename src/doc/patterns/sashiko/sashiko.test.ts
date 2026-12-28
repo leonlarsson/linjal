@@ -14,7 +14,7 @@ import type { TVec } from "#/lib/math";
 
 import { PATTERN_MOTIONS } from "../motion/presets";
 
-import { piecesOf, threadsOn } from "./cloth";
+import { piecesOf, threadsOn } from "./clothPieces";
 import { type IMotif, type IMotifLine, MOTIF_IDS, motifOf } from "./motifs";
 
 const BOX = { minX: 0, minY: 0, maxX: 720, maxY: 480 };

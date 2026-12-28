@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-import type { IKeptDoc } from "#/editor/keeping/persistence";
+import { type IKeptDoc } from "#/editor/keeping/keptDocs";
 
 import { DocPicture } from "./DocPicture";
 

@@ -1,8 +1,8 @@
+import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { IDENTITY } from "#/lib/math";
 
 import { poseBackground } from "../animation/pose";
 import { rectPath, transformPath } from "../geometry/path";
-import type { TResolvedPaint } from "../look/paint";
 import type { TBackground, TDoc } from "../schema";
 
 import type { IDrawItem } from "./drawList";

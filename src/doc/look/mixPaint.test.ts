@@ -9,7 +9,8 @@ import type { TPaint } from "../schema/paint";
 import { createPrismDoc } from "../starters/prism";
 
 import { mixPaints } from "./mixPaint";
-import { gradientAxisOf, resolvePaint } from "./paint";
+import { gradientAxisOf } from "./paint/gradients";
+import { resolvePaint } from "./paint/resolvePaint";
 
 const red: TPaint = { kind: "solid", color: "#ff0000" };
 const blue: TPaint = { kind: "solid", color: "#0000ff" };

@@ -1,5 +1,5 @@
 import { GRAIN_TILE, grainDataUrl } from "#/doc/look/grain";
-import { type ISpecksPaint, type TResolvedPaint } from "#/doc/look/paint";
+import type { ISpecksPaint, TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { SPECK_TILE, speckUrl } from "#/doc/look/specks";
 import { pictureUrl } from "#/doc/pixels/picture/draw";
 import { numberOf } from "#/doc/svg/compact/shortPaths";

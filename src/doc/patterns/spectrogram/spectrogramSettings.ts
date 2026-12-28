@@ -6,7 +6,7 @@ import type { ISize } from "#/lib/size";
 import { freeIdIn, type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
-import { ringOf, turnAt } from "./spectrogram";
+import { ringOf, turnAt } from "./soundMarks";
 import { newVoice, SOUND_ADDS, soundNameOf, voicesIn } from "./spectrogramLook";
 import {
 	bendsAt,

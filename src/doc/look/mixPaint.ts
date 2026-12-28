@@ -3,7 +3,7 @@ import { lerp } from "#/lib/math";
 
 import type { TGradientStop, TPaint } from "../schema/paint";
 
-import { hasStops, type TStopsPaint } from "./paint";
+import { hasStops, type TStopsPaint } from "./paint/gradients";
 
 /**
  * A paint part of the way from one to another, for keyframes.

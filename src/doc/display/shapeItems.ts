@@ -1,3 +1,5 @@
+import type { IChain } from "#/doc/geometry/chain";
+import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { addTo } from "#/lib/maps";
 import { hashToUnit, type IBounds, IDENTITY, isEmptyBounds, type TVec } from "#/lib/math";
 
@@ -8,18 +10,13 @@ import { isPlainLines } from "../geometry/plainLines";
 import { pathOfSurface, polygonsOfSurface } from "../geometry/topology/shapeIndex";
 import { profiledOutline } from "../geometry/widthProfile";
 import { facetColorsOf, facetPiecesOf } from "../look/facets";
-import {
-	colorOfGradientAt,
-	edgePieces,
-	isGradient,
-	mainColorOf,
-	patternOf,
-	resolvePaint,
-	spanOfPaint,
-	spiralPieces,
-	type TResolvedPaint,
-	tint,
-} from "../look/paint";
+import { spiralPieces } from "../look/paint/conic";
+import { patternOf } from "../look/paint/dotsAndHatches";
+import { edgePieces } from "../look/paint/edgeGradient";
+import { colorOfGradientAt, isGradient, spanOfPaint } from "../look/paint/gradients";
+import { mainColorOf } from "../look/paint/paintToCss";
+import { resolvePaint } from "../look/paint/resolvePaint";
+import { tint } from "../look/paint/stops";
 import { pictureOf, recoloredPicture } from "../pixels/picture/draw";
 import type { TBackground } from "../schema";
 import { PILL_STRETCH } from "../schema/look";
@@ -32,7 +29,6 @@ import {
 	chainPath,
 	chainsOf,
 	hasSharedSides,
-	type IChain,
 	outlineOf,
 	taperedLinesOf,
 	trimChains,
