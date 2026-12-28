@@ -70,9 +70,10 @@ import {
 import { thrownApart } from "#/editor/randomize";
 import { fetchSharedPattern, patternShare, patternSourceOf, ShareError } from "#/editor/shares";
 import { startWithNewPattern } from "#/editor/startAnew";
-import { notify } from "#/editor/toasts";
+import { notify, notifyUnreadableLink } from "#/editor/toasts";
 import { unlessTyping } from "#/editor/typing";
 import { APP_NAME } from "#/lib/app";
+import { forgetHash } from "#/lib/forgetHash";
 import { SHARE_KINDS } from "#/lib/shares";
 import { drawDisplayList, newStillRuns, renderToCanvas } from "#/render/drawCanvas";
 import type { IPatternLoop } from "#/render/patternLoop";
@@ -214,6 +215,8 @@ interface IOpening {
 	history: IPictureHistory;
 	/** The pattern a link opened just now holds. */
 	fromLink: IPatternPicture | null;
+	/** It was opened by a link that nothing could be read of. */
+	isUnreadable: boolean;
 	/** The pattern as the link had it, whenever it was opened here, kept for Back to link. */
 	linked: IPatternPicture | null;
 	/** Where the playhead begins, in seconds: where the page it was picked on showed it. */
@@ -245,6 +248,7 @@ const openingOf = (): IOpening => {
 		return {
 			history: historyFor(fromLink, { history }),
 			fromLink,
+			isUnreadable: false,
 			linked: isLink ? fromLink : null,
 			startsAt: opensAt * (fromLink.motion?.duration ?? 0),
 			isNewcomer: !inHand && (!isLink || isFromHere),
@@ -253,6 +257,7 @@ const openingOf = (): IOpening => {
 	return {
 		history: history ?? startHistory({ ...fallback, ...firstSizeHere() }),
 		fromLink,
+		isUnreadable: window.location.hash.length > 1,
 		linked: inHand?.linked ?? null,
 		startsAt: 0,
 		isNewcomer: !inHand || !!window.history.state?.isNewHere,
@@ -1482,13 +1487,19 @@ const OwnPatternPage = ({
 		() => (kindInHand ? exampleInHand(PATTERN_EXAMPLES, settings, motion) : null),
 		[kindInHand, settings, motion],
 	);
-	// The editor is a click away: what it opens on is read in the meantime.
 	useEffect(() => {
+		// The editor is a click away: what it opens on is read in the meantime.
 		readKeptSoon();
-	}, []);
+		if (opening.isUnreadable) {
+			notifyUnreadableLink("pattern");
+		}
+	}, [opening]);
 	// A link pasted into the address bar of this page, which doesn't load it again.
 	useEffect(() => {
 		const arrive = () => {
+			if (window.location.hash.length < 2) {
+				return;
+			}
 			const shared = patternFromLink(window.location.hash, picture);
 			if (shared) {
 				setPicture(shared);
@@ -1496,6 +1507,9 @@ const OwnPatternPage = ({
 				setView("one");
 				setTime(0);
 				setPlaying(false);
+			} else {
+				notifyUnreadableLink("pattern");
+				forgetHash();
 			}
 		};
 		window.addEventListener("hashchange", arrive);
