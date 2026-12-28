@@ -60,7 +60,7 @@
 	visibility: hidden;
 }
 
-.swatches i {
+.swatches span {
 	flex: 1;
 }
 

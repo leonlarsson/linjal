@@ -11,7 +11,7 @@ import { textUpTo } from "#/lib/textUpTo";
 
 import { rateLimitKeyOf } from "./rateLimitKey";
 import { MOST_SENT_BYTES, MOST_SHARED_BYTES } from "./shareLimits";
-import { deleteShare, type IShareStore, readShare, ShareRefused, share } from "./shares";
+import type { IShareStore } from "./shares";
 import { isSharingDisabled, SHARING_PAUSED } from "./sharingControls";
 
 /**
@@ -106,6 +106,8 @@ export const shareCollectionHandlers = (kind: TShareKind, bindingsOf: () => ISha
 				413,
 			);
 		}
+		// Loaded here, since it reads documents and patterns, which most of what the server answers doesn't.
+		const { share, ShareRefused } = await import("./shares");
 		try {
 			const shared = await share(store, kind, text, expiresIn, new URL(request.url).origin);
 			return Response.json(shared, { status: 201, headers: POST_HEADERS });
@@ -164,6 +166,7 @@ export const shareItemHandlers = (kind: TShareKind, bindingsOf: () => IShareBind
 		if (refused) {
 			return refused;
 		}
+		const { readShare } = await import("./shares");
 		const found = await readShare(store, kind, params.id);
 		if (!found) {
 			return Response.json(
@@ -194,6 +197,7 @@ export const shareItemHandlers = (kind: TShareKind, bindingsOf: () => IShareBind
 			return refused;
 		}
 		const key = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+		const { deleteShare } = await import("./shares");
 		const result = await deleteShare(store, kind, params.id, key);
 		const status = result === "deleted" ? 200 : result === "gone" ? 404 : 403;
 		return Response.json({ result }, { status, headers: READ_HEADERS });

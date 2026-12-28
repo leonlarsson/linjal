@@ -1,21 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { STARTERS } from "#/doc/starters";
-import { AGENT_PATHS, jsonAnswer } from "#/lib/agentGuide";
+import { AGENT_PATHS, jsonAnswer } from "#/lib/agentAnswers";
 
 // The templates, by id, for whoever wants a worked example of a document.
 export const Route = createFileRoute("/api/starters")({
 	server: {
 		handlers: {
-			GET: () =>
-				jsonAnswer(
+			GET: async () => {
+				const { STARTERS } = await import("#/doc/starters");
+				return jsonAnswer(
 					STARTERS.map(({ id, name, description }) => ({
 						id,
 						name,
 						description,
 						document: `${AGENT_PATHS.starters}/${id}`,
 					})),
-				),
+				);
+			},
 		},
 	},
 });

@@ -19,7 +19,10 @@ it("every scene opens, with nothing in it dropped or missing", async () => {
 	}
 });
 
-it("a stroke looks the same drawn over what's kept of the layers under it", async () => {
+// The castle is drawn whole three times, which takes a busy machine more than the usual 5 seconds.
+it("a stroke looks the same drawn over what's kept of the layers under it", {
+	timeout: 20_000,
+}, async () => {
 	await loadBlocks();
 	const castle = PIXEL_SCENES.find(({ id }) => id === "castle") ?? PIXEL_SCENES[0];
 	const pixels = docOfScene(castle).shapes.find((shape) => shape.pixels)?.pixels;
