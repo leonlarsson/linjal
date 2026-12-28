@@ -522,6 +522,7 @@ Light adds up without a blur: lines are dealt into sheets (`burn` says how many)
 On a light ground it's ink instead: sheets multiply, and what fades goes to white.
 A line is worn mostly by a place of its own in the noise. Worn by where it lies alone, lines side by side break off together and it reads as blocks.
 Places are counted from the picture's corner until they're drawn, so the noise falls alike wherever the pattern is.
+In a sheet the dim lies under the bright, always in one order, and each shape is named by its light: that's how it's the same shape from frame to frame.
 What's outside the picture isn't worn or drawn, but takes its turn all the same: what's random is by a line's number.
 
 ## Circuit board

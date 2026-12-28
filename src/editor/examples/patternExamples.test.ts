@@ -181,7 +181,7 @@ describe("the moving pattern examples", () => {
 				// One of those can be empty for a frame: a color can't.
 				const isSized = ["dither", "flux"].includes(settings.kind);
 				const namesAt = (at: number) => {
-					const names = shapesAt(at).map((shape) => shape.name);
+					const names = shapesAt(at).map(({ name }) => name.replace(/^Light .*/, "Light"));
 
 					return isSized ? [...new Set(names)] : names;
 				};

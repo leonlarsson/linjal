@@ -75,6 +75,13 @@ const resampled = (spots: TVec[], step: number, phase: number) => {
 const isSeen = ([x, y]: TVec, { x: left, y: top, width, height }: IRect, near: number) =>
 	x > left - near && x < left + width + near && y > top - near && y < top + height + near;
 
+interface IPut {
+	/** How bright it is, from 0 to 1. */
+	step: number;
+	name: string;
+	draw: () => void;
+}
+
 /**
  * Draws lines as light on an old screen.
  * They lie in sheets, and where sheets cross their light adds up and burns towards white.
@@ -84,7 +91,7 @@ export const makeLight = (
 	pen: TPen,
 ) => {
 	const sheetCount = 1 + Math.round(look.burn * (MOST_SHEETS - 1));
-	const sheets = Array.from({ length: sheetCount }, () => [] as (() => void)[]);
+	const sheets = Array.from({ length: sheetCount }, (): IPut[] => []);
 	const worn = noiseField(seed + 41, short * 0.045 * look.wearLength, 0.9, time);
 	const slow = noiseField(seed + 43, short * 0.3 * look.wearLength, 0.7);
 	const way = (look.ghostAngle / 360) * TAU;
@@ -99,12 +106,20 @@ export const makeLight = (
 
 		if (step > 0 && spots.length > 1) {
 			const wide = WIDTH_STEP ** Math.round(Math.log(width) / Math.log(WIDTH_STEP));
-			sheets[mod(sheet, sheetCount)].push(() => {
-				pen.through({ ...window, x: window.x + corner[0], y: window.y + corner[1] });
-				// A wide line hides more of a corner than a fine one.
-				const fewer = simplified(spots, Math.max(short * 0.0004, wide * 0.25));
-				const there = fewer.map(([x, y]): TVec => [x + corner[0], y + corner[1]]);
-				pen.line(there, { color: mixColors(nothing, color, step), width: wide });
+			const shade = mixColors(nothing, color, step);
+			const layer = mod(sheet, sheetCount);
+			// Each strength of light is a shape, and they come and go as it moves.
+			const name = `Light ${shade} ${wide.toFixed(1)} wide, layer ${layer + 1}`;
+			sheets[layer].push({
+				step,
+				name,
+				draw: () => {
+					pen.through({ ...window, x: window.x + corner[0], y: window.y + corner[1] });
+					// A wide line hides more of a corner than a fine one.
+					const fewer = simplified(spots, Math.max(short * 0.0004, wide * 0.25));
+					const there = fewer.map(([x, y]): TVec => [x + corner[0], y + corner[1]]);
+					pen.line(there, { color: shade, width: wide, name });
+				},
 			});
 		}
 	};
@@ -196,8 +211,14 @@ export const makeLight = (
 			for (const sheet of sheets) {
 				pen.lift();
 
-				for (const one of sheet) {
-					one();
+				// The dim under the bright, and always in one order, so each is found again as it moves.
+				const inOrder = [...sheet].sort(
+					(one, other) =>
+						one.step - other.step || (one.name < other.name ? -1 : one.name > other.name ? 1 : 0),
+				);
+
+				for (const { draw } of inOrder) {
+					draw();
 				}
 			}
 		},
