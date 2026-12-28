@@ -1,6 +1,6 @@
 import type { IPatternKind } from "../kinds/kindTypes";
 
-import { PICTURED_FLUX } from "./fluxDeals";
+import { FIRST_STYLE, PICTURED_FLUX } from "./fluxDeals";
 import { FLUX_STYLES } from "./fluxSchema";
 import { FLUX_SCENES } from "./fluxStyles";
 
@@ -10,7 +10,10 @@ export const fluxKind: IPatternKind = {
 	family: "lines",
 	uses: [],
 	addedIn: 30,
-	variants: FLUX_STYLES.map((value) => ({ value, label: FLUX_SCENES[value].label })),
+	variants: [FIRST_STYLE, ...FLUX_STYLES.filter((one) => one !== FIRST_STYLE)].map((value) => ({
+		value,
+		label: FLUX_SCENES[value].label,
+	})),
 	randomSizes: [1, 1],
 	picture: { size: 1, flux: PICTURED_FLUX },
 	simpleOwn: ["flux.power", "flux.wear"],

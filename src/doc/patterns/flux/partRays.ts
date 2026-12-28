@@ -408,7 +408,10 @@ const DRAWN: Record<TFluxPartKind, (part: TFluxPart, room: IPartDrawn) => TPartR
 
 		return [
 			...Array.from({ length: meridians }, (_, i) =>
-				sidesOf(i / meridians, 60, (k) => [(i / meridians + time) * TAU, (k - 0.5) * Math.PI]),
+				sidesOf(1 - Math.abs((2 * i) / meridians - 1), 60, (k) => [
+					(i / meridians + time) * TAU,
+					(k - 0.5) * Math.PI,
+				]),
 			),
 			...Array.from({ length: parallels }, (_, i) =>
 				sidesOf((i + 1) / (parallels + 1), 90, (k) => [

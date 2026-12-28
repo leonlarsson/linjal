@@ -148,6 +148,7 @@ night-garden
 night-kite
 night-shift
 night-watch
+no-reception
 noodles
 off-the-air
 old-screen
@@ -181,6 +182,7 @@ quiet-opening
 radiator
 receding
 red-sector
+red-strings
 riad
 ribbons
 ridge-walk
@@ -206,9 +208,12 @@ slow-whirlpool
 smoke-signal
 snowed-star
 soap-on-paper
+solar-storm
+solar-wind
 sorbet
 soundcheck
 spiral
+star-trails
 stemware
 stepped-hills
 stillwater
@@ -237,6 +242,7 @@ tide
 tied-in-lines
 timepiece
 tiny-creatures
+totality
 transit
 trellis
 two-links
@@ -255,6 +261,7 @@ whirlpool
 whorl
 wildfire
 wildflowers
+wire-planet
 wrung-light
 wrung-out
 zebra-crossing

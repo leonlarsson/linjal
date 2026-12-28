@@ -709,7 +709,15 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		paragraphs: [
 			"Hundreds of fine lines of light that burn where they cross, worn and ghosted as on an old screen: solar flares, eclipses, wire planets, magnets and torn signals.",
 		],
-		examples: [],
+		examples: [
+			{ id: "solar-storm" },
+			{ id: "solar-wind" },
+			{ id: "totality" },
+			{ id: "wire-planet" },
+			{ id: "star-trails" },
+			{ id: "red-strings" },
+			{ id: "no-reception" },
+		],
 		throws: thrownAsOf(30, [1, 2, 3, 4]),
 		related: ["spectrogram", "readouts", "lightBars", "guilloche"],
 	},

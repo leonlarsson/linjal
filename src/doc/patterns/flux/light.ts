@@ -71,6 +71,10 @@ const resampled = (spots: TVec[], step: number, phase: number) => {
 	return even;
 };
 
+/** Whether a place is seen in a window, or so near that a wide line there would be. */
+const isSeen = ([x, y]: TVec, { x: left, y: top, width, height }: IRect, near: number) =>
+	x > left - near && x < left + width + near && y > top - near && y < top + height + near;
+
 /**
  * Draws lines as light on an old screen.
  * They lie in sheets, and where sheets cross their light adds up and burns towards white.
@@ -142,11 +146,23 @@ export const makeLight = (
 		let run: TVec[] = [];
 		let last = -1;
 		const off = random() * short;
+		const near = short * 0.03 + wide * 5;
 		const endRun = () => put(sheet, { ...one, spots: run }, last, wide * lerp(0.8, 1.25, last));
 
 		const all = resampled(spots, short * lerp(0.008, 0.022, random()), random());
 
 		for (const [i, spot] of all.entries()) {
+			// What's outside isn't worn: most of a part seen through a gap is.
+			if (!isSeen(spot, one.window, near)) {
+				if (last > 0) {
+					run.push(spot);
+					endRun();
+				}
+
+				[run, last] = [[spot], 0];
+				continue;
+			}
+
 			// Half of it is the line's own.
 			// Otherwise lines side by side would break off together, as blocks.
 			const here =

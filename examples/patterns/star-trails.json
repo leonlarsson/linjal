@@ -1,0 +1,43 @@
+{
+	"name": "Star trails",
+	"note": "Stars going round, in pencil on paper.",
+	"v": 30,
+	"pattern": {
+		"kind": "flux",
+		"variant": "warp",
+		"seed": 5,
+		"colors": [
+			"#f1ebdd",
+			"#1c1d22",
+			"#c2431c",
+			"#2f5f8f"
+		],
+		"flux": {
+			"power": 1.2
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

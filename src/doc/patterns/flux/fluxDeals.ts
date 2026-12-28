@@ -11,6 +11,7 @@ import {
 	FluxSchema,
 	type TFluxPart,
 	type TFluxPartKind,
+	type TFluxStyle,
 } from "./fluxSchema";
 import { extraOf, FLUX_SCENES, type IDeal, type TWantedPart } from "./fluxStyles";
 
@@ -55,11 +56,14 @@ const inFull = (part: TWantedPart, id: string): TFluxPart =>
 		hollow: thousandths(clamp(part.hollow ?? 0, 0, 1)),
 	});
 
-const styleNumberOf = (variant: string) =>
-	Math.max(
-		FLUX_STYLES.findIndex((one) => one === variant),
-		0,
-	);
+/** The style a Flux has until another is picked. */
+export const FIRST_STYLE: TFluxStyle = "flare";
+
+const styleNumberOf = (variant: string) => {
+	const found = FLUX_STYLES.findIndex((one) => one === variant);
+
+	return found < 0 ? FLUX_STYLES.indexOf(FIRST_STYLE) : found;
+};
 
 /** The parts a seed puts in. */
 export const dealtFluxParts = ({

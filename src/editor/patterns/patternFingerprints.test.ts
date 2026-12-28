@@ -23,6 +23,8 @@ import {
 } from "#/doc/patterns/engraving/engravingSettings";
 import { FiguresSchema } from "#/doc/patterns/figures/figureSchema";
 import { FIGURE_CARD_SETTINGS } from "#/doc/patterns/figures/figureSettings";
+import { FluxSchema } from "#/doc/patterns/flux/fluxSchema";
+import { FLUX_PART_SETTINGS } from "#/doc/patterns/flux/fluxSettings";
 import { GlassLightsSchema } from "#/doc/patterns/glassLights/glassLightSchema";
 import { GLASS_LIGHT_SETTINGS } from "#/doc/patterns/glassLights/glassLightSettings";
 import { GuillocheSchema } from "#/doc/patterns/guilloche/guillocheSchema";
@@ -3057,7 +3059,7 @@ const FINGERPRINTS: Record<string, string> = {
 	"map.pieces y 1.1": "a173c60a8b977865",
 };
 
-const FINGERPRINTS_VERSION = 29;
+const FINGERPRINTS_VERSION = 30;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -3400,6 +3402,19 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 			folds: 0.3,
 			misprint: 0.2,
 			hasFrame: true,
+		},
+	}),
+	...(kind === "flux" && {
+		variant: "globe",
+		flowShift: 0.13,
+		flux: {
+			...DEFAULT_PATTERN.flux,
+			density: 0.4,
+			slip: 0.2,
+			slipCount: 6,
+			twist: 0.2,
+			windStrength: 0.3,
+			windRoughness: 0.5,
 		},
 	}),
 	...(kind === "coral" && {
@@ -4026,6 +4041,24 @@ const CORAL_PIECE_ITEMS = CORAL_PIECE_SETTINGS.map((setting) => ({
 			],
 		}),
 	}),
+}));
+
+const FLUX_PART_ITEMS = FLUX_PART_SETTINGS.map((setting) => ({
+	item: "flux.parts",
+	id: "f1",
+	setting,
+	showing: (patch: object): TPatternSettings => {
+		// Bend, Waves and the rest each show on some kinds only.
+		const kind = ["turns"].includes(setting.path) ? "strings" : "sweep";
+
+		return {
+			...withSomeOfAll("flux"),
+			flux: FluxSchema.parse({
+				dealsParts: false,
+				parts: [{ id: "f1", kind, endColorNumber: 3, ...patch }],
+			}),
+		};
+	},
 }));
 
 const FIGURE_CARD_ITEMS = FIGURE_CARD_SETTINGS.map((setting) => ({
@@ -4702,6 +4735,7 @@ const PICTURES: [string, IPatternPicture][] = [
 		...FIGURE_CARD_ITEMS,
 		...MAP_PIECE_ITEMS,
 		...CORAL_PIECE_ITEMS,
+		...FLUX_PART_ITEMS,
 		...CIRCUIT_PART_ITEMS,
 		...TURING_PLACE_ITEMS,
 	].flatMap(({ setting, item, showing }) =>
@@ -8300,6 +8334,7 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 		...FIGURE_CARD_ITEMS,
 		...MAP_PIECE_ITEMS,
 		...CORAL_PIECE_ITEMS,
+		...FLUX_PART_ITEMS,
 		...CIRCUIT_PART_ITEMS,
 		...TURING_PLACE_ITEMS,
 	].flatMap(({ setting, item, id, showing }): (typeof MOVING)[number][] =>
