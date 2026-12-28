@@ -17,7 +17,7 @@ import { parseColor } from "#/lib/color";
 import { keepOnHotReload } from "#/lib/hot";
 import {
 	applyMatrix,
-	distance,
+	boundsOf,
 	type IBounds,
 	IDENTITY,
 	invert,
@@ -1439,7 +1439,8 @@ const drawRun = (ctx: TContext, groups: IDrawGroup[], view: TMatrix, depth: numb
 		if (layer.opacity <= 0) {
 			continue;
 		}
-		const rect = placeOfLayer(ctx, layer, together, view);
+		const drawnAt = layer.prints ? viewForPrints(layer.prints, view) : view;
+		const rect = placeOfLayer(ctx, layer, together, view, drawnAt);
 		if (!rect) {
 			continue;
 		}
@@ -1455,14 +1456,14 @@ const drawRun = (ctx: TContext, groups: IDrawGroup[], view: TMatrix, depth: numb
 		}
 		let from = keep && look ? keptBlur(keep, look, view, rect) : null;
 		if (!from) {
-			const spare = groupLayerOf(depth, rect.width, rect.height, !!layer.prints);
+			const spare = groupLayerOf(depth, rect.width, rect.height, isRead(layer));
 			if (!spare) {
 				continue;
 			}
 			spare.ctx.setTransform(1, 0, 0, 1, 0, 0);
 			// Only what's put back of it: it may be as large as the whole picture, and there may be many.
 			spare.ctx.clearRect(0, 0, Math.ceil(rect.width), Math.ceil(rect.height));
-			drawRun(spare.ctx, together, multiply([1, 0, 0, 1, -rect.x, -rect.y], view), depth + 1);
+			drawRun(spare.ctx, together, multiply([1, 0, 0, 1, -rect.x, -rect.y], drawnAt), depth + 1);
 			from = (blur > 0.05 ? blurredOf(spare.canvas, rect, blur) : null) ?? {
 				canvas: spare.canvas,
 				shrink: 1,
@@ -1483,7 +1484,7 @@ const drawRun = (ctx: TContext, groups: IDrawGroup[], view: TMatrix, depth: numb
 		ctx.globalAlpha = layer.opacity;
 		ctx.globalCompositeOperation = BLEND_OPERATION[layer.blend];
 		if (layer.prints) {
-			drawPrints(ctx, layer.prints, from.canvas, rect, view);
+			drawPrints(ctx, layer.prints, from.canvas, rect, view, drawnAt);
 		} else {
 			ctx.drawImage(
 				from.canvas,
@@ -1635,6 +1636,19 @@ const drawWithStillRuns = (
 /** This many rows of a picture are printed at a time: a large one's pixels all at once take too much. */
 const ROWS_PRINTED = 512;
 
+/** Whether a print only keeps so much of each of its colors, which the canvas does without reading a pixel. */
+const isTint = ({ curves }: IPrint) =>
+	curves.every((curve) => curve.length === 2 && curve[0] === 0);
+
+/**
+ * The view a picture is drawn in for its prints. Those that only part its colors have it where the
+ * middle one lies, which is then put down as it was drawn, as sharp as the picture by itself.
+ */
+const viewForPrints = (prints: IPrint[], view: TMatrix) =>
+	prints.every(isTint) ? multiply(view, prints[Math.floor(prints.length / 2)].matrix) : view;
+
+const isRead = ({ prints }: IDrawLayer) => !!prints && !prints.every(isTint);
+
 /** Puts what's drawn at the corner of `source` down once for each print, its colors brought out by it. */
 const drawPrints = (
 	ctx: TContext,
@@ -1642,14 +1656,40 @@ const drawPrints = (
 	source: HTMLCanvasElement,
 	rect: IRect,
 	view: TMatrix,
+	drawnAt: TMatrix,
 ) => {
-	const from = source.getContext("2d", { willReadFrequently: true });
 	const spare = layerOf(4, rect.width, rect.height);
-	if (!from || !spare) {
+	if (!spare) {
+		return;
+	}
+	const [width, height] = [Math.ceil(rect.width), Math.ceil(rect.height)];
+	const put = (matrix: TMatrix) => {
+		ctx.setTransform(...multiply(multiply(view, matrix), invert(drawnAt)));
+		ctx.imageSmoothingEnabled = true;
+		ctx.drawImage(spare.canvas, 0, 0, width, height, rect.x, rect.y, width, height);
+	};
+	if (prints.every(isTint)) {
+		for (const { matrix, curves } of prints) {
+			const [r, g, b] = curves.map(([, share]) => share * 255);
+			spare.ctx.setTransform(1, 0, 0, 1, 0, 0);
+			spare.ctx.clearRect(0, 0, width, height);
+			spare.ctx.drawImage(source, 0, 0, width, height, 0, 0, width, height);
+			spare.ctx.globalCompositeOperation = "multiply";
+			spare.ctx.fillStyle = `rgb(${r} ${g} ${b})`;
+			spare.ctx.fillRect(0, 0, width, height);
+			// The fill took what's see-through too.
+			spare.ctx.globalCompositeOperation = "destination-in";
+			spare.ctx.drawImage(source, 0, 0, width, height, 0, 0, width, height);
+			spare.ctx.globalCompositeOperation = "source-over";
+			put(matrix);
+		}
+		return;
+	}
+	const from = source.getContext("2d", { willReadFrequently: true });
+	if (!from) {
 		return;
 	}
 	const tables = prints.map(({ curves }) => curves.map(tableOf));
-	const [width, height] = [Math.ceil(rect.width), Math.ceil(rect.height)];
 	prints.forEach(({ matrix }, k) => {
 		const [reds, greens, blues] = tables[k];
 		for (let top = 0; top < height; top += ROWS_PRINTED) {
@@ -1662,10 +1702,7 @@ const drawPrints = (
 			}
 			spare.ctx.putImageData(image, 0, top);
 		}
-		const moved = multiply(multiply(view, matrix), invert(view));
-		ctx.setTransform(...moved);
-		ctx.imageSmoothingEnabled = true;
-		ctx.drawImage(spare.canvas, 0, 0, width, height, rect.x, rect.y, width, height);
+		put(matrix);
 	});
 };
 
@@ -1677,17 +1714,26 @@ const tableOf = (values: number[]) =>
 		return (values[below] + (values[below + 1] - values[below]) * (at - below)) * 255;
 	});
 
-/** How far prints lie from what they're of, at most, in the canvas's pixels. */
-const outOfPlace = (prints: IPrint[], clips: TPath[], view: TMatrix) => {
-	const spots = clips
-		.flat()
-		.flatMap((segment): TVec[] =>
-			segment[0] === "M" || segment[0] === "L" ? [[segment[1], segment[2]]] : [],
-		);
-	const far = prints.flatMap(({ matrix }) =>
-		spots.map((spot) => distance(applyMatrix(matrix, spot), spot)),
+/**
+ * The part of a picture that its prints show of it, where all of them are seen in `seen`: more than
+ * that is no use, and prints far out of place would ask for a canvas larger than there can be.
+ */
+const readByPrints = (prints: IPrint[], seen: IRect, view: TMatrix, drawnAt: TMatrix): IRect => {
+	const { x, y, width, height } = seen;
+	const corners: TVec[] = [
+		[x, y],
+		[x + width, y],
+		[x + width, y + height],
+		[x, y + height],
+	];
+	const { minX, minY, maxX, maxY } = boundsOf(
+		prints.flatMap(({ matrix }) => {
+			const toSource = multiply(drawnAt, invert(multiply(view, matrix)));
+			return corners.map((corner) => applyMatrix(toSource, corner));
+		}),
 	);
-	return Math.max(...far, 0) * scaleOf(view);
+	const [left, top] = [Math.floor(minX) - 1, Math.floor(minY) - 1];
+	return { x: left, y: top, width: Math.ceil(maxX) + 1 - left, height: Math.ceil(maxY) + 1 - top };
 };
 
 /** How far past its edge a blur reaches, in times its standard deviation. */
@@ -1703,11 +1749,9 @@ const placeOfLayer = (
 	layer: IDrawLayer,
 	groups: IDrawGroup[],
 	view: TMatrix,
+	drawnAt: TMatrix,
 ): IRect | null => {
-	const out = Math.ceil(
-		((layer.blur ?? 0) / 2) * scaleOf(view) * BLUR_REACH +
-			(layer.prints ? outOfPlace(layer.prints, layer.clips ?? [], view) + 1 : 0),
-	);
+	const out = Math.ceil(((layer.blur ?? 0) / 2) * scaleOf(view) * BLUR_REACH);
 	const { width, height } = ctx.canvas;
 	const reaches = layer.clips
 		? [
@@ -1734,9 +1778,11 @@ const placeOfLayer = (
 	top = Math.max(top, -out);
 	right = Math.min(right, width + out);
 	bottom = Math.min(bottom, height + out);
-	return right > left && bottom > top
-		? { x: left, y: top, width: right - left, height: bottom - top }
-		: null;
+	if (right <= left || bottom <= top) {
+		return null;
+	}
+	const seen = { x: left, y: top, width: right - left, height: bottom - top };
+	return layer.prints ? readByPrints(layer.prints, seen, view, drawnAt) : seen;
 };
 
 const clipItem = (path: TPath): IDrawItem => ({ path, matrix: IDENTITY });

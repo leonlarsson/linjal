@@ -788,6 +788,29 @@ export const ScreenFinishSchema = FinishIdSchema.extend({
 	strokes: z.array(ScreenFinishStrokeSchema).max(6).refine(hasOwnIds, OWN_IDS).default([]),
 });
 
+/** The picture's light come apart: its colors each a step out of place, and the picture where they meet. */
+export const SplitFinishSchema = FinishIdSchema.extend({
+	kind: z.literal("split"),
+	/** How far the first and the last color lie from the middle one, and which way. */
+	distance: z.number().min(0).max(300).default(7),
+	angle: z.number().min(-360).max(360).default(0),
+	/** How much of the picture comes apart: the rest stays. */
+	strength: z.number().min(0).max(1).default(1),
+	/** How many colors it comes apart in: three are red, green and blue, more run as a rainbow. */
+	copies: z.number().int().min(2).max(9).default(3),
+	/** Which of the three stays in place. */
+	middleColor: z.enum(["red", "green", "blue"]).default("green"),
+	/** How much larger, further round (in degrees) and more aslant each is than the middle one. */
+	zoom: z.number().min(-0.6).max(0.6).default(0),
+	turn: z.number().min(-90).max(90).default(0),
+	slant: z.number().min(-60).max(60).default(0),
+	/** Where they grow from and turn round, as shares of the way across and down. */
+	x: z.number().min(-0.5).max(1.5).default(0.5),
+	y: z.number().min(-0.5).max(1.5).default(0.5),
+	/** How far they've gone round each other: at each whole one they're back. */
+	shift: z.number().min(-100).max(100).default(0),
+});
+
 export const FinishSchema = z.discriminatedUnion("kind", [
 	GrainFinishSchema,
 	MisprintFinishSchema,
@@ -797,6 +820,7 @@ export const FinishSchema = z.discriminatedUnion("kind", [
 	FoldsFinishSchema,
 	InkFinishSchema,
 	ScreenFinishSchema,
+	SplitFinishSchema,
 ]);
 export type TFinish = z.output<typeof FinishSchema>;
 export type TFinishKind = TFinish["kind"];

@@ -75,7 +75,9 @@ export const PlacingBar = ({ placing }: IPlacingBarProps) => {
 			<span className={styles.words}>
 				{(list.count ?? list.items.length) < list.most
 					? `Click the picture to add a ${name}. ${howToMove}`
-					: `That's ${list.most} ${list.names.toLowerCase()}, the most there can be. ${howToMove}`}
+					: list.least === list.most
+						? howToMove
+						: `That's ${list.most} ${list.names.toLowerCase()}, the most there can be. ${howToMove}`}
 			</span>
 
 			{adds && added && adds.length > MOST_SIDE_BY_SIDE && (

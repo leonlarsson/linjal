@@ -152,7 +152,7 @@ Moving patterns played in the editor, in headless Chromium, which draws in softw
 
 ## Found, not fixed
 
-- **A fine weave misprinted in its own inks is slow to draw sharp**, away from the page, and its SVG is large (15 MB, against 1.5 without): each plate is the whole picture again, in other colors. In three inks (`inks: "three"`) the picture is drawn once and laid down three times, about twice as fast, and its SVG is 1.9 MB.
+- **A fine weave misprinted in its own inks is slow to draw sharp**, away from the page, and its SVG is large (15 MB, against 1.5 without): each plate is the whole picture again, in other colors. In three inks (`inks: "three"`) the picture is drawn once and laid down three times, about twice as fast, and its SVG is 1.9 MB. A split is laid down like that too, in tints, which takes no reading of pixels.
 
 - **A pattern's facet shading is thrown anew each time it's made:** each surface strays by a hash of its key, and a pattern's keys are made of random ids. The same settings give slightly different shades, and a dragged slider makes them shimmer (TODO.md).
 - **Mona Lisa throws its mesh at random each time it's made,** so the template differs from one visit to the next.

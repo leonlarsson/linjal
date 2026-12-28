@@ -155,7 +155,7 @@ export const PatternGrips = ({
 	const boxOf = (list?: IPlacedList) => {
 		const margin = isRepeating(settings)
 			? 0
-			: list?.id === "lamps"
+			: list?.isOnWhole
 				? unfinishedMarginOf(settings)
 				: settings.margin;
 		const { box } = boxInsideMargin(whole, margin);
@@ -177,10 +177,10 @@ export const PatternGrips = ({
 			height: height * shownAt,
 		};
 	};
-	// Cropped, the pattern's places are where they're seen now. A lamp is the
-	// picture's own.
+	// Cropped, the pattern's places are where they're seen now. What's on the whole
+	// picture isn't.
 	const crop = cropOf(settings);
-	const cropFor = (list?: IPlacedList) => (list?.id === "lamps" ? null : crop);
+	const cropFor = (list?: IPlacedList) => (list?.isOnWhole ? null : crop);
 	const placeOf = (place: TVec, list?: IPlacedList): TVec => {
 		const inside = insideOf(list);
 		const [x, y] = seenAt(cropFor(list), boxOf(list), place);

@@ -28,6 +28,7 @@ import {
 	lampsOf,
 	withLamps,
 } from "#/doc/finishSettings";
+import { hasSplitMiddle } from "#/doc/finishSplit";
 import { ASCII_SCENE_NAMES, asciiScenesIn, type TAsciiScene } from "#/doc/patternAscii";
 import { speciesNamed, type TSpecies } from "#/doc/patternBotanicalLooks";
 import { CIRCUIT_PART_NAMES } from "#/doc/patternCircuitBoard";
@@ -2178,12 +2179,13 @@ const FinishRows = ({
 	const lampList = allPlacedOf(settings).find((one) => one.id === "lamps");
 	const lampPlaces = placesOfList(places, "lamps");
 	const throwName = picked && finishThrowOf(picked);
+	const middlePlaces = placesOfList(places, "splitMiddles");
 	return (
 		<>
 			<PickList
 				label="Finishes"
 				keywords={finishes.length === 0 ? FINISH_WORDS : ""}
-				hint="What's done to the whole picture once it's drawn, each to what those above it left. A misprint always comes first, since the rest happens to the print, and a screen right after it, wherever they are in the list."
+				hint="What's done to the whole picture once it's drawn, each to what those above it left. A misprint always comes first, since the rest happens to the print, then a split and a screen, wherever they are in the list."
 				add={
 					<PlacingButtons
 						list={list}
@@ -2242,6 +2244,23 @@ const FinishRows = ({
 											swatches={swatches}
 											onChange={(next) => put(withItem(finishes, next))}
 										/>
+
+										{picked.kind === "split" && hasSplitMiddle(picked) && (
+											<FieldRow>
+												<Button
+													size="sm"
+													icon={middlePlaces?.isOn ? "check" : "target"}
+													disabled={!middlePlaces}
+													disabledReason="Works on the patterns page, for one pattern"
+													onClick={() => {
+														middlePlaces?.onToggle(!middlePlaces.isOn);
+														middlePlaces?.onPick(picked.id);
+													}}
+												>
+													{middlePlaces?.isOn ? "Done placing" : "Place on picture"}
+												</Button>
+											</FieldRow>
+										)}
 
 										{throwName && "seed" in picked && (
 											<FieldRow>
@@ -3957,6 +3976,7 @@ const MOTION_ICONS: Record<TMotionPresetId, TIconName> = {
 	draw: "pencil",
 	pulse: "zap",
 	grain: "spray",
+	orbit: "exclude",
 	light: "sun",
 	grow: "sprout",
 	roll: "arrowDown",

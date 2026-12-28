@@ -18,6 +18,7 @@ import {
 import { misprinted, recolored } from "./finishPlates";
 import { shareSeen } from "./finishReading";
 import { screened } from "./finishScreen";
+import { splitApart } from "./finishSplit";
 import { noiseField } from "./patternParts";
 import type { TFinish, TFinishKind } from "./schema";
 import { SPECK_ACROSS, SPECK_TILE } from "./specks";
@@ -274,7 +275,7 @@ const foldsOver: TOverlay<"folds"> = (finish, sheet) => {
 };
 
 const OVERLAYS: {
-	[K in Exclude<TFinishKind, "ink" | "misprint" | "glow" | "screen">]: TOverlay<K>;
+	[K in Exclude<TFinishKind, "ink" | "misprint" | "glow" | "split" | "screen">]: TOverlay<K>;
 } = {
 	grain: grainOver,
 	light: lightOver,
@@ -390,8 +391,8 @@ const shownOf = (finishes: TFinish[]) => {
  * A picture with its finishes: what was drawn, and what each of them made of it in turn. Two of
  * them print the picture itself, so they go before the rest wherever they are in the list, since
  * light that falls on a print, or a fold in it, isn't printed: the ink first, as it says what color
- * everything is, then the plates that color is printed in. A screen shows what was printed, for the
- * same reason before all that falls on its glass. A glow is the picture's own light, over what's
+ * everything is, then the plates that color is printed in. What was printed is what comes
+ * apart in its colors, and a screen shows that, for the same reason before all that falls on its glass. A glow is the picture's own light, over what's
  * there, or the screen's where it's shown on one.
  */
 export const withFinishes = (
@@ -401,18 +402,26 @@ export const withFinishes = (
 ): IDrawGroup[] => {
 	const finishes = shownOf(all);
 	const printed = inPlates(inked(groups, finishes, sheet), finishes, sheet);
+	const split = finishes.reduce(
+		(drawn, finish) =>
+			finish.kind === "split"
+				? madeOnce([finish, sheet], drawn, () => splitApart(drawn, finish, sheet))
+				: drawn,
+		printed,
+	);
 	const shown = finishes.reduce(
 		(drawn, finish) =>
 			finish.kind === "screen"
 				? madeOnce([finish, sheet], drawn, () => screened(drawn, finish, sheet))
 				: drawn,
-		printed,
+		split,
 	);
-	const picture = shown === printed ? groups : shown;
+	const picture = shown === split ? groups : shown;
 	return finishes.reduce((drawn, finish) => {
 		switch (finish.kind) {
 			case "ink":
 			case "misprint":
+			case "split":
 			case "screen":
 				return drawn;
 			case "glow":
