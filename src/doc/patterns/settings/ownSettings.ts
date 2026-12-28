@@ -36,6 +36,7 @@ import { MOST_SEED, seedOfText } from "#/lib/seedText";
 
 import { ASCII_GROUPS } from "../ascii/asciiSettings";
 import { BOTANICAL_GROUPS } from "../botanical/botanicalSettings";
+import { CARVED_GROUPS } from "../carved/carvedSettings";
 import { CIRCUIT_GROUPS } from "../circuitBoard/circuitSettings";
 import { CITY_GROUPS } from "../city/citySettings";
 import { CORAL_GROUPS } from "../coral/coralSettings";
@@ -90,6 +91,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	readouts: READOUTS_GROUPS,
 	figures: FIGURES_GROUPS,
 	coral: CORAL_GROUPS,
+	carved: CARVED_GROUPS,
 	map: MAP_GROUPS,
 	circuitBoard: CIRCUIT_GROUPS,
 	turing: TURING_GROUPS,
@@ -145,6 +147,7 @@ export const OWN_KEYS = [
 	"readouts",
 	"figures",
 	"coral",
+	"carved",
 	"map",
 	"circuitBoard",
 	"turing",

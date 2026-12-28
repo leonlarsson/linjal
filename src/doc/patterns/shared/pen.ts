@@ -2,6 +2,7 @@ import type { z } from "zod";
 
 import { surfaceKeyOf } from "#/doc/geometry/topology/findSurfaces";
 import { newShapeOf } from "#/doc/makers";
+import type { TPaint } from "#/doc/schema/paint";
 import type { ShapeSchema, TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { letterWidth, type TLetterFace } from "#/doc/text/characters";
 import { clamp, lerp, TAU, type TVec, thousandths } from "#/lib/math";
@@ -351,7 +352,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 	 */
 	const area = (
 		outlines: TVec[][],
-		color: string,
+		color: string | TPaint,
 		name = "Area",
 		holes: ReadonlySet<number> | null = null,
 		{ isSmooth, line: round }: { isSmooth?: boolean; line?: { color: string; width: number } } = {},
@@ -359,7 +360,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		areas++;
 		const surfaces: TShape["surfaces"] = {};
 		const into = gathered(`${areas} area`, name, () => ({
-			fill: { kind: "solid", color },
+			fill: typeof color === "string" ? { kind: "solid", color } : color,
 			stroke: round
 				? {
 						enabled: true,

@@ -16,6 +16,9 @@ import {
 	SPECIES_SETTINGS,
 	speciesNameOf,
 } from "../botanical/botanicalSettings";
+import { PILLAR_NAMES } from "../carved/carvedPillars";
+import type { TCarvedPillar } from "../carved/carvedSchema";
+import { CARVED_PILLAR_SETTINGS, placedPillarsOf } from "../carved/carvedSettings";
 import { CIRCUIT_PART_SETTINGS, placedCircuitOf } from "../circuitBoard/circuitSettings";
 import { CIRCUIT_PART_NAMES } from "../circuitBoard/circuitStyles";
 import { CITY_PLACE_NAMES } from "../city/cityPlaces";
@@ -199,6 +202,8 @@ export const placedListsOf = (settings: TPatternSettings, picture = FULL_HD): IP
 			return [placedTuringOf(settings)];
 		case "circuitBoard":
 			return [placedCircuitOf(settings)];
+		case "carved":
+			return [placedPillarsOf(settings)];
 		case "coral":
 			return [placedCoralOf(settings)];
 		case "map":
@@ -325,6 +330,11 @@ const ITEM_LISTS: Record<
 		item: "Place",
 		itemOf: (item) => MAP_PIECE_NAMES[(item as TMapPiece).kind],
 		settings: MAP_PIECE_SETTINGS,
+	},
+	"carved.pillars": {
+		item: "Pillar",
+		itemOf: (item) => PILLAR_NAMES[(item as TCarvedPillar).kind],
+		settings: CARVED_PILLAR_SETTINGS,
 	},
 	"coral.pieces": {
 		item: "Piece",

@@ -48,6 +48,14 @@ export const BREATHS: Partial<Record<TPatternSettings["kind"], IBreath>> = {
 		most: 0.3,
 		whyOff: (settings) => noDistance(settings),
 	},
+	carved: {
+		path: "carved.depth",
+		hint: "Every wall gets deeper, and shallow again.",
+		seconds: 8,
+		amount: 35,
+		step: 0.005,
+		most: 1,
+	},
 	lightBars: {
 		path: "lightBars.width",
 		hint: "Every copy widens over its neighbors, and narrows again.",

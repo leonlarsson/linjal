@@ -3,6 +3,7 @@ import { seededRandom } from "#/lib/math";
 
 import { asciiLook } from "./ascii/ascii";
 import { botanicalLook } from "./botanical/botanicalLooks";
+import { carvedLook } from "./carved/carvedLook";
 import { circuitLook } from "./circuitBoard/circuitStyles";
 import { cityLook } from "./city/cityPlaces";
 import { PATTERN_COLOR_SETS } from "./colors";
@@ -232,6 +233,10 @@ const withOwnLook = (
 
 	if (thrown.kind === "circuitBoard") {
 		return circuitLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+
+	if (thrown.kind === "carved") {
+		return carvedLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 
 	if (thrown.kind === "coral") {

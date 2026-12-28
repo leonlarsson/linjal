@@ -703,6 +703,16 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(29, [2, 5, 9, 14]),
 		related: ["contours", "ridgelines", "readouts", "isometricCity"],
 	},
+	carved: {
+		slug: "carved",
+		word: "Carved",
+		paragraphs: [
+			"Land cut into steps with deep walls that fall into the dark, in a few flat colors and with the grain of an old print, for posters and wallpapers.",
+		],
+		examples: [],
+		throws: thrownAsOf(30, [1, 2, 3, 4, 5, 6]),
+		related: ["coral", "contours", "turing", "arches"],
+	},
 	coral: {
 		slug: "coral",
 		word: "Coral",
