@@ -15,16 +15,16 @@ import { localBoundsOf } from "../display/reach";
 import { pathOfGroup } from "../groups";
 import { linkedWith } from "../links";
 import { makeGroup, polylineShape } from "../makers";
-import { type TDoc, type TGroup } from "../schema";
-import {
-	type TEase,
-	type TEaseCurve,
-	type TEffect,
-	type TKeyframe,
-	type TKeyValue,
-	type TReadyMotion,
+import type { TDoc, TGroup } from "../schema";
+import type {
+	TEase,
+	TEaseCurve,
+	TEffect,
+	TKeyframe,
+	TKeyValue,
+	TReadyMotion,
 } from "../schema/animation";
-import { type TShape } from "../schema/shape";
+import type { TShape } from "../schema/shape";
 
 import {
 	bodiesOf,

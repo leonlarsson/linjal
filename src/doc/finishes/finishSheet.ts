@@ -1,7 +1,7 @@
 import { rectShape } from "../makers";
-import { type TPattern } from "../patterns/patternSchema";
+import type { TPattern } from "../patterns/patternSchema";
 import { isRepeating } from "../patterns/shared/repeats";
-import { type TShape } from "../schema/shape";
+import type { TShape } from "../schema/shape";
 
 /**
  * The sheet a pattern's finishes are on: the last shape of its group, a box that draws nothing

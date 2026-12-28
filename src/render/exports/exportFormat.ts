@@ -1,5 +1,5 @@
 import { docMoves } from "#/doc/animation/pose";
-import { type TDoc } from "#/doc/schema";
+import type { TDoc } from "#/doc/schema";
 import { APP_NAME } from "#/lib/app";
 
 import { canExportVideo, EXPORT_FORMATS, type TExportFormat } from "./index";

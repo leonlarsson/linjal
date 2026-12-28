@@ -16,13 +16,13 @@ import { applyEffects, worksOnGroupAsOne } from "../animation/effects";
 import { poseGroup, poseShape, tracksOfShape } from "../animation/pose";
 import { topologyOf } from "../geometry/topology";
 import { masksOf, pathOfGroup } from "../groups";
-import { type IFacetLightSpot } from "../look/facets";
+import type { IFacetLightSpot } from "../look/facets";
 import { withPatternsAt } from "../patterns/motion/patternsAt";
 import { frameAt } from "../pixels/frames";
-import { type TDoc, type TGroup } from "../schema";
-import { type TShape } from "../schema/shape";
+import type { TDoc, TGroup } from "../schema";
+import type { TShape } from "../schema/shape";
 
-import { type IDrawLayer } from "./drawList";
+import type { IDrawLayer } from "./drawList";
 import { poseFollowers, poseTextsOnLines } from "./followers";
 import { lightColorOf, lightConeOf, lightSourceOf } from "./lights";
 import { outlineOf } from "./outlines";

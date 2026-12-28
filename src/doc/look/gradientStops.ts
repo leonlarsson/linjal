@@ -1,7 +1,7 @@
 import { hsvToRgb, parseColor, rgbToHsv, rotateHue, shade, toHex } from "#/lib/color";
 import { clamp, lerp } from "#/lib/math";
 
-import { type TGradientStop } from "../schema/paint";
+import type { TGradientStop } from "../schema/paint";
 
 /**
  * Working on a gradient's stops: where they lie in order, the colour between them, and the

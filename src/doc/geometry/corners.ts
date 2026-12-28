@@ -1,7 +1,7 @@
 import { addTo } from "#/lib/maps";
 import { add, length, scale, sub, type TVec } from "#/lib/math";
 
-import { type TEdge, type TPoint, type TShape } from "../schema/shape";
+import type { TEdge, TPoint, TShape } from "../schema/shape";
 
 import {
 	curveLength,

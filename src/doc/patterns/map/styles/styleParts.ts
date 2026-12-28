@@ -1,7 +1,7 @@
 import { turnOf } from "#/doc/patterns/coral/coralGrowth";
-import { type TVec } from "#/lib/math";
+import type { TVec } from "#/lib/math";
 
-import { type IMapLook, type TMapSheet } from "../mapSheet";
+import type { IMapLook, TMapSheet } from "../mapSheet";
 import { drawRailways, drawRoads, topsOn } from "../mapSigns";
 
 /** The trades: what each draws its map with, and what it prints on top. */

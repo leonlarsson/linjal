@@ -14,14 +14,14 @@ import {
 import { PatternSchema } from "#/doc/patterns/patternSchema";
 import { randomPattern } from "#/doc/patterns/random";
 import { startingSettingsOf } from "#/doc/patterns/settings/simple";
-import { type TShape } from "#/doc/schema/shape";
+import type { TShape } from "#/doc/schema/shape";
 import { displayListToSvg } from "#/doc/svg/svg";
 import { lightnessOf } from "#/lib/color";
 import type { TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
-import { type TOwnSetting } from "../settings/kinds";
+import type { TOwnSetting } from "../settings/kinds";
 import { ownPatch, ownSettingsOf, ownValueOf } from "../settings/ownSettings";
 
 import { drawnPartOf } from "./oneLine";

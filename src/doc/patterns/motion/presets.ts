@@ -37,7 +37,7 @@ import {
 	typingTurnsIn,
 } from "./movements";
 import { settingValue } from "./patternMotion";
-import { type IPatternMotionPreset } from "./presetTypes";
+import type { IPatternMotionPreset } from "./presetTypes";
 import { ENGRAVING_FLOWS, usesOf, whyNoDrift, whyNoFlow } from "./whyStill";
 
 export const PATTERN_MOTIONS: IPatternMotionPreset[] = [

@@ -4,7 +4,7 @@ import { movedBy } from "./movements";
 import { isKeyframable, settingValue, type TPatternMotion } from "./patternMotion";
 import { PATTERN_PATH } from "./patternsAt";
 import { PATTERN_MOTIONS } from "./presets";
-import { type IPatternMotionPreset, type IPresetTune, type TSettings } from "./presetTypes";
+import type { IPatternMotionPreset, IPresetTune, TSettings } from "./presetTypes";
 
 /** A preset's speed and amount when it's first switched on. */
 export const startingTune = (preset: IPatternMotionPreset, settings: TSettings): IPresetTune => ({

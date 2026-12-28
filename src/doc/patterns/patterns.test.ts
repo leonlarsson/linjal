@@ -15,13 +15,13 @@ import {
 } from "../geometry/topology";
 import { membersOf } from "../groups";
 import { newDoc } from "../makers";
-import { type TShape } from "../schema/shape";
+import type { TShape } from "../schema/shape";
 
 import { PATTERN_COLOR_SETS, randomColors } from "./colors";
 import { DEFAULT_PATTERN } from "./defaults";
 import { withKind } from "./kinds/changeKind";
 import { markShapeOf, PATTERN_KINDS, variantOf, whyLeftOut } from "./kinds/kinds";
-import { type IColorSet } from "./kinds/kindTypes";
+import type { IColorSet } from "./kinds/kindTypes";
 import { drawsOwnLines, lineSwitchNameOf, linesOf } from "./lines";
 import { makePattern } from "./makePattern";
 import type { TPattern } from "./patternSchema";

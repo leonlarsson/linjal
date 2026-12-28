@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { type TGuide } from "#/doc/schema";
+import type { TGuide } from "#/doc/schema";
 
 import { type IFollowingSide, snapMoveToGuides, snapSizeToGuides, snapToGuides } from "./guides";
 

@@ -15,7 +15,7 @@ import {
 
 import { KeyButton } from "../KeyButton";
 
-import { type IShapeSectionsProps } from "./ShapeSections";
+import type { IShapeSectionsProps } from "./ShapeSections";
 
 import styles from "../Inspector.module.css";
 

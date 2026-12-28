@@ -1,4 +1,4 @@
-import { type TMap, type TMapLand } from "#/doc/patterns/map/mapSchema";
+import type { TMap, TMapLand } from "#/doc/patterns/map/mapSchema";
 import type { TLetterFace } from "#/doc/text/characters";
 import { mixColors, withAlpha } from "#/lib/color";
 import { clamp, lerp, mod, round, seededRandom, type TVec } from "#/lib/math";

@@ -1,6 +1,6 @@
 import { surfaceKeyOf } from "#/doc/geometry/topology";
 import { makeGroup, newShapeOf } from "#/doc/makers";
-import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
+import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { mixColors } from "#/lib/color";
 import { clamp, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 

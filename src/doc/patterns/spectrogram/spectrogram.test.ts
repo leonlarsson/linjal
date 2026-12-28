@@ -12,7 +12,7 @@ import {
 
 import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
-import { type TOwnSetting } from "../settings/kinds";
+import type { TOwnSetting } from "../settings/kinds";
 import { ownPatch, ownSettingsOf, ownValueOf } from "../settings/ownSettings";
 
 import { newVoice, voicesIn } from "./spectrogramLook";

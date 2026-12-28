@@ -17,7 +17,7 @@ import {
 import { KeyButton } from "../KeyButton";
 
 import { setShines } from "./LightSection";
-import { type IShapeSectionsProps } from "./ShapeSections";
+import type { IShapeSectionsProps } from "./ShapeSections";
 import { ShapeLink } from "./TextSections";
 
 /** Surfaces shaded as the faces of one lit solid, anew whenever the shape is drawn. */

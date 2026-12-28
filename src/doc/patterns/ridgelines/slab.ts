@@ -1,7 +1,7 @@
-import { type TEdge } from "#/doc/schema/shape";
-import { type TVec } from "#/lib/math";
+import type { TEdge } from "#/doc/schema/shape";
+import type { TVec } from "#/lib/math";
 
-import { type TPattern } from "../patternSchema";
+import type { TPattern } from "../patternSchema";
 import { numberedIds } from "../shared/parts";
 
 import { landViewOf } from "./landforms";

@@ -40,7 +40,7 @@ import { readoutsKind } from "../readouts/readoutsKind";
 import { ridgelinesKind } from "../ridgelines/ridgelinesKind";
 import { sashikoKind } from "../sashiko/sashikoKind";
 import { scanlinesKind } from "../scanlines/scanlinesKind";
-import { type TMarkShape } from "../shared/parts";
+import type { TMarkShape } from "../shared/parts";
 import { spectrogramKind } from "../spectrogram/spectrogramKind";
 import { splitColorKind } from "../splitColor/splitColorKind";
 import {
@@ -62,7 +62,7 @@ import {
 import { turingKind } from "../turing/turingKind";
 import { weaveKind } from "../weave/weaveKind";
 
-import { type IPatternKind, type TPatternKind, type TPatternSetting } from "./kindTypes";
+import type { IPatternKind, TPatternKind, TPatternSetting } from "./kindTypes";
 
 export const PATTERN_KINDS: IPatternKind[] = [
 	trianglesKind,

@@ -2,10 +2,10 @@ import { IDENTITY } from "#/lib/math";
 
 import { poseBackground } from "../animation/pose";
 import { rectPath, transformPath } from "../geometry/path";
-import { type TResolvedPaint } from "../look/paint";
-import { type TBackground, type TDoc } from "../schema";
+import type { TResolvedPaint } from "../look/paint";
+import type { TBackground, TDoc } from "../schema";
 
-import { type IDrawItem } from "./drawList";
+import type { IDrawItem } from "./drawList";
 import { patternPath } from "./shapeItems";
 
 /** `reach` is how far past the artboard, each way, it's asked to go on. */

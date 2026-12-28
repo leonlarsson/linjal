@@ -2,8 +2,8 @@ import { TAU, type TVec } from "#/lib/math";
 
 import { newId } from "../ids";
 import { ellipseShape, makeEdge, makePoint, newDoc, newShape } from "../makers";
-import { type TDoc } from "../schema";
-import { type TTrack } from "../schema/animation";
+import type { TDoc } from "../schema";
+import type { TTrack } from "../schema/animation";
 import { FacetsSchema } from "../schema/look";
 
 const LOOP_SECONDS = 4;

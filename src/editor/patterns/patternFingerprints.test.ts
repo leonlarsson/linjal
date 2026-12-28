@@ -68,7 +68,7 @@ import {
 	SCREEN_PICTURE_SETTINGS,
 	SCREEN_STROKE_SETTINGS,
 } from "#/doc/patterns/scanlines/scanlineSettings";
-import { type IOwnNumber, type TOwnSetting } from "#/doc/patterns/settings/kinds";
+import type { IOwnNumber, TOwnSetting } from "#/doc/patterns/settings/kinds";
 import {
 	OWN_KEYS,
 	ownPatch,
@@ -87,7 +87,7 @@ import { SPLIT_FIGURE_SETTINGS } from "#/doc/patterns/splitColor/splitColorSetti
 import { TuringSchema } from "#/doc/patterns/turing/turingSchema";
 import { TURING_PLACE_SETTINGS } from "#/doc/patterns/turing/turingSettings";
 import { WeaveSchema } from "#/doc/patterns/weave/weaveSchema";
-import { type TEase } from "#/doc/schema/animation";
+import type { TEase } from "#/doc/schema/animation";
 import { PaintSchema } from "#/doc/schema/paint";
 
 import type { TPatternSettings } from "../commands/patterns";

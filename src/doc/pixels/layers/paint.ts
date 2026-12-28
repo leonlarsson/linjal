@@ -1,4 +1,4 @@
-import { type IDrawnPixels } from "../drawn";
+import type { IDrawnPixels } from "../drawn";
 import { clamp } from "../field";
 import { keepLately } from "../keep";
 import type { TLight } from "../light";

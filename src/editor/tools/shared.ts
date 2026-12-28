@@ -1,10 +1,10 @@
 import type { Draft } from "immer";
 
-import { type IPosedShape } from "#/doc/display/posed";
+import type { IPosedShape } from "#/doc/display/posed";
 import { carryOverSurfaces } from "#/doc/geometry/topology";
 import { unitOf } from "#/doc/groups";
 import { newShape } from "#/doc/makers";
-import { type TShape } from "#/doc/schema/shape";
+import type { TShape } from "#/doc/schema/shape";
 import { applyMatrix, type TVec } from "#/lib/math";
 
 import { hitInShape, shapesAt } from "../canvas/hitTest";

@@ -11,10 +11,10 @@ import {
 	newShape,
 	polylineShape,
 } from "../makers";
-import { type TDoc } from "../schema";
-import { type TTrack } from "../schema/animation";
+import type { TDoc } from "../schema";
+import type { TTrack } from "../schema/animation";
 import { FacetsSchema } from "../schema/look";
-import { type TPaint } from "../schema/paint";
+import type { TPaint } from "../schema/paint";
 import { FollowSchema, type TEdge, type TPoint, TrailSchema, type TShape } from "../schema/shape";
 
 /** The loop in seconds, and how many times the light goes through in it. */

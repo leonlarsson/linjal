@@ -2,8 +2,8 @@ import { surfaceKeyOf } from "#/doc/geometry/topology";
 import { newId } from "#/doc/ids";
 import { makeGroup, newShape, rectShape } from "#/doc/makers";
 import { GuillocheRingSchema } from "#/doc/patterns/guilloche/guillocheSchema";
-import { type TStroke } from "#/doc/schema/look";
-import { type TShape } from "#/doc/schema/shape";
+import type { TStroke } from "#/doc/schema/look";
+import type { TShape } from "#/doc/schema/shape";
 import { lightnessOf, mixColors, parseColor, toHex } from "#/lib/color";
 import {
 	applyMatrix,

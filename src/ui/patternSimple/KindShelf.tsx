@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { PATTERN_KINDS, patternKindOf } from "#/doc/patterns/kinds/kinds";
-import { type TPatternKind } from "#/doc/patterns/kinds/kindTypes";
+import type { TPatternKind } from "#/doc/patterns/kinds/kindTypes";
 import { kindsFound } from "#/editor/patterns/kindSearch";
 
 import { PictureTile, SearchField } from "../kit";

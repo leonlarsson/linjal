@@ -7,8 +7,8 @@ import {
 	TURING_STYLES,
 	TuringPlaceSchema,
 } from "#/doc/patterns/turing/turingSchema";
-import { type TPaint } from "#/doc/schema/paint";
-import { type TShape } from "#/doc/schema/shape";
+import type { TPaint } from "#/doc/schema/paint";
+import type { TShape } from "#/doc/schema/shape";
 import { mixColors } from "#/lib/color";
 import { clamp, type IBounds, seededRandom, TAU, type TVec } from "#/lib/math";
 

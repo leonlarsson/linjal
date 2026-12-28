@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { type IDisplayList } from "#/doc/display/drawList";
+import type { IDisplayList } from "#/doc/display/drawList";
 import type { IPatternPicture } from "#/editor/patterns/patternLink";
 
 import { listOfPicture } from "../pictures/pictureList";

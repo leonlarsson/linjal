@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { makePattern } from "#/doc/patterns/makePattern";
 import { randomPattern } from "#/doc/patterns/random";
 import { startingSettingsOf } from "#/doc/patterns/settings/simple";
-import { type TShape } from "#/doc/schema/shape";
+import type { TShape } from "#/doc/schema/shape";
 
 import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";

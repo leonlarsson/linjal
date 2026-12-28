@@ -1,4 +1,4 @@
-import { type IPatternKind } from "../kinds/kindTypes";
+import type { IPatternKind } from "../kinds/kindTypes";
 
 import { WEAVE_STYLES } from "./weaveDrafts";
 import { finestWeave } from "./weaveLays";

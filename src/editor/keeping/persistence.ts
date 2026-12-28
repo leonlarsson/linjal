@@ -1,7 +1,7 @@
 import { repairDoc } from "#/doc/checking/repair";
 import { newId } from "#/doc/ids";
 import { newDoc } from "#/doc/makers";
-import { type TDoc } from "#/doc/schema";
+import type { TDoc } from "#/doc/schema";
 import { APP_NAME } from "#/lib/app";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import { whenIdle } from "#/lib/whenIdle";

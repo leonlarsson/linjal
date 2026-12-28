@@ -14,7 +14,7 @@ import {
 	withOwnSheet,
 } from "#/doc/pixels/frames";
 import { isBlockLayer, type TPaintLayer, type TPixels } from "#/doc/pixels/schema";
-import { type TDoc } from "#/doc/schema";
+import type { TDoc } from "#/doc/schema";
 import { keepOnHotReload } from "#/lib/hot";
 
 import { editor } from "../store/store";

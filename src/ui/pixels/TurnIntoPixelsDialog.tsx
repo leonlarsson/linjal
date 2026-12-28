@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { PIXEL_PALETTES } from "#/doc/pixels/ramps";
 import { leastPixelSize } from "#/doc/pixels/shape";
-import { type TShape } from "#/doc/schema/shape";
+import type { TShape } from "#/doc/schema/shape";
 import { notify } from "#/editor/asking/toasts";
 import { newPixelSizeOf } from "#/editor/pixels/pictures";
 import { NO_SELECTION, useEditor } from "#/editor/store/store";

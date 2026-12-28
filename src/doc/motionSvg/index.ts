@@ -1,4 +1,4 @@
-import { type IDisplayList } from "../display/drawList";
+import type { IDisplayList } from "../display/drawList";
 
 import { Follower } from "./follow";
 import type { IMoment } from "./moments";

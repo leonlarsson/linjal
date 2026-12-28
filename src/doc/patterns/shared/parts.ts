@@ -1,8 +1,8 @@
 import { surfaceKeyOf, topologyOf } from "#/doc/geometry/topology";
 import { newId } from "#/doc/ids";
 import { makeEdge, makePoint, newShapeOf, rectShape } from "#/doc/makers";
-import { type TGroup } from "#/doc/schema";
-import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
+import type { TGroup } from "#/doc/schema";
+import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { mixColors, parseColor } from "#/lib/color";
 import { pairTable } from "#/lib/maps";
 import { clamp, type IBounds, seededRandom, TAU, type TVec } from "#/lib/math";

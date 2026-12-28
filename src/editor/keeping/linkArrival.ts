@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import { type TDoc } from "#/doc/schema";
+import type { TDoc } from "#/doc/schema";
 import { STARTERS } from "#/doc/starters";
 import { keepOnHotReload } from "#/lib/hot";
 

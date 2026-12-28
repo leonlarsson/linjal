@@ -1,8 +1,8 @@
 import { newId } from "#/doc/ids";
 import { makeGroup, newShape } from "#/doc/makers";
-import { type TStroke } from "#/doc/schema/look";
-import { type TGradientStop } from "#/doc/schema/paint";
-import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
+import type { TStroke } from "#/doc/schema/look";
+import type { TGradientStop } from "#/doc/schema/paint";
+import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import {
 	hsvToRgb,
 	lightnessOf,

@@ -1,4 +1,4 @@
-import { type TPattern } from "#/doc/patterns/patternSchema";
+import type { TPattern } from "#/doc/patterns/patternSchema";
 import { colorOfLab, labOf, type TLab } from "#/lib/color";
 import { clamp, lerp } from "#/lib/math";
 

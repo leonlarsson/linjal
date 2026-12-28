@@ -1,5 +1,5 @@
-import { type TPath } from "../geometry/path";
-import { type TEdge, type TShape } from "../schema/shape";
+import type { TPath } from "../geometry/path";
+import type { TEdge, TShape } from "../schema/shape";
 
 /** Fewer lines than this are drawn as any others are. */
 const FEWEST_ROWS = 24;

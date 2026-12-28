@@ -1,6 +1,6 @@
 import type { ISize } from "#/doc/artboard";
 import { repairDoc } from "#/doc/checking/repair";
-import { type TDoc } from "#/doc/schema";
+import type { TDoc } from "#/doc/schema";
 import { APP_NAME } from "#/lib/app";
 
 /**

@@ -18,11 +18,11 @@ import {
 	type TVec,
 } from "#/lib/math";
 
-import { type IDrawGroup, type IDrawLayer } from "../display/drawList";
+import type { IDrawGroup, IDrawLayer } from "../display/drawList";
 import { transformPath } from "../geometry/path";
 
 import { boxPath, filled, type IFinishSheet, laid, sheetCut } from "./finishParts";
-import { type TFinish } from "./finishSchema";
+import type { TFinish } from "./finishSchema";
 
 /**
  * Ribbed glass in front of a picture: each rib bends what's behind it. Ribs are the same all along

@@ -1,9 +1,9 @@
-import { type TMatrix } from "#/lib/math";
+import type { TMatrix } from "#/lib/math";
 
-import { type IGlassPane } from "../finishes/finishGlass";
-import { type TPath } from "../geometry/path";
-import { type TResolvedPaint } from "../look/paint";
-import { type TBlend } from "../schema/look";
+import type { IGlassPane } from "../finishes/finishGlass";
+import type { TPath } from "../geometry/path";
+import type { TResolvedPaint } from "../look/paint";
+import type { TBlend } from "../schema/look";
 
 /**
  * The display list: a document at one moment, as plain things to draw. This is the only place

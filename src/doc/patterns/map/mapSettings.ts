@@ -1,7 +1,7 @@
 import { MAP_PIECES, MOST_MAP_PIECES, type TMapPiece } from "#/doc/patterns/map/mapSchema";
 
 import { freeIdIn, type IPlacedList, keptShare, percent, type TSettings } from "../settings/items";
-import { type IOwnGroup, type TOwnSetting } from "../settings/kinds";
+import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { MAP_PIECE_NAMES, mapHas, newMapPiece } from "./map";
 

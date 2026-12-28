@@ -1,4 +1,4 @@
-import { type IPatternKind } from "../kinds/kindTypes";
+import type { IPatternKind } from "../kinds/kindTypes";
 
 export const opArtKind: IPatternKind = {
 	id: "opArt",

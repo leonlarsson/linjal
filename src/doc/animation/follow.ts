@@ -1,4 +1,4 @@
-import { type TFollow } from "../schema/shape";
+import type { TFollow } from "../schema/shape";
 import type { TMeasuredPath } from "../text/textOnPath";
 
 import { ease } from "./easing";

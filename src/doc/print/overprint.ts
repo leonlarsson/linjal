@@ -11,7 +11,7 @@ import { makePattern } from "../patterns/makePattern";
 import { PatternSchema } from "../patterns/patternSchema";
 import { cropOf } from "../patterns/shared/crop";
 import { BackgroundSchema, type TDoc, type TGroup } from "../schema";
-import { type TShape } from "../schema/shape";
+import type { TShape } from "../schema/shape";
 import { ColorSchema } from "../schema/values";
 
 /**

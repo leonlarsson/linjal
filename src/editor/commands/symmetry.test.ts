@@ -6,7 +6,7 @@ import { sceneOf } from "#/doc/display/scene";
 import { makeGroup, makePoint, newDoc, newShape } from "#/doc/makers";
 import { AnimationSchema } from "#/doc/schema/animation";
 import { GlowSchema, StrokeSchema } from "#/doc/schema/look";
-import { type TSymmetry } from "#/doc/schema/shape";
+import type { TSymmetry } from "#/doc/schema/shape";
 import { applyMatrix, distance, type TVec } from "#/lib/math";
 
 import { editor, NO_SELECTION } from "../store/store";

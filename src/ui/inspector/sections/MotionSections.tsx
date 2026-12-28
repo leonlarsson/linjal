@@ -1,8 +1,8 @@
 import { EASES } from "#/doc/animation/easing";
 import { poseGroup, poseShape } from "#/doc/animation/pose";
 import { readyMotionOf } from "#/doc/readyMotions";
-import { type TEase } from "#/doc/schema/animation";
-import { type TFollow } from "#/doc/schema/shape";
+import type { TEase } from "#/doc/schema/animation";
+import type { TFollow } from "#/doc/schema/shape";
 import { changeAnimated } from "#/editor/animating/change";
 import {
 	motionsOn,

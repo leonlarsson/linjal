@@ -20,7 +20,7 @@ import {
 import { Actions } from "../Actions";
 import { KeyButton } from "../KeyButton";
 
-import { type IShapeSectionsProps } from "./ShapeSections";
+import type { IShapeSectionsProps } from "./ShapeSections";
 
 export const SymmetrySection = ({ shown, shapeIds }: IShapeSectionsProps) => {
 	const { symmetry } = shown;

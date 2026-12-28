@@ -3,7 +3,7 @@ import { useHydrated } from "@tanstack/react-router";
 import { useLayoutEffect, useState } from "react";
 
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
-import { type IColorSet } from "#/doc/patterns/kinds/kindTypes";
+import type { IColorSet } from "#/doc/patterns/kinds/kindTypes";
 import { unlessTyping } from "#/editor/asking/typing";
 import { pressed } from "#/editor/patterns/handpicked";
 import { patternInHand } from "#/editor/patterns/patternInHand";

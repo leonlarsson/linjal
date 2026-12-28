@@ -1,5 +1,5 @@
 import { buildDisplayList } from "#/doc/display/buildDisplayList";
-import { type IDisplayList } from "#/doc/display/drawList";
+import type { IDisplayList } from "#/doc/display/drawList";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import {
 	areAllFilled,

@@ -2,7 +2,7 @@ import { inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
 import { buildDisplayList } from "../display/buildDisplayList";
-import { type IDrawLayer } from "../display/drawList";
+import type { IDrawLayer } from "../display/drawList";
 import { FinishesSchema } from "../finishes/finishSchema";
 import {
 	ellipseShape,
@@ -15,10 +15,10 @@ import {
 } from "../makers";
 import { makePattern } from "../patterns/makePattern";
 import { randomPattern } from "../patterns/random";
-import { type TDoc } from "../schema";
+import type { TDoc } from "../schema";
 import { StrokeSchema } from "../schema/look";
-import { type TPaint } from "../schema/paint";
-import { type TShape } from "../schema/shape";
+import type { TPaint } from "../schema/paint";
+import type { TShape } from "../schema/shape";
 
 import { drawsAddAsScreen, picturesIn } from "./pdfArtwork";
 import { type IPrintMarks, writePdf } from "./pdfWriter";

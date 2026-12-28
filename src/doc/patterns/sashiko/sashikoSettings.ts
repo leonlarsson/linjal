@@ -1,8 +1,8 @@
-import { type TPattern } from "#/doc/patterns/patternSchema";
+import type { TPattern } from "#/doc/patterns/patternSchema";
 import { SashikoMotifSchema } from "#/doc/patterns/sashiko/sashikoSchema";
 
 import { freeIdIn, percent, type TSettings } from "../settings/items";
-import { type IOwnGroup, type TOwnSetting } from "../settings/kinds";
+import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { dealtMotifs, listedMotifs, threadsOn } from "./cloth";
 import { MOTIF_IDS, type TMotifId } from "./motifs";

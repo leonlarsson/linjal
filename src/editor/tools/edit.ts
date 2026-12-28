@@ -1,5 +1,5 @@
 import { pointProperty } from "#/doc/animation/animatable";
-import { type IPosedShape } from "#/doc/display/posed";
+import type { IPosedShape } from "#/doc/display/posed";
 import { curveOfEdge, isStraightEdge, pointOnCurve } from "#/doc/geometry/bezier";
 import {
 	edgesAtPoint,
@@ -10,7 +10,7 @@ import {
 	splitEdge,
 } from "#/doc/geometry/network";
 import { edgeIdsOfSurfaceKey } from "#/doc/geometry/topology";
-import { type TShape } from "#/doc/schema/shape";
+import type { TShape } from "#/doc/schema/shape";
 import {
 	applyMatrix,
 	boundsContain,

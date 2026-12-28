@@ -1,6 +1,6 @@
 import { noiseField, simplified } from "#/doc/patterns/shared/parts";
 import { mixColors, withAlpha } from "#/lib/color";
-import { type TVec } from "#/lib/math";
+import type { TVec } from "#/lib/math";
 
 import { alongLine, chainOf, ringOf, spacedAlong, type TMapSheet } from "../mapSheet";
 import {

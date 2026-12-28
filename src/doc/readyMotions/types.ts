@@ -1,4 +1,4 @@
-import { type TMotionOrder } from "../schema/animation";
+import type { TMotionOrder } from "../schema/animation";
 
 import type { TStage } from "./stage";
 

@@ -1,7 +1,7 @@
 import { lightnessOf, mixColors } from "#/lib/color";
 import { clamp } from "#/lib/math";
 
-import { type TPattern } from "../patternSchema";
+import type { TPattern } from "../patternSchema";
 import { markColorsOf } from "../shared/parts";
 
 import {

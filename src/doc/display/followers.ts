@@ -22,11 +22,11 @@ import {
 } from "../animation/follow";
 import { poseGroup } from "../animation/pose";
 import { bakeCorners } from "../geometry/corners";
-import { type TPath } from "../geometry/path";
+import type { TPath } from "../geometry/path";
 import { indexShape } from "../geometry/topology";
 import { pathOfGroup } from "../groups";
-import { type TDoc, type TGroup } from "../schema";
-import { type TFollow, type TShape, type TTrail } from "../schema/shape";
+import type { TDoc, TGroup } from "../schema";
+import type { TFollow, TShape, TTrail } from "../schema/shape";
 import { measurePath, outlineAlong, sizedCurves, type TMeasuredPath } from "../text/textOnPath";
 
 import { chainsOf, type IChain } from "./outlines";

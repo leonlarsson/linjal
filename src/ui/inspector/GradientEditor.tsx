@@ -13,7 +13,7 @@ import {
 	stopOrder,
 } from "#/doc/look/gradientStops";
 import { paintToCss } from "#/doc/look/paint";
-import { type TGradientStop } from "#/doc/schema/paint";
+import type { TGradientStop } from "#/doc/schema/paint";
 import { notify } from "#/editor/asking/toasts";
 import { useEditor } from "#/editor/store/store";
 import { clamp } from "#/lib/math";

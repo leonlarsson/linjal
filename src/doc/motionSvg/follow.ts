@@ -11,16 +11,11 @@ import {
 	type TVec,
 } from "#/lib/math";
 
-import {
-	type IDisplayList,
-	type IDrawGroup,
-	type IDrawItem,
-	type IDrawLayer,
-} from "../display/drawList";
+import type { IDisplayList, IDrawGroup, IDrawItem, IDrawLayer } from "../display/drawList";
 import { type TPath, withMarksDrawnOut, withRowsDrawnOut } from "../geometry/path";
 import type { TResolvedPaint } from "../look/paint";
 import { pictureNumber } from "../pixels/draw";
-import { type TBlend } from "../schema/look";
+import type { TBlend } from "../schema/look";
 
 import { withPlainGradients } from "./gradients";
 import { tallnessOf } from "./pathWords";

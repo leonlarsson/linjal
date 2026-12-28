@@ -1,6 +1,6 @@
 import { whyNoCoralAngle } from "../coral/coral";
 import { patternKindOf, variantOf, whyLeftOut } from "../kinds/kinds";
-import { type TPatternKind } from "../kinds/kindTypes";
+import type { TPatternKind } from "../kinds/kindTypes";
 import { linesOf } from "../lines";
 import { whyNoMapAngle } from "../map/map";
 import type { TPattern } from "../patternSchema";

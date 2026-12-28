@@ -12,9 +12,9 @@ import {
 import { indexShape, paintOfSurface, polygonsOfSurface, topologyOf } from "../geometry/topology";
 import { mainColorOf } from "../look/paint";
 import { makePoint, newShape, polylineShape } from "../makers";
-import { type TEaseCurve } from "../schema/animation";
-import { type TPaint } from "../schema/paint";
-import { type TShape } from "../schema/shape";
+import type { TEaseCurve } from "../schema/animation";
+import type { TPaint } from "../schema/paint";
+import type { TShape } from "../schema/shape";
 
 import {
 	bareCopyOf,

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { newDoc, rectShape } from "#/doc/makers";
-import { type TDoc } from "#/doc/schema";
+import type { TDoc } from "#/doc/schema";
 
 import { rememberExportFormat, startingFormatOf } from "./exportFormat";
 

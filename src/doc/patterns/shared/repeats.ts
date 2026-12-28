@@ -1,6 +1,6 @@
 import { colorAtOffset } from "#/doc/look/gradientStops";
 import { FacetsSchema, type TStroke } from "#/doc/schema/look";
-import { type TPaint } from "#/doc/schema/paint";
+import type { TPaint } from "#/doc/schema/paint";
 import { shade } from "#/lib/color";
 import {
 	applyToDirection,

@@ -2,10 +2,10 @@ import { parseColor } from "#/lib/color";
 import { IDENTITY } from "#/lib/math";
 
 import { type IFinishSheet, unitOf } from "../finishes/finishParts";
-import { type TFinishSheet } from "../finishes/finishSchema";
+import type { TFinishSheet } from "../finishes/finishSchema";
 
-import { type IDrawItem } from "./drawList";
-import { type IPosedShape } from "./posed";
+import type { IDrawItem } from "./drawList";
+import type { IPosedShape } from "./posed";
 import { maskPathOf } from "./reach";
 
 /** A finishing sheet where it is now: its box, and what its finishes have to know of the picture. */

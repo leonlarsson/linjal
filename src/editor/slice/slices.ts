@@ -1,6 +1,6 @@
 import { newId } from "#/doc/ids";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
-import { type TPatternKind } from "#/doc/patterns/kinds/kindTypes";
+import type { TPatternKind } from "#/doc/patterns/kinds/kindTypes";
 import { cropOf, WHOLE_PATTERN } from "#/doc/patterns/shared/crop";
 import { BackgroundSchema } from "#/doc/schema";
 import {

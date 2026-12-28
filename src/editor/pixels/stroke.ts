@@ -23,7 +23,7 @@ import {
 	type TSpot,
 	toolOf,
 } from "#/doc/pixels/tools";
-import { type TShape } from "#/doc/schema/shape";
+import type { TShape } from "#/doc/schema/shape";
 import { applyMatrix, type IBounds, invert, type TMatrix, type TVec } from "#/lib/math";
 
 import { forgetStrokeNote, notifyOfStroke } from "../asking/toasts";

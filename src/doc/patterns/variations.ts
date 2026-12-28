@@ -22,7 +22,7 @@ import {
 	lookDistance,
 	richnessOf,
 } from "./pictureLook";
-import { type TPatternMood } from "./settings/kinds";
+import type { TPatternMood } from "./settings/kinds";
 import { isRepeating, whyNoRepeat, whyNoRoundGradient } from "./shared/repeats";
 import { withSkyKeptInSight, withSkyPlacedAnew } from "./sky";
 

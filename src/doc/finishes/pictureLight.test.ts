@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { IDENTITY, type TMatrix } from "#/lib/math";
 
-import { type IDrawGroup, type IDrawItem } from "../display/drawList";
+import type { IDrawGroup, IDrawItem } from "../display/drawList";
 import { rectPath, type TPath } from "../geometry/path";
 
 import { lightOfPicture } from "./pictureLight";

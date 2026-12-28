@@ -1,8 +1,8 @@
 import { withFinishSheet } from "../finishes/finishSheet";
 import { newId } from "../ids";
 import { makeGroup } from "../makers";
-import { type TGroup } from "../schema";
-import { type TShape } from "../schema/shape";
+import type { TGroup } from "../schema";
+import type { TShape } from "../schema/shape";
 
 import { ascii as asciiDrawn } from "./ascii/ascii";
 import { botanicalIn } from "./botanical/botanical";
@@ -19,7 +19,7 @@ import { grownIn } from "./growth/grown";
 import { guillocheIn } from "./guilloche/guilloche";
 import { heatmapIn } from "./heatMap/heat";
 import { markShapeOf, patternKindOf, variantOf } from "./kinds/kinds";
-import { type TBox, type TPatternKind } from "./kinds/kindTypes";
+import type { TBox, TPatternKind } from "./kinds/kindTypes";
 import { layersIn, ringsIn, washIn } from "./layers/layers";
 import { lightBars as lightBarsIn } from "./lightBars/lightBars";
 import { takesOutlines } from "./lines";
@@ -48,7 +48,7 @@ import {
 	withOwnEnds,
 } from "./shared/marks";
 import { lineStrokeOf, meshShape } from "./shared/mesh";
-import { type IPatternMade } from "./shared/parts";
+import type { IPatternMade } from "./shared/parts";
 import { isRepeating, meshAcross, withWholeDashes } from "./shared/repeats";
 import { type IWrap, wrapOf } from "./shared/wrap";
 import { boxInsideMargin } from "./sizes";

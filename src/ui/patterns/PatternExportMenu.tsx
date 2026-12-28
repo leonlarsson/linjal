@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { PATTERN_KINDS, variantOf } from "#/doc/patterns/kinds/kinds";
 import { isRepeating } from "#/doc/patterns/shared/repeats";
-import { type TDoc } from "#/doc/schema";
+import type { TDoc } from "#/doc/schema";
 import { notify } from "#/editor/asking/toasts";
 import { straightTileOf } from "#/editor/patterns/patternCss";
 import { docOfPicture, type IPatternPicture, wholeSizeOf } from "#/editor/patterns/patternLink";

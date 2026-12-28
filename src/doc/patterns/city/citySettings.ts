@@ -8,11 +8,11 @@ import {
 	percent,
 	type TSettings,
 } from "../settings/items";
-import { type IOwnGroup, type TOwnSetting } from "../settings/kinds";
+import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { cityLightAt, isLitOutside } from "./cityLight";
 import { CITY_PLACE_NAMES, cityTipOf, newCityPlace, withCityTip } from "./cityPlaces";
-import { type TCityPlace } from "./cityPlan";
+import type { TCityPlace } from "./cityPlan";
 import {
 	CITY_LISTS,
 	type ICityItem,

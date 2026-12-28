@@ -1,13 +1,13 @@
 import { makeGroup, rectShape } from "../makers";
-import { type TGroup } from "../schema";
-import { type TShape } from "../schema/shape";
+import type { TGroup } from "../schema";
+import type { TShape } from "../schema/shape";
 import { filledShapeFromPathData } from "../svg/svgPath";
 
-import { type TBox } from "./kinds/kindTypes";
+import type { TBox } from "./kinds/kindTypes";
 import type { TPattern } from "./patternSchema";
 import { cropOf } from "./shared/crop";
 import { patternStrokeOf } from "./shared/marks";
-import { type IWrap } from "./shared/wrap";
+import type { IWrap } from "./shared/wrap";
 
 /**
  * What's drawn round a pattern: its margin filled (a shape with the pattern's box as a hole,

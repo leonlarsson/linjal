@@ -1,11 +1,11 @@
 import { RidgelinesSchema } from "#/doc/patterns/ridgelines/ridgelineSchema";
 import { lightnessOf } from "#/lib/color";
 
-import { type TPattern } from "../patternSchema";
+import type { TPattern } from "../patternSchema";
 import { markColorsOf } from "../shared/parts";
 
 import { widthAtSpread } from "./landforms";
-import { type TOrb } from "./ridgelineParts";
+import type { TOrb } from "./ridgelineParts";
 import { newOrb } from "./ridgelineSettings";
 
 type TThrown = Omit<TPattern, "box">;

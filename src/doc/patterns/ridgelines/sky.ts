@@ -1,12 +1,12 @@
 import { combineShapes } from "#/doc/geometry/boolean";
 import { edgeIdsOfSurfaceKey, freshTopologyOf, surfaceKeyOf } from "#/doc/geometry/topology";
 import { newShapeOf } from "#/doc/makers";
-import { type TPaint } from "#/doc/schema/paint";
-import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
+import type { TPaint } from "#/doc/schema/paint";
+import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { mixColors, withAlpha } from "#/lib/color";
 import { clamp, lerp, mod, TAU, type TVec } from "#/lib/math";
 
-import { type TPattern } from "../patternSchema";
+import type { TPattern } from "../patternSchema";
 import { patternStrokeOf } from "../shared/marks";
 import {
 	alikeness,

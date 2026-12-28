@@ -6,8 +6,8 @@ import { newEffect } from "../animation/effects";
 import { sceneOf } from "../display/scene";
 import { newFinish } from "../finishes/finishSettings";
 import { makeGroup, newDoc, newShape } from "../makers";
-import { type TDoc } from "../schema";
-import { type TShape } from "../schema/shape";
+import type { TDoc } from "../schema";
+import type { TShape } from "../schema/shape";
 
 import { DEFAULT_PATTERN } from "./defaults";
 import { makePattern } from "./makePattern";

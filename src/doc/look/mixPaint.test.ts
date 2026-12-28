@@ -5,7 +5,7 @@ import { poseShape } from "../animation/pose";
 import { splitEdge } from "../geometry/network";
 import { freshTopologyOf } from "../geometry/topology";
 import { rectShape } from "../makers";
-import { type TPaint } from "../schema/paint";
+import type { TPaint } from "../schema/paint";
 import { createPrismDoc } from "../starters/prism";
 
 import { mixPaints } from "./mixPaint";

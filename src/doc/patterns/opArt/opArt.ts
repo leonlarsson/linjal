@@ -8,8 +8,8 @@ import {
 	rectShape,
 } from "#/doc/makers";
 import { OpArtWarpSchema } from "#/doc/patterns/opArt/opArtSchema";
-import { type TPaint } from "#/doc/schema/paint";
-import { type TShape } from "#/doc/schema/shape";
+import type { TPaint } from "#/doc/schema/paint";
+import type { TShape } from "#/doc/schema/shape";
 import { lightnessOf, mixColors, withAlpha } from "#/lib/color";
 import { clamp, type IBounds, lerp, TAU, type TVec } from "#/lib/math";
 

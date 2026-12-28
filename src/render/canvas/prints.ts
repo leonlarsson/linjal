@@ -1,4 +1,4 @@
-import { type IDrawGroup, type IDrawLayer, type IPrint } from "#/doc/display/drawList";
+import type { IDrawGroup, IDrawLayer, IPrint } from "#/doc/display/drawList";
 import {
 	applyMatrix,
 	boundsOf,
@@ -9,7 +9,7 @@ import {
 	type TVec,
 } from "#/lib/math";
 
-import { type IRect, type TContext } from "./context";
+import type { IRect, TContext } from "./context";
 import { BLUR_REACH, clipItem, layerOf, reachOf } from "./layers";
 
 /** This many rows of a picture are printed at a time: a large one's pixels all at once take too much. */

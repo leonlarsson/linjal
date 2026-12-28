@@ -5,9 +5,9 @@ import { newEffect } from "../animation/effects";
 import { WIDTH_PROFILES } from "../geometry/widthProfile";
 import { newId } from "../ids";
 import { makeGroup, newDoc } from "../makers";
-import { type TDoc, type TGroup } from "../schema";
-import { type TEffect, type TEffectKind, type TTrack } from "../schema/animation";
-import { type TShape } from "../schema/shape";
+import type { TDoc, TGroup } from "../schema";
+import type { TEffect, TEffectKind, TTrack } from "../schema/animation";
+import type { TShape } from "../schema/shape";
 
 import {
 	box,

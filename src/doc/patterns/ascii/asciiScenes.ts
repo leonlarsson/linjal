@@ -1,4 +1,4 @@
-import { type ASCII_SCENES } from "#/doc/patterns/ascii/asciiSchema";
+import type { ASCII_SCENES } from "#/doc/patterns/ascii/asciiSchema";
 import { clamp, lerp, mod, seededRandom, TAU } from "#/lib/math";
 
 import { noiseField } from "../shared/parts";

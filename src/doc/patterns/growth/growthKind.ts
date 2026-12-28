@@ -1,4 +1,4 @@
-import { type IPatternKind } from "../kinds/kindTypes";
+import type { IPatternKind } from "../kinds/kindTypes";
 import { screenPlaceOf } from "../pixelLand/pixelScreen";
 
 export const growthKind: IPatternKind = {

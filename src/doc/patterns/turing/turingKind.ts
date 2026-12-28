@@ -1,4 +1,4 @@
-import { type IPatternKind } from "../kinds/kindTypes";
+import type { IPatternKind } from "../kinds/kindTypes";
 
 import { finestTuring, TURING_NAMES } from "./turing";
 

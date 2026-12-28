@@ -1,5 +1,5 @@
 import { percent, type TSettings } from "../settings/items";
-import { type IOwnGroup } from "../settings/kinds";
+import type { IOwnGroup } from "../settings/kinds";
 
 import { compositionOf } from "./nuIndustrial";
 

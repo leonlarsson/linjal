@@ -21,13 +21,13 @@ import {
 	tint,
 } from "../look/paint";
 import { pictureOf, recoloredPicture } from "../pixels/draw";
-import { type TBackground } from "../schema";
+import type { TBackground } from "../schema";
 import { PILL_STRETCH } from "../schema/look";
-import { type TPaint } from "../schema/paint";
-import { type TEdge } from "../schema/shape";
+import type { TPaint } from "../schema/paint";
+import type { TEdge } from "../schema/shape";
 import { characterMark } from "../text/characters";
 
-import { type IDrawItem } from "./drawList";
+import type { IDrawItem } from "./drawList";
 import {
 	chainPath,
 	chainsOf,
@@ -37,7 +37,7 @@ import {
 	taperedLinesOf,
 	trimChains,
 } from "./outlines";
-import { type IPosedShape } from "./posed";
+import type { IPosedShape } from "./posed";
 import { isPlainBox, localBoundsOf, unionOf } from "./reach";
 import { rowsOf } from "./rows";
 

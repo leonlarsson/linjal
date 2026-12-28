@@ -10,12 +10,12 @@ import {
 	type TVec,
 } from "#/lib/math";
 
-import { type IDrawGroup, type IDrawItem, type IDrawLayer } from "../display/drawList";
+import type { IDrawGroup, IDrawItem, IDrawLayer } from "../display/drawList";
 import { type IPen, type TPath, walkPath } from "../geometry/path";
 import type { TResolvedPaint } from "../look/paint";
 import { withFlatPixels } from "../pixels/flat";
-import { type TBlend } from "../schema/look";
-import { type TGradientStop } from "../schema/paint";
+import type { TBlend } from "../schema/look";
+import type { TGradientStop } from "../schema/paint";
 
 /**
  * What a drawn picture looks like from far away: its draw groups laid into a coarse grid of

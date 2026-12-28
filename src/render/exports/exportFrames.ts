@@ -1,4 +1,4 @@
-import { type TDoc } from "#/doc/schema";
+import type { TDoc } from "#/doc/schema";
 
 import { newListReceiver, openedList } from "../playing/patternWire";
 import { isSmallDevice } from "../workers/smallDevice";

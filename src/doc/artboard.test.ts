@@ -29,8 +29,8 @@ import {
 	shifted,
 	track,
 } from "./patterns/shared/pictureTesting";
-import { type TDoc } from "./schema";
-import { type TShape } from "./schema/shape";
+import type { TDoc } from "./schema";
+import type { TShape } from "./schema/shape";
 import { STARTERS } from "./starters";
 
 const box = (minX: number, minY: number, maxX: number, maxY: number): IBounds => ({

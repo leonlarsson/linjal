@@ -6,9 +6,9 @@ import { symmetryMatrices } from "../display/posed";
 import { localBoundsOf } from "../display/reach";
 import { curveOfEdge, pointOnCurve } from "../geometry/bezier";
 import { hasStops, mainColorOf } from "../look/paint";
-import { type TEaseCurve } from "../schema/animation";
-import { type TPaint, type TStrokePaint } from "../schema/paint";
-import { type TShape } from "../schema/shape";
+import type { TEaseCurve } from "../schema/animation";
+import type { TPaint, TStrokePaint } from "../schema/paint";
+import type { TShape } from "../schema/shape";
 
 import { placeOnPage } from "./parts";
 import type { IMotionKey } from "./timing";

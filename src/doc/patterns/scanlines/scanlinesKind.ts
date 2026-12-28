@@ -1,4 +1,4 @@
-import { type IPatternKind } from "../kinds/kindTypes";
+import type { IPatternKind } from "../kinds/kindTypes";
 
 import { lightsFrom, PICTURED_SCANLINES } from "./scanlinesLook";
 

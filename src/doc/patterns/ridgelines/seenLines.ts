@@ -1,5 +1,5 @@
-import { type TGradientStop, type TPaint } from "#/doc/schema/paint";
-import { type TEdge, type TPoint } from "#/doc/schema/shape";
+import type { TGradientStop, TPaint } from "#/doc/schema/paint";
+import type { TEdge, TPoint } from "#/doc/schema/shape";
 import { clamp, lerp, type TVec } from "#/lib/math";
 
 import { curveAt, edgeOf, finelyBetween, leanOf, pointOf, yBetween } from "./net";

@@ -23,7 +23,7 @@ import { PictureBoundary } from "../PictureBoundary";
 import { useTilesLook } from "../TilesLook";
 import { usePatternPlayback } from "../usePatternPlayback";
 
-import { type ISharedArrival } from "./opening";
+import type { ISharedArrival } from "./opening";
 import { Preview } from "./Preview";
 import { SIZES } from "./sizes";
 

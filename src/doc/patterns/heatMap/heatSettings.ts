@@ -1,7 +1,7 @@
-import { type TPattern } from "#/doc/patterns/patternSchema";
+import type { TPattern } from "#/doc/patterns/patternSchema";
 
 import { freeIdIn, keptShare, noGlow, percent, type TSettings } from "../settings/items";
-import { type IOwnGroup, type TOwnSetting } from "../settings/kinds";
+import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 const noPaths = ({ heat }: TSettings) => (heat.pathCount === 0 ? "There are no paths." : null);
 

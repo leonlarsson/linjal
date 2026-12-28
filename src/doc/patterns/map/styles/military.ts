@@ -1,5 +1,5 @@
 import { mixColors, withAlpha } from "#/lib/color";
-import { type TVec } from "#/lib/math";
+import type { TVec } from "#/lib/math";
 
 import {
 	alongLine,

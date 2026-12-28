@@ -1,6 +1,6 @@
 import { withArtboard } from "#/doc/artboard";
 import { boxOfPicture, fillsArtboard } from "#/doc/pixels/resize";
-import { type TDoc } from "#/doc/schema";
+import type { TDoc } from "#/doc/schema";
 
 import { fitArtboardIfLost } from "../canvas/view";
 import { cornerOf, useEditor } from "../store/store";

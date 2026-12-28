@@ -1,12 +1,12 @@
 import { lightReachOf } from "#/doc/display/lights";
-import { type TLightSource } from "#/doc/schema/look";
+import type { TLightSource } from "#/doc/schema/look";
 import { changeAnimated, changeShapes } from "#/editor/animating/change";
 import { useEditor } from "#/editor/store/store";
 import { Field, OwnedFields, Section, SelectField, SliderField, SwitchField } from "#/ui/kit";
 
 import { KeyButton } from "../KeyButton";
 
-import { type IShapeSectionsProps } from "./ShapeSections";
+import type { IShapeSectionsProps } from "./ShapeSections";
 import { ShapeLink } from "./TextSections";
 
 const LIGHT_SOURCES: { value: TLightSource; label: string }[] = [

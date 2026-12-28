@@ -7,8 +7,8 @@ import { buildDisplayList } from "../display/buildDisplayList";
 import { BARE_GROUND, shareSeen } from "../finishes/finishReading";
 import { groupIdsUnder, membersOf, pathOfGroup } from "../groups";
 import { makeGroup, newDocOf, polylineShape } from "../makers";
-import { type TDoc, type TGroup } from "../schema";
-import { type TShape, type TTransform } from "../schema/shape";
+import type { TDoc, TGroup } from "../schema";
+import type { TShape, TTransform } from "../schema/shape";
 
 import { movingPatternsOf } from "./motion/patternsAt";
 import { hiddenOfPattern, patternShapesOf, transformOfPattern, uncarriedShapesOf } from "./remake";

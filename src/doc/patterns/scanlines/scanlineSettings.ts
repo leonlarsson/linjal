@@ -16,7 +16,7 @@ import {
 	percent,
 	type TSettings,
 } from "../settings/items";
-import { type IOwnGroup, type TOwnSetting } from "../settings/kinds";
+import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { isSolid, type TScanlinesPicture } from "./scanlinePictures";
 import {

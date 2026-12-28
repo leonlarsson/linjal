@@ -1,12 +1,12 @@
 import { newEffect } from "#/doc/animation/effects";
 import { repairDoc } from "#/doc/checking/repair";
-import { type IDisplayList, type IDrawGroup, type IDrawItem } from "#/doc/display/drawList";
+import type { IDisplayList, IDrawGroup, IDrawItem } from "#/doc/display/drawList";
 import { flattenCurve, nearestOnSegment } from "#/doc/geometry/bezier";
 import { type TPath, type TSegment, transformPath } from "#/doc/geometry/path";
 import type { TResolvedPaint } from "#/doc/look/paint";
 import { ellipseShape, makeGroup, newDoc, newShape, polylineShape, rectShape } from "#/doc/makers";
 import { DOCUMENT_ID, DocSchema, type TDoc } from "#/doc/schema";
-import { type TKeyValue, type TTrack } from "#/doc/schema/animation";
+import type { TKeyValue, TTrack } from "#/doc/schema/animation";
 import { PaintSchema, type TPaint } from "#/doc/schema/paint";
 import { applyMatrix, boundsOf, distance, type IBounds, type TVec } from "#/lib/math";
 

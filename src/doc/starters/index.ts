@@ -1,5 +1,5 @@
 import { newDoc } from "../makers";
-import { type TDoc } from "../schema";
+import type { TDoc } from "../schema";
 
 import { createKaleidoscopeDoc } from "./kaleidoscope";
 import { createLightShowDoc } from "./lightShow";

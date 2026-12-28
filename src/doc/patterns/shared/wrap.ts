@@ -1,4 +1,4 @@
-import { type TPattern } from "#/doc/patterns/patternSchema";
+import type { TPattern } from "#/doc/patterns/patternSchema";
 import { boundsOf, cross, dot, type IBounds, mod, type TMatrix, type TVec } from "#/lib/math";
 
 /**

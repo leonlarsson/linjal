@@ -7,7 +7,7 @@ import { makePattern } from "#/doc/patterns/makePattern";
 import { SashikoSchema } from "#/doc/patterns/sashiko/sashikoSchema";
 import { changedUnderAll, startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { whyLineStyleIsOff } from "#/doc/patterns/settings/whyGreyed";
-import { type TShape } from "#/doc/schema/shape";
+import type { TShape } from "#/doc/schema/shape";
 import { lightnessOf } from "#/lib/color";
 import type { TVec } from "#/lib/math";
 

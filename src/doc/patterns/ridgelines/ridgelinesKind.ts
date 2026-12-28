@@ -1,5 +1,5 @@
 import { NO_LAND_HEIGHT } from "../kinds/kindParts";
-import { type IPatternKind } from "../kinds/kindTypes";
+import type { IPatternKind } from "../kinds/kindTypes";
 
 export const ridgelinesKind: IPatternKind = {
 	id: "ridgelines",

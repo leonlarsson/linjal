@@ -1,4 +1,4 @@
-import { type TPattern } from "#/doc/patterns/patternSchema";
+import type { TPattern } from "#/doc/patterns/patternSchema";
 import { WeaveSchema } from "#/doc/patterns/weave/weaveSchema";
 import { lightnessOf } from "#/lib/color";
 

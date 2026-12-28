@@ -1,7 +1,7 @@
 import { distance, type TVec } from "#/lib/math";
 
 import { flattenCurve, type TCurve } from "../geometry/bezier";
-import { type TShape, type TText } from "../schema/shape";
+import type { TShape, TText } from "../schema/shape";
 
 /**
  * Text set along a line, without its font: how a line is measured, where a run of letters

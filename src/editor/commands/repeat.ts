@@ -3,8 +3,8 @@ import { stampSourceOf, stampsOf } from "#/doc/display/stamps";
 import { groupsForCopies, tracksForCopiedGroups, wholeGroupOf } from "#/doc/groups";
 import { newId } from "#/doc/ids";
 import { ellipseShape, polylineShape } from "#/doc/makers";
-import { type TGroup } from "#/doc/schema";
-import { type TTrack } from "#/doc/schema/animation";
+import type { TGroup } from "#/doc/schema";
+import type { TTrack } from "#/doc/schema/animation";
 import { StampsSchema, type TShape } from "#/doc/schema/shape";
 import { degToRad, radToDeg, type TVec } from "#/lib/math";
 

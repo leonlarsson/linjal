@@ -1,6 +1,6 @@
 import { newId } from "#/doc/ids";
 import { newShapeOf } from "#/doc/makers";
-import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
+import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { splitAlpha } from "#/lib/color";
 import type { TVec } from "#/lib/math";
 

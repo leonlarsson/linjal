@@ -4,10 +4,10 @@ import { readPath, settingOfProperty } from "#/doc/animation/animatable";
 import { poseGroup } from "#/doc/animation/pose";
 import { withRestKept } from "#/doc/finishes/finishInk";
 import { newId } from "#/doc/ids";
-import { type TDoc, type TGroup } from "#/doc/schema";
+import type { TDoc, TGroup } from "#/doc/schema";
 import { KeyframeSchema, type TTrack } from "#/doc/schema/animation";
 
-import { type TPattern } from "../patternSchema";
+import type { TPattern } from "../patternSchema";
 
 import { inSteps, isPatternTrack, PATTERN_PATH } from "./patternsAt";
 

@@ -1,4 +1,4 @@
-import { type LIGHT_SHAPES } from "#/doc/patterns/lightBars/lightBarSchema";
+import type { LIGHT_SHAPES } from "#/doc/patterns/lightBars/lightBarSchema";
 import type { TVec } from "#/lib/math";
 
 export type TLightShape = (typeof LIGHT_SHAPES)[number];

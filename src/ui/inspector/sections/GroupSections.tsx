@@ -1,6 +1,6 @@
 import { poseGroup } from "#/doc/animation/pose";
 import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
-import { type TGroup } from "#/doc/schema";
+import type { TGroup } from "#/doc/schema";
 import { changeAnimated, changeGroup } from "#/editor/animating/change";
 import { selectInside } from "#/editor/commands/groups";
 import { editPattern, shufflePattern } from "#/editor/commands/patterns";

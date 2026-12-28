@@ -1,4 +1,4 @@
-import { type IPatternKind } from "../kinds/kindTypes";
+import type { IPatternKind } from "../kinds/kindTypes";
 
 import { ASCII_SCENE_NAMES, finestCharacter } from "./ascii";
 

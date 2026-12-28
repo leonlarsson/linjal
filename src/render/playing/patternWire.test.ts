@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { buildDisplayList } from "#/doc/display/buildDisplayList";
-import { type IDisplayList } from "#/doc/display/drawList";
-import { type TPatternKind } from "#/doc/patterns/kinds/kindTypes";
+import type { IDisplayList } from "#/doc/display/drawList";
+import type { TPatternKind } from "#/doc/patterns/kinds/kindTypes";
 import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { DEFAULT_GRID, docOfPicture } from "#/editor/patterns/patternLink";
 

@@ -1,5 +1,5 @@
 import { newId } from "../ids";
-import { type TDoc } from "../schema";
+import type { TDoc } from "../schema";
 
 import { withLayers } from "./layers";
 import { isPaintLayer, sheetAt, type TPaintLayer, type TPixelFrame, type TPixels } from "./schema";

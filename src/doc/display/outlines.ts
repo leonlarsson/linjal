@@ -9,12 +9,12 @@ import {
 	reverseCurve,
 	type TCurve,
 } from "../geometry/bezier";
-import { type TPath } from "../geometry/path";
+import type { TPath } from "../geometry/path";
 import { type IShapeIndex, type ITopology, indexShape, paintOfSurface } from "../geometry/topology";
 import { plainLinesOutline } from "../geometry/widthProfile";
-import { type TEdge, type TPoint, type TShape } from "../schema/shape";
+import type { TEdge, TPoint, TShape } from "../schema/shape";
 
-import { type IPosedShape } from "./posed";
+import type { IPosedShape } from "./posed";
 
 /**
  * The surfaces that make up the area a shape encloses: its filled ones, or all of them when

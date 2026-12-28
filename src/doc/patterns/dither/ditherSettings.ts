@@ -1,5 +1,5 @@
 import { noGlow, percent, type TSettings } from "../settings/items";
-import { type IOwnGroup } from "../settings/kinds";
+import type { IOwnGroup } from "../settings/kinds";
 
 /** Why a setting of Dither's does nothing for what it's drawn with, or null when it does. */
 const notDrawnWith =

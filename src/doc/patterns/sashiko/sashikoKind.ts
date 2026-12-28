@@ -1,4 +1,4 @@
-import { type IPatternKind } from "../kinds/kindTypes";
+import type { IPatternKind } from "../kinds/kindTypes";
 
 import { finestSashiko } from "./sashiko";
 import { MOTIF_OPTIONS } from "./sashikoSettings";

@@ -1,8 +1,8 @@
-import { type IScene } from "#/doc/display/posed";
+import type { IScene } from "#/doc/display/posed";
 import { sceneOf } from "#/doc/display/scene";
 import { mainColorOf } from "#/doc/look/paint";
-import { type TDoc } from "#/doc/schema";
-import { type TShape } from "#/doc/schema/shape";
+import type { TDoc } from "#/doc/schema";
+import type { TShape } from "#/doc/schema/shape";
 
 import type { IEditorState, IPreview } from "../store/store";
 

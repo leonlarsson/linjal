@@ -1,5 +1,5 @@
 import { MARK_MOODS } from "../kinds/kindParts";
-import { type IPatternKind } from "../kinds/kindTypes";
+import type { IPatternKind } from "../kinds/kindTypes";
 import { MOST_FLOW_SQUARES, MOST_TRUCHET_TILES } from "../shared/marks";
 import { MOST_CELLS } from "../shared/parts";
 

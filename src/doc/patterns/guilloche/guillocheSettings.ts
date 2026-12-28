@@ -9,7 +9,7 @@ import {
 	percent,
 	type TSettings,
 } from "../settings/items";
-import { type IOwnGroup, type TOwnSetting } from "../settings/kinds";
+import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 import { markColorsOf } from "../shared/parts";
 
 import {

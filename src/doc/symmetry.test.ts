@@ -4,7 +4,7 @@ import { applyMatrix, distance, type TVec } from "#/lib/math";
 
 import { sceneOf } from "./display/scene";
 import { makePoint, newDoc, newShape } from "./makers";
-import { type TSymmetry } from "./schema/shape";
+import type { TSymmetry } from "./schema/shape";
 import {
 	symmetryFrameAt,
 	symmetryFrameOf,

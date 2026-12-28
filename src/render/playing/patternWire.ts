@@ -1,4 +1,4 @@
-import { type IDisplayList, type IDrawGroup, type IDrawItem } from "#/doc/display/drawList";
+import type { IDisplayList, IDrawGroup, IDrawItem } from "#/doc/display/drawList";
 import type { TPath } from "#/doc/geometry/path";
 
 /**

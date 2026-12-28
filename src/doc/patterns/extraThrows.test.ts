@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { EXTRA_THROWS, NEVER_THROWN, withExtraThrow } from "./extraThrows";
 import { PATTERN_KINDS } from "./kinds/kinds";
-import { type TPatternKind } from "./kinds/kindTypes";
+import type { TPatternKind } from "./kinds/kindTypes";
 import { randomPattern } from "./random";
 import { ownSettingsOf, ownValueOf } from "./settings/ownSettings";
 

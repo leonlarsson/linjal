@@ -6,7 +6,7 @@ import { easeAlongCurve } from "../animation/easing";
 import { newEffect } from "../animation/effects";
 import { docMoves } from "../animation/pose";
 import { buildDisplayList } from "../display/buildDisplayList";
-import { type IDrawItem } from "../display/drawList";
+import type { IDrawItem } from "../display/drawList";
 import { FINISH_LOOKS } from "../finishes/finishLooks";
 import { polygonPath, type TPath } from "../geometry/path";
 import { newDoc, newShape, polygonShape, polylineParts, rectShape } from "../makers";

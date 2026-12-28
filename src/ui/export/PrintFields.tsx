@@ -15,7 +15,7 @@ import {
 	type TPrintSettings,
 } from "#/doc/print/paper";
 import { printOrientationOf } from "#/doc/print/printLayout";
-import { type TDoc } from "#/doc/schema";
+import type { TDoc } from "#/doc/schema";
 import { isRepeatingDoc, printSettingsFor } from "#/render/exports/printExport";
 
 import {

@@ -1,8 +1,8 @@
-import { type TShape } from "#/doc/schema/shape";
+import type { TShape } from "#/doc/schema/shape";
 import { parseColor, toHex } from "#/lib/color";
 import { clamp, lerp, seededRandom, type TVec } from "#/lib/math";
 
-import { type TPattern } from "../patternSchema";
+import type { TPattern } from "../patternSchema";
 import { rampOf } from "../shared/parts";
 
 /**

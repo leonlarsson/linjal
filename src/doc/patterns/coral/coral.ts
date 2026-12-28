@@ -8,8 +8,8 @@ import {
 	type TCoralPiece,
 	type TCoralStyle,
 } from "#/doc/patterns/coral/coralSchema";
-import { type TPaint } from "#/doc/schema/paint";
-import { type TShape } from "#/doc/schema/shape";
+import type { TPaint } from "#/doc/schema/paint";
+import type { TShape } from "#/doc/schema/shape";
 import { mixColors } from "#/lib/color";
 import { clamp, type IBounds, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 

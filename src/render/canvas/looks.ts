@@ -1,4 +1,4 @@
-import { type IDrawGroup } from "#/doc/display/drawList";
+import type { IDrawGroup } from "#/doc/display/drawList";
 import { type IPixelPicture, pictureNumber } from "#/doc/pixels/draw";
 
 /** Hashes a value's numbers and words into `state` (two 32-bit FNV-1a hashes run apart). */

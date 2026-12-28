@@ -1,4 +1,4 @@
-import { type IDrawGroup } from "#/doc/display/drawList";
+import type { IDrawGroup } from "#/doc/display/drawList";
 import { scaleOf, type TMatrix } from "#/lib/math";
 
 import { canvasOf, type IRect, supportsFilter, type TContext } from "./context";

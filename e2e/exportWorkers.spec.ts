@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 
-import { type TDoc } from "#/doc/schema";
+import type { TDoc } from "#/doc/schema";
 
 import { expect, openEditor, test } from "./editor";
 

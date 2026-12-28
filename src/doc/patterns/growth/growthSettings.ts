@@ -1,5 +1,5 @@
 import { percent, type TSettings } from "../settings/items";
-import { type IOwnGroup } from "../settings/kinds";
+import type { IOwnGroup } from "../settings/kinds";
 
 const noRods = ({ growth }: TSettings) => (growth.rodAmount === 0 ? "Turn up Rods first." : null);
 

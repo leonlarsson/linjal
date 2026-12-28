@@ -1,12 +1,12 @@
 import { hashToUnit } from "#/lib/math";
 
 import { patternKindOf, variantOf, whyLeftOut } from "./kinds/kinds";
-import { type TPatternSetting } from "./kinds/kindTypes";
+import type { TPatternSetting } from "./kinds/kindTypes";
 import { drawsLines, linesAreOn } from "./lines";
 import { colorMoodOf, colorsTowards, type TGroundUse } from "./moodColors";
 import type { TPattern } from "./patternSchema";
 import { thrownCountsOf } from "./random";
-import { type IOwnNumber, type TPatternMood } from "./settings/kinds";
+import type { IOwnNumber, TPatternMood } from "./settings/kinds";
 import { ownPatch, ownSettingsOf, ownValueOf } from "./settings/ownSettings";
 import { isAngleOfColors, whyNoLineWidth } from "./settings/whyGreyed";
 import { finestSizeIn, SIZE_LIMITS } from "./sizes";

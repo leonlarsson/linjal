@@ -1,6 +1,6 @@
 import type { IBounds } from "#/lib/math";
 
-import { type IRect } from "../canvas/context";
+import type { IRect } from "../canvas/context";
 
 import type { IPackedFrame } from "./patternFrame";
 

@@ -13,7 +13,7 @@ import {
 import { topologyOf } from "#/doc/geometry/topology";
 import { mainColorOf } from "#/doc/look/paint";
 import { fanSurfaces, shadeFacets, subdivideEdges } from "#/doc/operations";
-import { type TPaint } from "#/doc/schema/paint";
+import type { TPaint } from "#/doc/schema/paint";
 
 import { writeAnimated } from "../animating/animate";
 import { notify } from "../asking/toasts";

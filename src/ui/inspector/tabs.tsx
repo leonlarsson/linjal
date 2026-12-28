@@ -1,10 +1,10 @@
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 
-import { type IPreferences, type TToolId } from "#/editor/store/store";
+import type { IPreferences, TToolId } from "#/editor/store/store";
 
-import { type IRailTab, type TIconName } from "../kit";
+import type { IRailTab, TIconName } from "../kit";
 
-import { type IOwner, type TScope } from "./PanelHeader";
+import type { IOwner, TScope } from "./PanelHeader";
 
 // ---------------------------------------------------------------- the panel
 

@@ -1,4 +1,4 @@
-import { type TPattern } from "#/doc/patterns/patternSchema";
+import type { TPattern } from "#/doc/patterns/patternSchema";
 
 /**
  * The things a kind lays out by itself, from its style and its seed, until someone moves or

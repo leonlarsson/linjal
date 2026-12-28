@@ -5,8 +5,8 @@ import {
 	withoutReadyMotions,
 	withReadyMotions,
 } from "#/doc/readyMotions";
-import { type TDoc } from "#/doc/schema";
-import { type TReadyMotion } from "#/doc/schema/animation";
+import type { TDoc } from "#/doc/schema";
+import type { TReadyMotion } from "#/doc/schema/animation";
 import type { TMatrix } from "#/lib/math";
 
 import { drawDisplayList } from "../canvas/drawCanvas";

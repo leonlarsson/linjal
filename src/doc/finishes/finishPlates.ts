@@ -12,14 +12,14 @@ import {
 	translation,
 } from "#/lib/math";
 
-import { type IDrawGroup, type IDrawItem, type IDrawLayer, type IPrint } from "../display/drawList";
+import type { IDrawGroup, IDrawItem, IDrawLayer, IPrint } from "../display/drawList";
 import type { TResolvedPaint } from "../look/paint";
 import { withFlatPixels } from "../pixels/flat";
-import { type TGradientStop } from "../schema/paint";
+import type { TGradientStop } from "../schema/paint";
 
 import { boxPath, filled, grownBox, type IFinishSheet, laid, sheetCut } from "./finishParts";
 import { BARE_GROUND } from "./finishReading";
-import { type TFinish } from "./finishSchema";
+import type { TFinish } from "./finishSchema";
 
 /**
  * A misprint: the picture taken apart into the plates it would be printed from, each laid down a

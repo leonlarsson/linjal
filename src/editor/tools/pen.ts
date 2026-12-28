@@ -1,4 +1,4 @@
-import { type IPosedShape } from "#/doc/display/posed";
+import type { IPosedShape } from "#/doc/display/posed";
 import type { TCurve } from "#/doc/geometry/bezier";
 import {
 	addEdge,
@@ -8,7 +8,7 @@ import {
 	removeLoosePoints,
 	splitEdge,
 } from "#/doc/geometry/network";
-import { type TShape } from "#/doc/schema/shape";
+import type { TShape } from "#/doc/schema/shape";
 import {
 	applyMatrix,
 	applyToDirection,

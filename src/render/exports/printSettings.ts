@@ -1,6 +1,6 @@
 import { PrintSettingsSchema, type TPrintSettings } from "#/doc/print/paper";
 import { layOutPrint } from "#/doc/print/printLayout";
-import { type TDoc } from "#/doc/schema";
+import type { TDoc } from "#/doc/schema";
 import { APP_NAME } from "#/lib/app";
 
 import { isRepeatingDoc } from "./printExport";

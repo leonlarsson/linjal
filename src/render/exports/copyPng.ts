@@ -1,4 +1,4 @@
-import { type TDoc } from "#/doc/schema";
+import type { TDoc } from "#/doc/schema";
 import { notify } from "#/editor/asking/toasts";
 import { editor } from "#/editor/store/store";
 

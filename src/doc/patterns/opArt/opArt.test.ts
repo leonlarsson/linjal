@@ -13,7 +13,7 @@ import { withSettingsEdit } from "../motion/keys";
 import { PatternMotionSchema, settingsAt } from "../motion/patternMotion";
 import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
-import { type IOwnNumber } from "../settings/kinds";
+import type { IOwnNumber } from "../settings/kinds";
 import { ownPatch, ownSettingsOf } from "../settings/ownSettings";
 import { MOST_CELLS } from "../shared/parts";
 import { bentPlace, type IBend } from "../shared/warps";

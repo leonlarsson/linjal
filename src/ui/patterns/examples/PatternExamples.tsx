@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
-import { type TPatternMotion } from "#/doc/patterns/motion/patternMotion";
+import type { TPatternMotion } from "#/doc/patterns/motion/patternMotion";
 import { addressOfExample } from "#/doc/patterns/pages";
 import type { TPatternSettings } from "#/editor/commands/patterns";
 import {

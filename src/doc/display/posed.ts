@@ -11,14 +11,14 @@ import {
 	translation,
 } from "#/lib/math";
 
-import { type TPath } from "../geometry/path";
-import { type IShapeIndex, type ITopology } from "../geometry/topology";
-import { type IFacetLightSpot } from "../look/facets";
-import { type TDoc } from "../schema";
-import { type TBlend } from "../schema/look";
-import { type TShape, type TTransform } from "../schema/shape";
+import type { TPath } from "../geometry/path";
+import type { IShapeIndex, ITopology } from "../geometry/topology";
+import type { IFacetLightSpot } from "../look/facets";
+import type { TDoc } from "../schema";
+import type { TBlend } from "../schema/look";
+import type { TShape, TTransform } from "../schema/shape";
 
-import { type IDrawLayer } from "./drawList";
+import type { IDrawLayer } from "./drawList";
 
 /** A shape at one moment, with what's needed to draw it and to find things in it. */
 export interface IPosedShape {

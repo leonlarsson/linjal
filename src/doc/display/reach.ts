@@ -14,11 +14,11 @@ import { type TPath, transformPath } from "../geometry/path";
 import { walkPlainLines } from "../geometry/plainLines";
 import { type IShapeIndex, pathOfSurface, polygonsOfSurface } from "../geometry/topology";
 import { spanOfPaint } from "../look/paint";
-import { type TEdge, type TPoint, type TShape } from "../schema/shape";
+import type { TEdge, TPoint, TShape } from "../schema/shape";
 
-import { type IDrawItem } from "./drawList";
+import type { IDrawItem } from "./drawList";
 import { enclosingSurfaces } from "./outlines";
-import { type IPosedShape } from "./posed";
+import type { IPosedShape } from "./posed";
 
 /** The box a path reaches in the document, through a matrix, as [minX, minY, maxX, maxY]. */
 export const reachOfPath = (path: TPath, [a, b, c, d, e, f]: TMatrix, pad: number) => {

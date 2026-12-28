@@ -16,7 +16,7 @@ import { isHeavy } from "#/render/pictures/pictureList";
 import { drawRested, newRestedDrawing, putMoved } from "#/render/pictures/restedDrawing";
 import { drawTiled, type IKeptTile, type ITiling, wholeTile } from "#/render/pictures/tiledPicture";
 import { usePainter } from "#/render/pictures/usePainter";
-import { type IPatternLoop } from "#/render/playing/patternLoop";
+import type { IPatternLoop } from "#/render/playing/patternLoop";
 import { pictureOfList, usePatternList } from "#/render/playing/usePatternList";
 import { IconButton, MenuCheckboxItem, pressWithoutFocus, useArrows, ZoomControls } from "#/ui/kit";
 import { BottomBar } from "#/ui/shell/BottomBar";
@@ -29,7 +29,7 @@ import {
 	PlacingBar,
 	shareInPicture,
 } from "../handles/PlaceHandles";
-import { type ITilesLook } from "../TilesLook";
+import type { ITilesLook } from "../TilesLook";
 import { type TFinger, usePictureView } from "../usePictureView";
 
 import { drawGrid, type IDrawnTile } from "./drawGrid";

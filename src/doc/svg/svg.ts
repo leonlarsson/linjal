@@ -14,7 +14,7 @@ import { GRAIN_TILE, grainDataUrl } from "../look/grain";
 import { conicWedges, type TResolvedPaint, wedgesOfLine } from "../look/paint";
 import { SPECK_TILE, speckUrl } from "../look/specks";
 import { withFlatPixels } from "../pixels/flat";
-import { type TBlend } from "../schema/look";
+import type { TBlend } from "../schema/look";
 
 /**
  * A display list written out as SVG. Nothing here needs a browser, and nothing here decides

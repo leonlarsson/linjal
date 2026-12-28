@@ -1,7 +1,7 @@
-import { type TPattern } from "#/doc/patterns/patternSchema";
-import { type TVec } from "#/lib/math";
+import type { TPattern } from "#/doc/patterns/patternSchema";
+import type { TVec } from "#/lib/math";
 
-import { type IOwnNumber } from "./kinds";
+import type { IOwnNumber } from "./kinds";
 
 /**
  * The settings only one kind of pattern goes by, as a list: what each is called, what it does,

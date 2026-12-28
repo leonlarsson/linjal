@@ -6,7 +6,7 @@ import {
 	type TMapPiece,
 	type TMapStyle,
 } from "#/doc/patterns/map/mapSchema";
-import { type TVec } from "#/lib/math";
+import type { TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import { backdropOf, type IPatternMade, noiseField } from "../shared/parts";

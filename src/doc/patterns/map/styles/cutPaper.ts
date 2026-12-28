@@ -3,7 +3,7 @@ import { rampOf } from "#/doc/patterns/shared/parts";
 import { mixColors, withAlpha } from "#/lib/color";
 import { clamp, mod, type TVec } from "#/lib/math";
 
-import { type TMapSheet } from "../mapSheet";
+import type { TMapSheet } from "../mapSheet";
 import { drawGrid, drawRailways, drawRoads, drawTops, drawTravelers, drawTrees } from "../mapSigns";
 
 import { nameTowns, trailsOver } from "./styleParts";

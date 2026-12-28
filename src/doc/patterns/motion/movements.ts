@@ -2,12 +2,7 @@ import { lampsOf } from "#/doc/finishes/finishSettings";
 
 import { DAY_PACE } from "./loopLengths";
 import { settingValue } from "./patternMotion";
-import {
-	type IPatternMotionPreset,
-	type IPresetAmount,
-	type TPatternTrack,
-	type TSettings,
-} from "./presetTypes";
+import type { IPatternMotionPreset, IPresetAmount, TPatternTrack, TSettings } from "./presetTypes";
 
 /** The setting a preset moves in these settings. */
 export const movedBy = (

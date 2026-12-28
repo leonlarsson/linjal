@@ -1,5 +1,5 @@
 import { makeGroup, newShape, rectShape } from "#/doc/makers";
-import { type TStroke } from "#/doc/schema/look";
+import type { TStroke } from "#/doc/schema/look";
 import { ShapeSchema, type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
 import { mixColors } from "#/lib/color";
 import { boundsOf, clamp, type IBounds, lerp, type TVec } from "#/lib/math";

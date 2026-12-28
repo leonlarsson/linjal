@@ -1,5 +1,5 @@
 import { ONLY_KEYS } from "../kinds/kindParts";
-import { type IPatternKind } from "../kinds/kindTypes";
+import type { IPatternKind } from "../kinds/kindTypes";
 import { MOST_CELLS } from "../shared/parts";
 
 import { MOST_SQUARES } from "./oneLineCourse";

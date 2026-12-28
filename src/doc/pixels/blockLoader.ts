@@ -1,4 +1,4 @@
-import { type TDoc } from "../schema";
+import type { TDoc } from "../schema";
 
 import type { IBlockImage } from "./block";
 import { looksOfBlock } from "./blockFrames";

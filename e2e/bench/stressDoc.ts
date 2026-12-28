@@ -1,7 +1,7 @@
 import { newDoc, polygonShape } from "#/doc/makers";
 import { BackgroundSchema, type TDoc } from "#/doc/schema";
 import { GlowSchema } from "#/doc/schema/look";
-import { type TShape } from "#/doc/schema/shape";
+import type { TShape } from "#/doc/schema/shape";
 import { seededRandom } from "#/lib/math";
 
 /**

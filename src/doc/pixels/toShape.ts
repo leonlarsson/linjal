@@ -3,7 +3,7 @@ import type { TVec } from "#/lib/math";
 import { freshTopologyOf } from "../geometry/topology";
 import { makeEdge, makePoint } from "../makers";
 import { numberedIds } from "../patterns/shared/parts";
-import { type TEdge, type TPoint, type TShape } from "../schema/shape";
+import type { TEdge, TPoint, TShape } from "../schema/shape";
 
 import { hexOf, type IPixelPicture, NOTHING } from "./draw";
 

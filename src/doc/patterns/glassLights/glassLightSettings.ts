@@ -10,7 +10,7 @@ import {
 	type TSettings,
 	USUAL_SIZE,
 } from "../settings/items";
-import { type IOwnGroup, type TOwnSetting } from "../settings/kinds";
+import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { glassLightsIn, newGlassLight, type TGlassLight } from "./glassLayout";
 import { GLASS_SHAPE_OPTIONS, glassShapeOf } from "./glassShapes";

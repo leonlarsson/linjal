@@ -13,7 +13,7 @@ import {
 	OneLineSwellSchema,
 } from "#/doc/patterns/oneLine/oneLineSchema";
 import { OpArtLightSchema } from "#/doc/patterns/opArt/opArtSchema";
-import { type TPattern } from "#/doc/patterns/patternSchema";
+import type { TPattern } from "#/doc/patterns/patternSchema";
 import { PixelCloudDeckSchema, PixelFallSchema } from "#/doc/patterns/pixelLand/pixelLandSchema";
 import {
 	RidgelinesLightSchema,
@@ -63,8 +63,8 @@ import { TRUCHET_GROUPS } from "../tilings/truchetSettings";
 import { TURING_GROUPS } from "../turing/turingSettings";
 import { WEAVE_GROUPS } from "../weave/weaveSettings";
 
-import { type TSettings } from "./items";
-import { type IOwnGroup, type TOwnSetting } from "./kinds";
+import type { TSettings } from "./items";
+import type { IOwnGroup, TOwnSetting } from "./kinds";
 
 const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	heatmap: HEAT_GROUPS,

@@ -1,8 +1,8 @@
 import { worksOnGroupAsOne } from "./animation/effects";
 import { newId } from "./ids";
-import { type TDoc, type TGroup } from "./schema";
-import { type TEffect, type TTrack } from "./schema/animation";
-import { type TShape } from "./schema/shape";
+import type { TDoc, TGroup } from "./schema";
+import type { TEffect, TTrack } from "./schema/animation";
+import type { TShape } from "./schema/shape";
 
 /**
  * Groups: shapes that belong together in the layer list (a sign's board, tubes and halo),

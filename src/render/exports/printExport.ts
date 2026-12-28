@@ -1,6 +1,6 @@
 import { patternsFillingArtboard } from "#/doc/artboard";
 import { buildDisplayList } from "#/doc/display/buildDisplayList";
-import { type IDisplayList } from "#/doc/display/drawList";
+import type { IDisplayList } from "#/doc/display/drawList";
 import { pathToSvg } from "#/doc/geometry/path";
 import { membersOf } from "#/doc/groups";
 import { variantOf } from "#/doc/patterns/kinds/kinds";
@@ -10,7 +10,7 @@ import { isRepeating } from "#/doc/patterns/shared/repeats";
 import { writePdf } from "#/doc/pdf/pdfWriter";
 import { POINTS_PER_MM, type TPrintSettings } from "#/doc/print/paper";
 import { floorOf, type IPrintLayout, layOutPrint } from "#/doc/print/printLayout";
-import { type TDoc } from "#/doc/schema";
+import type { TDoc } from "#/doc/schema";
 import type { IBounds, TMatrix } from "#/lib/math";
 
 import { drawDisplayList } from "../canvas/drawCanvas";

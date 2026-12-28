@@ -1,9 +1,4 @@
-import {
-	type TEase,
-	type TEaseCurve,
-	type TKeyValue,
-	type TReadyMotion,
-} from "../schema/animation";
+import type { TEase, TEaseCurve, TKeyValue, TReadyMotion } from "../schema/animation";
 
 /** The eases motions are paced with: each a curve of time across and progress up. */
 export const EASE = {

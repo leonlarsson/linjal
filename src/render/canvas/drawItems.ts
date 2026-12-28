@@ -1,8 +1,8 @@
 import { type IDrawGroup, type IDrawItem, MITER_LIMIT } from "#/doc/display/drawList";
-import { type TPath } from "#/doc/geometry/path";
+import type { TPath } from "#/doc/geometry/path";
 import { multiply, scaleOf, type TMatrix } from "#/lib/math";
 
-import { type TContext } from "./context";
+import type { TContext } from "./context";
 import { isOpaque, styleOf } from "./fillStyles";
 import { drawPicture, drawPixelPicture, type IPicturedItem } from "./pixelPictures";
 import { clipTo, keptPathOf, rowPartsOf, trace } from "./tracePaths";

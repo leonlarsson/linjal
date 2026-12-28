@@ -15,7 +15,7 @@ import {
 } from "#/lib/math";
 
 import { matrixOfShape, symmetryMatrices } from "./display/posed";
-import { type TSymmetry } from "./schema/shape";
+import type { TSymmetry } from "./schema/shape";
 
 /**
  * A symmetry as it lies on the page: where its center is, which way its lines run and where

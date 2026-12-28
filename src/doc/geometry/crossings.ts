@@ -1,6 +1,6 @@
 import type { TVec } from "#/lib/math";
 
-import { type TEdge, type TPoint } from "../schema/shape";
+import type { TEdge, TPoint } from "../schema/shape";
 
 import { curveOfEdge, flattenCurve } from "./bezier";
 

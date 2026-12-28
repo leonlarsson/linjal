@@ -6,7 +6,7 @@ import { pointOfProperty, settingPathOf, surfaceOfProperty } from "./animation/a
 import { EFFECTS } from "./animation/effects";
 import { numbersIn } from "./checking/schemaWalk";
 import { DOCUMENT_ID, DocSchema, type TDoc } from "./schema";
-import { type TTrack } from "./schema/animation";
+import type { TTrack } from "./schema/animation";
 import { PaintSchema, StrokePaintSchema } from "./schema/paint";
 
 /**

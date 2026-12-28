@@ -1,5 +1,5 @@
 import { easeAlongCurve } from "../animation/easing";
-import { type TEaseCurve } from "../schema/animation";
+import type { TEaseCurve } from "../schema/animation";
 
 /**
  * The fewest keyframes that say the same as many samples: what makes a turning wheel two numbers

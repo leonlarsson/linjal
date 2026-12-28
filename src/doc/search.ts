@@ -1,6 +1,6 @@
 import { blocksHere, type TBlockKit } from "./pixels/blockLoader";
 import { isBlockLayer, type TPlacedBlock } from "./pixels/schema";
-import { type TShape } from "./schema/shape";
+import type { TShape } from "./schema/shape";
 
 /** What a block in a picture is called; from its id until the blocks are here. */
 export const nameOfPlaced = (

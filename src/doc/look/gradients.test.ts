@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { buildDisplayList } from "../display/buildDisplayList";
 import { isInsidePolygons } from "../geometry/bezier";
 import { gridShape, newDoc, rectShape } from "../makers";
-import { type TPaint } from "../schema/paint";
-import { type TShape } from "../schema/shape";
+import type { TPaint } from "../schema/paint";
+import type { TShape } from "../schema/shape";
 import { displayListToSvg } from "../svg/svg";
 
 import { mixPaints } from "./mixPaint";

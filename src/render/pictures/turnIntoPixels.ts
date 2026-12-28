@@ -1,7 +1,7 @@
 import { docMoves } from "#/doc/animation/pose";
 import { artworkBox } from "#/doc/artboard";
 import { buildDisplayList } from "#/doc/display/buildDisplayList";
-import { type IDisplayList } from "#/doc/display/drawList";
+import type { IDisplayList } from "#/doc/display/drawList";
 import { newId } from "#/doc/ids";
 import {
 	countColors,
@@ -21,8 +21,8 @@ import {
 	type TPixels,
 } from "#/doc/pixels/schema";
 import { pixelShape } from "#/doc/pixels/shape";
-import { type TDoc } from "#/doc/schema";
-import { type TShape } from "#/doc/schema/shape";
+import type { TDoc } from "#/doc/schema";
+import type { TShape } from "#/doc/schema/shape";
 import type { IBounds } from "#/lib/math";
 
 import { spareCanvas } from "../canvas/context";

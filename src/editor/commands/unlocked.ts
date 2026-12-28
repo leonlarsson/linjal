@@ -1,6 +1,6 @@
 import { membersOf } from "#/doc/groups";
-import { type TDoc } from "#/doc/schema";
-import { type TShape } from "#/doc/schema/shape";
+import type { TDoc } from "#/doc/schema";
+import type { TShape } from "#/doc/schema/shape";
 
 import { editor, selectedShapes } from "../store/store";
 import { editShape } from "../tools/shared";

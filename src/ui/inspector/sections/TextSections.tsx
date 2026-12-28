@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-import { type TShape, type TText } from "#/doc/schema/shape";
+import type { TShape, TText } from "#/doc/schema/shape";
 import { setOverlay } from "#/editor/canvas/toolOverlay";
 import {
 	changeText,

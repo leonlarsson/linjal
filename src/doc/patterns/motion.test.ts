@@ -10,9 +10,9 @@ import { matrixOfShape } from "../display/posed";
 import { sceneOf } from "../display/scene";
 import { newFinish } from "../finishes/finishSettings";
 import { newDoc } from "../makers";
-import { type TDoc } from "../schema";
-import { type TKeyValue } from "../schema/animation";
-import { type TShape } from "../schema/shape";
+import type { TDoc } from "../schema";
+import type { TKeyValue } from "../schema/animation";
+import type { TShape } from "../schema/shape";
 
 import { turnedColors } from "./colors";
 import { DEFAULT_PATTERN } from "./defaults";
@@ -36,7 +36,7 @@ import {
 	withMovedKept,
 	withPreset,
 } from "./motion/usingPresets";
-import { type TPattern } from "./patternSchema";
+import type { TPattern } from "./patternSchema";
 import { withPatternAdded, withPatternRemade } from "./remake";
 import { startingSettingsOf } from "./settings/simple";
 

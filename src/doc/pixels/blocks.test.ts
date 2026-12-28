@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { checkDoc } from "../checking/check";
 import { repairDoc } from "../checking/repair";
 import { newDocOf } from "../makers";
-import { type TDoc } from "../schema";
+import type { TDoc } from "../schema";
 
 import { drawBlock, type IBlockRecipe, type IDrawOptions, isMadeByCode } from "./block";
 import { loadBlocks } from "./blockLoader";

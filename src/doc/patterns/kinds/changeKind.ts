@@ -12,7 +12,7 @@ import { dealtAnew } from "../shared/dealt";
 import { withSpectrogramStyle } from "../spectrogram/spectrogramLook";
 
 import { patternKindOf, variantOf } from "./kinds";
-import { type TPatternKind, type TPatternSettingsLike, type TStartingSetting } from "./kindTypes";
+import type { TPatternKind, TPatternSettingsLike, TStartingSetting } from "./kindTypes";
 
 /**
  * A pattern whatever its colors: alike for two that differ in nothing else. All of them are given

@@ -4,7 +4,7 @@ import { isAnimatable, readProperty, type TOwner, writeProperty } from "#/doc/an
 import { sampleTrack, trackOf } from "#/doc/animation/pose";
 import { newId } from "#/doc/ids";
 import { DOCUMENT_ID, docOwnerOf, type IDocOwner, type TDoc } from "#/doc/schema";
-import { type TEase, type TKeyValue } from "#/doc/schema/animation";
+import type { TEase, TKeyValue } from "#/doc/schema/animation";
 
 import { editor } from "../store/store";
 

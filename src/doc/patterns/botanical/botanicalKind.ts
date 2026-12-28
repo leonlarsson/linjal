@@ -1,5 +1,5 @@
 import { NO_PLANT_WAY } from "../kinds/kindParts";
-import { type IPatternKind } from "../kinds/kindTypes";
+import type { IPatternKind } from "../kinds/kindTypes";
 
 import { PLANTS_PER_SQUARE } from "./botanical";
 import { BOTANICAL_COLORS, plantColorsOf } from "./botanicalLooks";

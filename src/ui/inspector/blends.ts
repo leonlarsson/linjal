@@ -1,4 +1,4 @@
-import { type TBlend } from "#/doc/schema/look";
+import type { TBlend } from "#/doc/schema/look";
 
 export const BLENDS: { value: TBlend; label: string }[] = [
 	{ value: "normal", label: "Normal" },

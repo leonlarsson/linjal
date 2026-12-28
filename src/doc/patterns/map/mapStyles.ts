@@ -1,4 +1,4 @@
-import { type TMapStyle } from "#/doc/patterns/map/mapSchema";
+import type { TMapStyle } from "#/doc/patterns/map/mapSchema";
 
 import { drawFlight } from "./mapFlight";
 import { drawAtlas } from "./styles/atlas";

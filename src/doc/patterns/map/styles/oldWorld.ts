@@ -2,7 +2,7 @@ import { turnOf } from "#/doc/patterns/coral/coralGrowth";
 import { contourLines } from "#/doc/patterns/shared/marks";
 import { simplified } from "#/doc/patterns/shared/parts";
 import { mixColors, withAlpha } from "#/lib/color";
-import { type TVec } from "#/lib/math";
+import type { TVec } from "#/lib/math";
 
 import { slimLoop, type TMapSheet } from "../mapSheet";
 import {

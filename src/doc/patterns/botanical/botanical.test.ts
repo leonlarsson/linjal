@@ -17,7 +17,7 @@ import { NOTHING_HELD, withHeld } from "../holds";
 import { PATTERN_MOTIONS } from "../motion/presets";
 import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
-import { type TOwnSetting } from "../settings/kinds";
+import type { TOwnSetting } from "../settings/kinds";
 
 import { plantColorsOf } from "./botanicalLooks";
 import { PLANT_SETTINGS, SPECIES_SETTINGS, speciesListOf } from "./botanicalSettings";

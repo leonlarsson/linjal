@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { colorSetPatch } from "#/doc/patterns/colors";
 import { apartFromColors } from "#/doc/patterns/kinds/changeKind";
-import { type IColorSet } from "#/doc/patterns/kinds/kindTypes";
+import type { IColorSet } from "#/doc/patterns/kinds/kindTypes";
 import { type IPicturePart, isOnlyNudged } from "#/doc/patterns/pictureParts";
 import type { TPatternSettings } from "#/editor/commands/patterns";
 import { DEFAULT_GRID } from "#/editor/patterns/patternLink";

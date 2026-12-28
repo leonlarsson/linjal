@@ -1,6 +1,6 @@
-import { type TPattern } from "../patternSchema";
+import type { TPattern } from "../patternSchema";
 
-import { type TPatternMotion } from "./patternMotion";
+import type { TPatternMotion } from "./patternMotion";
 
 /** How a preset is set: how many times it goes round in a loop, and how far. */
 export interface IPresetTune {

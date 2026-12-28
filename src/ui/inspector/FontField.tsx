@@ -1,4 +1,4 @@
-import { type TFontId } from "#/doc/schema/shape";
+import type { TFontId } from "#/doc/schema/shape";
 import { fontChoices } from "#/editor/commands/text";
 
 import { SelectField } from "../kit";

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { IPdfPage } from "#/doc/pdf/pdfWriter";
 import type { TPrintSettings } from "#/doc/print/paper";
 import { floorOf } from "#/doc/print/printLayout";
-import { type TDoc } from "#/doc/schema";
+import type { TDoc } from "#/doc/schema";
 import { drawPrintPages, type IPrintable, printableOf } from "#/render/exports/printExport";
 
 import styles from "./PrintPreview.module.css";

@@ -1,12 +1,12 @@
-import { type TCircuitPart } from "#/doc/patterns/circuitBoard/circuitSchema";
-import { type TCoralPiece } from "#/doc/patterns/coral/coralSchema";
-import { type TMapPiece } from "#/doc/patterns/map/mapSchema";
+import type { TCircuitPart } from "#/doc/patterns/circuitBoard/circuitSchema";
+import type { TCoralPiece } from "#/doc/patterns/coral/coralSchema";
+import type { TMapPiece } from "#/doc/patterns/map/mapSchema";
 import { MOST_TUNNELS } from "#/doc/patterns/opArt/opArtSchema";
 import { ScanlinesBandSchema, ScanlinesFaultSchema } from "#/doc/patterns/scanlines/scanlineSchema";
-import { type TTuringPlace } from "#/doc/patterns/turing/turingSchema";
+import type { TTuringPlace } from "#/doc/patterns/turing/turingSchema";
 
 import { ASCII_SCENE_SETTINGS, placedAsciiScenesOf } from "../ascii/asciiSettings";
-import { type TSpecies } from "../botanical/botanicalLooks";
+import type { TSpecies } from "../botanical/botanicalLooks";
 import {
 	PLANT_SETTINGS,
 	placedPlantsOf,
@@ -16,7 +16,7 @@ import {
 import { CIRCUIT_PART_NAMES } from "../circuitBoard/circuitBoard";
 import { CIRCUIT_PART_SETTINGS, placedCircuitOf } from "../circuitBoard/circuitSettings";
 import { CITY_PLACE_NAMES } from "../city/cityPlaces";
-import { type TCityPlace } from "../city/cityPlan";
+import type { TCityPlace } from "../city/cityPlan";
 import { CITY_PLACE_SETTINGS, CITY_THING_SETTINGS, placedCityOf } from "../city/citySettings";
 import { CITY_LISTS, cityThingNameOf, type TCityList } from "../city/cityThings";
 import { CORAL_PIECE_NAMES } from "../coral/coral";
@@ -61,7 +61,7 @@ import {
 	type TLineCompanion,
 	type TLineShape,
 } from "../oneLine/oneLineSettings";
-import { type TWarp } from "../opArt/opArt";
+import type { TWarp } from "../opArt/opArt";
 import { newTunnel, type TTunnel, warpNameOf } from "../opArt/opArtLook";
 import { placedWarpsOf, TUNNEL_SETTINGS, WARP_SETTINGS } from "../opArt/opArtSettings";
 import { PIXEL_THING_SETTINGS, placedPixelThingsOf } from "../pixelLand/pixelLandSettings";
@@ -79,7 +79,7 @@ import {
 	WAVED_LANDFORM_SETTINGS,
 } from "../ridgelines/ridgelineSettings";
 import { MOTIF_SETTINGS } from "../sashiko/sashikoSettings";
-import { type TScanlinesPicture } from "../scanlines/scanlinePictures";
+import type { TScanlinesPicture } from "../scanlines/scanlinePictures";
 import {
 	placedPicturesOf,
 	placedRowsOf,
@@ -92,9 +92,9 @@ import {
 import { pictureNameOf } from "../scanlines/scanlinesLook";
 import { soundNameOf } from "../spectrogram/spectrogramLook";
 import { placedVoicesOf, VOICE_SETTINGS } from "../spectrogram/spectrogramSettings";
-import { type TSpectrogramVoice } from "../spectrogram/spectrogramSound";
+import type { TSpectrogramVoice } from "../spectrogram/spectrogramSound";
 import { placedFiguresOf, SPLIT_FIGURE_SETTINGS } from "../splitColor/splitColorSettings";
-import { type TSplitFigure } from "../splitColor/splitFigures";
+import type { TSplitFigure } from "../splitColor/splitFigures";
 import { SPLIT_FIGURE_NAMES } from "../splitColor/splitLook";
 import { TURING_PLACE_NAMES } from "../turing/turing";
 import { placedTuringOf, TURING_PLACE_SETTINGS } from "../turing/turingSettings";

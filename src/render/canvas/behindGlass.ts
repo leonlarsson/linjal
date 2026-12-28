@@ -1,10 +1,10 @@
-import { type IDisplayList, type IDrawGroup } from "#/doc/display/drawList";
+import type { IDisplayList, IDrawGroup } from "#/doc/display/drawList";
 import { clearOf, type IGlassPane } from "#/doc/finishes/finishGlass";
 import { multiply, scaleOf, type TMatrix } from "#/lib/math";
 
 import { canvasOf, type IRect, spareCanvas, type TContext } from "./context";
 import { isSameView, KEPT_PIXELS_EACH } from "./keptLayers";
-import { type ILayer } from "./layers";
+import type { ILayer } from "./layers";
 
 /**
  * What was last drawn to be seen through glass, by how deep that is: a pattern behind glass that's

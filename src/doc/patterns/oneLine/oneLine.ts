@@ -1,7 +1,7 @@
 import { partOfCurve, type TCurve } from "#/doc/geometry/bezier";
 import { newId } from "#/doc/ids";
 import { makeGroup, newShapeOf } from "#/doc/makers";
-import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
+import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { contrastOn, mixColors, shade } from "#/lib/color";
 import { clamp, degToRad, lerp, lerpVec, mod, TAU, type TVec } from "#/lib/math";
 

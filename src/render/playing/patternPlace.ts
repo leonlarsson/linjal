@@ -9,7 +9,7 @@ import {
 	type TVec,
 } from "#/lib/math";
 
-import { type IRect } from "../canvas/context";
+import type { IRect } from "../canvas/context";
 
 import type { IFramePlace } from "./patternFrame";
 

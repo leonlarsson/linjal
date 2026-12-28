@@ -28,7 +28,7 @@ import { OWN_KEYS, withOwnScaled } from "#/doc/patterns/settings/ownSettings";
 import { roomOfStyle } from "#/doc/patterns/spectrogram/spectrogramLook";
 import { BackgroundSchema } from "#/doc/schema";
 import { AnimationSchema } from "#/doc/schema/animation";
-import { type TShape } from "#/doc/schema/shape";
+import type { TShape } from "#/doc/schema/shape";
 import { ColorSchema } from "#/doc/schema/values";
 import { storedColorOf } from "#/lib/cssColor";
 

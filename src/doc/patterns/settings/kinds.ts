@@ -1,4 +1,4 @@
-import { type TSettings } from "./items";
+import type { TSettings } from "./items";
 
 interface IOwnSetting<T = TSettings> {
 	/**

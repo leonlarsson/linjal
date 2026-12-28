@@ -1,10 +1,10 @@
 import { buildDisplayList } from "#/doc/display/buildDisplayList";
-import { type IDisplayList } from "#/doc/display/drawList";
+import type { IDisplayList } from "#/doc/display/drawList";
 import { newDocOf } from "#/doc/makers";
 import { makePattern } from "#/doc/patterns/makePattern";
 import { gridTilesOf, type IPatternPicture, wholeSizeOf } from "#/editor/patterns/patternLink";
 import { drawDisplayList, renderToCanvas } from "#/render/canvas/drawCanvas";
-import { type IPlacing } from "#/render/pictures/restedDrawing";
+import type { IPlacing } from "#/render/pictures/restedDrawing";
 
 import { MOST_PREVIEW_PIXELS } from "./sizes";
 

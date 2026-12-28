@@ -2,7 +2,7 @@ import { CITY_LISTS, type TCityList } from "../city/cityThings";
 import { DEFAULT_PATTERN } from "../defaults";
 import { ownScaleOf, withVariant } from "../kinds/changeKind";
 import { patternKindOf, whyLeftOut } from "../kinds/kinds";
-import { type IPatternKind, type TPatternKind, type TPatternSetting } from "../kinds/kindTypes";
+import type { IPatternKind, TPatternKind, TPatternSetting } from "../kinds/kindTypes";
 import { drawsOwnLines, lineSwitchNameOf, linesAreOn, linesOf } from "../lines";
 import type { TPattern } from "../patternSchema";
 import { RidgelinesOrbSchema } from "../ridgelines/ridgelineSchema";

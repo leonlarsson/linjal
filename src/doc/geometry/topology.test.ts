@@ -9,8 +9,8 @@ import { PATTERN_KINDS } from "../patterns/kinds/kinds";
 import { makePattern } from "../patterns/makePattern";
 import { startingSettingsOf } from "../patterns/settings/simple";
 import { circlesOf, numberedIds, outlinesParts } from "../patterns/shared/parts";
-import { type TDoc } from "../schema";
-import { type TShape } from "../schema/shape";
+import type { TDoc } from "../schema";
+import type { TShape } from "../schema/shape";
 
 import { removeEdges, splitEdge } from "./network";
 import { freshTopologyOf, keepSurfaces, surfaceAt } from "./topology";

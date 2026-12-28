@@ -5,9 +5,9 @@ import { sceneOf } from "#/doc/display/scene";
 import { newId } from "#/doc/ids";
 import { mainColorOf } from "#/doc/look/paint";
 import { DEFAULT_BRUSH, newShape } from "#/doc/makers";
-import { type TDoc } from "#/doc/schema";
+import type { TDoc } from "#/doc/schema";
 import { AnimationSchema, type TEffect } from "#/doc/schema/animation";
-import { type TShape, type TSymmetry } from "#/doc/schema/shape";
+import type { TShape, TSymmetry } from "#/doc/schema/shape";
 import {
 	type ISymmetryFrame,
 	symmetryFrameAt,

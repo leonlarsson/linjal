@@ -1,16 +1,16 @@
-import { type TVec } from "#/lib/math";
+import type { TVec } from "#/lib/math";
 
 import { finishIdOf, isSameUnfinished, withFinishSheet } from "../finishes/finishSheet";
 import { membersOf } from "../groups";
-import { type TDoc, type TGroup } from "../schema";
-import { type TShape, type TTransform } from "../schema/shape";
+import type { TDoc, TGroup } from "../schema";
+import type { TShape, TTransform } from "../schema/shape";
 
 import { AT_REST, doneKnown, doneTo, transformCarried } from "./carry";
 import { callingBySize, newIdsIn, pairedPlaces } from "./ids";
-import { type TBox } from "./kinds/kindTypes";
+import type { TBox } from "./kinds/kindTypes";
 import { makePattern } from "./makePattern";
 import type { TPattern } from "./patternSchema";
-import { type IPatternMade } from "./shared/parts";
+import type { IPatternMade } from "./shared/parts";
 
 type TShapesAndGroups = Pick<TDoc, "shapes" | "groups">;
 

@@ -15,9 +15,9 @@ import {
 } from "#/doc/geometry/topology";
 import { newId } from "#/doc/ids";
 import { applyTransform, centerOrigin, transformPoints } from "#/doc/operations";
-import { type TDoc } from "#/doc/schema";
-import { type TPaint } from "#/doc/schema/paint";
-import { type TShape } from "#/doc/schema/shape";
+import type { TDoc } from "#/doc/schema";
+import type { TPaint } from "#/doc/schema/paint";
+import type { TShape } from "#/doc/schema/shape";
 import { applyMatrix, scaleOf, type TVec } from "#/lib/math";
 
 import { notify } from "../asking/toasts";

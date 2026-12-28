@@ -5,7 +5,7 @@ import { newDoc } from "#/doc/makers";
 import { ASCII_SCENES } from "#/doc/patterns/ascii/asciiSchema";
 import { makePattern } from "#/doc/patterns/makePattern";
 import { startingSettingsOf } from "#/doc/patterns/settings/simple";
-import { type TShape } from "#/doc/schema/shape";
+import type { TShape } from "#/doc/schema/shape";
 import { displayListToSvg } from "#/doc/svg/svg";
 import { characterMark, characterPath } from "#/doc/text/characters";
 

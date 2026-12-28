@@ -8,8 +8,8 @@ import {
 } from "#/doc/finishes/finishGlass";
 import { applyMatrix, invert, lerp, multiply, scaleOf, type TMatrix, type TVec } from "#/lib/math";
 
-import { type IRect, type TContext } from "./context";
-import { type ILayer } from "./layers";
+import type { IRect, TContext } from "./context";
+import type { ILayer } from "./layers";
 
 /**
  * Draws what's behind a pane of ribbed glass (`doc/finishes/finishGlass.ts`): a picture already drawn is

@@ -2,7 +2,7 @@ import { PILL_HANDLES, type TMarkOutline, type TPath } from "#/doc/geometry/path
 import { characterPath } from "#/doc/text/characters";
 import { TAU } from "#/lib/math";
 
-import { type TContext } from "./context";
+import type { TContext } from "./context";
 
 /**
  * Paths of at least this many pieces are traced once into a `Path2D` and kept with the path, so a

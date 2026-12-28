@@ -1,4 +1,4 @@
-import { type TPattern } from "#/doc/patterns/patternSchema";
+import type { TPattern } from "#/doc/patterns/patternSchema";
 import { colorOfLab } from "#/lib/color";
 
 import { drawCanoe } from "./pixelCanoe";

@@ -1,7 +1,7 @@
 import { mixColors, parseColor, toHex } from "#/lib/color";
 import { clamp, invert, lerp, multiply, type TMatrix } from "#/lib/math";
 
-import { type IDrawGroup, type IDrawItem } from "../display/drawList";
+import type { IDrawGroup, IDrawItem } from "../display/drawList";
 import type { TMarkOutline } from "../geometry/path";
 import { characterMark } from "../text/characters";
 
@@ -15,7 +15,7 @@ import {
 	throwsAt,
 } from "./asciiCharacters";
 import { boxPath, filled, type IFinishSheet, laid, sheetCut, unitOf } from "./finishParts";
-import { type TFinish } from "./finishSchema";
+import type { TFinish } from "./finishSchema";
 import { lightOfPicture } from "./pictureLight";
 
 /**

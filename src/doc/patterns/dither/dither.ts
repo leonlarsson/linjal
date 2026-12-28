@@ -1,6 +1,6 @@
 import { makeGroup, newShapeOf } from "#/doc/makers";
-import { type TDotShape } from "#/doc/schema/look";
-import { type TPoint, type TShape } from "#/doc/schema/shape";
+import type { TDotShape } from "#/doc/schema/look";
+import type { TPoint, TShape } from "#/doc/schema/shape";
 import { clamp, degToRad, lerp, seededRandom, TAU } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";

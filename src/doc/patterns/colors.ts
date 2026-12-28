@@ -2,7 +2,7 @@ import { hsvToRgb, mixColors, toHex } from "#/lib/color";
 import { seededRandom } from "#/lib/math";
 
 import { patternKindOf } from "./kinds/kinds";
-import { type IColorSet, type TPatternKind } from "./kinds/kindTypes";
+import type { IColorSet, TPatternKind } from "./kinds/kindTypes";
 import type { TPattern } from "./patternSchema";
 import { NO_LAND_COLORS } from "./pixelLand/pixelLook";
 import { threadsOn } from "./sashiko/cloth";

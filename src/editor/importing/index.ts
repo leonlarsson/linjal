@@ -1,8 +1,8 @@
 import { mainColorOf } from "#/doc/look/paint";
 import { makeGroup, newDoc } from "#/doc/makers";
 import { pdfToSvg } from "#/doc/pdf/readPdf";
-import { type TGroup } from "#/doc/schema";
-import { type TShape } from "#/doc/schema/shape";
+import type { TGroup } from "#/doc/schema";
+import type { TShape } from "#/doc/schema/shape";
 import { svgInText } from "#/doc/svg/svgText";
 
 import { openReadyMotions } from "../animating/readyMotions";

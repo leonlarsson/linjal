@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vitest";
 
 import { buildDisplayList } from "#/doc/display/buildDisplayList";
-import { type IDisplayList, type IDrawGroup } from "#/doc/display/drawList";
+import type { IDisplayList, IDrawGroup } from "#/doc/display/drawList";
 import { coversOf } from "#/doc/finishes/finishInk";
 import { FinishesSchema, type TFinish } from "#/doc/finishes/finishSchema";
 import { withSettingsEdit } from "#/doc/patterns/motion/keys";
 import { settingsAt } from "#/doc/patterns/motion/patternMotion";
 import { randomPattern } from "#/doc/patterns/random";
-import { type TDoc } from "#/doc/schema";
+import type { TDoc } from "#/doc/schema";
 import { MOVING_EXAMPLES, pictureOfExample } from "#/editor/examples/patternExamples";
 import { docOfPicture, GridSchema, type IPatternPicture } from "#/editor/patterns/patternLink";
 

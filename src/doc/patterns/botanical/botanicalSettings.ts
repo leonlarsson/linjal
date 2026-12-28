@@ -8,7 +8,7 @@ import {
 	percent,
 	type TSettings,
 } from "../settings/items";
-import { type IOwnGroup, type TOwnSetting } from "../settings/kinds";
+import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { newPlant, speciesNamed, type TPlant, type TSpecies, withRootAt } from "./botanicalLooks";
 import { PLANT_NAMES, plantLabelOf } from "./plantsNamed";

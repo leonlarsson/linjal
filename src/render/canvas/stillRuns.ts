@@ -1,8 +1,8 @@
-import { type IDrawGroup } from "#/doc/display/drawList";
-import { type TPath } from "#/doc/geometry/path";
-import { type TMatrix } from "#/lib/math";
+import type { IDrawGroup } from "#/doc/display/drawList";
+import type { TPath } from "#/doc/geometry/path";
+import type { TMatrix } from "#/lib/math";
 
-import { type ILayer } from "./layers";
+import type { ILayer } from "./layers";
 
 /** A run of shapes that were the same in the last frame, as one picture of them. */
 export interface IStillRun {

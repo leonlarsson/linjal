@@ -1,12 +1,12 @@
 import { newId } from "#/doc/ids";
 import { makeGroup, newShapeOf, rectShape } from "#/doc/makers";
-import { type TStroke } from "#/doc/schema/look";
-import { type TPaint } from "#/doc/schema/paint";
-import { type TEdge, type TShape } from "#/doc/schema/shape";
+import type { TStroke } from "#/doc/schema/look";
+import type { TPaint } from "#/doc/schema/paint";
+import type { TEdge, TShape } from "#/doc/schema/shape";
 import { withAlpha } from "#/lib/color";
 import { clamp } from "#/lib/math";
 
-import { type TPattern } from "../patternSchema";
+import type { TPattern } from "../patternSchema";
 import { patternStrokeOf } from "../shared/marks";
 import {
 	type IPatternMade,

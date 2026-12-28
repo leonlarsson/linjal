@@ -1,6 +1,6 @@
 import type { TVec } from "#/lib/math";
 
-import { type TShape } from "../schema/shape";
+import type { TShape } from "../schema/shape";
 
 import type { TCurve } from "./bezier";
 

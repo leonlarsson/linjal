@@ -12,8 +12,8 @@ import {
 	polylineShape,
 } from "../makers";
 import { shadeFacets } from "../operations";
-import { type TDoc } from "../schema";
-import { type TTrack } from "../schema/animation";
+import type { TDoc } from "../schema";
+import type { TTrack } from "../schema/animation";
 
 const MINT = "#2ff0b4";
 const AMBER = "#ffb224";

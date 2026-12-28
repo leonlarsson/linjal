@@ -1,5 +1,5 @@
 import { hasStops } from "#/doc/look/paint";
-import { type TGradientStop, type TPaint } from "#/doc/schema/paint";
+import type { TGradientStop, TPaint } from "#/doc/schema/paint";
 import { mixColors, withAlpha } from "#/lib/color";
 import { distance, radToDeg, type TVec } from "#/lib/math";
 

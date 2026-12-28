@@ -5,7 +5,7 @@ import { lightnessOf } from "#/lib/color";
 import { DEFAULT_PATTERN } from "./defaults";
 import { NOTHING_HELD, randomPatternFor, type THeld, thrownFrom } from "./holds";
 import { PATTERN_KINDS } from "./kinds/kinds";
-import { type TPatternKind } from "./kinds/kindTypes";
+import type { TPatternKind } from "./kinds/kindTypes";
 import { withPlacesDealt } from "./opArt/opArtLook";
 import type { TPattern } from "./patternSchema";
 import {

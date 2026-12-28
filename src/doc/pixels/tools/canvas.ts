@@ -1,7 +1,7 @@
 import { colorOfPlace, type IDrawnPixels, NOTHING } from "../drawn";
 import { clamp, seededRandom } from "../field";
-import { type ILettersInHand } from "../letters";
-import { type IStampInHand } from "../ownBrush";
+import type { ILettersInHand } from "../letters";
+import type { IStampInHand } from "../ownBrush";
 import { FACING_PARTS, type IPaint, type IPixelBox, SHADE_PARTS } from "../paint";
 import { SHADES } from "../ramps";
 import { type IMask, isInMask } from "../selection";

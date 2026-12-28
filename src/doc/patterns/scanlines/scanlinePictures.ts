@@ -8,7 +8,7 @@ import {
 	stretched,
 	type TScreenLight,
 } from "#/doc/finishes/screenLight";
-import { type TPattern } from "#/doc/patterns/patternSchema";
+import type { TPattern } from "#/doc/patterns/patternSchema";
 import { LETTERING } from "#/doc/starters/lettering";
 import { flattenSubpath, parsePathData } from "#/doc/svg/svgPath";
 import { clamp, degToRad, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";

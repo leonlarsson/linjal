@@ -1,4 +1,4 @@
-import { type IDisplayList, type IDrawGroup } from "#/doc/display/drawList";
+import type { IDisplayList, IDrawGroup } from "#/doc/display/drawList";
 
 import { isOnlyGlassNew } from "../canvas/behindGlass";
 import { spareCanvas } from "../canvas/context";

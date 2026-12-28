@@ -7,14 +7,14 @@ import {
 import { colorOfGradientAt, type TGradientPaint } from "#/doc/look/paint";
 import { newShapeOf } from "#/doc/makers";
 import { FacetsSchema } from "#/doc/schema/look";
-import { type TPaint } from "#/doc/schema/paint";
-import { type TShape } from "#/doc/schema/shape";
+import type { TPaint } from "#/doc/schema/paint";
+import type { TShape } from "#/doc/schema/shape";
 import { shade } from "#/lib/color";
 import { seededRandom, type TVec } from "#/lib/math";
 
 import { patternLineColor } from "../lines";
 import type { TPattern } from "../patternSchema";
-import { type IMesh } from "../tilings/tilings";
+import type { IMesh } from "../tilings/tilings";
 
 import { patternStrokeOf } from "./marks";
 import {
@@ -27,7 +27,7 @@ import {
 	sharesOf,
 } from "./parts";
 import { colorAcross, withWholeDashes } from "./repeats";
-import { type IWrap } from "./wrap";
+import type { IWrap } from "./wrap";
 
 /** How far each cell of a mesh strays along its gradient, so neighbours differ a little. */
 const CELL_VARIATION = 0.16;

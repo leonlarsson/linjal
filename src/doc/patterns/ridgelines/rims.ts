@@ -1,7 +1,7 @@
-import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
+import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { lerp, type TVec } from "#/lib/math";
 
-import { type TPattern } from "../patternSchema";
+import type { TPattern } from "../patternSchema";
 import { numberedIds } from "../shared/parts";
 
 import { edgeOf, pointOf } from "./net";

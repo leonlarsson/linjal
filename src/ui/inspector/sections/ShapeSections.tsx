@@ -1,5 +1,5 @@
-import { type TDoc } from "#/doc/schema";
-import { type TShape } from "#/doc/schema/shape";
+import type { TDoc } from "#/doc/schema";
+import type { TShape } from "#/doc/schema/shape";
 import { changeAnimated, changeShapes } from "#/editor/animating/change";
 import { clearKeys } from "#/editor/commands/keyframes";
 import { selectLinked, unlinkSelection } from "#/editor/commands/links";
@@ -12,7 +12,7 @@ import { PixelSizeLine } from "#/ui/pixels/PixelPanel";
 import { Actions } from "../Actions";
 import { BLENDS } from "../blends";
 import { KeyButton } from "../KeyButton";
-import { type ILook, type ILookTarget } from "../StyleSections";
+import type { ILook, ILookTarget } from "../StyleSections";
 
 // ---------------------------------------------------------------- one or more shapes
 

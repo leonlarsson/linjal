@@ -1,4 +1,4 @@
-import { type TPattern } from "#/doc/patterns/patternSchema";
+import type { TPattern } from "#/doc/patterns/patternSchema";
 import { PIXEL_THING_SORTS } from "#/doc/patterns/pixelLand/pixelLandSchema";
 
 /**

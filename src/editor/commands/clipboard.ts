@@ -5,9 +5,9 @@ import { edgeIdsOfSurfaceKey } from "#/doc/geometry/topology";
 import { groupsForCopies, tracksForCopiedGroups } from "#/doc/groups";
 import { newId } from "#/doc/ids";
 import { copyOfShape } from "#/doc/operations";
-import { type TDoc } from "#/doc/schema";
-import { type TTrack } from "#/doc/schema/animation";
-import { type TShape } from "#/doc/schema/shape";
+import type { TDoc } from "#/doc/schema";
+import type { TTrack } from "#/doc/schema/animation";
+import type { TShape } from "#/doc/schema/shape";
 import { displayListToSvg } from "#/doc/svg/svg";
 
 import { notify } from "../asking/toasts";

@@ -1,7 +1,7 @@
 import { makeEdge, makePoint } from "#/doc/makers";
-import { type TStroke } from "#/doc/schema/look";
-import { type TPaint } from "#/doc/schema/paint";
-import { type TEdge, type TPoint } from "#/doc/schema/shape";
+import type { TStroke } from "#/doc/schema/look";
+import type { TPaint } from "#/doc/schema/paint";
+import type { TEdge, TPoint } from "#/doc/schema/shape";
 import { boundsOf, dot, seededRandom, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";

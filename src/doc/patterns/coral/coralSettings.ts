@@ -5,7 +5,7 @@ import {
 } from "#/doc/patterns/coral/coralSchema";
 
 import { freeIdIn, type IPlacedList, keptShare, percent, type TSettings } from "../settings/items";
-import { type IOwnGroup, type TOwnSetting } from "../settings/kinds";
+import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { CORAL_PIECE_NAMES, canRepeat, newCoralPiece, styleOfCoral } from "./coral";
 

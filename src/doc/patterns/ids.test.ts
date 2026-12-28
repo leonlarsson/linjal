@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { FinishesSchema } from "../finishes/finishSchema";
 import { newShape } from "../makers";
 import { copyOfShape } from "../operations";
-import { type TShape } from "../schema/shape";
+import type { TShape } from "../schema/shape";
 
 import { callingBySize, newIdsIn, pairedPlaces, placesAsMade } from "./ids";
 import { makePattern } from "./makePattern";

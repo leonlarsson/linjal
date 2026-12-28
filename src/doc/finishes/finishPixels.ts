@@ -1,7 +1,7 @@
 import { labOf, parseColor, type TLab, toHex, withAlpha } from "#/lib/color";
 import { clamp, IDENTITY, invert, lerp, multiply, type TMatrix } from "#/lib/math";
 
-import { type IDrawGroup, type IDrawItem } from "../display/drawList";
+import type { IDrawGroup, IDrawItem } from "../display/drawList";
 import type { TPath } from "../geometry/path";
 import type { IPixelPicture } from "../pixels/draw";
 import { ditherAt, hashAt, modulo } from "../pixels/field";
@@ -10,7 +10,7 @@ import type { TColor } from "../pixels/ramps";
 import { colorsOf, newPixels } from "../pixels/schema";
 
 import { boxPath, filled, type IFinishSheet, laid, sheetCut, unitOf } from "./finishParts";
-import { type TFinish } from "./finishSchema";
+import type { TFinish } from "./finishSchema";
 import { lightOfPicture } from "./pictureLight";
 
 /**

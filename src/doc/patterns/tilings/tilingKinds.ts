@@ -1,5 +1,5 @@
 import { MESH_USES } from "../kinds/kindParts";
-import { type IPatternKind } from "../kinds/kindTypes";
+import type { IPatternKind } from "../kinds/kindTypes";
 import type { TPattern } from "../patternSchema";
 import { largestAlike, sizeFor } from "../shared/parts";
 

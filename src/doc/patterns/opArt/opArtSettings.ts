@@ -9,9 +9,9 @@ import {
 	type TSettings,
 	withOneMoreBend,
 } from "../settings/items";
-import { type IOwnGroup, type TOwnSetting } from "../settings/kinds";
+import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
-import { type TWarp } from "./opArt";
+import type { TWarp } from "./opArt";
 import { newWarp, sizeTipIn, type TTunnel, WARP_ADDS, warpNameOf, withSizeTip } from "./opArtLook";
 
 /** Whether there's nothing for a light on Op art to shade. */

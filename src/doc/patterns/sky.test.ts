@@ -9,7 +9,7 @@ import { randomPattern } from "./random";
 import { skylineOf } from "./ridgelines/land";
 import { ORB_SETTINGS, type TOrb } from "./ridgelines/ridgelineSettings";
 import { placedListsOf } from "./settings/itemLists";
-import { type IPictureSize } from "./settings/items";
+import type { IPictureSize } from "./settings/items";
 import { startingSettingsOf } from "./settings/simple";
 import { withSkyKeptInSight, withSkyPlacedAnew } from "./sky";
 import { variationAt } from "./variations";

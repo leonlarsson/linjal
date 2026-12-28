@@ -1,10 +1,10 @@
 import type { z } from "zod";
 
-import {
-	type BotanicalBerriesSchema,
-	type BotanicalFlowerSchema,
-	type BotanicalLeafSchema,
-	type BotanicalTendrilsSchema,
+import type {
+	BotanicalBerriesSchema,
+	BotanicalFlowerSchema,
+	BotanicalLeafSchema,
+	BotanicalTendrilsSchema,
 } from "#/doc/patterns/botanical/botanicalSchema";
 
 /**

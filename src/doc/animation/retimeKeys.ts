@@ -1,5 +1,5 @@
 import { newId } from "../ids";
-import { type TEase, type TKeyframe, type TTrack } from "../schema/animation";
+import type { TEase, TKeyframe, TTrack } from "../schema/animation";
 
 /** Keyframes closer than this are at the same time. */
 const SAME_TIME = 1e-6;

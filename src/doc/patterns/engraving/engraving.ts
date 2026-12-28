@@ -1,5 +1,5 @@
 import { makeGroup, newShapeOf } from "#/doc/makers";
-import { type TPoint, type TShape } from "#/doc/schema/shape";
+import type { TPoint, TShape } from "#/doc/schema/shape";
 import { lightnessOf } from "#/lib/color";
 import { keptByKey } from "#/lib/maps";
 import { clamp, degToRad, type IBounds, lerp, seededRandom, TAU } from "#/lib/math";

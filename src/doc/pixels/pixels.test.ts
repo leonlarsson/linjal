@@ -6,7 +6,7 @@ import { repairDoc } from "../checking/repair";
 import { buildDisplayList } from "../display/buildDisplayList";
 import { newDocOf } from "../makers";
 import { startMotionSvg } from "../motionSvg";
-import { type TDoc } from "../schema";
+import type { TDoc } from "../schema";
 import { displayListToSvg } from "../svg/svg";
 
 import { loadBlocks } from "./blockLoader";

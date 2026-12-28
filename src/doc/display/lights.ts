@@ -5,11 +5,11 @@ import { curveOfEdge, flattenCurve } from "../geometry/bezier";
 import { polygonPath } from "../geometry/path";
 import { polygonsOfSurface } from "../geometry/topology";
 import { mainColorOf, tint } from "../look/paint";
-import { type TDoc } from "../schema";
-import { type TShape } from "../schema/shape";
+import type { TDoc } from "../schema";
+import type { TShape } from "../schema/shape";
 
-import { type IDrawItem } from "./drawList";
-import { type IPosedShape } from "./posed";
+import type { IDrawItem } from "./drawList";
+import type { IPosedShape } from "./posed";
 import { localBoundsOf } from "./reach";
 
 /**

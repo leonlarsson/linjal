@@ -10,13 +10,13 @@ import {
 	translation,
 } from "#/lib/math";
 
-import { type TShape, type TTransform } from "../schema/shape";
+import type { TShape, TTransform } from "../schema/shape";
 
 import { placesAsMade } from "./ids";
 import { makePattern } from "./makePattern";
 import type { TPattern } from "./patternSchema";
-import { type ICarried } from "./remake";
-import { type IPatternMade } from "./shared/parts";
+import type { ICarried } from "./remake";
+import type { IPatternMade } from "./shared/parts";
 
 /** In how many of a shape's points it's asked how far the shape is from where it was made. */
 const PLACES_ASKED = 9;

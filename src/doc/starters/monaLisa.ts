@@ -14,8 +14,8 @@ import {
 	polylineShape,
 	rectShape,
 } from "../makers";
-import { type TDoc } from "../schema";
-import { type TTrack } from "../schema/animation";
+import type { TDoc } from "../schema";
+import type { TTrack } from "../schema/animation";
 import { ShapeSchema, type TShape } from "../schema/shape";
 
 const WIDTH = 1080;

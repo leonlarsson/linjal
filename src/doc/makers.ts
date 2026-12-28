@@ -2,8 +2,8 @@ import { TAU, type TVec } from "#/lib/math";
 
 import { newId } from "./ids";
 import { DocSchema, type TDoc, type TGroup } from "./schema";
-import { type TDots, type TGlow, type TStroke } from "./schema/look";
-import { type TPaint } from "./schema/paint";
+import type { TDots, TGlow, TStroke } from "./schema/look";
+import type { TPaint } from "./schema/paint";
 import { ShapeSchema, type TEdge, type TPoint, type TShape, type TStamps } from "./schema/shape";
 import { ColorSchema } from "./schema/values";
 

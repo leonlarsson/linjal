@@ -1,8 +1,8 @@
 import { localBoundsOf } from "#/doc/display/reach";
 import { makeGroup, newShape } from "#/doc/makers";
-import { type TGroup } from "#/doc/schema";
-import { type TGradientStop, type TPaint } from "#/doc/schema/paint";
-import { type TShape } from "#/doc/schema/shape";
+import type { TGroup } from "#/doc/schema";
+import type { TGradientStop, TPaint } from "#/doc/schema/paint";
+import type { TShape } from "#/doc/schema/shape";
 import {
 	ellipseSubpath,
 	fillByRule,

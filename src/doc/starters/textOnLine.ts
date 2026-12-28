@@ -2,8 +2,8 @@ import type { TVec } from "#/lib/math";
 
 import { lineOfShape } from "../display/followers";
 import { newShape } from "../makers";
-import { type TPaint } from "../schema/paint";
-import { type TShape } from "../schema/shape";
+import type { TPaint } from "../schema/paint";
+import type { TShape } from "../schema/shape";
 import { fillByRule, type ISubpath, networkOfSubpaths, transformSubpath } from "../svg/svgPath";
 import { measurePath, sizedCurves, startOnPath } from "../text/textOnPath";
 

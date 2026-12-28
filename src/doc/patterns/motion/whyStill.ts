@@ -4,7 +4,7 @@ import { whyNoMapFlow } from "../map/map";
 import { hasLife } from "../pixelLand/pixelDealt";
 import { whyNoSwell } from "../shared/marks";
 
-import { type TSettings } from "./presetTypes";
+import type { TSettings } from "./presetTypes";
 
 export const usesOf = (settings: TSettings) => patternKindOf(settings.kind).uses;
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { newShape, newShapeOf, polylineParts } from "./makers";
-import { type TEdge, type TPoint } from "./schema/shape";
+import type { TEdge, TPoint } from "./schema/shape";
 
 describe("a shape of points and edges made for it", () => {
 	const { points, edges } = polylineParts(

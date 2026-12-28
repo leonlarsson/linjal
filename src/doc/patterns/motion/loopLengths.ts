@@ -1,6 +1,6 @@
 import { MOST_SQUARES } from "../oneLine/oneLineCourse";
 
-import { type TSettings } from "./presetTypes";
+import type { TSettings } from "./presetTypes";
 
 /** The size of picture a loop's pace is worked out for, since the settings don't say their own. */
 const USUAL_AREA = 1920 * 1080;

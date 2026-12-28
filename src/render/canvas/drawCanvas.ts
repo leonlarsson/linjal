@@ -1,4 +1,4 @@
-import { type IDisplayList, type IDrawGroup } from "#/doc/display/drawList";
+import type { IDisplayList, IDrawGroup } from "#/doc/display/drawList";
 import { clearOf, type IGlassPane, lightOnGlass } from "#/doc/finishes/finishGlass";
 import { multiply, scaleOf, type TMatrix } from "#/lib/math";
 

@@ -6,7 +6,7 @@ import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
 import type { TPattern } from "#/doc/patterns/patternSchema";
 import { withPatternAdded } from "#/doc/patterns/remake";
 import { standInIdOf, standingPatternsOf } from "#/doc/patterns/standIn";
-import { type TDoc } from "#/doc/schema";
+import type { TDoc } from "#/doc/schema";
 import type { TMatrix } from "#/lib/math";
 
 import type { IFrameWork, IPackedFrame } from "./patternFrame";

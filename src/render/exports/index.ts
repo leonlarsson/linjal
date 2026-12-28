@@ -7,7 +7,7 @@ import { blocksFor } from "#/doc/pixels/blockLoader";
 import { rateOfFrames } from "#/doc/pixels/frames";
 import { PrintSettingsSchema, type TPrintSettings } from "#/doc/print/paper";
 import { withPixelsPerInch } from "#/doc/print/pngSize";
-import { type TDoc } from "#/doc/schema";
+import type { TDoc } from "#/doc/schema";
 import { displayListToSvg, type ISvgWidth } from "#/doc/svg/svg";
 
 import { renderToCanvas } from "../canvas/drawCanvas";

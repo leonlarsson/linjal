@@ -5,7 +5,7 @@ import { newDoc } from "#/doc/makers";
 import { GLASS_SHAPES } from "#/doc/patterns/glassLights/glassLightSchema";
 import { makePattern } from "#/doc/patterns/makePattern";
 import { startingSettingsOf } from "#/doc/patterns/settings/simple";
-import { type TShape } from "#/doc/schema/shape";
+import type { TShape } from "#/doc/schema/shape";
 import { displayListToSvg } from "#/doc/svg/svg";
 import { TAU } from "#/lib/math";
 

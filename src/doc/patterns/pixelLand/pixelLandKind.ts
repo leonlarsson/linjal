@@ -1,4 +1,4 @@
-import { type IPatternKind } from "../kinds/kindTypes";
+import type { IPatternKind } from "../kinds/kindTypes";
 
 import { MOST_PIXEL_COLORS, PIXEL_COLOR_SETS } from "./pixelLook";
 import { screenPlaceOf } from "./pixelScreen";

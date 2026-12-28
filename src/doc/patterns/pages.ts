@@ -1,4 +1,4 @@
-import { type TPatternKind } from "./kinds/kindTypes";
+import type { TPatternKind } from "./kinds/kindTypes";
 import type { TPattern } from "./patternSchema";
 
 /** An example on a page, by its file's name in `examples/patterns/`. */

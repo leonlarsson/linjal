@@ -1,6 +1,6 @@
-import { type TBlend } from "#/doc/schema/look";
+import type { TBlend } from "#/doc/schema/look";
 
-import { type ILayer } from "./layers";
+import type { ILayer } from "./layers";
 
 /**
  * Draws a display list on a 2D canvas. It decides nothing about how the document looks (the

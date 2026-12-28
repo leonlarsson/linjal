@@ -4,7 +4,7 @@ import {
 	patternKindOf,
 	variantOf,
 } from "#/doc/patterns/kinds/kinds";
-import { type TPatternKind } from "#/doc/patterns/kinds/kindTypes";
+import type { TPatternKind } from "#/doc/patterns/kinds/kindTypes";
 import {
 	type IPageExample,
 	type IPagePreview,

@@ -15,7 +15,7 @@ import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 
 import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
-import { type TOwnSetting } from "../settings/kinds";
+import type { TOwnSetting } from "../settings/kinds";
 import { ownPatch, ownSettingsOf } from "../settings/ownSettings";
 
 import { SCREEN_PICTURE_SETTINGS } from "./scanlineSettings";

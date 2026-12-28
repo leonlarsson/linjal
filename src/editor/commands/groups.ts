@@ -8,7 +8,7 @@ import {
 	unitOf,
 } from "#/doc/groups";
 import { makeGroup } from "#/doc/makers";
-import { type TShape } from "#/doc/schema/shape";
+import type { TShape } from "#/doc/schema/shape";
 
 import { notify } from "../asking/toasts";
 import { editor, enteredGroupOf, NO_SELECTION, selectedShapes } from "../store/store";

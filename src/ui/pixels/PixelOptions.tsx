@@ -13,7 +13,7 @@ import {
 	usePixelOptions,
 } from "#/editor/pixels/options";
 import { makeBrush } from "#/editor/pixels/ownBrushes";
-import { type TPixelShape } from "#/editor/pixels/pictures";
+import type { TPixelShape } from "#/editor/pixels/pictures";
 import { duplicatePixels, removePixels, turnPixels } from "#/editor/pixels/selection";
 
 import {

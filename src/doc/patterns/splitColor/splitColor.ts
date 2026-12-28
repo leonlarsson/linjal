@@ -1,5 +1,5 @@
 import { makeGroup, newShape, rectShape } from "#/doc/makers";
-import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
+import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { lightnessOf } from "#/lib/color";
 import { clamp, lerp, TAU, type TVec } from "#/lib/math";
 

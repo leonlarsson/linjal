@@ -24,7 +24,7 @@ import { motifOf, type TMotifId } from "./sashiko/motifs";
 import { SashikoSchema } from "./sashiko/sashikoSchema";
 import { dealtAsChosen, newMotif } from "./sashiko/sashikoSettings";
 import { placedListsOf } from "./settings/itemLists";
-import { type TOwnSetting } from "./settings/kinds";
+import type { TOwnSetting } from "./settings/kinds";
 import {
 	OWN_KEYS,
 	ownGroupsOf,

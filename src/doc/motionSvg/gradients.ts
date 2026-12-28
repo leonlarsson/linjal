@@ -1,6 +1,6 @@
 import { parseColor, toHex } from "#/lib/color";
 
-import { type IDrawItem } from "../display/drawList";
+import type { IDrawItem } from "../display/drawList";
 import type { TResolvedPaint } from "../look/paint";
 
 /**

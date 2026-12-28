@@ -5,7 +5,7 @@ import {
 } from "#/doc/patterns/turing/turingSchema";
 
 import { freeIdIn, type IPlacedList, keptShare, percent, type TSettings } from "../settings/items";
-import { type IOwnGroup, type TOwnSetting } from "../settings/kinds";
+import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { newTuringPlace, styleOfTuring, TURING_PLACE_NAMES } from "./turing";
 

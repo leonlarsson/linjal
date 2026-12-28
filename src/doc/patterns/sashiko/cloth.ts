@@ -1,5 +1,5 @@
 import { newShapeOf, rectShape } from "#/doc/makers";
-import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
+import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { lightnessOf, shade, withAlpha } from "#/lib/color";
 import { addTo } from "#/lib/maps";
 import { clamp, distance, lerp, lerpVec, seededRandom, type TVec } from "#/lib/math";

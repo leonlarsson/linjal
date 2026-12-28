@@ -9,7 +9,7 @@ import { TAU } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
-import { type IOwnNumber, type TOwnSetting } from "../settings/kinds";
+import type { IOwnNumber, TOwnSetting } from "../settings/kinds";
 import { ownPatch, ownSettingsOf } from "../settings/ownSettings";
 
 import { tubeForm } from "./engravingForms";

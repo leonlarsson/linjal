@@ -1,4 +1,4 @@
-import { type IPatternKind } from "../kinds/kindTypes";
+import type { IPatternKind } from "../kinds/kindTypes";
 
 import { finestMap, MAP_COLOR_SETS, MAP_NAMES, MAP_START } from "./map";
 

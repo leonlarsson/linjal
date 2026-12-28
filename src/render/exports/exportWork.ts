@@ -1,9 +1,9 @@
 import { applyPalette, GIFEncoder } from "gifenc";
 
 import { buildDisplayList } from "#/doc/display/buildDisplayList";
-import { type IDisplayList } from "#/doc/display/drawList";
+import type { IDisplayList } from "#/doc/display/drawList";
 import { keepOnlyLatestFrame } from "#/doc/patterns/motion/patternsAt";
-import { type TDoc } from "#/doc/schema";
+import type { TDoc } from "#/doc/schema";
 
 import { drawAsOnPage } from "../canvas/context";
 import { renderToCanvas } from "../canvas/drawCanvas";

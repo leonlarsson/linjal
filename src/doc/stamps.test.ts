@@ -7,7 +7,7 @@ import { sceneOf } from "./display/scene";
 import { stampsOf } from "./display/stamps";
 import type { TCurve } from "./geometry/bezier";
 import { makeGroup, newDoc, polylineShape, rectShape } from "./makers";
-import { type TDoc } from "./schema";
+import type { TDoc } from "./schema";
 import { TrackSchema } from "./schema/animation";
 import { StampsSchema } from "./schema/shape";
 import { stampMatrix, stampSpots } from "./stamps";

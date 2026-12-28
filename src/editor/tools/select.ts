@@ -2,7 +2,7 @@ import { produce } from "immer";
 
 import { worksOnGroupAsOne } from "#/doc/animation/effects";
 import { lightConeOf } from "#/doc/display/lights";
-import { type IPosedShape } from "#/doc/display/posed";
+import type { IPosedShape } from "#/doc/display/posed";
 import { sceneOf } from "#/doc/display/scene";
 import {
 	groupsForCopies,
@@ -13,8 +13,8 @@ import {
 } from "#/doc/groups";
 import { moveOrigin } from "#/doc/operations";
 import { wordOfLetters } from "#/doc/readyMotions/keepUp";
-import { type TDoc } from "#/doc/schema";
-import { type TShape } from "#/doc/schema/shape";
+import type { TDoc } from "#/doc/schema";
+import type { TShape } from "#/doc/schema/shape";
 import {
 	angleOf,
 	applyMatrix,

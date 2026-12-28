@@ -1,8 +1,8 @@
 import type { Draft } from "immer";
 
-import { type TGroup } from "#/doc/schema";
-import { type TKeyValue } from "#/doc/schema/animation";
-import { type TShape } from "#/doc/schema/shape";
+import type { TGroup } from "#/doc/schema";
+import type { TKeyValue } from "#/doc/schema/animation";
+import type { TShape } from "#/doc/schema/shape";
 
 import { editor } from "../store/store";
 

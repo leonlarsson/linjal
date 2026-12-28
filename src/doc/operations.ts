@@ -16,8 +16,8 @@ import { addEdge, addPoint, splitEdge } from "./geometry/network";
 import { addCrossingOf, freshTopologyOf, indexShape, polygonsOfSurface } from "./geometry/topology";
 import { newId } from "./ids";
 import { facetColorsOf } from "./look/facets";
-import { type TFacets } from "./schema/look";
-import { type TEdge, type TShape } from "./schema/shape";
+import type { TFacets } from "./schema/look";
+import type { TEdge, TShape } from "./schema/shape";
 
 /**
  * Things done to a whole shape. Like `network.ts`, these change the shape they're given in

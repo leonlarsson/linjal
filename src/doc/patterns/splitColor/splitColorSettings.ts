@@ -11,7 +11,7 @@ import {
 	type TSettings,
 	USUAL_SIZE,
 } from "../settings/items";
-import { type IOwnGroup, type TOwnSetting } from "../settings/kinds";
+import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { type TSplitFigure, woundOf } from "./splitFigures";
 import { figuresIn, newSplitFigure, SPLIT_ADDS, SPLIT_FIGURE_NAMES } from "./splitLook";

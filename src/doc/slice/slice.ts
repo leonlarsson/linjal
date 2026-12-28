@@ -10,7 +10,7 @@ import { patternKindOf } from "../patterns/kinds/kinds";
 import { makePattern } from "../patterns/makePattern";
 import { PatternSchema } from "../patterns/patternSchema";
 import { BackgroundSchema, type TDoc, type TGroup } from "../schema";
-import { type TShape } from "../schema/shape";
+import type { TShape } from "../schema/shape";
 import { ColorSchema } from "../schema/values";
 
 import {

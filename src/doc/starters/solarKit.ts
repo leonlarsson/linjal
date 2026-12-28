@@ -6,9 +6,9 @@ import { freshTopologyOf } from "../geometry/topology";
 import { WIDTH_PROFILES } from "../geometry/widthProfile";
 import { newId } from "../ids";
 import { makeEdge, makePoint, newShape } from "../makers";
-import { type TKeyframe, type TTrack } from "../schema/animation";
-import { type TPaint, type TStrokePaint } from "../schema/paint";
-import { type TShape } from "../schema/shape";
+import type { TKeyframe, TTrack } from "../schema/animation";
+import type { TPaint, TStrokePaint } from "../schema/paint";
+import type { TShape } from "../schema/shape";
 
 /**
  * What the Solar System is drawn with: orbits seen at a slant, the keyframes that carry a

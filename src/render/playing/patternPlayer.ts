@@ -1,9 +1,9 @@
 import { readPath } from "#/doc/animation/animatable";
 import { tracksOfShape } from "#/doc/animation/pose";
-import { type IDisplayList } from "#/doc/display/drawList";
+import type { IDisplayList } from "#/doc/display/drawList";
 import { sceneOf } from "#/doc/display/scene";
 import { isPatternTrack, posePatternOf, withPatternsAt } from "#/doc/patterns/motion/patternsAt";
-import { type TPattern } from "#/doc/patterns/patternSchema";
+import type { TPattern } from "#/doc/patterns/patternSchema";
 import {
 	type IStandingPattern,
 	patternMadeAt,
@@ -11,11 +11,11 @@ import {
 	standingPatternsOf,
 	withStandIns,
 } from "#/doc/patterns/standIn";
-import { type TDoc } from "#/doc/schema";
-import { type TTrack } from "#/doc/schema/animation";
+import type { TDoc } from "#/doc/schema";
+import type { TTrack } from "#/doc/schema/animation";
 import { type IBounds, multiply, scaleOf, type TMatrix } from "#/lib/math";
 
-import { type IFramePicture, type IPicturedItem } from "../canvas/pixelPictures";
+import type { IFramePicture, IPicturedItem } from "../canvas/pixelPictures";
 import { NotWantedError } from "../workers/workerPool";
 
 import {

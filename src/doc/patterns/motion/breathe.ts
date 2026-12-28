@@ -1,4 +1,4 @@
-import { type TSettings } from "./presetTypes";
+import type { TSettings } from "./presetTypes";
 import { whyNoParting } from "./whyStill";
 
 export const GROWTH = "botanical.growth";

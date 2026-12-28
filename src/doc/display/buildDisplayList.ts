@@ -11,7 +11,7 @@ import {
 } from "../finishes/finishInk";
 import { grownBox, type IFinishSheet } from "../finishes/finishParts";
 import { shadesIn } from "../finishes/finishPixels";
-import { type TFinish } from "../finishes/finishSchema";
+import type { TFinish } from "../finishes/finishSchema";
 import { unfinishedMarginOf } from "../finishes/finishSheet";
 import { transformPath } from "../geometry/path";
 import { groupIdsUnder, membersOf, pathOfGroup } from "../groups";
@@ -19,13 +19,13 @@ import { tint } from "../look/paint";
 import { newDocOf } from "../makers";
 import { makePattern } from "../patterns/makePattern";
 import { withPatternsAt } from "../patterns/motion/patternsAt";
-import { type TDoc } from "../schema";
-import { type TShape } from "../schema/shape";
+import type { TDoc } from "../schema";
+import type { TShape } from "../schema/shape";
 
 import { backdropAt } from "./backdrop";
-import { type IDisplayList, type IDrawGroup, type IDrawItem, type IDrawLayer } from "./drawList";
+import type { IDisplayList, IDrawGroup, IDrawItem, IDrawLayer } from "./drawList";
 import { beamItemsOf, lightReachOf } from "./lights";
-import { type IPosedShape } from "./posed";
+import type { IPosedShape } from "./posed";
 import { maskPathOf, reachInShape, withinClips } from "./reach";
 import { sceneOf } from "./scene";
 import { itemsOfShape } from "./shapeItems";

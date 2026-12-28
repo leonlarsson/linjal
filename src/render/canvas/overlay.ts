@@ -1,5 +1,5 @@
 import { lightReachOf } from "#/doc/display/lights";
-import { type IPosedShape, type IScene } from "#/doc/display/posed";
+import type { IPosedShape, IScene } from "#/doc/display/posed";
 import { localBoundsOf } from "#/doc/display/reach";
 import { sceneOf } from "#/doc/display/scene";
 import { stampsOf } from "#/doc/display/stamps";

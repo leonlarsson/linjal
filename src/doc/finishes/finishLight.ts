@@ -1,7 +1,7 @@
 import { mixColors, withAlpha } from "#/lib/color";
 import { clamp, degToRad, type TVec } from "#/lib/math";
 
-import { type IDrawGroup, type IDrawLayer } from "../display/drawList";
+import type { IDrawGroup, IDrawLayer } from "../display/drawList";
 import { polygonPath, type TPath } from "../geometry/path";
 import type { TResolvedPaint } from "../look/paint";
 import { SPECK_ACROSS } from "../look/specks";
@@ -15,7 +15,7 @@ import {
 	sheetCut,
 	strewn,
 } from "./finishParts";
-import { type TFinish } from "./finishSchema";
+import type { TFinish } from "./finishSchema";
 
 /**
  * Light on a picture: lamps that fall on it, and the shade where none of them reach. The shade is

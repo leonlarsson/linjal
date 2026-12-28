@@ -3,7 +3,7 @@ import { centerOf, clamp, degToRad, type IBounds, lerp, mod, TAU, type TVec } fr
 
 import { polygonPath, type TPath } from "../geometry/path";
 import type { IPixelPicture } from "../pixels/draw";
-import { type TGradientStop, type TPaint, type TPaintSpan } from "../schema/paint";
+import type { TGradientStop, TPaint, TPaintSpan } from "../schema/paint";
 
 import { colorAtOffset } from "./gradientStops";
 import type { ISpeckLook } from "./specks";

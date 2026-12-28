@@ -1,11 +1,11 @@
 import { poseGroup, tracksOfShape } from "#/doc/animation/pose";
 import { withRestKept } from "#/doc/finishes/finishInk";
-import { type TDoc, type TGroup } from "#/doc/schema";
-import { type TPaint } from "#/doc/schema/paint";
-import { type TShape } from "#/doc/schema/shape";
+import type { TDoc, TGroup } from "#/doc/schema";
+import type { TPaint } from "#/doc/schema/paint";
+import type { TShape } from "#/doc/schema/shape";
 
 import { patternKindOf } from "../kinds/kinds";
-import { type TPattern } from "../patternSchema";
+import type { TPattern } from "../patternSchema";
 import { hiddenOfPattern, withPatternRemade } from "../remake";
 
 /**

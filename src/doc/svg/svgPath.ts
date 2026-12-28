@@ -13,8 +13,8 @@ import {
 import { pointInsidePolygons } from "../geometry/bezier";
 import { freshTopologyOf, indexShape, polygonsOfSurface } from "../geometry/topology";
 import { makeEdge, makePoint, newShape } from "../makers";
-import { type TPaint } from "../schema/paint";
-import { type TEdge, type TPoint, type TShape } from "../schema/shape";
+import type { TPaint } from "../schema/paint";
+import type { TEdge, TPoint, TShape } from "../schema/shape";
 
 /**
  * Reading SVG geometry: path data, the basic shapes and `transform` lists become subpaths of

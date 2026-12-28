@@ -1,17 +1,17 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import type { ComponentProps } from "react";
 
-import { type TFinish } from "#/doc/finishes/finishSchema";
+import type { TFinish } from "#/doc/finishes/finishSchema";
 import { colorSetPatch } from "#/doc/patterns/colors";
 import { withKind } from "#/doc/patterns/kinds/changeKind";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
-import { type IColorSet, type TPatternKind } from "#/doc/patterns/kinds/kindTypes";
+import type { IColorSet, TPatternKind } from "#/doc/patterns/kinds/kindTypes";
 import type { TPatternSettings } from "#/editor/commands/patterns";
 import type { IPatternExample } from "#/editor/examples/patternExamples";
 
 import { Button, type TIconName, TitleButton, Tooltip, useDialogInFront } from "../kit";
 import { motionSummaryOf } from "../patterns/settings/MotionPresets";
-import { type IPatternMoves } from "../patterns/settings/MotionSettings";
+import type { IPatternMoves } from "../patterns/settings/MotionSettings";
 import { finishSummaryOf } from "../patterns/settings/PatternFinishes";
 import { heldWords, useHeld } from "../patterns/settings/PatternHolds";
 import { type IUndoButtonsProps, UndoButtons } from "../shell/UndoButtons";

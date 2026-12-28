@@ -1,4 +1,4 @@
-import { type IPatternKind, type IPatternVariant, type TPatternSetting } from "./kindTypes";
+import type { IPatternKind, IPatternVariant, TPatternSetting } from "./kindTypes";
 
 export const LAYER_VARIANTS: IPatternVariant[] = [
 	{ value: "bands", label: "Bands" },

@@ -4,7 +4,7 @@ import type { TVec } from "#/lib/math";
 
 import { buildDisplayList } from "../display/buildDisplayList";
 import { ellipseShape, makeGroup, newDoc, polylineShape, rectShape } from "../makers";
-import { type TShape } from "../schema/shape";
+import type { TShape } from "../schema/shape";
 import { displayListToSvg } from "../svg/svg";
 
 import { drawnBoxOf } from "./drawnBox";

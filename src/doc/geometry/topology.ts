@@ -1,7 +1,7 @@
 import type { TVec } from "#/lib/math";
 
-import { type TDoc } from "../schema";
-import { type TCrossing, type TEdge, type TPoint, type TShape } from "../schema/shape";
+import type { TDoc } from "../schema";
+import type { TCrossing, TEdge, TPoint, TShape } from "../schema/shape";
 
 import {
 	curveOfEdge,

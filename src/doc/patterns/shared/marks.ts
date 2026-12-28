@@ -1,9 +1,9 @@
 import { surfaceKeyOf } from "#/doc/geometry/topology";
 import { makeEdge, makeGroup, makePoint, newShapeOf } from "#/doc/makers";
-import { type TGroup } from "#/doc/schema";
-import { type TStroke } from "#/doc/schema/look";
-import { type TPaint } from "#/doc/schema/paint";
-import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
+import type { TGroup } from "#/doc/schema";
+import type { TStroke } from "#/doc/schema/look";
+import type { TPaint } from "#/doc/schema/paint";
+import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { mixColors, parseColor, toHex } from "#/lib/color";
 import { pairTable } from "#/lib/maps";
 import { boundsOf, degToRad, type IBounds, lerp, seededRandom, TAU, type TVec } from "#/lib/math";

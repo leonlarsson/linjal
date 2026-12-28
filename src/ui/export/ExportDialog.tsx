@@ -5,7 +5,7 @@ import { retimeDoc } from "#/doc/animation/retime";
 import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { hasFinish } from "#/doc/finishes/finishSettings";
 import { pixelSizeIn } from "#/doc/pixels/shape";
-import { type TDoc } from "#/doc/schema";
+import type { TDoc } from "#/doc/schema";
 import { notify } from "#/editor/asking/toasts";
 import { useEditor } from "#/editor/store/store";
 import { prefersCalm } from "#/lib/calm";

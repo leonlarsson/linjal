@@ -8,7 +8,7 @@ import {
 	percent,
 	type TSettings,
 } from "../settings/items";
-import { type IOwnColor, type IOwnGroup, type TOwnSetting } from "../settings/kinds";
+import type { IOwnColor, IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { thingsIn } from "./pixelDealt";
 import { hourOf } from "./pixelHours";

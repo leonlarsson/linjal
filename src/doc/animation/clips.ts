@@ -1,7 +1,7 @@
 import { framesOfClip } from "../pixels/clips";
 import { spansOf } from "../pixels/frames";
-import { type TDoc } from "../schema";
-import { type TAnimationClip } from "../schema/animation";
+import type { TDoc } from "../schema";
+import type { TAnimationClip } from "../schema/animation";
 
 /**
  * A document's animations with names of their own: parts of its loop that can be played and exported

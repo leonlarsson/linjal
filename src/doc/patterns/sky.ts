@@ -2,7 +2,7 @@ import { clamp, seededRandom } from "#/lib/math";
 
 import type { TPattern } from "./patternSchema";
 import { skylineOf } from "./ridgelines/land";
-import { type TOrb } from "./ridgelines/ridgelineSettings";
+import type { TOrb } from "./ridgelines/ridgelineSettings";
 import { keptShare } from "./settings/items";
 
 /**

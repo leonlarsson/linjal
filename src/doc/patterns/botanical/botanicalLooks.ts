@@ -2,7 +2,7 @@ import {
 	BotanicalPlantSchema,
 	BotanicalSpeciesSchema,
 } from "#/doc/patterns/botanical/botanicalSchema";
-import { type IColorSet } from "#/doc/patterns/kinds/kindTypes";
+import type { IColorSet } from "#/doc/patterns/kinds/kindTypes";
 import { colorOfLab, labOf, lightnessOf, mixColors } from "#/lib/color";
 
 import type { TPattern } from "../patternSchema";

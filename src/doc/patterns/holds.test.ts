@@ -12,7 +12,7 @@ import {
 } from "./holds";
 import { withVariant } from "./kinds/changeKind";
 import { PATTERN_KINDS, patternKindOf } from "./kinds/kinds";
-import { type TPatternKind } from "./kinds/kindTypes";
+import type { TPatternKind } from "./kinds/kindTypes";
 import { makePattern } from "./makePattern";
 import { randomPattern } from "./random";
 import { placedListsOf } from "./settings/itemLists";

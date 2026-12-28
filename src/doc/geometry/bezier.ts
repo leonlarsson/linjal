@@ -1,6 +1,6 @@
 import { add, distance, lerpVec, sub, type TVec } from "#/lib/math";
 
-import { type TEdge } from "../schema/shape";
+import type { TEdge } from "../schema/shape";
 
 /** A cubic curve: where it starts, its two control points, where it ends. */
 export type TCurve = [TVec, TVec, TVec, TVec];

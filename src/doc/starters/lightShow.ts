@@ -1,7 +1,7 @@
 import { seededRandom, type TVec } from "#/lib/math";
 
 import { ellipseShape, makeEdge, makeGroup, makePoint, newDoc, newShape } from "../makers";
-import { type TDoc } from "../schema";
+import type { TDoc } from "../schema";
 import { FacetsSchema } from "../schema/look";
 import { FollowSchema, type TEdge, type TPoint, TrailSchema } from "../schema/shape";
 

@@ -1,8 +1,8 @@
 import type { IBounds } from "#/lib/math";
 
 import { rectShape } from "../makers";
-import { type TDoc } from "../schema";
-import { type TShape } from "../schema/shape";
+import type { TDoc } from "../schema";
+import type { TShape } from "../schema/shape";
 
 import { kindOf } from "./layers";
 import { PIXEL_PALETTES } from "./ramps";

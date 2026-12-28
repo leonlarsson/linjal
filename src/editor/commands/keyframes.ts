@@ -1,6 +1,6 @@
 import { pointProperty } from "#/doc/animation/animatable";
 import { repeatKeys, reverseKeys, spanOfKeys } from "#/doc/animation/retimeKeys";
-import { type TEase, type TEaseCurve } from "#/doc/schema/animation";
+import type { TEase, TEaseCurve } from "#/doc/schema/animation";
 
 import { ownerOf, removeKeyAt, SAME_TIME, setKey, valueAt } from "../animating/animate";
 import { notify } from "../asking/toasts";

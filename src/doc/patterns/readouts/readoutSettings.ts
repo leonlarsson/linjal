@@ -8,7 +8,7 @@ import {
 	type TSettings,
 	USUAL_SIZE,
 } from "../settings/items";
-import { type IOwnGroup, type TOwnSetting } from "../settings/kinds";
+import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { newReadoutCard, READOUT_NAMES, readoutCardsToEdit, type TReadoutCard } from "./readouts";
 

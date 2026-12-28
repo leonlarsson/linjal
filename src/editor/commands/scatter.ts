@@ -1,7 +1,7 @@
 import { lineOfShape } from "#/doc/display/followers";
 import { makeGroup, makePoint, newShape } from "#/doc/makers";
 import { scatterAlong, scatterInside, sizesOfSpots } from "#/doc/scatter";
-import { type TShape } from "#/doc/schema/shape";
+import type { TShape } from "#/doc/schema/shape";
 import { measurePath } from "#/doc/text/textOnPath";
 import { applyMatrix, isEmptyBounds, type TVec } from "#/lib/math";
 

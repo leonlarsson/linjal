@@ -1,4 +1,4 @@
-import { type TPattern } from "#/doc/patterns/patternSchema";
+import type { TPattern } from "#/doc/patterns/patternSchema";
 import {
 	MOST_LANDFORMS,
 	MOST_LINE_WAVES,
@@ -19,7 +19,7 @@ import {
 	percent,
 	type TSettings,
 } from "../settings/items";
-import { type IOwnGroup, type TOwnSetting } from "../settings/kinds";
+import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 import { alikeness, markColorsOf, rampOf } from "../shared/parts";
 
 import {

@@ -2,7 +2,7 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { colorSetsFor, colorsFor } from "#/doc/patterns/colors";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
-import { type IColorSet } from "#/doc/patterns/kinds/kindTypes";
+import type { IColorSet } from "#/doc/patterns/kinds/kindTypes";
 import type { TPatternSettings } from "#/editor/commands/patterns";
 
 import { ColorSets } from "../patterns/settings/ColorSets";

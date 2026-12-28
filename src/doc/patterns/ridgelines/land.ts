@@ -1,6 +1,6 @@
 import { clamp, lerp, mod, seededRandom, TAU } from "#/lib/math";
 
-import { type TPattern } from "../patternSchema";
+import type { TPattern } from "../patternSchema";
 
 import { isPlain, landformsOf, landViewOf, tallestOf } from "./landforms";
 import {

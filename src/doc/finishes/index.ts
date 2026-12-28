@@ -1,7 +1,7 @@
 import { lightnessOf, parseColor, toHex, withAlpha } from "#/lib/color";
 import { clamp, degToRad, mod, seededRandom, type TVec } from "#/lib/math";
 
-import { type IDrawGroup, type IDrawItem, type IDrawLayer } from "../display/drawList";
+import type { IDrawGroup, IDrawItem, IDrawLayer } from "../display/drawList";
 import { SPECK_ACROSS, SPECK_TILE } from "../look/specks";
 import { noiseField } from "../patterns/shared/parts";
 
@@ -23,7 +23,7 @@ import {
 import { type IPrintedIn, inPixels, pixelGrid, readForPixels, shadesIn } from "./finishPixels";
 import { misprinted, recolored } from "./finishPlates";
 import { shareSeen } from "./finishReading";
-import { type TFinish, type TFinishKind } from "./finishSchema";
+import type { TFinish, TFinishKind } from "./finishSchema";
 import { screened } from "./finishScreen";
 import { splitApart } from "./finishSplit";
 

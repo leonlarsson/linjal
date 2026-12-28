@@ -1,11 +1,11 @@
 import { mixColors, toHex } from "#/lib/color";
 import { clamp, type IBounds, invert, lerp, multiply, type TMatrix } from "#/lib/math";
 
-import { type IDrawGroup, type IDrawItem } from "../display/drawList";
+import type { IDrawGroup, IDrawItem } from "../display/drawList";
 import type { TPath } from "../geometry/path";
 
 import { boxPath, filled, type IFinishSheet, laid, sheetCut, unitOf } from "./finishParts";
-import { type TFinish } from "./finishSchema";
+import type { TFinish } from "./finishSchema";
 import { lightOfPicture } from "./pictureLight";
 import { haloOver, type IScreenCell, rgbOf, screenColorsOf } from "./screenColors";
 import { newScreenView, type TScreenLight } from "./screenLight";

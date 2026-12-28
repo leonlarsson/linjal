@@ -1,5 +1,5 @@
 import { makeEdge, makeGroup, makePoint, newShapeOf, rectShape } from "#/doc/makers";
-import { type TShape } from "#/doc/schema/shape";
+import type { TShape } from "#/doc/schema/shape";
 import { seededRandom, type TVec } from "#/lib/math";
 
 import { PATTERN_KINDS } from "../kinds/kinds";

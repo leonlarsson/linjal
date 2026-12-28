@@ -1,4 +1,4 @@
-import { type TPatternKind } from "#/doc/patterns/kinds/kindTypes";
+import type { TPatternKind } from "#/doc/patterns/kinds/kindTypes";
 import { randomPattern } from "#/doc/patterns/random";
 import type { TVec } from "#/lib/math";
 

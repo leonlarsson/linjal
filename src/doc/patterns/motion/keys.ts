@@ -1,13 +1,13 @@
 import { writePath } from "#/doc/animation/animatable";
 import { withoutRest } from "#/doc/finishes/finishInk";
 import { newId } from "#/doc/ids";
-import { type TKeyValue } from "#/doc/schema/animation";
+import type { TKeyValue } from "#/doc/schema/animation";
 
-import { type TPattern } from "../patternSchema";
+import type { TPattern } from "../patternSchema";
 
 import { isKeyframable, settingValue, type TPatternMotion } from "./patternMotion";
 import { PATTERN_PATH } from "./patternsAt";
-import { type TSettings } from "./presetTypes";
+import type { TSettings } from "./presetTypes";
 
 /** Keyframes as near as this are at the same time. */
 const SAME_TIME = 1e-4;

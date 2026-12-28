@@ -1,4 +1,4 @@
-import { type TPatternView } from "#/editor/patterns/patternChoices";
+import type { TPatternView } from "#/editor/patterns/patternChoices";
 
 /** The sizes a picture is offered in, by what it's for; no two are the same size. */
 export const SIZES = [

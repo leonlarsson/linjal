@@ -1,4 +1,4 @@
-import { type TPatternKind } from "#/doc/patterns/kinds/kindTypes";
+import type { TPatternKind } from "#/doc/patterns/kinds/kindTypes";
 import type { IPrint, TSheet } from "#/editor/patterns/prints";
 import type { IPrintFiles } from "#/lib/keptLook";
 

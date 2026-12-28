@@ -11,14 +11,14 @@ import { randomPattern } from "#/doc/patterns/random";
 import { MOST_ORBS, RidgelinesSchema } from "#/doc/patterns/ridgelines/ridgelineSchema";
 import { patternSettingName } from "#/doc/patterns/settings/settingNames";
 import { startingSettingsOf } from "#/doc/patterns/settings/simple";
-import { type TShape } from "#/doc/schema/shape";
+import type { TShape } from "#/doc/schema/shape";
 import { lightnessOf, parseColor } from "#/lib/color";
 
 import { NOTHING_HELD, thrownFrom } from "../holds";
 import { isKeyframable } from "../motion/patternMotion";
 import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
-import { type IOwnNumber } from "../settings/kinds";
+import type { IOwnNumber } from "../settings/kinds";
 import { ownPatch, ownSettingsOf, ownValueOf } from "../settings/ownSettings";
 import { alikeness, markColorsOf, rampOf } from "../shared/parts";
 

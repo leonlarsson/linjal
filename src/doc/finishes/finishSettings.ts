@@ -1,6 +1,6 @@
 import { clamp } from "#/lib/math";
 
-import { type TPattern } from "../patterns/patternSchema";
+import type { TPattern } from "../patterns/patternSchema";
 import { placedListsOf } from "../patterns/settings/itemLists";
 import {
 	freeIdIn,
@@ -9,10 +9,10 @@ import {
 	type IPlacedList,
 	keptShare,
 } from "../patterns/settings/items";
-import { type IOwnNumber, type TOwnSetting } from "../patterns/settings/kinds";
+import type { IOwnNumber, TOwnSetting } from "../patterns/settings/kinds";
 import { isRepeating } from "../patterns/shared/repeats";
 import { PIXEL_PALETTES } from "../pixels/ramps";
-import { type TDoc } from "../schema";
+import type { TDoc } from "../schema";
 
 import { CHARACTER_SET_NAMES } from "./asciiCharacters";
 import { finestAsciiSize } from "./finishAscii";

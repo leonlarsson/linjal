@@ -4,7 +4,7 @@ import {
 	OneLineCompanionSchema,
 	OneLineFocusSchema,
 } from "#/doc/patterns/oneLine/oneLineSchema";
-import { type TPattern } from "#/doc/patterns/patternSchema";
+import type { TPattern } from "#/doc/patterns/patternSchema";
 import { clamp } from "#/lib/math";
 
 import {
@@ -15,7 +15,7 @@ import {
 	percent,
 	type TSettings,
 } from "../settings/items";
-import { type IOwnGroup, type TOwnSetting } from "../settings/kinds";
+import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 export type TLineShape = TPattern["oneLine"]["focuses"][number];
 

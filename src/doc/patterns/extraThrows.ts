@@ -1,7 +1,7 @@
 import { seededRandom } from "#/lib/math";
 
 import type { TPattern } from "./patternSchema";
-import { type IOwnGroup } from "./settings/kinds";
+import type { IOwnGroup } from "./settings/kinds";
 import { ownPatch, ownSettingsOf, ownValueOf } from "./settings/ownSettings";
 
 /**

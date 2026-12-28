@@ -1,6 +1,6 @@
 import { patternKindOf, variantOf } from "./kinds/kinds";
-import { type TBox, type TUnboxed } from "./kinds/kindTypes";
-import { type IPictureSize } from "./settings/items";
+import type { TBox, TUnboxed } from "./kinds/kindTypes";
+import type { IPictureSize } from "./settings/items";
 import { sizeFor } from "./shared/parts";
 import { isRepeating } from "./shared/repeats";
 

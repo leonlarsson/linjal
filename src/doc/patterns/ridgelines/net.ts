@@ -1,4 +1,4 @@
-import { type TEdge, type TPoint } from "#/doc/schema/shape";
+import type { TEdge, TPoint } from "#/doc/schema/shape";
 import { clamp, lerp } from "#/lib/math";
 
 import { FINER, type ILine, type IPlaces, rounded, type TPiece } from "./ridgelineParts";

@@ -1,7 +1,7 @@
-import { type TEffect } from "#/doc/schema/animation";
-import { type TBlend, type TGlow, type TStroke } from "#/doc/schema/look";
-import { type TPaint } from "#/doc/schema/paint";
-import { type TSymmetry } from "#/doc/schema/shape";
+import type { TEffect } from "#/doc/schema/animation";
+import type { TBlend, TGlow, TStroke } from "#/doc/schema/look";
+import type { TPaint } from "#/doc/schema/paint";
+import type { TSymmetry } from "#/doc/schema/shape";
 import type { TVec } from "#/lib/math";
 
 /** The settings of drawing with symmetry, shared by every tool that draws. */
