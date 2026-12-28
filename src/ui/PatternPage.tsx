@@ -422,7 +422,14 @@ interface IPreviewProps {
 	isBare?: boolean;
 	/** It fills its room, whatever falls outside: a peek at it while there's little of that. */
 	isPeek?: boolean;
+	/** A finger swept over it while it's seen whole: on to the next (1) or the one before. */
+	onSwipe?: (by: -1 | 1) => void;
+	/** What's over the picture at its sides. */
+	beside?: ReactNode;
 }
+
+/** How far a finger goes along, in px, and how much further than up or down, for it to be a swipe. */
+const SWIPE = { least: 48, straighter: 1.5 };
 
 /** How much of a picture has to show for it to fill its room: a little may fall outside. */
 const LEAST_SHOWN = 0.8;
@@ -457,6 +464,8 @@ const Preview = ({
 	tiles: tilesLook,
 	isBare = false,
 	isPeek = false,
+	onSwipe,
+	beside,
 }: IPreviewProps) => {
 	const stage = useRef<HTMLDivElement>(null);
 	const canvas = useRef<HTMLCanvasElement>(null);
@@ -470,6 +479,8 @@ const Preview = ({
 		x: number;
 		y: number;
 		moved: boolean;
+		/** A finger on a picture that's seen whole, which goes on to another. */
+		isSwipe: boolean;
 	} | null>(null);
 	const own = wholeSizeOf(picture);
 	// A tile with its copies is looked at as one picture of three by three, or as one without end.
@@ -792,6 +803,7 @@ const Preview = ({
 							x: view.x,
 							y: view.y,
 							moved: false,
+							isSwipe: !!onSwipe && isFitted && event.pointerType === "touch",
 						};
 					}}
 					onPointerMove={(event) => {
@@ -816,8 +828,18 @@ const Preview = ({
 							drag.current = null;
 							return;
 						}
-						const wasDrag = drag.current?.moved;
+						const dragged = drag.current;
+						const wasDrag = dragged?.moved;
 						drag.current = null;
+						if (dragged?.isSwipe) {
+							const [dx, dy] = [event.clientX - dragged.fromX, event.clientY - dragged.fromY];
+							if (Math.abs(dx) > Math.max(SWIPE.least, Math.abs(dy) * SWIPE.straighter)) {
+								onSwipe?.(dx < 0 ? 1 : -1);
+							} else {
+								fit();
+							}
+							return;
+						}
 						if (wasDrag || (!isGrid && !placing)) {
 							return;
 						}
@@ -916,8 +938,10 @@ const Preview = ({
 					/>
 				)}
 
+				{beside}
+
 				{isBare && !isFitted && (
-					<span className={styles.fitAgain}>
+					<span className={`${styles.onPicture} ${styles.fitAgain}`}>
 						<IconButton icon="fit" label="Fit picture" size="xl" onClick={fit} />
 					</span>
 				)}
@@ -1089,8 +1113,8 @@ interface IPatternViewProps {
 	address: string;
 	/** Where it's from, on the line under the bar. */
 	note: ReactNode;
-	/** At the end of that line: the ways on to others like it. */
-	steps?: ReactNode;
+	/** The ways on to others like it, one at either side of the picture; a swipe goes there too. */
+	steps?: { previous: ReactNode; next: ReactNode; onStep: (by: -1 | 1) => void };
 	/** How many seconds into its loop it opens, still. */
 	startsAt?: number;
 	onClose: () => void;
@@ -1174,9 +1198,7 @@ export const PatternView = ({
 					}
 				/>
 
-				<ViewNote name={isNarrow ? name : undefined} steps={steps}>
-					{note}
-				</ViewNote>
+				<ViewNote name={isNarrow ? name : undefined}>{note}</ViewNote>
 
 				<main className={styles.viewMain}>
 					<PictureBoundary picture={shownPicture} controls={controls} player={player}>
@@ -1189,6 +1211,18 @@ export const PatternView = ({
 							isPlaying={isPlaying}
 							isHeld={isHeld}
 							tiles={look}
+							onSwipe={steps?.onStep}
+							beside={
+								steps && (
+									<nav aria-label="Other examples">
+										<span className={`${styles.onPicture} ${styles.previous}`}>
+											{steps.previous}
+										</span>
+
+										<span className={`${styles.onPicture} ${styles.next}`}>{steps.next}</span>
+									</nav>
+								)
+							}
 						/>
 					</PictureBoundary>
 				</main>

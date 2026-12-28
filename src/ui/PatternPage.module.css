@@ -74,18 +74,44 @@
 	grid-row: 2;
 }
 
-/* Zoomed in there, the way back to the whole picture: on a ground of its own, over any pattern. */
-.fitAgain {
+/* A button over the picture: on a ground of its own, so it's seen on any pattern. */
+.onPicture {
 	position: absolute;
-	right: 10px;
-	bottom: 10px;
 	display: flex;
 	border: 1px solid var(--border-strong);
 	border-radius: var(--radius-sm);
 	background: var(--surface-raised);
 }
 
-/* The room the picture is fitted into. */
+/* Zoomed in, the way back to the whole picture. */
+.fitAgain {
+	right: 10px;
+	bottom: 10px;
+}
+
+/* The ways on to others like it, at the middle of either side. */
+.previous,
+.next {
+	top: calc(50% - 23px);
+}
+
+.previous {
+	left: 10px;
+}
+
+.next {
+	right: 10px;
+}
+
+/* On a phone they'd cover the picture there: in the corners under it, where a thumb is. */
+@media (max-width: 600px) {
+	.previous,
+	.next {
+		top: auto;
+		bottom: 10px;
+	}
+}
+
 /* The picture's room and the line under it, and over it what a click does in a mode of its own. */
 .preview {
 	display: flex;

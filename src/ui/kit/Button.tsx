@@ -252,18 +252,29 @@ interface IIconPageButtonProps {
 	/** The page of this site it goes to, and what fills the places in its address. */
 	to: LinkProps["to"];
 	params: LinkProps["params"];
-	size?: "sm" | "md";
+	/** What the page that's come to is told of how, and whether it takes this one's place in the history. */
+	state?: LinkProps["state"];
+	replace?: boolean;
+	size?: "sm" | "md" | "xl";
+	/** The key that does the same, shown in the tooltip. */
+	shortcut?: string;
 }
 
 /** A link to another page of this site that looks like a square button with just an icon. */
-export const IconPageButton = ({ icon, label, to, params, size = "md" }: IIconPageButtonProps) => (
-	<Tooltip label={label}>
+export const IconPageButton = ({
+	icon,
+	label,
+	size = "md",
+	shortcut,
+	...link
+}: IIconPageButtonProps) => (
+	<Tooltip label={label} shortcut={shortcut}>
 		<Link
 			className={styles.iconButton}
 			data-size={size}
 			aria-label={label}
-			to={to}
-			params={params}
+			aria-keyshortcuts={shortcut && ariaKeysOf(shortcut)}
+			{...link}
 			draggable={false}
 		>
 			<Icon name={icon} size={ICON_SIZES[size]} />

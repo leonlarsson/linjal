@@ -19,15 +19,13 @@ interface IViewNoteProps {
 	children: ReactNode;
 	/** In a narrow window the name is here instead of in the bar, on a line of its own. */
 	name?: string;
-	/** At its end: the ways on to others like it. */
-	steps?: ReactNode;
 }
 
 /**
  * The line under a link preview's top bar (a document's or a pattern's): that it's only being
  * looked at, where it's from, and what keeps it.
  */
-export const ViewNote = ({ children, name, steps }: IViewNoteProps) => (
+export const ViewNote = ({ children, name }: IViewNoteProps) => (
 	<aside className={styles.note} aria-label="About this link">
 		<Icon name="eye" size={14} />
 
@@ -36,7 +34,5 @@ export const ViewNote = ({ children, name, steps }: IViewNoteProps) => (
 
 			<p className={styles.words}>{children}</p>
 		</div>
-
-		{steps && <nav className={styles.steps}>{steps}</nav>}
 	</aside>
 );

@@ -85,7 +85,7 @@ test("a kind's page is read by the keyboard: it scrolls at once, and its picture
 	await page.keyboard.press("PageDown");
 	await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
 	await page.getByRole("button", { name: "Play", exact: true }).focus();
-	const names = ["Make your own", "Make your own from Fireflies, which moves"];
+	const names = ["Make your own", "Fireflies, which moves"];
 	for (const name of names) {
 		await page.keyboard.press("Tab");
 		await expect(page.getByRole("link", { name, exact: true })).toBeFocused();
@@ -132,15 +132,37 @@ test("Make your own opens the page's picture in the generator, what was in hand 
 	await expect(kindInHand(page)).toHaveText("Triangles");
 	await expect(undo(page)).toBeDisabled();
 
-	// Back is the page again, and each picture on it opens as it's shown.
+	// Back is the page again.
 	await page.goBack();
 	await page.goBack();
-	await page.getByRole("link", { name: "Make your own from Fireflies" }).click();
-	await isAt(page, "/patterns/generator");
-	await goToPage(page, "Pattern editor");
-	await expect(
-		page.getByRole("group", { name: "Examples" }).getByRole("button", { name: /^Fireflies/ }),
-	).toHaveAttribute("aria-pressed", "true");
+	await isAt(page, "/patterns/weave");
+});
+
+test("a picture leads to its own page, the kind's others beside it, and Close back to where it was", async ({
+	page,
+}) => {
+	await page.goto("/patterns/weave");
+	await isDrawn(page);
+	const tile = page.getByRole("link", { name: "Fireflies, which moves" });
+	await tile.scrollIntoViewIfNeeded();
+	const scrolled = await page.evaluate(() => window.scrollY);
+	await tile.click();
+	await isAt(page, "/patterns/weave/fireflies");
+	const next = page.getByRole("link", { name: /^Next example: / });
+	await expect(next).toHaveAttribute("href", /^\/patterns\/weave\//);
+	const address = (await next.getAttribute("href")) ?? "";
+	await page.keyboard.press("ArrowRight");
+	await isAt(page, address);
+	await expect(page.getByRole("link", { name: "Previous example: Fireflies" })).toBeVisible();
+	await page.keyboard.press("ArrowLeft");
+	await isAt(page, "/patterns/weave/fireflies");
+	await page.getByRole("button", { name: "Close" }).click();
+	await isAt(page, "/patterns/weave");
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrolled);
+	// Come to by its link, there's nowhere to go back to: its kind's page then.
+	await page.goto("/patterns/weave/fireflies");
+	await page.getByRole("button", { name: "Close" }).click();
+	await isAt(page, "/patterns/weave");
 });
 
 test("Copy link's menu has the link to the kind's page, greyed for a grid", async ({
