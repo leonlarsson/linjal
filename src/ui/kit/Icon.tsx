@@ -27,6 +27,7 @@ import {
 	Clock,
 	Code,
 	Coffee,
+	Columns4,
 	Copy,
 	CopyPlus,
 	Crop,
@@ -281,6 +282,7 @@ const ICONS = {
 	spray: SprayCan,
 	eraser: Eraser,
 	folds: FoldedMap,
+	ribs: Columns4,
 	screen: Tv,
 	// Panels and status.
 	layers: Layers,

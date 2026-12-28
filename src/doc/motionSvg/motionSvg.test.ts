@@ -446,7 +446,14 @@ describe("animated SVG", () => {
 			it(`writes ${name}`, () => {
 				const svg = animatedSvgOf(withFinishes(id, "none", [0, 1]), 2);
 				expect(svg).not.toMatch(/NaN|Infinity|undefined/);
-				expect(svg).toContain("mix-blend-mode");
+				if (id === "glass") {
+					// Glass takes a picture a frame, so what's behind it is written as it is.
+					expect(svg).toContain("<path");
+					expect(svg).not.toContain("<image");
+					return;
+				}
+				// Pixels and characters are plain shapes, with nothing to blend with.
+				expect(svg.includes("mix-blend-mode")).toBe(id !== "ascii" && id !== "pixels");
 			});
 		}
 	});

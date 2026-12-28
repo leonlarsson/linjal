@@ -14,6 +14,7 @@ import {
 	type IDisplayList,
 	type IDrawGroup,
 	type IDrawItem,
+	type IDrawLayer,
 	type IPrint,
 	MITER_LIMIT,
 	reachOfPath,
@@ -82,8 +83,8 @@ export interface IPdfArtworkOptions {
 	bleed: number;
 	/** A group's glow by itself, blurred but no stronger than it comes, as pixels that fill `box`. */
 	drawGlow: (group: IDrawGroup) => IPlacedPixels | null;
-	/** Shapes drawn as one and blurred by so many of the document's px, likewise. */
-	drawBlurred: (groups: IDrawGroup[], blur: number) => IPlacedPixels | null;
+	/** Shapes drawn as one that a layer then blurs or puts behind glass, likewise. */
+	drawAsPicture: (groups: IDrawGroup[], layer: IDrawLayer) => IPlacedPixels | null;
 	/** How many of the printer's dots, or of a screen's, one of the document's px is across. */
 	pixelsPerUnit: number;
 	/** Lets the page do other things, and stops the export when it's been told to. */
@@ -161,16 +162,19 @@ export const drawsAddAsScreen = (list: IDisplayList) => {
 	});
 };
 
-/** How many parts of a drawing are pictures in a PDF: each glow, and what's drawn as one and blurred. */
+/** Whether what's drawn as one is a picture in a PDF: blurred, or behind glass. */
+const isPicture = ({ blur, glass }: IDrawLayer) => !!blur || !!glass;
+
+/** How many parts of a drawing are pictures in a PDF: each glow, and each layer that has to be one. */
 export const picturesIn = ({ groups }: IDisplayList) => {
-	const blurred = groups.flatMap(({ layers = [] }) => {
-		const at = layers.findIndex(({ blur }) => !!blur);
+	const inLayers = groups.flatMap(({ layers = [] }) => {
+		const at = layers.findIndex(isPicture);
 		return at < 0 || layers.some(({ opacity }) => opacity <= 0) ? [] : [layers[at].id];
 	});
 	const glowing = groups.filter(
-		({ glow, opacity, layers }) => glow && opacity > 0 && !layers?.some(({ blur }) => blur),
+		({ glow, opacity, layers }) => glow && opacity > 0 && !layers?.some(isPicture),
 	);
-	return new Set(blurred).size + glowing.length;
+	return new Set(inLayers).size + glowing.length;
 };
 
 const isOpaque = (paint: TResolvedPaint) => {
@@ -553,8 +557,8 @@ class ArtworkWriter {
 					end += 1;
 				}
 				const together = groups.slice(at, end);
-				if (layer.opacity > 0 && layer.blur) {
-					await this.blurred(content, together, depth, isCovered);
+				if (layer.opacity > 0 && isPicture(layer)) {
+					await this.asPicture(content, together, depth, isCovered);
 				} else if (layer.opacity > 0 && layer.prints) {
 					for (const print of layer.prints) {
 						const printed = printedGroups(together, print, layer.blend === "multiply");
@@ -662,8 +666,8 @@ class ArtworkWriter {
 		this.pictureCount += 1;
 	}
 
-	/** Groups drawn as one that's then blurred: a picture too, mixed in as their layer says. */
-	private async blurred(
+	/** Groups drawn as one that's blurred or behind glass: a picture too, mixed in as their layer says. */
+	private async asPicture(
 		content: PdfContent,
 		groups: IDrawGroup[],
 		depth: number,
@@ -671,7 +675,7 @@ class ArtworkWriter {
 	) {
 		const [layer] = (groups[0].layers ?? []).slice(depth);
 		const inside = groups.map((group) => ({ ...group, layers: group.layers?.slice(depth + 1) }));
-		const drawn = this.options.drawBlurred(inside, layer.blur ?? 0);
+		const drawn = this.options.drawAsPicture(inside, layer);
 		this.drawnCount += groups.length;
 		await this.options.breathe();
 		if (!drawn) {

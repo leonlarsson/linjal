@@ -35,8 +35,8 @@ const keptPattern = async (page: Page) => {
 };
 
 /** Waits for the patterns page with nothing after its address. */
-const onCleanPatternsPage = (page: Page) =>
-	page.waitForURL((url) => url.pathname === "/patterns/editor" && url.hash === "");
+const onCleanPatternsPage = (page: Page, path = "/patterns/editor") =>
+	page.waitForURL((url) => url.pathname === path && url.hash === "");
 
 /** The patterns page on a kind with no lists or borders of its own: a first visit's can be any. */
 const openTriangles = async (page: Page) => {
@@ -500,7 +500,7 @@ test("several documents are kept: starting another loses nothing", async ({ page
 
 	// Coming back later opens what was open last.
 	await page.waitForTimeout(600);
-	await openEditor(page, "/", true);
+	await openEditor(page, "/editor", true);
 	expect(await read(page, (s) => s.doc.name)).toBe("First");
 
 	// A copy, then deleting it after a question.
@@ -567,7 +567,7 @@ test("coming back shows the document that was open, and never another one first"
 		};
 		requestAnimationFrame(everyFrame);
 	});
-	await openEditor(page, "/", true);
+	await openEditor(page, "/editor", true);
 	await page.waitForTimeout(500);
 	const seen = await page.evaluate(
 		() =>
@@ -1718,13 +1718,13 @@ test("Sashiko is pieced from patches under Simple, sewn by settings of its own, 
 	await expect
 		.poll(settings)
 		.toMatchObject({ sashiko: { mends: [{ count: 1 }], seams: [{ style: "whip" }] } });
-	// The motifs it's dealt can be listed, to change one or take it out; then Style has nothing to do.
+	// The motifs it's dealt can be listed, to change one or take it out. Another style deals them anew.
 	await page.getByRole("slider", { name: "Motif count" }).focus();
 	await page.keyboard.press("Home");
 	await page.keyboard.press("ArrowRight");
 	await page.getByRole("button", { name: "List dealt" }).click();
 	await expect(page.getByRole("slider", { name: "Motif count" })).toBeDisabled();
-	await expect(page.getByRole("combobox", { name: "Style" })).toBeDisabled();
+	await expect(page.getByRole("combobox", { name: "Style" })).toBeEnabled();
 	await page.getByRole("button", { name: "Add motif" }).click();
 	await page.getByRole("button", { name: "Remove motif 2" }).click();
 	await page.getByRole("slider", { name: "Turn", exact: true }).focus();
@@ -3583,7 +3583,7 @@ test("/mönster, the patterns page in Swedish, goes on to /patterns with any pat
 	).toString("base64url");
 	await page.goto("about:blank");
 	await page.goto(`/m%C3%B6nster#${shared}`);
-	await onCleanPatternsPage(page);
+	await onCleanPatternsPage(page, "/patterns/generator");
 	await expect
 		.poll(async () => (await keptPattern(page)).pattern)
 		.toMatchObject({ kind: "stripes", seed: 5 });
@@ -3597,8 +3597,8 @@ test("the site tells a program how to link to a pattern, and its example opens t
 	const link = index.match(/https?:\/\/\S+\/patterns#[\w-]+/)?.[0] ?? "";
 	expect(link).not.toBe("");
 	await page.goto(new URL(link).pathname + new URL(link).hash);
-	await onCleanPatternsPage(page);
-	await expect(patternKind(page, "Chevrons")).toHaveAttribute("aria-pressed", "true");
+	await onCleanPatternsPage(page, "/patterns/generator");
+	await expect(page.getByRole("button", { name: /Chevrons/ }).first()).toBeVisible();
 	await expect(page.locator("[data-why-not]")).toHaveCount(0);
 	await expect
 		.poll(async () => (await keptPattern(page)).pattern)
@@ -3839,14 +3839,14 @@ test("a pattern's short link opens it to look at, listed in the share dialog and
 			() => Object.entries(localStorage).find(([key]) => key.endsWith(":patternPage"))?.[1] ?? "",
 		);
 	await visitor.goto(new URL(url ?? "").pathname);
-	await expect(visitor.getByRole("button", { name: "Edit a copy" })).toBeVisible({
+	await expect(visitor.getByRole("button", { name: "Open in generator" })).toBeVisible({
 		timeout: 20_000,
 	});
 	await expect(visitor.getByText(/Shared by link/)).toBeVisible();
 	await expect(visitor.getByRole("button", { name: "Randomize" })).toHaveCount(0);
 	expect(await visitorsLink()).toBe("");
-	await visitor.getByRole("button", { name: "Edit a copy" }).click();
-	await expect(visitor).toHaveURL(/\/patterns\/editor$/);
+	await visitor.getByRole("button", { name: "Open in generator" }).click();
+	await expect(visitor).toHaveURL(/\/patterns\/generator$/);
 	await expect.poll(visitorsLink).toBe(before);
 	await expect(visitor.getByRole("button", { name: "Back to link" })).toBeDisabled();
 	await other.close();

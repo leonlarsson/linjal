@@ -3,7 +3,15 @@ import type { z } from "zod";
 import { lightnessOf, mixColors } from "#/lib/color";
 import { clamp, degToRad, lerp, mod, seededRandom, TAU } from "#/lib/math";
 
-import { CHARACTER_WIDTH } from "./characters";
+import {
+	CHARACTER_SETS,
+	characterCell,
+	finestTyped,
+	LEANS,
+	leanOf,
+	restlessAt,
+	throwsAt,
+} from "./asciiCharacters";
 import { makeGroup, newShapeOf } from "./makers";
 import { sceneOf } from "./patternAsciiScenes";
 import {
@@ -31,39 +39,9 @@ import {
 
 export type TAsciiScene = z.output<typeof AsciiSceneSchema>;
 
-/** Never more than this many places: smaller characters come out larger instead. */
-const MOST_PLACES = 26000;
-
-/** Each set from least ink to most. Blank isn't in them: a place that's dark enough is left empty. */
-const SETS: Record<TPatternOptions["ascii"]["characters"], string[]> = {
-	classic: [".", ":", "-", "=", "+", "*", "o", "x", "#", "%", "@"],
-	code: [".", ";", "/", "<", "{", "$", "&", "#", "@"],
-	dots: ["·", "•", "●", "⬤"],
-	blocks: ["░", "▒", "▓", "█"],
-	binary: ["1", "0"],
-	numbers: ["1", "7", "4", "2", "3", "5", "6", "9", "0", "8"],
-	letters: ["i", "l", "r", "c", "v", "n", "a", "k", "S", "G", "R", "N", "W"],
-	slashes: ["·", "-", "/", "╱", "x", "X", "▒"],
-	brackets: ["'", "(", ")", "[", "]", "{", "}", "8"],
-	arrows: ["·", "-", "→", "↓", "←", "↑"],
-	cards: ["·", "♦", "♣", "♥", "♠"],
-	stars: ["·", "+", "*", "✦", "★"],
-};
-
-/** How wide and tall a character's cell is, for a character 1 tall. Blocks have to touch. */
-const cellOf = (own: TPatternOptions["ascii"]) => [
-	CHARACTER_WIDTH * own.letterSpacing,
-	own.lineSpacing * (own.characters === "blocks" ? 1 : 0.95),
-];
-
 /** The smallest a character gets in its box: under it, there'd be more places than it can hold. */
-export const finestCharacter = ({ box, ascii: own }: Pick<TPatternOptions, "box" | "ascii">) => {
-	const [wide, tall] = cellOf(own);
-	return Math.sqrt(((box.maxX - box.minX) * (box.maxY - box.minY)) / (MOST_PLACES * wide * tall));
-};
-
-/** The four ways an edge can lie, as characters. */
-const LEANS = ["|", "/", "-", "\\"];
+export const finestCharacter = ({ box, ascii: own }: Pick<TPatternOptions, "box" | "ascii">) =>
+	finestTyped(box, own);
 
 const SECOND_THINGS = ["planet", "sea", "links", "cube", "tunnel", "galaxy", "mountains", "eye"];
 
@@ -150,7 +128,7 @@ export const ascii = (options: TPatternOptions): IPatternMade => {
 	const isPictures = own.characters === "blocks";
 
 	// Whole characters across and down, sharing the box out between them.
-	const [wide, tall] = cellOf(own);
+	const [wide, tall] = characterCell(own);
 	const wanted = Math.max(options.size, finestCharacter(options), 2);
 	const columns = Math.max(Math.round(width / (wanted * wide)), 1);
 	const rows = Math.max(Math.round(height / (wanted * tall)), 1);
@@ -277,7 +255,7 @@ export const ascii = (options: TPatternOptions): IPatternMade => {
 		return mixColors(color, colors[0], sunk * 0.85);
 	};
 
-	const set = SETS[own.characters] ?? SETS.classic;
+	const set = CHARACTER_SETS[own.characters] ?? CHARACTER_SETS.classic;
 	const all = own.edgeStrength > 0 ? [...set, ...LEANS] : set;
 	const swells = own.swell > 0 ? 4 : 1;
 	const looks = Array.from(
@@ -322,13 +300,7 @@ export const ascii = (options: TPatternOptions): IPatternMade => {
 	for (let row = 0; row < rows; row++) {
 		for (let column = 0; column < columns; column++) {
 			const i = row * columns + column;
-			// Each place throws for itself, so a setting turned changes no other's throw.
-			let h = Math.imul(column * 7919 + row * 104729 + seed * 31 + 1, 2654435761) >>> 0;
-			const next = () => {
-				h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
-				h = (h ^ (h >>> 13)) >>> 0;
-				return h / 4294967296;
-			};
+			const next = throwsAt(column, row, seed);
 			const [lost, dusty, dust, picked, colored, often] = [
 				next(),
 				next(),
@@ -337,11 +309,7 @@ export const ascii = (options: TPatternOptions): IPatternMade => {
 				next(),
 				next(),
 			];
-			// Characters change at a pace of their own: every few beats, each at another one.
-			const every = 2 + Math.floor(often * 5);
-			const turnsOver =
-				beats > 0 ? Math.floor(mod(beat + Math.floor(picked * every), beats) / every) : 0;
-			const restless = beat === 0 ? picked : mod(picked + turnsOver * 0.618034, 1);
+			const restless = restlessAt(picked, often, beat, beats);
 			let tone = tones[i];
 			const isDust = tone < 0.035 && dusty < own.dust;
 			if (isDust) {
@@ -367,8 +335,7 @@ export const ascii = (options: TPatternOptions): IPatternMade => {
 				const gx = tones[i + 1] - tones[i - 1];
 				const gy = (tones[i + columns] - tones[i - columns]) * (cellWide / cellTall);
 				if (Math.hypot(gx, gy) > lerp(0.75, 0.14, own.edgeStrength)) {
-					// Along the edge, which is across the way it gets brighter.
-					glyph = count + (Math.round((Math.atan2(gy, gx) / Math.PI) * 4 + 8) % 4);
+					glyph = count + leanOf(gx, gy);
 					tone = Math.max(tone, 0.6);
 				}
 			}

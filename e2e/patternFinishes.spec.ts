@@ -68,12 +68,15 @@ test("a look is drawn on the page as it's saved, and undo takes it off again", a
 	for (const [name, id] of [
 		["Old poster", "poster"],
 		["Slipped inks", "inks"],
+		["Ribbed glass", "glass"],
 	]) {
 		await page.getByRole("button", { name, exact: true }).click();
 		await expect.poll(() => offFrom(page, id), { timeout: 20_000 }).toBeLessThan(5);
 		expect(await offFrom(page, null)).toBeGreaterThan(15);
 	}
 
+	await page.getByRole("button", { name: "Undo" }).click();
+	await expect.poll(() => offFrom(page, "inks"), { timeout: 20_000 }).toBeLessThan(5);
 	await page.getByRole("button", { name: "Undo" }).click();
 	await expect.poll(() => offFrom(page, "poster"), { timeout: 20_000 }).toBeLessThan(5);
 	await page.getByRole("button", { name: "Undo" }).click();

@@ -195,7 +195,7 @@ export const ColorPicker = ({ value, onChange, swatches }: IColorPickerProps) =>
 
 			{swatches && swatches.length > 0 && (
 				<div className={styles.pickerSwatches}>
-					{swatches.map((swatch) => (
+					{[...new Set(swatches)].map((swatch) => (
 						<ColorSwatch
 							key={swatch}
 							color={swatch}

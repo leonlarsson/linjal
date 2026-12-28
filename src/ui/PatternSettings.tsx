@@ -26,6 +26,7 @@ import {
 	LAMP_COLORS,
 	LAMP_SETTINGS,
 	lampsOf,
+	whyNoFinishThrow,
 	withLamps,
 } from "#/doc/finishSettings";
 import { hasSplitMiddle } from "#/doc/finishSplit";
@@ -63,23 +64,17 @@ import { LIGHT_LAYOUT_NAMES, LIGHT_SHAPE_NAMES, type TLightRow } from "#/doc/pat
 import { MAP_PIECE_NAMES } from "#/doc/patternMap";
 import { motifOf } from "#/doc/patternMotifs";
 import {
-	hasOwnKeys,
-	type IPatternMotionPreset,
-	type IPresetTune,
 	isKeyframable,
 	keyStateIn,
 	MOST_PRESET_SPEED,
 	motionAfterThrow,
 	PATTERN_MOTIONS,
 	presetsOn,
-	STILL,
 	startingTune,
-	type TMotionPresetId,
 	type TPatternMotion,
 	withDuration,
 	withKeyClicked,
 	withMovingSkyKept,
-	withPreset,
 } from "#/doc/patternMotion";
 import type { TWarp } from "#/doc/patternOpArt";
 import { warpNameOf, withPlacesDealt } from "#/doc/patternOpArtLook";
@@ -293,7 +288,6 @@ import {
 	SliderField,
 	SwitchField,
 	Tabs,
-	type TIconName,
 	Tooltip,
 	useArrows,
 	useFieldFilter,
@@ -303,10 +297,17 @@ import {
 } from "./kit";
 import { LightRowSample } from "./LightRowSample";
 import { MapPieceSample } from "./MapPieceSample";
+import { MotionPresets, motionSummaryOf, presetSetter } from "./MotionPresets";
 import { PaintField } from "./PaintField";
 import { PatternColorSets } from "./PatternColorSets";
 import { PatternExamples } from "./PatternExamples";
-import { FinishColors, FinishLooks, FinishSample, finishSummaryOf } from "./PatternFinishes";
+import {
+	FinishColors,
+	FinishLooks,
+	FinishSample,
+	finishSummaryOf,
+	NO_FINISH_ON_TILES,
+} from "./PatternFinishes";
 import { HeldNote, HoldButtons, heldWords, useHeld } from "./PatternHolds";
 import { PatternMoods } from "./PatternMoods";
 import { ReadoutCardSample } from "./ReadoutCardSample";
@@ -2267,6 +2268,8 @@ const FinishRows = ({
 												<Button
 													size="sm"
 													icon="dice"
+													disabled={!!whyNoFinishThrow(picked)}
+													disabledReason={whyNoFinishThrow(picked)}
 													onClick={() =>
 														put(withItem(finishes, { ...picked, seed: (picked.seed + 1) % 9999 }))
 													}
@@ -2324,9 +2327,7 @@ export const Finishes = (props: IFinishesProps) => {
 			keywords="look effect print paper texture film noise grain vignette shadow bloom"
 		>
 			{isRepeating(settings) ? (
-				<Hint>
-					A tile that repeats takes no finish: light and folds would end where its copies meet.
-				</Hint>
+				<Hint>{NO_FINISH_ON_TILES}</Hint>
 			) : (
 				<>
 					<Searchable words={LOOK_WORDS}>
@@ -3964,26 +3965,6 @@ export const SettingsShown = ({
 	);
 };
 
-/** Each preset's picture: an icon that says what it does. */
-const MOTION_ICONS: Record<TMotionPresetId, TIconName> = {
-	march: "dashes",
-	cycle: "palette",
-	breathe: "maximize",
-	turn: "rotateCw",
-	drift: "waves",
-	flow: "wind",
-	day: "sun",
-	draw: "pencil",
-	pulse: "zap",
-	grain: "spray",
-	orbit: "exclude",
-	light: "sun",
-	grow: "sprout",
-	roll: "arrowDown",
-	fault: "scissors",
-	flicker: "zap",
-};
-
 /** How long a loop can be, in seconds. */
 const LOOP_RANGE = { min: 1, max: 30 };
 
@@ -3998,16 +3979,6 @@ interface IMotionSettingsProps {
 	/** Shows Animate, where the rest of what moves it is: from Simple and All. */
 	onShowAnimate: () => void;
 }
-
-/** What moves a pattern, in a few words: its presets' names, or its own keyframes, or Still. */
-const motionSummaryOf = ({ motion, base }: IPatternMoves) => {
-	if (motion.tracks.length === 0) {
-		return "Still";
-	}
-	const on = presetsOn(base, motion);
-	const names = PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((one) => one.name);
-	return (hasOwnKeys(base, motion) ? [...names, "Keyframes"] : names).join(", ");
-};
 
 /**
  * How a pattern moves: Still or a preset, a click each (each greyed with why where it can't
@@ -4024,73 +3995,13 @@ const MotionSettings = ({
 }: IMotionSettingsProps) => {
 	const { motion, base } = moves;
 	const on = presetsOn(base, motion);
-	const isStill = motion.tracks.length === 0;
 	const reasonOf = (id: string) =>
 		PATTERN_MOTIONS.find((one) => one.id === id)?.whyOff(settings) ?? null;
-	const setPreset = (preset: IPatternMotionPreset, tune: IPresetTune | null) => {
-		// The first to be switched on gives the loop the length it needs, unless one was picked.
-		const isLengthOpen = isStill && !moves.loopLengthOff && motion.duration === STILL.duration;
-		const wanted = preset.lengthFor?.(base) ?? null;
-		// Or the others go on in a longer loop, where that's what another preset gave it.
-		const isGiven = PATTERN_MOTIONS.some(
-			(one) => on.has(one.id) && one.lengthFor?.(base) === motion.duration,
-		);
-		const isStretched =
-			!!tune && !!preset.stretchesLoop && isGiven && !moves.loopLengthOff && !!wanted;
-		const length = isLengthOpen || (isStretched && wanted > motion.duration) ? wanted : null;
-		moves.onChange(withPreset(length ? withDuration(motion, length) : motion, base, preset, tune));
-	};
+	const setPreset = presetSetter(moves);
 	return (
 		<>
 			<Searchable words={PRESET_WORDS}>
-				{/* Still stops everything; the rest are switches, so several can move it at once. */}
-				<fieldset className={styles.motions} aria-label="Motion">
-					<Tooltip label="Doesn't move.">
-						<button
-							type="button"
-							className={styles.motion}
-							aria-pressed={isStill}
-							onClick={() => moves.onChange({ ...motion, tracks: [] })}
-						>
-							<span className={styles.motionIcon}>
-								<Icon name="pause" size={16} />
-							</span>
-
-							<span className={styles.name}>Still</span>
-						</button>
-					</Tooltip>
-
-					{PATTERN_MOTIONS.map((preset) => {
-						const off = preset.whyOff(base);
-						const isOn = on.has(preset.id);
-						return (
-							<Tooltip key={preset.id} label={off ?? preset.hintOf?.(base) ?? preset.hint}>
-								<button
-									type="button"
-									className={styles.motion}
-									aria-pressed={isOn}
-									// One that's on can always be turned off, whatever became of the settings.
-									aria-disabled={off && !isOn ? true : undefined}
-									onClick={() => {
-										if (isOn || !off) {
-											setPreset(preset, isOn ? null : startingTune(preset, base));
-										}
-									}}
-								>
-									<span className={styles.motionIcon}>
-										<Icon name={MOTION_ICONS[preset.id]} size={16} />
-									</span>
-
-									<span className={styles.name}>{preset.name}</span>
-								</button>
-							</Tooltip>
-						);
-					})}
-				</fieldset>
-
-				{hasOwnKeys(base, motion) && (
-					<Hint>Moved by your own keyframes too. A preset takes the place of its setting's.</Hint>
-				)}
+				<MotionPresets moves={moves} />
 			</Searchable>
 
 			{/* Each preset that's on, its speed and how far it goes. */}

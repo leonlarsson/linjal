@@ -21,6 +21,7 @@ import {
 } from "./exportLoops";
 import { type IGifLook, openingLengthOf, type TPixels } from "./exportWork";
 import { differentFramesOf, framesToHold, gatherColors } from "./gifFrames";
+import { glassAsImage } from "./layerPicture";
 import { exportPdf } from "./printExport";
 
 /**
@@ -683,6 +684,7 @@ export const exportDoc = async (whole: TDoc, options: IExportOptions): Promise<B
 					displayListToSvg(buildDisplayList(doc, options.time), {
 						title: doc.name,
 						width: options.svgWidth,
+						drawGlass: glassAsImage,
 					}),
 				],
 				{

@@ -1,5 +1,5 @@
 import { patternsFillingArtboard } from "#/doc/artboard";
-import { buildDisplayList, type IDisplayList, type IDrawGroup } from "#/doc/displayList";
+import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { membersOf } from "#/doc/groups";
 import { POINTS_PER_MM, type TPrintSettings } from "#/doc/paper";
 import { pathToSvg } from "#/doc/path";
@@ -12,6 +12,7 @@ import type { TDoc } from "#/doc/schema";
 import type { IBounds, TMatrix } from "#/lib/math";
 
 import { drawDisplayList, glowPixelsOf } from "./drawCanvas";
+import { mostScaleFor, pictureOfLayer } from "./layerPicture";
 
 /**
  * A document on paper: its drawing as it's printed, going on past the artboard where the paper is
@@ -23,9 +24,6 @@ const DOTS_PER_INCH = 300;
 
 /** How soft a glow is where it's made, in its own px: any finer adds nothing anyone could see. */
 const MOST_BLUR = 8;
-
-/** The most pixels a part drawn as a picture has. */
-const MOST_PIXELS = 24_000_000;
 
 /** How long, in pixels, the pictures are that drawings are compared on. */
 const LOOK_SIZE = 500;
@@ -350,34 +348,6 @@ export const drawPrintPages = (
 	ctx.restore();
 };
 
-/**
- * Shapes drawn as one and blurred, as the pixels of a picture of `box`, at `scale` to one of the
- * document's px.
- */
-const blurredPixelsOf = (groups: IDrawGroup[], blur: number, box: IBounds, scale: number) => {
-	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
-	const canvas = document.createElement("canvas");
-	canvas.width = Math.max(Math.round(width * scale), 1);
-	canvas.height = Math.max(Math.round(height * scale), 1);
-	const ctx = canvas.getContext("2d", { willReadFrequently: true });
-	if (!ctx) {
-		return null;
-	}
-	// By itself on nothing: how it's mixed in is the file's to say.
-	const layer = { id: "blurred", opacity: 1, blend: "normal" as const, blur };
-	const list: IDisplayList = {
-		width,
-		height,
-		backdrop: [],
-		groups: groups.map((group) => ({ ...group, layers: [layer, ...(group.layers ?? [])] })),
-	};
-	const [across, down] = [canvas.width / width, canvas.height / height];
-	drawDisplayList(ctx, list, [across, 0, 0, down, -box.minX * across, -box.minY * down], {
-		clipsToArtboard: false,
-	});
-	return { box, pixels: ctx.getImageData(0, 0, canvas.width, canvas.height) };
-};
-
 export interface IPdfExportOptions {
 	time: number;
 	settings: TPrintSettings;
@@ -399,15 +369,24 @@ export const exportPdf = async (
 		maxY: list.height + reach,
 	};
 	const pixelsPerUnit = (scale * DOTS_PER_INCH) / 72;
-	const most = Math.sqrt(MOST_PIXELS / ((room.maxX - room.minX) * (room.maxY - room.minY)));
-	const scaleFor = (radius: number) => Math.min(pixelsPerUnit, most, (MOST_BLUR * 2) / radius);
+	const most = Math.min(pixelsPerUnit, mostScaleFor(room));
+	const scaleFor = (radius: number) => Math.min(most, (MOST_BLUR * 2) / radius);
 	const { parts } = await writePdf(list, {
 		title: doc.name,
 		pages,
 		bleed: reach,
 		madeAt: new Date(),
 		drawGlow: (group) => glowPixelsOf(group, room, scaleFor(group.glow?.radius ?? 1)),
-		drawBlurred: (groups, blur) => blurredPixelsOf(groups, blur, room, scaleFor(blur)),
+		drawAsPicture: (groups, layer) => {
+			const isOnlySoft = !layer.glass && !!layer.blur;
+			const made = pictureOfLayer(
+				groups,
+				layer,
+				room,
+				isOnlySoft ? scaleFor(layer.blur ?? 1) : most,
+			);
+			return made && { box: room, pixels: made.pixels };
+		},
 		pixelsPerUnit,
 		breathe,
 		onProgress,

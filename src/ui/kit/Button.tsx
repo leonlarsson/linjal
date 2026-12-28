@@ -51,6 +51,10 @@ interface IButtonProps extends TPassedDownProps {
 	isActive?: boolean;
 	/** Its icon alone, where a bar has no room for its words: they're its tooltip then. */
 	isCompact?: boolean;
+	/** What's set in what it opens, in a few words: a dot after its own, which its tooltip explains. */
+	mark?: string | null;
+	/** What it's for, in a few words: its tooltip, before what's set. */
+	hint?: string;
 	/** Why it's disabled, shown as its tooltip, with a cursor that says it can't be pressed. */
 	disabledReason?: string;
 }
@@ -69,6 +73,8 @@ export const Button = ({
 	isBusy,
 	isActive,
 	isCompact,
+	mark,
+	hint,
 	disabledReason,
 	...passedDown
 }: IButtonProps) => {
@@ -81,6 +87,7 @@ export const Button = ({
 			data-size={size}
 			data-block={block || undefined}
 			data-compact={isCompact || undefined}
+			data-marked={mark ? true : undefined}
 			data-done={(isDone && !isBusy) || undefined}
 			data-busy={isBusy || undefined}
 			aria-busy={isBusy || undefined}
@@ -89,7 +96,7 @@ export const Button = ({
 			disabled={disabled}
 			// Still reachable when it says why it can't be pressed.
 			focusableWhenDisabled={Boolean(disabledReason)}
-			aria-description={disabled ? disabledReason : undefined}
+			aria-description={(disabled && disabledReason) || mark || hint || undefined}
 			onClick={(event) => {
 				if (!isBusy) {
 					onClick?.(event);
@@ -100,6 +107,8 @@ export const Button = ({
 			{shownIcon && <Icon name={shownIcon} size={14} />}
 
 			<span className={styles.text}>{children}</span>
+
+			{mark && <span className={styles.mark} />}
 		</BaseButton>
 	);
 	if (disabled && disabledReason) {
@@ -112,7 +121,12 @@ export const Button = ({
 			</Tooltip>
 		);
 	}
-	return isCompact ? <Tooltip label={children}>{button}</Tooltip> : button;
+	if (!isCompact && !mark && !hint) {
+		return button;
+	}
+	const about = [hint, mark && hint ? `Now: ${mark}` : mark].filter(Boolean).join(". ");
+	const said = isCompact && about ? `${children}: ${about}` : about || children;
+	return <Tooltip label={said}>{button}</Tooltip>;
 };
 
 interface ILinkButtonProps {
@@ -141,31 +155,42 @@ interface IPageButtonProps {
 	children: ReactNode;
 	/** The page of this site it goes to, what comes after its `#`, and what that page is told of it. */
 	to: LinkProps["to"];
+	params?: LinkProps["params"];
 	hash?: string;
 	state?: LinkProps["state"];
-	variant?: "primary" | "secondary";
-	/** `lg` for the one main action of a page to read, `md` elsewhere. */
-	size?: "md" | "lg";
+	variant?: "primary" | "secondary" | "ghost";
+	/** `lg` for the one main action of a page to read, `sm` in a line of small text, `md` elsewhere. */
+	size?: "sm" | "md" | "lg";
+	icon?: TIconName;
+	/** What a click does before it goes there. */
+	onClick?: (event: MouseEvent) => void;
 }
 
 /** A link to another page of this site that looks like a button. */
 export const PageButton = ({
 	children,
 	to,
+	params,
 	hash,
 	state,
 	variant = "secondary",
 	size = "md",
+	icon,
+	onClick,
 }: IPageButtonProps) => (
 	<Link
 		className={styles.button}
 		data-variant={variant}
 		data-size={size}
 		to={to}
+		params={params}
 		hash={hash}
 		state={state}
 		activeOptions={{ exact: true }}
+		onClick={onClick}
 	>
+		{icon && <Icon name={icon} size={ICON_SIZES[size]} />}
+
 		<span className={styles.text}>{children}</span>
 	</Link>
 );
@@ -252,18 +277,29 @@ interface IIconPageButtonProps {
 	/** The page of this site it goes to, and what fills the places in its address. */
 	to: LinkProps["to"];
 	params: LinkProps["params"];
-	size?: "sm" | "md";
+	/** What the page that's come to is told of how, and whether it takes this one's place in the history. */
+	state?: LinkProps["state"];
+	replace?: boolean;
+	size?: "sm" | "md" | "xl";
+	/** The key that does the same, shown in the tooltip. */
+	shortcut?: string;
 }
 
 /** A link to another page of this site that looks like a square button with just an icon. */
-export const IconPageButton = ({ icon, label, to, params, size = "md" }: IIconPageButtonProps) => (
-	<Tooltip label={label}>
+export const IconPageButton = ({
+	icon,
+	label,
+	size = "md",
+	shortcut,
+	...link
+}: IIconPageButtonProps) => (
+	<Tooltip label={label} shortcut={shortcut}>
 		<Link
 			className={styles.iconButton}
 			data-size={size}
 			aria-label={label}
-			to={to}
-			params={params}
+			aria-keyshortcuts={shortcut && ariaKeysOf(shortcut)}
+			{...link}
 			draggable={false}
 		>
 			<Icon name={icon} size={ICON_SIZES[size]} />
