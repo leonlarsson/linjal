@@ -1,10 +1,10 @@
 import type { IBounds } from "#/lib/math";
+import type { ISize } from "#/lib/size";
 
 import type { TPath } from "../geometry/path";
 import type { IPdfPage, IPrintMarks } from "../pdf/pdfWriter";
 
 import {
-	type ISize,
 	isPoster,
 	orientationOf,
 	PICTURE_PAPER,

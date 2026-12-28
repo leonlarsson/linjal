@@ -1,15 +1,10 @@
 import { MOST_GLASS_PIECES } from "#/doc/patterns/glassLights/glassLightSchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { thousandths } from "#/lib/math";
+import type { ISize } from "#/lib/size";
+import { FULL_HD } from "#/lib/size";
 
-import {
-	freeIdIn,
-	type IPictureSize,
-	type IPlacedList,
-	insideMargin,
-	percent,
-	type TSettings,
-	USUAL_SIZE,
-} from "../settings/items";
+import { freeIdIn, type IPlacedList, insideMargin, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { glassLightsIn, newGlassLight, type TGlassLight } from "./glassLayout";
@@ -84,14 +79,14 @@ export const GLASS_LIGHT_SETTINGS: TOwnSetting<TGlassLight>[] = [
 ];
 
 /** The pieces of Glass lights in a picture of a size, which says where the seed puts them. */
-export const glassLightsAt = (settings: TSettings, picture = USUAL_SIZE) => {
+export const glassLightsAt = (settings: TPatternSettings, picture = FULL_HD) => {
 	const { width, height } = insideMargin(settings, picture);
 
 	return glassLightsIn({ ...settings, box: { minX: 0, minY: 0, maxX: width, maxY: height } });
 };
 
 /** The pieces of glass. Those the seed dealt are taken over, all of them, once one is changed. */
-export const placedGlassLightsOf = (settings: TSettings, picture: IPictureSize): IPlacedList => {
+export const placedGlassLightsOf = (settings: TPatternSettings, picture: ISize): IPlacedList => {
 	const { glassLights } = settings;
 	const pieces = glassLightsAt(settings, picture);
 	const withThem = (next: TGlassLight[]) => ({

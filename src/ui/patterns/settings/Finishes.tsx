@@ -17,9 +17,10 @@ import {
 	withLamps,
 } from "#/doc/finishes/finishSettings";
 import { hasSplitMiddle } from "#/doc/finishes/finishSplit";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { pickedIn } from "#/doc/patterns/settings/itemLists";
 import { isRepeating } from "#/doc/patterns/shared/repeats";
-import type { TPatternSettings } from "#/editor/commands/patterns";
+import { FULL_HD } from "#/lib/size";
 import { percentOf } from "#/lib/words";
 import { Button, FieldRow, Hint, OwnedFields } from "#/ui/kit";
 
@@ -41,7 +42,6 @@ import {
 import { movedIn, RowGrip } from "./RowGrip";
 import { Group, Searchable } from "./SettingsGroup";
 import { LAMP_NAMES, LOOK_WORDS } from "./searchWords";
-import { PICTURE_SIZE } from "./sharedWords";
 
 import styles from "./PatternSettings.module.css";
 
@@ -232,11 +232,7 @@ export const Finishes = (props: IFinishesProps) => {
 			) : (
 				<>
 					<Searchable words={LOOK_WORDS}>
-						<FinishLooks
-							settings={base}
-							pictureSize={pictureSize ?? PICTURE_SIZE}
-							onChange={onLook}
-						/>
+						<FinishLooks settings={base} pictureSize={pictureSize ?? FULL_HD} onChange={onLook} />
 					</Searchable>
 
 					{isAll && <FinishRows {...props} />}

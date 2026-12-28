@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { newDoc } from "#/doc/makers";
 import { makePattern } from "#/doc/patterns/makePattern";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { withPatternAdded, withPatternRemade } from "#/doc/patterns/remake";
 import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 import {
@@ -21,19 +22,17 @@ import { loudnessIn, stretchesOf } from "./spectrogramSound";
 
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 270 };
 
-type TSettings = Omit<TPattern, "box">;
-
 const spectrogramOf = (
 	own: Partial<TPattern["spectrogram"]> = {},
-	rest: Partial<TSettings> = {},
-): TSettings => {
+	rest: Partial<TPatternSettings> = {},
+): TPatternSettings => {
 	const start = startingSettingsOf("spectrogram");
 
 	return { ...start, size: 6, ...rest, spectrogram: { ...start.spectrogram, ...own } };
 };
 
 /** What settings draw, as one text: the same for two that draw alike. */
-const drawn = (settings: TSettings) =>
+const drawn = (settings: TPatternSettings) =>
 	JSON.stringify(makePattern({ ...settings, box: BOX }).shapes, (key, value) =>
 		["id", "groupId", "a", "b"].includes(key) ? undefined : value,
 	);
@@ -137,7 +136,7 @@ describe("Spectrogram", () => {
 	] as const)("a sound and its end are where they're dropped: %s", (_, own, flowShift, x) => {
 		const size = { width: 1200, height: 900 };
 		const start = spectrogramOf(own as object, { flowShift });
-		const listOf = (settings: TSettings) => placedListsOf(settings, size)[0];
+		const listOf = (settings: TPatternSettings) => placedListsOf(settings, size)[0];
 		// A voice that arches up from its lowest note and back: held by its top.
 		const { id } = listOf(start).items[1];
 		const moved = { ...start, ...listOf(start).withMoved(id, 0.42, 0.8) };

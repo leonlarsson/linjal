@@ -1,7 +1,8 @@
 import { MAP_PIECES, MOST_MAP_PIECES, type TMapPiece } from "#/doc/patterns/map/mapSchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { thousandths } from "#/lib/math";
 
-import { freeIdIn, type IPlacedList, percent, type TSettings } from "../settings/items";
+import { freeIdIn, type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { MAP_PIECE_NAMES, mapHas, newMapPiece } from "./map";
@@ -39,7 +40,7 @@ export const MAP_PIECE_SETTINGS: TOwnSetting<TMapPiece>[] = [
 ];
 
 /** Parts put on a Map. */
-export const placedMapOf = ({ map }: TSettings): IPlacedList => {
+export const placedMapOf = ({ map }: TPatternSettings): IPlacedList => {
 	const { pieces } = map;
 	const withThem = (next: TMapPiece[]) => ({ map: { ...map, pieces: next } });
 
@@ -74,7 +75,7 @@ export const placedMapOf = ({ map }: TSettings): IPlacedList => {
 	};
 };
 
-const whyNoMapWords = ({ variant, map }: TSettings) =>
+const whyNoMapWords = ({ variant, map }: TPatternSettings) =>
 	!map.hasFrame && (map.names === 0 || (map.names <= 1 && mapHas(variant, "names") === 0))
 		? "Turn Names up first."
 		: null;

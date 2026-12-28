@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { THeld } from "#/doc/patterns/holds";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import type { IPictureLook } from "#/doc/patterns/pictureLook";
 import {
 	type IMoodStep,
@@ -8,7 +9,6 @@ import {
 	pickVariations,
 	VARIATION_COUNT,
 } from "#/doc/patterns/variations";
-import type { TPatternSettings } from "#/editor/commands/patterns";
 import { DEFAULT_GRID, type IPatternPicture } from "#/editor/patterns/patternLink";
 import { keepOnHotReload } from "#/lib/hot";
 

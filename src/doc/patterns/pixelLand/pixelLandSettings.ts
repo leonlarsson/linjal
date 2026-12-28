@@ -1,13 +1,9 @@
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { MOST_PIXEL_THINGS } from "#/doc/patterns/pixelLand/pixelLandSchema";
 import { thousandths } from "#/lib/math";
+import type { ISize } from "#/lib/size";
 
-import {
-	freeIdIn,
-	type IPictureSize,
-	type IPlacedList,
-	percent,
-	type TSettings,
-} from "../settings/items";
+import { freeIdIn, type IPlacedList, percent } from "../settings/items";
 import type { IOwnColor, IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { thingsIn } from "./pixelDealt";
@@ -31,23 +27,23 @@ import {
 
 /* Pixel land. */
 
-const leftOutWhen = (whyOff: (settings: TSettings) => string | null) => ({
-	isLeftOut: (settings: TSettings) => whyOff(settings) !== null,
+const leftOutWhen = (whyOff: (settings: TPatternSettings) => string | null) => ({
+	isLeftOut: (settings: TPatternSettings) => whyOff(settings) !== null,
 });
 
 /** Whether a sort of thing is in a Pixel land, the seed's own or somebody's. */
-const hasThing = (settings: TSettings, ...sorts: TPixelThingSort[]) =>
+const hasThing = (settings: TPatternSettings, ...sorts: TPixelThingSort[]) =>
 	thingsIn(settings).some(({ sort }) => sorts.includes(sort));
 
-const hasLook = (settings: TSettings, ...looks: TPixelThing["look"][]) =>
+const hasLook = (settings: TPatternSettings, ...looks: TPixelThing["look"][]) =>
 	thingsIn(settings).some(({ look }) => looks.includes(look));
 
 /** The styles that are more than sky and water or sand before anything is put in them. */
-const hasLandOfItsOwn = ({ variant }: TSettings) =>
+const hasLandOfItsOwn = ({ variant }: TPatternSettings) =>
 	["lake", "forest", "city"].includes(landStyleOf(variant));
 
 /** Whether there's something far off for mist to lie on, before anything is put in a land. */
-const hasFarLand = ({ variant, colors }: TSettings) =>
+const hasFarLand = ({ variant, colors }: TPatternSettings) =>
 	!["alpine", "shore"].includes(landStyleOf(variant)) &&
 	(landStyleOf(variant) !== "desert" || colors.length < OWN_LAND_FROM);
 
@@ -66,24 +62,24 @@ const snowLiesOn = ({ sort, look }: TPixelThing, style: TLandStyle) =>
 	(sort === "house" && look !== "lighthouse") ||
 	(sort === "tree" && ["pine", "leafy", "bare"].includes(look));
 
-const usesRock = (settings: TSettings) =>
+const usesRock = (settings: TPatternSettings) =>
 	!["desert", "alpine", "shore"].includes(landStyleOf(settings.variant)) ||
 	hasThing(settings, "peak", "range", "shore", "rock", "bank") ||
 	hasLook(settings, "wooded", "rocky", "round");
 
-const usesTrees = (settings: TSettings) =>
+const usesTrees = (settings: TPatternSettings) =>
 	(settings.pixelLand.growth > 0 && hasLandOfItsOwn(settings)) ||
 	hasThing(settings, "tree", "island", "hills", "range", "shore", "rock", "bank", "reeds") ||
 	hasThing(settings, "trunk", "branch", "undergrowth");
 
-const usesGround = (settings: TSettings) =>
+const usesGround = (settings: TPatternSettings) =>
 	landStyleOf(settings.variant) === "desert" ||
 	(settings.pixelLand.growth === 0 && hasLandOfItsOwn(settings)) ||
 	hasThing(settings, "house", "boat", "shore", "bank", "trunk", "branch", "undergrowth") ||
 	hasLook(settings, "fir", "tall", "wooded", "spruce", "young", "broad");
 
 /** Whether anything in a land is painted in a color of its own, which the air then colors. */
-const hasLandColor = (settings: TSettings) => {
+const hasLandColor = (settings: TPatternSettings) => {
 	const { rockColor, treeColor, groundColor, waterColor, growth } = settings.pixelLand;
 	const isWooded = ["lake", "forest"].includes(landStyleOf(settings.variant));
 	const hasFarWoods = hasThing(settings, "range", "hills", "shore");
@@ -106,7 +102,7 @@ const landColor = (
 	hint: string,
 	path: string,
 	autoColor: string,
-	isUsed: (settings: TSettings) => boolean,
+	isUsed: (settings: TPatternSettings) => boolean,
 ): IOwnColor => ({
 	type: "color",
 	path: `pixelLand.${path}`,
@@ -455,7 +451,7 @@ export const PIXEL_THING_SETTINGS: TOwnSetting<TPixelThing>[] = [
 ];
 
 /** What's in a Pixel land. Those the seed dealt are taken over, all of them, once one is changed. */
-export const placedPixelThingsOf = (settings: TSettings): IPlacedList => {
+export const placedPixelThingsOf = (settings: TPatternSettings): IPlacedList => {
 	const { pixelLand } = settings;
 	const things = thingsIn(settings);
 	const withThings = (next: TPixelThing[]) => ({
@@ -465,7 +461,7 @@ export const placedPixelThingsOf = (settings: TSettings): IPlacedList => {
 		withThings(things.map((one) => (one.id === id ? { ...one, ...change } : one)));
 	// The land is laid out once for a picture's size, and only when somebody asks.
 	let laidOut: { key: string; stands: Map<string, number> } | null = null;
-	const standIn = (one: TPixelThing, { width, height }: IPictureSize) => {
+	const standIn = (one: TPixelThing, { width, height }: ISize) => {
 		const key = `${width} ${height}`;
 
 		if (laidOut?.key !== key) {

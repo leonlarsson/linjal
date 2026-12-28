@@ -4,6 +4,7 @@ import { topologyOf } from "#/doc/geometry/topology";
 import { withKind } from "#/doc/patterns/kinds/changeKind";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { makePattern } from "#/doc/patterns/makePattern";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { SashikoSchema } from "#/doc/patterns/sashiko/sashikoSchema";
 import { changedUnderAll, startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { whyLineStyleIsOff } from "#/doc/patterns/settings/whyGreyed";
@@ -12,7 +13,6 @@ import { lightnessOf } from "#/lib/color";
 import type { TVec } from "#/lib/math";
 
 import { PATTERN_MOTIONS } from "../motion/presets";
-import type { TPattern } from "../patternSchema";
 
 import { piecesOf, threadsOn } from "./cloth";
 import { type IMotif, type IMotifLine, MOTIF_IDS, motifOf } from "./motifs";
@@ -20,12 +20,10 @@ import { type IMotif, type IMotifLine, MOTIF_IDS, motifOf } from "./motifs";
 const BOX = { minX: 0, minY: 0, maxX: 720, maxY: 480 };
 const STYLES = (patternKindOf("sashiko").variants ?? []).map((one) => one.value);
 
-type TSettings = Omit<TPattern, "box">;
-
 const settingsOf = (
-	patch: Partial<Omit<TSettings, "sashiko">> = {},
-	own: Partial<TSettings["sashiko"]> = {},
-): TSettings => {
+	patch: Partial<Omit<TPatternSettings, "sashiko">> = {},
+	own: Partial<TPatternSettings["sashiko"]> = {},
+): TPatternSettings => {
 	const start = startingSettingsOf("sashiko");
 
 	return { ...start, ...patch, sashiko: { ...start.sashiko, ...own } };
@@ -36,7 +34,7 @@ const listsOf = (
 	lists: {
 		[list in "motifs" | "seams" | "hems" | "mends" | "stripes"]?: { id: string }[];
 	},
-): Partial<TSettings["sashiko"]> => {
+): Partial<TPatternSettings["sashiko"]> => {
 	const made = SashikoSchema.parse(lists);
 
 	return Object.fromEntries(Object.keys(lists).map((name) => [name, made[name as "motifs"]]));
@@ -49,7 +47,7 @@ const seamOf = (style: string) => listsOf({ seams: [{ id: "s1", style } as { id:
 /** Sewn as if by machine, so lengths and places can be measured. */
 const EVEN = { lengthVariation: 0, wobble: 0, slack: 0 };
 
-const shapesOf = (settings: TSettings) => makePattern({ ...settings, box: BOX }).shapes;
+const shapesOf = (settings: TPatternSettings) => makePattern({ ...settings, box: BOX }).shapes;
 
 const endsOf = ({ points, edges }: TShape): [TVec, TVec][] => {
 	const byId = new Map(points.map((point) => [point.id, point]));
@@ -65,7 +63,7 @@ const endsOf = ({ points, edges }: TShape): [TVec, TVec][] => {
 };
 
 /** Every stitch, from the start of its thread to its end (its round ends left out). */
-const stitchesOf = (settings: TSettings) =>
+const stitchesOf = (settings: TPatternSettings) =>
 	shapesOf(settings)
 		.filter((shape) => /^Thread \d/.test(shape.name))
 		.flatMap(endsOf);
@@ -73,7 +71,7 @@ const stitchesOf = (settings: TSettings) =>
 const lengthOf = ([a, b]: [TVec, TVec]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
 /** Every shape's places, color and how it's stroked, to a thousandth of a px. */
-const drawn = (settings: TSettings) =>
+const drawn = (settings: TPatternSettings) =>
 	JSON.stringify(
 		shapesOf(settings).map(({ points, edges, fill, stroke }) => ({
 			points: points.map(({ x, y }) => [x, y]),
@@ -413,7 +411,7 @@ describe("Sashiko that moves", () => {
 	});
 
 	it("keeps its cloth as its threads change color", () => {
-		const clothOf = (settings: TSettings) =>
+		const clothOf = (settings: TPatternSettings) =>
 			shapesOf(settings)
 				.filter((shape) => !/^(Thread|Twist)/.test(shape.name))
 				.map((shape) => [shape.name, shape.fill, shape.points.length]);
@@ -433,7 +431,7 @@ describe("Sashiko that moves", () => {
 });
 
 describe("Sashiko's cloth", () => {
-	const piecesFor = (own: Partial<TSettings["sashiko"]>) =>
+	const piecesFor = (own: Partial<TPatternSettings["sashiko"]>) =>
 		piecesOf({ ...settingsOf({}, own), box: BOX }).pieces;
 
 	it("is only cut further by more patches", () => {
@@ -451,7 +449,7 @@ describe("Sashiko's cloth", () => {
 	});
 
 	it("keeps its mends where they are as more are sewn on, and as they grow", () => {
-		const mends = (own: Partial<TSettings["sashiko"]>) =>
+		const mends = (own: Partial<TPatternSettings["sashiko"]>) =>
 			piecesFor(own).filter((piece) => piece.isMend);
 		const [few, many] = [mends(mendsOf(4)), mends(mendsOf(9))];
 		expect(few).toHaveLength(4);
@@ -499,11 +497,11 @@ describe("Sashiko's cloth", () => {
 
 describe("Sashiko's lists", () => {
 	const COLORS = ["#22355c", "#f3ead7", "#c9553c", "#9db6cf"];
-	const piecesFor = (own: Partial<TSettings["sashiko"]>, seed = 1) =>
+	const piecesFor = (own: Partial<TPatternSettings["sashiko"]>, seed = 1) =>
 		piecesOf({ ...settingsOf({ colors: COLORS, seed }, own), box: BOX }).pieces;
 	const item = (id: string, more: object = {}) => ({ id, ...more });
 	/** Every stitch that's exactly along one of the box's sides or a seam, by its ends. */
-	const sewn = (own: Partial<TSettings["sashiko"]>) =>
+	const sewn = (own: Partial<TPatternSettings["sashiko"]>) =>
 		new Set(
 			stitchesOf(settingsOf({ colors: COLORS }, { ...EVEN, ...own })).map((stitch) =>
 				stitch.map((at) => at.map((one) => one.toFixed(2)).join()).join(" "),

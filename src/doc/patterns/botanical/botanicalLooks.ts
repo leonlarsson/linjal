@@ -3,6 +3,7 @@ import {
 	BotanicalSpeciesSchema,
 } from "#/doc/patterns/botanical/botanicalSchema";
 import type { IColorSet } from "#/doc/patterns/kinds/kindTypes";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { colorOfLab, labOf, lightnessOf, mixColors } from "#/lib/color";
 import { thousandths } from "#/lib/math";
 
@@ -10,12 +11,6 @@ import type { TPattern } from "../patternSchema";
 
 import { plantNamed, type TPlantName } from "./plantsNamed";
 
-/**
- * What a Botanical picture is given: its colors, a species or a plant added to it, and what a
- * random throw makes.
- */
-
-type TThrown = Omit<TPattern, "box">;
 type TBotanical = TPattern["botanical"];
 export type TSpecies = TBotanical["species"][number];
 export type TPlant = TBotanical["plants"][number];
@@ -188,10 +183,10 @@ const LOOKS: ILook[] = [
 
 /** A random Botanical: one of the looks, in colors of its own. */
 export const botanicalLook = (
-	thrown: TThrown,
+	thrown: TPatternSettings,
 	sets: IColorSet[],
 	random: () => number,
-): TThrown => {
+): TPatternSettings => {
 	const [look, full, dealt, large, wild, shade, turn, drawing] = Array.from({ length: 8 }, random);
 	const { variant, plants, size } = LOOKS[Math.floor(look * LOOKS.length)];
 	const { botanical } = thrown;

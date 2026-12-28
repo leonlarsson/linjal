@@ -4,7 +4,6 @@ import { type PointerEvent, type ReactNode, useEffect, useMemo, useRef, useState
 import {
 	cropWith,
 	draggedCrop,
-	type IFrameSize,
 	isWhole,
 	MOST_CROP_ZOOM,
 	matrixOfCrop,
@@ -17,8 +16,9 @@ import {
 } from "#/doc/patterns/shared/crop";
 import { boxInsideMargin } from "#/doc/patterns/sizes";
 import { spanOf } from "#/editor/canvas/pinch";
-import { type IPatternPicture } from "#/editor/patterns/patternLink";
+import type { IPatternPicture } from "#/editor/patterns/patternLink";
 import { angleOf, clamp, lerp, radToDeg, type TVec, turnBetween } from "#/lib/math";
+import type { ISize } from "#/lib/size";
 import { usePainter } from "#/render/pictures/usePainter";
 import { Button, Icon, PlainSlider, type TIconName, useArrows } from "#/ui/kit";
 import { BottomBar } from "#/ui/shell/BottomBar";
@@ -67,7 +67,7 @@ const snapped = (degrees: number, within: number) => {
 };
 
 /** How it's cropped now, in a few words. */
-export const cropInWords = (crop: TCrop, size: IFrameSize) =>
+export const cropInWords = (crop: TCrop, size: ISize) =>
 	isWhole(crop)
 		? "Whole"
 		: [
@@ -78,12 +78,12 @@ export const cropInWords = (crop: TCrop, size: IFrameSize) =>
 				.join(" · ");
 
 /** How much room is left round the picture while it's cropped, for what's outside it to be seen. */
-export const cropRoomAround = (room: IFrameSize) =>
+export const cropRoomAround = (room: ISize) =>
 	clamp(Math.min(room.width, room.height) * 0.12, 28, 96);
 
 interface ICropBarProps {
 	cropping: ICropping;
-	size: IFrameSize;
+	size: ISize;
 }
 
 interface IBarSliderProps {
@@ -188,14 +188,14 @@ export const CropBar = ({ cropping, size }: ICropBarProps) => {
 };
 
 /** Everything in the room but one place in it. */
-const allBut = (room: IFrameSize, { left, top, width, height }: IPlace) =>
+const allBut = (room: ISize, { left, top, width, height }: IPlace) =>
 	`path(evenodd, "M0 0H${room.width}V${room.height}H0ZM${left} ${top}h${width}v${height}h${-width}Z")`;
 
 interface IAroundProps {
 	/** The pattern alone as it's shown, however it's cropped. */
 	picture: IPatternPicture;
 	crop: TCrop;
-	room: IFrameSize;
+	room: ISize;
 	/** The picture itself, and what's inside the pattern's margin. */
 	whole: IPlace;
 	frame: IPlace;
@@ -265,10 +265,10 @@ interface ICropOverlayProps {
 	cropping: ICropping;
 	/** The pattern alone, as large as it's shown: a grid's picked tile, or all of the picture. */
 	picture: IPatternPicture;
-	room: IFrameSize;
+	room: ISize;
 	whole: IPlace;
 	/** What's inside the pattern's margin: how large it is in its own px, and where it's shown. */
-	size: IFrameSize;
+	size: ISize;
 	frame: IPlace;
 }
 

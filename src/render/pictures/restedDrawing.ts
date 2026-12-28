@@ -1,4 +1,6 @@
 import type { IDisplayList, IDrawGroup } from "#/doc/display/drawList";
+import type { ISize } from "#/lib/size";
+import { sizeWords } from "#/lib/size";
 
 import { isOnlyGlassNew } from "../canvas/behindGlass";
 import { spareCanvas } from "../canvas/context";
@@ -87,12 +89,6 @@ const copyOf = (shown: HTMLCanvasElement, placing: IPlacing): IDrawn => {
 
 	return { canvas, placing };
 };
-
-interface ISize {
-	width: number;
-	height: number;
-}
-
 /** Whether a picture put there is all inside a canvas of this size. */
 export const isWholeIn = (canvas: ISize, picture: ISize, { x, y, scale }: IPlacing) =>
 	x >= 0 &&
@@ -139,8 +135,6 @@ const clear = (ctx: CanvasRenderingContext2D) => {
 	ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 };
 
-const sizeOf = ({ width, height }: ISize) => `${width} × ${height}`;
-
 /** How many groups from the first on are as they were drawn last. */
 const alikeNow = (steady: ISteadyDrawing, list: IDisplayList) =>
 	steady.list === list ? steady.alike : steady.list ? alikeIn(steady.list, list) : 0;
@@ -152,7 +146,7 @@ export const isMostlyKept = (
 	list: IDisplayList,
 	placing: IPlacing,
 ) =>
-	steady.size === sizeOf(canvas) &&
+	steady.size === sizeWords(canvas) &&
 	isSamePlace(steady.placing, placing) &&
 	(alikeNow(steady, list) > list.groups.length / 2 ||
 		isOnlyGlassNew(list, [placing.scale, 0, 0, placing.scale, placing.x, placing.y]));
@@ -165,7 +159,7 @@ export const drawSteady = (
 	steady: ISteadyDrawing,
 ) => {
 	const shown = ctx.canvas;
-	const size = sizeOf(shown);
+	const size = sizeWords(shown);
 	const isHere = steady.size === size && isSamePlace(steady.placing, placing);
 	const alike = alikeNow(steady, list);
 	const draw = (part: IDisplayList) =>
@@ -259,7 +253,7 @@ export const drawRested = (
 		return () => {};
 	}
 
-	const size = sizeOf(shown);
+	const size = sizeWords(shown);
 	const isHere = rested.size === size && isSamePlace(rested.placing, placing);
 	const drawSharp = () => {
 		const from = performance.now();

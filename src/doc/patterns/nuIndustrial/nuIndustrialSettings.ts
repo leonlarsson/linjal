@@ -1,11 +1,13 @@
-import { percent, type TSettings } from "../settings/items";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
+
+import { percent } from "../settings/items";
 import type { IOwnGroup } from "../settings/kinds";
 
 import { compositionOf } from "./nuIndustrial";
 
-const isSheet = ({ variant }: TSettings) => variant === "" || variant === "sheet";
+const isSheet = ({ variant }: TPatternSettings) => variant === "" || variant === "sheet";
 
-const noDealtMarks = ({ variant }: TSettings) => {
+const noDealtMarks = ({ variant }: TPatternSettings) => {
 	if (variant === "poster") {
 		return "A Poster has only what its composition has.";
 	}
@@ -13,15 +15,16 @@ const noDealtMarks = ({ variant }: TSettings) => {
 	return variant === "icons" ? "The Icons style has icons alone." : null;
 };
 
-const noIcons = ({ variant, nuIndustrial }: TSettings) => {
-	const hasHero = isSheet({ variant } as TSettings) && nuIndustrial.heroes[0]?.subject === "icon";
+const noIcons = ({ variant, nuIndustrial }: TPatternSettings) => {
+	const hasHero =
+		isSheet({ variant } as TPatternSettings) && nuIndustrial.heroes[0]?.subject === "icon";
 
 	return variant === "icons" || hasHero || nuIndustrial.iconShare > 0
 		? null
 		: "Turn up Icons first.";
 };
 
-const noCorners = ({ variant, nuIndustrial, seed, cellGap, hasLines }: TSettings) => {
+const noCorners = ({ variant, nuIndustrial, seed, cellGap, hasLines }: TPatternSettings) => {
 	if (variant === "poster") {
 		return compositionOf(nuIndustrial, seed) === "block"
 			? null
@@ -36,7 +39,7 @@ const noCorners = ({ variant, nuIndustrial, seed, cellGap, hasLines }: TSettings
 		: null;
 };
 
-const noHero = (settings: TSettings) => {
+const noHero = (settings: TPatternSettings) => {
 	if (!isSheet(settings)) {
 		return "Only the Sheet style has a large mark.";
 	}
@@ -46,7 +49,7 @@ const noHero = (settings: TSettings) => {
 		: null;
 };
 
-const noGridMarks = (settings: TSettings) => {
+const noGridMarks = (settings: TPatternSettings) => {
 	if (settings.variant === "tape" || settings.variant === "poster") {
 		return "Only Sheet, Panels and Icons have a grid.";
 	}

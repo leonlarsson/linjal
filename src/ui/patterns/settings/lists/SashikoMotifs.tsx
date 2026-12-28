@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from "react";
 
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { motifOf } from "#/doc/patterns/sashiko/motifs";
 import {
 	dealtAsChosen,
@@ -9,7 +10,6 @@ import {
 	newMotif,
 	type TChosenMotif,
 } from "#/doc/patterns/sashiko/sashikoSettings";
-import type { TPatternSettings } from "#/editor/commands/patterns";
 import { percentOf } from "#/lib/words";
 import { Button, OwnedFields, Tooltip } from "#/ui/kit";
 

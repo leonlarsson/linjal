@@ -24,6 +24,7 @@ import { patternBrought } from "#/editor/patterns/patternBrought";
 import { arrivedAt } from "#/editor/patterns/pictureHistory";
 import { prefersCalm } from "#/lib/calm";
 import { keepPrintPicture } from "#/lib/keptPrint";
+import { newSeed } from "#/lib/newSeed";
 import { plateNow } from "#/render/overprint/plates";
 import { drawInks, drawPaper } from "#/render/overprint/printPicture";
 
@@ -63,8 +64,6 @@ const openingOf = () => {
 		),
 	};
 };
-
-const newSeed = () => Math.floor(Math.random() * 1e9);
 
 /** How long a print rests before it's written down, in ms. */
 const KEEP_AFTER = 400;

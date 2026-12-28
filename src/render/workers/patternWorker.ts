@@ -1,5 +1,5 @@
 import { blocksFor } from "#/doc/pixels/blockLoader";
-import { type IPatternPicture } from "#/editor/patterns/patternLink";
+import type { IPatternPicture } from "#/editor/patterns/patternLink";
 
 import { type IExportStart, newExportAnswerer, type TExportJob } from "../exports/exportWork";
 import { type IPaintRequest, paintAsked } from "../pictures/paintPicture";

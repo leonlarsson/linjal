@@ -1,15 +1,14 @@
 import { clamp, type TVec } from "#/lib/math";
+import type { ISize } from "#/lib/size";
 
 import { allPlacedOf } from "../finishes/finishSettings";
 
 import { patternKindOf, whyLeftOut } from "./kinds/kinds";
 import type { TPatternSetting } from "./kinds/kindTypes";
-import type { TPattern } from "./patternSchema";
-import type { IPictureSize, IPlacedList } from "./settings/items";
+import type { TPatternSettings } from "./patternSchema";
+import type { IPlacedList } from "./settings/items";
 import { isAngleOfColors, whyNoAngle } from "./settings/whyGreyed";
 import { sizeRangeIn } from "./sizes";
-
-type TSettings = Omit<TPattern, "box">;
 
 /**
  * What of a pattern can be taken hold of on its picture, read off its kind's entry, so a new kind
@@ -40,7 +39,7 @@ export interface IPatternGrips {
 	center: IGrip | null;
 }
 
-const pullOf = (settings: TSettings, picture: IPictureSize): IPull | null => {
+const pullOf = (settings: TPatternSettings, picture: ISize): IPull | null => {
 	const kind = patternKindOf(settings.kind);
 
 	if (kind.uses.includes("size")) {
@@ -77,7 +76,7 @@ const pullOf = (settings: TSettings, picture: IPictureSize): IPull | null => {
 };
 
 /** What there is to take hold of on a pattern. What its kind doesn't have is null. */
-export const patternGripsOf = (settings: TSettings, picture: IPictureSize): IPatternGrips => {
+export const patternGripsOf = (settings: TPatternSettings, picture: ISize): IPatternGrips => {
 	const kind = patternKindOf(settings.kind);
 	const has = (setting: TPatternSetting) => kind.uses.includes(setting);
 	const hasAngle = has("angle") || isAngleOfColors(settings) || kind.id === "oneLine";
@@ -140,10 +139,10 @@ const madeLike = (value: unknown, id: string, likeId: string): unknown => {
  * like it, and its id. Null where there can't be one more.
  */
 export const withPlaceCopied = (
-	settings: TSettings,
-	picture: IPictureSize,
+	settings: TPatternSettings,
+	picture: ISize,
 	{ listId, id }: IPlaced,
-): { settings: TSettings; id: string } | null => {
+): { settings: TPatternSettings; id: string } | null => {
 	const list = allPlacedOf(settings, picture).find((one) => one.id === listId);
 	const item = list?.items.find((one) => one.id === id);
 
@@ -152,7 +151,7 @@ export const withPlaceCopied = (
 	}
 
 	const { patch, id: added } = list.withAdded({ x: item.x, y: item.y }, item.addedAs, id);
-	const made = { ...settings, ...(madeLike(patch, added, id) as Partial<TSettings>) };
+	const made = { ...settings, ...(madeLike(patch, added, id) as Partial<TPatternSettings>) };
 	const now = allPlacedOf(made, picture).find((one) => one.id === listId)?.items ?? [];
 	// What's part of a larger thing (a bend of a ribbon) isn't copied by itself.
 	const isOneMore =

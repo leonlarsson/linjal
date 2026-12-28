@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { PATTERN_KINDS, patternKindOf } from "#/doc/patterns/kinds/kinds";
-import type { TPatternSettings } from "#/editor/commands/patterns";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { APP_NAME } from "#/lib/app";
 
 const TOURED_KEY = `${APP_NAME.toLowerCase()}:toured:patterns`;

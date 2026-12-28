@@ -14,10 +14,10 @@ import {
 } from "#/doc/patterns/pages";
 import { randomPattern } from "#/doc/patterns/random";
 import { colorWordsOf } from "#/lib/colorWords";
+import { FULL_HD } from "#/lib/size";
 
 import { mixedExamples } from "../examples/exampleList";
 import {
-	EXAMPLE_SIZE,
 	groundColorOf,
 	type IPatternExample,
 	PATTERN_EXAMPLES,
@@ -106,7 +106,7 @@ const throwOf = (
 		id: `throw ${kind} ${at}`,
 		name: [style, marks, ...colorWordsOf(settings.colors)].filter(Boolean).join(", "),
 		groundColor: groundColorOf(settings),
-		picture: { settings, grid: DEFAULT_GRID, ...EXAMPLE_SIZE },
+		picture: { settings, grid: DEFAULT_GRID, ...FULL_HD },
 	};
 };
 

@@ -1,5 +1,5 @@
 import { patternLineColor, type TPatternLines } from "#/doc/patterns/lines";
-import type { TPatternSettings } from "#/editor/commands/patterns";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { mixColors } from "#/lib/color";
 
 /** What the switch that turns a kind's lines on does, by what they are (`linesOf()`). */

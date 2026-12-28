@@ -11,6 +11,7 @@ import {
 	OneLineFocusSchema,
 	OneLineSchema,
 } from "#/doc/patterns/oneLine/oneLineSchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { PatternSchema } from "#/doc/patterns/patternSchema";
 import { randomPattern } from "#/doc/patterns/random";
 import { startingSettingsOf } from "#/doc/patterns/settings/simple";
@@ -19,7 +20,6 @@ import { displayListToSvg } from "#/doc/svg/svg";
 import { lightnessOf } from "#/lib/color";
 import type { TVec } from "#/lib/math";
 
-import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
 import type { TOwnSetting } from "../settings/kinds";
 import { ownPatch, ownSettingsOf, ownValueOf } from "../settings/ownSettings";
@@ -34,14 +34,13 @@ const FOCUS = OneLineFocusSchema.parse({ id: "f1" });
 const COMPANION = OneLineCompanionSchema.parse({ id: "c1" });
 const [PULSE] = START.oneLine.pulses;
 
-type TSettings = Omit<TPattern, "box">;
-type TOneLine = TSettings["oneLine"];
+type TOneLine = TPatternSettings["oneLine"];
 
 const boxOf = (width: number, height: number) => ({ minX: 0, minY: 0, maxX: width, maxY: height });
 const BOX = boxOf(640, 400);
 
 const madeWith = (
-	settings: Partial<TSettings>,
+	settings: Partial<TPatternSettings>,
 	oneLine: Partial<TOneLine> = {},
 	box = BOX,
 ): TShape[] =>
@@ -366,7 +365,7 @@ describe("One line", () => {
 				{ id: "s2", strength: 0.2, scale: 0.1 },
 			],
 		});
-		const placesOf = (top: Partial<TSettings>, own: Partial<TOneLine>) =>
+		const placesOf = (top: Partial<TPatternSettings>, own: Partial<TOneLine>) =>
 			madeWith({ ...settings, ...top }, { ...oneLine, ...own }).map(({ points, edges }) => [
 				points.map(({ x, y, widthShare = 1 }) =>
 					[x, y, widthShare].map((v) => Math.round(v * 100)),
@@ -529,11 +528,11 @@ describe("One line", () => {
 
 	it("has its shapes placed, moved, sized and taken away by hand, wherever they are", () => {
 		const size = { width: 1600, height: 900 };
-		const withPatch = (settings: TSettings, patch: Partial<TSettings>) => ({
+		const withPatch = (settings: TPatternSettings, patch: Partial<TPatternSettings>) => ({
 			...settings,
 			...patch,
 		});
-		let settings: TSettings = START;
+		let settings: TPatternSettings = START;
 		// There's none to begin with.
 		expect(placedListsOf(settings)[0].items).toEqual([]);
 
@@ -587,8 +586,8 @@ describe("One line", () => {
 
 const { oneLine: PLAIN } = START;
 
-const withShapes = (settings: TSettings, ...shapes: string[]): TSettings => {
-	const { oneLine, ...rest } = shapes.reduce<TSettings>(
+const withShapes = (settings: TPatternSettings, ...shapes: string[]): TPatternSettings => {
+	const { oneLine, ...rest } = shapes.reduce<TPatternSettings>(
 		(next, shape) => ({ ...next, ...placedListsOf(next)[0].withAdded(undefined, shape).patch }),
 		settings,
 	);
@@ -597,16 +596,16 @@ const withShapes = (settings: TSettings, ...shapes: string[]): TSettings => {
 
 	return { ...rest, oneLine: { ...oneLine, focuses } };
 };
-const withLines = (settings: TSettings, ...styles: string[]) =>
-	styles.reduce<TSettings>(
+const withLines = (settings: TPatternSettings, ...styles: string[]) =>
+	styles.reduce<TPatternSettings>(
 		(next, style) => ({ ...next, ...companionListOf(next).withAdded(undefined, style).patch }),
 		settings,
 	);
 
 /** As it starts, but as fine as a small picture takes: what's added to it goes by that. */
-const FINE: TSettings = { ...START, size: 30 };
+const FINE: TPatternSettings = { ...START, size: 30 };
 
-const STATES: Record<string, TSettings> = {
+const STATES: Record<string, TPatternSettings> = {
 	"as it starts": FINE,
 	"with everything on": withLines(
 		withShapes(
@@ -663,7 +662,7 @@ const lookOf = (shapes: TShape[]) =>
 	});
 
 /** What's wrong with the line as settings draw it, or null: it's one, and never touches itself. */
-const faultOf = (settings: TSettings, shapes: TShape[]): string | null => {
+const faultOf = (settings: TPatternSettings, shapes: TShape[]): string | null => {
 	const line = lineOf(shapes);
 	const numbers = line.points.flatMap(({ x, y, widthShare = 1 }) => [x, y, widthShare]);
 
@@ -721,13 +720,13 @@ describe("every setting of One line", () => {
 		"changes %s %s, or isn't shown, and never breaks it",
 		{ timeout: 60_000 },
 		(variant, state) => {
-			const base: TSettings = { ...STATES[state], variant };
-			const drawn = (settings: TSettings) => makePattern({ ...settings, box: SMALL }).shapes;
+			const base: TPatternSettings = { ...STATES[state], variant };
+			const drawn = (settings: TPatternSettings) => makePattern({ ...settings, box: SMALL }).shapes;
 			const now = lookOf(drawn(base));
 			const bad: string[] = [];
 			// Most settings leave the line where it was, and once is enough to look at each.
 			const looked = new Map<string, string | null>();
-			const faultIn = (settings: TSettings, shapes: TShape[]) => {
+			const faultIn = (settings: TPatternSettings, shapes: TShape[]) => {
 				const { points, stroke } = lineOf(shapes);
 				const { size, lineStyle, oneLine } = settings;
 				const line = JSON.stringify([
@@ -739,7 +738,7 @@ describe("every setting of One line", () => {
 
 				return fault;
 			};
-			const check = (name: string, isLeftOut: boolean, all: TSettings[]) => {
+			const check = (name: string, isLeftOut: boolean, all: TPatternSettings[]) => {
 				// Its ends first, which are looked at closer: where it goes wrong if it does.
 				const ends = [all[0], all[all.length - 1]].map((next) => ({ next, shapes: drawn(next) }));
 				const changes =
@@ -827,7 +826,7 @@ describe("every setting of One line", () => {
 		const kinds = ["heart", "star", "ball", "moon", "band", "hills"];
 
 		for (const count of [0, 1, 2, MOST_SHAPES]) {
-			let settings: TSettings = { ...START, size: 40 };
+			let settings: TPatternSettings = { ...START, size: 40 };
 
 			for (let i = 0; i < count; i++) {
 				const [x, y] = spots[i];

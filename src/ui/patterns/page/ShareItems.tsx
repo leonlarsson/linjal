@@ -1,6 +1,6 @@
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { addressOfExample, addressOfKind } from "#/doc/patterns/pages";
-import type { TPatternSettings } from "#/editor/commands/patterns";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import type { IPatternExample } from "#/editor/examples/patternExamples";
 import { MenuItem } from "#/ui/kit";
 

@@ -13,6 +13,7 @@ import {
 } from "#/editor/commands/text";
 import { shapeById, useEditor } from "#/editor/store/store";
 import { textLineId, textTargetId } from "#/editor/tools/text";
+import { TEXT_ALIGNMENTS } from "#/ui/inspector/sections/TextSections";
 
 import { FontField } from "../inspector/FontField";
 import { ColorField, Dialog, Hint, NumberField, SegmentedField, TextAreaField } from "../kit";
@@ -62,12 +63,6 @@ const Preview = ({ layout, color }: { layout: ITextLayout | null; color: string 
 
 	return <canvas ref={canvas} className={styles.preview} aria-label="Text preview" />;
 };
-
-const ALIGNMENTS: { value: TText["align"]; label: string }[] = [
-	{ value: "left", label: "Left" },
-	{ value: "center", label: "Center" },
-	{ value: "right", label: "Right" },
-];
 
 /**
  * What to write, in which font, how large: for new text, or for a text shape whose words are
@@ -212,7 +207,12 @@ const TextForm = ({ onClose }: { onClose: () => void }) => {
 						onChange={setLineHeight}
 					/>
 
-					<SegmentedField label="Align" value={align} options={ALIGNMENTS} onChange={setAlign} />
+					<SegmentedField
+						label="Align"
+						value={align}
+						options={TEXT_ALIGNMENTS}
+						onChange={setAlign}
+					/>
 
 					{!target && (
 						<ColorField label="Color" value={color} swatches={palette} onChange={setOwnColor} />

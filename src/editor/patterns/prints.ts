@@ -1,7 +1,7 @@
 import type { TPatternKind } from "#/doc/patterns/kinds/kindTypes";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { randomPattern } from "#/doc/patterns/random";
-
-import type { TPatternSettings } from "../commands/patterns";
+import { isRecord } from "#/lib/isRecord";
 
 import { grownBy, type IPatternPicture, pictureAcross } from "./patternLink";
 
@@ -241,16 +241,13 @@ export const PRINTS: IPrint[] = [
 /** Any of them, for a visit to begin on. */
 export const anyPrint = () => PRINTS[Math.floor(Math.random() * PRINTS.length)];
 
-const isGroup = (value: unknown): value is Record<string, unknown> =>
-	typeof value === "object" && value !== null && !Array.isArray(value);
-
 /** The settings with what's changed put in, group by group; a list is changed whole. */
 const changed = <T extends object>(settings: T, changes: TChanges<T> = {}): T => {
 	const next = { ...settings } as Record<string, unknown>;
 
 	for (const [key, value] of Object.entries(changes)) {
 		const before = next[key];
-		next[key] = isGroup(value) && isGroup(before) ? changed(before, value) : value;
+		next[key] = isRecord(value) && isRecord(before) ? changed(before, value) : value;
 	}
 
 	return next as T;

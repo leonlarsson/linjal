@@ -1,17 +1,8 @@
-import type { TPattern } from "#/doc/patterns/patternSchema";
-
-/**
- * The things a kind lays out by itself, from its style and its seed, until someone moves or
- * changes one: from then on all of them are that person's own, in a list. What says how they're
- * laid out would then do nothing, so changing it lets go of that list, and they're laid out anew
- * (Undo brings the list back).
- */
-
-type TSettings = Omit<TPattern, "box">;
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 
 interface IDealt {
 	/** Where its settings are, among a pattern's. */
-	group: keyof TSettings;
+	group: keyof TPatternSettings;
 	/** The switch that says they're laid out by the kind, and the list they're in once they aren't. */
 	deals: string;
 	list: string;
@@ -21,7 +12,7 @@ interface IDealt {
 	goesByCount: boolean;
 }
 
-const DEALT: Partial<Record<TSettings["kind"], IDealt>> = {
+const DEALT: Partial<Record<TPatternSettings["kind"], IDealt>> = {
 	pixelLand: {
 		group: "pixelLand",
 		deals: "dealsThings",
@@ -89,7 +80,7 @@ const DEALT: Partial<Record<TSettings["kind"], IDealt>> = {
 };
 
 /** Whether what a pattern lays out by itself is someone's own by now. */
-export const hasOwnThings = (settings: TSettings) => {
+export const hasOwnThings = (settings: TPatternSettings) => {
 	const dealt = DEALT[settings.kind];
 
 	return !!dealt && (settings[dealt.group] as Record<string, unknown>)[dealt.deals] === false;
@@ -97,9 +88,9 @@ export const hasOwnThings = (settings: TSettings) => {
 
 /** The change that has the kind lay them out by itself again; none while it does. */
 export const dealtAnew = (
-	settings: TSettings,
+	settings: TPatternSettings,
 	by?: "goesByStyle" | "goesByCount",
-): Partial<TSettings> => {
+): Partial<TPatternSettings> => {
 	const dealt = DEALT[settings.kind];
 
 	if (!dealt || !hasOwnThings(settings) || (by && !dealt[by])) {

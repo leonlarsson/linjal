@@ -1,16 +1,8 @@
 import { OneLineCompanionSchema, OneLineFocusSchema } from "#/doc/patterns/oneLine/oneLineSchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { lightnessOf } from "#/lib/color";
 
-import type { TPattern } from "../patternSchema";
-
-/**
- * What a random One line looks like. Its settings thrown each by itself would fight one another
- * (a pulse needs a dark ground, a shape a fine line), so a throw takes one of a few looks that
- * hold together, and moves about within it.
- */
-
-type TSettings = Omit<TPattern, "box">;
-type TOneLine = TSettings["oneLine"];
+type TOneLine = TPatternSettings["oneLine"];
 
 /** The colors made for it, the ground first. */
 export const ONE_LINE_COLORS = [
@@ -38,7 +30,7 @@ const readable = ([ground, ...marks]: string[], least: number) => {
 
 interface IThrow {
 	/** The settings as thrown for any kind, whose seed, twistiness and so on stay. */
-	settings: TSettings;
+	settings: TPatternSettings;
 	/** A number in a range, to the hundredth. */
 	between: (low: number, high: number) => number;
 	pick: <T>(from: readonly T[]) => T;
@@ -48,7 +40,7 @@ interface IThrow {
 
 type TLook = (
 	thrown: IThrow,
-) => Partial<Omit<TSettings, "oneLine">> & { oneLine: Partial<TOneLine> };
+) => Partial<Omit<TPatternSettings, "oneLine">> & { oneLine: Partial<TOneLine> };
 
 const isDark = ([ground]: string[]) => lightnessOf(ground) < 0.35;
 const hasRun = (colors: string[]) => colors.length > 3;
@@ -256,7 +248,10 @@ const LOOKS: TLook[] = [
 ];
 
 /** A random pattern's settings made a One line that holds together. */
-export const withOneLineLook = <T extends TSettings>(settings: T, random: () => number): T => {
+export const withOneLineLook = <T extends TPatternSettings>(
+	settings: T,
+	random: () => number,
+): T => {
 	const between = (low: number, high: number) =>
 		Math.round((low + random() * (high - low)) * 100) / 100;
 	const pick = <U>(from: readonly U[]) => from[Math.floor(random() * from.length)];

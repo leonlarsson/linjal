@@ -6,6 +6,7 @@ import {
 	type TMapPiece,
 	type TMapStyle,
 } from "#/doc/patterns/map/mapSchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import type { TVec } from "#/lib/math";
 import { hundredths } from "#/lib/math";
 
@@ -50,10 +51,10 @@ const MOST_LAND = 460;
 export const finestMap = ({ box }: Pick<TPattern, "box">) =>
 	Math.sqrt((Math.max(box.maxX - box.minX, 1) * Math.max(box.maxY - box.minY, 1)) / MOST_LAND);
 
-type TThrown = Omit<TPattern, "box">;
-
 /** A map drawn by another trade: its inks, lines and climb come along where the last one's weren't changed. */
-export const withMapStyle = <T extends Partial<TThrown> & Pick<TThrown, "variant" | "colors">>(
+export const withMapStyle = <
+	T extends Partial<TPatternSettings> & Pick<TPatternSettings, "variant" | "colors">,
+>(
 	settings: T,
 	variant: string,
 ): T => {
@@ -134,7 +135,7 @@ export const newMapPiece = (id: string, kind: TMapPiece["kind"]): TMapPiece =>
 	});
 
 /** A map thrown at random: a trade in its own inks, now and then with something odd about its land. */
-export const mapLook = <T extends TThrown>(thrown: T, random: () => number): T => {
+export const mapLook = <T extends TPatternSettings>(thrown: T, random: () => number): T => {
 	const [kind, dealt, , large, odd, which, much, land, sun, framed] = Array.from(
 		{ length: 10 },
 		random,

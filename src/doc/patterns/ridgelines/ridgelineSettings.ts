@@ -1,4 +1,4 @@
-import type { TPattern } from "#/doc/patterns/patternSchema";
+import type { TPattern, TPatternSettings } from "#/doc/patterns/patternSchema";
 import {
 	MOST_LANDFORMS,
 	MOST_LINE_WAVES,
@@ -11,14 +11,7 @@ import { lightnessOf } from "#/lib/color";
 import { thousandths } from "#/lib/math";
 
 import { oneColor } from "../sashiko/sashikoSettings";
-import {
-	freeIdIn,
-	type IItemList,
-	type IPlacedList,
-	noGlow,
-	percent,
-	type TSettings,
-} from "../settings/items";
+import { freeIdIn, type IItemList, type IPlacedList, noGlow, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 import { alikeness, markColorsOf, rampOf } from "../shared/parts";
 
@@ -33,22 +26,22 @@ import {
 } from "./landforms";
 import { newWave, type TLineWave, waveStandOf, withWaveAt, withWaveTip } from "./ridgelineWaves";
 
-const noLandColors = (settings: TSettings) =>
+const noLandColors = (settings: TPatternSettings) =>
 	settings.lineColor !== null && settings.ridgelines.landFill === "none"
 		? "Line color is one color. Set it back to Auto first."
 		: oneColor(settings);
 
-const noPeakColor = (settings: TSettings) =>
+const noPeakColor = (settings: TPatternSettings) =>
 	noLandColors(settings) ??
 	(settings.ridgelines.colorsBy === "peaks" ? null : "Color by Peaks first.");
 
-const noSideLight = ({ ridgelines }: TSettings) =>
+const noSideLight = ({ ridgelines }: TPatternSettings) =>
 	ridgelines.lights[0]?.strength ? null : "Turn up Side light first.";
 
-export const hasNoWaves = ({ variant }: TSettings) => variant !== "waves";
+export const hasNoWaves = ({ variant }: TPatternSettings) => variant !== "waves";
 
 /** Massif and Crater are plains, which only what's put on them rises from. */
-const noLandOfItsOwn = ({ variant }: TSettings) =>
+const noLandOfItsOwn = ({ variant }: TPatternSettings) =>
 	isPlain(variant) ? "This land is a plain: only the peaks and valleys on it rise." : null;
 
 export const RIDGELINES_GROUPS: IOwnGroup[] = [
@@ -488,7 +481,7 @@ const PLACES_ASKED = 24;
  * others, the land and the picture's edge. It's another size and another color than those there.
  */
 export const newOrb = (
-	{ colors, ridgelines }: Pick<TSettings, "colors" | "ridgelines">,
+	{ colors, ridgelines }: Pick<TPatternSettings, "colors" | "ridgelines">,
 	at?: { x: number; y: number },
 ): TOrb => {
 	const { orbs, roomAbove } = ridgelines;
@@ -572,7 +565,7 @@ export const newOrb = (
 	};
 };
 
-export const placedLandformsOf = ({ ridgelines }: TSettings): IPlacedList => {
+export const placedLandformsOf = ({ ridgelines }: TPatternSettings): IPlacedList => {
 	const { landforms } = ridgelines;
 	const withThem = (next: TLandform[]) => ({ ridgelines: { ...ridgelines, landforms: next } });
 	const withOne = (id: string, change: (one: TLandform) => TLandform) =>
@@ -607,7 +600,7 @@ export const placedLandformsOf = ({ ridgelines }: TSettings): IPlacedList => {
 };
 
 /** The waves the lines of a land run in, each where it's highest. */
-export const placedWavesOf = (settings: TSettings): IPlacedList => {
+export const placedWavesOf = (settings: TPatternSettings): IPlacedList => {
 	const { ridgelines } = settings;
 	const { waves } = ridgelines;
 	const withThem = (next: TLineWave[]) => ({ ridgelines: { ...ridgelines, waves: next } });
@@ -636,7 +629,7 @@ export const placedWavesOf = (settings: TSettings): IPlacedList => {
 	};
 };
 
-export const placedOrbsOf = (settings: TSettings): IPlacedList => {
+export const placedOrbsOf = (settings: TPatternSettings): IPlacedList => {
 	const { ridgelines } = settings;
 	const withOrbs = (orbs: TOrb[]) => ({ ridgelines: { ...ridgelines, orbs } });
 
@@ -662,7 +655,7 @@ export const placedOrbsOf = (settings: TSettings): IPlacedList => {
 };
 
 /** The rims round a land. */
-export const rimListOf = ({ ridgelines }: TSettings): IItemList => {
+export const rimListOf = ({ ridgelines }: TPatternSettings): IItemList => {
 	const { rims } = ridgelines;
 	const withThem = (next: typeof rims) => ({ ridgelines: { ...ridgelines, rims: next } });
 
@@ -697,5 +690,5 @@ export const WAVED_LANDFORM_SETTINGS: TOwnSetting<TLandform>[] = [
 ];
 
 /** The settings of each peak and valley (`ridgelines.landforms`), the rest being as it is. */
-export const landformSettingsOf = (settings: TSettings) =>
+export const landformSettingsOf = (settings: TPatternSettings) =>
 	hasNoWaves(settings) ? LANDFORM_SETTINGS : WAVED_LANDFORM_SETTINGS;

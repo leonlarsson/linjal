@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 
-import { type IPatternPicture } from "#/editor/patterns/patternLink";
+import type { IPatternPicture } from "#/editor/patterns/patternLink";
 import { keepOnHotReload } from "#/lib/hot";
 
 import { startPatternWorker } from "../workers/startPatternWorker";

@@ -1,20 +1,19 @@
 import { describe, expect, it } from "vitest";
 
+import type { ISize } from "#/lib/size";
+
 import { NOTHING_HELD, shuffled, thrownFrom } from "./holds";
 import { withMood } from "./moods";
 import { PatternMotionSchema } from "./motion/patternMotion";
 import { motionAfterThrow, withMovingSkyKept } from "./motion/usingPresets";
-import type { TPattern } from "./patternSchema";
+import type { TPatternSettings } from "./patternSchema";
 import { randomPattern } from "./random";
 import { skylineOf } from "./ridgelines/land";
 import { ORB_SETTINGS, type TOrb } from "./ridgelines/ridgelineSettings";
 import { placedListsOf } from "./settings/itemLists";
-import type { IPictureSize } from "./settings/items";
 import { startingSettingsOf } from "./settings/simple";
 import { withSkyKeptInSight, withSkyPlacedAnew } from "./sky";
 import { variationAt } from "./variations";
-
-type TSettings = Omit<TPattern, "box">;
 
 const PICTURES = [
 	{ width: 1920, height: 1080 },
@@ -22,10 +21,14 @@ const PICTURES = [
 ];
 const SEEDS = Array.from({ length: 12 }, (_, i) => i + 1);
 
-const skylines = new WeakMap<TSettings, (x: number) => number>();
+const skylines = new WeakMap<TPatternSettings, (x: number) => number>();
 
 /** How much of an orb is over the land and in the picture, counted square by square. */
-const seenOf = (settings: TSettings, orb: TOrb, { width, height }: (typeof PICTURES)[number]) => {
+const seenOf = (
+	settings: TPatternSettings,
+	orb: TOrb,
+	{ width, height }: (typeof PICTURES)[number],
+) => {
 	const box = { minX: 0, minY: 0, maxX: width, maxY: height };
 	// Each settings are asked about in one picture only.
 	const skyline = skylines.get(settings) ?? skylineOf({ ...settings, box });
@@ -47,13 +50,13 @@ const seenOf = (settings: TSettings, orb: TOrb, { width, height }: (typeof PICTU
 	return seen / all;
 };
 /** The least there is to see of any in a sky. */
-const leastSeen = (settings: TSettings, picture: (typeof PICTURES)[number]) =>
+const leastSeen = (settings: TPatternSettings, picture: (typeof PICTURES)[number]) =>
 	Math.min(...settings.ridgelines.orbs.map((orb) => seenOf(settings, orb, picture)));
 
 const start = startingSettingsOf("ridgelines");
 const [first] = start.ridgelines.orbs;
 /** A land with a planet and a moon someone placed. */
-const placed: TSettings = {
+const placed: TPatternSettings = {
 	...start,
 	ridgelines: {
 		...start.ridgelines,
@@ -64,15 +67,15 @@ const placed: TSettings = {
 	},
 };
 /** The land another seed gives, under the sky of these settings. */
-const underNewLand = (settings: TSettings, seed: number, size?: IPictureSize): TSettings => {
+const underNewLand = (settings: TPatternSettings, seed: number, size?: ISize): TPatternSettings => {
 	const { ridgelines, ...land } = randomPattern(seed, "ridgelines");
 	const { orbs } = settings.ridgelines;
 
 	return withSkyPlacedAnew({ ...land, ridgelines: { ...ridgelines, orbs } }, size);
 };
-const withoutPlaces = ({ ridgelines }: TSettings) =>
+const withoutPlaces = ({ ridgelines }: TPatternSettings) =>
 	ridgelines.orbs.map(({ x: _x, y: _y, ...rest }) => rest);
-const placesOf = ({ ridgelines }: TSettings) => ridgelines.orbs.map(({ x, y }) => [x, y]);
+const placesOf = ({ ridgelines }: TPatternSettings) => ridgelines.orbs.map(({ x, y }) => [x, y]);
 
 describe("a sky someone placed, over a new land", () => {
 	it.each(PICTURES)(
@@ -111,7 +114,7 @@ describe("a sky someone placed, over a new land", () => {
 	});
 
 	// A test each: a land's skyline takes a while on a slow computer.
-	it.each<[string, (seed: number, size: (typeof PICTURES)[number]) => TSettings]>([
+	it.each<[string, (seed: number, size: (typeof PICTURES)[number]) => TPatternSettings]>([
 		["on Shuffle", (seed, size) => shuffled(placed, seed + 1, size)],
 		[
 			"with the layout held",

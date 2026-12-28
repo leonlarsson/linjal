@@ -3,10 +3,12 @@ import { useEffect, useState } from "react";
 import { colorSetPatch } from "#/doc/patterns/colors";
 import { apartFromColors } from "#/doc/patterns/kinds/changeKind";
 import type { IColorSet } from "#/doc/patterns/kinds/kindTypes";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { type IPicturePart, isOnlyNudged } from "#/doc/patterns/pictureParts";
-import type { TPatternSettings } from "#/editor/commands/patterns";
 import { DEFAULT_GRID } from "#/editor/patterns/patternLink";
 import { keepOnHotReload } from "#/lib/hot";
+import type { ISize } from "#/lib/size";
+import { unlessUnwanted } from "#/render/overprint/plates";
 
 import { startPatternWorker } from "../workers/startPatternWorker";
 import { NotWantedError, openWorkerPool } from "../workers/workerPool";
@@ -69,21 +71,8 @@ const setsDone = () =>
 				tellSetsDone.push(resolve);
 			});
 
-/** Lets what's no longer wanted go quietly; anything else that went wrong is told. */
-const unlessUnwanted = (error: unknown) => {
-	if (!(error instanceof NotWantedError)) {
-		throw error;
-	}
-};
-
 /** A pattern left alone this long has its pictures drawn. */
 const REST_MS = 350;
-
-interface IPictureSize {
-	width: number;
-	height: number;
-}
-
 type TSetPictures = ReadonlyMap<string, ImageBitmap>;
 
 const NO_PICTURES: TSetPictures = new Map();
@@ -126,8 +115,8 @@ const drawnOf = (key: string): IDrawnSets => {
 export const useColorSetPictures = (
 	settings: TPatternSettings,
 	sets: IColorSet[],
-	picture: IPictureSize,
-	size: IPictureSize,
+	picture: ISize,
+	size: ISize,
 	isNear: boolean,
 ): TSetPictures => {
 	// Whatever its own colors are, it's one pattern: in any set, it's the same. What lies over all of
@@ -242,9 +231,9 @@ interface ITrackOptions {
 	max: number;
 	step: number;
 	/** The size of the picture the pattern fills. */
-	picture: IPictureSize;
+	picture: ISize;
 	/** How large the track is, in px; null while it's out of view. */
-	size: IPictureSize | null;
+	size: ISize | null;
 }
 
 /** How wide a value's slice of a track is, about, in px. */
@@ -258,7 +247,7 @@ export const trackWorkOf = ({
 	step,
 	picture,
 	size,
-}: Omit<ITrackOptions, "settings"> & { size: IPictureSize }): ITrackWork => {
+}: Omit<ITrackOptions, "settings"> & { size: ISize }): ITrackWork => {
 	const count = Math.min(Math.max(Math.round(size.width / SLICE), 4), 6);
 	const pictures = Array.from({ length: count }, (_, i) => {
 		// Each slice shows the value in its middle.

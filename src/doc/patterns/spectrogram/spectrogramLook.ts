@@ -1,3 +1,4 @@
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import {
 	MOST_SPECTROGRAM_VOICES,
 	SPECTROGRAM_SOUNDS,
@@ -454,10 +455,11 @@ const styleOf = (variant: string): IStyle => STYLES[variant as TStyle] ?? STYLES
 /** The room a style is in, where a link names the style alone. */
 export const roomOfStyle = (variant: string): TRoom => styleOf(variant).room;
 
-type TThrown = Omit<TPattern, "box">;
-
 /** Another style, in its own room unless somebody changed that of the last. */
-export const withSpectrogramStyle = <T extends TThrown>(settings: T, variant: string): T => {
+export const withSpectrogramStyle = <T extends TPatternSettings>(
+	settings: T,
+	variant: string,
+): T => {
 	const { spectrogram } = settings;
 	const [last, next] = [roomOfStyle(settings.variant), roomOfStyle(variant)];
 
@@ -581,7 +583,7 @@ const THROWN_STYLES: TStyle[] = [
 ];
 
 /** A throw with its sounds, the way it's drawn and its colors picked to go together. */
-export const spectrogramLook = <T extends TThrown>(
+export const spectrogramLook = <T extends TPatternSettings>(
 	thrown: T,
 	sets: { colors: string[] }[],
 	random: () => number,

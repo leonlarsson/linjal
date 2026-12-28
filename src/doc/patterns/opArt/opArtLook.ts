@@ -1,4 +1,5 @@
 import { OpArtSchema, OpArtTunnelSchema, OpArtWarpSchema } from "#/doc/patterns/opArt/opArtSchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { lightnessOf } from "#/lib/color";
 import { clamp, hundredths, mod, seededRandom, type TVec, thousandths } from "#/lib/math";
 
@@ -113,7 +114,7 @@ export const newTunnel = (tunnels: TTunnel[], id: string, at?: TVec): TTunnel =>
  * Another style, and the warps that go with it where nobody placed any: a tunnel has a twist of its
  * own and none besides, and coming out of one the figure gets back those it starts with.
  */
-export const withOpArtStyle = <T extends TThrown>(settings: T, variant: string): T => {
+export const withOpArtStyle = <T extends TPatternSettings>(settings: T, variant: string): T => {
 	const { opArt } = settings;
 	const isToOrFrom = (settings.variant === "tunnel") !== (variant === "tunnel");
 
@@ -133,7 +134,7 @@ const PLACES_TRIED = 14;
  * An Op art picture's warps and tunnels at places its seed gives, but for those someone placed,
  * each the best of a few for keeping clear of the rest; and what an Engraving is of the same way.
  */
-export const withPlacesDealt = <T extends TThrown>(settings: T): T => {
+export const withPlacesDealt = <T extends TPatternSettings>(settings: T): T => {
 	const { kind, variant, seed, opArt } = settings;
 
 	if (kind === "engraving") {
@@ -211,8 +212,6 @@ export const withSizeTip = <T extends { y: number; size: number; isPlaced: boole
 	return { ...one, size, isPlaced: true };
 };
 
-type TThrown = Omit<TPattern, "box">;
-
 /** Which warps go together: each bends one part of the picture and leaves another calm. */
 const LOOKS = ["ball", "ball", "pair", "pair", "pair", "balls", "twirl", "folds", "sea"] as const;
 
@@ -244,7 +243,7 @@ const TUNNEL_PLACES: TVec[][] = [
 ];
 
 /** A throw with its warps, its colors and how it's inked all picked to go together. */
-export const opArtLook = <T extends TThrown>(
+export const opArtLook = <T extends TPatternSettings>(
 	thrown: T,
 	sets: { colors: string[] }[],
 	random: () => number,

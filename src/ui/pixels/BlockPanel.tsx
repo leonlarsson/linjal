@@ -8,7 +8,7 @@ import { takesPaint } from "#/doc/pixels/ownPaint";
 import type { TBlockLook } from "#/doc/pixels/placed";
 import { MATERIALS, SHADES } from "#/doc/pixels/ramps";
 import { colorIdsOf, type TPixels, tableOf } from "#/doc/pixels/schema";
-import { TEXTURE_GROUPS } from "#/doc/pixels/textureList";
+import { TEXTURES } from "#/doc/pixels/textureList";
 import { keptRotation } from "#/doc/pixels/turnedBlock";
 import {
 	changeLooks,
@@ -152,8 +152,6 @@ const ColorSetting = ({
 		</Field>
 	);
 };
-
-const TEXTURES = TEXTURE_GROUPS.flatMap(({ textures }) => textures);
 
 const TextureSetting = ({ kit, setting, value, isIdle, onChange }: ISettingProps<"texture">) => {
 	const wanted = setting.choices;

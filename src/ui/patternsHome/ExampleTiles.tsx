@@ -2,6 +2,7 @@ import { Link, useHydrated } from "@tanstack/react-router";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { linkToExample } from "#/doc/patterns/pages";
+import { previewOfExample } from "#/editor/examples/exampleLinks";
 import { examplesFound, type ILookedFor } from "#/editor/examples/exampleList";
 import {
 	type IListedExample,
@@ -24,7 +25,6 @@ import styles from "./Tiles.module.css";
 /** Up to how wide a window they're small enough for the small pictures; `Tiles.module.css` has it too. */
 const SMALL = "(max-width: 1100px)";
 
-const previewOf = ({ id }: IListedExample) => `/og-examples/${id}.jpg`;
 const smallOf = ({ id }: IListedExample) => `/example-tiles/${id}.webp`;
 
 interface IExampleTileProps {
@@ -61,7 +61,7 @@ const ExampleTile = ({ example, isLazy, isAmongAll, ...ofLink }: IExampleTilePro
 					<img
 						className={styles.preview}
 						loading={isLazy ? "lazy" : undefined}
-						src={previewOf(example)}
+						src={previewOfExample(example)}
 						width={1200}
 						height={630}
 						alt=""
@@ -117,7 +117,7 @@ export const ExampleTiles = ({ examples: sent, search }: IExampleTilesProps) => 
 	const randomize = async () => {
 		setBusy(true);
 		const others = otherExamples();
-		const fileOf = window.matchMedia(SMALL).matches ? smallOf : previewOf;
+		const fileOf = window.matchMedia(SMALL).matches ? smallOf : previewOfExample;
 		// Those there stay until the others can take their place at one time.
 		await Promise.all(others.map((one) => pictureReady({ src: fileOf(one) })));
 		setExamples(others);

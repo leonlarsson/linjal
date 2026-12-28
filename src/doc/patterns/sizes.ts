@@ -1,11 +1,13 @@
+import type { ISize } from "#/lib/size";
+
 import { patternKindOf, variantOf } from "./kinds/kinds";
-import type { TBox, TUnboxed } from "./kinds/kindTypes";
-import type { IPictureSize } from "./settings/items";
+import type { TBox } from "./kinds/kindTypes";
+import type { TPatternSettings } from "./patternSchema";
 import { sizeFor } from "./shared/parts";
 import { isRepeating } from "./shared/repeats";
 
 /** The smallest size that still changes a pattern in a picture this large, 0 where any does. */
-export const finestSizeIn = (settings: TUnboxed, { width, height }: IPictureSize) => {
+export const finestSizeIn = (settings: TPatternSettings, { width, height }: ISize) => {
 	const { cellsPerSquare, finestSize } = patternKindOf(settings.kind);
 	const whole = { minX: 0, minY: 0, maxX: width, maxY: height };
 	const { box } = boxInsideMargin(whole, isRepeating(settings) ? 0 : settings.margin);
@@ -23,7 +25,7 @@ export const SIZE_LIMITS: [number, number] = [6, 300];
  * What a pattern's size goes between in its slider and on its picture: from the first step that
  * still changes something. A size kept from before may be smaller, and draws what the least does.
  */
-export const sizeRangeIn = (settings: TUnboxed, picture: IPictureSize): [number, number] => {
+export const sizeRangeIn = (settings: TPatternSettings, picture: ISize): [number, number] => {
 	const { sizeRange, sizeStep = 1 } = patternKindOf(settings.kind);
 	const [least, most] = sizeRange ?? SIZE_LIMITS;
 	const finest = Math.ceil(finestSizeIn(settings, picture) / sizeStep - 1e-6) * sizeStep;

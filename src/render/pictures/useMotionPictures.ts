@@ -4,7 +4,7 @@ import { seenSmall } from "#/doc/finishes/finishLooks";
 import { STILL, settingsAt } from "#/doc/patterns/motion/patternMotion";
 import type { IPatternMotionPreset } from "#/doc/patterns/motion/presetTypes";
 import { startingTune, withPreset } from "#/doc/patterns/motion/usingPresets";
-import type { TPatternSettings } from "#/editor/commands/patterns";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 
 import { type ITilePicture, useTilePictures } from "./useTilePictures";
 

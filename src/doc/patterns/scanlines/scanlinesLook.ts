@@ -1,3 +1,4 @@
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import {
 	MOST_SCANLINES_PICTURES,
 	MOST_SCANLINES_STROKES,
@@ -639,10 +640,8 @@ export const roomOfScanlines = (variant: string): Partial<TScanlines> => styleOf
 
 const isAlike = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
 
-type TThrown = Omit<TPattern, "box">;
-
 /** Another style, with whatever it brings along where nobody changed what the last one brought. */
-export const withScanlinesStyle = <T extends TThrown>(settings: T, variant: string): T => {
+export const withScanlinesStyle = <T extends TPatternSettings>(settings: T, variant: string): T => {
 	const [last, next] = [screenOfStyle(settings.variant), screenOfStyle(variant)];
 	const own = { ...settings.scanlines };
 
@@ -799,7 +798,7 @@ const THROWN_STYLES: TStyle[] = [
 ];
 
 /** A throw with its screen, its colors and what's on it picked to go together. */
-export const scanlinesLook = <T extends TThrown>(
+export const scanlinesLook = <T extends TPatternSettings>(
 	thrown: T,
 	sets: { colors: string[] }[],
 	random: () => number,

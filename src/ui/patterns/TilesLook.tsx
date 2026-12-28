@@ -3,7 +3,7 @@ import { useState } from "react";
 import { variantOf } from "#/doc/patterns/kinds/kinds";
 import { isRepeating, whyNoRepeat } from "#/doc/patterns/shared/repeats";
 import type { TRepeatLayout } from "#/doc/patterns/shared/wrap";
-import { type IPatternPicture } from "#/editor/patterns/patternLink";
+import type { IPatternPicture } from "#/editor/patterns/patternLink";
 
 import { Button, Hint, LabeledSwitch, Popover, Segmented } from "../kit";
 

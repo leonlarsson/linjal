@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from "react";
 
-import type { TPatternSettings } from "#/editor/commands/patterns";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { DEFAULT_GRID } from "#/editor/patterns/patternLink";
 import { keepOnHotReload } from "#/lib/hot";
 

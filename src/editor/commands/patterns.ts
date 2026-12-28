@@ -6,7 +6,7 @@ import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { shuffled } from "#/doc/patterns/holds";
 import { makePattern } from "#/doc/patterns/makePattern";
 import { type TPatternMotion, withMotionOf } from "#/doc/patterns/motion/patternMotion";
-import type { TPattern } from "#/doc/patterns/patternSchema";
+import type { TPattern, TPatternSettings } from "#/doc/patterns/patternSchema";
 import { PatternSchema } from "#/doc/patterns/patternSchema";
 import { randomPattern } from "#/doc/patterns/random";
 import { withPatternAdded, withPatternRemade } from "#/doc/patterns/remake";
@@ -25,9 +25,6 @@ import { editor, type IPreview, NO_SELECTION, useEditor } from "../store/store";
  * one selected shape.
  */
 export type TPatternTarget = "artboard" | "selection" | "outline";
-
-/** A pattern's settings without where it goes: what the dialog changes. */
-export type TPatternSettings = Omit<TPattern, "box">;
 
 const SETTINGS_KEY = `${APP_NAME.toLowerCase()}:pattern`;
 

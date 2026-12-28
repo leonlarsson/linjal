@@ -1,42 +1,42 @@
-import type { TPattern } from "#/doc/patterns/patternSchema";
+import type { TPattern, TPatternSettings } from "#/doc/patterns/patternSchema";
 import { SashikoMotifSchema } from "#/doc/patterns/sashiko/sashikoSchema";
 
-import { freeIdIn, percent, type TSettings } from "../settings/items";
+import { freeIdIn, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { dealtMotifs, listedMotifs, threadsOn } from "./cloth";
 import { MOTIF_IDS, type TMotifId } from "./motifs";
 
 /** Whether Sashiko is of more than one piece of cloth. */
-const isPieced = ({ sashiko }: TSettings) =>
+const isPieced = ({ sashiko }: TPatternSettings) =>
 	sashiko.patchCount > 1 || sashiko.mends.some((lot) => lot.count > 0);
 
-const noPieces = (settings: TSettings) =>
+const noPieces = (settings: TPatternSettings) =>
 	isPieced(settings) ? null : "There's only one piece of cloth: turn up Patches or Mends first.";
 
-const noMends = ({ sashiko }: TSettings) =>
+const noMends = ({ sashiko }: TPatternSettings) =>
 	(sashiko.mends[0]?.count ?? 0) === 0 ? "Turn up Mends first." : null;
 
-const noHem = ({ sashiko }: TSettings) =>
+const noHem = ({ sashiko }: TPatternSettings) =>
 	(sashiko.hems[0]?.rowCount ?? 0) === 0 ? "Turn up Hem rows first." : null;
 
-const noSeam = (settings: TSettings) =>
+const noSeam = (settings: TPatternSettings) =>
 	noPieces(settings) ??
 	((settings.sashiko.seams[0]?.style ?? "none") === "none" ? "Choose a Seam stitch first." : null);
 
-const noStripes = (settings: TSettings) =>
+const noStripes = (settings: TPatternSettings) =>
 	noPieces(settings) ??
 	((settings.sashiko.stripes[0]?.share ?? 0) === 0 ? "Turn up Striped cloth first." : null);
 
 /** Why what deals motifs to the pieces does nothing. */
-const noDeal = (settings: TSettings) =>
+const noDeal = (settings: TPatternSettings) =>
 	noPieces(settings) ??
 	(listedMotifs(settings.sashiko).length > 0
 		? "The pieces are sewn with the motifs chosen below."
 		: null);
 
 /** Why all of it is sewn in one color, or null when there are more to choose from. */
-const oneThread = (settings: TSettings) => {
+const oneThread = (settings: TPatternSettings) => {
 	if (settings.lineColor) {
 		return "Line color sews it all in one color.";
 	}
@@ -53,7 +53,7 @@ const oneThread = (settings: TSettings) => {
 const ONE_STITCH: TMotifId[] = ["persimmon", "steps", "rice"];
 
 /** Why a stitch has no length of its own: every motif there is has lines of one, and no edge is sewn. */
-const noStitchLength = (settings: TSettings) => {
+const noStitchLength = (settings: TPatternSettings) => {
 	const { sashiko, variant } = settings;
 	const listed = listedMotifs(sashiko).map((one) => one.motif);
 	const dealt = isPieced(settings) ? dealtMotifs(settings) : [variant as TMotifId];
@@ -449,7 +449,7 @@ export const SASHIKO_GROUPS: IOwnGroup[] = [
 ];
 
 /** Why what picks among the colors does nothing: only one is drawn with. */
-export const oneColor = ({ colors }: Pick<TSettings, "colors">) =>
+export const oneColor = ({ colors }: Pick<TPatternSettings, "colors">) =>
 	colors.length < 3 ? "There's only one color to draw with. Add another." : null;
 
 export type TChosenMotif = TPattern["sashiko"]["motifs"][number];
@@ -507,7 +507,7 @@ export const MOTIF_SETTINGS: TOwnSetting<TChosenMotif>[] = [
 export const MOST_MOTIFS = 24;
 
 /** Another chosen motif: the style's own first, then those dealt beside it, then any not there yet. */
-export const newMotif = (settings: TSettings): TChosenMotif => {
+export const newMotif = (settings: TPatternSettings): TChosenMotif => {
 	const { motifs } = settings.sashiko;
 	const inTurn = dealtMotifs({ ...settings, sashiko: { ...settings.sashiko, motifCount: 14 } });
 	const motif = inTurn.find((id) => !motifs.some((one) => one.motif === id));
@@ -516,5 +516,5 @@ export const newMotif = (settings: TSettings): TChosenMotif => {
 };
 
 /** The motifs a Sashiko's pieces are dealt now, as chosen ones, to go on from. */
-export const dealtAsChosen = (settings: TSettings): TChosenMotif[] =>
+export const dealtAsChosen = (settings: TPatternSettings): TChosenMotif[] =>
 	dealtMotifs(settings).map((motif, i) => SashikoMotifSchema.parse({ id: `m${i + 1}`, motif }));

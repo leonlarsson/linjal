@@ -1,8 +1,8 @@
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { thingsIn } from "#/doc/patterns/pixelLand/pixelDealt";
 import { ICON_HEIGHT, ICON_WIDTH, iconOfThing } from "#/doc/patterns/pixelLand/pixelIcons";
 import { PIXEL_THING_SETTINGS } from "#/doc/patterns/pixelLand/pixelLandSettings";
 import { pixelThingNameOf, type TPixelThing } from "#/doc/patterns/pixelLand/pixelThings";
-import type { TPatternSettings } from "#/editor/commands/patterns";
 import { percentOf } from "#/lib/words";
 
 import { BackToAuto } from "../BackToAuto";

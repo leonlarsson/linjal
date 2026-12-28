@@ -1,5 +1,4 @@
 import { newEffect } from "#/doc/animation/effects";
-import type { ISize } from "#/doc/artboard";
 import { localBoundsOf } from "#/doc/display/reach";
 import { makeEdge, newShape } from "#/doc/makers";
 import { PATTERN_COLOR_SETS } from "#/doc/patterns/colors";
@@ -9,6 +8,7 @@ import { PaintSchema, type TGradientStop } from "#/doc/schema/paint";
 import { SymmetrySchema, type TShape } from "#/doc/schema/shape";
 import { withAlpha } from "#/lib/color";
 import { distance, TAU, type TVec } from "#/lib/math";
+import type { ISize } from "#/lib/size";
 
 import { simplifyLine } from "../tools/freehand";
 

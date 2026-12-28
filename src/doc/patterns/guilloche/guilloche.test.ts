@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { withVariant } from "#/doc/patterns/kinds/changeKind";
 import { makePattern } from "#/doc/patterns/makePattern";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 import type { TShape } from "#/doc/schema/shape";
 import { clamp } from "#/lib/math";
 
-import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
 import type { TOwnSetting } from "../settings/kinds";
 
@@ -19,8 +19,6 @@ import {
 	RIBBON_SETTINGS,
 	ROSETTE_SETTINGS,
 } from "./guillocheSettings";
-
-type TSettings = Omit<TPattern, "box">;
 
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 const START = startingSettingsOf("guilloche");
@@ -35,7 +33,7 @@ const STYLES = [
 	"corona",
 ];
 
-const drawn = (settings: TSettings) =>
+const drawn = (settings: TPatternSettings) =>
 	JSON.stringify(
 		makePattern({ ...settings, box: BOX }).shapes.map(({ points, edges, fill, stroke }) => [
 			points.map(({ x, y }) => [Math.round(x * 100), Math.round(y * 100)]),
@@ -84,7 +82,7 @@ const farFrom = (steps: TStep[], x: number, y: number) =>
 	}, Number.POSITIVE_INFINITY);
 
 /** Settings with one part more, added as the panel adds it. */
-const withOneMore = (settings: TSettings, list: "rosettes" | "ribbons", what?: string) => {
+const withOneMore = (settings: TPatternSettings, list: "rosettes" | "ribbons", what?: string) => {
 	const placed = placedListsOf(settings).find(({ id }) => id === list);
 
 	return { ...settings, ...placed?.withAdded(undefined, what).patch };
@@ -115,7 +113,7 @@ describe("Guilloche", () => {
 	);
 
 	it("never draws more points than its limit allows, however fine it is asked to be", () => {
-		let crowded: TSettings = { ...withVariant(START, "dial"), size: 6 };
+		let crowded: TPatternSettings = { ...withVariant(START, "dial"), size: 6 };
 
 		for (let i = 0; i < 14; i++) {
 			crowded = withOneMore(crowded, "rosettes", "wheel");
@@ -140,21 +138,21 @@ describe("Guilloche", () => {
 
 	it("draws with every part taken away, and shows each one put back", () => {
 		const { guilloche } = START;
-		let settings: TSettings = {
+		let settings: TPatternSettings = {
 			...START,
 			guilloche: { ...guilloche, fields: [], ribbons: [], rosettes: [], borders: [] },
 		};
 		const seen = new Set([drawn(settings)]);
 		const steps = [
-			(from: TSettings) => fieldListOf(from).withAdded().patch,
-			(from: TSettings) => fieldListOf(from).withAdded().patch,
-			(from: TSettings) => withOneMore(from, "ribbons"),
-			(from: TSettings) => withOneMore(from, "ribbons"),
-			(from: TSettings) => withOneMore(from, "ribbons", "bend"),
-			(from: TSettings) => borderListOf(from).withAdded().patch,
-			(from: TSettings) => borderListOf(from).withAdded().patch,
-			(from: TSettings) => withOneMore(from, "rosettes"),
-			(from: TSettings) => withOneMore(from, "rosettes"),
+			(from: TPatternSettings) => fieldListOf(from).withAdded().patch,
+			(from: TPatternSettings) => fieldListOf(from).withAdded().patch,
+			(from: TPatternSettings) => withOneMore(from, "ribbons"),
+			(from: TPatternSettings) => withOneMore(from, "ribbons"),
+			(from: TPatternSettings) => withOneMore(from, "ribbons", "bend"),
+			(from: TPatternSettings) => borderListOf(from).withAdded().patch,
+			(from: TPatternSettings) => borderListOf(from).withAdded().patch,
+			(from: TPatternSettings) => withOneMore(from, "rosettes"),
+			(from: TPatternSettings) => withOneMore(from, "rosettes"),
 		];
 
 		for (const step of steps) {

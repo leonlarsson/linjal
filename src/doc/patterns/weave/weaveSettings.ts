@@ -1,6 +1,7 @@
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { WeaveAreaSchema } from "#/doc/patterns/weave/weaveSchema";
 
-import { freeIdIn, percent, type TSettings } from "../settings/items";
+import { freeIdIn, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import type { TWeaveArea } from "./weaveAreas";
@@ -105,7 +106,7 @@ const draftSettings = <T>(
 };
 
 /** How many colors the strands that run down have to go by, or (`sort` 1) those that run across. */
-const strandColorCount = ({ colors, weave, variant }: TSettings, sort: 0 | 1) => {
+const strandColorCount = ({ colors, weave, variant }: TPatternSettings, sort: 0 | 1) => {
 	// Split three ways where strands run three ways, the last two both going by the weft's.
 	const sorts = weaveStyleOf(variant) === "hexagonal" ? 3 : 2;
 	const count = Math.max(colors.length - 1, 1);
@@ -122,7 +123,7 @@ const ONE_STRAND_COLOR = "These strands have one color: add colors.";
 const IN_STRIPES = "These strands lie in the stripes listed under Stripes, in All.";
 
 /** Whether the warp's order says anything: to its own strands, or to a weft that's dealt the same. */
-const whyNoWarpOrder = (settings: TSettings) => {
+const whyNoWarpOrder = (settings: TPatternSettings) => {
 	const { weave } = settings;
 	const isWarpDealt = stripesFor(weave, 0) === null;
 	const isWeftDealt = weave.weftOrder === "same" && stripesFor(weave, 1) === null;
@@ -137,7 +138,7 @@ const whyNoWarpOrder = (settings: TSettings) => {
 	return isWarpDealt ? ONE_STRAND_COLOR : IN_STRIPES;
 };
 
-const whyNoWeftOrder = (settings: TSettings) => {
+const whyNoWeftOrder = (settings: TPatternSettings) => {
 	const { weave } = settings;
 
 	if (weave.weftStripes.length > 0) {
@@ -158,17 +159,17 @@ const STRANDS_ON = [
 ];
 
 /** Whether every strand that runs one way has a finish from its stripe. */
-const areStripesFinished = ({ weave }: TSettings, sort: 0 | 1) =>
+const areStripesFinished = ({ weave }: TPatternSettings, sort: 0 | 1) =>
 	!!stripesFor(weave, sort)?.stripes.every((stripe) => stripe.finish.enabled);
 
 /** Whether one of the other finishes takes every strand that runs one way. */
-const isOneFinish = ({ weave }: TSettings, sort: 0 | 1) =>
+const isOneFinish = ({ weave }: TPatternSettings, sort: 0 | 1) =>
 	weave.finishes.some(
 		({ share, strands }) => share === 1 && ["both", sort ? "weft" : "warp"].includes(strands),
 	);
 
 /** Why how all strands are spun changes nothing: each of them is spun another way. */
-const allFinished = (settings: TSettings) =>
+const allFinished = (settings: TPatternSettings) =>
 	([0, 1] as const).every(
 		(sort) => areStripesFinished(settings, sort) || isOneFinish(settings, sort),
 	)
@@ -176,7 +177,7 @@ const allFinished = (settings: TSettings) =>
 		: null;
 
 /** Why the ends of the rest change nothing: a stripe has the rest's ends whatever its finish. */
-const allEnded = (settings: TSettings) =>
+const allEnded = (settings: TPatternSettings) =>
 	([0, 1] as const).every(
 		(sort) =>
 			!stripesFor(settings.weave, sort)?.stripes.some((stripe) => stripe.finish.enabled) &&
@@ -186,7 +187,7 @@ const allEnded = (settings: TSettings) =>
 		: null;
 
 /** Why the first of the other finishes is on no strand, whatever its share. */
-const noOtherFinish = (settings: TSettings) => {
+const noOtherFinish = (settings: TPatternSettings) => {
 	const strands = settings.weave.finishes[0]?.strands ?? "weft";
 
 	return ([0, 1] as const).every(
@@ -197,13 +198,13 @@ const noOtherFinish = (settings: TSettings) => {
 		: null;
 };
 
-const noFinishes = (settings: TSettings) =>
+const noFinishes = (settings: TPatternSettings) =>
 	(settings.weave.finishes[0]?.share ?? 0) === 0
 		? "Turn up Other finish first."
 		: noOtherFinish(settings);
 
 /** Whether any strand catches the light, whichever way it's spun. */
-const hasGloss = ({ weave }: TSettings) =>
+const hasGloss = ({ weave }: TPatternSettings) =>
 	[
 		weave,
 		...weave.finishes.filter((one) => one.share > 0),
@@ -217,13 +218,13 @@ const noMirror = (stripes: TWeaveStripe[]) =>
 		? "Needs two stripes to go back and forth between."
 		: null;
 
-const noStreaks = ({ weave }: TSettings) =>
+const noStreaks = ({ weave }: TPatternSettings) =>
 	(weave.streaks[0]?.share ?? 0) === 0 ? "Turn up Streaks first." : null;
 
 const noFinish = ({ finish }: TWeaveStripe) =>
 	finish.enabled ? null : "Turn on Own finish first.";
 
-const noShine = ({ weave }: TSettings) =>
+const noShine = ({ weave }: TPatternSettings) =>
 	(weave.shines[0]?.strength ?? 0) === 0 ? "Turn up Shine first." : null;
 
 const STRAND_ORDERS = [
@@ -247,7 +248,7 @@ export const WEAVE_GROUPS: IOwnGroup[] = [
 		title: "Structure",
 		keywords: "draft binding weave threads twill satin basket",
 		settings: [
-			...draftSettings<TSettings>("weave.", (settings) => ({
+			...draftSettings<TPatternSettings>("weave.", (settings) => ({
 				style: weaveStyleOf(settings.variant),
 				...settings.weave,
 			})),
@@ -769,7 +770,7 @@ export const MOST_STRIPES = 48;
 export const MOST_AREAS = 8;
 
 /** Another area: a border to begin with, then one like the last in another shape, each a style that shows on the cloth. */
-export const newArea = ({ variant, weave, size }: TSettings): TWeaveArea => {
+export const newArea = ({ variant, weave, size }: TPatternSettings): TWeaveArea => {
 	const last = weave.areas.at(-1);
 	const under = last?.style ?? weaveStyleOf(variant);
 	// About as wide whatever the strands are, so broad ones leave some of the cloth inside it.

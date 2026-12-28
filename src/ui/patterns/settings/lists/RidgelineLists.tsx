@@ -1,5 +1,6 @@
 import { useId } from "react";
 
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { landformNameOf, type TLandform } from "#/doc/patterns/ridgelines/landforms";
 import {
 	LINE_WAVE_SETTINGS,
@@ -12,7 +13,6 @@ import {
 import { oneColor } from "#/doc/patterns/sashiko/sashikoSettings";
 import { pickedIn } from "#/doc/patterns/settings/itemLists";
 import { markColorsOf, rampOf } from "#/doc/patterns/shared/parts";
-import type { TPatternSettings } from "#/editor/commands/patterns";
 import { percentOf } from "#/lib/words";
 import { OwnedFields } from "#/ui/kit";
 

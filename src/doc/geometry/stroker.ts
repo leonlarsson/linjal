@@ -1,5 +1,5 @@
 import { addTo } from "#/lib/maps";
-import { add, distance, length, scale, sub, type TVec } from "#/lib/math";
+import { add, distance, length, scale, sub, type TVec, wayOf } from "#/lib/math";
 
 import { chainsOf, type IChain } from "../display/outlines";
 import { newId } from "../ids";
@@ -28,17 +28,11 @@ type TCap = TStroke["cap"];
 const MITER_LIMIT = 4;
 const TINY = 1e-6;
 
-const unit = (v: TVec): TVec | null => {
-	const size = length(v);
-
-	return size > 1e-9 ? scale(v, 1 / size) : null;
-};
-
 const startDirection = ([p0, p1, p2, p3]: TCurve) =>
-	unit(sub(p1, p0)) ?? unit(sub(p2, p0)) ?? unit(sub(p3, p0));
+	wayOf(sub(p1, p0)) ?? wayOf(sub(p2, p0)) ?? wayOf(sub(p3, p0));
 
 const endDirection = ([p0, p1, p2, p3]: TCurve) =>
-	unit(sub(p3, p2)) ?? unit(sub(p3, p1)) ?? unit(sub(p3, p0));
+	wayOf(sub(p3, p2)) ?? wayOf(sub(p3, p1)) ?? wayOf(sub(p3, p0));
 
 /** To the side of a direction of travel. */
 const sideways = (direction: TVec, by: number): TVec => [direction[1] * by, -direction[0] * by];
@@ -51,7 +45,7 @@ const isStraight = (curve: TCurve) =>
 /** How far a curve turns from its start to its end, in radians, by its control points. */
 const turnOf = (curve: TCurve) => {
 	const legs = [sub(curve[1], curve[0]), sub(curve[2], curve[1]), sub(curve[3], curve[2])]
-		.map(unit)
+		.map(wayOf)
 		.filter((leg): leg is TVec => leg !== null);
 	let turn = 0;
 

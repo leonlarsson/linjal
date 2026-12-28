@@ -1,7 +1,7 @@
 import { CatchBoundary } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 
-import { type IPatternPicture } from "#/editor/patterns/patternLink";
+import type { IPatternPicture } from "#/editor/patterns/patternLink";
 
 import { Button } from "../kit";
 import { BottomBar } from "../shell/BottomBar";

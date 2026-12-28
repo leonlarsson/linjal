@@ -16,21 +16,10 @@ import {
 import { withOwnScaled } from "#/doc/patterns/settings/ownSettings";
 import { isAngleOfColors } from "#/doc/patterns/settings/whyGreyed";
 import { docOfPicture, type IPatternPicture } from "#/editor/patterns/patternLink";
+import type { ISize } from "#/lib/size";
 
 import { spareCanvas } from "../canvas/context";
 import { drawDisplayList } from "../canvas/drawCanvas";
-
-/**
- * Small pictures of the pattern in hand for its settings: a piece of it, as large as it can be
- * told by, and a slider's track that shows it at each value. What's drawn is always the pattern as
- * it's drawn large, so more of something is more here too; which part of it, and whether it can be
- * told from so little at all, is read off the pixels.
- */
-
-interface ISize {
-	width: number;
-	height: number;
-}
 
 /** A piece of a picture, `width` × `height` pixels large. */
 export interface IPieceWork extends ISize {

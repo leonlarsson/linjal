@@ -1,6 +1,6 @@
 import { FINISH_LOOKS, seenSmall } from "#/doc/finishes/finishLooks";
 import type { TFinish } from "#/doc/finishes/finishSchema";
-import type { TPatternSettings } from "#/editor/commands/patterns";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 
 import { type ITilePicture, useTilePictures } from "./useTilePictures";
 

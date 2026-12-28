@@ -1,6 +1,7 @@
 import { type RefObject, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { type IPatternPicture, wholeSizeOf } from "#/editor/patterns/patternLink";
+import type { ISize } from "#/lib/size";
 import { drawDisplayList } from "#/render/canvas/drawCanvas";
 import { newStillRuns } from "#/render/canvas/stillRuns";
 import { canvasTokens } from "#/render/canvas/tokens";
@@ -15,11 +16,6 @@ import { pictureOfList, usePatternList } from "#/render/playing/usePatternList";
 import type { ITilesLook } from "../TilesLook";
 
 import { drawGrid, type IDrawnTile } from "./drawGrid";
-
-interface ISize {
-	width: number;
-	height: number;
-}
 
 /** Where the view puts the picture in its room, in px of the page. */
 interface ISeen {

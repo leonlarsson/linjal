@@ -6,14 +6,11 @@ import { shuffled, thrownFrom } from "#/doc/patterns/holds";
 import { withSettingsEdit } from "#/doc/patterns/motion/keys";
 import type { TPatternMotion } from "#/doc/patterns/motion/patternMotion";
 import { motionAfterThrow, withMovingSkyKept } from "#/doc/patterns/motion/usingPresets";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { isRepeating } from "#/doc/patterns/shared/repeats";
 import { notify, notifyUnreadableLink } from "#/editor/asking/toasts";
 import { unlessTyping } from "#/editor/asking/typing";
-import {
-	readSettingsMode,
-	rememberSettingsMode,
-	type TPatternSettings,
-} from "#/editor/commands/patterns";
+import { readSettingsMode, rememberSettingsMode } from "#/editor/commands/patterns";
 import { exampleInHand, PATTERN_EXAMPLES } from "#/editor/examples/patternExamples";
 import { openOnArrival, readKeptSoon } from "#/editor/keeping/persistence";
 import { startWithNewPattern } from "#/editor/keeping/startAnew";
@@ -22,7 +19,6 @@ import { kindOfPicture } from "#/editor/patterns/kindShowcase";
 import { patternBrought } from "#/editor/patterns/patternBrought";
 import {
 	heldNow,
-	newThrow,
 	readPatternView,
 	readShowsHandles,
 	rememberPatternView,
@@ -41,6 +37,7 @@ import { nearStepsOf, pageHistory } from "#/editor/patterns/pictureHistory";
 import { thrownApart } from "#/editor/patterns/randomize";
 import { patternShare, patternSourceOf } from "#/editor/sharing/shares";
 import { forgetHash } from "#/lib/forgetHash";
+import { newSeed } from "#/lib/newSeed";
 import { AboutDialog } from "#/ui/dialogs/AboutDialog";
 import { ShareDialog } from "#/ui/dialogs/ShareDialog";
 import {
@@ -510,7 +507,7 @@ const OwnPatternPage = ({
 						}}
 						onRemix={() => {
 							const size = sizeToThrow();
-							takeThrow(thrownFrom(settings, newThrow(), heldNow(), true, size), true, size);
+							takeThrow(thrownFrom(settings, newSeed(), heldNow(), true, size), true, size);
 						}}
 						onShuffle={() =>
 							changeSettings(

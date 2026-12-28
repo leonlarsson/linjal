@@ -14,7 +14,7 @@ import {
 import { withVariant } from "./kinds/changeKind";
 import { MARK_SHAPE_NAMES, patternKindOf, variantOf } from "./kinds/kinds";
 import { moodOf, moodOfId, PATTERN_MOODS, whyMoodIsOff, withMood } from "./moods";
-import type { TPattern } from "./patternSchema";
+import type { TPatternSettings } from "./patternSchema";
 import {
 	type IPictureLook,
 	isNearlyBlank,
@@ -26,21 +26,8 @@ import type { TPatternMood } from "./settings/kinds";
 import { isRepeating, whyNoRepeat, whyNoRoundGradient } from "./shared/repeats";
 import { withSkyKeptInSight, withSkyPlacedAnew } from "./sky";
 
-/**
- * Six variations of a pattern, to choose from instead of setting anything: three close to it and
- * three further off, each a different kind of step, so there's always a safe one and a surprise.
- * All of them come from the pattern, a seed and what's held, so the same three give the same six.
- *
- * Each place has a list of steps it can take, tried in turn: a step says what it changes, in the
- * words it's shown with. `pickVariations()` asks for a look at each (a small render, which it
- * leaves to whoever calls it) and tries again for one that's too like the pattern in hand or
- * another of the six, or has too little in it.
- */
-
-type TSettings = Omit<TPattern, "box">;
-
 export interface IPatternVariation {
-	settings: TSettings;
+	settings: TPatternSettings;
 	/** What's different, as its caption: "Busier", "Ember colors", "Herringbone". */
 	change: string;
 	/** The mood it's a step of, and which way, for the next six to go on from. */
@@ -116,7 +103,7 @@ const strongestFirst = (colors: string[]) => {
 };
 
 /** The pattern, in colors made for its kind where only those suit it. */
-const inColorsThatSuit = (settings: TSettings, random: () => number): TSettings => {
+const inColorsThatSuit = (settings: TPatternSettings, random: () => number): TPatternSettings => {
 	const { colorSets = [], suitsOwnColorsAlone } = patternKindOf(settings.kind);
 	const isSuited =
 		!suitsOwnColorsAlone ||
@@ -130,7 +117,7 @@ const inColorsThatSuit = (settings: TSettings, random: () => number): TSettings 
 /** How many ways of arranging it anew the first place looks at before it takes the best of them. */
 const SHUFFLE_TRIES = 4;
 
-const stepsFor = (settings: TSettings, options: IVariationOptions) => {
+const stepsFor = (settings: TPatternSettings, options: IVariationOptions) => {
 	const {
 		held = NOTHING_HELD,
 		picture,
@@ -495,7 +482,7 @@ const ELSEWHERE_TRIES = 8;
 
 /** What a place comes up with at a try, the same every time. */
 export const variationAt = (
-	settings: TSettings,
+	settings: TPatternSettings,
 	options: IVariationOptions,
 	place: number,
 	attempt: number,
@@ -562,9 +549,9 @@ const isWhatItSays = ({ variation: { step }, look }: ITried, inHand: IPictureLoo
  * place nothing else is left for, when all is held and the seed changes nothing, stays null.
  */
 export const pickVariations = async (
-	settings: TSettings,
+	settings: TPatternSettings,
 	options: IVariationOptions,
-	lookAt: (settings: TSettings) => Promise<IPictureLook>,
+	lookAt: (settings: TPatternSettings) => Promise<IPictureLook>,
 	onTaken?: (place: number, variation: IPatternVariation | null) => void,
 ): Promise<(IPatternVariation | null)[]> => {
 	const inHand = await lookAt(settings);

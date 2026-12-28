@@ -2,7 +2,6 @@ import { labelOfProperty } from "#/doc/animation/animatable";
 import {
 	artworkBox,
 	boxAtSize,
-	type ISize,
 	LARGEST_SIDE,
 	sizeInProportion,
 	type TAnchor,
@@ -11,6 +10,7 @@ import {
 import type { TDoc } from "#/doc/schema";
 import { keepOnHotReload } from "#/lib/hot";
 import type { IBounds } from "#/lib/math";
+import type { ISize } from "#/lib/size";
 import { listed } from "#/lib/words";
 
 import { notify } from "../asking/toasts";

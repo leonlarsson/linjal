@@ -1,13 +1,8 @@
 import { MOST_PLANTS, MOST_SPECIES } from "#/doc/patterns/botanical/botanicalSchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { thousandths } from "#/lib/math";
 
-import {
-	freeIdIn,
-	type IItemList,
-	type IPlacedList,
-	percent,
-	type TSettings,
-} from "../settings/items";
+import { freeIdIn, type IItemList, type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { newPlant, speciesNamed, type TPlant, type TSpecies, withRootAt } from "./botanicalLooks";
@@ -20,7 +15,7 @@ const noOpenFlowers = ({ flowers }: TSpecies) => flowers[0]?.form !== "open";
 
 const noBerries = ({ berries }: TSpecies) => berries.length === 0;
 
-const noShadow = ({ botanical }: TSettings) => !botanical.shadows[0]?.strength;
+const noShadow = ({ botanical }: TPatternSettings) => !botanical.shadows[0]?.strength;
 
 export const BOTANICAL_GROUPS: IOwnGroup[] = [
 	{
@@ -187,11 +182,11 @@ export const speciesNameOf = ({ plantName }: Pick<TSpecies, "plantName">) =>
 	plantName ? plantLabelOf(plantName) : "Plant";
 
 /** What a plant on the picture is called, by its species. */
-export const plantNameOf = ({ species }: TSettings["botanical"], { speciesId }: TPlant) =>
+export const plantNameOf = ({ species }: TPatternSettings["botanical"], { speciesId }: TPlant) =>
 	speciesNameOf(species.find(({ id }) => id === speciesId) ?? species[0]);
 
 /** The species a Botanical is grown from: there's always one at least. */
-export const speciesListOf = ({ botanical }: TSettings): IItemList => {
+export const speciesListOf = ({ botanical }: TPatternSettings): IItemList => {
 	const { species } = botanical;
 	const withThem = (next: TSpecies[]) => ({ botanical: { ...botanical, species: next } });
 
@@ -212,7 +207,7 @@ export const speciesListOf = ({ botanical }: TSettings): IItemList => {
 	};
 };
 
-export const placedPlantsOf = ({ botanical }: TSettings): IPlacedList => {
+export const placedPlantsOf = ({ botanical }: TPatternSettings): IPlacedList => {
 	const { plants, species } = botanical;
 	const withThem = (next: TPlant[]) => ({ botanical: { ...botanical, plants: next } });
 	const withOne = (id: string, change: (one: TPlant) => TPlant) =>

@@ -1,11 +1,11 @@
 import { variantOf } from "#/doc/patterns/kinds/kinds";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { SASHIKO_MOTIFS_GROUP } from "#/doc/patterns/sashiko/sashikoSettings";
 import type { IOwnGroup, TOwnSetting } from "#/doc/patterns/settings/kinds";
 import { ownGroupsOf, ownValueOf } from "#/doc/patterns/settings/ownSettings";
 import { whyNoAngle } from "#/doc/patterns/settings/whyGreyed";
 import { hasDraft } from "#/doc/patterns/weave/weaveDrafts";
 import { WEAVE_AREAS_GROUP, WEAVE_STRIPES_GROUP } from "#/doc/patterns/weave/weaveSettings";
-import type { TPatternSettings } from "#/editor/commands/patterns";
 import { OwnedFields } from "#/ui/kit";
 
 import { Motifs } from "../lists/SashikoMotifs";

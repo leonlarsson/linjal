@@ -3,7 +3,7 @@ import { clamp, lerp, smoothstep } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 
-import { type ICityLight } from "./cityLight";
+import type { ICityLight } from "./cityLight";
 
 /**
  * What an Isometric city is colored with, all of it from the pattern's own colors: the first is

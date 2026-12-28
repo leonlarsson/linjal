@@ -16,6 +16,7 @@ import {
 	type TVec,
 	translation,
 } from "#/lib/math";
+import type { ISize } from "#/lib/size";
 
 import { isRepeating } from "./repeats";
 
@@ -33,13 +34,6 @@ import { isRepeating } from "./repeats";
 
 export type TCrop = TPattern["crop"];
 type TBox = TPattern["box"];
-
-/** How large what's inside the margin is, in px. Places in it are shares of it. */
-export interface IFrameSize {
-	width: number;
-	height: number;
-}
-
 export const WHOLE_PATTERN: TCrop = { zoom: 1, x: 0.5, y: 0.5, rotation: 0 };
 /** What its settings are called, in the panel and on the timeline. */
 export const CROP_NAMES = {
@@ -72,25 +66,25 @@ export const cropOf = (settings: Omit<TPattern, "box">): TCrop | null =>
 	isWhole(settings.crop) || whyNoCrop(settings) ? null : settings.crop;
 
 /** How far a turned picture reaches from its middle, across and down, in px. */
-const halfReach = ({ width, height }: IFrameSize, degrees: number): TVec => {
+const halfReach = ({ width, height }: ISize, degrees: number): TVec => {
 	const [cos, sin] = [Math.abs(Math.cos(degToRad(degrees))), Math.abs(Math.sin(degToRad(degrees)))];
 
 	return [(width * cos + height * sin) / 2, (width * sin + height * cos) / 2];
 };
 
 /** How near a pattern has to be to cover the picture as it's turned. */
-const coveringZoom = (size: IFrameSize, degrees: number) => {
+const coveringZoom = (size: ISize, degrees: number) => {
 	const [across, down] = halfReach(size, degrees);
 
 	return Math.max((across * 2) / size.width, (down * 2) / size.height, 1);
 };
 
 /** How near a pattern is shown: as its crop says, or nearer where its turn needs that. */
-export const zoomOfCrop = ({ zoom, rotation: degrees }: TCrop, size: IFrameSize) =>
+export const zoomOfCrop = ({ zoom, rotation: degrees }: TCrop, size: ISize) =>
 	Math.max(zoom, coveringZoom(size, degrees));
 
 /** From a place in the pattern as it's made to where it's seen, both in px from the corner. */
-const matrixInFrame = (crop: TCrop, size: IFrameSize): TMatrix => {
+const matrixInFrame = (crop: TCrop, size: ISize): TMatrix => {
 	const { width, height } = size;
 	const zoom = zoomOfCrop(crop, size);
 	const [across, down] = scale(halfReach(size, crop.rotation), 1 / zoom);
@@ -110,15 +104,15 @@ export const matrixOfCrop = (crop: TCrop, box: TBox): TMatrix => {
 	return multiply(onPage, translation(-box.minX, -box.minY));
 };
 
-const inPx = ([x, y]: TVec, { width, height }: IFrameSize): TVec => [x * width, y * height];
-const inShares = ([x, y]: TVec, { width, height }: IFrameSize): TVec => [x / width, y / height];
+const inPx = ([x, y]: TVec, { width, height }: ISize): TVec => [x * width, y * height];
+const inShares = ([x, y]: TVec, { width, height }: ISize): TVec => [x / width, y / height];
 
 /** Where a place of the pattern as it's made is seen. */
-export const seenAt = (crop: TCrop | null, size: IFrameSize, place: TVec): TVec =>
+export const seenAt = (crop: TCrop | null, size: ISize, place: TVec): TVec =>
 	crop ? inShares(applyMatrix(matrixInFrame(crop, size), inPx(place, size)), size) : place;
 
 /** Which place of the pattern as it's made is seen there. */
-export const placeSeenAt = (crop: TCrop | null, size: IFrameSize, seen: TVec): TVec => {
+export const placeSeenAt = (crop: TCrop | null, size: ISize, seen: TVec): TVec => {
 	if (!crop) {
 		return seen;
 	}
@@ -131,11 +125,11 @@ export const placeSeenAt = (crop: TCrop | null, size: IFrameSize, seen: TVec): T
 };
 
 /** How far a place that's seen there is from the middle of the picture, as the pattern lies. */
-const awayFromMiddle = (seen: TVec, size: IFrameSize, degrees: number) =>
+const awayFromMiddle = (seen: TVec, size: ISize, degrees: number) =>
 	rotate(sub(inPx(seen, size), inPx(MIDDLE, size)), degToRad(-degrees));
 
 /** A crop with the place of the pattern seen there, or as near to that as leaves nothing bare. */
-const holding = (crop: TCrop, size: IFrameSize, place: TVec, seen: TVec): TCrop => {
+const holding = (crop: TCrop, size: ISize, place: TVec, seen: TVec): TCrop => {
 	const zoom = zoomOfCrop(crop, size);
 	const middle = sub(inPx(place, size), scale(awayFromMiddle(seen, size, crop.rotation), 1 / zoom));
 	const reach = scale(halfReach(size, crop.rotation), 1 / zoom);
@@ -161,7 +155,7 @@ const withinHalfTurn = (degrees: number) => {
 /** What a crop is changed to: nearer or turned, what's seen at `at` (the middle) staying there. */
 export const cropWith = (
 	crop: TCrop,
-	size: IFrameSize,
+	size: ISize,
 	{ zoom, rotation: degrees }: Partial<Pick<TCrop, "zoom" | "rotation">>,
 	at: TVec = MIDDLE,
 	/** Where that's to be seen, if it's moved as well: under two fingers. */
@@ -181,7 +175,7 @@ export const cropWith = (
  * there's any of it outside; where there's too little, as with one that's shown whole, it comes
  * just near enough to follow the hand, up to a point.
  */
-export const draggedCrop = (crop: TCrop, size: IFrameSize, from: TVec, to: TVec): TCrop => {
+export const draggedCrop = (crop: TCrop, size: ISize, from: TVec, to: TVec): TCrop => {
 	const place = inPx(placeSeenAt(crop, size, from), size);
 	const away = awayFromMiddle(to, size, crop.rotation);
 	const reach = halfReach(size, crop.rotation);
@@ -212,7 +206,7 @@ const pulledPlace = ([x, y]: TVec, corner: TCropCorner, share: number): TVec => 
 };
 
 /** How far a corner of the picture can be pulled out before it's past the pattern's own edge. */
-export const mostPulled = (crop: TCrop, size: IFrameSize, corner: TCropCorner): number => {
+export const mostPulled = (crop: TCrop, size: ISize, corner: TCropCorner): number => {
 	const isInside = (share: number) =>
 		(
 			[
@@ -251,7 +245,7 @@ export const mostPulled = (crop: TCrop, size: IFrameSize, corner: TCropCorner): 
  */
 export const pulledCrop = (
 	crop: TCrop,
-	size: IFrameSize,
+	size: ISize,
 	corner: TCropCorner,
 	part: number,
 	share = 1,

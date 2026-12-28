@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { ItemIdSchema } from "#/doc/schema/values";
 import { parseColor } from "#/lib/color";
 import { add, clamp, cross, distance, dot, normalize, scale, sub, type TVec } from "#/lib/math";
 
@@ -47,8 +48,6 @@ const LEAST_CORNER = (28 * Math.PI) / 180;
 /** How wide the gap along a cut is, as a share of the picture's shorter side. */
 export const SLICE_GAPS = { none: 0, thin: 0.008, wide: 0.032 };
 
-const IdSchema = z.string().regex(/^[\w-]{1,24}$/);
-
 const PlaceSchema = z.tuple([z.number().min(-4).max(5), z.number().min(-4).max(5)]);
 
 /** What a cut runs along. */
@@ -72,13 +71,13 @@ export const bulgeOf = (shape: TCutShape) => (shape.kind === "bent" ? shape.bulg
 
 /** A cut, through one piece or several in a row. */
 export const SliceCutSchema = z.object({
-	id: IdSchema,
+	id: ItemIdSchema,
 	shape: CutShapeSchema.default({ kind: "straight" }),
 	/** Two places on it, as shares of the picture's width and height. */
 	from: PlaceSchema,
 	to: PlaceSchema,
 	/** Each piece it goes through, and the one on its other side: the right, seen along it, or inside. */
-	parts: z.array(z.object({ of: IdSchema, into: IdSchema })).min(1),
+	parts: z.array(z.object({ of: ItemIdSchema, into: ItemIdSchema })).min(1),
 });
 export type TSliceCut = z.output<typeof SliceCutSchema>;
 
@@ -97,7 +96,7 @@ export const FRAME_SIDE = 1000;
 const SideSchema = z.number().int().min(16).max(LARGEST_SIDE);
 
 export const SlicePieceSchema = z.object({
-	id: IdSchema,
+	id: ItemIdSchema,
 	/** Null for a plain piece, in `color`. */
 	pattern: PatternSchema.omit({ box: true }).nullable().default(null),
 	/** The size its pattern is made at. */

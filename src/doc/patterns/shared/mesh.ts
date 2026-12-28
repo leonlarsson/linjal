@@ -10,7 +10,7 @@ import { FacetsSchema } from "#/doc/schema/look";
 import type { TPaint } from "#/doc/schema/paint";
 import type { TShape } from "#/doc/schema/shape";
 import { shade } from "#/lib/color";
-import { seededRandom, type TVec } from "#/lib/math";
+import { averageOf, seededRandom } from "#/lib/math";
 
 import { patternLineColor } from "../lines";
 import type { TPattern } from "../patternSchema";
@@ -177,12 +177,6 @@ const firstCopiesOf = (cellOf: number[]) => {
 	return first;
 };
 
-/** The middle of a cell's corners. */
-const middleOfCell = (cell: TVec[]): TVec => [
-	cell.reduce((sum, at) => sum + at[0], 0) / cell.length,
-	cell.reduce((sum, at) => sum + at[1], 0) / cell.length,
-];
-
 /**
  * The surfaces a mesh's shape really has, each with the cell it's part of: the one it shares the
  * most sides with, for its share of that cell's sides.
@@ -284,7 +278,7 @@ export const meshShape = (name: string, mesh: IMesh, options: TPattern, wrap?: I
 		const colorOf = colorAcross(options, wrap, gradient.stops, CELL_VARIATION);
 		colorCells((cell) =>
 			shaded(
-				colorOf(cellOf[cell], mesh.middles?.[cellOf[cell]] ?? middleOfCell(mesh.cells[cell])),
+				colorOf(cellOf[cell], mesh.middles?.[cellOf[cell]] ?? averageOf(mesh.cells[cell])),
 				cell,
 			),
 		);
@@ -300,7 +294,7 @@ export const meshShape = (name: string, mesh: IMesh, options: TPattern, wrap?: I
 			const fill = shape.fill as TGradientPaint;
 			colorCells((cell) =>
 				mesh.shades?.[cell]
-					? shaded(colorOfGradientAt(fill, box, middleOfCell(mesh.cells[cell])), cell)
+					? shaded(colorOfGradientAt(fill, box, averageOf(mesh.cells[cell])), cell)
 					: null,
 			);
 		}

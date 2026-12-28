@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { EngravingSchema } from "#/doc/patterns/engraving/engravingSchema";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { makePattern } from "#/doc/patterns/makePattern";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { patternFromLink, patternToLink } from "#/editor/patterns/patternLink";
 import { TAU } from "#/lib/math";
 
-import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
 import type { IOwnNumber, TOwnSetting } from "../settings/kinds";
 import { ownPatch, ownSettingsOf } from "../settings/ownSettings";
@@ -38,12 +38,11 @@ import {
 } from "./engravingSettings";
 
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
-type TSettings = Omit<TPattern, "box">;
-const START: TSettings = { ...startingSettingsOf("engraving"), size: 7 };
+const START: TPatternSettings = { ...startingSettingsOf("engraving"), size: 7 };
 const STYLES = (patternKindOf("engraving").variants ?? []).map(({ value }) => value);
 const inStyle = (variant: string) => withEngravingStyle(START, variant);
 
-const drawn = (settings: TSettings) =>
+const drawn = (settings: TPatternSettings) =>
 	JSON.stringify(
 		makePattern({ ...settings, box: BOX }).shapes.map(({ name, points, stroke }) => [
 			name,
@@ -52,11 +51,11 @@ const drawn = (settings: TSettings) =>
 		]),
 	);
 
-const pointsIn = (settings: TSettings, box = BOX) =>
+const pointsIn = (settings: TPatternSettings, box = BOX) =>
 	makePattern({ ...settings, box }).shapes.flatMap(({ points }) => points);
 
 /** How much ink there is in each square of 10 px of a pattern. */
-const inkIn = (settings: TSettings) => {
+const inkIn = (settings: TPatternSettings) => {
 	const cells = new Map<string, number>();
 
 	for (const { points, edges, stroke } of makePattern({ ...settings, box: BOX }).shapes) {
@@ -251,7 +250,7 @@ describe("Engraving", () => {
 	});
 
 	describe("changes by each setting", () => {
-		const isEachItsOwn = (all: TSettings[]) => new Set(all.map(drawn)).size === all.length;
+		const isEachItsOwn = (all: TPatternSettings[]) => new Set(all.map(drawn)).size === all.length;
 		const endsOf = (one: TOwnSetting<never>) => {
 			const { min, max, by = 1 } = one as IOwnNumber;
 

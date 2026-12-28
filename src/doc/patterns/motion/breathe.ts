@@ -1,12 +1,12 @@
-import type { TSettings } from "./presetTypes";
-import { whyNoParting } from "./whyStill";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
+import { noDistance } from "#/doc/patterns/splitColor/splitColorSettings";
 
 export const GROWTH = "botanical.growth";
 
 export const GROWN = "growth.grown";
 
 /** How much of what grows is there, on the kinds that do. */
-export const grownShareOf = ({ kind, growth, botanical }: TSettings) =>
+export const grownShareOf = ({ kind, growth, botanical }: TPatternSettings) =>
 	kind === "growth" ? growth.grown : botanical.growth;
 
 /**
@@ -28,10 +28,10 @@ interface IBreath {
 	most: number;
 	/** It rises by so much of the whole instead of by a share of what it is, which may be nothing. */
 	adds?: boolean;
-	whyOff?: (settings: TSettings) => string | null;
+	whyOff?: (settings: TPatternSettings) => string | null;
 }
 
-export const BREATHS: Partial<Record<TSettings["kind"], IBreath>> = {
+export const BREATHS: Partial<Record<TPatternSettings["kind"], IBreath>> = {
 	guilloche: {
 		path: "guilloche.relief",
 		hint: "Petals and waves reach further out and settle again.",
@@ -47,7 +47,7 @@ export const BREATHS: Partial<Record<TSettings["kind"], IBreath>> = {
 		amount: 90,
 		step: 0.0001,
 		most: 0.3,
-		whyOff: (settings) => whyNoParting(settings),
+		whyOff: (settings) => noDistance(settings),
 	},
 	lightBars: {
 		path: "lightBars.width",

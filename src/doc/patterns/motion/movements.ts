@@ -1,13 +1,14 @@
 import { lampsOf } from "#/doc/finishes/finishSettings";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 
 import { DAY_PACE } from "./loopLengths";
 import { settingValue } from "./patternMotion";
-import type { IPatternMotionPreset, IPresetAmount, TPatternTrack, TSettings } from "./presetTypes";
+import type { IPatternMotionPreset, IPresetAmount, TPatternTrack } from "./presetTypes";
 
 /** The setting a preset moves in these settings. */
 export const movedBy = (
 	{ property, propertyIn }: Pick<IPatternMotionPreset, "property" | "propertyIn">,
-	settings: TSettings,
+	settings: TPatternSettings,
 ) => propertyIn?.(settings) ?? property;
 
 export const isNear = (a: number, b: number) => Math.abs(a - b) < 1e-6;
@@ -102,9 +103,9 @@ export const going = (
 /** A preset that takes a setting out and back, by an amount `peakOf()` turns into its far value. */
 export const swaying = (
 	preset: Omit<IPatternMotionPreset, "trackFor" | "tuneOf"> & { amount: IPresetAmount },
-	peakOf: (from: number, amount: number, settings: TSettings) => number,
+	peakOf: (from: number, amount: number, settings: TPatternSettings) => number,
 	/** The amount a far value came of, or null where none does. */
-	amountOf: (from: number, to: number, settings: TSettings) => number | null,
+	amountOf: (from: number, to: number, settings: TPatternSettings) => number | null,
 ): IPatternMotionPreset => ({
 	...preset,
 	trackFor: (settings, duration, tune) => {
@@ -125,7 +126,7 @@ export const swaying = (
 export const DRAW_SHIFT = "oneLine.drawShift";
 
 /** What Draw moves: One line's own line, or the first line that sweeps over a Spectrogram. */
-export const sweepOrLine = ({ kind, spectrogram }: TSettings) => {
+export const sweepOrLine = ({ kind, spectrogram }: TPatternSettings) => {
 	const [sweep] = spectrogram.sweeps;
 
 	return kind !== "spectrogram" ? DRAW_SHIFT : sweep ? `spectrogram.sweeps.${sweep.id}.at` : null;
@@ -187,13 +188,14 @@ export const flickerTurnsIn = (duration: number) => Math.max(Math.round(duration
 /** How often split colors go round each other in a loop. */
 export const orbitTurnsIn = (duration: number) => Math.max(Math.round(duration / 4), 1);
 
-export const splitOf = ({ finishes }: TSettings) => finishes.find((one) => one.kind === "split");
+export const splitOf = ({ finishes }: TPatternSettings) =>
+	finishes.find((one) => one.kind === "split");
 
 /** How often dithered dots go round in a loop: checks change eight times a second. */
 export const shimmerTurnsIn = (duration: number) => Math.max(Math.round(duration / 2), 1);
 
 /** The first lamp there is, and the setting that says how far across it is. */
-export const firstLampOf = ({ finishes }: TSettings) => {
+export const firstLampOf = ({ finishes }: TPatternSettings) => {
 	const [lamp] = lampsOf({ finishes });
 
 	return lamp ? { path: `finishes.${lamp.id}.x`, x: lamp.x } : null;

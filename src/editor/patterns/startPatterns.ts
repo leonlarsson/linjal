@@ -1,6 +1,6 @@
-import type { ISize } from "#/doc/artboard";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { APP_NAME } from "#/lib/app";
+import { FULL_HD } from "#/lib/size";
 
 import { PATTERN_EXAMPLES } from "../examples/patternExamples";
 
@@ -97,9 +97,6 @@ export interface IStartPattern {
 	picture: () => IPatternPicture;
 }
 
-/** The patterns page's own usual size, which the pictures are of. */
-const USUAL: ISize = { width: 1920, height: 1080 };
-
 const exampleOf = (id: string) => {
 	const example = PATTERN_EXAMPLES.find((one) => one.id === id);
 
@@ -120,7 +117,7 @@ export const startPatternOf = (
 		...{ id, ground, ink, seed: thrown?.seed ?? null, position: thrown?.position ?? position },
 		kind: patternKindOf(settings.kind).name,
 		picture: () =>
-			pictureAcross({ ...settings, ...(thrown && { seed: thrown.seed }) }, USUAL, motion),
+			pictureAcross({ ...settings, ...(thrown && { seed: thrown.seed }) }, FULL_HD, motion),
 	};
 };
 

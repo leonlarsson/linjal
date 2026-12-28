@@ -118,7 +118,7 @@ export const plateNow = (
 };
 
 /** Lets what's no longer wanted go quietly; anything else that went wrong is told. */
-const unlessUnwanted = (error: unknown) => {
+export const unlessUnwanted = (error: unknown) => {
 	if (!(error instanceof NotWantedError)) {
 		throw error;
 	}

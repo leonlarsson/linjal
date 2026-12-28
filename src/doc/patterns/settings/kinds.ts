@@ -1,6 +1,6 @@
-import type { TSettings } from "./items";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 
-interface IOwnSetting<T = TSettings> {
+interface IOwnSetting<T = TPatternSettings> {
 	/**
 	 * Where it is in the settings: `heat.reach`, or `heat.grounds.*.steps` for the first of a list
 	 * the fields show one of (`ownPathIn()`); in one of a list shown whole, in that one: `pull`.
@@ -16,7 +16,7 @@ interface IOwnSetting<T = TSettings> {
 	 * Why it changes nothing just now, or null when it does. One in a list is asked with the whole
 	 * pattern too, where the reason may lie outside it.
 	 */
-	whyOff?: (settings: T, whole?: TSettings) => string | null;
+	whyOff?: (settings: T, whole?: TPatternSettings) => string | null;
 	/** Whether it has nothing to do here, or one in a list is of a sort without it: it isn't shown. */
 	isLeftOut?: (settings: T) => boolean;
 	/** Moves something along or draws it over time: only Animate shows it. */
@@ -36,7 +36,7 @@ export type TPatternMood = "busy" | "wild" | "loud" | "light";
 /** The moods that move a setting, each up (1) or down (-1) as the mood goes up. */
 export type TMoodWays = Partial<Record<TPatternMood, 1 | -1>>;
 
-export interface IOwnNumber<T = TSettings> extends IOwnSetting<T> {
+export interface IOwnNumber<T = TPatternSettings> extends IOwnSetting<T> {
 	type: "number";
 	/** The range its slider has, as the field shows it (`by` times the setting). */
 	min: number;
@@ -57,7 +57,7 @@ export interface IOwnNumber<T = TSettings> extends IOwnSetting<T> {
 	moods?: TMoodWays;
 }
 
-export interface IOwnChoice<T = TSettings> extends IOwnSetting<T> {
+export interface IOwnChoice<T = TPatternSettings> extends IOwnSetting<T> {
 	type: "choice";
 	options: { value: string; label: string; hint?: string }[];
 	/** Whether one of them does nothing just now: it isn't offered, unless it's the one in use. */
@@ -66,20 +66,20 @@ export interface IOwnChoice<T = TSettings> extends IOwnSetting<T> {
 	thrown: string[];
 }
 
-export interface IOwnSwitch<T = TSettings> extends IOwnSetting<T> {
+export interface IOwnSwitch<T = TPatternSettings> extends IOwnSetting<T> {
 	type: "switch";
 	/** How often a random pattern has it on, from 0 to 1. */
 	thrown: number;
 }
 
 /** A color of its own, or null for Auto, which is what the kind gives it. No throw picks one. */
-export interface IOwnColor<T = TSettings> extends IOwnSetting<T> {
+export interface IOwnColor<T = TPatternSettings> extends IOwnSetting<T> {
 	type: "color";
 	/** What the field shows while it's on Auto, near what's drawn then. */
 	autoColor: string;
 }
 
-export type TOwnSetting<T = TSettings> =
+export type TOwnSetting<T = TPatternSettings> =
 	| IOwnNumber<T>
 	| IOwnChoice<T>
 	| IOwnSwitch<T>

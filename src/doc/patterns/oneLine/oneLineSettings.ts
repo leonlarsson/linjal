@@ -4,16 +4,10 @@ import {
 	OneLineCompanionSchema,
 	OneLineFocusSchema,
 } from "#/doc/patterns/oneLine/oneLineSchema";
-import type { TPattern } from "#/doc/patterns/patternSchema";
+import type { TPattern, TPatternSettings } from "#/doc/patterns/patternSchema";
 import { clamp, thousandths } from "#/lib/math";
 
-import {
-	freeIdIn,
-	type IItemList,
-	type IPlacedList,
-	percent,
-	type TSettings,
-} from "../settings/items";
+import { freeIdIn, type IItemList, type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 export type TLineShape = TPattern["oneLine"]["focuses"][number];
@@ -47,13 +41,14 @@ export const companionNameOf = ({ style }: Pick<TLineCompanion, "style">) =>
 	LINE_COMPANIONS.find(({ value }) => value === style)?.label ?? "Line";
 
 /** Whether a line's colors all come out as one, so how they lie on it changes nothing. */
-const isOneColor = ({ colors, lineColor }: TSettings) => lineColor !== null || colors.length < 3;
+const isOneColor = ({ colors, lineColor }: TPatternSettings) =>
+	lineColor !== null || colors.length < 3;
 
 /** Whether One line has no ends to put a dot at: it comes back to where it began. */
-const hasNoEnds = ({ variant, oneLine }: TSettings) =>
+const hasNoEnds = ({ variant, oneLine }: TPatternSettings) =>
 	["wander", "keys"].includes(variant) && oneLine.drawnShare === 1 && oneLine.drawShift % 1 === 0;
 
-const hasNoPulses = ({ oneLine }: TSettings) => (oneLine.pulses[0]?.strength ?? 0) === 0;
+const hasNoPulses = ({ oneLine }: TPatternSettings) => (oneLine.pulses[0]?.strength ?? 0) === 0;
 
 export const ONE_LINE_GROUPS: IOwnGroup[] = [
 	{
@@ -365,7 +360,7 @@ export const lineShapeSettings = (isColored: boolean): TOwnSetting<TLineShape>[]
 };
 
 /** The settings of each shape in a line (`oneLine.focuses`), the rest of the pattern being as it is. */
-export const lineShapeSettingsOf = (settings: TSettings) =>
+export const lineShapeSettingsOf = (settings: TPatternSettings) =>
 	lineShapeSettings(settings.oneLine.coloring === "focus" && !isOneColor(settings));
 
 /** The settings of each line beside One line's (`oneLine.companions`). */
@@ -401,7 +396,7 @@ const FREE_SPOTS = [
 ];
 
 /** The shapes in a line. */
-export const placedShapesOf = ({ size: square, oneLine }: TSettings): IPlacedList => {
+export const placedShapesOf = ({ size: square, oneLine }: TPatternSettings): IPlacedList => {
 	const { focuses } = oneLine;
 	const withThem = (next: typeof focuses) => ({ oneLine: { ...oneLine, focuses: next } });
 	const withOne = (id: string, patch: Partial<TLineShape>) =>
@@ -475,7 +470,7 @@ const NEW_COMPANIONS: Record<TLineCompanion["style"], Partial<TLineCompanion>> =
 };
 
 /** The lines beside One line's. */
-export const companionListOf = ({ oneLine }: TSettings): IItemList => {
+export const companionListOf = ({ oneLine }: TPatternSettings): IItemList => {
 	const { companions } = oneLine;
 	const withThem = (next: typeof companions) => ({ oneLine: { ...oneLine, companions: next } });
 

@@ -1,28 +1,13 @@
 import { clamp, seededRandom, thousandths } from "#/lib/math";
+import type { ISize } from "#/lib/size";
+import { FULL_HD } from "#/lib/size";
 
-import type { TPattern } from "./patternSchema";
+import type { TPatternSettings } from "./patternSchema";
 import { skylineOf } from "./ridgelines/land";
 import type { TOrb } from "./ridgelines/ridgelineSettings";
 
-/**
- * Where a land's suns and moons go when what's under them changes. Someone placed them for one
- * land, and a throw makes another, whose mountains may stand where they were: what they are is
- * kept, and where they are is worked out again from the new land. Only throws ask for this, and
- * write what they get into the settings; a place someone types or drags is that place.
- */
-
-type TSettings = Omit<TPattern, "box">;
-
-interface IPictureSize {
-	width: number;
-	height: number;
-}
-
-/** What a land is looked at in when nobody says how large the picture is. */
-const USUAL_PICTURE: IPictureSize = { width: 1920, height: 1080 };
-
 /** Whether it's a land with a sky someone had a hand in. */
-const hasPlacedSky = ({ kind, ridgelines }: TSettings) =>
+const hasPlacedSky = ({ kind, ridgelines }: TPatternSettings) =>
 	kind === "ridgelines" && ridgelines.orbs.some((orb) => orb.isPlaced);
 
 /** Places all over a round thing, from its middle at 0 to its edge at 1, as evenly as seeds in a head. */
@@ -39,7 +24,7 @@ const LOOKED_AT_WIDTH = 640;
  * A small picture of a land, to ask how much of an orb it leaves to see. With `hasHorizon`, land
  * that ends in the picture has its horizon go on beside it, where nothing should be put lower.
  */
-const lookAt = (settings: TSettings, size: IPictureSize, hasHorizon = false) => {
+const lookAt = (settings: TPatternSettings, size: ISize, hasHorizon = false) => {
 	const scale = Math.min(LOOKED_AT_WIDTH / size.width, 1);
 	const [width, height] = [size.width * scale, size.height * scale];
 	const { roomAbove, roomBeside } = settings.ridgelines;
@@ -130,7 +115,7 @@ const placeFor = (orb: TOrb, others: TOrb[], picture: TPicture, random: () => nu
  * Settings with a new land under a sky someone had a hand in: every sun and moon as it was, in a
  * new place that suits this land. The largest gets its place first, the rest theirs round it.
  */
-export const withSkyPlacedAnew = <T extends TSettings>(settings: T, size = USUAL_PICTURE): T => {
+export const withSkyPlacedAnew = <T extends TPatternSettings>(settings: T, size = FULL_HD): T => {
 	if (!hasPlacedSky(settings)) {
 		return settings;
 	}
@@ -155,10 +140,10 @@ const SHOWN_AGAIN = 0.5;
  * peaks): each sun and moon stays where it is, but for one the land now hides, which comes up as
  * far as it takes to be seen.
  */
-export const withSkyKeptInSight = <T extends TSettings>(
-	from: TSettings,
+export const withSkyKeptInSight = <T extends TPatternSettings>(
+	from: TPatternSettings,
 	settings: T,
-	size = USUAL_PICTURE,
+	size = FULL_HD,
 ): T => {
 	if (from.kind !== settings.kind || !hasPlacedSky(settings)) {
 		return settings;

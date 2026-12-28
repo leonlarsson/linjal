@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { TPatternSettings } from "#/editor/commands/patterns";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { type IPatternPicture, tileAloneOf, tileSettingsOf } from "#/editor/patterns/patternLink";
 
 /** The tile of a grid that's worked on alone, while the grid shows and still has it. */

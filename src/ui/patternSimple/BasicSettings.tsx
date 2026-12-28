@@ -1,6 +1,6 @@
 import { type ReactElement, type ReactNode, useState } from "react";
 
-import type { TPatternSettings } from "#/editor/commands/patterns";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 
 import { Button, Field, Popover } from "../kit";
 import { motionSummaryOf } from "../patterns/settings/MotionPresets";

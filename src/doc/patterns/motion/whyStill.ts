@@ -1,12 +1,12 @@
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
+
 import { movesOf } from "../engraving/engravingLook";
 import { patternKindOf } from "../kinds/kinds";
 import { whyNoMapFlow } from "../map/map";
 import { hasLife } from "../pixelLand/pixelDealt";
 import { whyNoSwell } from "../shared/marks";
 
-import type { TSettings } from "./presetTypes";
-
-export const usesOf = (settings: TSettings) => patternKindOf(settings.kind).uses;
+export const usesOf = (settings: TPatternSettings) => patternKindOf(settings.kind).uses;
 
 /** The kinds whose lines and land come from the noise that Drift moves. */
 /** What moves in an engraving as it flows, and in how many seconds it's back, by its style. */
@@ -23,7 +23,7 @@ export const ENGRAVING_FLOWS: Record<
 const DRIFTING = ["truchet", "contours", "flow", "heatmap", "dither", "oneLine"];
 
 /** Why Drift moves nothing in these settings, or null when it does. */
-export const whyNoDrift = (settings: TSettings) => {
+export const whyNoDrift = (settings: TPatternSettings) => {
 	if (settings.kind === "ridgelines") {
 		return null;
 	}
@@ -69,16 +69,8 @@ export const whyNoDrift = (settings: TSettings) => {
 		: null;
 };
 
-/** Why a Split color's colors can't draw further apart, or null when they can. */
-export const whyNoParting = ({ split, colors }: TSettings) =>
-	split.distance === 0
-		? "Turn up Distance first."
-		: colors.length < 3
-			? "Add another color first: one alone can't part."
-			: null;
-
 /** Why Flow moves nothing in these settings, or null when it does. */
-export const whyNoFlow = (settings: TSettings) => {
+export const whyNoFlow = (settings: TPatternSettings) => {
 	if (settings.kind === "heatmap") {
 		const { pulseStrength, pathCount, specks, connections } = settings.heat;
 

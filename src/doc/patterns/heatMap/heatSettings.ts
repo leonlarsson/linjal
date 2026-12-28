@@ -1,28 +1,29 @@
-import type { TPattern } from "#/doc/patterns/patternSchema";
+import type { TPattern, TPatternSettings } from "#/doc/patterns/patternSchema";
 import { thousandths } from "#/lib/math";
 
-import { freeIdIn, noGlow, percent, type TSettings } from "../settings/items";
+import { freeIdIn, noGlow, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
-const noPaths = ({ heat }: TSettings) => (heat.pathCount === 0 ? "There are no paths." : null);
+const noPaths = ({ heat }: TPatternSettings) =>
+	heat.pathCount === 0 ? "There are no paths." : null;
 
 /** Why what shapes every path does nothing: there are none, nor any connection. */
-const noLines = (settings: TSettings) =>
+const noLines = (settings: TPatternSettings) =>
 	settings.heat.connections.length > 0 ? null : noPaths(settings);
 
-const noGround = ({ heat }: TSettings) =>
+const noGround = ({ heat }: TPatternSettings) =>
 	(heat.grounds[0]?.style ?? "none") === "none" ? "Choose a Ground first." : null;
 
-const noCells = ({ heat }: TSettings) =>
+const noCells = ({ heat }: TPatternSettings) =>
 	["squares", "hexagons"].includes(heat.grounds[0]?.style)
 		? null
 		: "Only a ground of Squares or Hexagons has cells.";
 
-const noSpecks = ({ heat }: TSettings) =>
+const noSpecks = ({ heat }: TPatternSettings) =>
 	(heat.specks[0]?.count ?? 0) === 0 ? "There are no specks." : null;
 
 /** The styles of Heat map each of whose paths goes from one hotspot to another. */
-const goesBetween = ({ variant }: TSettings) =>
+const goesBetween = ({ variant }: TPatternSettings) =>
 	variant === "orbits" ? "Orbits go round a hotspot, never from one to another." : null;
 
 export const HEAT_GROUPS: IOwnGroup[] = [

@@ -13,7 +13,7 @@ import {
 	OneLineSwellSchema,
 } from "#/doc/patterns/oneLine/oneLineSchema";
 import { OpArtLightSchema } from "#/doc/patterns/opArt/opArtSchema";
-import type { TPattern } from "#/doc/patterns/patternSchema";
+import type { TPattern, TPatternSettings } from "#/doc/patterns/patternSchema";
 import { PixelCloudDeckSchema, PixelFallSchema } from "#/doc/patterns/pixelLand/pixelLandSchema";
 import {
 	RidgelinesLightSchema,
@@ -63,7 +63,6 @@ import { TRUCHET_GROUPS } from "../tilings/truchetSettings";
 import { TURING_GROUPS } from "../turing/turingSettings";
 import { WEAVE_GROUPS } from "../weave/weaveSettings";
 
-import type { TSettings } from "./items";
 import type { IOwnGroup, TOwnSetting } from "./kinds";
 
 const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
@@ -184,7 +183,7 @@ const WHEN_EMPTY: Record<string, { id: string }> = {
 };
 
 /** Where one of a kind's own settings is: its group, and which list of it, if it's in one. */
-const placeOf = (settings: TSettings, path: string) => {
+const placeOf = (settings: TPatternSettings, path: string) => {
 	const [group, name, , key] = path.split(".") as [
 		(typeof OWN_KEYS)[number],
 		string,
@@ -205,21 +204,25 @@ const placeOf = (settings: TSettings, path: string) => {
 };
 
 /** A listed setting's path as keyframes have it, the first of its list by its id. */
-export const ownPathIn = (settings: TSettings, path: string) => {
+export const ownPathIn = (settings: TPatternSettings, path: string) => {
 	const { group, name, key, first } = placeOf(settings, path);
 
 	return first ? `${group}.${name}.${first.id}.${key}` : path;
 };
 
 /** A kind's own setting, by its listed path. */
-export const ownValueOf = (settings: TSettings, path: string): unknown => {
+export const ownValueOf = (settings: TPatternSettings, path: string): unknown => {
 	const { held, key, first } = placeOf(settings, path);
 
 	return first ? (first as Record<string, unknown>)[key as string] : held;
 };
 
 /** The change that gives one of a kind's own settings a value, by its listed path. */
-export const ownPatch = (settings: TSettings, path: string, value: unknown): Partial<TSettings> => {
+export const ownPatch = (
+	settings: TPatternSettings,
+	path: string,
+	value: unknown,
+): Partial<TPatternSettings> => {
 	const { group, name, key, list, first } = placeOf(settings, path);
 	const next = list && first ? [{ ...first, [key as string]: value }, ...list.slice(1)] : value;
 
@@ -228,10 +231,10 @@ export const ownPatch = (settings: TSettings, path: string, value: unknown): Par
 
 /** The change a field makes: `ownPatch()`, and what's laid out by it laid out anew. */
 export const patchByHand = (
-	settings: TSettings,
+	settings: TPatternSettings,
 	{ path, laysOut }: Pick<TOwnSetting, "path" | "laysOut">,
 	value: unknown,
-): Partial<TSettings> => {
+): Partial<TPatternSettings> => {
 	const anew = laysOut ? dealtAnew(settings) : {};
 
 	return { ...anew, ...ownPatch({ ...settings, ...anew }, path, value) };
@@ -241,7 +244,7 @@ export const patchByHand = (
  * The settings with everything a kind's own list measures in px `by` times as large, in every
  * item of a list, whether or not the fields show it.
  */
-export const withOwnScaled = <T extends TSettings>(settings: T, by: number): T =>
+export const withOwnScaled = <T extends TPatternSettings>(settings: T, by: number): T =>
 	ownSettingsOf(settings.kind).reduce((next, one) => {
 		if (one.type !== "number" || !one.isInPx) {
 			return next;
@@ -261,7 +264,7 @@ export const withOwnScaled = <T extends TSettings>(settings: T, by: number): T =
  * A kind's own settings thrown at random, over those given. Each has a throw of its own, by its
  * path, so a setting added later changes nothing about what a seed gives the others.
  */
-export const withOwnThrown = <T extends TSettings>(settings: T, random: () => number): T => {
+export const withOwnThrown = <T extends TPatternSettings>(settings: T, random: () => number): T => {
 	const throwOf = Math.floor(random() * MOST_SEED);
 
 	return ownSettingsOf(settings.kind).reduce((next, one) => {

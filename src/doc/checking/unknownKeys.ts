@@ -1,5 +1,7 @@
 import type { z } from "zod";
 
+import { isRecord } from "#/lib/isRecord";
+
 /** Every setting something can hold, by the type of schema it's read with. */
 interface IDef {
 	type: string;
@@ -10,9 +12,6 @@ interface IDef {
 	options?: readonly z.ZodType[];
 	in?: z.ZodType;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-	typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** How many letters must be put in, taken out or changed to make one word the other. */
 const distanceBetween = (one: string, other: string) => {

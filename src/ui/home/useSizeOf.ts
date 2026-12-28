@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useState } from "react";
 
-import type { ISize } from "#/doc/artboard";
+import type { ISize } from "#/lib/size";
 
 /** How long it's left the size it was while an element still changes, in ms. */
 const REST_MS = 140;

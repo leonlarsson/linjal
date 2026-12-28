@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 
 import { PATTERN_HOLDS, seedMatters, type THeld, type TPatternHold } from "#/doc/patterns/holds";
-import type { TPatternSettings } from "#/editor/commands/patterns";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { heldNow, hold, onHeldChange } from "#/editor/patterns/patternChoices";
 import { Button, Icon, Tooltip } from "#/ui/kit";
 

@@ -9,3 +9,7 @@ export const percentOf = (share: number) => Math.round(share * 100);
 
 /** A share as it's written: "50%". */
 export const inPercent = (share: number) => `${percentOf(share)}%`;
+
+/** Text as XML and SVG write it. */
+export const escapeText = (text: string) =>
+	text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

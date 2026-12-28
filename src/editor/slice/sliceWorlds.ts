@@ -1,8 +1,8 @@
 import type { TPatternKind } from "#/doc/patterns/kinds/kindTypes";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { randomPattern } from "#/doc/patterns/random";
 import type { TVec } from "#/lib/math";
 
-import type { TPatternSettings } from "../commands/patterns";
 import { exampleOf, type IPatternExampleFile } from "../examples/patternExamples";
 
 /**

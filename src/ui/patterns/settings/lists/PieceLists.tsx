@@ -23,7 +23,6 @@ import {
 	readoutCardsToEdit,
 	type TReadoutCard,
 } from "#/doc/patterns/readouts/readouts";
-import { USUAL_SIZE } from "#/doc/patterns/settings/items";
 import { soundNameOf, voicesIn } from "#/doc/patterns/spectrogram/spectrogramLook";
 import { VOICE_SETTINGS } from "#/doc/patterns/spectrogram/spectrogramSettings";
 import type { TSpectrogramVoice } from "#/doc/patterns/spectrogram/spectrogramSound";
@@ -35,6 +34,7 @@ import type { TSplitFigure } from "#/doc/patterns/splitColor/splitFigures";
 import { SPLIT_FIGURE_NAMES } from "#/doc/patterns/splitColor/splitLook";
 import { TURING_PLACE_NAMES } from "#/doc/patterns/turing/turing";
 import { TURING_PLACE_SETTINGS } from "#/doc/patterns/turing/turingSettings";
+import { FULL_HD } from "#/lib/size";
 import { percentOf } from "#/lib/words";
 
 import { BackToAuto } from "../BackToAuto";
@@ -162,7 +162,7 @@ export const MapPieces = ({ settings, picture: _picture, ...rest }: IOrbsProps) 
 };
 
 /** The cards of Figures, and the settings of the one picked. */
-export const FigureCards = ({ settings, picture = USUAL_SIZE, ...rest }: IOrbsProps) => {
+export const FigureCards = ({ settings, picture = FULL_HD, ...rest }: IOrbsProps) => {
 	const { figures, colors } = settings;
 	const cards = figureCardsToEdit(settings, picture);
 
@@ -194,7 +194,7 @@ export const FigureCards = ({ settings, picture = USUAL_SIZE, ...rest }: IOrbsPr
 };
 
 /** The cards of Readouts, and the settings of the one picked. */
-export const ReadoutCards = ({ settings, picture = USUAL_SIZE, ...rest }: IOrbsProps) => {
+export const ReadoutCards = ({ settings, picture = FULL_HD, ...rest }: IOrbsProps) => {
 	const { readouts, colors } = settings;
 	const cards = readoutCardsToEdit(settings, picture);
 	const withCards = (dealsCards: boolean, next: TReadoutCard[]) =>

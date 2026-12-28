@@ -13,7 +13,7 @@ import { flushSync } from "react-dom";
 
 import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
 import { nextPrint } from "#/editor/patterns/handpicked";
-import { type IPatternPicture } from "#/editor/patterns/patternLink";
+import type { IPatternPicture } from "#/editor/patterns/patternLink";
 import { shapeOfSheet, type TSheet } from "#/editor/patterns/prints";
 import type { IKeptLook, IKeptSets, IPrintFiles } from "#/lib/keptLook";
 

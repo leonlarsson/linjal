@@ -1,8 +1,10 @@
 import { FIGURE_WORDS, MOST_FIGURE_CARDS } from "#/doc/patterns/figures/figureSchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { thousandths } from "#/lib/math";
+import { FULL_HD } from "#/lib/size";
 
 import { oneColor } from "../sashiko/sashikoSettings";
-import { freeIdIn, type IPlacedList, percent, type TSettings, USUAL_SIZE } from "../settings/items";
+import { freeIdIn, type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { FIGURE_SHAPES, type TFigure, type TFigureSetting } from "./figureShapes";
@@ -113,7 +115,7 @@ export const FIGURE_CARD_SETTINGS: TOwnSetting<TFigureCard>[] = [
 ];
 
 /** The cards. Those the style lays out are taken over once one is changed or another is added. */
-export const placedFigureCardsOf = (settings: TSettings, picture = USUAL_SIZE): IPlacedList => {
+export const placedFigureCardsOf = (settings: TPatternSettings, picture = FULL_HD): IPlacedList => {
 	const cards = figureCardsToEdit(settings, picture);
 	const withThem = (next: TFigureCard[]) => ({
 		figures: withFigureCards(settings, next, picture),
@@ -149,7 +151,7 @@ export const placedFigureCardsOf = (settings: TSettings, picture = USUAL_SIZE): 
 /** Why a setting of the figures does nothing: none of those that can show goes by it. */
 const whyNotOnFigure =
 	(setting: TFigureSetting) =>
-	({ variant, figures }: TSettings) => {
+	({ variant, figures }: TPatternSettings) => {
 		const goesByIt = (figure: string) =>
 			(FIGURE_SHAPES[figure as TFigure] ?? FIGURE_SHAPES.rosette).uses.includes(setting);
 
@@ -164,7 +166,7 @@ const whyNotOnFigure =
 			: `${(FIGURE_SHAPES[variant as TFigure] ?? FIGURE_SHAPES.rosette).label} doesn't go by it.`;
 	};
 
-const whyNoWord = ({ figures }: TSettings) =>
+const whyNoWord = ({ figures }: TPatternSettings) =>
 	figures.wordSize === 0 || (figures.word === "none" && figures.dealsCards)
 		? "There's no word: Word size is 0, or Word is None."
 		: null;

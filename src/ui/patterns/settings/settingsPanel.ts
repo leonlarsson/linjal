@@ -2,8 +2,8 @@ import { createContext, type ReactNode, useContext } from "react";
 
 import { patternKindOf, whyLeftOut } from "#/doc/patterns/kinds/kinds";
 import type { TPatternSetting } from "#/doc/patterns/kinds/kindTypes";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { simpleSettingsOf } from "#/doc/patterns/settings/simple";
-import type { TPatternSettings } from "#/editor/commands/patterns";
 
 import type { IPatternMoves } from "./MotionSettings";
 import type { IPicturePlaces } from "./Placing";

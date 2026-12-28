@@ -135,9 +135,6 @@ export const shareOfSpot = (posed: IPosedShape, box: IBounds, at: TVec): TVec =>
 	];
 };
 
-/** A spot on the page in the shape's own space. */
-export const localOfSpot = (posed: IPosedShape, at: TVec): TVec => applyMatrix(posed.inverse, at);
-
 /** Where the gradient in hand lies on the page; null when the paint in hand isn't a gradient. */
 export const gradientGeometryOf = (state: TState): IGradientGeometry | null => {
 	const target = gradientTargetOf(state);

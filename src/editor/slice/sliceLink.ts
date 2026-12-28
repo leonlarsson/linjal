@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import {
 	SlicePieceSchema,
 	SliceSchema,
@@ -8,7 +9,6 @@ import {
 	type TSliceSize,
 } from "#/doc/slice/slice";
 
-import type { TPatternSettings } from "../commands/patterns";
 import { withStoredColors } from "../patterns/heldColors";
 import {
 	heldOfLink,

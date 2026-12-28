@@ -2,9 +2,11 @@ import type { TCircuitPart } from "#/doc/patterns/circuitBoard/circuitSchema";
 import type { TCoralPiece } from "#/doc/patterns/coral/coralSchema";
 import type { TMapPiece } from "#/doc/patterns/map/mapSchema";
 import { MOST_TUNNELS } from "#/doc/patterns/opArt/opArtSchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { ScanlinesBandSchema, ScanlinesFaultSchema } from "#/doc/patterns/scanlines/scanlineSchema";
 import type { TTuringPlace } from "#/doc/patterns/turing/turingSchema";
 import { thousandths } from "#/lib/math";
+import { FULL_HD } from "#/lib/size";
 
 import { ASCII_SCENE_SETTINGS, placedAsciiScenesOf } from "../ascii/asciiSettings";
 import type { TSpecies } from "../botanical/botanicalLooks";
@@ -101,18 +103,11 @@ import { TURING_PLACE_NAMES } from "../turing/turing";
 import { placedTuringOf, TURING_PLACE_SETTINGS } from "../turing/turingSettings";
 import { AREA_SETTINGS, STRIPE_SETTINGS } from "../weave/weaveSettings";
 
-import {
-	freeIdIn,
-	type IPlacedList,
-	insideMargin,
-	type TSettings,
-	USUAL_SIZE,
-	withOneMoreBend,
-} from "./items";
+import { freeIdIn, type IPlacedList, insideMargin, withOneMoreBend } from "./items";
 
 const LINE_SHAPE_SETTINGS = lineShapeSettings(false);
 
-const placedHotspotsOf = (heat: TSettings["heat"]): IPlacedList => ({
+const placedHotspotsOf = (heat: TPatternSettings["heat"]): IPlacedList => ({
 	id: "hotspots",
 	name: "Hotspot",
 	names: "Hotspots",
@@ -127,7 +122,7 @@ const placedHotspotsOf = (heat: TSettings["heat"]): IPlacedList => ({
 	without: (id) => ({ heat: withoutHotspot(heat, id) }),
 });
 
-const placedTunnelsOf = ({ opArt }: TSettings): IPlacedList => {
+const placedTunnelsOf = ({ opArt }: TPatternSettings): IPlacedList => {
 	const { tunnels } = opArt;
 	const withThem = (next: TTunnel[]) => ({ opArt: { ...opArt, tunnels: next } });
 
@@ -152,7 +147,7 @@ const placedTunnelsOf = ({ opArt }: TSettings): IPlacedList => {
 	};
 };
 
-const placedBandsOf = (settings: TSettings) =>
+const placedBandsOf = (settings: TPatternSettings) =>
 	placedRowsOf(
 		settings,
 		"bands",
@@ -160,7 +155,7 @@ const placedBandsOf = (settings: TSettings) =>
 		(id) => ScanlinesBandSchema.parse({ id }),
 	);
 
-const placedFaultsOf = (settings: TSettings) =>
+const placedFaultsOf = (settings: TPatternSettings) =>
 	placedRowsOf(
 		settings,
 		"faults",
@@ -174,7 +169,7 @@ const placedFaultsOf = (settings: TSettings) =>
  * Pixel land, a guilloche's rosettes and ribbons, plants, an Engraving's objects and lights, and the
  * sounds in a Spectrogram.
  */
-export const placedListsOf = (settings: TSettings, picture = USUAL_SIZE): IPlacedList[] => {
+export const placedListsOf = (settings: TPatternSettings, picture = FULL_HD): IPlacedList[] => {
 	switch (settings.kind) {
 		case "heatmap":
 			return [placedHotspotsOf(settings.heat)];
@@ -379,7 +374,7 @@ const ITEM_LISTS: Record<
 };
 
 /** What a setting of one in such a list is called: `heat.points.p2.x` is Hotspot 2 across. */
-export const ownItemName = (settings: Partial<TSettings>, path: string): string | null => {
+export const ownItemName = (settings: Partial<TPatternSettings>, path: string): string | null => {
 	const [group, list, id, ...rest] = path.split(".");
 	const listed = ITEM_LISTS[`${group}.${list}`];
 	const held = settings[group as "heat"] as Record<string, unknown> | undefined;

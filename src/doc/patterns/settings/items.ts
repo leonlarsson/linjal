@@ -1,19 +1,11 @@
-import type { TPattern } from "#/doc/patterns/patternSchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import type { TVec } from "#/lib/math";
+import type { ISize } from "#/lib/size";
 
 import type { IOwnNumber } from "./kinds";
 
-/**
- * The settings only one kind of pattern goes by, as a list: what each is called, what it does,
- * its range and what a random throw gives it. The fields (`ui/patterns/settings/PatternSettings.tsx`), a random
- * pattern, the count of what Simple leaves out and the timeline's names are all made from it, so
- * a setting added here is in every one of them.
- */
-
-export type TSettings = Omit<TPattern, "box">;
-
 /** A share, shown in percent. */
-export const percent = <T = TSettings>(
+export const percent = <T = TPatternSettings>(
 	path: string,
 	name: string,
 	hint: string,
@@ -86,8 +78,8 @@ export interface IItemList {
 		 * is to a ribbon, goes to it.
 		 */
 		pickedId?: string | null,
-	) => { patch: Partial<TSettings>; id: string };
-	without: (id: string) => Partial<TSettings>;
+	) => { patch: Partial<TPatternSettings>; id: string };
+	without: (id: string) => Partial<TPatternSettings>;
 }
 
 interface IAddable {
@@ -136,13 +128,13 @@ export interface IPlacedList extends IItemList {
 	items: IPlacedItem[];
 	/** They have their places on the whole picture, whatever margin or crop its pattern has. */
 	isOnWhole?: boolean;
-	withMoved: (id: string, x: number, y: number) => Partial<TSettings>;
+	withMoved: (id: string, x: number, y: number) => Partial<TPatternSettings>;
 	/** What of one its tip shows, for those that have one: its height, or its size. */
 	tipName?: string;
 	/** The change that brings one's tip to a height in a picture of a size, for those that have one. */
-	withTip?: (id: string, size: IPictureSize, tip: number) => Partial<TSettings>;
+	withTip?: (id: string, size: ISize, tip: number) => Partial<TPatternSettings>;
 	/** The change that brings one's far end to a place, for those that go from one to another. */
-	withEndAt?: (id: string, x: number, y: number) => Partial<TSettings>;
+	withEndAt?: (id: string, x: number, y: number) => Partial<TPatternSettings>;
 }
 
 export interface IPlacedItem {
@@ -156,18 +148,13 @@ export interface IPlacedItem {
 	/** Lies all over the picture, so it has no handle there, but keeps its number. */
 	isEverywhere?: boolean;
 	/** Where its tip is in a picture of a size, over its place or under it. */
-	tipIn?: (size: IPictureSize) => number;
+	tipIn?: (size: ISize) => number;
 	/** Where it really is down a picture of a size, where that isn't its `y`: a tree is on the ground. */
-	standIn?: (size: IPictureSize) => number;
+	standIn?: (size: ISize) => number;
 	/** What its own tip shows, where they aren't all alike (the list's `tipName`). */
 	tipName?: string;
 	/** Where its far end is, across and down, for one that goes from one place to another. */
 	end?: TVec;
-}
-
-export interface IPictureSize {
-	width: number;
-	height: number;
 }
 
 /**
@@ -175,20 +162,14 @@ export interface IPictureSize {
  * it's set, so that goes back to where it starts.
  */
 export const withOneMoreBend = (
-	opArt: TSettings["opArt"],
-	added: Partial<TSettings["opArt"]>,
-): Partial<TSettings> => ({
+	opArt: TPatternSettings["opArt"],
+	added: Partial<TPatternSettings["opArt"]>,
+): Partial<TPatternSettings> => ({
 	opArt: { ...opArt, ...added, overallStrength: opArt.overallStrength || 1 },
 });
 
-/** The picture settings are read for where nobody says which. */
-export const USUAL_SIZE: IPictureSize = { width: 1920, height: 1080 };
-
 /** What's inside a pattern's margin, of a picture of a size. */
-export const insideMargin = (
-	{ margin }: TSettings,
-	{ width, height }: IPictureSize,
-): IPictureSize => {
+export const insideMargin = ({ margin }: TPatternSettings, { width, height }: ISize): ISize => {
 	const taken = Math.max(Math.min(margin, width / 2 - 1, height / 2 - 1), 0) * 2;
 
 	return { width: width - taken, height: height - taken };

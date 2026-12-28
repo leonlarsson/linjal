@@ -1,13 +1,13 @@
 import { writePath } from "#/doc/animation/animatable";
 import { withoutRest } from "#/doc/finishes/finishInk";
 import { newId } from "#/doc/ids";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import type { TKeyValue } from "#/doc/schema/animation";
 
 import type { TPattern } from "../patternSchema";
 
 import { isKeyframable, settingValue, type TPatternMotion } from "./patternMotion";
 import { PATTERN_PATH } from "./patternsAt";
-import type { TSettings } from "./presetTypes";
 
 /** Keyframes as near as this are at the same time. */
 const SAME_TIME = 1e-4;
@@ -134,7 +134,10 @@ export const withKeyClicked = <T extends Omit<TPattern, "box">>(
  * Whether it's the warp or tunnel just added that raised Overall strength from 0, not someone
  * setting it. With keyframes it's only at 0 for now, and one more there would spoil its rise.
  */
-const isRaisedByAdding = ({ opArt: before }: TSettings, { opArt: after }: TSettings) =>
+const isRaisedByAdding = (
+	{ opArt: before }: TPatternSettings,
+	{ opArt: after }: TPatternSettings,
+) =>
 	before.overallStrength === 0 &&
 	after.warps.length + after.tunnels.length > before.warps.length + before.tunnels.length;
 

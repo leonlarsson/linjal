@@ -1,3 +1,4 @@
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { RidgelinesLandformSchema } from "#/doc/patterns/ridgelines/ridgelineSchema";
 import {
 	clamp,
@@ -13,15 +14,7 @@ import { seedOfText } from "#/lib/seedText";
 
 import type { TPattern } from "../patternSchema";
 
-/**
- * The peaks and valleys someone puts on the land of Ridgelines, each where they want it and as
- * high or as deep. In Massif and Crater they're all there is on a plain, where they stand still
- * while a flight runs the lines through them; any other land carries them along, so a flight
- * comes to each, passes it and finds it again once round.
- */
-
-type TSettings = Omit<TPattern, "box">;
-type TLand = TSettings["ridgelines"];
+type TLand = TPatternSettings["ridgelines"];
 export type TLandform = TLand["landforms"][number];
 
 /** Whether a style is a plain that only its landforms rise from. */
@@ -47,7 +40,7 @@ export const widthAtSpread = (shape: TLandform["shape"], spread: number) =>
  * Settings in another style. Landforms nobody placed are the style's own, so they change with it;
  * those someone did stay, and Massif and Crater say which of the two they are.
  */
-export const withLandStyle = <T extends TSettings>(settings: T, variant: string): T => {
+export const withLandStyle = <T extends TPatternSettings>(settings: T, variant: string): T => {
 	const { landforms } = settings.ridgelines;
 	const next = !landforms.some((one) => one.isPlaced)
 		? startingLandformsOf(variant)
@@ -435,7 +428,7 @@ const NEXT_WIDTHS = [0.36, 0.26, 0.32, 0.2, 0.28];
  * How high it is and how wide goes by how many there are.
  */
 export const newLandform = (
-	{ ridgelines: land }: Pick<TSettings, "ridgelines">,
+	{ ridgelines: land }: Pick<TPatternSettings, "ridgelines">,
 	id: string,
 	isValley: boolean,
 	at?: { x: number; y: number },
@@ -481,7 +474,10 @@ export const newLandform = (
  * Settings a throw gave with the landforms someone placed on the land before it: each as far back
  * as it stood there, wherever the new land's horizon and front are.
  */
-export const withLandformsStanding = <T extends TSettings>(before: TSettings, settings: T): T => {
+export const withLandformsStanding = <T extends TPatternSettings>(
+	before: TPatternSettings,
+	settings: T,
+): T => {
 	const { ridgelines: land } = settings;
 	const { ridgelines: was } = before;
 

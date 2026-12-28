@@ -1,9 +1,12 @@
-import { percent, type TSettings } from "../settings/items";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
+
+import { percent } from "../settings/items";
 import type { IOwnGroup } from "../settings/kinds";
 
-const noRods = ({ growth }: TSettings) => (growth.rodAmount === 0 ? "Turn up Rods first." : null);
+const noRods = ({ growth }: TPatternSettings) =>
+	growth.rodAmount === 0 ? "Turn up Rods first." : null;
 
-const noHold = ({ growth }: TSettings) =>
+const noHold = ({ growth }: TPatternSettings) =>
 	growth.gradientHold === 0 ? "Turn up Hold to gradient first." : null;
 
 export const GROWTH_GROUPS: IOwnGroup[] = [

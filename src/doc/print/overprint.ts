@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { PatternSettingsSchema } from "#/doc/patterns/patternSchema";
 import { lightnessOf } from "#/lib/color";
 import { applyToDirection, clamp, degToRad, multiply, rotation, scaling } from "#/lib/math";
 
@@ -8,7 +9,6 @@ import { FinishesSchema } from "../finishes/finishSchema";
 import { makeGroup, newDocOf, rectShape } from "../makers";
 import { carriedPattern } from "../patterns/carry";
 import { makePattern } from "../patterns/makePattern";
-import { PatternSchema } from "../patterns/patternSchema";
 import { cropOf } from "../patterns/shared/crop";
 import { BackgroundSchema, type TDoc, type TGroup } from "../schema";
 import type { TShape } from "../schema/shape";
@@ -45,8 +45,6 @@ export const heldOnSheet = <T extends { x: number; y: number; scale: number }>(i
 
 /** How many times as long as wide a sheet can be, or as wide as long: past that it's a strip. */
 export const MOST_SHEET_RATIO = 4;
-
-const PatternSettingsSchema = PatternSchema.omit({ box: true });
 
 /** One ink: the pattern on its plate, its color, and how the plate lies on the sheet. */
 export const OverprintInkSchema = z.object({

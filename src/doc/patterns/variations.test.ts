@@ -7,7 +7,7 @@ import { NOTHING_HELD, randomPatternFor, type THeld, thrownFrom } from "./holds"
 import { PATTERN_KINDS } from "./kinds/kinds";
 import type { TPatternKind } from "./kinds/kindTypes";
 import { withPlacesDealt } from "./opArt/opArtLook";
-import type { TPattern } from "./patternSchema";
+import type { TPatternSettings } from "./patternSchema";
 import {
 	type IPictureLook,
 	isNearlyBlank,
@@ -26,15 +26,13 @@ import {
 	variationAt,
 } from "./variations";
 
-type TSettings = Omit<TPattern, "box">;
-
 const [WIDTH, HEIGHT] = [48, 27];
 
 /**
  * A picture standing in for a render: stripes in the settings' colors, as wide as its size and
  * count say, somewhere by its seed. Any setting changed changes it, as a render would.
  */
-const lookAt = async (settings: TSettings): Promise<IPictureLook> => {
+const lookAt = async (settings: TPatternSettings): Promise<IPictureLook> => {
 	const { colors, size, count, stray, seed, kind, variant, coloring, markShape, height } = settings;
 	const kindAt = PATTERN_KINDS.findIndex((one) => one.id === kind);
 	const wide = 1 + (size * (3 + (kindAt % 5))) / (40 + count);
@@ -55,7 +53,7 @@ const lookAt = async (settings: TSettings): Promise<IPictureLook> => {
 	return lookOfPixels(pixels, WIDTH, HEIGHT);
 };
 
-const sixOf = (settings: TSettings, seed = 1, held: THeld = NOTHING_HELD) =>
+const sixOf = (settings: TPatternSettings, seed = 1, held: THeld = NOTHING_HELD) =>
 	pickVariations(settings, { seed, held }, lookAt);
 
 const KINDS = PATTERN_KINDS.map(({ id }) => id);
@@ -130,7 +128,7 @@ describe.each(SORTS)("the six of %s", (kind: TPatternKind) => {
 
 describe("the six", () => {
 	/** What one of the places offers under a name, over many throws. */
-	const offered = (settings: TSettings, place: number, change: string) =>
+	const offered = (settings: TPatternSettings, place: number, change: string) =>
 		Array.from({ length: 60 }, (_, seed) => variationAt(settings, { seed }, place, 0)).filter(
 			(one) => one.change === change,
 		);
@@ -246,7 +244,7 @@ describe("the six", () => {
 
 	it("begin with a small step when no seed changes the pattern", async () => {
 		const settings = { ...DEFAULT_PATTERN, kind: "hexagons" as const };
-		const seedless = (one: TSettings) => lookAt({ ...one, seed: 1 });
+		const seedless = (one: TPatternSettings) => lookAt({ ...one, seed: 1 });
 
 		for (let seed = 1; seed <= 12; seed++) {
 			const [first] = await pickVariations(settings, { seed }, seedless);
@@ -267,7 +265,7 @@ describe("the six", () => {
 	it("lead nowhere dull when going somewhere: none nearly blank, none the same to the eye", async () => {
 		const settings = randomPattern(3, "flow");
 		// Every flow is one dark color but for a thread, as thin lines on black are from afar.
-		const dimly = async (one: TSettings) => {
+		const dimly = async (one: TPatternSettings) => {
 			const look = await lookAt(one);
 
 			return one.kind === "flow" && one.seed % 3 > 0
@@ -350,7 +348,7 @@ describe("the six", () => {
 		const settings = randomPattern(17);
 		const heard = new Map<number, unknown>();
 		let calls = 0;
-		const slowly = async (one: TSettings) => {
+		const slowly = async (one: TPatternSettings) => {
 			calls++;
 			// Every other render is done last.
 			await new Promise((resolve) => setTimeout(resolve, calls % 2 === 0 ? 0 : 5));

@@ -1,6 +1,5 @@
 import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 
-import type { ISize } from "#/doc/artboard";
 import { symmetryMatrices } from "#/doc/display/posed";
 import {
 	colorsOfLine,
@@ -18,6 +17,7 @@ import {
 	TURNS,
 } from "#/editor/patterns/drawnLines";
 import { around, multiply, rotation, type TVec } from "#/lib/math";
+import type { ISize } from "#/lib/size";
 import { type IInkLook, inkOn, type TInk } from "#/render/overprint/ink";
 import { type ILinesRequest, linesPicture } from "#/render/pictures/linesPicture";
 import { type IPictureMaker, startPictureMaker } from "#/render/workers/pictureMaker";

@@ -4,6 +4,7 @@ import { freshTopologyOf } from "#/doc/geometry/topology";
 import { withVariant } from "#/doc/patterns/kinds/changeKind";
 import { makePattern } from "#/doc/patterns/makePattern";
 import { MOST_TUNNELS, OpArtTunnelSchema, OpArtWarpSchema } from "#/doc/patterns/opArt/opArtSchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { randomPattern } from "#/doc/patterns/random";
 import { changedUnderAll, startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { seededRandom } from "#/lib/math";
@@ -11,7 +12,6 @@ import { seededRandom } from "#/lib/math";
 import { shuffled } from "../holds";
 import { withSettingsEdit } from "../motion/keys";
 import { PatternMotionSchema, settingsAt } from "../motion/patternMotion";
-import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
 import type { IOwnNumber } from "../settings/kinds";
 import { ownPatch, ownSettingsOf } from "../settings/ownSettings";
@@ -28,9 +28,7 @@ const START = startingSettingsOf("opArt");
 
 const STYLES = ["checks", "stripes", "dots", "cubes", "tunnel"];
 
-type TSettings = Omit<TPattern, "box">;
-
-const drawn = (settings: TSettings) =>
+const drawn = (settings: TPatternSettings) =>
 	JSON.stringify(
 		makePattern({ ...settings, box: BOX }).shapes.map(({ name, points, fill }) => [
 			name,
@@ -100,9 +98,9 @@ describe("Op art", () => {
 
 	describe("changes by each setting", () => {
 		const lights = START.opArt.lights.map((one) => ({ ...one, strength: 0.5 }));
-		const start: TSettings = { ...START, opArt: { ...START.opArt, lights } };
+		const start: TPatternSettings = { ...START, opArt: { ...START.opArt, lights } };
 		const withWarp = (one: TWarp) => ({ ...start, opArt: { ...start.opArt, warps: [one] } });
-		const isEachItsOwn = (all: TSettings[]) => new Set(all.map(drawn)).size === all.length;
+		const isEachItsOwn = (all: TPatternSettings[]) => new Set(all.map(drawn)).size === all.length;
 		// All the way round is back at the start, and so is a whole wave: those are tried at others.
 		const ANGLES = [-130, 10, 75];
 		/** Both ends of what a field gives, and the middle. */
@@ -184,11 +182,11 @@ describe("Op art", () => {
 
 	it("never adds a warp or a tunnel that Overall strength holds down, and says when it does", () => {
 		const start = withVariant(START, "tunnel");
-		const flat: TSettings = { ...start, opArt: { ...start.opArt, overallStrength: 0 } };
+		const flat: TPatternSettings = { ...start, opArt: { ...start.opArt, overallStrength: 0 } };
 		const [end] = flat.opArt.tunnels;
 		const twist = TUNNEL_SETTINGS.find(({ path }) => path === "twist");
 		const warp = OpArtWarpSchema.parse({ id: "w1" });
-		const reasonsIn = (whole: TSettings) =>
+		const reasonsIn = (whole: TPatternSettings) =>
 			new Set([
 				twist?.whyOff?.(end, whole),
 				...WARP_SETTINGS.map((one) => one.whyOff?.(warp, whole)),
@@ -283,7 +281,7 @@ describe("Op art", () => {
 	});
 
 	it("draws as many shapes at every moment, so none drops out as it moves", () => {
-		const names = (settings: TSettings) =>
+		const names = (settings: TPatternSettings) =>
 			makePattern({ ...settings, box: BOX }).shapes.map(({ name }) => name);
 		const [first, ...rest] = START.opArt.warps;
 		const moved = { ...START.opArt, warps: [{ ...first, x: 0.8, size: 0.2 }, ...rest] };

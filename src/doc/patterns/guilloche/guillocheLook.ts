@@ -1,8 +1,7 @@
 import { GuillocheShineSchema, MOST_GUILLOCHE } from "#/doc/patterns/guilloche/guillocheSchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { lightnessOf } from "#/lib/color";
 import { hundredths, thousandths } from "#/lib/math";
-
-import type { TPattern } from "../patternSchema";
 
 import {
 	ADDED,
@@ -18,7 +17,6 @@ import {
 /** What a guilloche is given: the parts each style is composed of, and what a random throw makes. */
 
 type TParts = Pick<TGuilloche, "fields" | "ribbons" | "rosettes" | "borders">;
-type TThrown = Omit<TPattern, "box">;
 
 /** The same places with each drawn towards those beside it, so a composed ribbon bends gently. */
 const softlyThrough = (...places: [number, number][]) =>
@@ -454,7 +452,7 @@ export const hasPlacedParts = (guilloche: TGuilloche) =>
 const isAdded = ({ id }: { id: string }) => id.startsWith(ADDED);
 
 /** Another style: the parts it's composed of, with what someone added to the last still over them. */
-export const withGuillocheStyle = <T extends TThrown>(settings: T, variant: string): T => {
+export const withGuillocheStyle = <T extends TPatternSettings>(settings: T, variant: string): T => {
 	const { guilloche } = settings;
 	const parts = partsOfStyle(variant);
 	const withAdded = <TItem extends { id: string }>(
@@ -488,7 +486,7 @@ const STYLES = [
 ] as const;
 
 /** A throw composed as one: a style, its parts moved about within what looks good, and its colors. */
-export const guillocheLook = <T extends TThrown>(
+export const guillocheLook = <T extends TPatternSettings>(
 	thrown: T,
 	sets: { colors: string[] }[],
 	random: () => number,

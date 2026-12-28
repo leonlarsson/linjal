@@ -2,13 +2,11 @@ import { type ReactNode, useState } from "react";
 
 import { keyStateIn, withKeyClicked } from "#/doc/patterns/motion/keys";
 import { isKeyframable } from "#/doc/patterns/motion/patternMotion";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { settingsUnderAll } from "#/doc/patterns/settings/simple";
 import type { TPatternSettingsMode } from "#/editor/commands/patterns";
-import {
-	readSettingsMode,
-	rememberSettingsMode,
-	type TPatternSettings,
-} from "#/editor/commands/patterns";
+import { readSettingsMode, rememberSettingsMode } from "#/editor/commands/patterns";
+import { FULL_HD } from "#/lib/size";
 import { Button, PanelFilter, SectionFolds } from "#/ui/kit";
 
 import { KeyToggle } from "../../inspector/KeyButton";
@@ -32,7 +30,6 @@ import { KindSections } from "./sections/KindSections";
 import { LayoutSection } from "./sections/LayoutSection";
 import { LinesSection } from "./sections/LinesSection";
 import { SettingsPanelContext, settingsPanelOf } from "./settingsPanel";
-import { PICTURE_SIZE } from "./sharedWords";
 import { Throws } from "./Throws";
 import { usePatternChanges } from "./usePatternChanges";
 
@@ -86,7 +83,7 @@ export const PatternSettings = ({
 	moves,
 	places,
 	undo,
-	pictureSize = PICTURE_SIZE,
+	pictureSize = FULL_HD,
 	isTile = false,
 	shown,
 	isBasics = false,

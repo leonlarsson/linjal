@@ -11,7 +11,7 @@ import {
 	paintUndergrowth,
 	paintYoungSpruce,
 } from "./pixelForest";
-import { mountainMap } from "./pixelMountains";
+import { CLASS_INKS, mountainMap } from "./pixelMountains";
 import { type TLandPaint, TONES, tonesOf } from "./pixelPaints";
 import type { TBrush } from "./pixelScene";
 import { LAND, OWN_LAND_FROM, rampsOf, SKY } from "./pixelScreen";
@@ -48,8 +48,6 @@ const TREE_OF: Record<TLandStyle, TPixelThing["look"]> = {
 	alpine: "fir",
 	shore: "spruce",
 };
-
-const MOUNTAIN_INKS: TInk[] = ["base", "base", "lit", "dark", "snow", "snowDim"];
 
 /** The pixels of a thing's picture, as a path for each color it has, and the sky behind it. */
 export const iconOfThing = (
@@ -257,7 +255,7 @@ export const iconOfThing = (
 
 		for (let i = 0; i < wide * rows; i++) {
 			if (map[i] > 0) {
-				put(from + (i % wide), -(first + Math.floor(i / wide)), MOUNTAIN_INKS[map[i]]);
+				put(from + (i % wide), -(first + Math.floor(i / wide)), CLASS_INKS[map[i]]);
 			}
 		}
 	} else if (sort === "island") {

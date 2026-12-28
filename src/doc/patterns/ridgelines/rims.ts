@@ -5,7 +5,7 @@ import type { TPattern } from "../patternSchema";
 import { numberedIds } from "../shared/parts";
 
 import { edgeOf, pointOf } from "./net";
-import { type IPlaces, type IRimmed, type TPiece, type TSettings } from "./ridgelineParts";
+import type { IPlaces, IRimmed, TPiece, TSettings } from "./ridgelineParts";
 import { frontLeanOf, slabOf } from "./slab";
 
 /** A rim's points and edges, without what the land in front of it hides. */

@@ -1,3 +1,5 @@
+import { CHANNELS } from "#/doc/pixels/layers/paint";
+
 import { newId } from "../ids";
 
 import type { IBlockImage } from "./block";
@@ -13,14 +15,6 @@ import {
 import { MATERIALS } from "./ramps";
 import { colorIdsOf, type TPixels, type TPlacedBlock } from "./schema";
 import { wayOf } from "./turnedBlock";
-
-/**
- * What's painted on a block by hand: ivy on a wall, a door in another color. It's the block's own, kept
- * beside what the block is (`paints`) and measured from its foot, so it goes wherever the block goes, is
- * copied and turned round with it, and can be taken off again.
- */
-
-const CHANNELS = ["of", "shade", "nx", "ny", "isFixed"] as const;
 
 const copyPixel = (from: IPaint, i: number, to: IPaint, j: number) => {
 	for (const channel of CHANNELS) {

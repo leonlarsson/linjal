@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { withSettingsEdit } from "#/doc/patterns/motion/keys";
 import { motionOfGroup, STILL, settingsAt } from "#/doc/patterns/motion/patternMotion";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { panelTimeOf } from "#/editor/animating/panelTime";
 import { setDialogUndo } from "#/editor/asking/dialogUndo";
 import {
@@ -12,7 +13,6 @@ import {
 	outlineForPattern,
 	patternPreview,
 	startingPatternSettings,
-	type TPatternSettings,
 	type TPatternTarget,
 } from "#/editor/commands/patterns";
 import { DEFAULT_GRID } from "#/editor/patterns/patternLink";

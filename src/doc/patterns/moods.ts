@@ -1,38 +1,17 @@
 import { hashToUnit, hundredths, snapTo } from "#/lib/math";
+import type { ISize } from "#/lib/size";
+import { FULL_HD } from "#/lib/size";
 
 import { patternKindOf, variantOf, whyLeftOut } from "./kinds/kinds";
 import type { TPatternSetting } from "./kinds/kindTypes";
 import { drawsLines, linesAreOn } from "./lines";
 import { colorMoodOf, colorsTowards, type TGroundUse } from "./moodColors";
-import type { TPattern } from "./patternSchema";
+import type { TPatternSettings } from "./patternSchema";
 import { thrownCountsOf } from "./random";
 import type { IOwnNumber, TPatternMood } from "./settings/kinds";
 import { ownPatch, ownSettingsOf, ownValueOf } from "./settings/ownSettings";
 import { isAngleOfColors, whyNoLineWidth } from "./settings/whyGreyed";
 import { finestSizeIn, SIZE_LIMITS } from "./sizes";
-
-/**
- * Moods: a pattern moved between two words (calm and busy, neat and wild, quiet and loud, dark and
- * light), for someone who knows how it should feel and not which settings do that. A mood is read
- * off the settings as they are, and moving it writes ordinary settings, many at once, each part of
- * the way to where that word is: there's nothing more in a link or a document.
- *
- * How it's worked out: each setting a mood moves has a place from 0 (the first word's end) to 1
- * (the second's), and the mood is where they are on average. Moved up, each goes the same share of
- * its own way left to 1, and down, to 0. So it starts where the pattern is, everything goes one
- * way, and what's read afterwards is what was asked for. A kind added later takes part by what its
- * entry says (`uses`, `randomSizes`, `randomCounts`) and by the `moods` of its own settings.
- */
-
-type TSettings = Omit<TPattern, "box">;
-
-/** The size of the picture a pattern fills, which says how fine its cells can get. */
-interface IPictureSize {
-	width: number;
-	height: number;
-}
-
-const USUAL_PICTURE: IPictureSize = { width: 1920, height: 1080 };
 
 export interface IPatternMood {
 	id: TPatternMood;
@@ -96,7 +75,7 @@ interface IMoodPart {
 	/** How much it counts beside the others in where the mood is. */
 	weight: number;
 	/** The settings with it somewhere else on its way. */
-	at: (settings: TSettings, place: number) => TSettings;
+	at: (settings: TPatternSettings, place: number) => TPatternSettings;
 }
 
 /** The way a mood moves the settings any kind can have; the rest it leaves alone. */
@@ -113,7 +92,7 @@ const partBetween = (
 	[from, to]: [number, number],
 	way: 1 | -1,
 	weight: number,
-	write: (settings: TSettings, value: number) => TSettings,
+	write: (settings: TPatternSettings, value: number) => TPatternSettings,
 	isByTimes = false,
 ): IMoodPart => {
 	const scale = isByTimes ? Math.log : (one: number) => one;
@@ -133,7 +112,7 @@ const WILD_TWIST = 0.9;
 const WILD_TURN = 22;
 
 /** The peaks and valleys of a land that has no height of its own: all higher or lower alike. */
-const landformsPart = (settings: TSettings, way: 1 | -1): IMoodPart | null => {
+const landformsPart = (settings: TPatternSettings, way: 1 | -1): IMoodPart | null => {
 	const highest = Math.max(0, ...settings.ridgelines.landforms.map((one) => Math.abs(one.height)));
 
 	if (highest === 0) {
@@ -154,10 +133,10 @@ const landformsPart = (settings: TSettings, way: 1 | -1): IMoodPart | null => {
 
 /** The settings any kind can have that this mood moves on this one. */
 const partOf = (
-	settings: TSettings,
+	settings: TPatternSettings,
 	setting: TPatternSetting,
 	way: 1 | -1,
-	picture: IPictureSize,
+	picture: ISize,
 ): IMoodPart | null => {
 	const kind = patternKindOf(settings.kind);
 
@@ -272,7 +251,7 @@ const reachOf = ({ thrown, thrownOften, min, max }: IOwnNumber): [number, number
 };
 
 /** The parts of a mood that only this kind has. */
-const ownPartsOf = (settings: TSettings, mood: TPatternMood): IMoodPart[] =>
+const ownPartsOf = (settings: TPatternSettings, mood: TPatternMood): IMoodPart[] =>
 	ownSettingsOf(settings.kind).flatMap((one) => {
 		const way = one.type === "number" ? one.moods?.[mood] : undefined;
 
@@ -298,7 +277,7 @@ const ownPartsOf = (settings: TSettings, mood: TPatternMood): IMoodPart[] =>
 	});
 
 /** What a mood moves of this pattern, its colors aside. */
-const partsOf = (settings: TSettings, mood: TPatternMood, picture: IPictureSize): IMoodPart[] => {
+const partsOf = (settings: TPatternSettings, mood: TPatternMood, picture: ISize): IMoodPart[] => {
 	const kind = patternKindOf(settings.kind);
 	const ways: Partial<Record<TPatternSetting, 1 | -1 | 0>> = {
 		...MOOD_WAYS[mood],
@@ -326,7 +305,7 @@ const averageOf = (parts: IMoodPart[]) => {
 };
 
 /** What a pattern's colors lie on, which says what the color moods do to them. */
-const groundUseOf = (settings: Pick<TSettings, "kind" | "variant">): TGroundUse => {
+const groundUseOf = (settings: Pick<TPatternSettings, "kind" | "variant">): TGroundUse => {
 	const { family, variants, ground: usual } = patternKindOf(settings.kind);
 	const variant = variantOf(settings);
 	const ground = variants?.find((one) => one.value === variant)?.ground ?? usual;
@@ -344,7 +323,7 @@ const colorsShownOf = ({
 	kind,
 	coloring,
 	colors,
-}: Pick<TSettings, "kind" | "coloring" | "colors">) =>
+}: Pick<TPatternSettings, "kind" | "coloring" | "colors">) =>
 	coloring === "facets" && patternKindOf(kind).uses.includes("coloring")
 		? colors.slice(0, 1)
 		: colors;
@@ -354,9 +333,9 @@ const isOfColors = (mood: TPatternMood): mood is "loud" | "light" =>
 
 /** Why a mood can't do anything for this pattern, or null when it can. */
 export const whyMoodIsOff = (
-	settings: TSettings,
+	settings: TPatternSettings,
 	mood: TPatternMood,
-	picture = USUAL_PICTURE,
+	picture = FULL_HD,
 ): string | null => {
 	const { name, ground } = patternKindOf(settings.kind);
 
@@ -388,9 +367,9 @@ export const whyMoodIsOff = (
 
 /** Where a pattern is on a mood's way, from 0 (its first word) to 1 (its second). */
 export const moodOf = (
-	settings: TSettings,
+	settings: TPatternSettings,
 	mood: TPatternMood,
-	picture = USUAL_PICTURE,
+	picture = FULL_HD,
 ): number => {
 	if (isOfColors(mood)) {
 		return colorMoodOf(colorsShownOf(settings), mood, groundUseOf(settings)) ?? 0;
@@ -402,7 +381,7 @@ export const moodOf = (
 };
 
 /** What goes along with a size or a number, for the picture to stay as strong as it was. */
-const withFollowers = (from: TSettings, to: TSettings): TSettings => {
+const withFollowers = (from: TPatternSettings, to: TPatternSettings): TPatternSettings => {
 	const { uses, moods } = patternKindOf(from.kind);
 	let next = to;
 
@@ -435,11 +414,11 @@ const withFollowers = (from: TSettings, to: TSettings): TSettings => {
  * The pattern with a mood moved to `value` (0 to 1). Everything else about it stays: its kind, its
  * seed, and whatever the mood has no say in.
  */
-export const withMood = <T extends TSettings>(
+export const withMood = <T extends TPatternSettings>(
 	settings: T,
 	mood: TPatternMood,
 	value: number,
-	picture = USUAL_PICTURE,
+	picture = FULL_HD,
 ): T => {
 	const now = moodOf(settings, mood, picture);
 	const wanted = Math.min(Math.max(value, 0), 1);
@@ -450,7 +429,7 @@ export const withMood = <T extends TSettings>(
 
 	const isUp = wanted > now;
 	const share = isUp ? (wanted - now) / (1 - now) : (now - wanted) / now;
-	const moved = partsOf(settings, mood, picture).reduce<TSettings>((next, part) => {
+	const moved = partsOf(settings, mood, picture).reduce<TPatternSettings>((next, part) => {
 		// One already past the end it's going to stays there.
 		if (isUp ? part.place >= 1 : part.place <= 0) {
 			return next;

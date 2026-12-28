@@ -1,14 +1,12 @@
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { RidgelinesSchema } from "#/doc/patterns/ridgelines/ridgelineSchema";
 import { lightnessOf } from "#/lib/color";
 
-import type { TPattern } from "../patternSchema";
 import { markColorsOf } from "../shared/parts";
 
 import { widthAtSpread } from "./landforms";
 import type { TOrb } from "./ridgelineParts";
 import { newOrb } from "./ridgelineSettings";
-
-type TThrown = Omit<TPattern, "box">;
 
 /** The looks a random land is thrown in: how it's seen and drawn, which only goes well together. */
 type TLook = "pen" | "night" | "mist" | "relief" | "planet" | "flight";
@@ -30,7 +28,7 @@ interface IThrows {
 
 /** Two or three orbs for a random land that has one: its own, and what goes well with it. */
 const skyOfSeveral = (
-	{ colors, ridgelines }: Pick<TThrown, "colors" | "ridgelines">,
+	{ colors, ridgelines }: Pick<TPatternSettings, "colors" | "ridgelines">,
 	{ share, often, pick }: IThrows,
 	isDark: boolean,
 ): TOrb[] => {
@@ -112,7 +110,7 @@ const skyOfSeveral = (
 };
 
 /** A random land's settings, composed: `thrown` is what each setting got by itself. */
-export const ridgelinesLook = <T extends TThrown>(
+export const ridgelinesLook = <T extends TPatternSettings>(
 	thrown: T,
 	sets: { colors: string[] }[],
 	random: () => number,
@@ -164,7 +162,7 @@ export const ridgelinesLook = <T extends TThrown>(
 			? [{ ...orb, style, size, x, y: Math.round(y * 100) / 100, tone, shine, halo }]
 			: [];
 	};
-	const seen: Partial<TThrown> = { lineStyle: "solid" };
+	const seen: Partial<TPatternSettings> = { lineStyle: "solid" };
 
 	switch (look) {
 		case "pen":

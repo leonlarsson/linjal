@@ -1,21 +1,16 @@
 import { MOST_WARPS } from "#/doc/patterns/opArt/opArtSchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { thousandths } from "#/lib/math";
 
 import { oneColor } from "../sashiko/sashikoSettings";
-import {
-	freeIdIn,
-	type IPlacedList,
-	percent,
-	type TSettings,
-	withOneMoreBend,
-} from "../settings/items";
+import { freeIdIn, type IPlacedList, percent, withOneMoreBend } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import type { TWarp } from "./opArt";
 import { newWarp, sizeTipIn, type TTunnel, WARP_ADDS, warpNameOf, withSizeTip } from "./opArtLook";
 
 /** Whether there's nothing for a light on Op art to shade. */
-const isFlatOpArt = ({ opArt }: TSettings) =>
+const isFlatOpArt = ({ opArt }: TPatternSettings) =>
 	!opArt.warps.some(({ kind }) => kind === "bulge" || kind === "roll");
 
 export const OP_ART_GROUPS: IOwnGroup[] = [
@@ -88,7 +83,7 @@ export const OP_ART_GROUPS: IOwnGroup[] = [
 const isNoWave = ({ kind }: TWarp) => kind !== "wave";
 
 /** Why nothing bends an Op art, however strong each warp and twist of it is. */
-const whyNothingBends = (whole?: TSettings) =>
+const whyNothingBends = (whole?: TPatternSettings) =>
 	whole?.opArt.overallStrength === 0 ? "Turn up Overall strength first." : null;
 
 /** The color that gathers in a warp or round a tunnel: how much, and which. */
@@ -203,7 +198,7 @@ export const TUNNEL_SETTINGS: TOwnSetting<TTunnel>[] = [
 	percent("y", "Down", "How far down the picture its end is."),
 ];
 
-export const placedWarpsOf = (settings: TSettings): IPlacedList => {
+export const placedWarpsOf = (settings: TPatternSettings): IPlacedList => {
 	const { opArt } = settings;
 	const { warps } = opArt;
 	const withThem = (next: TWarp[]) => ({ opArt: { ...opArt, warps: next } });

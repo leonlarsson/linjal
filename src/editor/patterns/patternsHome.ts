@@ -6,9 +6,8 @@ import { withSettingsEdit } from "#/doc/patterns/motion/keys";
 import { STILL, settingsAt } from "#/doc/patterns/motion/patternMotion";
 import { motionAfterThrow } from "#/doc/patterns/motion/usingPresets";
 import { type IPageThrow, PATTERN_KIND_PAGES } from "#/doc/patterns/pages";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { randomPattern } from "#/doc/patterns/random";
-
-import type { TPatternSettings } from "../commands/patterns";
 
 import { type IPatternPicture, pictureAcross } from "./patternLink";
 import { thrownApart } from "./randomize";

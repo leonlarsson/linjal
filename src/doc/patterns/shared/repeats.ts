@@ -4,6 +4,7 @@ import type { TPaint } from "#/doc/schema/paint";
 import { shade } from "#/lib/color";
 import {
 	applyToDirection,
+	averageOf,
 	boundsOf,
 	degToRad,
 	hashToUnit,
@@ -414,11 +415,6 @@ const roomOf = (tiling: ITiling, options: TPattern, wrap: IWrap, fit: IFit) => {
 	};
 };
 
-const middleOfCell = (cell: TVec[]): TVec => [
-	cell.reduce((sum, at) => sum + at[0], 0) / cell.length,
-	cell.reduce((sum, at) => sum + at[1], 0) / cell.length,
-];
-
 /** A size at which the room, too, holds no more cells than a generator makes. */
 const fittedAt = (tiling: ITiling, options: TPattern, wrap: IWrap) => {
 	let size = sizeFor(wrap.tile, options.size, tiling.density);
@@ -463,7 +459,7 @@ const tilingCells = (
 	);
 	const own: number[] = [];
 	onTile.forEach((cell, i) => {
-		const [dx, dy] = wayIntoTile(wrap, middleOfCell(cell));
+		const [dx, dy] = wayIntoTile(wrap, averageOf(cell));
 
 		if (dx === 0 && dy === 0 && areaOf(cell) > 0.01) {
 			own.push(i);
@@ -528,7 +524,7 @@ export const meshAcross = (
 	const largest = Math.max(...bounds.map((box) => Math.max(widthOf(box), heightOf(box))));
 	const copies = copiesShown(
 		wrap,
-		made.cells.map((cell, i) => ({ cell, box: bounds[i], order: orderAt(middleOfCell(cell)) })),
+		made.cells.map((cell, i) => ({ cell, box: bounds[i], order: orderAt(averageOf(cell)) })),
 		({ box }) => box,
 		largest + options.lineWidth,
 	).sort((one, other) => one.one.order + orderAt(one.by) - other.one.order - orderAt(other.by));

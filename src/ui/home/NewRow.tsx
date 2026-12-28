@@ -2,11 +2,11 @@ import { openDocFromFile } from "#/editor/keeping/persistence";
 import {
 	ARTBOARD_SIZES,
 	FIRST_SIZE,
-	sizeWords,
 	startBlank,
 	startFromImport,
 	startPixels,
 } from "#/editor/keeping/startingDocs";
+import { sizeWords } from "#/lib/size";
 
 import { SizeGlyph } from "../dialogs/SizeGlyph";
 import { Button, IconButton, Popover, Tooltip } from "../kit";

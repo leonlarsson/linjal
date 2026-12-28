@@ -19,7 +19,7 @@ import {
 } from "../shared/parts";
 
 import { edgeOf, pointOf } from "./net";
-import { type IHole, type IOrb, type TOutline } from "./ridgelineParts";
+import type { IHole, IOrb, TOutline } from "./ridgelineParts";
 
 /** Whether the ground is lit towards the horizon: only one that runs from edge to edge has one. */
 export const hasSkyLight = ({ ridgelines: land }: TPattern) =>

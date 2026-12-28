@@ -1,9 +1,8 @@
-import type { ISize } from "#/doc/artboard";
 import { HeatSchema } from "#/doc/patterns/heatMap/heatSchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { clamp, type TVec } from "#/lib/math";
-
-import type { TPatternSettings } from "../commands/patterns";
+import type { ISize } from "#/lib/size";
 
 /**
  * Drawn lines as a pattern of the generator's: a Heat map whose hotspots lie along the lines,

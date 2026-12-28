@@ -14,13 +14,13 @@ import { withPatternsAt } from "#/doc/patterns/motion/patternsAt";
 import { addressOfExample } from "#/doc/patterns/pages";
 import { paintPixelLand } from "#/doc/patterns/pixelLand/pixelLand";
 import { APP_URL } from "#/lib/app";
+import { FULL_HD } from "#/lib/size";
 
 import { DEFAULT_GRID, docOfPicture, patternFromLink } from "../patterns/patternLink";
 
 import { exampleOfAddress } from "./exampleLinks";
 import { mixedExamples } from "./exampleList";
 import {
-	EXAMPLE_SIZE,
 	exampleInHand,
 	examplesOf,
 	type IPatternExample,
@@ -86,7 +86,7 @@ describe("the pattern examples", () => {
 		expect(file.name, `${name}.json has no name`).toBeTruthy();
 		expect(file.note, `${name}.json has no note`).toBeTruthy();
 		expect(PATTERN_KINDS.map((kind) => kind.id)).toContain(file.pattern?.kind);
-		expect(picture).toMatchObject(EXAMPLE_SIZE);
+		expect(picture).toMatchObject(FULL_HD);
 		const example = PATTERN_EXAMPLES.find((one) => one.id === name);
 		expect(example?.settings).toEqual(picture?.settings);
 		expect(example?.kind).toBe(picture?.settings.kind);
@@ -95,7 +95,7 @@ describe("the pattern examples", () => {
 
 	// `pnpm examples` writes it.
 	it("are listed in their README, which is written from the files", async () => {
-		await expect(readmeOf(PATTERN_EXAMPLES)).toMatchFileSnapshot(`../../${FOLDER}/README.md`);
+		await expect(readmeOf(PATTERN_EXAMPLES)).toMatchFileSnapshot(`../../../${FOLDER}/README.md`);
 	});
 
 	// `pnpm examples` adds the new ones. Links to them are out there, so none is ever taken off.
@@ -114,7 +114,7 @@ describe("the pattern examples", () => {
 			...listed,
 			...PATTERN_EXAMPLES.flatMap((one) => [one.id, ...one.formerIds]),
 		]);
-		await expect(`${[...all].sort().join("\n")}\n`).toMatchFileSnapshot(`../../${file}`);
+		await expect(`${[...all].sort().join("\n")}\n`).toMatchFileSnapshot(`../../../${file}`);
 	});
 
 	it("are each settings of their own", () => {

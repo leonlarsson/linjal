@@ -1,16 +1,12 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
-import { type IPatternPicture } from "#/editor/patterns/patternLink";
+import type { IPatternPicture } from "#/editor/patterns/patternLink";
 import { onSheet, shapeOfSheet } from "#/editor/patterns/prints";
 import type { IStretch } from "#/lib/keptLook";
+import type { ISize } from "#/lib/size";
 
 import { keepStretch, stretchOf } from "./stretched";
 import type { TInHand } from "./useInHand";
-
-interface ISize {
-	width: number;
-	height: number;
-}
 
 /** It's only on this one that there's room to. */
 const SHAPE = shapeOfSheet("wide");

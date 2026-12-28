@@ -9,7 +9,7 @@ import {
 	type TSix,
 	wallKeyOf,
 } from "#/editor/explore/explore";
-import { type IPatternPicture } from "#/editor/patterns/patternLink";
+import type { IPatternPicture } from "#/editor/patterns/patternLink";
 
 import { workersFor } from "../workers/smallDevice";
 import { startPatternWorker } from "../workers/startPatternWorker";

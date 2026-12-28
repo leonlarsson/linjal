@@ -1,15 +1,10 @@
 import { MOST_LIGHT_ROWS } from "#/doc/patterns/lightBars/lightBarSchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { thousandths } from "#/lib/math";
+import type { ISize } from "#/lib/size";
+import { FULL_HD } from "#/lib/size";
 
-import {
-	freeIdIn,
-	type IPictureSize,
-	type IPlacedList,
-	insideMargin,
-	percent,
-	type TSettings,
-	USUAL_SIZE,
-} from "../settings/items";
+import { freeIdIn, type IPlacedList, insideMargin, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import {
@@ -109,14 +104,14 @@ export const LIGHT_ROW_SETTINGS: TOwnSetting<TLightRow>[] = [
 ];
 
 /** The rows of Light bars in a picture of a size, which says how the seed lays out several. */
-export const lightRowsAt = (settings: TSettings, picture = USUAL_SIZE) => {
+export const lightRowsAt = (settings: TPatternSettings, picture = FULL_HD) => {
 	const { width, height } = insideMargin(settings, picture);
 
 	return lightRowsIn({ ...settings, box: { minX: 0, minY: 0, maxX: width, maxY: height } });
 };
 
 /** The rows of Light bars. What the seed dealt is taken over, all of it, once one is changed. */
-export const placedLightRowsOf = (settings: TSettings, picture: IPictureSize): IPlacedList => {
+export const placedLightRowsOf = (settings: TPatternSettings, picture: ISize): IPlacedList => {
 	const { lightBars } = settings;
 	const rows = lightRowsAt(settings, picture);
 	// The pattern's angle turns all the rows round the middle, so they're seen elsewhere than they're kept.
@@ -159,13 +154,13 @@ export const placedLightRowsOf = (settings: TSettings, picture: IPictureSize): I
 };
 
 /** Why the seed's own rows can't be changed here: they're the user's own now. */
-const noCuts = ({ lightBars }: TSettings) =>
+const noCuts = ({ lightBars }: TPatternSettings) =>
 	lightBars.cutShare === 0 ? "Turn Cuts up first." : null;
 
-const lightRowsOf = (settings: TSettings) => lightRowsIn(settings);
+const lightRowsOf = (settings: TPatternSettings) => lightRowsIn(settings);
 
 /** Whether every row is so many shapes inside each other or strewn, with no first and last side. */
-const isWithoutSides = (settings: TSettings) =>
+const isWithoutSides = (settings: TPatternSettings) =>
 	lightRowsOf(settings).every(
 		({ layout, spread }) =>
 			layout === "nested" ||

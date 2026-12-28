@@ -1,4 +1,5 @@
 import type { IBounds, TMatrix } from "#/lib/math";
+import type { ISize } from "#/lib/size";
 
 import { polygonPath, type TPath, type TSegment, transformPath } from "../geometry/path";
 import type { IPdfPage, IPrintMarks } from "../pdf/pdfWriter";
@@ -6,7 +7,6 @@ import { LETTERING } from "../starters/lettering";
 import { parsePathData } from "../svg/svgPath";
 
 import {
-	type ISize,
 	orientationOf,
 	PICTURE_PAPER,
 	POINTS_PER_MM,

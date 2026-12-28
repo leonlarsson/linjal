@@ -1,7 +1,7 @@
 import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
 
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import type { TOwnSetting } from "#/doc/patterns/settings/kinds";
-import type { TPatternSettings } from "#/editor/commands/patterns";
 import { matchesFilter } from "#/lib/matchesFilter";
 import {
 	Field,

@@ -1,4 +1,4 @@
-import type { ISize } from "#/doc/artboard";
+import type { ISize } from "#/lib/size";
 
 import styles from "./SizeGlyph.module.css";
 

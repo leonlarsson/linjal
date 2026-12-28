@@ -6,7 +6,9 @@ import {
 	EngravingLightSchema,
 	EngravingSchema,
 } from "#/doc/patterns/engraving/engravingSchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { clamp, hundredths, seededRandom, type TVec, thousandths } from "#/lib/math";
+import type { ISize } from "#/lib/size";
 
 import type { TPattern } from "../patternSchema";
 
@@ -20,7 +22,6 @@ export type TEngravingForm = TEngraving["forms"][number];
 export type TEngravingLight = TEngraving["lights"][number];
 export type TEngravingHatch = TEngraving["hatches"][number];
 export type TEngravingFold = TEngraving["folds"][number];
-type TThrown = Omit<TPattern, "box">;
 
 /** Its styles that are out of doors: a sky with its light in it, and no cloth. */
 export const hasSky = (variant: string) => variant === "clouds" || variant === "sea";
@@ -266,7 +267,10 @@ const withComposition = (engraving: TEngraving, made: TComposition): TEngraving 
 });
 
 /** Another style, and what stands in it, how it's lit and what it lies on, where nobody chose that. */
-export const withEngravingStyle = <T extends TThrown>(settings: T, variant: string): T => ({
+export const withEngravingStyle = <T extends TPatternSettings>(
+	settings: T,
+	variant: string,
+): T => ({
 	...settings,
 	variant,
 	engraving: withComposition(settings.engraving, compositionOf(variant, 0, null)),
@@ -277,7 +281,7 @@ export const startingCompositionOf = (variant: string): TComposition =>
 	compositionOf(variant, 0, null);
 
 /** An Engraving's things and light where its seed puts them, but for those someone placed. */
-export const withEngravingDealt = <T extends TThrown>(settings: T): T => {
+export const withEngravingDealt = <T extends TPatternSettings>(settings: T): T => {
 	const random = seededRandom(settings.seed * 7919 + 29);
 	const place = Math.floor(random() * 60);
 
@@ -375,17 +379,8 @@ export const newFold = (folds: TEngravingFold[], id: string): TEngravingFold => 
 
 /** How far from a light its handle for its height is, as a share of that height. */
 const LIGHT_HANDLE = 0.2;
-
-interface IPictureSize {
-	width: number;
-	height: number;
-}
-
 /** Where a light's handle for its height is, down a picture of a size. */
-export const lightTipIn = (
-	{ y, height }: TEngravingLight,
-	{ width, height: tall }: IPictureSize,
-) => {
+export const lightTipIn = ({ y, height }: TEngravingLight, { width, height: tall }: ISize) => {
 	const off = (LIGHT_HANDLE * height * Math.min(width, tall)) / tall;
 
 	return y < 0.5 ? y + off : y - off;
@@ -394,7 +389,7 @@ export const lightTipIn = (
 /** A light whose handle was dragged there. */
 export const withLightTip = (
 	light: TEngravingLight,
-	{ width, height: tall }: IPictureSize,
+	{ width, height: tall }: ISize,
 	tip: number,
 ): TEngravingLight => ({
 	...light,
@@ -419,7 +414,7 @@ const THROWN_STYLES = [
 ];
 
 /** A throw with what's in it, its light and its inks picked to go together. */
-export const engravingLook = <T extends TThrown>(
+export const engravingLook = <T extends TPatternSettings>(
 	thrown: T,
 	sets: { colors: string[] }[],
 	random: () => number,

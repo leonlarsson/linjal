@@ -1,7 +1,8 @@
-import { FIRST_SIZE, firstPattern, firstSizeHere } from "#/editor/patterns/firstPatterns";
+import { firstPattern, firstSizeHere } from "#/editor/patterns/firstPatterns";
 import { patternInHand } from "#/editor/patterns/patternInHand";
 import { DEFAULT_GRID, type IPatternPicture, patternFromLink } from "#/editor/patterns/patternLink";
 import { historyFor, type IPictureHistory, startHistory } from "#/editor/patterns/pictureHistory";
+import { FULL_HD } from "#/lib/size";
 
 export const BACK_TO_LINK_ABOUT = "Puts the pattern back as the link you opened had it.";
 
@@ -29,7 +30,7 @@ export const openingOf = (): IOpening => {
 	const fallback = {
 		settings: firstPattern(),
 		grid: DEFAULT_GRID,
-		...FIRST_SIZE,
+		...FULL_HD,
 	};
 	const fromLink = patternFromLink(window.location.hash, fallback);
 	const inHand = patternInHand(fallback);

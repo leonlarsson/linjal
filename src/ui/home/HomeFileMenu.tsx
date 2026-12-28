@@ -2,12 +2,12 @@ import { openDocFromFile, openKeptDoc, openPatternPage } from "#/editor/keeping/
 import {
 	ARTBOARD_SIZES,
 	FIRST_SIZE,
-	sizeWords,
 	startBlank,
 	startFromImport,
 	startPattern,
 } from "#/editor/keeping/startingDocs";
 import { editor } from "#/editor/store/store";
+import { sizeWords } from "#/lib/size";
 import { timeSince } from "#/lib/timeSince";
 
 import { useKeptDocs } from "../dialogs/useKeptDocs";

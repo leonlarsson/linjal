@@ -3,8 +3,8 @@ import { type ReactNode, type Ref, useId } from "react";
 
 import { unlessTyping } from "#/editor/asking/typing";
 import type { IKeptDoc } from "#/editor/keeping/persistence";
-import { sizeWords } from "#/editor/keeping/startingDocs";
 import { APP_NAME } from "#/lib/app";
+import { sizeWords } from "#/lib/size";
 import { timeSince } from "#/lib/timeSince";
 
 import { Button, IconButton, Segmented, useDialogInFront } from "../kit";

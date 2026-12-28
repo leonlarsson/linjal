@@ -1,7 +1,7 @@
-import type { ISize } from "#/doc/artboard";
 import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { newDoc } from "#/doc/makers";
 import { type IDrawnLine, shapeOfLine } from "#/editor/patterns/drawnLines";
+import type { ISize } from "#/lib/size";
 
 import { renderToCanvas } from "../canvas/drawCanvas";
 

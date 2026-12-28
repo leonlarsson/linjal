@@ -1,5 +1,5 @@
-import type { ISize } from "#/doc/artboard";
 import { clamp01 } from "#/lib/math";
+import type { ISize } from "#/lib/size";
 
 /**
  * Where everything on Explore's walls is while it moves between two of them, worked out from how

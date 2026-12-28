@@ -17,7 +17,7 @@ import { makePattern } from "./makePattern";
 import { withSettingsEdit } from "./motion/keys";
 import { isKeyframable, type TPatternMotion } from "./motion/patternMotion";
 import { PATTERN_MOTIONS } from "./motion/presets";
-import type { TPattern } from "./patternSchema";
+import type { TPatternSettings } from "./patternSchema";
 import { PatternSchema } from "./patternSchema";
 import { randomPattern } from "./random";
 import { motifOf, type TMotifId } from "./sashiko/motifs";
@@ -70,16 +70,14 @@ const KINDS = [
 ] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
-type TSettings = Omit<TPattern, "box">;
-
 /** What settings draw, as one text: the same for two that draw alike. */
-const drawn = (settings: TSettings) =>
+const drawn = (settings: TPatternSettings) =>
 	JSON.stringify(makePattern({ ...settings, box: BOX }).shapes, (key, value) =>
 		key === "id" || key === "groupId" || key === "a" || key === "b" ? undefined : value,
 	);
 
 /** Another value than the one it has, that its field could give it. */
-const otherValue = (settings: TSettings, one: TOwnSetting) => {
+const otherValue = (settings: TPatternSettings, one: TOwnSetting) => {
 	const now = ownValueOf(settings, one.path);
 
 	if (one.type === "switch") {
@@ -267,8 +265,8 @@ describe("the settings only one kind goes by", () => {
 			const start = startingSettingsOf("nuIndustrial");
 			const [hero] = start.nuIndustrial.heroes;
 			const [grid] = start.nuIndustrial.grids;
-			const plain: TSettings = { ...start, variant, size: 50, stray: 0.7, cellGap: 0.1 };
-			const states: Partial<TSettings["nuIndustrial"]>[] = [
+			const plain: TPatternSettings = { ...start, variant, size: 50, stray: 0.7, cellGap: 0.1 };
+			const states: Partial<TPatternSettings["nuIndustrial"]>[] = [
 				{ fullness: 0.8, accentShare: 0.6, markKinds: 6, iconSet: "parts", cornerStyle: "cut" },
 				{ fullness: 0.8, accentShare: 0.6, heroes: [{ ...hero, subject: "ribs" }] },
 				{ accentShare: 0, iconShare: 0, heroes: [], grids: [] },
@@ -317,7 +315,7 @@ describe("the settings only one kind goes by", () => {
 				start.sashiko.seams,
 				start.sashiko.stripes,
 			];
-			const own: Record<typeof state, Partial<TSettings["sashiko"]>> = {
+			const own: Record<typeof state, Partial<TPatternSettings["sashiko"]>> = {
 				cloth: {},
 				mended: { mends: [{ ...mends, count: 3 }], stripes: [] },
 				pieced: {
@@ -335,7 +333,7 @@ describe("the settings only one kind goes by", () => {
 						.motifs,
 				},
 			};
-			const base: TSettings = {
+			const base: TPatternSettings = {
 				...start,
 				variant,
 				size: 110,
@@ -400,8 +398,8 @@ describe("the settings only one kind goes by", () => {
 				areas: [{ id: "a1", strandCount: 2 }],
 			});
 			// Played a little way in, so what only moves shows.
-			const plain: TSettings = { ...start, variant, size: 24, flowShift: 0.13 };
-			const states: Partial<TSettings>[] = [
+			const plain: TPatternSettings = { ...start, variant, size: 24, flowShift: 0.13 };
+			const states: Partial<TPatternSettings>[] = [
 				{ weave: { ...weave, streaks: [{ ...streak, share: 0.7 }] } },
 				{
 					weave: { ...weave, warpOrder: "tartan", weftOrder: "mixed", splitsColors: false },
@@ -460,7 +458,7 @@ describe("the settings only one kind goes by", () => {
 		(kind) => {
 			// Something for every setting to work on.
 			const start = startingSettingsOf(kind);
-			const full: TSettings = {
+			const full: TPatternSettings = {
 				...start,
 				heat: {
 					...start.heat,
@@ -481,7 +479,7 @@ describe("the settings only one kind goes by", () => {
 			}
 
 			// Greyed, a setting truly does nothing.
-			const bare: TSettings = {
+			const bare: TPatternSettings = {
 				...full,
 				variant: kind === "heatmap" ? "orbits" : "",
 				heat: { ...full.heat, grounds: [], specks: [], pulseStrength: 0, glowStrength: 0 },
@@ -492,7 +490,7 @@ describe("the settings only one kind goes by", () => {
 
 			for (const one of off) {
 				const changed = { ...bare, ...ownPatch(bare, one.path, otherValue(bare, one)) };
-				const lit = (settings: TSettings) => drawn(settings).replace(/"radius":[\d.]+/g, "");
+				const lit = (settings: TPatternSettings) => drawn(settings).replace(/"radius":[\d.]+/g, "");
 				expect(lit(changed) === lit(bare), `${one.path} is greyed but does something`).toBe(true);
 			}
 		},
@@ -524,8 +522,8 @@ describe("the settings only one kind goes by", () => {
 });
 
 describe("motifs chosen for a Sashiko", () => {
-	const start: TSettings = { ...startingSettingsOf("sashiko"), seed: 5 };
-	const chosen = (...motifs: TMotifId[]): TSettings => ({
+	const start: TPatternSettings = { ...startingSettingsOf("sashiko"), seed: 5 };
+	const chosen = (...motifs: TMotifId[]): TPatternSettings => ({
 		...start,
 		sashiko: {
 			...start.sashiko,
@@ -583,12 +581,12 @@ describe("motifs chosen for a Sashiko", () => {
 });
 
 describe("stripes and areas of a Weave", () => {
-	const start: TSettings = startingSettingsOf("weave");
+	const start: TPatternSettings = startingSettingsOf("weave");
 	const { warpStripes, areas } = WeaveSchema.parse({
 		warpStripes: [{ id: "t1" }, { id: "t2", colorNumber: 4 }],
 		areas: [{ id: "a1" }, { id: "a2", shape: "checks" }],
 	});
-	const listed: TSettings = { ...start, weave: { ...start.weave, warpStripes, areas } };
+	const listed: TPatternSettings = { ...start, weave: { ...start.weave, warpStripes, areas } };
 
 	it("take keyframes, named by their place, which go when they do", () => {
 		expect(isKeyframable(listed, "weave.warpStripes.t2.widthScale")).toBe(true);
@@ -622,8 +620,8 @@ describe("stripes and areas of a Weave", () => {
 });
 
 describe("hotspots placed by hand", () => {
-	const start: TSettings = { ...startingSettingsOf("heatmap"), size: 10, count: 4 };
-	const placed = (...points: [number, number, number][]): TSettings => ({
+	const start: TPatternSettings = { ...startingSettingsOf("heatmap"), size: 10, count: 4 };
+	const placed = (...points: [number, number, number][]): TPatternSettings => ({
 		...start,
 		heat: {
 			...start.heat,
@@ -634,10 +632,10 @@ describe("hotspots placed by hand", () => {
 		},
 	});
 	/** Every point of the paths, in order. */
-	const pathsOf = (settings: TSettings) =>
+	const pathsOf = (settings: TPatternSettings) =>
 		makePattern({ ...settings, box: BOX }).shapes.flatMap((shape) => shape.points);
 	/** The share of the paths' points near a place. */
-	const shareNear = (settings: TSettings, x: number, y: number) => {
+	const shareNear = (settings: TPatternSettings, x: number, y: number) => {
 		const points = pathsOf(settings);
 		const near = points.filter((p) => Math.hypot(p.x - x * 480, p.y - y * 300) < 45);
 
@@ -657,7 +655,7 @@ describe("hotspots placed by hand", () => {
 	it("are the only ones when there are as many as the count, wherever Spread puts the rest", () => {
 		const two = { ...placed([0.2, 0.5, 1], [0.8, 0.5, 1]), count: 2, stray: 0 };
 		expect(shareNear(two, 0.2, 0.5) + shareNear(two, 0.8, 0.5)).toBeGreaterThan(0.4);
-		const placesOf = (settings: TSettings) =>
+		const placesOf = (settings: TPatternSettings) =>
 			pathsOf(settings).map(({ x, y }) => [Math.round(x * 100), Math.round(y * 100)]);
 		expect(placesOf({ ...two, height: 0.9 })).toEqual(placesOf(two));
 		// Nothing pulling at all still draws.
@@ -711,7 +709,7 @@ describe("lines drawn between placed hotspots", () => {
 	];
 	const start = startingSettingsOf("heatmap");
 	/** A heat map of these connections alone. */
-	const joined = (...connections: Partial<TConnection>[]): TSettings => ({
+	const joined = (...connections: Partial<TConnection>[]): TPatternSettings => ({
 		...start,
 		size: 10,
 		heat: HeatSchema.parse({
@@ -726,7 +724,7 @@ describe("lines drawn between placed hotspots", () => {
 			})),
 		}),
 	});
-	const pointsOf = (settings: TSettings) =>
+	const pointsOf = (settings: TPatternSettings) =>
 		makePattern({ ...settings, box: BOX })
 			.shapes.filter((shape) => shape.name === "Paths")
 			.flatMap((shape) => shape.points);
@@ -782,7 +780,7 @@ describe("lines drawn between placed hotspots", () => {
 					const changed = {
 						...flowing,
 						heat: { ...base.heat, connections: [{ ...connection, [one.path]: value }] },
-					} as TSettings;
+					} as TPatternSettings;
 					const name = `${route} ${pulseStrength} ${one.path}`;
 					expect(PatternSchema.safeParse({ ...changed, box: BOX }).success, name).toBe(true);
 					expect(drawn(changed) !== drawn(flowing), name).toBe(!one.whyOff?.(connection));
@@ -872,7 +870,7 @@ describe("the kinds with settings of their own", () => {
 		(kind, variant) => {
 			const motions = PATTERN_MOTIONS.filter((one) => ["drift", "flow"].includes(one.id));
 			expect(motions).toHaveLength(2);
-			const settings: TSettings = { ...startingSettingsOf(kind), variant, size: 14 };
+			const settings: TPatternSettings = { ...startingSettingsOf(kind), variant, size: 14 };
 			const still = drawn(settings);
 
 			for (const preset of motions) {
@@ -931,7 +929,7 @@ describe("a dither", () => {
 
 describe("a list in a pattern", () => {
 	const start = startingSettingsOf("heatmap");
-	const drawnWith = (heat: Partial<TSettings["heat"]>) =>
+	const drawnWith = (heat: Partial<TPatternSettings["heat"]>) =>
 		makePattern({ ...start, heat: { ...start.heat, pathCount: 0, grounds: [], ...heat }, box: BOX })
 			.shapes;
 	const placesIn = (shapes: ReturnType<typeof drawnWith>) =>
@@ -1034,7 +1032,7 @@ describe("placed hotspots", () => {
 
 describe("a heat map's grounds and specks", () => {
 	const start = startingSettingsOf("heatmap");
-	const shapesOf = (heat: Partial<TSettings["heat"]>) =>
+	const shapesOf = (heat: Partial<TPatternSettings["heat"]>) =>
 		makePattern({ ...start, heat: { ...start.heat, pathCount: 30, ...heat }, box: BOX }).shapes;
 
 	it("are drawn one over another, as many as there are, or none", () => {
@@ -1054,13 +1052,13 @@ describe("a heat map's grounds and specks", () => {
 	});
 
 	it("have fields that work the first of each, and make one where there's none", () => {
-		const bare: TSettings = { ...start, heat: { ...start.heat, grounds: [], specks: [] } };
+		const bare: TPatternSettings = { ...start, heat: { ...start.heat, grounds: [], specks: [] } };
 		expect(ownValueOf(bare, "heat.grounds.*.style")).toBe("none");
 		expect(ownValueOf(bare, "heat.specks.*.count")).toBe(0);
 		const made = { ...bare, ...ownPatch(bare, "heat.grounds.*.style", "squares") };
 		expect(made.heat.grounds).toMatchObject([{ id: "g1", style: "squares" }]);
 		const second = { ...start.heat.grounds[0], id: "other" };
-		const two: TSettings = {
+		const two: TPatternSettings = {
 			...start,
 			heat: { ...start.heat, grounds: [...start.heat.grounds, second] },
 		};

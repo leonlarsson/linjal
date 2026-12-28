@@ -1,14 +1,8 @@
-import type { TPattern } from "#/doc/patterns/patternSchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { PIXEL_THING_SORTS } from "#/doc/patterns/pixelLand/pixelLandSchema";
 import { thousandths } from "#/lib/math";
 
-/**
- * The things in a Pixel land: what the seed deals until somebody takes hold of one, and what
- * they're like when they're put there by hand.
- */
-
-type TSettings = Omit<TPattern, "box">;
-export type TPixelThing = TSettings["pixelLand"]["things"][number];
+export type TPixelThing = TPatternSettings["pixelLand"]["things"][number];
 export type TPixelThingSort = TPixelThing["sort"];
 export type TLandStyle = "lake" | "islands" | "desert" | "forest" | "city" | "alpine" | "shore";
 
@@ -229,7 +223,7 @@ const SIZES: Record<TPixelThingSort, number> = {
 
 /** One more thing in a land, where it's clicked or where there's room for it. */
 export const newPixelThing = (
-	settings: Pick<TSettings, "pixelLand">,
+	settings: Pick<TPatternSettings, "pixelLand">,
 	things: TPixelThing[],
 	id: string,
 	what: string | undefined,

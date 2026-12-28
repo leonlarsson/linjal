@@ -224,3 +224,16 @@ export const fractionOf = (value: number) => value - Math.floor(value);
 
 /** The shorter way round from one angle to another, in degrees. */
 export const turnBetween = (from: number, to: number) => ((((to - from) % 360) + 540) % 360) - 180;
+
+/** The way it points, one long; nothing when it's no length. */
+export const wayOf = (a: TVec): TVec | null => {
+	const size = length(a);
+
+	return size > 1e-9 ? scale(a, 1 / size) : null;
+};
+
+/** The average of some places. */
+export const averageOf = (places: TVec[]): TVec => [
+	places.reduce((sum, at) => sum + at[0], 0) / places.length,
+	places.reduce((sum, at) => sum + at[1], 0) / places.length,
+];

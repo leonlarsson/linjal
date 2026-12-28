@@ -1,6 +1,6 @@
-import type { ISize } from "#/doc/artboard";
 import type { TDoc } from "#/doc/schema";
 import { STARTERS } from "#/doc/starters";
+import type { ISize } from "#/lib/size";
 
 /**
  * The templates as the start page and File → New show them, the ones that say most about the app

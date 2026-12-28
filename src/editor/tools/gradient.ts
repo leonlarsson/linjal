@@ -8,7 +8,6 @@ import {
 	gradientGeometryOf,
 	gradientTargetOf,
 	type IGradientGeometry,
-	localOfSpot,
 	paintOfTarget,
 	setPaintOfTarget,
 	shareOfSpot,
@@ -20,7 +19,7 @@ import { reachScale } from "../canvas/pointer";
 import { setOverlay, toolOverlay } from "../canvas/toolOverlay";
 import { editor, NO_SELECTION } from "../store/store";
 
-import { pickableAt, sceneNow } from "./shared";
+import { pickableAt, sceneNow, toLocal } from "./shared";
 import type { IPointer, ITool } from "./types";
 
 /**
@@ -87,8 +86,8 @@ const lineOf = (geometry: IGradientGeometry): [TVec, TVec] => [
 ];
 
 const angleOf = (posed: IGradientGeometry["posed"], from: TVec, to: TVec) => {
-	const a = localOfSpot(posed, from);
-	const b = localOfSpot(posed, to);
+	const a = toLocal(posed, from);
+	const b = toLocal(posed, to);
 
 	return Math.round(radToDeg(Math.atan2(b[1] - a[1], b[0] - a[0])));
 };
@@ -101,7 +100,7 @@ const radiusShare = (
 ) => {
 	const { box, posed } = geometry;
 	const longer = Math.max(box.maxX - box.minX, box.maxY - box.minY, 1e-6);
-	const far = distance(localOfSpot(posed, middle), localOfSpot(posed, edge));
+	const far = distance(toLocal(posed, middle), toLocal(posed, edge));
 
 	return Math.min(Math.max(far / longer, 0.01), 4);
 };

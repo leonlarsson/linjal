@@ -1,8 +1,9 @@
 import { CHARACTER_SET_NAMES } from "#/doc/finishes/asciiCharacters";
 import { MOST_ASCII_SCENES } from "#/doc/patterns/ascii/asciiSchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { thousandths } from "#/lib/math";
 
-import { freeIdIn, type IPlacedList, percent, type TSettings } from "../settings/items";
+import { freeIdIn, type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import {
@@ -62,7 +63,7 @@ export const ASCII_SCENE_SETTINGS: TOwnSetting<TAsciiScene>[] = [
 ];
 
 /** The scenes. The one the style has is taken over once it's changed or another is added. */
-export const placedAsciiScenesOf = (settings: TSettings): IPlacedList => {
+export const placedAsciiScenesOf = (settings: TPatternSettings): IPlacedList => {
 	const { ascii } = settings;
 	const scenes = asciiScenesIn(settings);
 	const withThem = (next: TAsciiScene[]) => ({

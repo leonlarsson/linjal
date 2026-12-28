@@ -6,6 +6,7 @@ import {
 	type TVec,
 	unionBounds,
 } from "#/lib/math";
+import type { ISize } from "#/lib/size";
 
 import { docMoves } from "./animation/pose";
 import { buildDisplayList } from "./display/buildDisplayList";
@@ -29,12 +30,6 @@ import type { TShape, TTransform } from "./schema/shape";
 
 /** The largest and smallest a side can be, in px (as `DocSchema` has it). */
 export const LARGEST_SIDE = 8192;
-
-export interface ISize {
-	width: number;
-	height: number;
-}
-
 /**
  * The place that holds still while the size changes, as shares across and down: [0, 0] is the
  * top left corner, [0.5, 0.5] the middle.

@@ -4,25 +4,22 @@ import { isInsidePolygons } from "#/doc/geometry/bezier";
 import { topologyOf } from "#/doc/geometry/topology";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { makePattern } from "#/doc/patterns/makePattern";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { withPatternRemade } from "#/doc/patterns/remake";
 import { startingSettingsOf } from "#/doc/patterns/settings/simple";
-
-import type { TPattern } from "../patternSchema";
 
 import { ICON_FAMILIES, iconOf } from "./icons";
 
 const BOX = { minX: 0, minY: 0, maxX: 960, maxY: 540 };
 const STYLES = (patternKindOf("nuIndustrial").variants ?? []).map((one) => one.value);
 
-type TSettings = Omit<TPattern, "box">;
-
-const settingsOf = (patch: Partial<TSettings> = {}): TSettings => ({
+const settingsOf = (patch: Partial<TPatternSettings> = {}): TPatternSettings => ({
 	...startingSettingsOf("nuIndustrial"),
 	...patch,
 });
 
 /** Every shape's places, colour and how it's stroked, to a thousandth of a px. */
-const drawn = (settings: TSettings) =>
+const drawn = (settings: TPatternSettings) =>
 	JSON.stringify(
 		makePattern({ ...settings, box: BOX }).shapes.map(({ points, edges, fill, stroke }) => ({
 			points: points.map(({ x, y }) => [x, y]),
@@ -51,7 +48,7 @@ describe("Nu Industrial", () => {
 	);
 
 	/** The colours anything is drawn in. */
-	const colorsIn = (settings: TSettings) => {
+	const colorsIn = (settings: TPatternSettings) => {
 		const paints = makePattern({ ...settings, box: BOX }).shapes.flatMap(
 			({ fill, stroke, dots }) => [
 				fill,
@@ -125,7 +122,7 @@ describe("Nu Industrial", () => {
 	});
 
 	/** Every place anything has a point, as text. */
-	const placesIn = (settings: TSettings) =>
+	const placesIn = (settings: TPatternSettings) =>
 		new Set(
 			makePattern({ ...settings, box: BOX }).shapes.flatMap(({ points }) =>
 				points.map(({ x, y }) => `${x.toFixed(3)} ${y.toFixed(3)}`),
@@ -135,7 +132,7 @@ describe("Nu Industrial", () => {
 	it("only adds to a sheet as it's filled up, and only hides what a large mark comes over", () => {
 		for (let seed = 1; seed <= 8; seed++) {
 			const settings = settingsOf({ variant: "sheet", seed, size: 60, stray: 0.6 });
-			const at = (patch: Partial<TSettings["nuIndustrial"]>) =>
+			const at = (patch: Partial<TPatternSettings["nuIndustrial"]>) =>
 				placesIn({
 					...settings,
 					nuIndustrial: { ...settings.nuIndustrial, accentShare: 0.2, ...patch },

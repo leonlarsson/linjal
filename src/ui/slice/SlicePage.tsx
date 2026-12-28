@@ -30,6 +30,7 @@ import {
 import type { ISliceWorld } from "#/editor/slice/sliceWorlds";
 import { forgetHash } from "#/lib/forgetHash";
 import { keepSlicePicture } from "#/lib/keptSlice";
+import { newSeed } from "#/lib/newSeed";
 import { readAsAddress } from "#/lib/readAsAddress";
 import { drawSlice, onceShownFine, wantPictures } from "#/render/slice/sliceDraw";
 import { isSmallDevice } from "#/render/workers/smallDevice";
@@ -47,8 +48,6 @@ import { SliceStage, sharpnessOf, type TSliceNote, type TSlicePicked } from "./S
 import { SliceTop } from "./SliceTop";
 
 import styles from "./SlicePage.module.css";
-
-const newSeed = () => Math.floor(Math.random() * 1e9);
 
 /** How long a picture rests before it's written down, in ms. */
 const KEEP_AFTER = 400;

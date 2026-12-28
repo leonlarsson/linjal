@@ -1,6 +1,7 @@
 import { clamp } from "../field";
 import { SHADES } from "../ramps";
 
+import { CLUMPS } from "./nature";
 import {
 	amount,
 	type IAmountSetting,
@@ -11,14 +12,6 @@ import {
 } from "./ownSettings";
 import { inDisc, inTip, NEIGHBORS } from "./places";
 import type { IPixelTool } from "./tool";
-
-const CLUMPS = [
-	["##.", "###", ".##"],
-	[".##", "###", "##."],
-	[".#.", "###", "##."],
-	["##", "##"],
-	[".##.", "####", ".##."],
-];
 
 const LIGHTER_BY: IAmountSetting = {
 	id: "lighterBy",

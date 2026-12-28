@@ -31,7 +31,7 @@ import { KeyButton } from "../KeyButton";
 
 import styles from "../Inspector.module.css";
 
-const TEXT_ALIGNMENTS: { value: TText["align"]; label: string }[] = [
+export const TEXT_ALIGNMENTS: { value: TText["align"]; label: string }[] = [
 	{ value: "left", label: "Left" },
 	{ value: "center", label: "Center" },
 	{ value: "right", label: "Right" },

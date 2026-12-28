@@ -1,10 +1,12 @@
-import { noGlow, percent, type TSettings } from "../settings/items";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
+
+import { noGlow, percent } from "../settings/items";
 import type { IOwnGroup } from "../settings/kinds";
 
 /** Why a setting of Dither's does nothing for what it's drawn with, or null when it does. */
 const notDrawnWith =
 	(marks: string[], why: string) =>
-	({ markShape }: TSettings) =>
+	({ markShape }: TPatternSettings) =>
 		marks.includes(markShape) ? why : null;
 
 const unbroken = "Dashes aren't broken up: their length shows how light it is.";

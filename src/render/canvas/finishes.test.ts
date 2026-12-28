@@ -30,10 +30,10 @@ import { thrownFrom } from "#/doc/patterns/holds";
 import type { TPatternMotion } from "#/doc/patterns/motion/patternMotion";
 import { PATTERN_MOTIONS } from "#/doc/patterns/motion/presets";
 import { motionAfterThrow, presetsOn, withPreset } from "#/doc/patterns/motion/usingPresets";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { randomPattern } from "#/doc/patterns/random";
 import type { TOwnSetting } from "#/doc/patterns/settings/kinds";
 import { displayListToSvg } from "#/doc/svg/svg";
-import type { TPatternSettings } from "#/editor/commands/patterns";
 import {
 	docOfPicture,
 	GridSchema,

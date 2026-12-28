@@ -1,7 +1,8 @@
 import { APP_NAME } from "#/lib/app";
 import { forgetHash } from "#/lib/forgetHash";
+import { FULL_HD } from "#/lib/size";
 
-import { FIRST_SIZE, firstPattern } from "../patterns/firstPatterns";
+import { firstPattern } from "../patterns/firstPatterns";
 import { lastPatternLink, rememberPattern } from "../patterns/patternInHand";
 import { type IPatternPicture, patternToLink, pictureAcross } from "../patterns/patternLink";
 import {
@@ -78,7 +79,7 @@ export const startWithNewPattern = () => {
 	const broken = linkInHand();
 	setAside(SET_ASIDE_KEY, broken);
 	// In the size a first visit has: how large the one that broke was may be what broke it.
-	const picture: IPatternPicture = pictureAcross(firstPattern(), FIRST_SIZE);
+	const picture: IPatternPicture = pictureAcross(firstPattern(), FULL_HD);
 	Object.assign(pageHistory, stepsWithout(broken, pageHistory, picture, patternToLink));
 	keepTabSteps();
 	rememberPattern(patternToLink(picture));

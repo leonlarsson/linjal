@@ -45,7 +45,7 @@ import { OneLineSchema } from "#/doc/patterns/oneLine/oneLineSchema";
 import { COMPANION_SETTINGS, lineShapeSettingsOf } from "#/doc/patterns/oneLine/oneLineSettings";
 import { OpArtSchema } from "#/doc/patterns/opArt/opArtSchema";
 import { WARP_SETTINGS } from "#/doc/patterns/opArt/opArtSettings";
-import type { TPattern } from "#/doc/patterns/patternSchema";
+import type { TPattern, TPatternSettings } from "#/doc/patterns/patternSchema";
 import { PixelLandSchema } from "#/doc/patterns/pixelLand/pixelLandSchema";
 import { PIXEL_THING_SETTINGS } from "#/doc/patterns/pixelLand/pixelLandSettings";
 import { randomPattern } from "#/doc/patterns/random";
@@ -90,7 +90,6 @@ import { WeaveSchema } from "#/doc/patterns/weave/weaveSchema";
 import type { TEase } from "#/doc/schema/animation";
 import { PaintSchema } from "#/doc/schema/paint";
 
-import type { TPatternSettings } from "../commands/patterns";
 import { PATTERN_EXAMPLES } from "../examples/patternExamples";
 
 import {

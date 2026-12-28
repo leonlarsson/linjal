@@ -1,7 +1,7 @@
-import type { ISize } from "#/doc/artboard";
 import { repairDoc } from "#/doc/checking/repair";
 import type { TDoc } from "#/doc/schema";
 import { APP_NAME } from "#/lib/app";
+import type { ISize } from "#/lib/size";
 
 /**
  * The documents kept in this browser, each in a slot of its own in IndexedDB: there's room

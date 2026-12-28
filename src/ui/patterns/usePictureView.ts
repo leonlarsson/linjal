@@ -11,6 +11,7 @@ import {
 import { unlessTyping } from "#/editor/asking/typing";
 import { type IPinchStart, pinchedTo, spanOf } from "#/editor/canvas/pinch";
 import { clamp, type TVec } from "#/lib/math";
+import type { ISize } from "#/lib/size";
 
 import { useDialogInFront } from "../kit";
 import { zoomOfWheel } from "../shell/wheel";
@@ -20,11 +21,6 @@ export interface IPictureView {
 	zoom: number | null;
 	x: number;
 	y: number;
-}
-
-interface ISize {
-	width: number;
-	height: number;
 }
 
 /** What's asked of a finger that lands. */

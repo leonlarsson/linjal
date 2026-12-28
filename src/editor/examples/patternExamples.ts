@@ -2,9 +2,10 @@ import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { PATTERN_KINDS, patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { withDuration } from "#/doc/patterns/motion/keys";
 import { STILL, type TPatternMotion } from "#/doc/patterns/motion/patternMotion";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { BackgroundSchema } from "#/doc/schema";
+import { FULL_HD } from "#/lib/size";
 
-import type { TPatternSettings } from "../commands/patterns";
 import { DEFAULT_GRID, type IPatternPicture, pictureOfHeld } from "../patterns/patternLink";
 
 import {
@@ -49,17 +50,14 @@ export interface IPatternExampleFile {
 /** The color of an artboard nothing is drawn on. */
 const PAGE_COLOR = BackgroundSchema.parse({}).color;
 
-/** The size an example is made for, and drawn at. */
-export const EXAMPLE_SIZE = { width: 1920, height: 1080 };
-
-const FALLBACK = { settings: DEFAULT_PATTERN, grid: DEFAULT_GRID, ...EXAMPLE_SIZE };
+const FALLBACK = { settings: DEFAULT_PATTERN, grid: DEFAULT_GRID, ...FULL_HD };
 
 /** An example as a picture on the patterns page: its settings and motion at the size it's made for. */
 export const pictureOfExample = ({ settings, motion }: IPatternExample): IPatternPicture => ({
 	settings,
 	motion,
 	grid: DEFAULT_GRID,
-	...EXAMPLE_SIZE,
+	...FULL_HD,
 });
 
 /** What a pattern lies on, to show until it's drawn: its first color, or the page where it leaves that bare. */

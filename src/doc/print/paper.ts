@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { ISize } from "#/lib/size";
+
 /**
  * The papers there are, and what's picked for a print: which paper, how the picture lies on it, how
  * it's cut and how many sheets it's spread over. Lengths someone sets are kept in millimetres,
@@ -134,12 +136,6 @@ export const PrintSettingsSchema = z.object({
 	poster: PosterSchema.prefault({}),
 });
 export type TPrintSettings = z.output<typeof PrintSettingsSchema>;
-
-export interface ISize {
-	width: number;
-	height: number;
-}
-
 /** The paper in millimetres, lying the way it's asked to. */
 export const paperSizeOf = (picture: ISize, settings: TPrintSettings): ISize => {
 	const { paper, customWidth, customHeight, pixelsPerInch, margin } = settings;

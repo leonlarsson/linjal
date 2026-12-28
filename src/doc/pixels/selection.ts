@@ -1,3 +1,5 @@
+import { CHANNELS } from "#/doc/pixels/layers/paint";
+
 import type { IDrawnPixels } from "./draw";
 import { type IPaint, type IPixelBox, newPaint } from "./paint";
 import type { TOwnColor } from "./schema";
@@ -263,8 +265,6 @@ export interface IPiece {
 	colorIds: readonly string[];
 	colors: readonly TOwnColor[];
 }
-
-const CHANNELS = ["of", "shade", "nx", "ny", "isFixed"] as const;
 
 const copyPixel = (to: IPaint, i: number, from: IPaint, j: number) => {
 	for (const channel of CHANNELS) {

@@ -6,11 +6,12 @@ import { withDuration } from "#/doc/patterns/motion/keys";
 import type { TPatternMotion } from "#/doc/patterns/motion/patternMotion";
 import { motionAfterThrow, withMovingSkyKept } from "#/doc/patterns/motion/usingPresets";
 import { withPlacesDealt } from "#/doc/patterns/opArt/opArtLook";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { changedUnderAll, startingSettingsOf } from "#/doc/patterns/settings/simple";
-import type { TPatternSettings } from "#/editor/commands/patterns";
 import type { IPatternExample } from "#/editor/examples/patternExamples";
-import { holdNothing, newThrow } from "#/editor/patterns/patternChoices";
+import { holdNothing } from "#/editor/patterns/patternChoices";
 import { thrownApart } from "#/editor/patterns/randomize";
+import { newSeed } from "#/lib/newSeed";
 
 import type { IPatternMoves } from "./MotionSettings";
 import { useHeld } from "./PatternHolds";
@@ -77,7 +78,7 @@ export const usePatternChanges = ({
 		// Where Op art's warps go is the seed's to say, as every other kind's own dealing is.
 		changeSeed: (seed: number) => send(withPlacesDealt({ ...settings, seed })),
 		randomize: () => throwSettings(thrownApart(base, pictureSize)),
-		remix: () => throwSettings(thrownFrom(base, newThrow(), held, true, pictureSize), true),
+		remix: () => throwSettings(thrownFrom(base, newSeed(), held, true, pictureSize), true),
 		shuffle: () => {
 			endPlacing();
 			const next = shuffled(settings, settings.seed + 1, pictureSize);

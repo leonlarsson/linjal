@@ -1,14 +1,9 @@
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { type IBounds, IDENTITY, multiply, type TMatrix } from "#/lib/math";
 
 import { atRest } from "../animation/pose";
 import { withFinishes } from "../finishes";
-import {
-	atRestOf,
-	goesByRest,
-	type IInkReading,
-	inkReadingOf,
-	type TAtRest,
-} from "../finishes/finishInk";
+import { atRestOf, goesByRest, type IInkReading, inkReadingOf } from "../finishes/finishInk";
 import { grownBox, type IFinishSheet } from "../finishes/finishParts";
 import { shadesIn } from "../finishes/finishPixels";
 import type { TFinish } from "../finishes/finishSchema";
@@ -53,7 +48,7 @@ const readingOf = (
 });
 
 const patternAtRest = (
-	settings: TAtRest,
+	settings: TPatternSettings,
 	box: IBounds,
 	sheet: IFinishSheet,
 	finishes: TFinish[],

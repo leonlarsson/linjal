@@ -1,7 +1,7 @@
 import { cross3, unit3 } from "#/lib/vector3";
 
 import type { TSolid } from "./shapes";
-import { type T3 } from "./vector";
+import type { T3 } from "./vector";
 
 /** Where a model is looked at from, far off: what's to the right, what's up, and the way to whoever looks. */
 export interface IView {

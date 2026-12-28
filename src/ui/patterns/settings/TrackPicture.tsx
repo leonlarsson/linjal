@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
-import type { TPatternSettings } from "#/editor/commands/patterns";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { useTrackPicture } from "#/render/pictures/usePatternPieces";
 import { useIsNear } from "#/ui/shell/useIsNear";
 

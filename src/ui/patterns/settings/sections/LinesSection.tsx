@@ -1,10 +1,10 @@
 import { drawsOwnLines, lineSwitchNameOf, linesAreOn, linesOf } from "#/doc/patterns/lines";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import {
 	whyLinePositionIsOff,
 	whyLineStyleIsOff,
 	whyNoLineWidth,
 } from "#/doc/patterns/settings/whyGreyed";
-import type { TPatternSettings } from "#/editor/commands/patterns";
 import { ColorField, OwnedFields, SegmentedField, SliderField, SwitchField } from "#/ui/kit";
 
 import {

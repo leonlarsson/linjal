@@ -1,9 +1,8 @@
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { APP_NAME } from "#/lib/app";
 
-import type { TPatternSettings } from "../commands/patterns";
-
 import { heldNow } from "./patternChoices";
-import { type IPatternPicture } from "./patternLink";
+import type { IPatternPicture } from "./patternLink";
 import { keyApartFromColors, randomized } from "./patternsHome";
 import { type IPrint, PRINTS, pictureOfPrint, printFor, sizeAfter, type TSheet } from "./prints";
 import { isApartFromLast, noteShown } from "./randomize";

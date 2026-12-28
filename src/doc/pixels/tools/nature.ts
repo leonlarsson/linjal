@@ -15,7 +15,7 @@ import { inDisc, NEIGHBORS } from "./places";
 import { type ISight, isTop } from "./sight";
 import type { IPixelTool } from "./tool";
 
-const CLUMPS = [
+export const CLUMPS = [
 	["##.", "###", ".##"],
 	[".##", "###", "##."],
 	[".#.", "###", "##."],

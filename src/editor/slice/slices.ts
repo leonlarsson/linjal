@@ -1,6 +1,7 @@
 import { newId } from "#/doc/ids";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import type { TPatternKind } from "#/doc/patterns/kinds/kindTypes";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { cropOf, WHOLE_PATTERN } from "#/doc/patterns/shared/crop";
 import { BackgroundSchema } from "#/doc/schema";
 import {
@@ -41,8 +42,6 @@ import {
 	sub,
 	type TVec,
 } from "#/lib/math";
-
-import type { TPatternSettings } from "../commands/patterns";
 
 import { type ISliceWorld, SLICE_WORLDS, settingsOfWorld, type TSliceTexture } from "./sliceWorlds";
 

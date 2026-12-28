@@ -3,9 +3,10 @@ import {
 	MOST_CIRCUIT_PARTS,
 	type TCircuitPart,
 } from "#/doc/patterns/circuitBoard/circuitSchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { thousandths } from "#/lib/math";
 
-import { freeIdIn, type IPlacedList, percent, type TSettings } from "../settings/items";
+import { freeIdIn, type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { CIRCUIT_PART_NAMES, newCircuitPart, styleOfCircuit } from "./circuitBoard";
@@ -43,7 +44,7 @@ export const CIRCUIT_PART_SETTINGS: TOwnSetting<TCircuitPart>[] = [
 ];
 
 /** Parts put on a Circuit board. */
-export const placedCircuitOf = ({ circuitBoard }: TSettings): IPlacedList => {
+export const placedCircuitOf = ({ circuitBoard }: TPatternSettings): IPlacedList => {
 	const { parts } = circuitBoard;
 	const withThem = (next: TCircuitPart[]) => ({ circuitBoard: { ...circuitBoard, parts: next } });
 
@@ -79,18 +80,18 @@ export const placedCircuitOf = ({ circuitBoard }: TSettings): IPlacedList => {
 };
 
 /** Why a Circuit board's chips have no size: its style has none. */
-const whyNoChips = ({ variant }: TSettings) =>
+const whyNoChips = ({ variant }: TPatternSettings) =>
 	styleOfCircuit(variant).chips === "none"
 		? "This style has no chips of its own: add one under Parts."
 		: null;
 
-const whyNoChipsAtAll = (settings: TSettings) =>
+const whyNoChipsAtAll = (settings: TPatternSettings) =>
 	settings.circuitBoard.parts.length > 0 ? null : whyNoChips(settings);
 
-const whyNoLight = ({ circuitBoard }: TSettings) =>
+const whyNoLight = ({ circuitBoard }: TPatternSettings) =>
 	circuitBoard.lightShare === 0 ? "Turn Lights up first." : null;
 
-const whyNoRounds = (settings: TSettings) =>
+const whyNoRounds = (settings: TPatternSettings) =>
 	whyNoLight(settings) ??
 	(Math.abs(settings.flowShift % 1) < 1e-6
 		? "It shows once they run: pick Flow under Motion."

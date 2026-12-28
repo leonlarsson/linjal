@@ -12,8 +12,8 @@ import {
 	type TCityColorSet,
 	type TCityList,
 } from "#/doc/patterns/city/cityThings";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import type { TOwnSetting } from "#/doc/patterns/settings/kinds";
-import type { TPatternSettings } from "#/editor/commands/patterns";
 import { percentOf } from "#/lib/words";
 import { Button, ColorField, Field, SelectField } from "#/ui/kit";
 

@@ -328,3 +328,8 @@ export const PatternSchema = z.object({
 });
 
 export type TPattern = z.output<typeof PatternSchema>;
+
+/** A pattern's settings, without the box it fills. */
+export type TPatternSettings = Omit<TPattern, "box">;
+
+export const PatternSettingsSchema = PatternSchema.omit({ box: true });

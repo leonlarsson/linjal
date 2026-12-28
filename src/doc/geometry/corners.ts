@@ -1,5 +1,5 @@
 import { addTo } from "#/lib/maps";
-import { add, length, scale, sub, type TVec } from "#/lib/math";
+import { add, length, scale, sub, type TVec, wayOf } from "#/lib/math";
 
 import type { TEdge, TPoint, TShape } from "../schema/shape";
 
@@ -7,6 +7,7 @@ import {
 	curveLength,
 	curveOfEdge,
 	curveTimeAtLength,
+	isStraightCurve,
 	isStraightEdge,
 	partOfCurve,
 	type TCurve,
@@ -43,24 +44,12 @@ export const cornerRadiusOf = (shape: Partial<Pick<TShape, "cornerRadius">>, poi
 export const hasRoundedCorners = (shape: TCornered) =>
 	(shape.cornerRadius ?? 0) > 0 || shape.points.some((point) => (point.cornerRadius ?? 0) > 0);
 
-const unit = (v: TVec): TVec | null => {
-	const size = length(v);
-
-	return size > 1e-9 ? scale(v, 1 / size) : null;
-};
-
 /** The way an edge leaves one of its ends. */
 const directionFrom = (curve: TCurve, atStart: boolean): TVec | null => {
 	const [p0, p1, p2, p3] = atStart ? curve : [curve[3], curve[2], curve[1], curve[0]];
 
-	return unit(sub(p1, p0)) ?? unit(sub(p2, p0)) ?? unit(sub(p3, p0));
+	return wayOf(sub(p1, p0)) ?? wayOf(sub(p2, p0)) ?? wayOf(sub(p3, p0));
 };
-
-const isStraight = (curve: TCurve) =>
-	curve[0][0] === curve[1][0] &&
-	curve[0][1] === curve[1][1] &&
-	curve[2][0] === curve[3][0] &&
-	curve[2][1] === curve[3][1];
 
 const lerpVec = (a: TVec, b: TVec, t: number): TVec => [
 	a[0] + (b[0] - a[0]) * t,
@@ -72,7 +61,7 @@ const shortened = (curve: TCurve, size: number, fromStart: number, fromEnd: numb
 	const a = fromStart / size;
 	const b = 1 - fromEnd / size;
 
-	if (isStraight(curve)) {
+	if (isStraightCurve(curve)) {
 		const from = lerpVec(curve[0], curve[3], a);
 		const to = lerpVec(curve[0], curve[3], b);
 
@@ -282,7 +271,7 @@ export const cornerAt = (
 	}
 
 	const between = Math.acos(Math.min(Math.max(out1[0] * out2[0] + out1[1] * out2[1], -1), 1));
-	const inward = unit(add(out1, out2));
+	const inward = wayOf(add(out1, out2));
 
 	if (!inward || between > Math.PI - 0.02 || between < 0.02) {
 		return null;

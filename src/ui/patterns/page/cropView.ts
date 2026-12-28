@@ -7,14 +7,9 @@ import {
 	type IPatternPicture,
 	pictureAcross,
 } from "#/editor/patterns/patternLink";
+import type { ISize } from "#/lib/size";
 
 import { cropRoomAround } from "../handles/CropOverlay";
-
-interface ISize {
-	width: number;
-	height: number;
-}
-
 /** The view while a pattern is cropped: the picture, or the tile, whole with room round it. */
 export const viewToCrop = (room: ISize, whole: ISize, picked: TBox | undefined) => {
 	const box = picked ?? { minX: 0, minY: 0, maxX: whole.width, maxY: whole.height };

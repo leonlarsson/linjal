@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { makePattern } from "#/doc/patterns/makePattern";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { randomPattern } from "#/doc/patterns/random";
 import {
 	MOST_SCANLINES_PICTURES,
@@ -24,22 +25,21 @@ import { newPicture, picturesIn, withScanlinesStyle } from "./scanlinesLook";
 
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 270 };
 
-type TSettings = Omit<TPattern, "box">;
-
 /** A lit ball: every brightness there is. */
 const BALL = ScanlinesPictureSchema.parse({ id: "p1", picture: "ball", size: 0.9 });
 
 const screenOf = (
 	own: Partial<TPattern["scanlines"]> = {},
-	rest: Partial<TSettings> = {},
-): TSettings => {
+	rest: Partial<TPatternSettings> = {},
+): TPatternSettings => {
 	const start = startingSettingsOf("scanlines");
 
 	return { ...start, size: 24, ...rest, scanlines: { ...start.scanlines, ...own } };
 };
 
 /** What settings draw, as one text: the same for two that draw alike. */
-const drawn = (settings: TSettings) => JSON.stringify(screenMarks({ ...settings, box: BOX }));
+const drawn = (settings: TPatternSettings) =>
+	JSON.stringify(screenMarks({ ...settings, box: BOX }));
 
 /** What its field could give it, from one end to the other. */
 const valuesOf = <T>(one: TOwnSetting<T>) =>

@@ -1,4 +1,4 @@
-import { type IPatternPicture } from "#/editor/patterns/patternLink";
+import type { IPatternPicture } from "#/editor/patterns/patternLink";
 
 /** The frames a second a pattern plays at, where they can be made in time. */
 export const PLAYED_FRAME_RATE = 60;

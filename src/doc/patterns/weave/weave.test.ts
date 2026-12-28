@@ -4,6 +4,7 @@ import { checkDoc } from "#/doc/checking/check";
 import { newDoc } from "#/doc/makers";
 import { withKind } from "#/doc/patterns/kinds/changeKind";
 import { makePattern } from "#/doc/patterns/makePattern";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { randomPattern } from "#/doc/patterns/random";
 import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { WeaveSchema } from "#/doc/patterns/weave/weaveSchema";
@@ -15,24 +16,23 @@ import { draftOf, hasDraft, readOwnDraft, showsHookedCross, WEAVE_STYLES } from 
 import { type ILay, type IPass, type IStrand, passesOf } from "./weaveLays";
 import { dealtStripes } from "./weaveStripes";
 
-type TSettings = Omit<TPattern, "box">;
-
 const BOX = { minX: 0, minY: 0, maxX: 960, maxY: 540 };
 const STYLES = WEAVE_STYLES.map(({ value }) => value);
 
 const settingsOf = (
-	patch: Partial<Omit<TSettings, "weave">> = {},
-	weave: Partial<TSettings["weave"]> = {},
-): TSettings => {
+	patch: Partial<Omit<TPatternSettings, "weave">> = {},
+	weave: Partial<TPatternSettings["weave"]> = {},
+): TPatternSettings => {
 	const start = startingSettingsOf("weave");
 
 	return { ...start, ...patch, weave: { ...start.weave, ...weave } };
 };
 
-const shapesOf = (settings: TSettings, box = BOX) => makePattern({ ...settings, box }).shapes;
+const shapesOf = (settings: TPatternSettings, box = BOX) =>
+	makePattern({ ...settings, box }).shapes;
 
 /** Every shape's lines and how they're stroked, to a hundredth of a px. */
-const drawn = (settings: TSettings) =>
+const drawn = (settings: TPatternSettings) =>
 	JSON.stringify(
 		shapesOf(settings).map(({ points, edges, stroke }) => ({
 			points: points.map(({ x, y }) => [x, y]),
@@ -414,13 +414,16 @@ describe("a Weave's stripes and areas", () => {
 		}).warpStripes;
 	const areas = (...list: object[]) =>
 		WeaveSchema.parse({ areas: list.map((one, i) => ({ id: `a${i + 1}`, ...one })) }).areas;
-	const passesFor = (settings: TSettings) => passesOf({ ...settings, box: BOX });
-	const laysOf = (settings: TSettings) =>
+	const passesFor = (settings: TPatternSettings) => passesOf({ ...settings, box: BOX });
+	const laysOf = (settings: TPatternSettings) =>
 		passesFor(settings)
 			.slice(0, 2)
 			.map(({ lay }) => lay);
 	/** Whether the warp is on top where each of these strands down crosses each across. */
-	const warpTops = (settings: TSettings, isSeen: (strand: IStrand, half: number) => boolean) => {
+	const warpTops = (
+		settings: TPatternSettings,
+		isSeen: (strand: IStrand, half: number) => boolean,
+	) => {
 		const passes = passesFor(settings);
 		const [warp, weft] = passes.map(({ lay }) => lay);
 
@@ -561,7 +564,7 @@ describe("a Weave's stripes and areas", () => {
 		);
 		const settings = settingsOf({ variant: "plain", size: 20 }, { areas: list });
 		const without = settingsOf({ variant: "plain", size: 20 }, { areas: list.slice(1) });
-		const middleOf = (one: TSettings) =>
+		const middleOf = (one: TPatternSettings) =>
 			warpTops(one, ({ index }) => Math.abs(index) < 8).map(({ isWarp }) => isWarp);
 		expect(middleOf(without)).toEqual(middleOf(settings));
 		const none = settingsOf({ variant: "plain", size: 20 }, { areas: [] });

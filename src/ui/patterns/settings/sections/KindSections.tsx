@@ -5,9 +5,9 @@ import { CITY_LISTS, cityThingNameOf } from "#/doc/patterns/city/cityThings";
 import { foldListOf, hatchListOf } from "#/doc/patterns/engraving/engravingSettings";
 import { linesOf } from "#/doc/patterns/lines";
 import { companionNameOf } from "#/doc/patterns/oneLine/oneLineSettings";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { ghostListOf, strokeListOf } from "#/doc/patterns/scanlines/scanlineSettings";
 import type { IPlacedList } from "#/doc/patterns/settings/items";
-import type { TPatternSettings } from "#/editor/commands/patterns";
 
 import { SpeciesRows } from "../lists/BotanicalLists";
 import { CITY_THINGS, CityThings } from "../lists/CityLists";
@@ -438,6 +438,7 @@ const CitySections = () => {
 /** Everything only the kind in hand has, under its name. */
 export const KindSections = () => {
 	const { settings, kind, isSearched } = useSettingsPanel();
+	const ownGroups = useOwnGroups();
 	const shown = useSections().filter(({ section }) => section.isShown?.(settings) ?? true);
 	const sectionsWhere = (isAfterOwn: boolean) =>
 		shown
@@ -445,7 +446,7 @@ export const KindSections = () => {
 			.map(({ section, list }) => (
 				<ListSection key={section.foldId} section={section} list={list} />
 			));
-	const hasAny = linesOf(settings) !== "none" || shown.length > 0 || useOwnGroups().length > 0;
+	const hasAny = linesOf(settings) !== "none" || shown.length > 0 || ownGroups.length > 0;
 
 	return (
 		<>

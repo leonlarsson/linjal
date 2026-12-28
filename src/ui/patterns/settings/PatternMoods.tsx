@@ -10,9 +10,9 @@ import {
 } from "#/doc/patterns/moods";
 import { STILL, type TPatternMotion } from "#/doc/patterns/motion/patternMotion";
 import { withMovedKept } from "#/doc/patterns/motion/usingPresets";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import type { TPatternMood } from "#/doc/patterns/settings/kinds";
 import { withSkyKeptInSight } from "#/doc/patterns/sky";
-import type { TPatternSettings } from "#/editor/commands/patterns";
 import { BetweenField } from "#/ui/kit";
 
 import { useHeld } from "./PatternHolds";

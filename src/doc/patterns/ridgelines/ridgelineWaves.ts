@@ -1,3 +1,4 @@
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { RidgelinesWaveSchema } from "#/doc/patterns/ridgelines/ridgelineSchema";
 import { clamp, lerp, mod, seededRandom, smoothstep, thousandths } from "#/lib/math";
 
@@ -173,8 +174,7 @@ export const lineWavesOf = (
 	};
 };
 
-type TSettings = Omit<TPattern, "box">;
-type TLand = TSettings["ridgelines"];
+type TLand = TPatternSettings["ridgelines"];
 export type TLineWave = TLand["waves"][number];
 
 /** How far the horizon's curve brings a place down, so far across the picture. */
@@ -183,7 +183,7 @@ const sagAt = (land: TLand, x: number) => land.horizonCurve * (2 * x - 1) ** 2 *
 /** Where a wave is highest, on the land and over it, as shares of a picture. */
 export const waveStandOf = (
 	wave: TLineWave,
-	{ height, ridgelines: land }: Pick<TSettings, "height" | "ridgelines">,
+	{ height, ridgelines: land }: Pick<TPatternSettings, "height" | "ridgelines">,
 	size: TPictureSize,
 ) => {
 	const view = landViewOf({ box: boxOf(size), ridgelines: land });
@@ -219,7 +219,7 @@ export const withWaveAt = (land: TLand, wave: TLineWave, x: number, y: number): 
 /** A wave with its tip at a height in the picture. */
 export const withWaveTip = (
 	wave: TLineWave,
-	settings: Pick<TSettings, "height" | "ridgelines">,
+	settings: Pick<TPatternSettings, "height" | "ridgelines">,
 	size: TPictureSize,
 	tip: number,
 ): TLineWave => {
@@ -236,7 +236,7 @@ export const withWaveTip = (
  * place in the picture, it's one like the first, there alone, with a crest right there.
  */
 export const newWave = (
-	{ ridgelines: land, flowShift }: Pick<TSettings, "ridgelines" | "flowShift">,
+	{ ridgelines: land, flowShift }: Pick<TPatternSettings, "ridgelines" | "flowShift">,
 	id: string,
 	at?: { x: number; y: number },
 ): TLineWave => {

@@ -1,4 +1,3 @@
-import type { ISize } from "#/doc/artboard";
 import { STILL, settingsAt } from "#/doc/patterns/motion/patternMotion";
 import { motionAfterThrow } from "#/doc/patterns/motion/usingPresets";
 import {
@@ -7,6 +6,7 @@ import {
 	type TVariationWay,
 	VARIATION_COUNT,
 } from "#/doc/patterns/variations";
+import type { ISize } from "#/lib/size";
 
 import { DEFAULT_GRID, type IPatternPicture } from "../patterns/patternLink";
 

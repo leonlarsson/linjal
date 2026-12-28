@@ -12,13 +12,13 @@ import {
 	ARTBOARD_SIZES,
 	FIRST_SIZE,
 	MAX_SIDE,
-	sizeWords,
 	startBlank,
 	startFromImport,
 	startPattern,
 	startPixels,
 } from "#/editor/keeping/startingDocs";
 import { useEditor } from "#/editor/store/store";
+import { sizeWords } from "#/lib/size";
 import { timeSince } from "#/lib/timeSince";
 
 import { Dialog, Icon, IconButton, InlineNumber, type TIconName, Tooltip } from "../kit";

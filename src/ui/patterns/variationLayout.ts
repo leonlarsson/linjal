@@ -1,12 +1,4 @@
-/**
- * Where the pattern in hand and its six variations go in the room there is: the one in hand in
- * the middle and clearly the largest, the six round it, as large as that lets them be.
- */
-
-interface ISize {
-	width: number;
-	height: number;
-}
+import type { ISize } from "#/lib/size";
 
 export interface IPlaceOnStage extends ISize {
 	left: number;

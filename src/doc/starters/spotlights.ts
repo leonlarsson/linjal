@@ -16,6 +16,8 @@ import type { TKeyframe, TKeyValue, TTrack } from "../schema/animation";
 import { FacetsSchema, LightSchema } from "../schema/look";
 import type { TEdge, TPoint, TShape } from "../schema/shape";
 
+import { noStroke } from "./noStroke";
+
 const WIDTH = 800;
 const HEIGHT = 450;
 /** The loop in seconds, and the beats in it: the speakers, the crowd and the floor lights keep them. */
@@ -98,19 +100,6 @@ const FLOOR_LIGHTS = [
 	{ name: "Right", x: 574, lean: -14, colors: [MINT, ROSE, VIOLET, AMBER] },
 ];
 
-const noStroke: TShape["stroke"] = {
-	enabled: false,
-	paint: { kind: "solid", color: "#ffffff" },
-	width: 1,
-	cap: "round",
-	join: "round",
-	dashLength: 0,
-	dashGap: 0,
-	dashOffset: 0,
-	trimStart: 0,
-	trimEnd: 1,
-	widthProfile: [],
-};
 const line = (color: string, width: number): TShape["stroke"] => ({
 	...noStroke,
 	enabled: true,

@@ -1,5 +1,5 @@
 import type { TPattern } from "#/doc/patterns/patternSchema";
-import { clamp, lerp, mod, seededRandom, TAU } from "#/lib/math";
+import { clamp, lerp, mod, seededRandom, smooth, TAU } from "#/lib/math";
 
 import { throwOfId } from "../shared/parts";
 
@@ -39,12 +39,6 @@ const THINNEST = 0.62;
 const SILENT = 1e-7;
 /** The most specks across: a picture many times as wide as it's tall would have no end of them. */
 const MOST_SPECKS_ACROSS = 2000;
-
-const smooth = (share: number) => {
-	const t = clamp(share, 0, 1);
-
-	return t * t * (3 - 2 * t);
-};
 
 /** How much low notes are spread out: with none, pitch is as high as it's up the picture. */
 const spreadOf = (pitchStretch: number) => pitchStretch * 60;

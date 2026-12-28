@@ -1,15 +1,10 @@
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { MOST_SPLIT_FIGURES } from "#/doc/patterns/splitColor/splitColorSchema";
 import { clamp, thousandths } from "#/lib/math";
+import type { ISize } from "#/lib/size";
+import { FULL_HD } from "#/lib/size";
 
-import {
-	freeIdIn,
-	type IPictureSize,
-	type IPlacedList,
-	insideMargin,
-	percent,
-	type TSettings,
-	USUAL_SIZE,
-} from "../settings/items";
+import { freeIdIn, type IPlacedList, insideMargin, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { type TSplitFigure, woundOf } from "./splitFigures";
@@ -86,14 +81,14 @@ export const SPLIT_FIGURE_SETTINGS: TOwnSetting<TSplitFigure>[] = [
 ];
 
 /** The figures of a Split color in a picture of a size, which says how the seed lays out a few. */
-export const splitFiguresIn = (settings: TSettings, picture = USUAL_SIZE) => {
+export const splitFiguresIn = (settings: TPatternSettings, picture = FULL_HD) => {
 	const { width, height } = insideMargin(settings, picture);
 
 	return figuresIn({ ...settings, box: { minX: 0, minY: 0, maxX: width, maxY: height } });
 };
 
 /** What Split color draws. What the seed dealt is taken over, all of it, once one is changed. */
-export const placedFiguresOf = (settings: TSettings, picture: IPictureSize): IPlacedList => {
+export const placedFiguresOf = (settings: TPatternSettings, picture: ISize): IPlacedList => {
 	const { split } = settings;
 	const figures = splitFiguresIn(settings, picture);
 	const withThem = (next: TSplitFigure[]) => ({
@@ -101,7 +96,7 @@ export const placedFiguresOf = (settings: TSettings, picture: IPictureSize): IPl
 	});
 	const withOne = (id: string, change: Partial<TSplitFigure>) =>
 		withThem(figures.map((one) => (one.id === id ? { ...one, ...change } : one)));
-	const shorter = (size: IPictureSize) => Math.min(size.width, size.height) / size.height;
+	const shorter = (size: ISize) => Math.min(size.width, size.height) / size.height;
 
 	return {
 		id: "figures",
@@ -138,14 +133,14 @@ export const placedFiguresOf = (settings: TSettings, picture: IPictureSize): IPl
 	};
 };
 
-const noLoose = ({ split }: TSettings) =>
+const noLoose = ({ split }: TPatternSettings) =>
 	split.looseShare === 0 ? "Turn up Comes apart first." : null;
 
 /** Whether every figure is wound round by its line, so lines across it have no say. */
-const isAllRound = (settings: TSettings) =>
+const isAllRound = (settings: TPatternSettings) =>
 	figuresIn(settings).every((one) => woundOf(one) !== null);
 
-const noDistance = ({ split, colors }: TSettings) =>
+export const noDistance = ({ split, colors }: TPatternSettings) =>
 	split.distance === 0
 		? "Turn up Distance first."
 		: colors.length < 3
@@ -153,7 +148,7 @@ const noDistance = ({ split, colors }: TSettings) =>
 			: null;
 
 /** Why no line of a picture turns, so that there's nothing to make angular. */
-const noTurns = (settings: TSettings) =>
+const noTurns = (settings: TPatternSettings) =>
 	settings.variant === "zigzag" || settings.variant === "mesh"
 		? "These lines are straight as they are: pick another style."
 		: settings.variant === "hatching" &&

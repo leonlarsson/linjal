@@ -1,15 +1,10 @@
 import { MOST_ENGRAVING_FORMS } from "#/doc/patterns/engraving/engravingSchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { thousandths } from "#/lib/math";
 
 import { sizeTipIn, withSizeTip } from "../opArt/opArtLook";
 import { oneColor } from "../sashiko/sashikoSettings";
-import {
-	freeIdIn,
-	type IItemList,
-	type IPlacedList,
-	percent,
-	type TSettings,
-} from "../settings/items";
+import { freeIdIn, type IItemList, type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import {
@@ -170,7 +165,7 @@ export const FORM_SETTINGS: TOwnSetting<TEngravingForm>[] = [
 ];
 
 /** Which styles a setting of a light has something to do in. */
-const isIndoors = (whole?: TSettings) => whole !== undefined && !hasSky(whole.variant);
+const isIndoors = (whole?: TPatternSettings) => whole !== undefined && !hasSky(whole.variant);
 
 /** The settings of each light on an Engraving (`engraving.lights`). */
 export const ENGRAVING_LIGHT_SETTINGS: TOwnSetting<TEngravingLight>[] = [
@@ -256,11 +251,11 @@ export const FOLD_SETTINGS: TOwnSetting<TEngravingFold>[] = [
 
 /** An Engraving with one of its lists changed. */
 const withEngraved = (
-	{ engraving }: TSettings,
-	patch: Partial<TSettings["engraving"]>,
-): Partial<TSettings> => ({ engraving: { ...engraving, ...patch } });
+	{ engraving }: TPatternSettings,
+	patch: Partial<TPatternSettings["engraving"]>,
+): Partial<TPatternSettings> => ({ engraving: { ...engraving, ...patch } });
 
-export const placedFormsOf = (settings: TSettings): IPlacedList => {
+export const placedFormsOf = (settings: TPatternSettings): IPlacedList => {
 	const { forms } = settings.engraving;
 	const withThem = (next: TEngravingForm[]) => withEngraved(settings, { forms: next });
 	const withOne = (id: string, change: (one: TEngravingForm) => TEngravingForm) =>
@@ -297,7 +292,7 @@ export const placedFormsOf = (settings: TSettings): IPlacedList => {
 /** The most lights, layings of lines and sets of folds there can be. */
 const MOST_OF_EACH = 6;
 
-export const placedEngravingLightsOf = (settings: TSettings): IPlacedList => {
+export const placedEngravingLightsOf = (settings: TPatternSettings): IPlacedList => {
 	const { lights } = settings.engraving;
 	const withThem = (next: TEngravingLight[]) => withEngraved(settings, { lights: next });
 	const withOne = (id: string, change: (one: TEngravingLight) => TEngravingLight) =>
@@ -328,7 +323,7 @@ export const placedEngravingLightsOf = (settings: TSettings): IPlacedList => {
 };
 
 /** An Engraving's layings of lines, one over the other. */
-export const hatchListOf = (settings: TSettings): IItemList => {
+export const hatchListOf = (settings: TPatternSettings): IItemList => {
 	const { hatches } = settings.engraving;
 
 	return {
@@ -350,7 +345,7 @@ export const hatchListOf = (settings: TSettings): IItemList => {
 };
 
 /** The folds in an Engraving's cloth, or the waves on its sea. */
-export const foldListOf = (settings: TSettings): IItemList => {
+export const foldListOf = (settings: TPatternSettings): IItemList => {
 	const { folds } = settings.engraving;
 	const isSea = settings.variant === "sea";
 

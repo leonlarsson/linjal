@@ -1,14 +1,10 @@
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { clamp, thousandths } from "#/lib/math";
+import type { ISize } from "#/lib/size";
 import { inPercent } from "#/lib/words";
 
-import type { TPattern } from "../patterns/patternSchema";
 import { placedListsOf } from "../patterns/settings/itemLists";
-import {
-	freeIdIn,
-	type IItemList,
-	type IPictureSize,
-	type IPlacedList,
-} from "../patterns/settings/items";
+import { freeIdIn, type IItemList, type IPlacedList } from "../patterns/settings/items";
 import type { IOwnNumber, TOwnSetting } from "../patterns/settings/kinds";
 import { isRepeating } from "../patterns/shared/repeats";
 import { PIXEL_PALETTES } from "../pixels/ramps";
@@ -27,13 +23,6 @@ import {
 import { finestScreenSize } from "./finishScreen";
 import { hasSplitMiddle } from "./finishSplit";
 
-/**
- * What a finish is set by, as the settings column shows it: each kind's name, its settings with
- * their ranges, and how one more of it starts. The lamps of a light are a list of their own, which
- * are put on the picture by hand.
- */
-
-type TSettings = Omit<TPattern, "box">;
 type TFinishOf<K extends TFinishKind> = Extract<TFinish, { kind: K }>;
 export type TLamp = TFinishOf<"light">["lamps"][number];
 
@@ -745,7 +734,7 @@ export const newFinish = (finishes: TFinish[], kind: TFinishKind): TFinish => {
 };
 
 /** The finishes, for what adds and removes them. */
-export const finishListOf = ({ finishes }: Pick<TSettings, "finishes">): IItemList => ({
+export const finishListOf = ({ finishes }: Pick<TPatternSettings, "finishes">): IItemList => ({
 	name: "Finish",
 	names: "Finishes",
 	items: finishes,
@@ -789,7 +778,7 @@ const isLight = (finish: TFinish): finish is TFinishOf<"light"> => finish.kind =
 export type TPlacedLamp = TLamp & { isPlaced: boolean };
 
 /** Every lamp of every light, in one list. Its `id` is its path in the finishes. */
-export const lampsOf = ({ finishes }: Pick<TSettings, "finishes">): TPlacedLamp[] =>
+export const lampsOf = ({ finishes }: Pick<TPatternSettings, "finishes">): TPlacedLamp[] =>
 	finishes
 		.filter(isLight)
 		.flatMap(({ id, lamps }) =>
@@ -814,7 +803,7 @@ export const withLamps = (finishes: TFinish[], lamps: TPlacedLamp[]): TFinish[] 
 	});
 
 /** The lamps, to be added and moved on the picture; none where no finish is a light. */
-const placedLampsOf = (settings: Pick<TSettings, "finishes">): IPlacedList | null => {
+const placedLampsOf = (settings: Pick<TPatternSettings, "finishes">): IPlacedList | null => {
 	const { finishes } = settings;
 	// One more goes to the light set last.
 	const light = finishes.filter(isLight).at(-1);
@@ -856,7 +845,7 @@ const placedLampsOf = (settings: Pick<TSettings, "finishes">): IPlacedList | nul
 };
 
 /** Where each split that grows, turns or leans has its colors in place, to be moved on the picture. */
-const splitMiddlesOf = ({ finishes }: Pick<TSettings, "finishes">): IPlacedList | null => {
+const splitMiddlesOf = ({ finishes }: Pick<TPatternSettings, "finishes">): IPlacedList | null => {
 	const items = finishes
 		.filter((one) => one.kind === "split")
 		.filter(hasSplitMiddle)
@@ -886,7 +875,7 @@ const splitMiddlesOf = ({ finishes }: Pick<TSettings, "finishes">): IPlacedList 
 };
 
 /** All that can be placed on a picture of a size: what its pattern has, and what its finishes have. */
-export const allPlacedOf = (settings: TSettings, picture?: IPictureSize): IPlacedList[] => {
+export const allPlacedOf = (settings: TPatternSettings, picture?: ISize): IPlacedList[] => {
 	const ofFinishes = isRepeating(settings)
 		? []
 		: [placedLampsOf(settings), splitMiddlesOf(settings)].filter((one) => one !== null);
@@ -896,7 +885,7 @@ export const allPlacedOf = (settings: TSettings, picture?: IPictureSize): IPlace
 
 /** What a setting of a finish is called, by its path: `finishes.grain1.strength` is Grain strength. */
 export const finishSettingName = (
-	{ finishes = [] }: Partial<Pick<TSettings, "finishes">>,
+	{ finishes = [] }: Partial<Pick<TPatternSettings, "finishes">>,
 	path: string,
 ): string | null => {
 	const [list, id, first, lampId, last] = path.split(".");

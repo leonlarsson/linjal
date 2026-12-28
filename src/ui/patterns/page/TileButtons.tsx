@@ -2,16 +2,11 @@ import { useRef, useState } from "react";
 
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import type { TBox } from "#/doc/patterns/kinds/kindTypes";
-import { type gridTilesOf } from "#/editor/patterns/patternLink";
+import type { gridTilesOf } from "#/editor/patterns/patternLink";
+import type { ISize } from "#/lib/size";
 import { useArrows } from "#/ui/kit";
 
 import styles from "../PatternPage.module.css";
-
-interface ISize {
-	width: number;
-	height: number;
-}
-
 /** Where a tile lies in the whole picture, as shares of it. */
 export const shareOf = (box: TBox, whole: ISize) => ({
 	left: `${(box.minX / whole.width) * 100}%`,

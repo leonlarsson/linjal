@@ -29,6 +29,7 @@ import { applyMatrix, invert, type TVec } from "#/lib/math";
 import { notifyOfStroke } from "../asking/toasts";
 import { editor, type IEditorState, NO_SELECTION } from "../store/store";
 
+import { shapeHere } from "./frames";
 import { around, boxInside, commitPixels, hideLive, showLive, withPaint } from "./live";
 import { rememberMask, selectedMask, selectMask, usePixelMask } from "./mask";
 import { pickTool, pixelOptions, SELECT_ID } from "./options";
@@ -71,8 +72,6 @@ interface IHeldInFrame {
 }
 
 let held: IHeld | null = null;
-
-const shapeHere = () => pictureInHand(editor());
 
 /** What's selected, taken up: what's held already, or lifted off the layer in hand. */
 const taken = (shape: TPixelShape, isCopy = false): (IHeld & { layer: TPaintLayer }) | null => {

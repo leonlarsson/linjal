@@ -18,11 +18,11 @@ import {
 	turnedTo,
 	withPlaceCopied,
 } from "#/doc/patterns/grips";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import type { IPlacedItem, IPlacedList } from "#/doc/patterns/settings/items";
 import { cropOf, placeSeenAt, seenAt } from "#/doc/patterns/shared/crop";
 import { isRepeating } from "#/doc/patterns/shared/repeats";
 import { boxInsideMargin } from "#/doc/patterns/sizes";
-import type { TPatternSettings } from "#/editor/commands/patterns";
 import {
 	add,
 	angleOf,
@@ -34,6 +34,7 @@ import {
 	type TVec,
 	turnBetween,
 } from "#/lib/math";
+import type { ISize } from "#/lib/size";
 import { inPercent } from "#/lib/words";
 import { Icon, useArrows, useKeepsFocus } from "#/ui/kit";
 import { useMediaQuery } from "#/ui/shell/useMediaQuery";
@@ -43,11 +44,6 @@ import type { TFinger } from "../usePictureView";
 import { calledOf, DRAG_START, KEY_STEP } from "./PlaceHandles";
 
 import styles from "./PatternGrips.module.css";
-
-interface ISize {
-	width: number;
-	height: number;
-}
 
 export interface IPatternGripsProps {
 	/** As the pattern is now: at the playhead, for one that moves. */

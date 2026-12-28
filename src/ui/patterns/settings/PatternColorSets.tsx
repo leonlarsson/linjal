@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { colorSetsFor, colorsFor } from "#/doc/patterns/colors";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import type { IColorSet } from "#/doc/patterns/kinds/kindTypes";
-import type { TPatternSettings } from "#/editor/commands/patterns";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { useColorSetPictures } from "#/render/pictures/usePatternPieces";
 import { useIsNear } from "#/ui/shell/useIsNear";
 

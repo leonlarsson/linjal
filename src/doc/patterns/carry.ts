@@ -183,8 +183,6 @@ export const transformCarried = (
 	};
 };
 
-export const AT_REST: TTransform = { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 };
-
 /**
  * A pattern just made, moved, turned and resized as one: `turn` round the page's corner, then `by`.
  * It's as if someone had done it by hand, so it stays there when it's made again.

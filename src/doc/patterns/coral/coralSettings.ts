@@ -3,9 +3,10 @@ import {
 	MOST_CORAL_PIECES,
 	type TCoralPiece,
 } from "#/doc/patterns/coral/coralSchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { thousandths } from "#/lib/math";
 
-import { freeIdIn, type IPlacedList, percent, type TSettings } from "../settings/items";
+import { freeIdIn, type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { CORAL_PIECE_NAMES, canRepeat, newCoralPiece, styleOfCoral } from "./coral";
@@ -49,7 +50,7 @@ export const CORAL_PIECE_SETTINGS: TOwnSetting<TCoralPiece>[] = [
 ];
 
 /** Parts put on a Coral. */
-export const placedCoralOf = ({ coral }: TSettings): IPlacedList => {
+export const placedCoralOf = ({ coral }: TPatternSettings): IPlacedList => {
 	const { pieces } = coral;
 	const withThem = (next: TCoralPiece[]) => ({ coral: { ...coral, pieces: next } });
 
@@ -85,7 +86,7 @@ export const placedCoralOf = ({ coral }: TSettings): IPlacedList => {
 };
 
 /** Why a Coral has no other start: its style is one. */
-const whyNoCoralStart = ({ variant }: TSettings) => {
+const whyNoCoralStart = ({ variant }: TPatternSettings) => {
 	const { start, layout } = styleOfCoral(variant);
 
 	return start === "frame"
@@ -95,12 +96,12 @@ const whyNoCoralStart = ({ variant }: TSettings) => {
 			: null;
 };
 
-const whyNoCoralBias = ({ variant, coral }: TSettings) =>
+const whyNoCoralBias = ({ variant, coral }: TPatternSettings) =>
 	coral.growsAt === "everywhere" || (coral.growsAt === "auto" && !styleOfCoral(variant).grows)
 		? "It grows everywhere: pick a place under Grows at."
 		: null;
 
-const whyNoCoralSymmetry = ({ variant, coral }: TSettings) => {
+const whyNoCoralSymmetry = ({ variant, coral }: TPatternSettings) => {
 	const style = styleOfCoral(variant);
 
 	return style.layout !== "middle"
@@ -108,7 +109,7 @@ const whyNoCoralSymmetry = ({ variant, coral }: TSettings) => {
 		: coral.pieces.length > 0
 			? "Not with something put in by hand."
 			: canRepeat(
-						whyNoCoralStart({ variant, coral } as TSettings) || coral.startsFrom === "auto"
+						whyNoCoralStart({ variant, coral } as TPatternSettings) || coral.startsFrom === "auto"
 							? style.start
 							: coral.startsFrom,
 					)
@@ -116,10 +117,10 @@ const whyNoCoralSymmetry = ({ variant, coral }: TSettings) => {
 				: "It's for a circle, a ring or a star.";
 };
 
-const areCoralBeads = ({ variant, coral }: TSettings) =>
+const areCoralBeads = ({ variant, coral }: TPatternSettings) =>
 	coral.drawnAs === "dots" || (coral.drawnAs === "filled" && !!styleOfCoral(variant).isBeads);
 
-const whyNoCoralColoring = (settings: TSettings) => {
+const whyNoCoralColoring = (settings: TPatternSettings) => {
 	const { variant, coral, colors } = settings;
 
 	return colors.length < 3
@@ -131,10 +132,10 @@ const whyNoCoralColoring = (settings: TSettings) => {
 				: null;
 };
 
-const whyNoCoralBristles = ({ variant, coral }: TSettings) =>
+const whyNoCoralBristles = ({ variant, coral }: TPatternSettings) =>
 	coral.bristleLength === 0 && !styleOfCoral(variant).bristles ? "Turn Bristles up first." : null;
 
-const whyNoCoralShadow = (settings: TSettings) =>
+const whyNoCoralShadow = (settings: TPatternSettings) =>
 	settings.coral.drawnAs === "lines" || areCoralBeads(settings)
 		? "Only what's filled casts a shadow."
 		: null;

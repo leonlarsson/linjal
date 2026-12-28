@@ -1,8 +1,8 @@
 import type { CSSProperties } from "react";
 
-import type { ISize } from "#/doc/artboard";
 import { startDoc } from "#/editor/keeping/persistence";
 import { FIRST_SIZE, startBlank } from "#/editor/keeping/startingDocs";
+import type { ISize } from "#/lib/size";
 
 import { Icon, Tooltip } from "../kit";
 import { type ITemplate, TEMPLATES } from "../shell/templates";

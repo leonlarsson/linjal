@@ -7,6 +7,7 @@ import { colorOfGradientAt, type TGradientPaint } from "#/doc/look/paint";
 import { withVariant } from "#/doc/patterns/kinds/changeKind";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { makePattern } from "#/doc/patterns/makePattern";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { randomPattern } from "#/doc/patterns/random";
 import { MOST_ORBS, RidgelinesSchema } from "#/doc/patterns/ridgelines/ridgelineSchema";
 import { patternSettingName } from "#/doc/patterns/settings/settingNames";
@@ -26,19 +27,18 @@ import type { TLandform } from "./landforms";
 import { LANDFORM_SETTINGS, newOrb, ORB_SETTINGS, type TOrb } from "./ridgelineSettings";
 import { ownPaceOf, type TLineWave } from "./ridgelineWaves";
 
-type TSettings = Omit<TPattern, "box">;
 type TLand = TPattern["ridgelines"];
 
 const BOX = { minX: 0, minY: 0, maxX: 960, maxY: 540 };
 const STYLES = (patternKindOf("ridgelines").variants ?? []).map((one) => one.value);
 
-const start: TSettings = {
+const start: TPatternSettings = {
 	...startingSettingsOf("ridgelines"),
 	size: 120,
 	count: 20,
 	lineWidth: 1,
 };
-const withLand = (land: Partial<TLand>, more: Partial<TSettings> = {}): TSettings => {
+const withLand = (land: Partial<TLand>, more: Partial<TPatternSettings> = {}): TPatternSettings => {
 	const styled = withVariant(start, more.variant ?? start.variant);
 
 	return { ...styled, ...more, ridgelines: { ...styled.ridgelines, ...land } };
@@ -63,11 +63,12 @@ const withOrbs = (...orbs: Partial<TOrb>[]): Partial<TLand> => ({
 	orbs: orbs.map((orb, i) => ({ ...start.ridgelines.orbs[0], id: `o${i + 1}`, ...orb })),
 });
 const NO_ORBS = withOrbs();
-const shapesOf = (settings: TSettings, box = BOX) => makePattern({ ...settings, box }).shapes;
+const shapesOf = (settings: TPatternSettings, box = BOX) =>
+	makePattern({ ...settings, box }).shapes;
 const linesOf = (shapes: TShape[]) => shapes.filter((shape) => shape.name.startsWith("Line "));
 
 /** What settings draw, as one text: the same for two that draw alike. */
-const drawn = (settings: TSettings, box = BOX) =>
+const drawn = (settings: TPatternSettings, box = BOX) =>
 	JSON.stringify(shapesOf(settings, box), (key, value) =>
 		["id", "groupId", "a", "b"].includes(key) ? undefined : value,
 	);
@@ -125,7 +126,7 @@ const profileOf = (shape: TShape) => {
 };
 
 /** Every line whole, whatever is in front of it. */
-const profilesOf = (settings: TSettings) =>
+const profilesOf = (settings: TPatternSettings) =>
 	linesOf(
 		shapesOf({ ...settings, ridgelines: { ...settings.ridgelines, hiddenLines: "shown" } }),
 	).map(profileOf);
@@ -238,7 +239,7 @@ describe("a land in lines", () => {
 
 	it("takes few curves: a flat line only as many as it's long, and never too many in all", () => {
 		const box = { minX: 0, minY: 0, maxX: 1920, maxY: 1080 };
-		const pointsIn = (settings: TSettings) =>
+		const pointsIn = (settings: TPatternSettings) =>
 			shapesOf(settings, box).reduce((sum, shape) => sum + shape.points.length, 0);
 		const flat = withLand({ tremble: 0, landforms: [], ...NO_ORBS }, { count: 10 });
 		expect(pointsIn(flat)).toBeLessThan(10 * 18 + 10);
@@ -272,7 +273,7 @@ describe("a land in lines", () => {
 const FLOWN_OVER = LANDS.filter(([variant]) => variant !== "waves");
 
 describe("a flight over the land", () => {
-	const inFlight = (settings: TSettings, lines: number) => ({
+	const inFlight = (settings: TPatternSettings, lines: number) => ({
 		...settings,
 		flowShift: lines / (settings.count + 1),
 	});
@@ -484,8 +485,8 @@ describe("a flight over the land", () => {
 describe("what a land's own settings do", () => {
 	const small = { minX: 0, minY: 0, maxX: 320, maxY: 200 };
 	// Every look on one land and every land in one look: between them, each reason to grey a setting.
-	const states = STYLES.flatMap((variant, i): [string, TSettings][] => {
-		const land = (own: Partial<TLand>, more: Partial<TSettings> = {}) =>
+	const states = STYLES.flatMap((variant, i): [string, TPatternSettings][] => {
+		const land = (own: Partial<TLand>, more: Partial<TPatternSettings> = {}) =>
 			withLand(own, { variant, size: 50, count: 8, ...more });
 
 		return [
@@ -508,7 +509,7 @@ describe("what a land's own settings do", () => {
 				land({ landFill: "flat" }, { colors: ["#101010", "#f0f0f0"], lineOpacity: 0 }),
 			],
 			[`${variant}, a line color`, land({ roomAbove: 0 }, { lineColor: "#ff0000" })],
-		].slice(0, i === 0 ? undefined : 1) as [string, TSettings][];
+		].slice(0, i === 0 ? undefined : 1) as [string, TPatternSettings][];
 	});
 
 	it.each(states)(
@@ -859,7 +860,7 @@ describe("a sky with several", () => {
 
 describe("peaks and valleys put on a land", () => {
 	/** How high the land is over its flat line at a place across, on the line nearest to a place down. */
-	const highAt = (settings: TSettings, x: number) => {
+	const highAt = (settings: TPatternSettings, x: number) => {
 		const without = { ...settings.ridgelines, landforms: [] };
 		const [at, flat] = [settings, { ...settings, ridgelines: without }].map((one) =>
 			profilesOf({ ...one, count: 1 }).map((ys) => ys[Math.round(x * BOX.maxX)]),
@@ -919,7 +920,8 @@ describe("peaks and valleys put on a land", () => {
 	});
 
 	it("start as their style does, and stay through another style once placed", () => {
-		const shapesIn = (settings: TSettings) => settings.ridgelines.landforms.map((one) => one.shape);
+		const shapesIn = (settings: TPatternSettings) =>
+			settings.ridgelines.landforms.map((one) => one.shape);
 		expect(shapesIn(start)).toEqual(["mountain"]);
 		expect(shapesIn(withVariant(start, "crater"))).toEqual(["crater"]);
 		expect(shapesIn(withVariant(start, "range"))).toEqual([]);

@@ -1,12 +1,12 @@
-import { MOST_SQUARES } from "../oneLine/oneLineCourse";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 
-import type { TSettings } from "./presetTypes";
+import { MOST_SQUARES } from "../oneLine/oneLineCourse";
 
 /** The size of picture a loop's pace is worked out for, since the settings don't say their own. */
 const USUAL_AREA = 1920 * 1080;
 
 /** About how long One line's line is, in px. */
-export const lengthOfLine = ({ size }: TSettings) =>
+export const lengthOfLine = ({ size }: TPatternSettings) =>
 	USUAL_AREA / Math.max(size, Math.sqrt(USUAL_AREA / MOST_SQUARES));
 
 /** As whole seconds, no longer than a loop can be set to. */
@@ -16,7 +16,7 @@ export const loopOf = (seconds: number) => Math.round(Math.min(Math.max(seconds,
  * How long One line's loop is for what runs along it to be easy to follow, the quickest of it: a
  * pulse goes on to where the next one was, as often as its speed says, a swell to the next swell.
  */
-export const loopOfFlow = (settings: TSettings) => {
+export const loopOfFlow = (settings: TPatternSettings) => {
 	const { pulses, swells } = settings.oneLine;
 	const places = pulses
 		.filter(({ strength }) => strength > 0)

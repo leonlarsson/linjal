@@ -1,7 +1,9 @@
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { MOST_READOUT_CARDS } from "#/doc/patterns/readouts/readoutSchema";
 import { thousandths } from "#/lib/math";
+import { FULL_HD } from "#/lib/size";
 
-import { freeIdIn, type IPlacedList, percent, type TSettings, USUAL_SIZE } from "../settings/items";
+import { freeIdIn, type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { newReadoutCard, READOUT_NAMES, readoutCardsToEdit, type TReadoutCard } from "./readouts";
@@ -75,7 +77,10 @@ export const READOUT_CARD_SETTINGS: TOwnSetting<TReadoutCard>[] = [
 ];
 
 /** The cards. Those the style lays out are taken over once one is changed or another is added. */
-export const placedReadoutCardsOf = (settings: TSettings, picture = USUAL_SIZE): IPlacedList => {
+export const placedReadoutCardsOf = (
+	settings: TPatternSettings,
+	picture = FULL_HD,
+): IPlacedList => {
 	const { readouts } = settings;
 	const cards = readoutCardsToEdit(settings, picture);
 	const withThem = (next: TReadoutCard[]) => ({

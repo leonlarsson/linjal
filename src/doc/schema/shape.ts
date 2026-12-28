@@ -284,3 +284,6 @@ export const ShapeSchema = z.object({
 });
 
 export type TShape = z.output<typeof ShapeSchema>;
+
+/** A transform that changes nothing. */
+export const AT_REST: TTransform = { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 };

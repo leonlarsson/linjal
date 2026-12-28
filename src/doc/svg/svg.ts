@@ -1,5 +1,6 @@
 import { splitAlpha } from "#/lib/color";
 import { isIdentity, round, type TMatrix } from "#/lib/math";
+import { escapeText } from "#/lib/words";
 
 import {
 	type IDisplayList,
@@ -23,10 +24,7 @@ import type { TBlend } from "../schema/look";
 
 const n = (value: number) => String(round(value, 3));
 
-const escapeText = (text: string) =>
-	text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-const BLEND_CSS: Record<TBlend, string> = {
+export const BLEND_CSS: Record<TBlend, string> = {
 	normal: "normal",
 	add: "plus-lighter",
 	screen: "screen",

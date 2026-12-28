@@ -1,13 +1,8 @@
 import { MOST_CITY_PLACES } from "#/doc/patterns/city/citySchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { thousandths } from "#/lib/math";
 
-import {
-	freeIdIn,
-	type IItemList,
-	type IPlacedList,
-	percent,
-	type TSettings,
-} from "../settings/items";
+import { freeIdIn, type IItemList, type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { cityLightAt, isLitOutside } from "./cityLight";
@@ -25,7 +20,7 @@ import {
 	type TCityVehicles,
 } from "./cityThings";
 
-const noDetailInBlocks = ({ variant }: TSettings) =>
+const noDetailInBlocks = ({ variant }: TPatternSettings) =>
 	variant === "blocks" ? "Blocks are plain. Pick another style first." : null;
 
 export const CITY_GROUPS: IOwnGroup[] = [
@@ -230,11 +225,11 @@ export const CITY_THING_SETTINGS: {
 };
 
 /** What a city has several sorts of, by the list it's in: `city.trees` and the like. */
-export const cityListOf = (list: TCityList, { city }: TSettings): IItemList => {
+export const cityListOf = (list: TCityList, { city }: TPatternSettings): IItemList => {
 	const { name, names, letter, most, sorts } = CITY_LISTS[list];
 	const items: ICityItem[] = city[list];
 	const withThem = (next: ICityItem[]) =>
-		({ city: { ...city, [list]: next } }) as Partial<TSettings>;
+		({ city: { ...city, [list]: next } }) as Partial<TPatternSettings>;
 
 	return {
 		name,
@@ -251,7 +246,7 @@ export const cityListOf = (list: TCityList, { city }: TSettings): IItemList => {
 	};
 };
 
-export const placedCityOf = (settings: TSettings): IPlacedList => {
+export const placedCityOf = (settings: TPatternSettings): IPlacedList => {
 	const { city } = settings;
 	const { places } = city;
 	const withThem = (next: TCityPlace[]) => ({ city: { ...city, places: next } });

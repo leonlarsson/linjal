@@ -7,12 +7,12 @@ import { alongLine, blobOf, isDarkColor, ringOf, spacedAlong, type TMapSheet } f
 
 /** The signs maps share: grids, borders, compasses, towns, railways, and what goes by. */
 
-const north = (share: number): TVec => {
+export const north = (share: number): TVec => {
 	const [cos, sin] = turnOf(share);
 
 	return [sin, -cos];
 };
-const out = ([x, y]: TVec, share: number, by: number): TVec => {
+export const out = ([x, y]: TVec, share: number, by: number): TVec => {
 	const [dx, dy] = north(share);
 
 	return [x + dx * by, y + dy * by];

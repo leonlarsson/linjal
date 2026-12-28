@@ -2,11 +2,11 @@ import { PATTERN_COLOR_SETS } from "#/doc/patterns/colors";
 import { thrownFrom } from "#/doc/patterns/holds";
 import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
 import type { TPatternKind } from "#/doc/patterns/kinds/kindTypes";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { APP_NAME } from "#/lib/app";
+import { newSeed } from "#/lib/newSeed";
 
-import type { TPatternSettings } from "../commands/patterns";
-
-import { heldNow, newThrow } from "./patternChoices";
+import { heldNow } from "./patternChoices";
 
 /**
  * Randomize, wherever it's pressed. Chance alone brings a kind back within a few presses, which
@@ -103,7 +103,7 @@ export const thrownApart = <T extends TPatternSettings>(
 	picture?: { width: number; height: number },
 ): T => {
 	const held = heldNow();
-	const throwOne = () => thrownFrom(settings, newThrow(), held, false, picture);
+	const throwOne = () => thrownFrom(settings, newSeed(), held, false, picture);
 	let thrown = throwOne();
 
 	for (let tries = 1; tries < MOST_TRIES && !isApartFromLast(thrown, settings, held); tries++) {

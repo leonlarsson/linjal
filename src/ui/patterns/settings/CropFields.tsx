@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import {
 	CROP_NAMES,
 	cropWith,
-	type IFrameSize,
 	isWhole,
 	MOST_CROP_ZOOM,
 	type TCrop,
@@ -12,13 +12,13 @@ import {
 	zoomOfCrop,
 } from "#/doc/patterns/shared/crop";
 import { boxInsideMargin } from "#/doc/patterns/sizes";
-import type { TPatternSettings } from "#/editor/commands/patterns";
+import type { ISize } from "#/lib/size";
 import { Button, SliderField } from "#/ui/kit";
 
 interface ICropFieldsProps {
 	settings: TPatternSettings;
 	/** The whole picture's size, which the margin comes off. */
-	pictureSize: IFrameSize;
+	pictureSize: ISize;
 	keyOf: (path: string, name: string) => ReactNode;
 	onChange: (patch: Pick<TPatternSettings, "crop">) => void;
 }

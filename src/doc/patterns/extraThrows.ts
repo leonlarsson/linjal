@@ -1,19 +1,9 @@
 import { seededRandom } from "#/lib/math";
 
-import type { TPattern } from "./patternSchema";
+import type { TPatternSettings } from "./patternSchema";
 import type { IOwnGroup } from "./settings/kinds";
 import { ownPatch, ownSettingsOf, ownValueOf } from "./settings/ownSettings";
 
-/**
- * The settings a random pattern leaves as its kind has them, kept as two lists: those that
- * Randomize and Remix change now and then, one at a time and gently, and those they never touch.
- * A test holds every setting no kind throws to one of them, so a new one has to be thought about.
- *
- * Only the buttons do this. What a seed gives (`randomPattern()`), which links and grids go by, is
- * left as it is, so either list can change without a new link version.
- */
-
-type TSettings = Omit<TPattern, "box">;
 type TOwnSetting = IOwnGroup["settings"][number];
 
 interface IExtraThrow {
@@ -176,7 +166,7 @@ const thrownFor = (one: TOwnSetting, now: unknown, random: () => number): unknow
 };
 
 /** Settings a button threw, one of those it usually leaves alone changed too, now and then. */
-export const withExtraThrow = <T extends TSettings>(
+export const withExtraThrow = <T extends TPatternSettings>(
 	settings: T,
 	seed: number,
 	holdsColors = false,

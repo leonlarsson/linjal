@@ -1,5 +1,7 @@
+import { BLEND_CSS } from "#/doc/svg/svg";
 import { toHex } from "#/lib/color";
 import { hashToUnit, invert, multiply, type TMatrix, type TVec } from "#/lib/math";
+import { escapeText } from "#/lib/words";
 
 import { MITER_LIMIT } from "../display/drawList";
 import { GRAIN_TILE, grainDataUrl } from "../look/grain";
@@ -7,7 +9,6 @@ import { conicWedges, type ISpecksPaint, type TResolvedPaint } from "../look/pai
 import { SPECK_TILE, speckUrl } from "../look/specks";
 import { pictureUrl } from "../pixels/draw";
 import type { TEaseCurve } from "../schema/animation";
-import type { TBlend } from "../schema/look";
 import { numberOf, shortColor } from "../svg/compactSvg";
 
 import { withFewerPoints } from "./fewerPoints";
@@ -71,14 +72,6 @@ export interface IMotionSvgOptions {
 	/** What it does at its end: starts over, comes home the way it went, or stops there. */
 	playback?: "loop" | "backAndForth" | "once";
 }
-
-const BLEND_CSS: Record<TBlend, string> = {
-	normal: "normal",
-	add: "plus-lighter",
-	screen: "screen",
-	multiply: "multiply",
-	overlay: "overlay",
-};
 
 /**
  * How far from where it is something may be drawn, in px of the document: a share of its size,
@@ -2292,9 +2285,6 @@ const SEAM: [string, string][] = [
 	["stroke-width", numberOf(SEAM_WIDTH)],
 	["stroke-linejoin", "round"],
 ];
-
-const escapeText = (text: string) =>
-	text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const colorRowOf = (color: string) => {
 	const value = Number.parseInt(color.slice(1).padEnd(8, "f"), 16);

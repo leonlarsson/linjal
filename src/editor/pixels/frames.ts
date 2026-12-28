@@ -92,7 +92,7 @@ const changeFrames = (shape: TPixelShape, next: TPixels, frameId: string, coales
 	goToFrame({ pixels: next }, frameId);
 };
 
-const shapeHere = () => pictureInHand(editor());
+export const shapeHere = () => pictureInHand(editor());
 
 /** A new frame after the one in hand: the same, or with nothing on the layer that's drawn on. */
 export const addFrame = (isEmpty = false) => {

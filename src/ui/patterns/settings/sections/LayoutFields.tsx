@@ -1,10 +1,10 @@
 import { withVariant } from "#/doc/patterns/kinds/changeKind";
 import { MARK_SHAPE_NAMES, markShapeOf, variantOf } from "#/doc/patterns/kinds/kinds";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { ownSettingsOf } from "#/doc/patterns/settings/ownSettings";
 import { whyNoAngle } from "#/doc/patterns/settings/whyGreyed";
 import { dealtAnew } from "#/doc/patterns/shared/dealt";
 import { SIZE_LIMITS, sizeRangeIn } from "#/doc/patterns/sizes";
-import type { TPatternSettings } from "#/editor/commands/patterns";
 import { round } from "#/lib/math";
 import { SelectField, SliderField, VectorField } from "#/ui/kit";
 

@@ -1,7 +1,7 @@
 import { variantOf } from "#/doc/patterns/kinds/kinds";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { isRepeating, repeatFitOf, whyNoRepeat } from "#/doc/patterns/shared/repeats";
 import { offLine } from "#/doc/patterns/shared/wrap";
-import type { TPatternSettings } from "#/editor/commands/patterns";
 import { round, type TVec } from "#/lib/math";
 import { Field, OwnedFields, SegmentedField, SwitchField } from "#/ui/kit";
 

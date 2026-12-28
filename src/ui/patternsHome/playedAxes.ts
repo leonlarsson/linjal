@@ -1,7 +1,7 @@
 import { patternKindOf, whyLeftOut } from "#/doc/patterns/kinds/kinds";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { patternSettingName } from "#/doc/patterns/settings/settingNames";
 import { whyNoAngle } from "#/doc/patterns/settings/whyGreyed";
-import type { TPatternSettings } from "#/editor/commands/patterns";
 
 /**
  * What a hand moving over the print changes (`usePlayed.ts`): one of its settings from left to right and

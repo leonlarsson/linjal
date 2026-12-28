@@ -1,14 +1,9 @@
 import { MOST_GUILLOCHE, MOST_RIBBON_PLACES } from "#/doc/patterns/guilloche/guillocheSchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { thousandths } from "#/lib/math";
+import type { ISize } from "#/lib/size";
 
-import {
-	freeIdIn,
-	type IItemList,
-	type IPictureSize,
-	type IPlacedList,
-	percent,
-	type TSettings,
-} from "../settings/items";
+import { freeIdIn, type IItemList, type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 import { markColorsOf } from "../shared/parts";
 
@@ -42,7 +37,7 @@ import { placeFrom, placeIn } from "./guillochePlaces";
 type TGuillochePart = TRosette | TRibbon | TBorder | TGuillocheField;
 
 /** Whether what a part is drawn in makes no difference to how it's laid: it's one ink. */
-const isOneInk = ({ inks }: TGuillochePart, whole?: TSettings) =>
+const isOneInk = ({ inks }: TGuillochePart, whole?: TPatternSettings) =>
 	inks.length === 1 || (whole ? markColorsOf(whole.colors).length < 2 : false);
 
 /** How a part of a guilloche is inked and how its lines lie, under what each sort has of its own. */
@@ -119,7 +114,7 @@ const partSettings = <T extends TGuillochePart>(kinds: {
 ];
 
 /** Whether a rosette is the first thing drawn whether or not it's set to lie behind. */
-const isAtBack = (id: string, { guilloche }: TSettings) => {
+const isAtBack = (id: string, { guilloche }: TPatternSettings) => {
 	const { fields, ribbons, borders, rosettes } = guilloche;
 	const at = rosettes.findIndex((one) => one.id === id);
 
@@ -304,7 +299,7 @@ export const FIELD_SETTINGS: TOwnSetting<TGuillocheField>[] = [
 	}),
 ];
 
-const noGuillocheShine = ({ guilloche }: TSettings) =>
+const noGuillocheShine = ({ guilloche }: TPatternSettings) =>
 	(guilloche.shines[0]?.strength ?? 0) === 0 ? "Turn up Shine first." : null;
 
 export const GUILLOCHE_GROUPS: IOwnGroup[] = [
@@ -382,7 +377,7 @@ const MIXED_ADD = {
 	hint: "Another design each time, in other colors.",
 };
 
-export const placedRosettesOf = (settings: TSettings, size: IPictureSize): IPlacedList => {
+export const placedRosettesOf = (settings: TPatternSettings, size: ISize): IPlacedList => {
 	const { guilloche, seed, variant } = settings;
 	const { rosettes } = guilloche;
 	const picture = { variant, size };
@@ -430,7 +425,7 @@ const BEND = "bend";
 export const ribbonIdOf = (handleId: string) => handleId.split(":")[0];
 
 /** A guilloche's ribbons, by the places each runs through: a handle on every one. */
-export const placedRibbonsOf = (settings: TSettings, size: IPictureSize): IPlacedList => {
+export const placedRibbonsOf = (settings: TPatternSettings, size: ISize): IPlacedList => {
 	const { guilloche, seed, variant } = settings;
 	const { ribbons } = guilloche;
 	const picture = { variant, size };
@@ -520,7 +515,7 @@ export const placedRibbonsOf = (settings: TSettings, size: IPictureSize): IPlace
 };
 
 /** The borders round a guilloche. */
-export const borderListOf = ({ guilloche, seed }: TSettings): IItemList => {
+export const borderListOf = ({ guilloche, seed }: TPatternSettings): IItemList => {
 	const { borders } = guilloche;
 
 	return {
@@ -541,7 +536,7 @@ export const borderListOf = ({ guilloche, seed }: TSettings): IItemList => {
 };
 
 /** The fields behind a guilloche. */
-export const fieldListOf = ({ guilloche, seed }: TSettings): IItemList => {
+export const fieldListOf = ({ guilloche, seed }: TPatternSettings): IItemList => {
 	const { fields } = guilloche;
 
 	return {

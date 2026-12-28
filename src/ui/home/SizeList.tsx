@@ -1,6 +1,7 @@
 import { useState } from "react";
 
-import { type IArtboardSize, MAX_SIDE, sizeWords, startBlank } from "#/editor/keeping/startingDocs";
+import { type IArtboardSize, MAX_SIDE, startBlank } from "#/editor/keeping/startingDocs";
+import { sizeWords } from "#/lib/size";
 
 import { SizeGlyph } from "../dialogs/SizeGlyph";
 import { Button, InlineNumber } from "../kit";

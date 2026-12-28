@@ -1,12 +1,9 @@
 import { type ReactNode, useEffect, useRef } from "react";
 
 import { settingsAt } from "#/doc/patterns/motion/patternMotion";
-import {
-	EXAMPLE_SIZE,
-	type IPatternExample,
-	pictureOfExample,
-} from "#/editor/examples/patternExamples";
-import { type IPatternPicture } from "#/editor/patterns/patternLink";
+import { type IPatternExample, pictureOfExample } from "#/editor/examples/patternExamples";
+import type { IPatternPicture } from "#/editor/patterns/patternLink";
+import { FULL_HD } from "#/lib/size";
 import { drawDisplayList } from "#/render/canvas/drawCanvas";
 import { usePatternPicture, usePicturesWaiting } from "#/render/pictures/usePatternPicture";
 import { usePatternList } from "#/render/playing/usePatternList";
@@ -57,7 +54,7 @@ const PlayingPicture = ({
 			className={styles.playing}
 			data-playing={isReady || undefined}
 			width={PLAYED_WIDTH}
-			height={(PLAYED_WIDTH * EXAMPLE_SIZE.height) / EXAMPLE_SIZE.width}
+			height={(PLAYED_WIDTH * FULL_HD.height) / FULL_HD.width}
 		/>
 	);
 };

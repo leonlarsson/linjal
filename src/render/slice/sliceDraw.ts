@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import {
 	drawnOutline,
 	type ILaidPattern,
@@ -11,7 +12,6 @@ import {
 	type TSlicePiece,
 	type TSliceSize,
 } from "#/doc/slice/slice";
-import type { TPatternSettings } from "#/editor/commands/patterns";
 import { DEFAULT_GRID } from "#/editor/patterns/patternLink";
 import { keepOnHotReload } from "#/lib/hot";
 import type { TVec } from "#/lib/math";

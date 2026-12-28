@@ -1,3 +1,4 @@
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import {
 	MOST_TURING_PLACES,
 	type TTuringPlace,
@@ -5,7 +6,7 @@ import {
 } from "#/doc/patterns/turing/turingSchema";
 import { thousandths } from "#/lib/math";
 
-import { freeIdIn, type IPlacedList, percent, type TSettings } from "../settings/items";
+import { freeIdIn, type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { newTuringPlace, styleOfTuring, TURING_PLACE_NAMES } from "./turing";
@@ -38,7 +39,7 @@ export const TURING_PLACE_SETTINGS: TOwnSetting<TTuringPlace>[] = [
 ];
 
 /** Places of Turing that grow otherwise. */
-export const placedTuringOf = ({ turing }: TSettings): IPlacedList => {
+export const placedTuringOf = ({ turing }: TPatternSettings): IPlacedList => {
 	const { places } = turing;
 	const withThem = (next: TTuringPlace[]) => ({ turing: { ...turing, places: next } });
 
@@ -74,12 +75,12 @@ export const placedTuringOf = ({ turing }: TSettings): IPlacedList => {
 };
 
 /** Why ridges of Turing keep to no way: none is set, or the style has none. */
-const whyNoCourse = ({ variant, turing }: TSettings) =>
+const whyNoCourse = ({ variant, turing }: TPatternSettings) =>
 	(turing.course === "auto" ? (styleOfTuring(variant).course ?? "none") : turing.course) === "none"
 		? "Set Ridges run to a way first."
 		: null;
 
-const whyDotted = ({ turing }: TSettings) =>
+const whyDotted = ({ turing }: TPatternSettings) =>
 	turing.drawnAs === "dots" ? "Dots have no layers: set Drawn as to Filled or Lines." : null;
 
 export const TURING_GROUPS: IOwnGroup[] = [

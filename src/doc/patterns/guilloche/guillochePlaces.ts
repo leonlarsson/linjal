@@ -1,16 +1,5 @@
 import { clamp, lerp } from "#/lib/math";
-
-/**
- * Where the parts of a guilloche lie in a picture of any shape. They're placed along its longer
- * side and across its shorter one, so what's composed for a wide picture stands on end in a tall
- * one, and what's near an end stays as near it: a rosette in a corner is in the corner of every
- * picture. Everything's measured by the shorter side.
- */
-
-interface ISize {
-	width: number;
-	height: number;
-}
+import type { ISize } from "#/lib/size";
 
 export interface IPlace {
 	x: number;

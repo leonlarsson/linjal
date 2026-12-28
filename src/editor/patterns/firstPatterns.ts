@@ -1,7 +1,7 @@
 import type { TPatternKind } from "#/doc/patterns/kinds/kindTypes";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { randomPattern } from "#/doc/patterns/random";
-
-import type { TPatternSettings } from "../commands/patterns";
+import { FULL_HD } from "#/lib/size";
 
 import { isChosenSize } from "./patternChoices";
 
@@ -66,17 +66,12 @@ export const FIRST_PATTERNS: { kind: TPatternKind; seed: number }[] = [
 	{ kind: "engraving", seed: 14 },
 ];
 
-/** The size they were picked across, which the page opens with. */
-export const FIRST_SIZE = { width: 1920, height: 1080 };
-
 /** On a phone held upright it opens with a phone's, which fills that screen and suits its wallpaper. */
 const FIRST_SIZE_ON_PHONE = { width: 1080, height: 1920 };
 
 /** The size a first visit opens with, by the window it's in. */
 export const firstSizeHere = () =>
-	window.innerWidth < 600 && window.innerHeight > window.innerWidth
-		? FIRST_SIZE_ON_PHONE
-		: FIRST_SIZE;
+	window.innerWidth < 600 && window.innerHeight > window.innerWidth ? FIRST_SIZE_ON_PHONE : FULL_HD;
 
 /**
  * The size a throw gives the next picture: as large as this one, but on a phone held upright, where

@@ -1,29 +1,16 @@
 import { lightnessOf } from "#/lib/color";
+import type { ISize } from "#/lib/size";
 
 import { withExtraThrow } from "./extraThrows";
 import { patternKindOf } from "./kinds/kinds";
 import { makePattern } from "./makePattern";
 import { withPlacesDealt } from "./opArt/opArtLook";
-import type { TPattern } from "./patternSchema";
+import type { TPatternSettings } from "./patternSchema";
 import { randomPattern, thrownCountsOf } from "./random";
 import { withLandformsStanding } from "./ridgelines/landforms";
 import { ownPatch, ownValueOf } from "./settings/ownSettings";
 import { whyNoRepeat } from "./shared/repeats";
 import { withSkyKeptInSight } from "./sky";
-
-/**
- * Holds: what a throw leaves alone. A pattern's settings are three things and its seed: what it is
- * (its kind, that kind's style and the marks' shape), its colors, and its layout, which is the
- * rest: how large, how many, how even, its lines and its frame.
- */
-
-type TSettings = Omit<TPattern, "box">;
-
-interface IPictureSize {
-	width: number;
-	height: number;
-}
-
 export const PATTERN_HOLDS = ["kind", "colors", "layout"] as const;
 export type TPatternHold = (typeof PATTERN_HOLDS)[number];
 export type THeld = Record<TPatternHold, boolean>;
@@ -61,31 +48,33 @@ export const OWN_COLOR_SETTINGS = [
 ];
 const FRAME_SETTINGS = ["margin", "marginPaint", "borders", "clipsToMargin"] as const;
 
-const picked = <TKey extends keyof TSettings>(from: TSettings, keys: readonly TKey[]) =>
-	Object.fromEntries(keys.map((key) => [key, from[key]])) as Pick<TSettings, TKey>;
+const picked = <TKey extends keyof TPatternSettings>(
+	from: TPatternSettings,
+	keys: readonly TKey[],
+) => Object.fromEntries(keys.map((key) => [key, from[key]])) as Pick<TPatternSettings, TKey>;
 
 /** Whether a One line's colors go by a shape another hasn't, on which they'd all be one. */
-const missesShapeOf = (from: TSettings, to: TSettings) =>
+const missesShapeOf = (from: TPatternSettings, to: TPatternSettings) =>
 	from.oneLine.coloring === "focus" && to.oneLine.focuses.length === 0;
 
 /** Settings with how another pattern of the kind deals its colors, where that's the kind's own to say. */
-const withOwnColorsOf = (from: TSettings, to: TSettings): TSettings =>
+const withOwnColorsOf = (from: TPatternSettings, to: TPatternSettings): TPatternSettings =>
 	from.kind !== to.kind || missesShapeOf(from, to)
 		? to
-		: OWN_COLOR_SETTINGS.reduce<TSettings>((next, path) => {
+		: OWN_COLOR_SETTINGS.reduce<TPatternSettings>((next, path) => {
 				const value = ownValueOf(from, path);
 
 				return value === undefined ? next : { ...next, ...ownPatch(next, path, value) };
 			}, to);
 
 /** Settings with the draft someone drew in another, which goes with its style. */
-const withOwnDraftOf = (from: TSettings, to: TSettings): TSettings => ({
+const withOwnDraftOf = (from: TPatternSettings, to: TPatternSettings): TPatternSettings => ({
 	...to,
 	weave: { ...to.weave, ownDraft: from.weave.ownDraft },
 });
 
 /** Settings with another pattern's frame: its margin, what fills that, and its borders. */
-export const withFrameOf = (from: TSettings, to: TSettings): TSettings => ({
+export const withFrameOf = (from: TPatternSettings, to: TPatternSettings): TPatternSettings => ({
 	...to,
 	...picked(from, FRAME_SETTINGS),
 });
@@ -103,7 +92,7 @@ const samePlaceIn = (value: number, [low, high]: [number, number], [to, end]: [n
  * many for that one as they were for their own, since a size means something else on each; and
  * the settings only that kind has are its own.
  */
-const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
+const withLayoutOf = (from: TPatternSettings, to: TPatternSettings): TPatternSettings => {
 	const kept = { ...from, ...picked(to, KIND_SETTINGS), ...picked(to, COLOR_SETTINGS) };
 	const next = { ...kept, seed: to.seed };
 
@@ -181,7 +170,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 };
 
 /** Light can't shine on paper: a glow thrown for a dark ground goes out on a light one. */
-const withGlowFor = (from: TSettings, to: TSettings): TSettings => {
+const withGlowFor = (from: TPatternSettings, to: TPatternSettings): TPatternSettings => {
 	const isLight = lightnessOf(to.colors[0]) > 0.62;
 	const wasLight = lightnessOf(from.colors[0]) > 0.62;
 
@@ -211,7 +200,7 @@ const withGlowFor = (from: TSettings, to: TSettings): TSettings => {
  * doesn't, a tiling has its own way, but not light on the first color alone, which would lose
  * the others.
  */
-const colorsOf = (from: TSettings, to: TSettings) => {
+const colorsOf = (from: TPatternSettings, to: TPatternSettings) => {
 	const kept = picked(from, COLOR_SETTINGS);
 	const isLaid = patternKindOf(from.kind).uses.includes("coloring");
 
@@ -225,7 +214,11 @@ const colorsOf = (from: TSettings, to: TSettings) => {
 };
 
 /** Settings thrown over others, with what's held as it was. */
-export const withHeld = (from: TSettings, thrown: TSettings, held: THeld): TSettings => {
+export const withHeld = (
+	from: TPatternSettings,
+	thrown: TPatternSettings,
+	held: THeld,
+): TPatternSettings => {
 	let next = thrown;
 
 	if (held.kind) {
@@ -253,9 +246,10 @@ export const randomPatternFor = (
 		repeats,
 		repeatLayout,
 		finishes = [],
-	}: Pick<TSettings, "repeats" | "repeatLayout"> & Partial<Pick<TSettings, "finishes">>,
+	}: Pick<TPatternSettings, "repeats" | "repeatLayout"> &
+		Partial<Pick<TPatternSettings, "finishes">>,
 	seed: number,
-	kind?: TSettings["kind"],
+	kind?: TPatternSettings["kind"],
 ) => {
 	const couldRepeat = !kind || whyNoRepeat({ kind }) === null;
 	let thrown = randomPattern(seed, kind);
@@ -268,10 +262,10 @@ export const randomPatternFor = (
 };
 
 /** Another throw of the same settings, by another seed: Shuffle. */
-export const shuffled = <T extends TSettings>(
+export const shuffled = <T extends TPatternSettings>(
 	settings: T,
 	seed = settings.seed + 1,
-	picture?: IPictureSize,
+	picture?: ISize,
 ): T => withPlacesDealt(withSkyKeptInSight(settings, { ...settings, seed }, picture));
 
 /**
@@ -279,12 +273,12 @@ export const shuffled = <T extends TSettings>(
  * goes too, unless the layout is held, so a throw always gives another picture (Undo brings back
  * the one before). In a picture as large as `picture`, which says where the land comes to stand in it.
  */
-export const thrownFrom = <T extends TSettings>(
+export const thrownFrom = <T extends TPatternSettings>(
 	settings: T,
 	seed: number,
 	held: THeld,
 	keepsKind = false,
-	picture?: IPictureSize,
+	picture?: ISize,
 ): T => {
 	const kind = keepsKind || held.kind ? settings.kind : undefined;
 	const thrown = randomPatternFor(settings, seed, kind);
@@ -302,7 +296,7 @@ export const thrownFrom = <T extends TSettings>(
 };
 
 /** A pattern small enough to make in a moment, whose lines and marks are where they'd be in a large one. */
-const drawnSmall = (settings: TSettings) => {
+const drawnSmall = (settings: TPatternSettings) => {
 	const { shapes } = makePattern({
 		...settings,
 		count: Math.min(settings.count, 60),
@@ -320,5 +314,5 @@ const drawnSmall = (settings: TSettings) => {
 };
 
 /** Whether another seed gives this pattern another look: plain hexagons are the same every time. */
-export const seedMatters = (settings: TSettings) =>
+export const seedMatters = (settings: TPatternSettings) =>
 	drawnSmall(settings) !== drawnSmall(shuffled(settings));

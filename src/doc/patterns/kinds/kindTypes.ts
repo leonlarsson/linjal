@@ -207,7 +207,4 @@ export interface IPatternKind {
 export type TPatternSettingsLike = Pick<TPattern, "kind" | "size" | "count"> &
 	Partial<Pick<TPattern, TStartingSetting | "colors">>;
 
-/** What a pattern goes by, whatever box it fills. */
-export type TUnboxed = Omit<TPattern, "box">;
-
 export type TBox = TPattern["box"];

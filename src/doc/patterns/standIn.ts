@@ -1,3 +1,4 @@
+import { AT_REST } from "#/doc/schema/shape";
 import { parseColor } from "#/lib/color";
 import { boundsOf, type IBounds, isEmptyBounds, type TVec } from "#/lib/math";
 
@@ -52,8 +53,6 @@ const namedIn = (doc: TDoc): Set<string> => {
 
 	return named;
 };
-
-const AT_REST: TTransform = { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 };
 
 /**
  * What a pattern made in a document whose patterns have been made for a time

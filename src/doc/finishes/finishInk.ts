@@ -1,3 +1,4 @@
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { labOf, parseColor, type TLab, toHex } from "#/lib/color";
 import { clamp, lerp } from "#/lib/math";
 import { dot3 } from "#/lib/vector3";
@@ -253,36 +254,33 @@ export const inOneInk = (
 	];
 };
 
-/** A pattern's settings with no finishes, as they are without their keyframes. */
-export type TAtRest = Omit<TPattern, "box">;
-
 /**
  * A finish that's judged by the picture at rest, as a moving pattern's settings have it at a time: it
  * takes along what the pattern is then, wherever that frame is made and drawn. It's no part of a
  * document or a link.
  */
-type TPosedFinish = TFinish & { atRest?: TAtRest };
+type TPosedFinish = TFinish & { atRest?: TPatternSettings };
 
 /** The finishes that pick their colors once for a whole loop: an ink its coats, pixels their palette. */
 export const goesByRest = ({ kind }: Pick<TFinish, "kind">) => kind === "ink" || kind === "pixels";
 
-export const atRestOf = (finishes: TFinish[]): TAtRest | null =>
-	finishes.reduce<TAtRest | null>(
+export const atRestOf = (finishes: TFinish[]): TPatternSettings | null =>
+	finishes.reduce<TPatternSettings | null>(
 		(found, finish) => found ?? (finish as TPosedFinish).atRest ?? null,
 		null,
 	);
 
 /** What each pattern is at rest, made once for all the frames of its loop. */
-const restOf = new WeakMap<object, TAtRest>();
+const restOf = new WeakMap<object, TPatternSettings>();
 
 /** Settings as they are at a time, with what they are at rest for the finishes that go by it. */
-export const withRestKept = <T extends TAtRest>(posed: T, settings: T): T => {
+export const withRestKept = <T extends TPatternSettings>(posed: T, settings: T): T => {
 	if (posed === settings || !settings.finishes.some(goesByRest)) {
 		return posed;
 	}
 
 	const { box: _, ...own } = settings as T & Partial<TPattern>;
-	const atRest = restOf.get(settings) ?? ({ ...own, finishes: [] } as unknown as TAtRest);
+	const atRest = restOf.get(settings) ?? ({ ...own, finishes: [] } as unknown as TPatternSettings);
 	restOf.set(settings, atRest);
 
 	return {

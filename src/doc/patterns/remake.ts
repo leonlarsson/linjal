@@ -1,3 +1,4 @@
+import { AT_REST } from "#/doc/schema/shape";
 import type { TVec } from "#/lib/math";
 
 import { finishIdOf, isSameUnfinished, withFinishSheet } from "../finishes/finishSheet";
@@ -5,7 +6,7 @@ import { membersOf } from "../groups";
 import type { TDoc, TGroup } from "../schema";
 import type { TShape, TTransform } from "../schema/shape";
 
-import { AT_REST, doneKnown, doneTo, transformCarried } from "./carry";
+import { doneKnown, doneTo, transformCarried } from "./carry";
 import { callingBySize, newIdsIn, pairedPlaces } from "./ids";
 import type { TBox } from "./kinds/kindTypes";
 import { makePattern } from "./makePattern";

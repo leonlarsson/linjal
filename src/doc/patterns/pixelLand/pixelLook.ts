@@ -1,4 +1,4 @@
-import type { TPattern } from "#/doc/patterns/patternSchema";
+import type { TPattern, TPatternSettings } from "#/doc/patterns/patternSchema";
 
 import { isMoonUp } from "./pixelHours";
 
@@ -258,10 +258,8 @@ export const PIXEL_COLOR_SETS = PIXEL_COLORS.map(({ name, colors, landColors }) 
 /** The most colors a Pixel land takes: five for the sky, and four for the land. */
 export const MOST_PIXEL_COLORS = 9;
 
-type TThrown = Omit<TPattern, "box">;
-
 /** A random Pixel land: a land, colors made for it, and an hour that suits those. */
-export const pixelLandLook = <T extends TThrown>(thrown: T, random: () => number): T => {
+export const pixelLandLook = <T extends TPatternSettings>(thrown: T, random: () => number): T => {
 	const pick = <TItem>(items: readonly TItem[]) => items[Math.floor(random() * items.length)];
 	const share = (low: number, high: number) =>
 		Math.round((low + random() * (high - low)) * 100) / 100;

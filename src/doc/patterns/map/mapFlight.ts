@@ -5,7 +5,7 @@ import { turnOf } from "../coral/coralGrowth";
 
 import { mapNames } from "./mapPlaces";
 import { alongLine, blobOf, ringOf, rounder, spacedAlong, type TMapSheet } from "./mapSheet";
-import { drawGrid, drawRailways, drawRoads, drawTops, drawTravelers } from "./mapSigns";
+import { drawGrid, drawRailways, drawRoads, drawTops, drawTravelers, out } from "./mapSigns";
 
 /**
  * A chart to fly by: the busiest map there is. Airspace stacked in shelves with its floor and top
@@ -51,16 +51,6 @@ const WARNED = [
 	["WEATHER RADIO", "ON 121.2"],
 ];
 
-const north = (share: number): TVec => {
-	const [cos, sin] = turnOf(share);
-
-	return [sin, -cos];
-};
-const out = ([x, y]: TVec, share: number, by: number): TVec => {
-	const [dx, dy] = north(share);
-
-	return [x + dx * by, y + dy * by];
-};
 export const drawFlight = (sheet: TMapSheet) => {
 	const { inks, width, height } = sheet;
 	const { ink, accent, water: blue, relief, paper } = inks;

@@ -1,7 +1,9 @@
 import { ellipseShape, makeGroup, newShapeOf, rectShape } from "#/doc/makers";
+import { turnOf } from "#/doc/patterns/pixelLand/pixelTime";
 import type { TShape, TTransform } from "#/doc/schema/shape";
+import { AT_REST } from "#/doc/schema/shape";
 import { withAlpha } from "#/lib/color";
-import { clamp, lerp, mod, TAU, type TVec } from "#/lib/math";
+import { clamp, lerp, TAU, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import {
@@ -558,13 +560,6 @@ const madeOf = (options: TOptions): IMade => {
 	return made;
 };
 
-/** How far into its turn a setting is, from 0 to just under 1: a whole turn is none at all. */
-const turnOf = (shift: number) => {
-	const turn = mod(shift, 1);
-
-	return turn > 1 - 1e-7 || turn < 1e-7 ? 0 : turn;
-};
-
 /**
  * The shapes of a sound in a group, one to a step of loudness, the quietest under the rest. The
  * same points and lines go into every one of them, wherever they are, so they're traced once.
@@ -609,8 +604,6 @@ const shapesOf = (
 
 		return { ...shape, points, edges };
 	});
-
-const AT_REST: TTransform = { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 };
 
 /** A plain area with no line round it. */
 const areaOf = (shape: TShape, rest: Partial<TShape>): TShape => ({

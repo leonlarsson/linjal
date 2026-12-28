@@ -1,6 +1,7 @@
 import { newId } from "#/doc/ids";
 import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { withOwnScaled } from "#/doc/patterns/settings/ownSettings";
 import { cropOf, WHOLE_PATTERN } from "#/doc/patterns/shared/crop";
 import {
@@ -16,8 +17,7 @@ import { colorWordOf } from "#/lib/colorWords";
 import { clamp, seededRandom, TAU } from "#/lib/math";
 import { capitalized } from "#/lib/words";
 
-import type { TPatternSettings } from "../commands/patterns";
-import { type IPatternPicture } from "../patterns/patternLink";
+import type { IPatternPicture } from "../patterns/patternLink";
 
 /** What a new print is: the patterns, inks and papers put forward, and how they're put together. */
 

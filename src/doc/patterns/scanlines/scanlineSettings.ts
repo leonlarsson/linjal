@@ -1,3 +1,4 @@
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import {
 	MOST_SCANLINES_BANDS,
 	MOST_SCANLINES_PICTURES,
@@ -6,15 +7,9 @@ import {
 	ScanlinesStrokeSchema,
 } from "#/doc/patterns/scanlines/scanlineSchema";
 import { clamp, thousandths } from "#/lib/math";
+import type { ISize } from "#/lib/size";
 
-import {
-	freeIdIn,
-	type IItemList,
-	type IPictureSize,
-	type IPlacedList,
-	percent,
-	type TSettings,
-} from "../settings/items";
+import { freeIdIn, type IItemList, type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { isSolid, type TScanlinesPicture } from "./scanlinePictures";
@@ -28,13 +23,13 @@ import {
 	type TScanlinesStroke,
 } from "./scanlinesLook";
 
-type TScanlinesBand = TSettings["scanlines"]["bands"][number];
+type TScanlinesBand = TPatternSettings["scanlines"]["bands"][number];
 
-type TScanlinesFault = TSettings["scanlines"]["faults"][number];
+type TScanlinesFault = TPatternSettings["scanlines"]["faults"][number];
 
-type TScanlinesGhost = TSettings["scanlines"]["ghosts"][number];
+type TScanlinesGhost = TPatternSettings["scanlines"]["ghosts"][number];
 
-const noPixels = ({ scanlines }: TSettings) =>
+const noPixels = ({ scanlines }: TPatternSettings) =>
 	scanlines.pixelWidth < 0.5 ? "Turn up Pixel width first." : null;
 
 export const SCANLINES_GROUPS: IOwnGroup[] = [
@@ -446,7 +441,7 @@ export const SCREEN_FAULT_SETTINGS: TOwnSetting<TScanlinesFault>[] = [
 ];
 
 /** Why a ghost doesn't show: every one of them is all the pictures over again. */
-const whyNoGhost = ({ id }: TScanlinesGhost, settings: TSettings) => {
+const whyNoGhost = ({ id }: TScanlinesGhost, settings: TPatternSettings) => {
 	const count = picturesIn(settings).length;
 	const shown = ghostsShownWith(count);
 
@@ -466,7 +461,7 @@ export const SCREEN_GHOST_SETTINGS: TOwnSetting<TScanlinesGhost>[] = [
 ].map((one) => ({ ...one, whyOff: (ghost, whole) => (whole ? whyNoGhost(ghost, whole) : null) }));
 
 /** What's on the screen of Scanlines. What the seed dealt is taken over, all of it, once one is changed. */
-export const placedPicturesOf = (settings: TSettings): IPlacedList => {
+export const placedPicturesOf = (settings: TPatternSettings): IPlacedList => {
 	const { scanlines } = settings;
 	const pictures = picturesIn(settings);
 	const withThem = (next: TScanlinesPicture[]) => ({
@@ -474,7 +469,7 @@ export const placedPicturesOf = (settings: TSettings): IPlacedList => {
 	});
 	const withOne = (id: string, change: (one: TScanlinesPicture) => Partial<TScanlinesPicture>) =>
 		withThem(pictures.map((one) => (one.id === id ? { ...one, ...change(one) } : one)));
-	const shorter = (size: IPictureSize) => Math.min(size.width, size.height) / size.height;
+	const shorter = (size: ISize) => Math.min(size.width, size.height) / size.height;
 
 	return {
 		id: "pictures",
@@ -510,10 +505,10 @@ export const placedPicturesOf = (settings: TSettings): IPlacedList => {
 
 /** Bands of light and faults go right across, so their handles stand one side each and move up and down. */
 export const placedRowsOf = <K extends "bands" | "faults">(
-	settings: TSettings,
+	settings: TPatternSettings,
 	key: K,
 	{ x, ...names }: Pick<IPlacedList, "id" | "name" | "names"> & { x: number },
-	makeOne: (id: string) => TSettings["scanlines"][K][number],
+	makeOne: (id: string) => TPatternSettings["scanlines"][K][number],
 ): IPlacedList => {
 	const { scanlines } = settings;
 	const items: { id: string; y: number; isPlaced: boolean }[] = scanlines[key];
@@ -539,7 +534,7 @@ export const placedRowsOf = <K extends "bands" | "faults">(
 };
 
 /** The strokes of a cell. Those made of the colors are taken over, all of them, once one is changed. */
-export const strokeListOf = (settings: TSettings): IItemList => {
+export const strokeListOf = (settings: TPatternSettings): IItemList => {
 	const { scanlines } = settings;
 	const strokes = strokesIn(settings);
 	const withThem = (next: TScanlinesStroke[]) => ({ scanlines: { ...scanlines, strokes: next } });
@@ -565,7 +560,7 @@ export const strokeListOf = (settings: TSettings): IItemList => {
 	};
 };
 
-export const ghostListOf = ({ scanlines }: TSettings): IItemList => {
+export const ghostListOf = ({ scanlines }: TPatternSettings): IItemList => {
 	const { ghosts } = scanlines;
 	const withThem = (next: TScanlinesGhost[]) => ({
 		scanlines: { ...scanlines, ghosts: next.map((one) => ({ ...one, isPlaced: true })) },

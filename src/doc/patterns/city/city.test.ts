@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import { CityCloudsSchema, CityColorSetSchema } from "#/doc/patterns/city/citySchema";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { makePattern } from "#/doc/patterns/makePattern";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { parseColor } from "#/lib/color";
 
-import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
 import type { TOwnSetting } from "../settings/kinds";
 import { ownPatch, ownSettingsOf } from "../settings/ownSettings";
@@ -19,14 +19,16 @@ import { CITY_PLACE_SETTINGS, CITY_THING_SETTINGS, cityListOf } from "./citySett
 import { facePart, LEVEL, PART } from "./citySheet";
 import { CITY_LISTS, type TCityList } from "./cityThings";
 
-type TSettings = Omit<TPattern, "box">;
-
 const SIZE = { width: 640, height: 400 };
 const BOX = { minX: 0, minY: 0, maxX: SIZE.width, maxY: SIZE.height };
-const start = (): TSettings => ({ ...startingSettingsOf("isometricCity"), size: 50, seed: 7 });
+const start = (): TPatternSettings => ({
+	...startingSettingsOf("isometricCity"),
+	size: 50,
+	seed: 7,
+});
 
 /** Every outline of a picture with its color, as words to compare. */
-const outlinesOf = (settings: TSettings) =>
+const outlinesOf = (settings: TPatternSettings) =>
 	makePattern({ ...settings, box: BOX }).shapes.flatMap(({ points, edges, fill }) => {
 		const byId = new Map(points.map((point) => [point.id, point]));
 		const loops: { words: string; xs: number[]; ys: number[] }[] = [];
@@ -56,8 +58,8 @@ const outlinesOf = (settings: TSettings) =>
 		return loops;
 	});
 
-const wordsOf = (settings: TSettings) => outlinesOf(settings).map(({ words }) => words);
-const pictureOf = (settings: TSettings) => wordsOf(settings).join("|");
+const wordsOf = (settings: TPatternSettings) => outlinesOf(settings).map(({ words }) => words);
+const pictureOf = (settings: TPatternSettings) => wordsOf(settings).join("|");
 
 /** Its least, middle and largest value, or all its choices. */
 const valuesOf = <T>(one: TOwnSetting<T>): unknown[] =>
@@ -160,7 +162,7 @@ describe("an isometric city", () => {
 
 			return g > 150 && r < 90 && b < 90;
 		};
-		const greenIn = (places: TSettings["city"]["places"]) =>
+		const greenIn = (places: TPatternSettings["city"]["places"]) =>
 			outlinesOf({ ...settings, city: { ...settings.city, hour: 12, places, colorSets } }).filter(
 				isGreen,
 			);
@@ -199,7 +201,7 @@ describe("an isometric city", () => {
 		const [first] = settings.city.places;
 		const center = { ...first, id: "center", kind: "center", x: 0.5, y: 0.4, height: 1 } as const;
 		const lake = { ...first, id: "lake", kind: "lake", x: 0.5, y: 0.75, reach: 0.3 } as const;
-		const builtOf = (places: TSettings["city"]["places"]) =>
+		const builtOf = (places: TPatternSettings["city"]["places"]) =>
 			builtCityOf({ ...settings, city: { ...settings.city, places }, box: BOX });
 		const inWater = ({ windows }: ReturnType<typeof builtOf>) =>
 			windows.flatMap((window) => window.inWater.flat());

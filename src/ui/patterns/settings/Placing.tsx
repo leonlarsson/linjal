@@ -1,9 +1,9 @@
 import { type ReactNode, useState } from "react";
 
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { pickedIn } from "#/doc/patterns/settings/itemLists";
 import type { IItemList, IPlacedList } from "#/doc/patterns/settings/items";
 import type { TOwnSetting } from "#/doc/patterns/settings/kinds";
-import type { TPatternSettings } from "#/editor/commands/patterns";
 import { Button, Menu, MenuItem, MenuPopup, MenuTrigger, OwnedFields, Tooltip } from "#/ui/kit";
 
 import type { IOrbsProps } from "./lists/RidgelineLists";

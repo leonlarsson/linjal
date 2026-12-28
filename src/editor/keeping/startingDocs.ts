@@ -1,5 +1,5 @@
-import type { ISize } from "#/doc/artboard";
 import { newDoc } from "#/doc/makers";
+import type { ISize } from "#/lib/size";
 
 import { openPatternDialog, randomPatternSettings } from "../commands/patterns";
 import { pickFilesToImport, startFromFiles } from "../importing";
@@ -36,8 +36,6 @@ export const FIRST_SIZE: ISize = { width: 512, height: 512 };
 
 /** The largest artboard side offered: beyond it a canvas gets too big to draw. */
 export const MAX_SIDE = 8192;
-
-export const sizeWords = ({ width, height }: ISize) => `${width} × ${height}`;
 
 /** A blank document on an artboard of a size. */
 export const startBlank = ({ width, height }: ISize) =>

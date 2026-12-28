@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import type { TPatternSettings } from "#/editor/commands/patterns";
-import { type IPatternPicture } from "#/editor/patterns/patternLink";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
+import type { IPatternPicture } from "#/editor/patterns/patternLink";
 import { onSheet } from "#/editor/patterns/prints";
 import { keepOnHotReload } from "#/lib/hot";
 import { type IWholeWork, makeWhole } from "#/render/pictures/smallPictures";

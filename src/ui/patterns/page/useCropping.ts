@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { cropOf, whyNoCrop } from "#/doc/patterns/shared/crop";
-import type { TPatternSettings } from "#/editor/commands/patterns";
 import type { TPatternView } from "#/editor/patterns/patternChoices";
-import { type IPatternPicture } from "#/editor/patterns/patternLink";
+import type { IPatternPicture } from "#/editor/patterns/patternLink";
 
 import type { ICropping } from "../handles/CropOverlay";
 import { usePictureHistory } from "../usePictureHistory";

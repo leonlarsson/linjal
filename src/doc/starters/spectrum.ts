@@ -17,6 +17,8 @@ import { FacetsSchema } from "../schema/look";
 import type { TPaint } from "../schema/paint";
 import { FollowSchema, type TEdge, type TPoint, TrailSchema, type TShape } from "../schema/shape";
 
+import { noStroke } from "./noStroke";
+
 /** The loop in seconds, and how many times the light goes through in it. */
 const DURATION = 4;
 const LAPS = 2;
@@ -61,20 +63,6 @@ const meet = (from: TVec, going: TVec, a: TVec, b: TVec): TVec => {
 	const t = ((a[0] - from[0]) * along[1] - (a[1] - from[1]) * along[0]) / cross;
 
 	return add(from, going, t);
-};
-
-const noStroke: TShape["stroke"] = {
-	enabled: false,
-	paint: { kind: "solid", color: "#ffffff" },
-	width: 1,
-	cap: "round",
-	join: "round",
-	dashLength: 0,
-	dashGap: 0,
-	dashOffset: 0,
-	trimStart: 0,
-	trimEnd: 1,
-	widthProfile: [],
 };
 
 /** A colour that fades along a line across the shape's points: from `from` to `to`, as places on the page. */

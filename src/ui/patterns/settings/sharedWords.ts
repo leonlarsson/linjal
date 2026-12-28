@@ -1,4 +1,4 @@
-import type { TPatternSettings } from "#/editor/commands/patterns";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { round } from "#/lib/math";
 import { percentOf } from "#/lib/words";
 
@@ -13,9 +13,6 @@ export const MOST_COLORS = 6;
  */
 export const sharesFor = (shares: number[], count: number, change: (list: number[]) => number[]) =>
 	shares.length === 0 ? [] : change(Array.from({ length: count }, (_, i) => shares[i] ?? 1));
-
-/** The picture's size where nobody says: a common screen's. */
-export const PICTURE_SIZE = { width: 1920, height: 1080 };
 
 /** How many of something are in the picture, as a folded section says it. */
 export const countInWords = (count: number) => (count === 0 ? "None" : `${count} in the picture`);

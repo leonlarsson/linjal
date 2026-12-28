@@ -1,7 +1,7 @@
-import type { ISize } from "#/doc/artboard";
 import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { blocksFor } from "#/doc/pixels/blockLoader";
 import { readDoc } from "#/editor/keeping/library";
+import type { ISize } from "#/lib/size";
 
 import { spareCanvas } from "../canvas/context";
 import { renderToCanvas } from "../canvas/drawCanvas";

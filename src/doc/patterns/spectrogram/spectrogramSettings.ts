@@ -1,13 +1,9 @@
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { MOST_SPECTROGRAM_VOICES } from "#/doc/patterns/spectrogram/spectrogramSchema";
 import { clamp, lerp, mod, TAU, type TVec, thousandths } from "#/lib/math";
+import type { ISize } from "#/lib/size";
 
-import {
-	freeIdIn,
-	type IPictureSize,
-	type IPlacedList,
-	percent,
-	type TSettings,
-} from "../settings/items";
+import { freeIdIn, type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { ringOf, turnAt } from "./spectrogram";
@@ -20,9 +16,9 @@ import {
 	type TSpectrogramVoice,
 } from "./spectrogramSound";
 
-const isStraight = ({ spectrogram }: TSettings) => spectrogram.layout === "straight";
+const isStraight = ({ spectrogram }: TPatternSettings) => spectrogram.layout === "straight";
 
-const noSweep = ({ spectrogram }: TSettings) =>
+const noSweep = ({ spectrogram }: TPatternSettings) =>
 	Number.isInteger(spectrogram.sweeps[0]?.at ?? 0)
 		? "Move the sweep into the picture first."
 		: null;
@@ -340,8 +336,8 @@ const heightInRow = (y: number, laneCount: number) => {
 
 /** A Spectrogram's sounds. Those the seed dealt are taken over, all of them, once one is changed. */
 export const placedVoicesOf = (
-	settings: TSettings,
-	{ width, height }: IPictureSize,
+	settings: TPatternSettings,
+	{ width, height }: ISize,
 ): IPlacedList => {
 	const { spectrogram, flowShift } = settings;
 	const { laneCount, pitchStretch } = spectrogram;

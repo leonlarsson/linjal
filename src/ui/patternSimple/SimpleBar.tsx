@@ -6,7 +6,7 @@ import { colorSetPatch } from "#/doc/patterns/colors";
 import { withKind } from "#/doc/patterns/kinds/changeKind";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import type { IColorSet, TPatternKind } from "#/doc/patterns/kinds/kindTypes";
-import type { TPatternSettings } from "#/editor/commands/patterns";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import type { IPatternExample } from "#/editor/examples/patternExamples";
 
 import { Button, type TIconName, TitleButton, Tooltip, useDialogInFront } from "../kit";

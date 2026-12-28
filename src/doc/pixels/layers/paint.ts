@@ -87,7 +87,7 @@ const drawPaint = (
 	}
 };
 
-const CHANNELS = ["of", "shade", "nx", "ny", "isFixed"] as const;
+export const CHANNELS = ["of", "shade", "nx", "ny", "isFixed"] as const;
 
 /** A paint whose every pixel is one of another's; `from` says which, by column and by row, -1 for none. */
 const paintFrom = (paint: IPaint, across: readonly number[], down: readonly number[]) => {

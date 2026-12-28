@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { type ISize, LARGEST_SIDE } from "#/doc/artboard";
+import { LARGEST_SIDE } from "#/doc/artboard";
 import { finishSheetOf, finishSheetOver } from "#/doc/finishes/finishSheet";
 import { newId } from "#/doc/ids";
 import { newDocOf } from "#/doc/makers";
@@ -14,23 +14,21 @@ import {
 	type TPatternMotion,
 	tracksOfMotion,
 } from "#/doc/patterns/motion/patternMotion";
-import { PatternSchema, type TPattern } from "#/doc/patterns/patternSchema";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
+import { PatternSettingsSchema, type TPattern } from "#/doc/patterns/patternSchema";
 import { randomPattern } from "#/doc/patterns/random";
 import { OWN_KEYS, withOwnScaled } from "#/doc/patterns/settings/ownSettings";
 import { BackgroundSchema } from "#/doc/schema";
 import { AnimationSchema } from "#/doc/schema/animation";
-import { type TShape } from "#/doc/schema/shape";
+import type { TShape } from "#/doc/schema/shape";
 import { ColorSchema } from "#/doc/schema/values";
-
-import { type TPatternSettings } from "../commands/patterns";
+import type { ISize } from "#/lib/size";
 
 import { withStoredColors } from "./heldColors";
 import { olderToNow } from "./olderLinks";
 
 /** The most tiles a grid has along a side. */
 export const MOST_GRID_SIDE = 12;
-
-const SettingsSchema = PatternSchema.omit({ box: true });
 
 /**
  * Which version of the generator a link was made for, written into every link as `v`. A link
@@ -56,7 +54,7 @@ export const GridSchema = z.object({
 	/** The link version whose kinds its throws are of, so a grid keeps its patterns as kinds are added. */
 	kindsAsOf: z.number().int().default(PATTERN_LINK_VERSION),
 	/** The tiles given a pattern of their own instead of a random one, by their place in the grid. */
-	ownTiles: z.record(z.string(), SettingsSchema).default({}),
+	ownTiles: z.record(z.string(), PatternSettingsSchema).default({}),
 });
 
 export type TPatternGrid = z.output<typeof GridSchema>;
@@ -361,7 +359,10 @@ const LAST_WITHOUT_KINDS = 2;
  * version draws them; null when they can't be read.
  */
 export const settingsOfHeld = (version: number, held: object): TPatternSettings | null => {
-	const settings = SettingsSchema.safeParse({ ...DEFAULT_PATTERN, ...olderToNow(version, held) });
+	const settings = PatternSettingsSchema.safeParse({
+		...DEFAULT_PATTERN,
+		...olderToNow(version, held),
+	});
 
 	return settings.success ? settings.data : null;
 };
