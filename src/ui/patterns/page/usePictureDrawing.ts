@@ -23,11 +23,9 @@ interface ISeen {
 	left: number;
 	top: number;
 	room: ISize;
-	/** How far its middle is from the room's. */
 	middle: [number, number];
 }
 
-/** The tile whose copies are looked at, each on whole pixels of the screen. */
 const tileSeen = (
 	own: ISize,
 	{ zoom, room, middle }: ISeen,
@@ -46,7 +44,6 @@ const tileSeen = (
 interface IPictureDrawingProps {
 	canvas: RefObject<HTMLCanvasElement | null>;
 	picture: IPatternPicture;
-	/** The size of all that's seen: the picture, or three by three of its tile. */
 	whole: ISize;
 	copies: ITilesLook | null;
 	loop?: IPatternLoop;
@@ -231,7 +228,6 @@ export const usePictureDrawing = ({
 	});
 
 	return {
-		/** A drag on the pattern began or ended, which its picture follows as it was last drawn. */
 		setIsGripped,
 		frame: tile
 			? {

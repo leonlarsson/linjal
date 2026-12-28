@@ -112,7 +112,6 @@ export const markPath = (
 		case "pill": {
 			const h = height / 2;
 
-			// Left open: a fill closes it, and closing thousands in one path is slow to draw.
 			return [
 				["M", x, y - h],
 				...PILL_CURVES.map(
@@ -211,11 +210,8 @@ export interface IPen {
 	curve: (x1: number, y1: number, x2: number, y2: number, x: number, y: number) => void;
 	close: () => void;
 	circle: (x: number, y: number, r: number) => void;
-	/** A rectangle among many alike, by its corner: every file format has a short way to say one. */
 	rect: (x: number, y: number, width: number, height: number) => void;
-	/** A pill among many alike, by its middle: most of what says one is the same for each. */
 	pill: (x: number, y: number, width: number, height: number) => void;
-	/** A level line among many alike. */
 	row: (from: number, to: number, y: number) => void;
 }
 
@@ -274,7 +270,6 @@ export const pathToSvg = (path: TPath, decimals = 2) => {
 	const n = (value: number) => String(round(value, decimals));
 	const parts: string[] = [];
 	const pillWays = new Map<string, string>();
-	/** The way round a pill from its top, each curve told from where the last one ended. */
 	const pillWay = (width: number, height: number) => {
 		const key = `${width} ${height}`;
 		let way = pillWays.get(key);

@@ -36,7 +36,6 @@ export const PixelReadout = () => {
 	}
 
 	const color = colorAt(pixels, frameId, spot);
-	// Room for the picture's last pixel, a comma and a space.
 	const digits = `${pixels.width - 1}${pixels.height - 1}`.length + 2;
 
 	return (

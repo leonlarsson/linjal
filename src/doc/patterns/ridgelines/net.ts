@@ -106,7 +106,6 @@ export const netBetween = (
 	for (let one = Math.min(from, nextFrom); one <= Math.max(to, nextTo); one++) {
 		const [a, b] = [atOn(line, one), atOn(next, one)];
 		const [ya, yb] = [yOn(line, a), yOn(next, b)];
-		// Cut at the land's sides, where one of its ends is past them.
 		const cutAt = (isLeft: boolean) => {
 			const [from, to] = isLeft ? [thisLeft, nextLeft] : [thisRight, nextRight];
 			const nears = b - a - (to - from);

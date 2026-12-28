@@ -57,9 +57,7 @@ const LATE_MS = 15_000;
 interface IFrameMakerOptions {
 	/** How many bytes a frame's pixels take, or none for frames that have no pixels. */
 	frameBytes: number;
-	/** Lets the page breathe between frames. */
 	breathe: () => Promise<void>;
-	/** Lets go of the workers at once. */
 	signal?: AbortSignal;
 	startWorker?: () => Worker;
 	workers?: number;
@@ -85,14 +83,12 @@ interface ITaken<Thing extends TExportThing> {
 	open: () => IExportMade[Thing];
 }
 
-/** A frame the workers were asked for. */
 interface IAsked<Thing extends TExportThing> {
 	job: TExportJob;
 	work: IExportWork[Thing];
 	taken: Promise<ITaken<Thing> | null>;
 }
 
-/** Gives the memory of a picture that has been used, or won't be, back at once. */
 const letGo = (made: unknown) => {
 	if (typeof ImageBitmap !== "undefined" && made instanceof ImageBitmap) {
 		made.close();
@@ -259,7 +255,6 @@ export const openFrameMaker = (
 			while (crew !== "gone" && asked < count && ahead.length < mostAhead) {
 				ahead.push(askFor(thing, workAt(asked)));
 				asked += 1;
-				// The first has a worker started, which is sent the whole document.
 				await breathe();
 			}
 		};

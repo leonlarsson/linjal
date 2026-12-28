@@ -24,11 +24,8 @@ const CLIP_CHOICES = [
 
 interface IInkSettingsProps {
 	ink: TOverprintInk;
-	/** What the page calls it: "Blue". */
 	name: string;
-	/** Another print leaves it as it is. */
 	isHeld: boolean;
-	/** The sheet has a margin to stop at. */
 	hasMargin: boolean;
 	onHold: () => void;
 	onChange: (ink: TOverprintInk) => void;

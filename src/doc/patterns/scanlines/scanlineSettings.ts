@@ -47,7 +47,6 @@ export const SCANLINES_GROUPS: IOwnGroup[] = [
 					{ value: "beside", label: "Side by side" },
 					{ value: "over", label: "One under another" },
 				],
-				// Each style deals its own.
 				thrown: [],
 			},
 			percent(

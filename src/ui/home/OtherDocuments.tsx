@@ -14,7 +14,6 @@ import styles from "./OtherDocuments.module.css";
 /** Up to so many are seen at a glance: a search and a way to all would only be in the way. */
 const AT_A_GLANCE = 6;
 
-/** The narrowest and widest a tile gets, across for each down: past that its ground fills what's over. */
 const [NARROWEST, WIDEST] = [0.4, 3.2];
 
 interface IDocumentTileProps {
@@ -47,7 +46,6 @@ const DocumentTile = ({ kept, onChange }: IDocumentTileProps) => {
 };
 
 interface IOtherDocumentsProps {
-	/** The one shown large above, which a search finds too. */
 	last: IKeptDoc;
 	others: IKeptDoc[];
 	/** Called after the list changed, to read it again. */
@@ -98,7 +96,6 @@ export const OtherDocuments = ({ last, others, onChange }: IOtherDocumentsProps)
 			<ul
 				className={styles.row}
 				data-whole={showsAll || words !== "" || undefined}
-				// The keyboard goes on to those out of sight: then they're all shown.
 				onFocus={({ target, currentTarget }) => {
 					const tile = target.closest("li");
 					const first = currentTarget.firstElementChild;

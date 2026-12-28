@@ -13,7 +13,6 @@ import { timeSince } from "#/lib/timeSince";
 import { useKeptDocs } from "../dialogs/useKeptDocs";
 import { MenuBar, MenuBarMenu, MenuGroupLabel, MenuItem, MenuSeparator, SubMenu } from "../kit";
 
-/** As many recent documents as a menu holds at a glance. */
 const MOST_RECENT = 8;
 
 interface IHomeFileMenuProps {

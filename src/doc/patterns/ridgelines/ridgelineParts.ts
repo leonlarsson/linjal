@@ -47,7 +47,6 @@ export const spaceNoise = (seed: number) => {
 
 	const dealt = Uint8Array.from({ length: SIDE * 2 }, (_, i) => order[i % SIDE]);
 	const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
-	// How far a place lies along the way one of twelve corners leans.
 	const lean = (corner: number, x: number, y: number, z: number) => {
 		const way = corner % 12;
 		const u = way < 8 ? x : y;
@@ -97,7 +96,6 @@ export const spaceNoise = (seed: number) => {
 export interface ILine {
 	/** How far it is from the back: the farthest that's whole at 0, the nearest at 1. */
 	along: number;
-	/** How much of it shows: a line comes in at the back and goes out at the front. */
 	shown: number;
 	/** Where it lies where the land is flat, in px down the page, and how high its peaks can be. */
 	base: number;
@@ -108,9 +106,7 @@ export interface ILine {
 	heights: Float64Array;
 	/** Where that puts it, in px down the page. */
 	ys: Float64Array;
-	/** Where along the places it begins and ends: the back of the land may be narrower. */
 	span: TStretch;
-	/** Where the lines that cross it do: the one in the middle's place across, and how far apart. */
 	crossings: { middle: number; apart: number };
 }
 
@@ -130,7 +126,6 @@ export interface IRound {
 
 /** Where on the page a line is: how far down the land, and how large things are there. */
 export interface ISeen {
-	/** Which line it is, and how far from the back. */
 	label: number;
 	along: number;
 	down: number;
@@ -144,7 +139,6 @@ export interface ISeen {
 export interface ISpot {
 	/** Where on the land it is, from the middle: 1 is half the land's width as seen halfway down it. */
 	beside: number;
-	/** How far round the land it lies, and how far along it, in peaks. */
 	turn: number;
 	along: number;
 	/** How rough it is there, from 0 to about 1. */
@@ -158,23 +152,19 @@ export interface IGround {
 	spread: number;
 	sharpness: number;
 	stray: number;
-	/** Whether its long waves run off to the left or the right. */
 	side: number;
 }
 
 /** What of a line in waves stays as it is while they run: worked out once, not for every frame. */
 export interface IStillLine {
-	/** How rough the line is at each place, and how much of each of its waves the land takes there. */
 	roughs: Float64Array;
 	shares: Float64Array[];
-	/** The roughness what stands on the land asked for, in the order it did. */
 	asked: number[];
 	trembles: Float64Array;
 }
 
 export type TRgb = [number, number, number];
 
-/** How many colors a run through the pattern's colors is worked out in. */
 const RAMP_STEPS = 64;
 
 /** The colors along a run of them, worked out once, since a land asks for thousands. */
@@ -215,13 +205,9 @@ export type TOutline = Pick<TShape, "points" | "edges" | "surfaces">;
 export interface ILooks {
 	/** What shows through a line that's only partly there: the ground, or the sky at the back. */
 	airAt: (line: ILine) => TRgb;
-	/** The land's color at a height. */
 	landAt: (line: ILine, height: number) => TRgb;
-	/** The land's color at one of a line's places, the light there on it. */
 	litLandAt: (line: ILine, at: number, height: number) => TRgb;
-	/** The line's color at one of its places. */
 	lineAt: (line: ILine, at: number, height: number) => TRgb;
-	/** Whether each line, or each strip of land, is one color all along. */
 	isLinePlain: boolean;
 	isLandPlain: boolean;
 }

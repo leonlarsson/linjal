@@ -13,24 +13,19 @@ const SHAPE = shapeOfSheet("wide");
 /** How small it can be made, as a share of how tall it hangs by itself. */
 const LEAST = 0.4;
 
-/** A drag, by how things were as it began. */
 interface IDrag {
 	now: ISize;
 	most: ISize;
 	/** How many of the picture's own px go to one of the page's: that stays as it is. */
 	finer: number;
-	/** The size it's put back to. */
 	from: ISize;
 	last: IPatternPicture;
 	to: IStretch;
 }
 
 interface IStretchOptions {
-	/** What's in hand as it's seen, with what a hand over it has made of it. */
 	seen: () => IPatternPicture;
-	/** Draws it in another size. */
 	layOut: (picture: IPatternPicture) => void;
-	/** Takes it in hand as it was drawn last. */
 	keepLaidOut: () => void;
 }
 

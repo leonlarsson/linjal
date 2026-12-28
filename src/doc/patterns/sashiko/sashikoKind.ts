@@ -14,12 +14,10 @@ export const sashikoKind: IPatternKind = {
 	finestSize: finestSashiko,
 	randomSizes: [90, 180],
 	picture: { size: 46, lineWidth: 1.7 },
-	// Upright, in thread that shows.
 	startsWith: { angle: 0, lineWidth: 3.5 },
 	simpleOwn: ["sashiko.patchCount"],
 	turnsOwnColors: true,
 	whyNoLineStyle: "Sashiko is always in stitches: use Stitch length and Stitch gap.",
-	// The cloth first, then the threads.
 	colorSets: [
 		{ name: "Indigo", colors: ["#1d2d52", "#f5eddd"] },
 		{ name: "Mended", colors: ["#22355c", "#f3ead7", "#9db6cf", "#c9553c"] },

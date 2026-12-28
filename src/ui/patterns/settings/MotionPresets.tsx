@@ -20,7 +20,6 @@ import type { IPatternMoves } from "./MotionSettings";
 
 import styles from "./MotionPresets.module.css";
 
-/** Each preset's picture: an icon that says what it does. */
 const MOTION_ICONS: Record<TMotionPresetId, TIconName> = {
 	march: "dashes",
 	cycle: "palette",
@@ -65,7 +64,6 @@ export const presetSetter = (moves: IPatternMoves) => {
 		// The first to be switched on gives the loop the length it needs, unless one was picked.
 		const isLengthOpen = isStill && !moves.loopLengthOff && motion.duration === STILL.duration;
 		const wanted = preset.lengthFor?.(base) ?? null;
-		// Or the others go on in a longer loop, where that's what another preset gave it.
 		const isGiven = PATTERN_MOTIONS.some(
 			(one) => on.has(one.id) && one.lengthFor?.(base) === motion.duration,
 		);
@@ -81,9 +79,7 @@ interface IMotionPresetsProps {
 	/** Each as a picture of what it does to the pattern, and only those that do something to it. */
 	pictures?: {
 		of: (preset: IPatternMotionPreset | null) => ImageBitmap | undefined;
-		/** Whether it's shown moving just now. */
 		plays: (preset: IPatternMotionPreset | null) => boolean;
-		/** Which one is pointed at, or none. */
 		onPoint: (preset: IPatternMotionPreset | null) => void;
 	};
 }

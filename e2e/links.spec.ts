@@ -16,7 +16,6 @@ test("linked copies change together, keep their own place, and can be unlinked",
 	await page.mouse.up();
 	await page.keyboard.press("v");
 
-	// Two linked copies by the keys, each a step further on.
 	await page.keyboard.press("Control+Alt+d");
 	await page.keyboard.press("Control+Alt+d");
 	expect(await read(page, (s) => s.doc.shapes.map((shape) => shape.transform.x))).toEqual([
@@ -26,7 +25,6 @@ test("linked copies change together, keep their own place, and can be unlinked",
 	await expect(page.locator("[data-layer-linked]")).toHaveCount(3);
 	await expect(page.locator("[data-linked-count]")).toHaveText("3");
 
-	// Moving a point of the selected one moves it in all three, in one undo step.
 	const steps = await read(page, (s) => s.past.length);
 	await act(page, (s) =>
 		s.commit((doc) => {
@@ -45,7 +43,6 @@ test("linked copies change together, keep their own place, and can be unlinked",
 	expect(after.places).toEqual([0, 12, 24]);
 	expect(after.steps).toBe(steps + 1);
 
-	// Through the panel too: the stroke's width typed for one.
 	await openTab(page, "Style");
 	const width = page.getByRole("textbox", { name: "Width", exact: true }).first();
 	await width.fill("3");
@@ -54,7 +51,6 @@ test("linked copies change together, keep their own place, and can be unlinked",
 		3, 3, 3,
 	]);
 
-	// Unlinked, the selected one goes its own way.
 	await openTab(page, "Shape");
 	await page.getByRole("button", { name: "Unlink", exact: true }).click();
 	await openTab(page, "Style");
@@ -65,7 +61,6 @@ test("linked copies change together, keep their own place, and can be unlinked",
 	]);
 	await expect(page.locator("[data-layer-linked]")).toHaveCount(2);
 
-	// A plain duplicate of a linked copy is a shape of its own.
 	await act(page, (s) =>
 		s.select({
 			shapeIds: [s.doc.shapes[0].id],

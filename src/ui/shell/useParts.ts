@@ -24,7 +24,6 @@ export const useParts = (enabled: boolean) => {
 		}
 
 		const stops = focusablesIn(next);
-		// Where a part has a chosen one (the tool in hand, the open tab), that's the way in.
 		const chosen = stops.find((stop) =>
 			stop.matches(
 				'canvas, [aria-selected="true"], nav [aria-pressed="true"], [data-layer-name][aria-pressed="true"]',

@@ -9,7 +9,6 @@ import { Button, Hint, LabeledSwitch, Popover, Segmented } from "../kit";
 
 import styles from "./TilesLook.module.css";
 
-/** How many copies of a tile are looked at: itself, three by three, or as many as fill the room. */
 type TTilesShown = "one" | "nine" | "fill";
 
 const SHOWN: { value: TTilesShown; label: string; about: string }[] = [

@@ -39,7 +39,6 @@ export type TNumbers = Float32Array | Float64Array;
  */
 export class Rows {
 	readonly size: number;
-	/** How many moments it says anything of. */
 	count = 0;
 	/** How many rows are kept: the last of them is every moment's after it. */
 	stored = 0;
@@ -173,18 +172,15 @@ const shotOf = (given: TPath): IShot => {
 		const row = new Float64Array(mark[3].length + 1);
 		row[0] = mark[2];
 		row.set(mark[3], 1);
-		// A pill's make says how many times as tall as wide it is.
 		const tall = mark[4] === undefined ? "" : String(round(mark[4] / mark[2], 4));
 
 		return { make: `D${mark[1]}${tall}`, row };
 	}
 
-	// Marks among other pieces, or of several sizes, a piece at a time; level lines likewise.
 	const path = withRowsDrawnOut(withMarksDrawnOut(given));
 	const [first] = path;
 
 	if (path.length > 0 && path.every((segment) => segment[0] === "O" && segment[3] === first[3])) {
-		// Circles of one size are marks alike, whoever drew them.
 		const row = new Float64Array(path.length * 2 + 1);
 		row[0] = (first[3] as number) * 2;
 		path.forEach((segment, i) => {
@@ -238,7 +234,6 @@ export class PathTrack {
 		return this.lastAt < at || this.last === shot || (this.last && isSameShot(this.last, shot));
 	}
 
-	/** Its path at a moment. Gives back the track that has it: another, where its sharers part. */
 	put(shot: IShot, at: number): PathTrack {
 		if (!this.takes(shot, at)) {
 			return this.upTo(at).put(shot, at);
@@ -257,7 +252,6 @@ export class PathTrack {
 	/** One more moment, its numbers `size` of a longer row's from `start` on. */
 	add(make: string, row: ArrayLike<number>, start: number, size: number, at: number) {
 		const run = this.runs[this.runs.length - 1];
-		// Moments it wasn't drawn at.
 		run?.rows.holdTo(at - run.from);
 
 		if (run && run.make === make && run.rows.size === size) {
@@ -293,7 +287,6 @@ export class PathTrack {
 		return other;
 	}
 
-	/** Up to the last moment, for good. */
 	end(moments: number) {
 		const run = this.runs[this.runs.length - 1];
 		run?.rows.holdTo(moments - run.from);
@@ -327,7 +320,6 @@ export class Presence {
 	private readonly turns: number[] = [];
 	private lastAt = -1;
 
-	/** It's drawn at this moment. */
 	mark(at: number) {
 		if (this.lastAt !== at - 1 || this.turns.length === 0) {
 			if (this.turns.length > 0) {
@@ -349,7 +341,6 @@ export class Presence {
 		return this.lastAt < moments - 1 ? [...this.turns, this.lastAt + 1] : this.turns;
 	}
 
-	/** Whether it's drawn at a moment. */
 	asked(moments: number) {
 		const turns = this.turnsIn(moments);
 		const shown = new Uint8Array(moments);
@@ -374,7 +365,6 @@ export interface ISlot {
 	matrix: Rows;
 	fill: Rows | null;
 	stroke: Rows | null;
-	/** The stroke's width, its dash and gap, and how far along they start. */
 	line: Rows | null;
 }
 
@@ -386,7 +376,6 @@ export interface IGroupTrack {
 	blend: TBlend;
 	hasGlowColor: boolean;
 	opacity: Rows;
-	/** The glow's color, its radius and its strength. */
 	glow: Rows | null;
 	clips: PathTrack[];
 	layerIds: string[];
@@ -400,7 +389,6 @@ export interface IGroupTrack {
 /** One of the times a picture is put down: where, and what each of its colors becomes. */
 export interface IPrintTrack {
 	matrix: Rows;
-	/** For red, green and blue. */
 	curves: Rows[];
 }
 
@@ -595,13 +583,9 @@ const canGoTogether = ({ from, slots }: IGroupTrack, items: IDrawItem[]) => {
 	);
 };
 
-/** What's needed of things to tell which is which. */
 interface ITold {
-	/** What it is and what it's made of. */
 	make: string;
-	/** How many numbers its path has. */
 	size: number;
-	/** What it is alone. */
 	look: string;
 	place: () => TVec;
 	/** The one color it's filled with, as a row holds it, if it is. */
@@ -626,7 +610,6 @@ const once = (work: () => TVec) => {
 /** No color goes farther than this in a moment, of 255, or it's another thing that has it. */
 const MOST_COLOR = 100;
 
-/** Whether two things are of quite another color, as a stripe and the one beside it. */
 const isOtherColor = ({ color: one }: ITold, { color: other }: ITold) =>
 	!!one && !!other && [0, 1, 2].some((i) => Math.abs(one[i] - other[i]) > MOST_COLOR);
 
@@ -664,7 +647,6 @@ const longestRise = (values: number[]) => {
 	return kept;
 };
 
-/** How many things of one make are looked through for the nearest, either side of the last one found. */
 const LOOKED_THROUGH = 40;
 
 /** More ways than this of taking things in turn aren't weighed up: each takes the next there is. */
@@ -808,7 +790,6 @@ export const pairedUp = (known: ITold[], now: ITold[], reach: number): number[] 
 
 			const away = distance(one.place(), known[alike[at]].place());
 
-			// What stays about where it is may flash.
 			if (away > reach / 50 && isOtherColor(one, known[alike[at]])) {
 				continue;
 			}
@@ -905,7 +886,6 @@ export class Follower {
 	/** Where new tracks of paths begin, by the path, so that what's drawn alike shares one. */
 	private newTracks = new Map<IShot, PathTrack>();
 
-	/** What's drawn at the next moment. */
 	add(list: IDisplayList, time: number, isFrame: boolean) {
 		const at = this.times.length;
 		this.times.push(time);
@@ -981,7 +961,6 @@ export class Follower {
 			const track = known >= 0 ? this.groups[known] : this.newGroup(group, keys[i], at);
 
 			if (known >= 0) {
-				// The id it goes by now, to be found by next.
 				track.key = keys[i];
 			}
 
@@ -1074,7 +1053,6 @@ export class Follower {
 		this.putItems(track, group.items.flatMap(sizeBySize), at, group.shapeId.endsWith(TRAIL_ENDING));
 	}
 
-	/** What a group drawn as one is like at a moment, said by the first shape in it. */
 	private putLayer(layer: IDrawLayer, at: number) {
 		let kept = this.layers.get(layer.id);
 

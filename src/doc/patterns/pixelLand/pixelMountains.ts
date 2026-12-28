@@ -14,7 +14,6 @@ export interface IMountain {
 	x: number;
 	peak: number;
 	foot: number;
-	/** How far it reaches to either side at its foot. */
 	left: number;
 	right: number;
 	seed: number;
@@ -45,7 +44,6 @@ export const outlineOf = (mountain: IMountain) => {
 	}
 
 	if (look === "mesa") {
-		// A flat top, cliffs, and a skirt of fallen rock.
 		for (let i = 0; i < wide; i++) {
 			const reach = from + i < x ? left : right;
 			const u = Math.abs(from + i - x) / reach;
@@ -147,7 +145,6 @@ export const mountainMap = (mountain: IMountain, light: number) => {
 		const y = first + row;
 		const t = (y - peak) / tall;
 
-		// The ridge comes down to the viewer in long bends, away from the light on the whole.
 		if (y > peak) {
 			const bend = Math.floor((y - peak) / Math.max(tall * 0.11, 2));
 			const drift = (chanceOf(seed, bend, 31) - 0.5) * 2.4 - light * 0.35;

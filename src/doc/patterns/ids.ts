@@ -6,13 +6,11 @@ import type { TShape } from "../schema/shape";
  * place of, however many come or go beside it, so what's selected or keyframed stays so.
  */
 
-/** Past this many pairs to weigh against each other, shapes are told apart by their names alone. */
 const MOST_PAIRS = 1_000_000;
 
 const colorOf = (paint: TPaint | null) =>
 	paint?.kind === "solid" ? paint.color : (paint?.kind ?? "none");
 
-/** What tells shapes of one name apart: the colors they're drawn in. */
 const colorsOf = ({ fill, stroke, dots }: TShape) =>
 	[
 		colorOf(fill),
@@ -58,7 +56,6 @@ const likenessIn = (old: TShape[], fresh: TShape[], isRecolored: boolean) => {
 	};
 };
 
-/** The nth of a name is the nth of that name: quick, whatever comes and goes. */
 const pairedByName = (old: TShape[], fresh: TShape[]) => {
 	const placesOf = new Map<string, number[]>();
 
@@ -102,7 +99,6 @@ export const pairedPlaces = (
 	}
 
 	const likeness = likenessIn(old, fresh, isRecolored);
-	// The best there is from each pair of places on, to the end of both.
 	const wide = columns + 1;
 	const best = new Int32Array((rows + 1) * wide);
 
@@ -134,7 +130,6 @@ export const pairedPlaces = (
 	return places;
 };
 
-/** How many of a shape's points say which it is. */
 const POINTS_ASKED = 5;
 
 /**

@@ -16,7 +16,6 @@ interface ILastDocumentProps {
 /** Someone's own document, large and alive, on ground of its own color. A press goes on with it. */
 export const LastDocument = ({ kept, onOpen, onUnreadable }: ILastDocumentProps) => {
 	return (
-		// Continue again for a pointer: the keyboard and screen readers have the button.
 		<button
 			type="button"
 			className={styles.last}

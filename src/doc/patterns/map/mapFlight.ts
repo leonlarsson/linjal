@@ -7,13 +7,6 @@ import { mapNames } from "./mapPlaces";
 import { alongLine, blobOf, ringOf, rounder, spacedAlong, type TMapSheet } from "./mapSheet";
 import { drawGrid, drawRailways, drawRoads, drawTops, drawTravelers, out } from "./mapSigns";
 
-/**
- * A chart to fly by: the busiest map there is. Airspace stacked in shelves with its floor and top
- * written in every one, radio beacons with a compass each and the ways between them, airfields
- * with their data, masts, warnings, and the highest thing in every square of the grid.
- */
-
-/** Charts to fly by are in feet. */
 const feetAt = (sheet: TMapSheet, at: TVec) => Math.round(sheet.metersAt(at) * 3.28);
 
 const MORSE: Record<string, string> = {
@@ -74,7 +67,6 @@ export const drawFlight = (sheet: TMapSheet) => {
 	drawRailways(sheet, ink, { width: 1.1 });
 	drawRoads(sheet, { casing: "#7d3b35", fill: cream, minor: "#7d3b35", width: 1.7 });
 
-	// Towns are the shape they have from above.
 	const towns = sheet.towns();
 	const seen: TVec[][] = [];
 	towns.forEach(({ at, rank }, i) => {
@@ -86,7 +78,6 @@ export const drawFlight = (sheet: TMapSheet) => {
 
 	const grid = drawGrid(sheet, { color: ink, apart: 210, width: 0.7, sort: "ticks" });
 
-	// Places for the large things, over the whole sheet whatever its shape.
 	const spots = sheet.strewn(1, Math.min(230, Math.sqrt((width * height) / 9)), 60);
 	const near = spots.filter(
 		([x, y]) => Math.abs(x) < width / 2 - 50 && Math.abs(y) < height / 2 - 50,
@@ -99,7 +90,6 @@ export const drawFlight = (sheet: TMapSheet) => {
 	const zones = near.slice(fields.length + beacons.length);
 	const names = mapNames(sheet.options.seed + 500, 100);
 
-	// Soft edges: where controlled air starts lower.
 	const isPrinted = (i: number, count: number) => i < Math.ceil(count * amount);
 	fields.forEach((at, i) => {
 		if (isPrinted(i, fields.length)) {
@@ -143,7 +133,6 @@ export const drawFlight = (sheet: TMapSheet) => {
 		sheet.label(at, name, { color, size: 9, face: "plain", isCentered: true, halo: cream });
 	});
 
-	// The ways between beacons, each with its name in a box.
 	const ways: [TVec, TVec][] = [];
 	beacons.forEach((at, i) => {
 		const others = beacons
@@ -186,7 +175,6 @@ export const drawFlight = (sheet: TMapSheet) => {
 		}
 	});
 
-	// Airspace in shelves round the large fields, each part with its floor and its top.
 	const shelf = (at: TVec, top: string, floor: string, color: string) => {
 		if (!sheet.hasRoom(at, 11, 13)) {
 			return;
@@ -298,7 +286,6 @@ export const drawFlight = (sheet: TMapSheet) => {
 		);
 	});
 
-	// Airfields, with what's needed to call and to land there.
 	const strips: { at: TVec; color: string; isLarge: boolean; name: string }[] = fields.map(
 		(at, i) => ({ at, color: i % 3 === 1 ? accent : blue, isLarge: i % 3 !== 2, name: names[i] }),
 	);
@@ -364,7 +351,6 @@ export const drawFlight = (sheet: TMapSheet) => {
 		);
 	});
 
-	// Masts, with how high they stand and how high that is over the ground.
 	const masts = sheet.strewn(3, 34, Math.round((width * height) / 9000));
 	masts.slice(0, Math.ceil(masts.length * signs)).forEach((at, i) => {
 		const random = sheet.random(480 + i);
@@ -402,7 +388,6 @@ export const drawFlight = (sheet: TMapSheet) => {
 		});
 	});
 
-	// Flags where pilots call from, and warnings wherever there's room.
 	sheet
 		.strewn(4, 170, 10)
 		.slice(0, Math.ceil(10 * signs))
@@ -453,7 +438,6 @@ export const drawFlight = (sheet: TMapSheet) => {
 		});
 	}
 
-	// The highest thing in each square, in hundreds of feet, large enough to read at a glance.
 	const { xs, ys, step } = grid;
 
 	if (step > 90 && sheet.share("grid") > 0) {

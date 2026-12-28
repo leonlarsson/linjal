@@ -6,8 +6,6 @@ import type { T3 } from "../../solid/vector";
 
 import { FIELDSTONE, letItSnow, madeOf, SNOW } from "./kit";
 
-/** What stands and walks between the houses: people, fences and lamp posts, as large as the doors say. */
-
 /** What's worn on a head whose middle is at the origin, so large. */
 const HATS: Readonly<Record<string, (m: Model, size: number, made: IMade) => void>> = {
 	none: () => {},
@@ -31,7 +29,6 @@ const HATS: Readonly<Record<string, (m: Model, size: number, made: IMade) => voi
 	},
 };
 
-/** What's in a hand, the hand at the origin and facing along x. */
 const HELD: Readonly<Record<string, (m: Model, isLit: boolean) => void>> = {
 	nothing: () => {},
 	lantern: (m, isLit) => {
@@ -85,7 +82,6 @@ const figure = (m: Model, values: TValues) => {
 		});
 	}
 
-	// A coat to the knee, or a robe or skirt to the ankle, drawn in at the waist.
 	const hem = isLong ? 1 : 4.4;
 	m.post({
 		at: at([0, 0, hem]),

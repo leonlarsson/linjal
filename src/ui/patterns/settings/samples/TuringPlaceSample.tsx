@@ -2,7 +2,6 @@ import type { TTuringPlace } from "#/doc/patterns/turing/turingSchema";
 
 import styles from "../PatternSettings.module.css";
 
-/** What each place does, as a line: more, less, wide ridges, fine ones or rings. */
 const LINES: Record<TTuringPlace["kind"], string> = {
 	ink: "M-0.5 0H0.5M0-0.5V0.5",
 	bare: "M-0.5 0H0.5",

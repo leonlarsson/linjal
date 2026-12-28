@@ -23,7 +23,6 @@ import styles from "./TextDialog.module.css";
 const PREVIEW_WIDTH = 300;
 const PREVIEW_HEIGHT = 150;
 
-/** The text as it will look, fitted into the box. */
 const Preview = ({ layout, color }: { layout: ITextLayout | null; color: string }) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	useEffect(() => {
@@ -72,14 +71,12 @@ const TextForm = ({ onClose }: { onClose: () => void }) => {
 	const brush = useEditor((s) => s.brush);
 	const palette = useEditor((s) => s.doc.palette);
 	const artboardHeight = useEditor((s) => s.doc.height);
-	// The text being changed, as it was when the dialog opened.
 	const [target] = useState(() => {
 		const shape = shapeById(useEditor.getState().doc, textTargetId());
 
 		return shape?.text ? { id: shape.id, text: shape.text } : null;
 	});
 	const was = target?.text;
-	// The line the Text tool was clicked on: new text is set along it.
 	const [line] = useState(() => {
 		const shape = target ? undefined : shapeById(useEditor.getState().doc, textLineId());
 

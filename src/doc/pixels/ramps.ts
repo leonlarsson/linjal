@@ -57,7 +57,6 @@ const colorOf = (lightness: number, vividness: number, hue: number): TColor => {
 	}
 };
 
-/** How light, how vivid and which hue an sRGB color is, in OKLCH. */
 const lchOf = (color: TColor): [lightness: number, vividness: number, hue: number] => {
 	const [r = 0, g = 0, b = 0] = color.map((v) => {
 		const x = v / 255;
@@ -313,7 +312,6 @@ export const rampRound = (hex: string): string[] => {
 
 		const t =
 			i < OWN_SHADE ? (OWN_SHADE - i) / OWN_SHADE : (i - OWN_SHADE) / (SHADES - 1 - OWN_SHADE);
-		// Towards blue in the dark and yellow in the light, the shorter way round.
 		const to = i < OWN_SHADE ? 270 : 95;
 		const turn = ((((to - hue) % 360) + 540) % 360) - 180;
 		const color = colorOf(

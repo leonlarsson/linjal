@@ -26,7 +26,6 @@ export const drawOldWorld = (sheet: TMapSheet) => {
 			color: mixColors(inks.paper, inks.green, 0.12 + i * 0.12),
 		})),
 	);
-	// The sea is lined along its shores, fainter and further apart as it goes out.
 	const sea = mixColors(inks.paper, inks.water, 0.5);
 	sheet.flood([sea], { color: inks.ink, width: 2.4 });
 	const out_ = [0.022, 0.05, 0.085, 0.13, 0.19, 0.27];
@@ -44,7 +43,6 @@ export const drawOldWorld = (sheet: TMapSheet) => {
 	});
 	sheet.contours(inks.relief, { opacity: 0.6 });
 	sheet.rivers(inks.ink, 0.7);
-	// Hills are drawn in strokes that run down them, thick at the top.
 	const strokes: { spots: TVec[]; steep: number }[] = [];
 	const random = sheet.random(900);
 	const apart = Math.max(7.4, Math.sqrt((sheet.width * sheet.height) / 16_000));
@@ -126,7 +124,6 @@ export const drawOldWorld = (sheet: TMapSheet) => {
 
 	sheet.area(castles, inks.accent, { name: "Towns", line: { color: inks.ink, width: 0.8 } });
 
-	// Lines from the compass over the sea, a voyage, and an X.
 	const print = sheet.share("overprint");
 	const wet = sheet.strewn(92, 60, 60).filter(
 		(at) =>
@@ -168,7 +165,6 @@ export const drawOldWorld = (sheet: TMapSheet) => {
 		});
 	}
 
-	// Beasts and ships, where the sea is empty.
 	wet.slice(1, 1 + Math.round(5 * sheet.share("symbols"))).forEach((at, i) => {
 		if (!sheet.hasRoom(at, 24, 16)) {
 			return;
@@ -182,7 +178,6 @@ export const drawOldWorld = (sheet: TMapSheet) => {
 			);
 
 		if (i % 2 === 0) {
-			// A serpent, its back out of the water in three humps.
 			const hump = (x: number, half: number, up: number) =>
 				drawn(
 					Array.from({ length: 9 }, (_, k): TVec => {

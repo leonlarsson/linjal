@@ -81,7 +81,6 @@ export const grainPixels = ({ color, backgroundColor, strength, seed }: IGrainLo
 		const alpha = speck.a * strength * strengths[i];
 
 		if (under) {
-			// The speck over the background, as "source over" lays one colour on another.
 			const outAlpha = alpha + under.a * (1 - alpha);
 			const mix = (a: number, b: number) =>
 				outAlpha > 0 ? (a * alpha + b * under.a * (1 - alpha)) / outAlpha : 0;

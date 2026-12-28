@@ -11,13 +11,11 @@ type TSpot = [number, number];
 export interface ILettersInHand {
 	text: string;
 	face: TLetterFace;
-	/** How many pixels a side each pixel of a letter is. */
 	size: number;
 }
 
 export const LETTERS: ILettersInHand = { text: "Hello", face: "tall", size: 1 };
 
-/** Rows of letters side by side, a space between two, from the top of a capital down. */
 const TALL_SHEETS: [string, string][] = [
 	[
 		"ABCDEFGHI",
@@ -199,7 +197,6 @@ const MARKS: Record<string, string> = {
 
 interface ILetter {
 	width: number;
-	/** Where it's inked, from the top left of a capital. */
 	spots: TSpot[];
 }
 

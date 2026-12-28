@@ -39,7 +39,6 @@ it("shows all of each piece a cut makes, little by little, and lets go of it the
 	expect(gone?.washes.size).toBe(parts.length);
 	expect(gone?.share).toBeLessThan(1);
 	expect(shownNext(shown, null, { now: 330, isCalm: true })).toBeNull();
-	// With less motion it's all there at once.
 	const calm = shownNext(null, opening, { now: 0, isCalm: true });
 	expect(calm && isSettled(calm)).toBe(true);
 });

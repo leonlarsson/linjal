@@ -14,7 +14,6 @@ interface IHead {
 	lists: { name: (typeof LISTS)[number]; kind: TKind; length: number }[];
 }
 
-/** Lists begin at a whole number of these, which the widest of their numbers needs. */
 const STEP = 4;
 const stepped = (size: number) => Math.ceil(size / STEP) * STEP;
 

@@ -13,11 +13,9 @@ interface IDialogProps {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	title: string;
-	/** A line under the title. */
 	description?: ReactNode;
 	/** The dialog's content; it scrolls when it's taller than the window allows. */
 	children: ReactNode;
-	/** What the button that closes it says: "Done", or "Cancel" beside a main action. */
 	closeLabel?: string;
 	/**
 	 * A main action next to the close button, e.g. Export. It closes the dialog, unless
@@ -31,27 +29,17 @@ interface IDialogProps {
 		disabledReason?: string;
 		keepOpen?: boolean;
 	};
-	/**
-	 * Another way to finish, beside the main action, e.g. Copy as PNG beside Export. It leaves
-	 * the dialog open.
-	 */
 	alternative?: {
 		label: string;
 		icon?: TIconName;
 		onClick: () => void;
-		/** Greyed, saying why. */
 		disabledReason?: string;
 		isDone?: boolean;
 		isBusy?: boolean;
 	};
 	/** At the other end of the footer from the buttons: something quiet that isn't an action of the dialog. */
 	aside?: ReactNode;
-	/**
-	 * A picture that fills the dialog's right half to its edges, beside all the rest (above it on
-	 * a phone): a splash, for a screen that's there to be looked at.
-	 */
 	picture?: ReactNode;
-	/** Room for two columns, e.g. settings on the left and a preview on the right. */
 	wide?: boolean;
 	/**
 	 * `window`: nearly all of the window, as large whatever is in it, for a gallery to choose from.
@@ -63,10 +51,6 @@ interface IDialogProps {
 	 * opens at the side of the window instead of over the middle.
 	 */
 	showsArtwork?: boolean;
-	/**
-	 * Beside the artwork, a column of many settings, as wide as the patterns page's starts: the
-	 * pattern dialog, whose fields and pictures are cramped at the narrower width.
-	 */
 	isColumn?: boolean;
 }
 

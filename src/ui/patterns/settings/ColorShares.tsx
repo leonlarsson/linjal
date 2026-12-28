@@ -104,7 +104,6 @@ interface IDividerProps {
 	onChange: (shares: number[]) => void;
 }
 
-/** The line between two colours of the strip, dragged or stepped with the arrow keys. */
 const Divider = ({ index, shares, isDisabled, onChange }: IDividerProps) => {
 	const line = useRef<HTMLDivElement>(null);
 	// A drag outlives the render it began in, so it reads the shares as they are now from here.

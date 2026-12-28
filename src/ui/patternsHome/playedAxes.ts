@@ -10,10 +10,8 @@ import { whyNoAngle } from "#/doc/patterns/settings/whyGreyed";
  */
 
 export interface IAxis {
-	/** The setting, by its path. */
 	path: string;
 	name: string;
-	/** Its value at the left or the top, and at the right or the bottom. */
 	from: number;
 	to: number;
 	isWhole?: boolean;
@@ -46,7 +44,6 @@ const put = (into: unknown, [key, ...rest]: string[], value: number): unknown =>
 export const writeAt = (settings: TPatternSettings, path: string, value: number) =>
 	put(settings, path.split("."), value) as TPatternSettings;
 
-/** What can be put where the hand is, first those that are there. */
 const PLACES: { x: string; y: string; name: string }[] = [
 	{ x: "ridgelines.orbs.0.x", y: "ridgelines.orbs.0.y", name: "Sun" },
 	{ x: "opArt.warps.0.x", y: "opArt.warps.0.y", name: "Warp" },

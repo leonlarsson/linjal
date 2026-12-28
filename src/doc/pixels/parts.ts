@@ -11,7 +11,6 @@ import { textureOf } from "./textureList";
 import { type ITexture, texelAt } from "./textures";
 
 const TURN = Math.PI * 2;
-/** How deep blocks stand inside blocks. */
 const MOST_INSIDE = 4;
 /** Clumps of leaves, drawn by hand: what makes a crown read as leaves and not as noise. */
 const LEAVES: Record<1 | 2 | 3, readonly (readonly string[])[]> = {
@@ -93,7 +92,6 @@ export const drawPart = (
 		box.top = Math.min(box.top, Y);
 		box.bottom = Math.max(box.bottom, Y);
 	};
-	/** A pixel, by how far right of the middle and how high it is. */
 	const dot: TDot = (right, up, shade, nx, ny, options) => {
 		const x = Math.round(right);
 		const y = Math.round(up);
@@ -230,7 +228,6 @@ export const drawPart = (
 		}
 	};
 
-	/** What lies on a part's leaves, and how much: the shade says how light it is there. */
 	const tipsOf = (tips: { of: string; much: number } | undefined) => {
 		const { of: ofTips, tone: pale } = colorOfText(tips?.of ?? "sky");
 
@@ -838,7 +835,6 @@ export const drawPart = (
 					inner,
 					{
 						...pen,
-						// One with a throw of its own looks as it does standing by itself.
 						random: seed === undefined ? random : seededRandom(stirred(seed)),
 						salt: seed ?? pen.salt,
 						scale: scale * thrown(part.scale, random, 1) * (held.scale ?? 1),
@@ -903,7 +899,6 @@ export const drawParts = (
 			const by = part.repeat?.by;
 			const dx = by ? thrown(by[0], random) * k : 0;
 			const dy = by ? thrown(by[1], random) * k : 0;
-			// The other side of the middle is the same throw, turned round.
 			const seed = Math.floor(random() * 2 ** 31);
 
 			if (!isThere) {

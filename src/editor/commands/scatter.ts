@@ -10,14 +10,10 @@ import { editor, NO_SELECTION, selectedShapes } from "../store/store";
 import { sceneNow } from "../tools/shared";
 
 export interface IScatterOptions {
-	/** Along the selected shape's line, or inside the area it encloses. */
 	place: "along" | "inside";
 	dotCount: number;
-	/** How far to either side of the line dots land, along a line. */
 	spread: number;
-	/** How many sizes the dots come in: each is a layer of its own. */
 	sizeCount: number;
-	/** Another number, another throw. */
 	seed: number;
 }
 
@@ -63,7 +59,6 @@ export const scatterSpots = (options: IScatterOptions): TVec[] => {
 	}
 
 	const path = measurePath(chain);
-	// Measured in the shape's own space, thrown there, then put on the page.
 	const size = Math.hypot(posed.matrix[0], posed.matrix[1]) || 1;
 
 	return scatterAlong(
@@ -105,7 +100,6 @@ export const scatterDots = (options: IScatterOptions) => {
 			points: own.map((spot) => makePoint(spot, true)),
 			stroke: state.brush.stroke,
 			glow: state.brush.glow,
-			// From half the brush's dot to half again as large, over the sizes asked for.
 			dots: {
 				...state.brush.dots,
 				enabled: true,

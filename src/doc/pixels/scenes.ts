@@ -26,7 +26,6 @@ import { drawOnce, type IToolOptions, newCanvas, type TSpot, toolOf } from "./to
 export interface IPixelScene {
 	id: string;
 	name: string;
-	/** Words to find it by, besides its name. */
 	tags: string;
 	make: () => TPixels;
 }
@@ -35,7 +34,6 @@ const [WIDTH, HEIGHT] = [320, 180];
 /** How many px of the page a pixel is. */
 const PIXEL_SIZE = 4;
 
-/** One use of a tool: which, from where to where, and what with. */
 type TStep = [tool: string, from: TSpot, to: TSpot, options: Partial<IToolOptions>];
 
 const PLAIN: IToolOptions = {
@@ -75,7 +73,6 @@ interface ISceneParts {
 	size?: TSpot;
 	/** How strong the sun is, or the moon: 1 unless given. */
 	sunStrength?: number;
-	/** How many frames it has: with a few, what burns flickers. */
 	frameCount?: number;
 	paletteId?: string;
 	sun?: TSpot;
@@ -150,7 +147,6 @@ const sceneOf = ({
 	};
 };
 
-/** The whole way across, from one row to another. */
 const band = (top: number, bottom: number, options: Partial<IToolOptions>): TStep => [
 	"rectangle",
 	[0, top],
@@ -218,7 +214,6 @@ const village = () =>
 		],
 	});
 
-/** A line of strokes from place to place, as a road winds. */
 const winding = (tool: string, places: readonly TSpot[], options: Partial<IToolOptions>): TStep[] =>
 	places.slice(1).map((to, i) => [tool, places[i] as TSpot, to, options]);
 
@@ -246,7 +241,6 @@ const landOf = (
 	return [block, foot, top + height, { seed, sets: { area: textOfArea(area), ...sets } }];
 };
 
-/** A wood on a ridge that runs along these places. */
 const ridge = (seed: number, trees: number, haze: number, crest: readonly TSpot[]) => {
 	const [first, last] = [crest[0] ?? [0, 0], crest.at(-1) ?? [0, 0]];
 
@@ -300,7 +294,6 @@ const roadThrough = (places: readonly TSpot[], [narrow, wide]: TSpot, seed: numb
 	];
 };
 
-/** A few trees standing together, their feet along these places; low ones with leaves are bushes. */
 const grove = (
 	[from, to, y]: readonly [from: number, to: number, y: number],
 	trees: number,

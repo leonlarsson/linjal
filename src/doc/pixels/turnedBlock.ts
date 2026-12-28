@@ -5,7 +5,6 @@ import type { IBlockImage } from "./block";
  * the one that takes the most of its place, so nothing's mixed and thin lines don't fall apart.
  */
 
-/** How many places a side are looked at in a pixel to find what takes the most of it. */
 const LOOKS = 3;
 
 /** Clockwise by degrees, as `[across, down]` of a unit step across. */
@@ -82,7 +81,6 @@ export const turnedImage = (image: IBlockImage, degrees: number): IBlockImage =>
 	};
 	const isStraight = cos === 0 || sin === 0;
 	const looks = isStraight ? 1 : LOOKS;
-	/** The pixels seen in one, those of one color and shade counted together. */
 	const kinds = new Int32Array(looks * looks);
 	const places = new Int32Array(looks * looks);
 	const counts = new Uint8Array(looks * looks);

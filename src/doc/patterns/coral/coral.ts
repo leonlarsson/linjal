@@ -41,11 +41,9 @@ import {
 type TStart = Exclude<TCoral["startsFrom"], "auto">;
 type TGrows = Exclude<TCoral["growsAt"], "auto">;
 
-/** What a style is. Settings of the same name go on from there. */
 interface ICoralLook {
 	label: string;
 	start: TStart | "frame";
-	/** One in the middle, strewn, or one above the other from side to side. */
 	layout: "middle" | "strewn" | "rows" | "floor";
 	/** How large it starts, as a share of the picture's shorter side. */
 	size: number;
@@ -168,7 +166,6 @@ export const CORAL_NAMES = CORAL_STYLES.map((value) => ({
 	}),
 }));
 
-/** The most points a coral has: past that its folds are made wider. */
 const MOST_POINTS = 8000;
 
 /** How far lines keep apart, next to a fold's width. */
@@ -242,7 +239,6 @@ const outlineOf = (kind: TStart, arms = 5): TVec[][] => {
 	}
 };
 
-/** A color for each coral, by its place among them: those of one color as far apart as can be. */
 const colorsApart = (middles: TVec[], count: number): number[] => {
 	const picked: number[] = [];
 	middles.forEach(([x, y], i) => {
@@ -267,10 +263,8 @@ interface ICoralBed {
 	apart: number;
 	unit: number;
 	middle: TVec;
-	/** Where each coral started. */
 	middles: TVec[];
 	isPastSides: boolean;
-	/** Whether what grows is an opening in a color that covers the picture. */
 	isOpening: boolean;
 }
 
@@ -291,7 +285,6 @@ export const finestCoral = ({ box, coral: own, variant }: TPattern) => {
 	return finestApart(box, reachOf(own.reach, style)) / APART / (style.fold ?? 1);
 };
 
-/** What starts to grow, and how it will. */
 const bedOf = (options: TPattern): ICoralBed => {
 	const { box, coral: own, seed } = options;
 	const style = styleOfCoral(options.variant);
@@ -306,7 +299,6 @@ const bedOf = (options: TPattern): ICoralBed => {
 		maxY: box.maxY - inset * unit,
 	};
 	const [wide, tall] = [walls.maxX - walls.minX, walls.maxY - walls.minY];
-	// What each point has to itself once everything has settled, as measured.
 	const reach = reachOf(own.reach, style);
 	const least = finestApart(box, reach);
 	const apart = Math.max(options.size * APART * (style.fold ?? 1), 1, least);
@@ -386,7 +378,6 @@ const bedOf = (options: TPattern): ICoralBed => {
 	} else if (style.layout === "middle") {
 		add(start, middle, large, turned, true);
 	} else if (style.layout === "strewn") {
-		// Each as far from the others as the best of a few throws gets it.
 		const room = Math.sqrt((wide * tall * Math.min(reach, 1)) / options.count / Math.PI) * 0.7;
 		const by = Math.min(room, wide * 0.3, tall * 0.3);
 
@@ -418,7 +409,6 @@ const bedOf = (options: TPattern): ICoralBed => {
 			add(start, best, size, start === "circle" ? turned : turn);
 		}
 	} else if (style.layout === "floor") {
-		// Low ones side by side on the ground, which rise.
 		const each = wide / options.count;
 
 		for (let i = 0; i < options.count; i++) {
@@ -442,7 +432,6 @@ const bedOf = (options: TPattern): ICoralBed => {
 			);
 		}
 	} else {
-		// Bars from side to side, one above the other.
 		const { count } = options;
 		const thick = Math.max(
 			Math.min((tall / count) * 0.24, unit * 0.05) * own.startSize,
@@ -464,7 +453,6 @@ const bedOf = (options: TPattern): ICoralBed => {
 		}
 	}
 
-	// A stone that a coral started round is a hole in it.
 	for (const { at, radius } of stones) {
 		const around = loops.find((loop) => !loop.isHole && isInsidePolygons([loop.spots], at));
 
@@ -481,7 +469,6 @@ const bedOf = (options: TPattern): ICoralBed => {
 
 	const grows: TGrows = own.growsAt === "auto" ? (style.grows ?? "everywhere") : own.growsAt;
 	const patches = noiseField(seed + 5, unit * 0.32, 0.2);
-	// Straight up, as the page is turned.
 	const [towardsX, towardsY] = [turned[1], -turned[0]];
 	const bias = own.growthBias;
 	// On the ground, some places are better than others.
@@ -546,7 +533,6 @@ const bedOf = (options: TPattern): ICoralBed => {
 	};
 };
 
-/** The last few beds that were grown, with every age they've been asked for. */
 const grown: { key: string; bed: ICoralBed }[] = [];
 const MOST_KEPT = 3;
 
@@ -586,7 +572,6 @@ const coralDrawn = (options: TPattern): IPatternMade => {
 	const isBeads = own.drawnAs === "dots" || (style.isBeads && own.drawnAs === "filled");
 	const fatness = clamp(own.fatness + (style.fatness ?? 0), -1, 1);
 
-	/** Every line at an age, as it's drawn: made fatter or thinner, rippled and swayed. */
 	const linesAt = (stage: ICoralStage) =>
 		stage.starts.slice(0, -1).map((first, loop) => {
 			const count = stage.starts[loop + 1] - first;
@@ -594,7 +579,6 @@ const coralDrawn = (options: TPattern): IPatternMade => {
 			const from = middles[owner];
 			const spots: TVec[] = [];
 			const normals: TVec[] = [];
-			// Which way is out depends on which way it goes round.
 			let area = 0;
 
 			for (let k = 0; k < count; k++) {
@@ -893,7 +877,6 @@ const coralDrawn = (options: TPattern): IPatternMade => {
 	return { shapes: [backdropOf(options, group.id), ...shapes], groups };
 };
 
-/** A gradient of the inks across the picture, or out from a coral's middle. */
 const paintOf = (coloring: string, { box, colors, angle }: TPattern): TPaint => {
 	const marks = markColorsOf(colors);
 	const stops = marks.map((color, i) => ({ offset: i / (marks.length - 1), color }));

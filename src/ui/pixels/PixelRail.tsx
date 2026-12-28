@@ -28,7 +28,6 @@ import { usePicture } from "./usePicture";
 
 import styles from "./Pixels.module.css";
 
-/** The tools with a button of their own; the others are behind their group's. */
 const ON_THE_RAIL: { id: string; icon: TIconName }[] = [
 	{ id: SELECT_ID, icon: "selectPixels" },
 	{ id: "pencil", icon: "pencil" },
@@ -41,7 +40,6 @@ const ON_THE_RAIL: { id: string; icon: TIconName }[] = [
 	{ id: "gradient", icon: "gradient" },
 ];
 
-/** Those under the groups. */
 const AT_THE_FOOT: typeof ON_THE_RAIL = [
 	{ id: LAND_ID, icon: "mountain" },
 	{ id: LIGHTS_ID, icon: "lamp" },
@@ -55,7 +53,6 @@ const GROUP_ICONS: Record<IPixelTool["group"], TIconName> = {
 	change: "replace",
 };
 
-/** The rest of the tools, by group. */
 const GROUPS = TOOL_GROUPS.map(({ id, name }) => ({
 	id,
 	name: id === "draw" ? "Brushes" : name,
@@ -67,7 +64,6 @@ const GROUPS = TOOL_GROUPS.map(({ id, name }) => ({
 	),
 }));
 
-/** A pixel tool's own button. */
 const PixelTool = ({
 	id,
 	icon,
@@ -92,7 +88,6 @@ const PixelTool = ({
 	);
 };
 
-/** A group's button, and its tools by their pictures. */
 const ToolGroup = ({
 	group,
 	inHand,
@@ -144,7 +139,6 @@ const ToolGroup = ({
 	);
 };
 
-/** The color in hand, at the foot of the rail; any other can be picked there. */
 const ColorInHand = () => {
 	const { pixels } = usePicture();
 	const { of, shade, ownColor } = usePixelOptions();
@@ -173,7 +167,6 @@ const SHARED_ICONS = {
 	zoom: "zoom",
 } as const;
 
-/** A tool for either kind of drawing. */
 const SharedTool = ({ id }: { id: keyof typeof SHARED_ICONS }) => {
 	const isActive = useEditor((s) => s.tool === id);
 	const setTool = useEditor((s) => s.setTool);

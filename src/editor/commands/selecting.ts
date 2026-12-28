@@ -45,7 +45,6 @@ export const selectAll = () => {
 		return;
 	}
 
-	// Stepped into a group, everything is everything in it.
 	const inside = enteredGroupOf(state);
 	const shapes = inside === null ? state.doc.shapes : membersOf(state.doc, inside);
 	state.select({
@@ -194,8 +193,6 @@ export const toggleEditing = () => {
 	}
 };
 
-// ---------------------------------------------------------------- points, edges, surfaces
-
 /** While editing: the selected edges, or those between selected points when no edge is. */
 export const edgesInSelection = () => {
 	const state = editor();
@@ -281,8 +278,6 @@ export const selectSame = (look: TSharedLook) => {
 		.map((shape) => shape.id);
 	state.select({ ...NO_SELECTION, shapeIds });
 };
-
-// ---------------------------------------------------------------- what's underneath
 
 /** The shapes under the pointer that can be picked, the top one first. */
 export const shapesUnderPointer = () => {

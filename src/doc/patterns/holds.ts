@@ -53,11 +53,9 @@ const picked = <TKey extends keyof TPatternSettings>(
 	keys: readonly TKey[],
 ) => Object.fromEntries(keys.map((key) => [key, from[key]])) as Pick<TPatternSettings, TKey>;
 
-/** Whether a One line's colors go by a shape another hasn't, on which they'd all be one. */
 const missesShapeOf = (from: TPatternSettings, to: TPatternSettings) =>
 	from.oneLine.coloring === "focus" && to.oneLine.focuses.length === 0;
 
-/** Settings with how another pattern of the kind deals its colors, where that's the kind's own to say. */
 const withOwnColorsOf = (from: TPatternSettings, to: TPatternSettings): TPatternSettings =>
 	from.kind !== to.kind || missesShapeOf(from, to)
 		? to
@@ -67,7 +65,6 @@ const withOwnColorsOf = (from: TPatternSettings, to: TPatternSettings): TPattern
 				return value === undefined ? next : { ...next, ...ownPatch(next, path, value) };
 			}, to);
 
-/** Settings with the draft someone drew in another, which goes with its style. */
 const withOwnDraftOf = (from: TPatternSettings, to: TPatternSettings): TPatternSettings => ({
 	...to,
 	weave: { ...to.weave, ownDraft: from.weave.ownDraft },
@@ -97,7 +94,6 @@ const withLayoutOf = (from: TPatternSettings, to: TPatternSettings): TPatternSet
 	const next = { ...kept, seed: to.seed };
 
 	if (from.kind === to.kind) {
-		// Whether a weft takes its warp's stripes is the stripes' own to say, and they stay.
 		const isListed = from.weave.warpStripes.length > 0;
 
 		return withOwnColorsOf(isListed ? from : to, withOwnDraftOf(to, next));
@@ -179,7 +175,6 @@ const withGlowFor = (from: TPatternSettings, to: TPatternSettings): TPatternSett
 	}
 
 	const { heat, ridgelines, oneLine } = to;
-	// Of One line's glows the first is the one that's thrown.
 	const [glow, ...added] = oneLine.glows;
 
 	return {
@@ -188,7 +183,6 @@ const withGlowFor = (from: TPatternSettings, to: TPatternSettings): TPatternSett
 		ridgelines: {
 			...ridgelines,
 			glowStrength: 0,
-			// One someone placed has the halo they gave it.
 			orbs: ridgelines.orbs.map((orb) => (orb.isPlaced ? orb : { ...orb, halo: 0 })),
 		},
 		oneLine: glow ? { ...oneLine, glows: [{ ...glow, strength: 0 }, ...added] } : oneLine,
@@ -285,17 +279,14 @@ export const thrownFrom = <T extends TPatternSettings>(
 	const all = { ...settings, ...withHeld(settings, thrown, held) };
 
 	if (held.layout) {
-		// Suns and moons, peaks and valleys someone placed stay where they are, in sight.
 		return kind ? withSkyKeptInSight(settings, withLandformsStanding(settings, all), picture) : all;
 	}
 
 	const extra = withExtraThrow(all, seed, held.colors);
 
-	// A pattern that repeats has to stay one that can.
 	return settings.repeats && whyNoRepeat(extra) ? all : extra;
 };
 
-/** A pattern small enough to make in a moment, whose lines and marks are where they'd be in a large one. */
 const drawnSmall = (settings: TPatternSettings) => {
 	const { shapes } = makePattern({
 		...settings,

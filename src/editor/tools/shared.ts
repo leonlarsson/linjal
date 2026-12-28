@@ -30,15 +30,9 @@ export const isInDoc = (shapeId: string) =>
  * The shapes under a spot that can be picked, topmost first: all of them at the top of the
  * document, only those in the group being worked inside otherwise.
  */
-export const pickableAt = (
-	at: TVec,
-	reach = pickReach(),
-	/** Also what's outside the group being worked in. */
-	isEverywhere = false,
-): IPosedShape[] => {
+export const pickableAt = (at: TVec, reach = pickReach(), isEverywhere = false): IPosedShape[] => {
 	const state = editor();
 	const inside = isEverywhere ? null : enteredGroupOf(state);
-	// Picked as the canvas shows it (Solo, Outline view), then handed on as the document has it.
 	const shown = shownDocOf(state);
 	const scene = sceneNow();
 	const under =
@@ -83,10 +77,6 @@ export const toLocal = (posed: IPosedShape, at: TVec): TVec => applyMatrix(posed
 
 interface IEditOptions {
 	coalesce?: string;
-	/**
-	 * The edit may change which surfaces there are (edges added, removed, joined): fills are
-	 * carried over to the surfaces that take their place.
-	 */
 	changesSurfaces?: boolean;
 }
 
@@ -156,7 +146,6 @@ export const shapeDrawnInto = (): TShape | null => {
 export const drawingShape = (
 	name: string,
 	extra: Partial<TShape> = {},
-	/** The undo step a new shape that repeats is part of. */
 	coalesce?: string,
 ): string => {
 	const state = editor();
@@ -169,7 +158,6 @@ export const drawingShape = (
 	const repeats = symmetryInHand(state);
 
 	if (repeats) {
-		// A shape of its own for each line, in one undo step with what's then put in it.
 		const drawn = repeatedShape(repeats.frame, { name, ...lookOfBrush(), ...extra });
 		const id = addRepeated(drawn, coalesce);
 		state.select({ ...NO_SELECTION, shapeIds: [id], editingId: id });

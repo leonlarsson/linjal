@@ -130,7 +130,6 @@ test("a text is found by the words it says", async ({ page }) => {
 	expect(await row.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(
 		true,
 	);
-	// The command palette finds it the same way.
 	await page.getByLabel("Search layers").blur();
 	await page.keyboard.press("Control+k");
 	await page.keyboard.type("grilled eel");
@@ -165,7 +164,6 @@ test("the inspector is searched by section and by setting", async ({ page }) => 
 		s.select({ ...s.selection, shapeIds: shape ? [shape.id] : [] });
 	});
 	const inspector = page.locator("aside");
-	// One search over every tab: Glow is in Style, Rotation in Shape.
 	await searchSettings(page, "glow");
 	await expect(inspector.getByText("Radius", { exact: true }).first()).toBeVisible();
 	await expect(inspector.getByText("Rotation", { exact: true })).toBeHidden();
@@ -176,7 +174,6 @@ test("the inspector is searched by section and by setting", async ({ page }) => 
 
 	await searchSettings(page, "zzzz");
 	await expect(page.getByText("No matching settings.")).toBeVisible();
-	// Emptied and left, the search gives the row back to the name, and the open tab is as it was.
 	await searchSettings(page, "");
 	await page.keyboard.press("Escape");
 	await expect(page.getByRole("button", { name: "Search settings" })).toBeVisible();
@@ -187,7 +184,6 @@ test("a layer's row says whether it has keyframes or effects, and a folded group
 	page,
 }) => {
 	await openEditor(page);
-	// Two shapes: one with a keyframe, one with an effect.
 	const ids = await read(page, (s) => s.doc.shapes.slice(0, 2).map((shape) => shape.id));
 	await act(
 		page,
@@ -225,7 +221,6 @@ test("a layer's row says whether it has keyframes or effects, and a folded group
 	const markOf = (name: string) => rows.filter({ hasText: name }).getByRole("img");
 	await expect(markOf("Keyed")).toHaveAccessibleName("Keyframes");
 	await expect(markOf("Looped")).toHaveAccessibleName("Effects");
-	// Grouped, the group itself has neither; folded, its row speaks for both.
 	await page.keyboard.press("Control+a");
 	await page.keyboard.press("Control+g");
 	const group = page.locator("[data-group-row]");
@@ -244,10 +239,8 @@ test("the command palette runs commands and finds layers", async ({ page }) => {
 	await page.keyboard.press("Control+k");
 	await expect(box).toBeFocused();
 	await box.fill("crop to");
-	// The command, then the settings of that name.
 	await expect(page.getByRole("option")).toHaveCount(2);
 	await page.keyboard.press("Enter");
-	// The command runs once the palette has closed.
 	await expect.poll(() => read(page, (s) => s.preferences.cropsToArtboard)).toBe(true);
 	expect(await read(page, (s) => s.dialog)).toBe(null);
 
@@ -262,7 +255,6 @@ test("the command palette runs commands and finds layers", async ({ page }) => {
 		)
 		.toBe("Karaoke tubes");
 
-	// A setting is found from the palette: the inspector's search shows it, whichever tab it's on.
 	await openTab(page, "Shape");
 	await page.getByRole("button", { name: "Search commands" }).click();
 	await box.fill("trim");
@@ -271,7 +263,6 @@ test("the command palette runs commands and finds layers", async ({ page }) => {
 	await expect(inspector.getByPlaceholder("Search settings")).toHaveValue("trim");
 	await expect(inspector.getByText("Trim", { exact: true }).first()).toBeVisible();
 
-	// A group is found by its name too, and picked whole.
 	await page.keyboard.press("Control+k");
 	await box.fill("near street");
 	const option = page.getByRole("option", { name: "Near street" });
@@ -307,7 +298,6 @@ test("a first visit gets the start page, and the save status follows the work", 
 	);
 	await expect(page.getByRole("button", { name: "Autosaved" })).toBeVisible();
 
-	// Back again later: the work is there, and nobody asks what to make.
 	await page.waitForTimeout(600);
 	await openEditor(page, "/editor", true);
 	expect(await read(page, (s) => s.doc.name)).toBe("Mine");
@@ -334,7 +324,6 @@ test("Generate pattern shows what it would make on the artwork, adds it as a gro
 	// The preview is on the canvas, not in the document.
 	await expect.poll(made).toBe(1);
 	expect(await read(page, (s) => s.doc.shapes.length)).toBe(before);
-	// The kinds are pictures to pick from: layers are several shapes.
 	await pickPatternKind(page, "Layers", "Peaks");
 	await expect(patternKind(page, "Peaks")).toHaveAttribute("aria-pressed", "true");
 	// A new kind starts from its own size and count, so it's several layers of its own.
@@ -349,7 +338,6 @@ test("Generate pattern shows what it would make on the artwork, adds it as a gro
 	expect((await group())?.name).toBe("Peaks");
 	expect((await group())?.pattern?.kind).toBe("peaks");
 	expect(await read(page, (s) => s.selection.shapeIds.length)).toBe(layers);
-	// The inspector throws it again, in one step that undoes.
 	const height = () => read(page, (s) => s.doc.shapes.at(-1)?.points[1].y);
 	const first = await height();
 	await page.getByRole("button", { name: "Shuffle" }).click();
@@ -357,13 +345,10 @@ test("Generate pattern shows what it would make on the artwork, adds it as a gro
 	expect(await read(page, (s) => s.doc.shapes.length)).toBe(before + layers);
 	await page.getByRole("button", { name: "Undo" }).click();
 	expect(await height()).toBe(first);
-	// Change pattern opens the dialog on its settings, and Update replaces what's in the group.
-	// (The panel's own button: the tool rail's says the same.)
 	await page.getByRole("button", { name: "Change pattern…" }).filter({ hasText: "Change" }).click();
 	await expect(patternKind(page, "Peaks")).toHaveAttribute("aria-pressed", "true");
 	await pickPatternKind(page, "Tilings", "Squares");
 	await expect.poll(made).toBe(1);
-	// A mesh's lines have a width and a style of their own.
 	await page.getByRole("switch", { name: "Cell lines" }).click();
 	// Line style comes before the border's, which has the same choices.
 	await page.getByText("Dashed", { exact: true }).first().click();
@@ -391,7 +376,6 @@ test("Generate pattern shows what it would make on the artwork, adds it as a gro
 test("a generated gradient stays a fill to change: conic, a spiral, flat on each surface", async ({
 	page,
 }) => {
-	// Gradient is under All: Simple, where the dialog starts, leaves it out.
 	await showsAllPatternSettings(page);
 	await openEditor(page);
 	await act(page, (s) => s.setDialog("pattern"));
@@ -400,7 +384,6 @@ test("a generated gradient stays a fill to change: conic, a spiral, flat on each
 	await page.getByRole("button", { name: "Add", exact: true }).click();
 	const fill = () => read(page, (s) => s.doc.shapes.at(-1)?.fill);
 	expect(await fill()).toMatchObject({ kind: "conic", gradientTurns: 0, perSurface: {} });
-	// The Style tab has it as an ordinary conic gradient.
 	await page.getByRole("button", { name: "Select shapes inside" }).click();
 	await page.getByRole("tab", { name: "Style" }).click();
 	await expect(page.getByRole("combobox", { name: "Paint" }).last()).toHaveText(/Conic gradient/);
@@ -423,7 +406,6 @@ test("a pattern goes inside the selected shape, which masks it", async ({ page }
 	await openTab(page, "Style");
 	const fill = page.getByRole("button", { name: "Fill with pattern…" });
 	await fill.click();
-	// It opens set to go inside; another place is picked and Inside again.
 	const inside = page
 		.getByRole("group", { name: "Fills" })
 		.getByRole("button", { name: "Inside", exact: true });
@@ -466,7 +448,6 @@ test("the New screen shows every template, and a double click on a size starts i
 		)
 		.toBe(true);
 
-	// A double click on a size starts it at once, and the screen goes.
 	await page
 		.getByRole("dialog")
 		.getByRole("button", { name: /Sprite/ })
@@ -502,7 +483,6 @@ test("several documents are kept: starting another loses nothing", async ({ page
 	);
 	expect(await read(page, (s) => s.doc.id)).not.toBe(firstId);
 
-	// Both are listed; the first opens again as it was.
 	await act(page, (s) => s.setDialog("new"));
 	await expect(screen).toContainText("Second");
 	await expect(screen.locator("[data-open]")).toHaveCount(1);
@@ -510,7 +490,6 @@ test("several documents are kept: starting another loses nothing", async ({ page
 	await expect.poll(() => read(page, (s) => s.doc.id)).toBe(firstId);
 	expect(await read(page, (s) => [s.doc.name, s.doc.width])).toEqual(["First", 512]);
 
-	// Coming back later opens what was open last.
 	await page.waitForTimeout(600);
 	await openEditor(page, "/editor", true);
 	expect(await read(page, (s) => s.doc.name)).toBe("First");
@@ -701,7 +680,6 @@ test("Save writes back to the file a document was saved to or opened from", asyn
 	await page.keyboard.press("Control+s");
 	await expect.poll(() => nameIn("First.linjal.json")).toBe("Second");
 	expect((await picks()).save).toBe(1);
-	// The status says which file.
 	await page.getByRole("button", { name: "Saved", exact: true }).click();
 	await expect(page.getByRole("menu")).toContainText("Saved to First.linjal.json.");
 	await page.keyboard.press("Escape");
@@ -716,12 +694,10 @@ test("Save writes back to the file a document was saved to or opened from", asyn
 	await page.keyboard.press("Control+s");
 	await expect.poll(() => nameIn("First.linjal.json")).toBe("Second, later");
 	expect((await picks()).save).toBe(0);
-	// Save as picks another file, and Save follows it there.
 	await rename("Third");
 	await page.keyboard.press("Control+Shift+s");
 	await expect.poll(() => nameIn("Third.linjal.json")).toBe("Third");
 	expect(await nameIn("First.linjal.json")).toBe("Second, later");
-	// A document opened from a file is saved back to that file.
 	await page.evaluate(async () => {
 		const folder = await navigator.storage.getDirectory();
 		const from = await folder.getFileHandle("Third.linjal.json");
@@ -746,7 +722,6 @@ test("Save writes back to the file a document was saved to or opened from", asyn
 	await page.keyboard.press("Control+s");
 	expect((await saving).suggestedFilename()).toContain("Copy-only");
 	expect(await nameIn("from-disk.linjal.json")).toBe("On disk, changed");
-	// Back on, Save knows the file again.
 	await act(page, (s) => s.setPreferences({ savesToSameFile: true }));
 	await expect.poll(() => read(page, (s) => s.fileName)).toBe("from-disk.linjal.json");
 });
@@ -778,7 +753,6 @@ test("the timeline lists the selected shapes, folds their tracks and searches th
 	await timeline.getByRole("button", { name: "Expand tracks" }).click();
 	await expect(timeline.getByText("Rotation")).toBeVisible();
 
-	// The rest come back by the button under the rows, or the switch beside the search.
 	await timeline.getByRole("button", { name: /^Show \d+ more shapes?$/ }).click();
 	await expect(shapeRows).toHaveCount(all);
 	expect(await read(page, (s) => s.preferences.timelineShowsAll)).toBe(true);
@@ -867,7 +841,6 @@ test("the timeline draws only the shapes in view", async ({ page }) => {
 	const timeline = page.getByRole("region", { name: "Timeline" });
 	const lanes = timeline.locator("[data-shape]");
 	expect(await lanes.count()).toBeLessThan(40);
-	// Scrolled to the end, the last shapes are there, and the list is as tall as all of them.
 	await timeline.getByRole("button", { name: "Copy 199" }).waitFor();
 	await timeline
 		.locator("[data-shape]")
@@ -888,7 +861,6 @@ test("pointing at a layer outlines it on the canvas", async ({ page }) => {
 	await openEditor(page, "/template/neon-street");
 	await page.keyboard.press("Control+f");
 	await page.keyboard.type("karaoke frame");
-	// The artwork and what's drawn over it are two canvases: look at both.
 	const canvas = page.locator("canvas").first().locator("..");
 	// The pointer somewhere that outlines nothing, and the picture as it is then.
 	await page.mouse.move(5, 5);
@@ -899,7 +871,6 @@ test("pointing at a layer outlines it on the canvas", async ({ page }) => {
 	await page.waitForTimeout(200);
 	const pointed = (await canvas.screenshot()).toString("base64");
 	expect(pointed).not.toBe(plain);
-	// Off the list again, the outline goes.
 	await page.mouse.move(5, 5);
 	await page.waitForTimeout(200);
 	expect((await canvas.screenshot()).toString("base64")).toBe(plain);
@@ -928,7 +899,6 @@ test("a duplicated group keeps its own keyframes", async ({ page }) => {
 		.first()
 		.click();
 	await page.keyboard.press("Control+d");
-	// The copy rides the same orbit.
 	expect(
 		await read(page, (s) =>
 			s.doc.groups
@@ -951,10 +921,8 @@ test("a duplicated group keeps its own keyframes", async ({ page }) => {
 	const [original, copy] = await earths();
 	expect(original).not.toBe("");
 	expect(copy).toBe(original);
-	// Copy and paste carries them too.
 	await page.keyboard.press("Control+c");
 	await page.keyboard.press("Control+v");
-	// Pasting waits a moment for the system's clipboard first.
 	await expect.poll(earths).toEqual([original, original, original]);
 });
 
@@ -967,7 +935,6 @@ test("keyframes are pasted back onto the document or a group, and from one group
 	await openEditor(page);
 	const selectShape = (id: string) =>
 		act(page, (s, one) => s.select({ ...s.selection, shapeIds: [one as string] }), id);
-	// Two groups of one shape each, and a keyframe on the first, on its shape and on the background.
 	const [firstId, secondId] = await read(page, (s) => s.doc.shapes.map((shape) => shape.id));
 	await act(
 		page,
@@ -1020,14 +987,12 @@ test("keyframes are pasted back onto the document or a group, and from one group
 		);
 	const doc = ["document", "background.patternSize", 9, 9];
 
-	// The document's go back to the document, whatever is selected.
 	await selectShape(secondId);
 	await copyKey("kc", 1);
 	await page.keyboard.press("Control+v");
 	await expect.poll(keysOf).toContainEqual(doc);
 	expect((await keysOf()).length).toBe(3);
 
-	// A group's go back to it, and a shape's to the shape, with the group they're in selected.
 	await selectShape(firstId);
 	await copyKey("ka", 1);
 	await page.keyboard.press("Control+v");
@@ -1073,10 +1038,8 @@ test("drawn shapes are told apart by number, and one name names several", async 
 		"Rectangle 2",
 		"Rectangle 3",
 	]);
-	// All three selected, one renamed: all are, numbered from the top of the list.
 	await page.keyboard.press("v");
 	await page.keyboard.press("Control+a");
-	// The panel's header names them, and a click on the name renames them.
 	await page.locator("aside").getByRole("button", { name: "3 selected" }).click();
 	const name = page.getByRole("textbox", { name: "Name" });
 	await expect(name).toHaveValue("Rectangle");
@@ -1156,7 +1119,6 @@ test("the properties panel has tabs for the document, the brush and what's selec
 	await expect(panel.getByText("New shapes", { exact: true })).toBeVisible();
 	await openTab(page, "Artboard");
 
-	// A shape: its own tabs open, on the one last left open for a shape.
 	await pick(1);
 	await openTab(page, "Style");
 	await pick(0);
@@ -1169,7 +1131,6 @@ test("the properties panel has tabs for the document, the brush and what's selec
 	await openTab(page, "Shape");
 	await expect(panel.getByText("Position", { exact: true })).toBeVisible();
 
-	// A feature that's off is its header alone, and its switch opens it.
 	await openTab(page, "Style");
 	await expect(panel.getByText("Radius", { exact: true })).toBeHidden();
 	await panel.getByRole("switch", { name: "Glow" }).click();
@@ -1177,7 +1138,6 @@ test("the properties panel has tabs for the document, the brush and what's selec
 	await expect(panel.getByText("Radius", { exact: true })).toBeVisible();
 	await page.keyboard.press("Control+z");
 
-	// The name in the header renames, one shape or several.
 	const name = await read(page, (s) => s.doc.shapes[0].name);
 	await panel.getByRole("button", { name, exact: true }).last().click();
 	const box = page.getByRole("textbox", { name: "Name" });
@@ -1185,7 +1145,6 @@ test("the properties panel has tabs for the document, the brush and what's selec
 	await box.press("Enter");
 	expect(await read(page, (s) => s.doc.shapes[0].name)).toBe("Renamed here");
 
-	// A tab that holds something set is marked.
 	await expect(tab("Effects").getByRole("img", { name: /./ })).toHaveCount(0);
 	await openTab(page, "Effects");
 	await panel.getByRole("button", { name: "Add effect" }).first().click();
@@ -1223,7 +1182,6 @@ test("the properties panel has tabs for the document, the brush and what's selec
 test("Generate pattern is in the start page's File menu, the tool rail, a key and the right-click menu", async ({
 	page,
 }) => {
-	// File → New → Pattern… starts a blank artboard with the generator open on it.
 	await openEditor(page, "/", true);
 	await page.getByRole("menuitem", { name: "File" }).click();
 	await page.getByRole("menuitem", { name: "New" }).click();
@@ -1234,7 +1192,6 @@ test("Generate pattern is in the start page's File menu, the tool rail, a key an
 	// Shown on the artwork before it's added: a random pattern, one shape or several layers.
 	await expect.poll(() => read(page, (s) => s.preview?.shapeCount ?? 0)).toBeGreaterThan(0);
 	await page.getByRole("button", { name: "Cancel" }).click();
-	// The rail's button and its key open it too.
 	await page
 		.getByRole("navigation", { name: "Tools" })
 		.getByRole("button", { name: /Generate pattern/ })
@@ -1247,7 +1204,6 @@ test("Generate pattern is in the start page's File menu, the tool rail, a key an
 	await page.getByRole("dialog").getByText("Box", { exact: true }).hover({ force: true });
 	await expect(page.getByText("Select something on the canvas first.")).toBeVisible();
 	await page.getByRole("button", { name: "Cancel" }).click();
-	// A right click offers to fill the selected shape, and the dialog opens set to go inside it.
 	await page.keyboard.press("r");
 	const from = await onCanvas(page, [100, 100]);
 	const to = await onCanvas(page, [300, 300]);
@@ -1278,7 +1234,6 @@ test("the editor's top bar folds as far as it must to fit any window, and unfold
 		await expect.poll(() => bar.evaluate((one) => one.scrollWidth <= one.clientWidth)).toBe(true);
 		const exportButton = await page.getByRole("button", { name: "Export" }).boundingBox();
 		expect((exportButton?.x ?? width) + (exportButton?.width ?? 0)).toBeLessThanOrEqual(width);
-		// The title stays clear of the menus.
 		const before = await lead.boundingBox();
 		const title = await page.getByRole("button", { name: "Spotlights", exact: true }).boundingBox();
 		expect(title?.x ?? 0).toBeGreaterThanOrEqual((before?.x ?? 0) + (before?.width ?? 0));
@@ -1287,7 +1242,6 @@ test("the editor's top bar folds as far as it must to fit any window, and unfold
 		expect(shown?.width ?? 0).toBeGreaterThanOrEqual(120);
 	}
 
-	// With room to spare the menus are a row again and the title is in the middle of the window.
 	await expect(page.getByRole("menuitem", { name: "Help" })).toBeVisible();
 	const title = await page.getByRole("button", { name: "Spotlights", exact: true }).boundingBox();
 	expect(Math.abs((title?.x ?? 0) + (title?.width ?? 0) / 2 - 800)).toBeLessThan(2);
@@ -1300,7 +1254,6 @@ test("a pattern's colors come as sets to pick, it keeps a margin, resets, and is
 	await openEditor(page);
 	await page.keyboard.press("Shift+G");
 	const dialog = page.getByRole("dialog", { name: "Generate pattern" });
-	// A set swaps every color at once.
 	await dialog.getByRole("button", { name: "Deep sea" }).click();
 	await expect(dialog.getByRole("button", { name: "Deep sea" })).toHaveAttribute(
 		"aria-pressed",
@@ -1316,14 +1269,12 @@ test("a pattern's colors come as sets to pick, it keeps a margin, resets, and is
 	const pattern = () => read(page, (s) => s.doc.groups.at(-1)?.pattern);
 	expect((await pattern())?.colors[1]).toBe("#0b4f8a");
 	expect((await pattern())?.margin).toBe(20);
-	// The next visit starts from what was used last.
 	await openEditor(page);
 	await page.keyboard.press("Shift+G");
 	await expect(dialog.getByRole("button", { name: "Deep sea" })).toHaveAttribute(
 		"aria-pressed",
 		"true",
 	);
-	// Reset puts the starting settings back.
 	await dialog.getByRole("button", { name: "Reset to the starting settings" }).click();
 	await expect(dialog.getByRole("button", { name: "Dusk" })).toHaveAttribute(
 		"aria-pressed",
@@ -1398,7 +1349,6 @@ test("with a pattern selected, everything that offers one says Change pattern", 
 	await page.mouse.click(at.x, at.y, { button: "right" });
 	await expect(page.getByRole("menuitem", { name: "Change pattern…" })).toBeVisible();
 	await page.keyboard.press("Escape");
-	// The palette finds it by either name.
 	await page.keyboard.press("ControlOrMeta+k");
 	await page.keyboard.type("generate pattern");
 	await page.getByRole("option", { name: /Change pattern/ }).click();
@@ -1420,7 +1370,6 @@ test("the patterns page makes a pattern, keeps it in its link, saves it and open
 	await expect(page.getByRole("button", { name: "Back to link" })).toHaveCount(0);
 	await pickPatternKind(page, "Tilings", "Hexagons");
 	await page.getByRole("button", { name: "Deep sea" }).click();
-	// The picture's size is set from the line under it.
 	await page.getByRole("button", { name: /\d+ × \d+$/ }).click();
 	await page.getByRole("combobox", { name: "Preset" }).click();
 	await page.getByRole("option", { name: "Square · 1080 × 1080" }).click();
@@ -1446,7 +1395,6 @@ test("the patterns page makes a pattern, keeps it in its link, saves it and open
 	await backToLink.click();
 	await expect(patternKind(page, "Hexagons")).toHaveAttribute("aria-pressed", "true");
 	await expect(backToLink).toBeDisabled();
-	// It saves as a picture of the size chosen.
 	const download = page.waitForEvent("download");
 	await page.getByRole("button", { name: "Export" }).click();
 	await page.getByRole("menuitem", { name: /^SVG/ }).click();
@@ -1473,7 +1421,6 @@ test("a pattern moves on the patterns page: a preset plays, greyed where it can'
 	};
 	const hash = Buffer.from(JSON.stringify(picture)).toString("base64url");
 	await page.goto(`/patterns/editor#${hash}`);
-	// Folded, Motion says what moves it.
 	const motion = page.getByRole("button", { name: /^Motion/ });
 	await motion.click();
 	await expect(motion).toHaveText("MotionStill");
@@ -1490,7 +1437,6 @@ test("a pattern moves on the patterns page: a preset plays, greyed where it can'
 	await expect(turn).toHaveAttribute("aria-disabled", "true");
 	await turn.hover();
 	await expect(page.getByText("This kind has no angle.")).toBeVisible();
-	// March plays at once, and its link carries it.
 	await page.getByRole("button", { name: "March" }).click();
 	await expect(page.getByRole("button", { name: "March" })).toHaveAttribute("aria-pressed", "true");
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
@@ -1503,11 +1449,9 @@ test("a pattern moves on the patterns page: a preset plays, greyed where it can'
 	await page.reload();
 	await expect(page.getByRole("button", { name: "March" })).toHaveAttribute("aria-pressed", "true");
 	await expect(page.getByRole("button", { name: /dash offset keyframe/ })).toBeVisible();
-	// Under All, none of that: the presets alone.
 	await page.getByText("All", { exact: true }).last().click();
 	await expect(page.getByRole("button", { name: /dash offset keyframe/ })).toHaveCount(0);
 	await page.getByText("Animate", { exact: true }).last().click();
-	// Presets stack: Cycle colors joins March, and each has its speed under Animate.
 	await page.getByRole("button", { name: "Cycle colors" }).click();
 	await expect(page.getByRole("button", { name: "March" })).toHaveAttribute("aria-pressed", "true");
 	await expect(page.getByRole("button", { name: "Cycle colors" })).toHaveAttribute(
@@ -1516,11 +1460,9 @@ test("a pattern moves on the patterns page: a preset plays, greyed where it can'
 	);
 	await expect(page.getByRole("slider", { name: "March speed" })).toBeVisible();
 	await expect(page.getByRole("slider", { name: "Cycle colors speed" })).toBeVisible();
-	// Off again, March stays.
 	await page.getByRole("button", { name: "Cycle colors" }).click();
 	await expect(page.getByRole("slider", { name: "Cycle colors speed" })).toHaveCount(0);
 	await expect(page.getByRole("button", { name: "March" })).toHaveAttribute("aria-pressed", "true");
-	// Its loop is exported through the export dialog, which opens on GIF for a picture this small.
 	await page.getByRole("button", { name: "Export", exact: true }).click();
 	await page.getByRole("menuitem", { name: /^Export animation/ }).click();
 	const download = page.waitForEvent("download", { timeout: 60_000 });
@@ -1533,7 +1475,6 @@ test("a pattern moves on the patterns page: a preset plays, greyed where it can'
 		"aria-disabled",
 		"true",
 	);
-	// The menu's last item is the maker's own: a real link, in a tab of its own.
 	const support = page.getByRole("menuitem", { name: /^Support Linjal/ });
 	await expect(support).toHaveAttribute("href", /buymeacoffee\.com/);
 	await expect(support).toHaveAttribute("target", "_blank");
@@ -1588,7 +1529,6 @@ test("a moving example is put in hand with one click on the patterns page, to ch
 	await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
 	await pickExample(page, "Ember");
 	await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
-	// Folded, its header says what moves it; the fold is remembered.
 	await page.getByRole("button", { name: /^Motion/ }).click();
 	await expect(page.getByRole("button", { name: /^Motion/ })).toHaveText("MotionDrift");
 	await page.reload();
@@ -1610,7 +1550,6 @@ test("Heat map and Dither are picked, changed by settings of their own, move, an
 	await expect
 		.poll(settings)
 		.toMatchObject({ kind: "heatmap", heat: { grounds: [{ style: "hexagons" }] } });
-	// A hotspot placed by hand starts in the middle, and its place is set under it.
 	await page.getByRole("button", { name: "Add hotspot" }).click();
 	const across = page
 		.locator("section")
@@ -1626,20 +1565,17 @@ test("Heat map and Dither are picked, changed by settings of their own, move, an
 			.getByRole("group", { name: "Hotspot 1", exact: true })
 			.getByRole("slider", { name: "Across" }),
 	).toBeVisible();
-	// Another click on its row folds them away, and one more brings them back.
 	const row = page.getByRole("button", { name: "Hotspot 1", exact: true });
 	await row.click();
 	await expect(row).toHaveAttribute("aria-expanded", "false");
 	await expect(across).toHaveCount(0);
 	await row.click();
 	await expect(across).toBeVisible();
-	// The ground's own settings are the ground's, by its name and each one's own.
 	await expect(
 		page
 			.getByRole("group", { name: "Ground", exact: true })
 			.getByRole("slider", { name: "Ground tint", exact: true }),
 	).toBeVisible();
-	// Two of them can be joined, and a line goes with its hotspot.
 	await expect(page.getByRole("button", { name: "Add connection" })).toBeDisabled();
 	await page.getByRole("button", { name: "Add hotspot" }).click();
 	await page.getByRole("button", { name: "Add connection" }).click();
@@ -1681,7 +1617,6 @@ test("Sashiko is pieced from patches under Simple, sewn by settings of its own, 
 	await onCleanPatternsPage(page);
 	const settings = async () => (await keptPattern(page)).pattern;
 	await pickPatternKind(page, "Lines", "Sashiko");
-	// It starts along the cloth's own threads, whatever the angle was.
 	await expect.poll(settings).toMatchObject({ kind: "sashiko", angle: 0 });
 	await page.getByRole("slider", { name: "Patches" }).focus();
 	await page.keyboard.press("ArrowRight");
@@ -1702,7 +1637,6 @@ test("Sashiko is pieced from patches under Simple, sewn by settings of its own, 
 	await expect
 		.poll(settings)
 		.toMatchObject({ sashiko: { mends: [{ count: 1 }], seams: [{ style: "whip" }] } });
-	// The motifs it's dealt can be listed, to change one or take it out. Another style deals them anew.
 	await page.getByRole("slider", { name: "Motif count" }).focus();
 	await page.keyboard.press("Home");
 	await page.keyboard.press("ArrowRight");
@@ -1753,7 +1687,6 @@ test("Weave is drawn crossing by crossing, by the pointer and the keyboard, take
 		.getByRole("button", { name: "Rattan" })
 		.click();
 
-	// A draft of one's own shows its crossings under Simple, going on from where it is.
 	await page.getByRole("combobox", { name: "Style", exact: true }).click();
 	await page.getByRole("option", { name: "Own draft" }).click();
 	const crossings = page.getByRole("group", { name: "Crossings" }).getByRole("button");
@@ -1785,11 +1718,9 @@ test("Weave is drawn crossing by crossing, by the pointer and the keyboard, take
 	await page.keyboard.press("Space");
 	await expect.poll(drawn).toBe("1000 1101 0011 1001");
 	await expect(page.getByText(/never goes under/)).toBeHidden();
-	// One of the drafts it comes with, then what the strands' colors do.
 	await page.getByRole("combobox", { name: "Draft" }).click();
 	await page.getByRole("option", { name: "Rosepath" }).click();
 	await expect(crossings).not.toHaveCount(16);
-	// Custom goes back to the one drawn by hand.
 	await page.getByRole("combobox", { name: "Draft" }).click();
 	await page.getByRole("option", { name: "Custom" }).click();
 	await expect.poll(drawn).toBe("1000 1101 0011 1001");
@@ -1825,7 +1756,6 @@ test("One line keeps to its room by Thickness, draws a shape, is drawn and taken
 	await onCleanPatternsPage(page);
 	const settings = async () => (await keptPattern(page)).pattern;
 	await pickPatternKind(page, "Lines", "One line");
-	// How thick it is in the room it has, and the shape it draws, are shown under Simple.
 	await page.getByRole("slider", { name: "Thickness" }).focus();
 	await page.keyboard.press("ArrowRight");
 	await expect.poll(settings).toMatchObject({ kind: "oneLine", oneLine: { thickness: 0.51 } });
@@ -1866,7 +1796,6 @@ test("One line keeps to its room by Thickness, draws a shape, is drawn and taken
 			),
 		)
 		.toEqual(["oneLine"]);
-	// It really is one line: walked from any point on, every edge of it is passed.
 	const walked = await read(page, (state) => {
 		const edges = state.doc.shapes.find(({ name }) => name === "Line")?.edges ?? [];
 		const left = new Set(edges);
@@ -1930,7 +1859,6 @@ test("the line under a moving pattern's picture fits, its play bar on a row of i
 		expect(isApart).toBe(true);
 	}
 
-	// It works there: a tap on Grid, which was under the play button, makes a grid.
 	await line.getByText("Grid", { exact: true }).click();
 	await expect(line.getByRole("button", { name: "Play" })).toHaveCount(0);
 });
@@ -1963,7 +1891,6 @@ test("hotspots are placed, moved and removed on the picture itself", async ({ pa
 	await expect.poll(places).toEqual([[50, 50]]);
 	await page.mouse.click(x + 120, y + 40);
 	await expect.poll(async () => (await places()).length).toBe(2);
-	// A handle is dragged to where it's wanted, as far as the margin; the last one placed is picked.
 	const first = page.getByRole("button", { name: "Hotspot 1 on the picture" });
 	const second = page.getByRole("button", { name: "Hotspot 2 on the picture" });
 	await expect(second).toHaveAttribute("aria-pressed", "true");
@@ -1974,7 +1901,6 @@ test("hotspots are placed, moved and removed on the picture itself", async ({ pa
 	await page.mouse.up();
 	await expect.poll(async () => (await places())[0]).toEqual([0, 50]);
 	await expect(first).toHaveAttribute("aria-pressed", "true");
-	// Picked on the picture, it's picked in the list, whose fields move its handle.
 	await expect(page.getByRole("button", { name: "Hotspot 1", exact: true })).toHaveAttribute(
 		"aria-pressed",
 		"true",
@@ -2021,7 +1947,6 @@ test("suns and moons are added, put in front of each other, placed on the pictur
 		return pattern.ridgelines?.orbs ?? [];
 	};
 	const order = async () => (await orbs()).map((orb) => orb.id);
-	// Someone who looks for a planet finds them, and all three words lead there.
 	await page.getByRole("button", { name: "Search every setting" }).click();
 	const search = page.getByRole("textbox", { name: "Search settings" });
 
@@ -2038,7 +1963,6 @@ test("suns and moons are added, put in front of each other, placed on the pictur
 	const rowOf = (place: number) =>
 		page.getByRole("button", { name: `Sun or moon ${place}`, exact: true });
 	await expect(rowOf(2)).toHaveAttribute("aria-pressed", "true");
-	// The nearest is at the top; carried to the bottom, it's behind the other.
 	const grip = page.getByRole("button", { name: "Drag to reorder sun or moon 2" });
 	const [from, to] = [await grip.boundingBox(), await rowOf(1).boundingBox()];
 
@@ -2068,7 +1992,6 @@ test("suns and moons are added, put in front of each other, placed on the pictur
 	await expect(placed).toHaveCount(0);
 	await page.keyboard.press("Escape");
 	await expect.poll(order).toEqual(["o2", "o1"]);
-	// A bare sky is an empty list, and the first one added stands on the horizon again.
 	await page.getByRole("button", { name: "Remove sun or moon 2" }).click();
 	await page.getByRole("button", { name: "Remove sun or moon 1" }).click();
 	await expect
@@ -2102,7 +2025,6 @@ test("peaks and valleys are added, placed on the picture and given their heights
 	const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
 	await page.mouse.click(x + 100, y + 20);
 	await expect.poll(async () => (await landforms()).length).toBe(3);
-	// The other handle of the one picked is its height, which goes down through the land.
 	const tip = page.getByRole("button", { name: "Height of peak 3" });
 	await tip.hover();
 	await page.mouse.down();
@@ -2113,7 +2035,6 @@ test("peaks and valleys are added, placed on the picture and given their heights
 	await page.keyboard.press("Delete");
 	await expect.poll(async () => (await landforms()).map((one) => one.id)).toEqual(["p1", "p2"]);
 	await page.keyboard.press("Escape");
-	// None is special: the first goes as any does.
 	await page.getByRole("button", { name: "Remove peak 1" }).click();
 	await expect.poll(async () => (await landforms()).map((one) => one.id)).toEqual(["p2"]);
 });
@@ -2311,7 +2232,6 @@ test("what plays behind the export dialog waits while it's open, then plays on",
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
 	await expect(clock).not.toHaveText(held ?? "");
 
-	// The editor's the same.
 	await openEditor(page, "/template/neon-street");
 	await act(page, (s) => s.setPlaying(true));
 	await act(page, (s) => s.setDialog("export"));
@@ -2358,11 +2278,9 @@ test("Randomize drops a moving pattern's own keyframes and keeps its presets", a
 	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	const motion = page.getByRole("button", { name: /^Motion/ });
 	await unfold(page, /^Motion/);
-	// Vortex: its own keyframes on the twist, and Cycle colors.
 	await pickExample(page, "Vortex");
 	await motion.click();
 	await expect(motion).toHaveText("MotionCycle colors, Keyframes");
-	// Its line at the end leads on to Animate, where the loop's length is.
 	await motion.click();
 	await page.getByRole("button", { name: "Show Animate" }).click();
 	await expect(page.getByRole("slider", { name: "Loop length" })).toBeVisible();
@@ -2413,7 +2331,6 @@ test("Change pattern on a moving pattern shows it at the playhead, keyframes wha
 	await expect(
 		page.getByRole("dialog").getByRole("slider", { name: "Loop length" }),
 	).toBeDisabled();
-	// Changed there, it's a keyframe at the playhead, and Update writes it to the document.
 	await size.focus();
 	await page.keyboard.press("ArrowRight");
 	await page.getByRole("button", { name: "Update" }).click();
@@ -2452,7 +2369,6 @@ test("the patterns page's Copy link and Export show they worked without changing
 	await download;
 	await expect(exporting).toHaveAttribute("data-done", "true");
 	expect(await sizeOf(exporting)).toEqual(exportSize);
-	// And back as it was a moment later.
 	await expect(exporting).not.toHaveAttribute("data-done", "true", { timeout: 4000 });
 });
 
@@ -2508,16 +2424,13 @@ test("a greyed setting says why on its control as well as its name", async ({ pa
 test("the pattern settings' search finds any setting, and kinds by name", async ({ page }) => {
 	const picture = { v: 2, pattern: { kind: "contours", seed: 5 }, width: 480, height: 300 };
 	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
-	// The magnifier swaps the throws for the box, which takes the keyboard at once.
 	await page.getByRole("button", { name: "Search every setting" }).click();
 	await page.keyboard.type("dash");
 	await expect(page.getByRole("slider", { name: "Dash length" })).toBeVisible();
 	await expect(page.getByRole("slider", { name: "Levels" })).toBeHidden();
-	// A kind in another family, by its name.
 	const box = page.getByRole("textbox", { name: "Search settings" });
 	await box.fill("hexagon");
 	await expect(patternKind(page, "Hexagons")).toBeVisible();
-	// A section by another word for it: the whole of it.
 	await box.fill("animate");
 	await expect(page.getByRole("button", { name: "Cycle colors" })).toBeVisible();
 	await expect(page.getByRole("slider", { name: "Loop length" })).toBeVisible();
@@ -2525,7 +2438,6 @@ test("the pattern settings' search finds any setting, and kinds by name", async 
 	await expect(page.getByText("Color set")).toBeVisible();
 	await box.fill("zzzz");
 	await expect(page.getByText("No matching settings.")).toBeVisible();
-	// Escape empties it, again gives the row back, and Simple is as it was.
 	await page.keyboard.press("Escape");
 	await page.keyboard.press("Escape");
 	await expect(page.getByRole("button", { name: "Randomize" })).toBeVisible();
@@ -2542,9 +2454,7 @@ test("a pattern's colors are reordered by dragging their grips", async ({ page }
 			.locator("[data-grip-row] input")
 			.evaluateAll((all) => all.map((one) => (one as HTMLInputElement).value));
 	await expect.poll(colors).toEqual(["#190612", "#db0608", "#f5c509", "#2ae77d", "#10578a"]);
-	// A kind with many settings puts the colours below the window: brought into view to drag.
 	await page.getByRole("button", { name: "Add color" }).scrollIntoViewIfNeeded();
-	// Dragged onto the third row, it goes there, the colours between moving up.
 	const grip = await page.getByRole("button", { name: "Drag to reorder color 1" }).boundingBox();
 	const third = await page.getByRole("button", { name: "Drag to reorder color 3" }).boundingBox();
 
@@ -2557,7 +2467,6 @@ test("a pattern's colors are reordered by dragging their grips", async ({ page }
 	await page.mouse.move(third.x + third.width / 2, third.y + third.height / 2, { steps: 8 });
 	await page.mouse.up();
 	await expect.poll(colors).toEqual(["#db0608", "#f5c509", "#190612", "#2ae77d", "#10578a"]);
-	// And back by dragging it up onto the first row.
 	const from = await page.getByRole("button", { name: "Drag to reorder color 3" }).boundingBox();
 	const first = await page.getByRole("button", { name: "Drag to reorder color 1" }).boundingBox();
 
@@ -2593,7 +2502,6 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 	await page.getByRole("button", { name: "Grid", exact: true }).click();
 	await page.getByRole("button", { name: "Randomize all" }).click();
 	await expect(page.getByRole("button", { name: "Randomize", exact: true })).toHaveCount(0);
-	// The grid's own settings go back to where they start, greyed while they're there.
 	const resetGrid = page.getByRole("button", { name: /^Reset the grid's/ });
 	await expect(resetGrid).toBeDisabled();
 	await page
@@ -2604,7 +2512,6 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 	await page.keyboard.press("Enter");
 	await resetGrid.click();
 	await expect(resetGrid).toBeDisabled();
-	// The size is the whole grid's, or each pattern's with the image as large as they add up to.
 	await expect(page.getByText("Each pattern is 460 × 339 px.")).toBeVisible();
 	await page.getByRole("button", { name: /\d+ × \d+$/ }).click();
 	await page.getByText("Each pattern", { exact: true }).click();
@@ -2619,7 +2526,6 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 	await page.getByRole("button", { name: /\d+ × \d+$/ }).click();
 	await page.getByText("Whole grid", { exact: true }).click();
 	await page.keyboard.press("Escape");
-	// A click on a tile opens that one's settings, and what's chosen there is that tile's alone.
 	const picture = await page.locator("canvas[data-picks]").boundingBox();
 
 	if (!picture) {
@@ -2648,7 +2554,6 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 	expect(
 		await read(page, (s) => s.doc.groups.filter((group) => group.pattern)[5].pattern?.kind),
 	).toBe("rings");
-	// A tile can be taken alone: it becomes the one pattern, across the whole picture.
 	await page.goto(address);
 	await expect(page.getByRole("button", { name: "Randomize all" })).toBeVisible();
 	await page
@@ -2663,7 +2568,6 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 });
 
 test("each page says what it is to search engines and link previews", async ({ page, request }) => {
-	// The server's own answer, which is all a crawler reads.
 	const html = await (await request.get("/patterns")).text();
 	expect(html).toContain("<title>Pattern generator — Linjal</title>");
 	expect(html).toContain('<link rel="canonical" href="https://linjal.app/patterns"/>');
@@ -2672,7 +2576,6 @@ test("each page says what it is to search engines and link previews", async ({ p
 	);
 	expect(html.match(/<meta property="og:image"/g)).toHaveLength(1);
 
-	// The two pages a pattern is made on are found by that address, and shared with pictures of their own.
 	for (const [path, image] of [
 		["/patterns/generator", "/og-generator.jpg"],
 		["/patterns/editor", "/og-pattern-editor.jpg"],
@@ -2683,7 +2586,6 @@ test("each page says what it is to search engines and link previews", async ({ p
 		expect((await request.get(image)).ok(), image).toBe(true);
 	}
 
-	// A chat app edges the preview with the color the page is sent with; a browser's bars go dark.
 	expect(html).toContain('<meta name="theme-color" content="#2ff0b4"/>');
 	await page.goto("/patterns/editor");
 	await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#050608");
@@ -2796,7 +2698,6 @@ test("resizing lands the side that's dragged on a guide, at an angle and with Sh
 
 			return bounds as { minX: number; minY: number; maxX: number; maxY: number };
 		});
-	/** Drags the corner at the bottom right to a place, with a key held or none. */
 	const dragCorner = async (to: [number, number], key?: "Shift" | "Control" | "Alt") => {
 		const { maxX, maxY } = await box();
 		const from = await onCanvas(page, [maxX, maxY]);
@@ -2823,11 +2724,9 @@ test("resizing lands the side that's dragged on a guide, at an angle and with Sh
 	const upright = await dragCorner([426, 437]);
 	expect(upright.maxX).toBeCloseTo(430, 2);
 	expect(upright.maxY).toBeCloseTo(440, 2);
-	// The far corner stays where it was.
 	expect(upright.minX).toBeCloseTo(before.minX, 2);
 	expect(upright.minY).toBeCloseTo(before.minY, 2);
 
-	// Ctrl leaves it where the pointer is.
 	await setUp(0);
 	expect((await dragCorner([426, 437], "Control")).maxX).toBeCloseTo(426, 0);
 
@@ -2840,7 +2739,6 @@ test("resizing lands the side that's dragged on a guide, at an angle and with Sh
 		3,
 	);
 
-	// Alt, from the center: the side lands, and the center stays.
 	await setUp(0);
 	const centered = await dragCorner([427, 380], "Alt");
 	expect(centered.maxX).toBeCloseTo(430, 2);
@@ -2878,14 +2776,12 @@ test("a guide is dragged out of a ruler, snapped to, moved, and removed off the 
 	const guides = () =>
 		read(page, (s) => s.doc.guides.map((guide) => `${guide.axis} ${guide.position}`));
 
-	// Out of the left ruler: a vertical guide where it's let go, on a whole pixel.
 	await page.mouse.move(rulerBox.x + 8, rulerBox.y + 200);
 	await page.mouse.down();
 	await page.mouse.move(...at(100.3, 300), { steps: 4 });
 	await page.mouse.up();
 	expect(await guides()).toEqual(["vertical 100"]);
 
-	// A shape dragged near it lands a side of its box on it.
 	const gem = await read(page, (s) => s.doc.shapes.find((shape) => shape.name === "Gem")?.id);
 	await act(page, (s, id) => s.select({ ...s.selection, shapeIds: [id as string] }), gem);
 	await page.mouse.move(...at(256, 230));
@@ -2898,7 +2794,6 @@ test("a guide is dragged out of a ruler, snapped to, moved, and removed off the 
 	).toBe(-40);
 	await act(page, (s) => s.select({ ...s.selection, shapeIds: [] }));
 
-	// With the Select tool the guide itself is dragged, and undo puts it back.
 	await page.mouse.move(...at(100, 40));
 	await page.mouse.down();
 	await page.mouse.move(...at(60, 40), { steps: 4 });
@@ -2907,7 +2802,6 @@ test("a guide is dragged out of a ruler, snapped to, moved, and removed off the 
 	await act(page, (s) => s.undo());
 	expect(await guides()).toEqual(["vertical 100"]);
 
-	// A double click types its position: the guide follows, Enter closes, and it's one undo step.
 	const steps = await read(page, (s) => s.past.length);
 	// Long enough after the last press there not to count as one more click of it.
 	await page.waitForTimeout(400);
@@ -2923,7 +2817,6 @@ test("a guide is dragged out of a ruler, snapped to, moved, and removed off the 
 	await act(page, (s) => s.undo());
 	expect(await guides()).toEqual(["vertical 100"]);
 
-	// Locked, a press on it leaves it alone.
 	await act(page, (s) => s.setPreferences({ locksGuides: true }));
 	await page.mouse.move(...at(100, 40));
 	await page.mouse.down();
@@ -2940,7 +2833,6 @@ test("a guide is dragged out of a ruler, snapped to, moved, and removed off the 
 	await page.mouse.up();
 	expect(await guides()).toEqual([]);
 
-	// View → Rulers puts the rulers away.
 	await page.getByRole("menuitem", { name: "View" }).click();
 	await page.getByRole("menuitemcheckbox", { name: "Rulers" }).click();
 	await expect(top).toHaveCount(0);
@@ -2990,7 +2882,6 @@ test("Ctrl+H hides the editor's marks over the artwork, and the bar says so", as
 test("Delete everything asks twice, waits three seconds, and starts the browser over", async ({
 	page,
 }) => {
-	// The patterns page's undo steps are this tab's, and go too.
 	await page.goto("/patterns/editor");
 	const tabSteps = "linjal:patternSteps";
 	await expect.poll(() => page.evaluate(() => Object.keys(sessionStorage))).toContain(tabSteps);
@@ -3015,7 +2906,6 @@ test("Delete everything asks twice, waits three seconds, and starts the browser 
 	const last = question.getByRole("button", { name: /Delete everything/ });
 	await expect(last).toBeDisabled();
 	await expect(last).toContainText("(3)");
-	// Measured once the dialog has finished opening, in whole pixels.
 	await page.waitForTimeout(400);
 	const widthOf = async () => Math.round((await last.boundingBox())?.width ?? 0);
 	const widthWaiting = await widthOf();
@@ -3052,7 +2942,6 @@ test("the background's settings take keyframes, with a row of their own in the t
 	page,
 }) => {
 	await openEditor(page);
-	// Prism's background is dots.
 	await act(page, (s) => s.select({ ...s.selection, shapeIds: [] }));
 	await openTab(page, "Background");
 	const size = await read(page, (s) => s.doc.background.patternSize);
@@ -3076,7 +2965,6 @@ test("the background's settings take keyframes, with a row of their own in the t
 		[0, size],
 		[1, size + 12],
 	]);
-	// The document's own value stays; the field shows it as the keyframes have it.
 	expect(await read(page, (s) => s.doc.background.patternSize)).toBe(size);
 	const timeline = page.getByLabel("Timeline", { exact: true });
 	await expect(timeline.getByText("Document", { exact: true })).toBeVisible();
@@ -3098,13 +2986,11 @@ test("the patterns page's top bar runs across it like the editor's, first on a p
 		await page.goto("/patterns/editor");
 		await expect(bar).toBeVisible();
 		const box = await bar.boundingBox();
-		// Across the whole window, at its top, holding the page's actions.
 		expect(box?.y).toBe(0);
 		expect(box?.width).toBe(size.width);
 		await expect(bar.getByRole("button", { name: "Open in editor" })).toBeVisible();
 
 		if (size.width > 900) {
-			// One calm row, the same on every page about patterns.
 			expect(box?.height).toBe(48);
 		}
 	}
@@ -3179,7 +3065,6 @@ test("a pattern's colors take the shares dragged out on one strip, which follow 
 	const keptShares = async () => (await keptPattern(page)).pattern?.colorShares;
 	const even = page.getByRole("button", { name: "Even shares" });
 	await expect(even).toBeDisabled();
-	// The line between red and grey, ten steps right: red takes what grey gives up.
 	const between = page.getByRole("slider", { name: "Between color 1 and color 2" });
 	await between.focus();
 	await page.keyboard.press("Shift+ArrowRight");
@@ -3216,7 +3101,6 @@ test("the patterns page keeps its address clean: the pattern is kept here, Copy 
 	await onCleanPatternsPage(page);
 	const first = await keptPattern(page);
 	expect(first.link).not.toBe("");
-	// A reload, and a visit later, open on it again.
 	await page.reload();
 	await onCleanPatternsPage(page);
 	await expect.poll(async () => (await keptPattern(page)).pattern).toEqual(first.pattern);
@@ -3248,7 +3132,6 @@ test("a pattern's seed is typed as a word or a number, from a right-click on Shu
 	);
 	await onCleanPatternsPage(page);
 	const shuffle = page.getByRole("button", { name: /^Shuffle:/ });
-	// Beside its field, a right-click on Shuffle opens it in a popup.
 	await shuffle.click({ button: "right" });
 	const popup = page.getByRole("dialog", { name: "Seed" });
 	const typed = popup.getByLabel("Seed", { exact: true });
@@ -3261,11 +3144,9 @@ test("a pattern's seed is typed as a word or a number, from a right-click on Shu
 	await expect(typed).toHaveValue("linjal");
 	await page.keyboard.press("Escape");
 	await expect(popup).toHaveCount(0);
-	// Under All it's a field of its own, showing the word typed in the popup.
 	await page.locator("aside").locator("button", { hasText: /^All/ }).click();
 	const field = page.getByLabel("Seed", { exact: true });
 	await expect(field).toHaveValue("linjal");
-	// Shuffle steps it, and the number shows.
 	await shuffle.click();
 	await expect(field).toHaveValue("1031979644");
 	// A number is that number; nothing typed puts it back.
@@ -3306,7 +3187,6 @@ test("the patterns page's picture zooms towards the pointer, drags, and fits aga
 	expect(Number.parseInt((await zoom.textContent()) ?? "", 10)).toBeGreaterThan(
 		Number.parseInt(fitted, 10),
 	);
-	// A named zoom from the menu, one step with the buttons, and back to fitting.
 	await zoom.click();
 	await page.getByRole("menuitem", { name: "200%" }).click();
 	await expect(zoom).toHaveText("200%");
@@ -3508,7 +3388,6 @@ test("Share this document makes a public link that opens the document, and Stop 
 	await expect.poll(() => new URL(other.url()).pathname).toBe("/editor");
 	expect(await other.evaluate(() => localStorage.getItem("linjal:open"))).not.toBeNull();
 
-	// Opened again, the dialog lists it as this document's; stopped, it's gone from there.
 	await dialog.getByRole("button", { name: "Close" }).last().click();
 	await page.getByRole("menuitem", { name: "File" }).click();
 	await page.getByRole("menuitem", { name: "Share this document…" }).click();
@@ -3527,7 +3406,6 @@ test("a template's link opens it to be looked at: still until it's played, nothi
 	page,
 }) => {
 	await openEditor(page);
-	// Something of one's own open, to come back to.
 	await act(page, (s) =>
 		s.commit((doc) => {
 			doc.name = "Mine";
@@ -3555,16 +3433,13 @@ test("a template's link opens it to be looked at: still until it's played, nothi
 	expect(await read(page, (s) => s.view.x)).toBeCloseTo(before.view.x + 80, 0);
 	expect(await read(page, (s) => s.isPlaying)).toBe(true);
 	expect(await read(page, (s) => s.past.length)).toBe(0);
-	// Fit puts the whole artboard back in view.
 	await page.getByRole("button", { name: "Fit", exact: true }).click();
 	expect(await read(page, (s) => s.view.x)).toBeCloseTo(before.view.x, 0);
-	// Space pauses, and the scrub bar moves the time.
 	await page.keyboard.press("Space");
 	expect(await read(page, (s) => s.isPlaying)).toBe(false);
 	await page.getByRole("slider", { name: "Time" }).focus();
 	await page.keyboard.press("Home");
 	expect(await read(page, (s) => s.time)).toBe(0);
-	// An arrow key moves the playhead a frame, with Shift ten.
 	const frame = () => read(page, (s) => s.time * s.doc.animation.framesPerSecond);
 	await page.keyboard.press("ArrowRight");
 	await page.keyboard.press("ArrowRight");
@@ -3648,7 +3523,6 @@ test("a pattern's short link opens it to look at, listed in the share dialog and
 	await page.getByRole("button", { name: "Create link", exact: true }).click();
 	const url = await page.locator("[data-shared-link]").textContent();
 	expect(url).toMatch(/\/p\/[A-Za-z0-9_-]{12}$/);
-	// Made and copied in one go.
 	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
 	await expect(page.getByText("it never expires.", { exact: false })).toBeVisible();
 	// Another browser opens it to look at, keeping nothing, then edits a copy of it.
@@ -3670,8 +3544,6 @@ test("a pattern's short link opens it to look at, listed in the share dialog and
 	await expect.poll(visitorsLink).toBe(before);
 	await expect(visitor.getByRole("button", { name: "Back to link" })).toBeDisabled();
 	await other.close();
-	// Reopened on the same pattern, the dialog lists it as this pattern's; changed, the link is
-	// folded under the others. It stops with its key.
 	await page.getByRole("button", { name: "Close" }).last().click();
 	const openDialog = async () => {
 		await openMore(page);
@@ -3705,12 +3577,10 @@ test("a setting's own settings are grouped under it, and found by its name", asy
 	expect(await leftOf(fill.getByRole("button", { name: "Pick stop color" }))).toBe(
 		(await leftOf(fill.getByRole("combobox", { name: "Margin fill" }))) + 3,
 	);
-	// The first stop's color is at the other end once the gradient is reversed.
 	const position = fill.getByRole("textbox", { name: "Stop position", exact: true });
 	const before = Number(await position.inputValue());
 	await fill.getByRole("button", { name: "Reverse", exact: true }).click();
 	await expect(position).toHaveValue(String(100 - before));
-	// The picked border's fields are under its own row.
 	await page.getByRole("button", { name: "Add border" }).click();
 	await page.getByRole("button", { name: "Add border" }).click();
 	const first = page.getByRole("group", { name: "Border 1", exact: true });
@@ -3720,7 +3590,6 @@ test("a setting's own settings are grouped under it, and found by its name", asy
 	await first.getByRole("button", { name: "Border 1", exact: true }).click();
 	await expect(first.getByRole("textbox", { name: "Border width", exact: true })).toBeVisible();
 	await expect(second.getByRole("textbox")).toHaveCount(0);
-	// Searched, a field is shown with the row it belongs to, and found by that row's name as well.
 	await page.getByRole("button", { name: "Search every setting" }).click();
 	const search = page.getByRole("textbox", { name: "Search settings" });
 	await search.fill("position");
@@ -3734,7 +3603,6 @@ test("a setting's own settings are grouped under it, and found by its name", asy
 	await expect(fill).toBeHidden();
 	await search.fill("margin fill");
 	await expect(fill.getByRole("textbox", { name: "Angle", exact: true })).toBeVisible();
-	// The words can be of any level, in any order.
 	const stopColor = fill.getByRole("textbox", { name: "Stop color", exact: true });
 
 	for (const words of ["margin fill stop color", "stop color", "color stop"]) {
@@ -3747,7 +3615,6 @@ test("a setting's own settings are grouped under it, and found by its name", asy
 	await search.fill("margin fill angle");
 	await expect(fill.getByRole("textbox", { name: "Angle", exact: true })).toBeVisible();
 	await expect(stopColor).toBeHidden();
-	// Color alone finds each with its owner's row.
 	await search.fill("color");
 	await expect(stopColor).toBeVisible();
 	await expect(fill.getByRole("combobox", { name: "Margin fill" })).toBeVisible();
@@ -3903,7 +3770,6 @@ test("a glow's color is Auto until one is picked, in one undo step, and can go b
 	await page.getByRole("button", { name: "Undo" }).click();
 	expect(await color()).toBeNull();
 	await page.getByRole("button", { name: "Redo" }).click();
-	// Keyframed, Auto takes its keyframes with it, or they'd put a color back.
 	await page.getByRole("button", { name: "Animate glow color", exact: true }).click();
 	await page.getByRole("button", { name: "Back to Auto" }).click();
 	expect(await color()).toBeNull();
@@ -3922,11 +3788,9 @@ test("the words beside a switch in the options bar work it too", async ({ page }
 	const words = page.getByText("Auto-select", { exact: true });
 	await words.click();
 	await expect(autoSelect).toBeChecked({ checked: !wasOn });
-	// At their edge as well, up against the switch.
 	await words.click({ position: { x: 1, y: 8 } });
 	await expect(autoSelect).toBeChecked({ checked: wasOn });
 
-	// The Artboard tool's, whose words also say what it does.
 	await act(page, (s) => s.setTool("artboard"));
 	const scales = page.getByRole("switch", { name: "Scale artwork" }).first();
 	await page.getByText("Scale artwork", { exact: true }).first().click();
@@ -3953,7 +3817,6 @@ test("the editor's shortcuts stand down behind a dialog, and undoing works besid
 	await act(page, (s) => s.setDialog("export"));
 	const dialog = page.getByRole("dialog", { name: "Export" });
 	await dialog.getByRole("tab", { name: "GIF" }).click();
-	// Tab moves through it, all the way to its main action.
 	const main = dialog.getByRole("button", { name: "Export GIF" });
 
 	for (let i = 0; i < 25 && !(await main.evaluate((el) => el === document.activeElement)); i++) {
@@ -4049,7 +3912,6 @@ test("About is a splash with the version and where to write, the same on every p
 	await expect(undo).toBeEnabled();
 	await page.keyboard.press("Control+z");
 	await expect(undo).toBeDisabled();
-	// On a phone it's whole on the screen, its picture above the words.
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto("/patterns/editor");
 	await openMore(page);
@@ -4081,7 +3943,6 @@ test("Ctrl+Z works in the editor with a slider just dragged", async ({ page }) =
 	expect(await read(page, (s) => s.past.length)).toBe(steps + 1);
 	await page.keyboard.press("Control+z");
 	expect(await read(page, (s) => s.past.length)).toBe(steps);
-	// And Space plays.
 	await page.keyboard.press("Space");
 	await expect.poll(() => read(page, (s) => s.isPlaying)).toBe(true);
 	await page.keyboard.press("Space");

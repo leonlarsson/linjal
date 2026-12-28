@@ -53,7 +53,6 @@ export const WARP_ADDS = [
 /** How far from the rest there's room for one more, as a share of the picture. */
 const ENOUGH_ROOM = 0.3;
 
-/** The first place with room for one more, or where they lie close, the one with most. */
 const roomiest = (there: { x: number; y: number }[]) => {
 	const roomAt = ([x, y]: TVec) =>
 		Math.min(...there.map((one) => Math.hypot(one.x - x, one.y - y)), ENOUGH_ROOM);
@@ -74,7 +73,6 @@ export const newWarp = (
 	const turned = (by: number) => mod(angle + by + 180, 360) - 180;
 	// Over a tunnel's far end, where the squares are the finest, it would hardly show as what it is.
 	const [x, y] = at ?? roomiest(variant === "tunnel" ? [...warps, ...tunnels] : warps);
-	// Its middle takes a color as the others' do, and the first does.
 	const strongest = warps.length > 0 ? Math.max(...warps.map((one) => one.accentStrength)) : 1;
 
 	return OpArtWarpSchema.parse({
@@ -127,7 +125,6 @@ export const withOpArtStyle = <T extends TPatternSettings>(settings: T, variant:
 	return { ...settings, variant, opArt: { ...opArt, warps } };
 };
 
-/** How many places are tried for each thing that's dealt one. */
 const PLACES_TRIED = 14;
 
 /**
@@ -212,15 +209,12 @@ export const withSizeTip = <T extends { y: number; size: number; isPlaced: boole
 	return { ...one, size, isPlaced: true };
 };
 
-/** Which warps go together: each bends one part of the picture and leaves another calm. */
 const LOOKS = ["ball", "ball", "pair", "pair", "pair", "balls", "twirl", "folds", "sea"] as const;
 
-/** The styles as often as each is thrown. */
 const THROWN_STYLES = [
 	...["checks", "checks", "checks", "stripes", "stripes", "stripes"],
 	...["dots", "dots", "cubes", "tunnel", "tunnel"],
 ];
-/** How large each style's parts are thrown. */
 const THROWN_SIZES: Record<string, [number, number]> = {
 	checks: [28, 56],
 	stripes: [10, 20],
@@ -254,7 +248,6 @@ export const opArtLook = <T extends TPatternSettings>(
 	const variant = pick(THROWN_STYLES);
 	const isTunnel = variant === "tunnel";
 	const look = pick(LOOKS);
-	// Any other colors go lightest on darkest, or the other way round: the figure lives by contrast.
 	const byLight = [...thrown.colors].sort((a, b) => lightnessOf(a) - lightnessOf(b));
 	const ends = [byLight[0], byLight[byLight.length - 1]];
 	const others = [...(often(0.5) ? ends : ends.reverse()), ...byLight.slice(1, -1)];
@@ -276,8 +269,6 @@ export const opArtLook = <T extends TPatternSettings>(
 	const pinch = (id: string, x: number, y: number, size: number) =>
 		warp(id, { x: across(x), y, size, strength: -share(0.5, 0.85), rim: 0.3 });
 	const places = pick([...TUNNEL_PLACES, TUNNEL_PLACES[1]]);
-	// All wound the same way round. One alone looks good straight too; between several that are, the
-	// squares part and leave a gap.
 	const isStraight = places.length === 1 && often(0.35);
 	const twist = isStraight ? 0 : (often(0.5) ? -1 : 1) * share(0.28, 0.5);
 	const tunnels = places.map(([x, y], i) =>

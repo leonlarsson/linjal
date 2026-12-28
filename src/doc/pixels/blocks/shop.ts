@@ -4,7 +4,6 @@ import { seasonOf } from "./seasons";
 import { without } from "./versionParts";
 
 type TKey = Extract<TPart, { part: "pixels" }>["key"];
-/** What stands in the window, two shelves of it, by what the shop sells. */
 const goods = (sells: string, rows: readonly string[], key: TKey): TPart => ({
 	id: `goods-${sells}`,
 	when: `sells=${sells}`,
@@ -14,7 +13,6 @@ const goods = (sells: string, rows: readonly string[], key: TKey): TPart => ({
 	rows,
 	key,
 });
-/** The picture on the sign that hangs from the wall. */
 const icon = (sells: string, rows: readonly string[], key: TKey): TPart => ({
 	id: `icon-${sells}`,
 	when: `sign & sells=${sells}`,

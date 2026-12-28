@@ -17,7 +17,6 @@ import { useIsPageToRead, WithoutScripts } from "#/ui/shell/WithoutScripts";
 
 import appCss from "../styles.css?url";
 
-/** The last thing in a page as sent. */
 const PAGE_END_ID = "page-end";
 
 /** How long a page may be held back for its end, in ms. */
@@ -38,7 +37,6 @@ export const Route = createRootRoute({
 			// makes it the app's dark as soon as a browser runs the page, so its bars stay dark.
 			{ name: "theme-color", content: APP_BRAND_COLOR },
 			{ name: "color-scheme", content: "dark" },
-			// The preview a link to any page gets; a page's own title and description replace these.
 			{ property: "og:type", content: "website" },
 			{ property: "og:site_name", content: APP_NAME },
 			{ property: "og:title", content: APP_NAME },
@@ -88,7 +86,6 @@ export const Route = createRootRoute({
 });
 
 function RootDocument({ children }: { children: ReactNode }) {
-	// A page to read scrolls as one; the rest are the window's height, their panels scrolling.
 	const isToRead = useIsPageToRead();
 
 	return (

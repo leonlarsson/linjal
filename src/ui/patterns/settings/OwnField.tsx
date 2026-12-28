@@ -38,7 +38,6 @@ interface IOwnFieldProps {
 	/** The choices there are just now, where that isn't all of them. */
 	options?: { value: string; label: string }[];
 	action?: ReactNode;
-	/** What fills the track of one that's a slider. */
 	track?: ReactNode;
 	onChange: (value: unknown) => void;
 }

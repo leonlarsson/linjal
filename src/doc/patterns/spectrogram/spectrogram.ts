@@ -33,20 +33,16 @@ type TOptions = Pick<TPattern, "box" | "colors" | "seed" | "size" | "variant"> &
 
 /** The most cells a picture has: past that they're drawn larger. */
 export const MOST_SOUND_CELLS = 150_000;
-/** As many when each is a mark of its own. */
 const MOST_SOUND_MARKS = 42_000;
-/** The most cells of the sound itself: a picture that's hardly any height has as many as it's wide. */
 const MOST_SOUND_GRID = 800_000;
 /** The most cells gone through to lay the voices, all their lines together (`loadOf()`). */
 const MOST_SOUND_WORK = 12_000_000;
 /** The fewest rows a lane has, however low it is. */
 const FEWEST_SOUND_ROWS = 8;
-/** The most stretches of cells drawn, all the steps together: noise all over has very many. */
 const MOST_SOUND_RUNS = 200_000;
 
 /** Quieter than this share of the loudest is the ground's. */
 const QUIET = 0.3;
-/** How much of the height is left between two recordings over each other. */
 const LANE_GAP = 0.05;
 
 /** Where the cells of a picture are, and how loud each is: from 0, the ground's, to `steps`. */
@@ -57,11 +53,9 @@ interface ICells {
 	top: number;
 	cellWidth: number;
 	cellHeight: number;
-	/** A row at a time from the top. */
 	levels: Uint8Array;
 }
 
-/** The lines or dots of one step of loudness. */
 type TMarks = Pick<TShape, "points" | "edges">;
 
 /** The voices that lie in one of the lanes, placed as if it were the whole picture. */
@@ -70,7 +64,6 @@ const voicesOfLane = (voices: TSpectrogramVoice[], lane: number, count: number) 
 		.filter(({ y }) => Math.min(Math.floor(y * count), count - 1) === lane)
 		.map((voice) => ({ ...voice, y: voice.y * count - lane }));
 
-/** How loud it is in every cell of a grid whose lanes lie under each other, as steps. */
 const levelsIn = (
 	options: TOptions,
 	columns: number,
@@ -103,7 +96,6 @@ const levelsIn = (
 	return levels;
 };
 
-/** The names of points and lines, each made once. */
 const makeNames = () => {
 	const names: string[] = [];
 	const nextName = numberedIds("p");
@@ -175,7 +167,6 @@ const rowsOf = (cells: ICells, steps: number, goesOn = false): TMarks[] => {
 	return marks;
 };
 
-/** How many stretches a grid of steps is drawn as, along its rows or, for rays, down its columns. */
 const runsIn = (
 	{ levels, columns, rows }: Pick<ICells, "levels" | "columns" | "rows">,
 	isDown: boolean,
@@ -199,9 +190,7 @@ const runsIn = (
 
 interface IMade {
 	marks: TMarks[];
-	/** The marks of one that goes by, which run on into itself; the same where they needn't. */
 	goingBy: () => TMarks[];
-	/** How thick each step's lines are, or how large its dots. */
 	sizes: number[];
 	isDots: boolean;
 }
@@ -233,7 +222,6 @@ const gridOf = (settings: TSoundSettings, area: IArea, cell: number) => {
 
 	// Fewer rows make each line reach over more of them, so it's asked again.
 	for (let i = 0; i < 6; i++) {
-		// Each voice is in one lane alone.
 		const work = columns * rows * loadOf(voices, { columns, rows }, spectrogram);
 		const over = Math.max((columns * rows * laneCount) / MOST_SOUND_GRID, work / MOST_SOUND_WORK);
 
@@ -280,7 +268,6 @@ const cellSizeOf = (options: TOptions) => {
 	return Math.max(options.size, finest);
 };
 
-/** A straight one's cells: lanes under each other, with a little ground between them. */
 const straightCells = (options: TOptions, cell: number): ICells => {
 	const { box, spectrogram } = options;
 	const { laneCount } = spectrogram;
@@ -356,7 +343,6 @@ export const turnAt = (x: number, y: number) => {
 	return turn < 0 ? turn + 1 : turn;
 };
 
-/** A round one's cells: a square grid that takes from the sound what's at each place in it. */
 const roundCells = (options: TOptions, cell: number): ICells => {
 	const { middle, outer, levelAt } = roundSound(options, cell);
 	const seen = seenOut(options, outer, cell);
@@ -439,7 +425,6 @@ const dotsOf = (options: TOptions, cell: number): TMarks[] => {
 	return marks;
 };
 
-/** Lines out from the middle, for a round one: each angle's stretches at least as loud as a step. */
 const raysOf = (
 	{ middle, outer, inner, columns, rows, levels }: ReturnType<typeof roundSound>,
 	steps: number,
@@ -612,10 +597,8 @@ const areaOf = (shape: TShape, rest: Partial<TShape>): TShape => ({
 	...rest,
 });
 
-/** How see-through what has faded is, from right ahead of a sweep to where it's whole again. */
 const FADES = [0.96, 0.86, 0.6, 0.25, 0];
 
-/** Of a round one, how much of its way a sweep takes to come and to go. */
 const COMES_IN = 0.08;
 
 /**
@@ -683,7 +666,6 @@ const sweepShapes = (
 
 	const long = fade * width;
 	const shine = width * 0.03;
-	// Where the line is, from beside the picture on the left to beside it on the right.
 	const transform = { ...AT_REST, x: lerp(-long - thick, width + shine, part) };
 	const rest = { groupId, origin: middleOf(box), transform };
 	const faded = areaOf(rectShape(box.minX, box.minY, Math.max(long, thick), height), {

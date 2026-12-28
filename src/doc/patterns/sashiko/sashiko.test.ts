@@ -29,7 +29,6 @@ const settingsOf = (
 	return { ...start, ...patch, sashiko: { ...start.sashiko, ...own } };
 };
 
-/** The settings of its own that lists of these make. */
 const listsOf = (
 	lists: {
 		[list in "motifs" | "seams" | "hems" | "mends" | "stripes"]?: { id: string }[];
@@ -62,7 +61,6 @@ const endsOf = ({ points, edges }: TShape): [TVec, TVec][] => {
 	});
 };
 
-/** Every stitch, from the start of its thread to its end (its round ends left out). */
 const stitchesOf = (settings: TPatternSettings) =>
 	shapesOf(settings)
 		.filter((shape) => /^Thread \d/.test(shape.name))
@@ -84,7 +82,6 @@ const drawn = (settings: TPatternSettings) =>
 
 // ---- What no motif may hold
 
-/** Places close along lines, found again by where they are. */
 const placesAlong = (lines: IMotifLine[], [u, v]: IMotif["repeat"], reach: number) => {
 	const places: TVec[] = [];
 	const step = 0.02;
@@ -114,7 +111,6 @@ const placesAlong = (lines: IMotifLine[], [u, v]: IMotif["repeat"], reach: numbe
 	return places;
 };
 
-/** Asks whether there's a line at a place, from the places along all of them. */
 const asksWhere = (places: TVec[]) => {
 	const cell = 0.025;
 	const found = new Map<number, TVec[]>();
@@ -246,7 +242,6 @@ describe("Sashiko's motifs", () => {
 	it("have no place a quarter turn leaves as it was but a flip doesn't", {
 		timeout: 60_000,
 	}, () => {
-		// What's looked for is found where it is: four hooked arms.
 		const arms = [0, 1, 2, 3].map((turn): IMotifLine => {
 			const [cos, sin] = [Math.cos((turn * Math.PI) / 2), Math.sin((turn * Math.PI) / 2)];
 			const spots = [
@@ -283,7 +278,6 @@ describe("Sashiko's motifs", () => {
 });
 
 describe("Sashiko's stitches", () => {
-	/** How near two straight threads come to one another. */
 	const apart = (one: [TVec, TVec], other: [TVec, TVec]) => {
 		const toLine = (at: TVec, [a, b]: [TVec, TVec]) => {
 			const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
@@ -349,7 +343,6 @@ describe("Sashiko's stitches", () => {
 
 	it("lie two and three threads side by side", () => {
 		const count = (strandCount: number) => stitchesOf(settingsOf({}, { strandCount })).length;
-		// Less the few that lie past the picture's edge.
 		expect(count(2) / count(1)).toBeCloseTo(2, 0);
 		expect(count(3) / count(1)).toBeCloseTo(3, 0);
 	});
@@ -474,7 +467,6 @@ describe("Sashiko's cloth", () => {
 		for (let seed = 1; seed <= 20; seed++) {
 			const cloths = shapesOf({ ...settings, seed }).filter((shape) => shape.name === "Cloth");
 			const { pieces } = piecesOf({ ...settings, seed, box: BOX });
-			// Every one is a surface of its own, and none of them a hole in the one beside it.
 			const surfaces = cloths.flatMap((shape) => topologyOf(shape).surfaces);
 			expect(surfaces, `${seed}`).toHaveLength(pieces.length);
 			expect(
@@ -500,7 +492,6 @@ describe("Sashiko's lists", () => {
 	const piecesFor = (own: Partial<TPatternSettings["sashiko"]>, seed = 1) =>
 		piecesOf({ ...settingsOf({ colors: COLORS, seed }, own), box: BOX }).pieces;
 	const item = (id: string, more: object = {}) => ({ id, ...more });
-	/** Every stitch that's exactly along one of the box's sides or a seam, by its ends. */
 	const sewn = (own: Partial<TPatternSettings["sashiko"]>) =>
 		new Set(
 			stitchesOf(settingsOf({ colors: COLORS }, { ...EVEN, ...own })).map((stitch) =>
@@ -523,7 +514,6 @@ describe("Sashiko's lists", () => {
 		const alone = piecesFor({ patchCount: 5, ...listsOf({ mends: [small] }) });
 		const lookOf = ({ layer: _, ...piece }: (typeof mends)[number]) => piece;
 		expect(alone.filter((piece) => piece.isMend).map(lookOf)).toEqual(mends.slice(3).map(lookOf));
-		// What's sewn on a lower one stops at the one over it.
 		const names = shapesOf(
 			settingsOf({ colors: COLORS }, { patchCount: 5, ...listsOf({ mends: [large, small] }) }),
 		).map((shape) => shape.name);
@@ -541,7 +531,6 @@ describe("Sashiko's lists", () => {
 		const own = without(sewn(listsOf({ hems: [inner] })), sewn(plain));
 		expect(own.length).toBeGreaterThan(150);
 		expect(own.filter((one) => !both.has(one))).toEqual([]);
-		// The motif stops inside the innermost of them.
 		const heights = (hems: { id: string }[]) =>
 			stitchesOf(settingsOf({}, { ...EVEN, ...listsOf({ hems }) }))
 				.filter(([a, b]) => Math.abs(a[0] - b[0]) < 0.01 && a[0] > 200 && a[0] < 500)
@@ -668,7 +657,6 @@ describe("Sashiko among the kinds", () => {
 		const waves = startingSettingsOf("waves");
 		expect(withKind(withKind(waves, "sashiko"), "waves")).toEqual({
 			...waves,
-			// A set of its own goes along, as it does from any kind.
 			colors: waves.colors,
 		});
 		const turned = { ...withKind(waves, "sashiko"), angle: 12 };

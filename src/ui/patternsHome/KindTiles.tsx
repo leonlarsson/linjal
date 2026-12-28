@@ -35,7 +35,6 @@ export const KindTiles = () => {
 		}
 	}, []);
 	const toggle = () => {
-		// Searched, it's the way from those found to all of them.
 		const next = isSearched || !showsAll;
 		lastSeen.showsAll = next;
 		setShowsAll(next);

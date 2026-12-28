@@ -27,7 +27,6 @@ const start = (): TPatternSettings => ({
 	seed: 7,
 });
 
-/** Every outline of a picture with its color, as words to compare. */
 const outlinesOf = (settings: TPatternSettings) =>
 	makePattern({ ...settings, box: BOX }).shapes.flatMap(({ points, edges, fill }) => {
 		const byId = new Map(points.map((point) => [point.id, point]));
@@ -61,7 +60,6 @@ const outlinesOf = (settings: TPatternSettings) =>
 const wordsOf = (settings: TPatternSettings) => outlinesOf(settings).map(({ words }) => words);
 const pictureOf = (settings: TPatternSettings) => wordsOf(settings).join("|");
 
-/** Its least, middle and largest value, or all its choices. */
 const valuesOf = <T>(one: TOwnSetting<T>): unknown[] =>
 	one.type === "number"
 		? [one.min, (one.min + one.max) / 2, one.max].map((value) => value / (one.by ?? 1))

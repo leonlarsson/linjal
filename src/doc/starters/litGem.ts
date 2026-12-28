@@ -24,14 +24,12 @@ export const createLitGemDoc = (): TDoc => {
 				middle[1] + Math.sin(angle) * radius,
 			]);
 		});
-	// A round cut from above: a flat table in the middle, a ring of facets, then the rim.
 	const table = ringOf(8, 62, 1 / 16);
 	const crown = ringOf(8, 112);
 	const rim = ringOf(16, 150);
 	const edges = [
 		...table.map((point, i) => makeEdge(point.id, table[(i + 1) % 8].id)),
 		...rim.map((point, i) => makeEdge(point.id, rim[(i + 1) % 16].id)),
-		// Each point of the crown reaches the two table corners beside it and three corners of the rim.
 		...crown.flatMap((point, i) => [
 			makeEdge(point.id, table[i].id),
 			makeEdge(point.id, table[(i + 7) % 8].id),
@@ -62,7 +60,6 @@ export const createLitGemDoc = (): TDoc => {
 		},
 	});
 
-	// The lamp: a dot out to the right of the gem, turned round the gem's middle.
 	const lamp = ellipseShape(middle[0] + 210, middle[1], 12, 12, {
 		name: "Lamp",
 		origin: middle,
@@ -71,7 +68,6 @@ export const createLitGemDoc = (): TDoc => {
 		glow: { enabled: true, color: "#ffc93d", radius: 22, strength: 1.6 },
 	});
 
-	// The lamp is the gem's light: the facets nearest it are the lightest, wherever it goes.
 	gem.facets = FacetsSchema.parse({
 		enabled: true,
 		lightIds: [lamp.id],
@@ -80,7 +76,6 @@ export const createLitGemDoc = (): TDoc => {
 		variation: 0.2,
 	});
 
-	// The one thing that moves: the lamp, once round the gem in the loop.
 	const onceRound: TTrack = {
 		id: newId(),
 		shapeId: lamp.id,

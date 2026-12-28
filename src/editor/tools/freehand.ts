@@ -104,7 +104,6 @@ export const drawFreehand = (drawn: IStretch[], to: TVec, zoom: number) => {
 		return false;
 	}
 
-	// Shift let go: freehand again, on from where the straight run ended.
 	if (current.isStraight) {
 		current = newStretch(last);
 		drawn.push(current);
@@ -211,7 +210,6 @@ export const settledLineOf = (drawn: IStretch[], tolerance: number) =>
 
 /** A line and how it runs on past its ends, where it's joined to something there. */
 export interface IJoinedSpots extends ISpots {
-	/** It ends where it began: its last spot is its first again. */
 	isLoop: boolean;
 	/** The spot it comes from before its first, and goes to after its last, so it flows through. */
 	before: TVec | null;
@@ -258,7 +256,6 @@ export const joinedSpots = (
 	const count = line.spots.length;
 
 	if (isLoop) {
-		// Shut at the center, it's a petal: its tip there is a corner.
 		const isPetal = start?.kind === "center";
 
 		return {
@@ -278,7 +275,6 @@ export const joinedSpots = (
 	let after = end?.kind === "mirror" && end.copy ? applyMatrix(end.copy, secondLast) : null;
 
 	if (end?.kind === "start" && end.copy) {
-		// A ring of copies, each ending where the next begins.
 		before = applyMatrix(invert(end.copy), secondLast);
 		after = applyMatrix(end.copy, second);
 	}

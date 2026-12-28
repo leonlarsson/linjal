@@ -111,7 +111,6 @@ const letterLoops = (letter: string) => {
 	);
 };
 
-/** A limb by where its joints are and how wide it is there, bent softly and with round ends. */
 const limb = (joints: [x: number, y: number, reach: number][]): TVec[] => {
 	const along = joints.slice(1).flatMap((to, i) => {
 		const from = joints[i];
@@ -223,7 +222,6 @@ const FLAT: Partial<Record<TSplitKind, (figure: TSplitFigure) => TVec[][]>> = {
 
 const taken = (a: TPlace, b: TPlace): TPlace => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 
-/** A solid's side from its corners, which go round it clockwise as seen from outside. */
 const sideOf = (corners: TPlace[]): ISide => {
 	const middle = corners.reduce<TPlace>(
 		(sum, at) => [
@@ -234,7 +232,6 @@ const sideOf = (corners: TPlace[]): ISide => {
 		[0, 0, 0],
 	);
 	const straight = unit3(cross3(taken(corners[1], corners[0]), taken(corners[2], corners[0])));
-	// Whichever way its corners went round, it faces away from the solid's own middle.
 	const facing: TPlace =
 		dot3(straight, middle) < 0 ? [-straight[0], -straight[1], -straight[2]] : straight;
 	const up: TPlace = Math.abs(facing[1]) > 0.95 ? [0, 0, facing[1] > 0 ? -1 : 1] : [0, 1, 0];
@@ -259,7 +256,6 @@ const sideOf = (corners: TPlace[]): ISide => {
 	};
 };
 
-/** Corners on a level circle. */
 const levelRing = (count: number, reach: number, y: number, turn = 0) =>
 	Array.from({ length: count }, (_, i): TPlace => {
 		const at = ((i + turn) / count) * TAU;
@@ -267,7 +263,6 @@ const levelRing = (count: number, reach: number, y: number, turn = 0) =>
 		return [Math.cos(at) * reach, y, Math.sin(at) * reach];
 	});
 
-/** The sides between two level rings of as many corners. */
 const between = (upper: TPlace[], lower: TPlace[]) =>
 	upper.map((at, i) => {
 		const next = (i + 1) % upper.length;
@@ -309,7 +304,6 @@ const SOLID: Partial<Record<TSplitKind, () => TPlace[][]>> = {
 	},
 };
 
-/** A thing turned on a lathe, by how far out it is at each height. */
 const turned = (outline: [height: number, reach: number][], length: number): IWound => {
 	const reachAt = (along: number) => {
 		const at = along * (outline.length - 1);

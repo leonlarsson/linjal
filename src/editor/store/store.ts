@@ -23,7 +23,6 @@ export const enteredGroupOf = (state: Pick<IEditorState, "doc" | "enteredGroupId
 		? state.enteredGroupId
 		: null;
 
-/** Keyframes of a surface's fill stay with the surface when an edit gives it a new key. */
 const withSurfaceTracksFollowing = (before: TDoc, after: TDoc) => {
 	if (!after.animation.tracks.some((track) => surfaceOfProperty(track.property) !== null)) {
 		return after;
@@ -103,25 +102,19 @@ export interface IToolOptions {
 	polygonCornerCount: number;
 	starCornerCount: number;
 	starInnerRadiusShare: number;
-	/** Polygons and stars get lines from the middle to every corner. */
 	hasSpokes: boolean;
 	gridColumnCount: number;
 	gridRowCount: number;
 	gridHasDiagonals: boolean;
 	/** How much the pencil smooths a drawn line, 0 to 1. */
 	pencilSmoothing: number;
-	/** The dot tool's distance between dots while dragging. */
 	dotSpacing: number;
-	/** What the bucket's light does when it shades facets. */
 	facetLightAngle: number;
 	facetContrast: number;
 	/** Where the artboard holds still when its size is changed: [0, 0] its top left, [1, 1] its bottom right. */
 	artboardAnchor: [number, number];
-	/** The artwork is made larger or smaller with the artboard. */
 	artboardScalesArtwork: boolean;
-	/** The artboard's width and height change together, keeping their proportion. */
 	artboardKeepsProportion: boolean;
-	/** Whether what the drawing tools make repeats round a center, and how. */
 	symmetry: ISymmetryOptions;
 }
 
@@ -137,24 +130,20 @@ export interface IPreferences {
 	 * the artboard's edge. Off, the canvas shows the artwork alone, though everything still works.
 	 */
 	showsExtras: boolean;
-	/** Rulers along the top and left of the canvas, which guides are dragged out of. */
 	showsRulers: boolean;
 	showsGuides: boolean;
-	/** Guides stay where they are: a press on one goes to what's under it. */
 	locksGuides: boolean;
 	snapsToGuides: boolean;
 	/** Draws the artboard at its own pixel size, enlarged without smoothing. */
 	showsPixels: boolean;
 	/** Outline view: the canvas draws every path as a thin line, with nothing filled. */
 	showsOutlines: boolean;
-	/** Leaves out whatever is off the artboard, as an export does. */
 	cropsToArtboard: boolean;
 	showsTimeline: boolean;
 	showsLayers: boolean;
 	showsInspector: boolean;
 	/** Plays at the document's frame rate, as exports will, instead of as smoothly as the screen can. */
 	playsInFrames: boolean;
-	/** Whether the interface is dressed in pixels while pixels are drawn. */
 	hasPixelLook: boolean;
 	/** The panels' sizes, in px, as they were last dragged to. */
 	sidePanelWidth: number;
@@ -163,17 +152,13 @@ export interface IPreferences {
 	/** Folded to its header: still there, taking a row. */
 	isLayersFolded: boolean;
 	isTimelineFolded: boolean;
-	/** The tab of the properties panel that was opened last. */
 	inspectorTab: "shape" | "style" | "motion" | "effects";
 	/** The timeline lists every shape that moves, not only the selected ones. */
 	timelineShowsAll: boolean;
-	/** Whether a pixel picture's frames play small beside its strip. */
 	showsFramePreview: boolean;
 	/** Changing the loop's length moves every keyframe with it, so the animation slows or speeds up. */
 	lengthStretchesKeys: boolean;
-	/** Scale's width and height change together, keeping their proportion (the chain between them). */
 	scaleKeepsProportion: boolean;
-	/** The easing a new keyframe is given: how the value arrives at it. */
 	newKeyEase: Exclude<TEase, "custom">;
 	/** Shows the New document window on every start, not only when nothing was open last. */
 	opensNewOnStart: boolean;
@@ -224,7 +209,6 @@ export const DEFAULT_PREFERENCES: IPreferences = {
 };
 
 export interface IPreview {
-	/** The shapes and groups to draw in place of the document's own. */
 	apply: (doc: TDoc) => Pick<TDoc, "shapes" | "groups"> & Partial<Pick<TDoc, "animation">>;
 	/** How many shapes it would make. */
 	shapeCount: number;
@@ -313,16 +297,13 @@ export interface IEditorState {
 
 	selection: ISelection;
 	tool: TToolId;
-	/** The tools at hand are the pixel ones, in place of the vector ones. */
 	isInPixels: boolean;
 	view: IView;
 	viewportSize: { width: number; height: number };
 	/** The playhead, in seconds. */
 	time: number;
 	isPlaying: boolean;
-	/** Changing an animatable property sets a keyframe at the playhead. */
 	autoKey: boolean;
-	/** Keyframes selected in the timeline, by id. */
 	selectedKeyIds: string[];
 	brush: IBrush;
 	toolOptions: IToolOptions;
@@ -340,25 +321,19 @@ export interface IEditorState {
 	 */
 	viewing: IViewing | null;
 	setViewing: (viewing: IViewing | null) => void;
-	/** One line about what the tool in hand is doing, for the status bar. */
 	status: string | null;
-	/** The document as a file last had it (saved to one, opened from one, or started fresh). */
 	docOnFile: TDoc | null;
 	/** False when the last try to keep the document in this browser failed (storage full or off). */
 	isKeptInBrowser: boolean;
-	/** The name of the file Save writes back to, where the browser was given one for this document. */
 	fileName: string | null;
 	setSaved: (
 		saved: Partial<Pick<IEditorState, "docOnFile" | "isKeptInBrowser" | "fileName">>,
 	) => void;
-	/** The groups shown open in the layer list. Any other is folded to its row. */
 	unfoldedGroupIds: string[];
 	/** The group being worked inside: only what's in it can be picked. Read it with `enteredGroupOf()`. */
 	enteredGroupId: string | null;
-	/** What the inspector's search holds: the settings shown are those it finds, from every tab. */
 	inspectorQuery: string;
 	setInspectorQuery: (inspectorQuery: string) => void;
-	/** The document's own settings were asked for: the inspector opens them, whatever is in hand. */
 	asksDocumentSettings: boolean;
 	setAsksDocumentSettings: (asksDocumentSettings: boolean) => void;
 
@@ -372,7 +347,6 @@ export interface IEditorState {
 	 * finishing an edit that had to wait (a font still on its way), never for an edit itself.
 	 */
 	amendDoc: (recipe: (doc: Draft<TDoc>) => void) => void;
-	/** Opens another document, forgetting the history. */
 	openDoc: (doc: TDoc) => void;
 
 	select: (selection: Partial<ISelection>) => void;
@@ -389,14 +363,12 @@ export interface IEditorState {
 	setToolOptions: (options: Partial<IToolOptions>) => void;
 	setPreferences: (preferences: Partial<IPreferences>) => void;
 	setDialog: (dialog: TDialog) => void;
-	/** Whether the pointer is over the timeline: the status bar then says what works there. */
 	isOverTimeline: boolean;
 	setOverTimeline: (isOverTimeline: boolean) => void;
 	setGroupUnfolded: (groupId: string, isUnfolded: boolean) => void;
 	/** Solo: the only shapes the canvas shows, or null for all of them. Read it with `soloOf()`. */
 	soloIds: string[] | null;
 	setSolo: (shapeIds: string[] | null) => void;
-	/** Which stop of the gradient in hand is picked, on the canvas and in the panel alike. */
 	pickedStop: number;
 	setPickedStop: (index: number) => void;
 	/** Steps into a group to work on what's in it (null: back out to the whole document). */
@@ -540,7 +512,6 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 					numberDrawnNames(draft.shapes as TShape[], (shape) => !known.has(shape.id));
 				}
 
-				// What's made while working inside a group is made in that group.
 				if (before && draft.groups.some((group) => group.id === inside)) {
 					for (const shape of draft.shapes) {
 						if (shape.groupId === null && !before.has(shape.id)) {
@@ -549,10 +520,8 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 					}
 				}
 
-				// Whatever was done to the shapes, a group's stay together.
 				tidyGroups(draft as TDoc);
 
-				// A group that's gone takes its own keyframes with it.
 				if (doc.groups.length > 0 && draft.animation.tracks.length > 0) {
 					const kept = new Set(draft.groups.map((group) => group.id));
 					const gone = new Set(
@@ -573,7 +542,6 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 
 			next = keepSurfaces(doc, next);
 			next = withSurfaceTracksFollowing(doc, next);
-			// Linked copies take what was changed in one of them.
 			next = syncLinked(doc, next);
 			next = following.follow(doc, next);
 			setCorner(next, options?.corner ?? cornerOf(doc));
@@ -672,7 +640,6 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 		setPickedStop: (pickedStop) => set({ pickedStop }),
 		select: (selection) => {
 			const next = { ...get().selection, ...selection };
-			// Selecting something outside the group being worked in steps out as far as needed.
 			const { doc, enteredGroupId } = get();
 
 			if (enteredGroupId !== null && next.shapeIds.length > 0) {
@@ -720,7 +687,6 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 			set({ isPlaying });
 
 			if (!isPlaying) {
-				// Paused, the playhead is on a frame again.
 				get().setTime(get().time);
 			}
 		},

@@ -70,7 +70,6 @@ export const drawSymmetryGuides = (ctx: CanvasRenderingContext2D, state: IEditor
 	ctx.stroke();
 	ctx.restore();
 
-	// The center itself, over whatever is drawn there: dark under amber.
 	for (const [color, width] of [
 		[withAlpha(bg, 0.7), 3],
 		[amber, 1],

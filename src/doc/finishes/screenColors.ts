@@ -24,11 +24,9 @@ export interface IScreenCell {
 	strokes: ICellStroke[];
 	look: IStrokeLook;
 	ground: string;
-	/** How a stroke is drawn: in how many layers, how pale its middle gets and how dark its ends. */
 	count: number;
 	heat: number;
 	fade: number;
-	/** How much of a stroke's color its halo has at its brightest. */
 	halo: number;
 }
 
@@ -56,14 +54,12 @@ export const haloOver = (
 	return isDark ? [1 - left[0], 1 - left[1], 1 - left[2]] : left;
 };
 
-/** How large a stroke is that's as wide as it says and round at both ends. */
 const pillArea = (width: number, length: number) => {
 	const round = Math.min(width, length);
 
 	return width * length - (1 - Math.PI / 4) * round * round;
 };
 
-/** How much of a stroke another covers, side by side in cells that go on to both sides. */
 const shareCovered = (one: ICellStroke, other: ICellStroke) => {
 	let covered = 0;
 
@@ -126,7 +122,6 @@ const cellColorOf = ({ strokes, look, ground, count, heat, fade, halo }: IScreen
 		const seen: TRgb = [under[0], under[1], under[2]];
 
 		for (let i = 0; i < strokes.length; i++) {
-			// A step's strokes are what the middle of what's sorted into it comes to.
 			const place = clamp(lights[i] * look.steps + 0.5, 0, look.steps);
 			const at = Math.min(Math.floor(place), look.steps - 1);
 			const share = place - at;
@@ -162,9 +157,7 @@ const cellColorOf = ({ strokes, look, ground, count, heat, fade, halo }: IScreen
 	};
 };
 
-/** How many places along each of red, green and blue strokes are looked for; between, they're blended. */
 const PLACES = 11;
-/** How far from a color its strokes may come out, for it to be one they can make. */
 const NEAR = 0.006;
 
 const farApart = (a: TRgb, b: TRgb) =>
@@ -172,7 +165,6 @@ const farApart = (a: TRgb, b: TRgb) =>
 
 /** For each color of the picture, red, green and blue from 0 to 1, how bright each stroke is. */
 export interface IScreenColors {
-	/** How light its white is. */
 	white: number;
 	lightsOf: (r: number, g: number, b: number) => number[];
 }
@@ -182,7 +174,6 @@ const colorsFor = (cell: IScreenCell): IScreenColors | null => {
 	const isDark = isDarkGround(ground);
 	const under = rgbSharesOf(ground);
 	const colorOf = cellColorOf(cell);
-	// The middle of the last step is as bright as a stroke gets.
 	const step = 1 / cell.look.steps;
 	const most = strokes.map(({ strength }) => Math.min(strength, 1 - step / 2));
 	/** The strokes that come nearest to a color, looked for from some others, one after the other. */
@@ -317,7 +308,6 @@ const colorsFor = (cell: IScreenCell): IScreenColors | null => {
 	};
 };
 
-/** The cells last asked for: a picture that moves asks for the same one in every frame. */
 const MOST_KEPT = 6;
 const kept = new Map<string, IScreenColors | null>();
 

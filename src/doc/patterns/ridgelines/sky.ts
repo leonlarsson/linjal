@@ -67,7 +67,6 @@ export const skyOf = (options: TPattern, groupId: string): TShape => {
 	};
 };
 
-/** How far the lit air round an orb reaches, in times the orb's own reach. */
 const HALO_REACH = 3.4;
 
 /** The orbs behind the land and the air round each, the farthest first. */
@@ -120,7 +119,6 @@ const layerStrength = ({ until, from }: { until: number; from: number }, alpha =
 const overlapOf = (one: IOrb, other: IOrb) =>
 	one.radius + other.radius - Math.hypot(one.at[0] - other.at[0], one.at[1] - other.at[1]);
 
-/** How much of the sky's color the farther of two of one color takes on at the most. */
 const MOST_SHADE = 0.36;
 
 /**
@@ -169,10 +167,6 @@ const shadesOf = (orbs: IOrb[]): number[] => {
  */
 const UNDER_EDGE = { full: 0.4, fading: 1.2 };
 
-/**
- * What a nearer orb takes out of one behind it: all it covers, and round a ring or lines, whose
- * edge is none, a gap as well. What's filled hides what's filled behind it by itself.
- */
 const holeOf = ({ box, lineWidth }: TPattern, behind: IOrb, nearer: IOrb): IHole[] => {
 	const { style, separation, fillOpacity } = nearer.orb;
 	const shows = style === "full" ? 0 : 1 - fillOpacity;
@@ -195,7 +189,6 @@ const holeOf = ({ box, lineWidth }: TPattern, behind: IOrb, nearer: IOrb): IHole
 		: [{ at: nearer.at, radius: nearer.radius + out, shows }];
 };
 
-/** The air round an orb, lit by it. */
 const haloOf = ({ orb, at, radius, color, place }: IOrb): TShape[] =>
 	orb.halo > 0
 		? [
@@ -260,7 +253,6 @@ const orbOf = (
 	} as Partial<TShape>);
 };
 
-/** An angle's cosine and sine, exact where it's level or upright. */
 const turnOf = (degrees: number): TVec => {
 	const angle = (degrees / 360) * TAU;
 
@@ -282,7 +274,6 @@ const fadingAway = (
 	{ points, edges }: Pick<TShape, "points" | "edges">,
 ): TPaint => {
 	const placeOf = new Map(points.map(({ id, x, y }): [string, TVec] => [id, [x, y]]));
-	/** Where the box the paint is laid across begins and ends each way, as the display list has it. */
 	const [across, down] = [0, 1].map((way) => {
 		const ends = edges.flatMap(({ a, b, handleA, handleB }) => {
 			const [from, to] = [placeOf.get(a)?.[way] ?? 0, placeOf.get(b)?.[way] ?? 0];
@@ -318,8 +309,7 @@ const fadingAway = (
 						{ offset: 0.1, color: withAlpha(color, layer.until) },
 						{ offset: 1, color: withAlpha(color, 0) },
 					]
-				: // Over a fainter layer that fades too, its strength bends on the way down.
-					Array.from({ length: 13 }, (_, i) => ({
+				: Array.from({ length: 13 }, (_, i) => ({
 						offset: 0.1 + (0.9 * i) / 12,
 						color: withAlpha(color, layerStrength(layer, 1 - i / 12)),
 					})),
@@ -466,7 +456,6 @@ const chordsOf = (
 	allHoles: IHole[],
 ): TOutline => {
 	const [cos, sin] = turnOf(angle);
-	// They're laid level with the holes turned back round its middle, then turned with them.
 	const turned = ([x, y]: TVec, way: 1 | -1): TVec => {
 		const [dx, dy] = [x - at[0], y - at[1]];
 

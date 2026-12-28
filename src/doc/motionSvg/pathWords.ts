@@ -53,7 +53,6 @@ class Words {
 	}
 }
 
-/** Where the pen is in one moment's path, in whole steps of the smallest number written. */
 interface IPen {
 	row: ArrayLike<number>;
 	words: Words;
@@ -97,7 +96,6 @@ export const marksData = (rows: ArrayLike<number>[], decimals: number) => {
 	});
 };
 
-/** One mark's outline round its middle, as steps from corner to corner. */
 const MARK_WAYS: Record<string, { from: [number, number]; ways: [number, number][] }> = {
 	Dsquare: {
 		from: [-0.5, -0.5],
@@ -191,15 +189,7 @@ const writeMarks = (pens: IPen[], make: string, unit: number) => {
 	}
 };
 
-/** Whether a curve from one place to another is as good as the straight line between them. */
-const isStraight = (
-	x: number,
-	y: number,
-	row: ArrayLike<number>,
-	at: number,
-	/** How far off the line may be drawn. */
-	allowed: number,
-) => {
+const isStraight = (x: number, y: number, row: ArrayLike<number>, at: number, allowed: number) => {
 	const [dx, dy] = [row[at + 4] - x, row[at + 5] - y];
 	const length = Math.hypot(dx, dy);
 
@@ -217,7 +207,6 @@ const isStraight = (
 		const along = (hx * dx + hy * dy) / length;
 		const off = Math.abs(hx * dy - hy * dx) / length;
 
-		// A curve goes three quarters of the way to its handles at most.
 		if (off * 0.75 > allowed || along < -allowed || along > length + allowed) {
 			return false;
 		}

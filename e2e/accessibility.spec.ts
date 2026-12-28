@@ -40,7 +40,6 @@ test("the editor is worked with the keyboard alone: drawing, selecting, layers",
 	expect(stops.size).toBeGreaterThan(6);
 	expect(stops).not.toContain(null);
 
-	// On the canvas the arrow keys move a crosshair: Shift+Enter holds the button down for a drag.
 	await goTo(page, "canvas");
 	const before = await read(page, (s) => s.doc.shapes.length);
 	await page.keyboard.press("r");
@@ -56,7 +55,6 @@ test("the editor is worked with the keyboard alone: drawing, selecting, layers",
 	const drawn = await read(page, (s) => s.selection.shapeIds);
 	expect(drawn).toHaveLength(1);
 
-	// With the Select tool they nudge what's selected, and Enter goes into its points.
 	await page.keyboard.press("v");
 	const placeOf = () =>
 		read(page, (s) => s.doc.shapes.find(({ id }) => id === s.selection.shapeIds[0])?.transform.x);
@@ -67,7 +65,6 @@ test("the editor is worked with the keyboard alone: drawing, selecting, layers",
 	expect(await read(page, (s) => s.selection.editingId)).toBe(drawn[0]);
 	await page.keyboard.press("Escape");
 
-	// In the layers they go from row to row, and what's deleted hands the keyboard to the next.
 	await goTo(page, "[data-layer-row]");
 	const first = await focused(page);
 	await page.keyboard.press("ArrowDown");

@@ -14,11 +14,9 @@ type TContext = CanvasRenderingContext2D;
 /** Every so many pixels a line is stronger, and numbered. */
 const STRONG_EVERY = 8;
 
-/** The least a pixel, and the space between two strong lines, take on the screen to be drawn. */
 const LEAST_PIXEL = 7;
 const LEAST_BLOCK = 40;
 
-/** How thick the bands of numbers along the top and the left are, and the room a number wants. */
 const BAND = 16;
 const NUMBER_ROOM = 34;
 
@@ -102,7 +100,6 @@ export const drawPixelGrid = (ctx: TContext, state: IEditorState) => {
 		every *= 2;
 	}
 
-	// Along the picture's edges, or the window's once those are out of it.
 	const bandX = Math.max(left - BAND, 0);
 	const bandY = Math.max(top - BAND, 0);
 	const { spot } = usePixelPointer.getState();
@@ -155,7 +152,6 @@ export const drawPixelGrid = (ctx: TContext, state: IEditorState) => {
 	ctx.restore();
 };
 
-/** A number reading upwards, as a ruler's down the left does. */
 const drawUpright = (ctx: TContext, text: string, x: number, y: number) => {
 	ctx.save();
 	ctx.translate(x, y);

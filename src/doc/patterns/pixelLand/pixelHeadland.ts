@@ -7,11 +7,8 @@ import type { IShore } from "./pixelShore";
 import { bumpsField, chanceOf, waveOf } from "./pixelSprites";
 import { paintPebble } from "./pixelStones";
 
-/** Land that comes in from the side as a steep slope, wooded all over, with a stony beach along it. */
-
 type TMark = [x: number, y: number, paint: Parameters<TBrush>[2], tone: number];
 
-/** A thing drawn once, to be put down again and again: there are hundreds of trees on a slope. */
 const stampOf = (draw: (brush: TBrush) => void, lift: number): TMark[] => {
 	const marks = new Map<number, TMark>();
 	draw((x, y, paint, tone) => {
@@ -27,7 +24,6 @@ const stampOf = (draw: (brush: TBrush) => void, lift: number): TMark[] => {
 	return [...marks.values()];
 };
 
-/** How many trees of each kind are drawn: enough that nobody finds the same one twice side by side. */
 const FORMS = 7;
 
 /** The line the water comes to at a column, nearer towards the picture's side. */
@@ -56,7 +52,6 @@ export const paintHeadland = (brush: TBrush, shore: IShore, columns: number) => 
 				(0.5 + waveOf(seed + 65, x / (unit * 0.05))),
 			1,
 		);
-	/** The slope's own ridge, under its trees. */
 	const ridgeAt = (x: number) => {
 		const u = inAt(x);
 		const bump = 0.92 + (waveOf(seed + 62, x / (unit * 0.19)) - 0.5) * 0.3;
@@ -79,7 +74,6 @@ export const paintHeadland = (brush: TBrush, shore: IShore, columns: number) => 
 			if (over < beach) {
 				brush(x, y, "ground", over === 0 ? 2 : 3.4 + lie * 2);
 			} else if (over < beach + unit * 0.02 || growth <= 0.1) {
-				// A strip of grass between the stones and the wood.
 				brush(x, y, "tree", 2.2 + lie * 2);
 			} else {
 				brush(x, y, "tree", lie * 1.3);

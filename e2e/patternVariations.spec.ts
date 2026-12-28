@@ -34,7 +34,6 @@ const showMoods = (page: Page) => unfold(page, /^Mood/);
 const six = (page: Page) => page.getByRole("group", { name: "Variations" });
 const show = (page: Page, view: string) =>
 	page.getByRole("button", { name: view, exact: true }).click();
-/** All six are drawn, for the pattern now in hand. */
 const settled = (page: Page) =>
 	expect(six(page)).toHaveAttribute("aria-busy", "false", { timeout: 40_000 });
 const namesOf = (page: Page) =>
@@ -50,7 +49,6 @@ test("six variations to choose from: one taken is in hand, in one step to undo, 
 	page.on("pageerror", (error) => errors.push(error.message));
 	await open(page);
 	const start = await linkOf(page);
-	// A link is looked at as it came: alone.
 	await expect(six(page)).toHaveCount(0);
 
 	await show(page, "Variations");
@@ -62,7 +60,6 @@ test("six variations to choose from: one taken is in hand, in one step to undo, 
 	expect(names[5]).toMatch(/, another kind$/);
 	expect(await linkOf(page)).toBe(start);
 
-	// Six more leaves what's in hand alone.
 	await page.getByRole("button", { name: "Six more" }).click();
 	await expect(six(page)).toHaveAttribute("aria-busy", "true");
 	await settled(page);
@@ -84,7 +81,6 @@ test("six variations to choose from: one taken is in hand, in one step to undo, 
 	const taken = await linkOf(page);
 	expect(taken).not.toBe(start);
 
-	// By its key, too; then back to the first by its picture, two steps at once.
 	await page.keyboard.press("1");
 	await expect.poll(() => linkOf(page)).not.toBe(taken);
 	await settled(page);
@@ -93,7 +89,6 @@ test("six variations to choose from: one taken is in hand, in one step to undo, 
 	await earlier.nth(1).click();
 	await expect.poll(() => linkOf(page)).toBe(start);
 	await settled(page);
-	// The six it was chosen from are there again.
 	expect(await namesOf(page)).toEqual(others);
 	await expect(page.getByRole("group", { name: "Later" }).getByRole("button")).toHaveCount(2);
 	await page.getByRole("button", { name: "Redo", exact: true }).click();
@@ -150,7 +145,6 @@ test("what's held stays through throws, says so, and is greyed for a grid", asyn
 		"false",
 	);
 
-	// Reset starts over: it lets go of the rest too.
 	await expect(colors).toHaveAttribute("aria-pressed", "true");
 	await page.getByRole("button", { name: /^Reset to the starting settings/ }).click();
 
@@ -193,7 +187,6 @@ test("a mood dragged changes many settings in one step, and undo puts them all b
 	await expect(mood).toHaveValue(String(was));
 	await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeDisabled();
 
-	// By the keyboard, and to its end and back to where it was.
 	await mood.focus();
 	await page.keyboard.press("ArrowRight");
 	await page.keyboard.press("End");
@@ -246,7 +239,6 @@ test("nothing is cut off on any phone, and one held sideways has the settings be
 		[1000, 560],
 	]) {
 		await page.setViewportSize({ width, height });
-		// Everything in the bar, and in the column's pinned row, is inside the window.
 		const cut = () =>
 			page.evaluate(() =>
 				[...document.querySelectorAll("header button, header a, aside button[data-block]")]
@@ -263,7 +255,6 @@ test("nothing is cut off on any phone, and one held sideways has the settings be
 		expect(isBeside, `${width} × ${height}`).toBe(width > height);
 	}
 
-	// Back in a wide window every button has its words again.
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await expect(page.getByText("Support Linjal")).toBeVisible();
 	await expect(page.getByRole("button", { name: "Copy link" })).toHaveText("Copy link");

@@ -18,7 +18,6 @@ export type TFigureSetting = "lobeCount" | "hole" | "bend" | "swell" | "lean" | 
 export interface IFigureRoom {
 	pen: TPen;
 	at: TVec;
-	/** How far it reaches from its middle. */
 	reach: number;
 	time: number;
 	seed: number;
@@ -74,10 +73,6 @@ const rowOfAreas = (room: IFigureRoom, outlines: TVec[][], name: string) => {
 	}
 };
 
-/**
- * How many places the parts of a round figure move on in a loop: enough to bring each onto
- * another, or all the way round where some have a color of their own.
- */
 const stepsOf = ({ accentShare }: IFigureRoom, amount: number) =>
 	accentShare > 0 ? amount : Math.max(Math.round(amount / 5), 1);
 
@@ -115,7 +110,6 @@ const rosette: IFigure["draw"] = (room) => {
 			const far = middle + Math.cos(round) * half;
 			const aside = Math.sin(round) * half * full + Math.sin(round * 2) * half * 0.3 * skew;
 			const way = angle + Math.atan2(aside, far);
-			// The hole takes the lobes' outline, and the rim stays round.
 			const near = 0.5 - 0.5 * Math.cos(round);
 			const pushed = Math.hypot(aside, far) + inner * bend * 0.55 * near * Math.sin(lobes * way);
 
@@ -189,7 +183,6 @@ const nested: IFigure["draw"] = (room) => {
 	const off = wayOff + time * TAU;
 	const upright = sides % 2 === 0 ? Math.PI / sides : -Math.PI / 2;
 	const outlineOf = (share: number) => {
-		// Bands thin out towards the inside, by as much as Swell says.
 		const far = lerp(1, least, share ** lerp(1, 0.55, swell));
 		const middle = on(at, off, (1 - far) * lean * reach * Math.cos(Math.PI / sides) * 0.96);
 		const turn = upright + turnWay * share * bend * (TAU / sides) * 1.5 + from * 0;
@@ -243,7 +236,6 @@ const blocks: IFigure["draw"] = (room) => {
 
 		return isEmpty ? 0 : Math.max(height, 0.05) * highest;
 	};
-	// Its tallest reach as far up as its nearest corner does down.
 	const base = cy + highest * 0.42;
 	const spot = (i: number, j: number, up: number): TVec => [
 		cx + (i - j) * wide,
@@ -285,7 +277,6 @@ const blocks: IFigure["draw"] = (room) => {
 			const number = seededRandom(seed * 13 + i * 211 + j * 17)() * side * side;
 			(room.accentShare > 0 && number < lit ? chosen : tops).push([back, right, front, left]);
 			edges.push([left, down(left), down(front), front], [down(front), down(right), right]);
-			// One side is shaded by lines lying level, closer the heavier.
 			const lines = Math.floor(up / Math.max(wide * 0.17, width * 2.4));
 
 			for (let k = 1; k <= lines; k++) {
@@ -381,7 +372,6 @@ const pleats: IFigure["draw"] = (room) => {
 	const curve = (share: number, from: number, laps: number) =>
 		Math.sin(share * lobes * Math.PI + from + laps * time * TAU);
 	const xAt = (share: number) => {
-		// Folds are wider on one side, by as much as Swell says.
 		const eased = lerp(share, share ** 1.9, swell);
 
 		return at[0] + (eased * 2 - 1) * reach;
@@ -467,7 +457,6 @@ const orb: IFigure["draw"] = (room) => {
 			const x = lerp(-half, half, j / pieces);
 			const z = Math.sqrt(Math.max(1 - x * x - y * y, 0));
 			const lit = clamp(x * light[0] + y * light[1] + z * deep, 0, 1);
-			// Waves run over the ball, and the lines ride them.
 			const wave =
 				bend * 0.75 * step * Math.sin(lobes * 2 * x + ripple + time * TAU + y * 3 + wayOff) * z;
 			const thick =
@@ -488,7 +477,6 @@ const orb: IFigure["draw"] = (room) => {
 	];
 };
 
-/** The knots that lie on a ring: how often each goes round, and how often through. */
 const KNOTS = [
 	[2, 3],
 	[2, 5],
@@ -566,7 +554,6 @@ const knot: IFigure["draw"] = (room) => {
 		}
 	};
 	strandsOver(0, pieces, true);
-	// Where it goes over itself a strip of the ground is laid under it, and it's drawn again there.
 	const wide = band + (strands === 1 ? width - band : width) + thin * 7;
 	const stretches = crossings.map(({ over, step, slant }) => {
 		const others = crossings.flatMap((other) =>
@@ -650,7 +637,6 @@ const burst: IFigure["draw"] = (room) => {
 		longest = Math.max(longest, far);
 		const near = Math.min(lerp(0.03, 0.9, hole), far * 0.94);
 		const wide = (Math.PI / rays) * clamp(weight, 0.05, 1.9) * 0.5;
-		// Pointed at the rim or at the middle, or as wide all along.
 		const end = on(at, angle, far * reach);
 		const root = on(middle, angle, near * reach);
 		const across: TVec = [-Math.sin(angle), Math.cos(angle)];
@@ -717,7 +703,6 @@ const stack: IFigure["draw"] = (room) => {
 			isClosed: true,
 		});
 
-		// A ring on top, as far in as Hole says.
 		if (hole > 0.02) {
 			pen.line(arcOf([x, top], [radius * hole, flat * hole]), {
 				color: inks.ink,
@@ -844,12 +829,10 @@ const TILES: ((x: number) => TVec[][])[] = [
 			[0, 1],
 		],
 	],
-	// Quarters of a disc, from each corner.
 	() => [[[0, 0], ...arcOf([0, 0], [1, 1], 0, Math.PI / 2, 24)]],
 	() => [[[1, 1], ...arcOf([1, 1], [1, 1], Math.PI, Math.PI * 1.5, 24)]],
 	() => [[[1, 0], ...arcOf([1, 0], [1, 1], Math.PI / 2, Math.PI, 24)]],
 	() => [[[0, 1], ...arcOf([0, 1], [1, 1], -Math.PI / 2, 0, 24)]],
-	// What those leave.
 	() => [[[1, 1], ...arcOf([0, 0], [1, 1], Math.PI / 2, 0, 24)]],
 	() => [
 		[

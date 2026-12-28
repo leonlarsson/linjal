@@ -97,7 +97,6 @@ interface INumberBoxProps {
 	prefix?: ReactNode;
 	/** Dragging the box itself changes the number, as its label does; a click still types. */
 	drag?: INumberDrag;
-	/** The box has the keyboard as it appears. */
 	startsFocused?: boolean;
 	/** Enter leaves the box, so it shows what its owner made of the number typed. */
 	settles?: boolean;
@@ -122,7 +121,6 @@ export const NumberBox = ({
 			data-drags={drag ? "" : undefined}
 			onPointerDown={drag ? dragOnBox(drag) : undefined}
 			autoFocus={startsFocused}
-			// Typing replaces the number, as in any editor's number box.
 			onFocus={(event) => event.currentTarget.select()}
 		/>
 	);

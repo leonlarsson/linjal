@@ -45,23 +45,17 @@ const FULLEST = 0.95;
 /** Added before rounding, so the last digits of a sum never decide which way it goes. */
 const A_HAIR = 1e-6;
 
-/** How many steps of color there are from one color to the next, and in a pulse. */
 const COLOR_STEPS = 48;
 const PULSE_STEPS = 80;
-/** How far the line sinks into the ground between pulses at full strength. */
 const MOST_DIMMED = 0.74;
-/** How much wider it is at one. */
 const PULSE_SWELL = 0.3;
 
-/** What the line looks like at a place on it. */
 interface ILook {
 	color: string;
 	width: number;
-	/** How bright a pulse is there, in steps. */
 	pulse: number;
 }
 
-/** Where along the line it's drawn: all of it, part of it, or in dashes. */
 type TStretch = [number, number];
 
 /** How much of the line is there: from where to where, as shares of its length. */
@@ -105,7 +99,6 @@ const dashesIn = (
 
 	const isDotted = lineStyle === "dotted";
 	const beside = Math.max(room - width, 0) * (isDotted ? DOT_GAP_SHARE : DASH_GAP_SHARE);
-	// Round and square ends reach half the line's width into the gap from either side.
 	const ends = isDotted || lineEnds === "round" || lineEnds === "square" ? width : 0;
 	const dash = isDotted ? 0 : width * 4 * lineDashScale;
 	const gap = isDotted
@@ -148,7 +141,6 @@ const pulseAt = (
 		: Math.max(Math.exp((-3.4 * behind) / length) - Math.exp(-3.4 / length), 0);
 };
 
-/** The colors along the line, and how wide it is, as a function of where on it. */
 const lookOf = (options: TPattern, line: IOneLine) => {
 	const { oneLine, colors, lineColor, colorOffset, flowShift } = options;
 	const box = boxOfLine(options);
@@ -161,7 +153,6 @@ const lookOf = (options: TPattern, line: IOneLine) => {
 	const pulses = oneLine.pulses.filter(({ strength }) => strength > 0);
 	const hasPulses = pulses.length > 0;
 	const pulseStrength = Math.max(0, ...pulses.map(({ strength }) => strength));
-	/** Where lots of them meet, the brightest there shows: a quick one passes through a slow one. */
 	const brightestAt = (share: number) =>
 		pulses.reduce(
 			(most, one) =>
@@ -189,7 +180,6 @@ const lookOf = (options: TPattern, line: IOneLine) => {
 	const ring = isBanded || count < 3 ? marks : [...marks, ...marks.slice(1, -1).reverse()];
 	const around = ring.length;
 	const isRound = line.isClosed && oneLine.drawnShare === 1;
-	/** How many times round them the whole line goes: half a round is from the first to the last. */
 	const reach = isBanded || isRound ? colorRuns : (colorRuns * (count - 1)) / around;
 	const known = new Map<string, string>();
 	const colorAt = (step: number, pulse: number) => {
@@ -260,7 +250,6 @@ const lookOf = (options: TPattern, line: IOneLine) => {
 		}
 
 		if (nib > 0) {
-			// The width of a flat pen's stroke: its whole edge across the way it's held, a corner along it.
 			const [onto, by] = [
 				way[0] * along[0] + way[1] * along[1],
 				way[1] * along[0] - way[0] * along[1],
@@ -269,7 +258,6 @@ const lookOf = (options: TPattern, line: IOneLine) => {
 		}
 
 		const plain = plainWidth(room) * much;
-		// A little wider at a pulse, and a little thinner between them.
 		const wide = hasPulses
 			? plain * (1 + pulseStrength * PULSE_SWELL * (1.5 * pulse - 0.5))
 			: plain;
@@ -281,7 +269,6 @@ const lookOf = (options: TPattern, line: IOneLine) => {
 			width: Math.max(Math.min(wide, room * line.roomShare * FULLEST), 0.1),
 		};
 	};
-	/** How far along the line its look stays the same, near enough: how finely it's asked for. */
 	const runs = Math.max(reach, 1 / around) * around * COLOR_STEPS;
 	const isPlaced = (coloring === "place" || coloring === "focus") && count > 1;
 	const finest = Math.max(base * 0.3, 3);
@@ -312,7 +299,6 @@ const SHORTEST_STEP = 2.5;
 /** How far a line's width may be off between two of its points without showing, in px. */
 const widthSlack = (width: number) => clamp(width * 0.02, 0.03, 0.12);
 
-/** A stretch of a piece of the line drawn as one edge: one color, and a width that runs straight. */
 interface IRun {
 	piece: IPiece;
 	/** Where on its piece it is, from 0 to 1. */
@@ -322,7 +308,6 @@ interface IRun {
 	widths: [number, number];
 }
 
-/** A piece from one place on it to another as runs, cut where its color or width asks for it. */
 const runsOf = (
 	piece: IPiece,
 	[start, end]: TStretch,
@@ -405,7 +390,6 @@ const turnSharply = (before: IRun, runs: IRun[]) => {
 	}
 };
 
-/** The runs of each stretch of a line that has any, end to end. A dash is all the color it starts in. */
 const laidIn = (
 	line: IOneLine,
 	stretches: TStretch[],
@@ -470,11 +454,6 @@ const isWholeRing = ({ isClosed, length }: IOneLine, runs: IRun[]) => {
 	);
 };
 
-/**
- * The same stretch of line with its changes of color moved to where the runs given have none, and
- * a little narrower. Two flat ends side by side leave a hairline of what's under them: with this
- * under the line, that's a color of the line's own.
- */
 const underRuns = (laid: IRun[], isRing: boolean): IRun[] => {
 	const colors: IRun[][] = [];
 
@@ -493,8 +472,6 @@ const underRuns = (laid: IRun[], isRing: boolean): IRun[] => {
 
 	return colors.flatMap((runs, index) => {
 		const cut = runs.reduce((best, run) => (longOf(run) > longOf(best) + A_HAIR ? run : best));
-		// Every other color reaches out to the middle of the two beside it, and a ring's last one
-		// over the place where it closes.
 		const beside = isRing && index === 0 ? colors[colors.length - 1] : colors[index - 1];
 		const [before, after] = [beside, colors[index + 1]].map((one) => one?.[0].color);
 		let isPast = false;
@@ -520,7 +497,6 @@ const underRuns = (laid: IRun[], isRing: boolean): IRun[] => {
 	});
 };
 
-/** Points and edges of runs laid end to end, each edge of one color, each point as wide as it is there. */
 const drawnParts = (line: IOneLine, stretches: IRun[][]) => {
 	const idOf = numberedIds("l");
 	const points: (TPoint & { width: number })[] = [];
@@ -614,7 +590,6 @@ const lineShape = (
 	} as Partial<TShape>);
 };
 
-/** What a companion is called in the layer list, and the color it takes from the pattern's. */
 const COMPANIONS = {
 	inline: { name: "Inline", colorOf: ([ground]: string[], _: string) => ground },
 	casing: { name: "Casing", colorOf: (_: string[], mark: string) => mark },
@@ -629,7 +604,6 @@ export const oneLineIn = (options: TPattern): IPatternMade => {
 	const line = lineOf(options);
 	const look = lookOf(options, line);
 	const [from, to] = drawnPartOf(oneLine).map((share) => share * line.length) as TStretch;
-	/** Shapes that fade as one: alone by its own opacity, several in a group with it. */
 	const fadedAsOne = (name: string, shapes: TShape[], opacity: number): TShape[] => {
 		if (opacity === 1 || shapes.length === 1) {
 			return shapes.map((shape) => ({ ...shape, opacity }));
@@ -640,7 +614,6 @@ export const oneLineIn = (options: TPattern): IPatternMade => {
 
 		return shapes.map((shape) => ({ ...shape, groupId: inner.id }));
 	};
-	/** A line and what's at its two ends: the cap asked for, where it's cut flat, or a dot. */
 	const withEnds = (
 		shape: TShape,
 		cap: TCap,
@@ -669,7 +642,6 @@ export const oneLineIn = (options: TPattern): IPatternMade => {
 			const { color, width } = lookAt(share, place, room, out);
 			const [middle, half]: [TVec, number] = [[at[0] + by, at[1] + by], width / 2];
 			const isSquare = isCut && cap === "square" && room * FULLEST * dotSize <= width;
-			// Out from the end of the line, which it starts a hair inside of.
 			const [fx, fy] =
 				index === 0 ? [-out[0] * half, -out[1] * half] : [out[0] * half, out[1] * half];
 			const cornerOf = (on: number, side: number): TVec => [

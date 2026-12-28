@@ -39,7 +39,6 @@ const VEIL = 0.5;
 const WASHED = 0.65;
 /** A wash comes and goes in so long, in ms, */
 const WASH_MS = 180;
-/** of which one frame is this much at the most, as the last may have been long ago. */
 const LONGEST_FRAME = 40;
 
 /** A cut that opens: the picture with it, and how far along its line the knife is. */
@@ -54,11 +53,9 @@ export interface IOpening {
 	side: 1 | -1;
 	/** How far along the line the tip is, in the picture's px. */
 	tip: number;
-	/** The pieces the cut makes or changes. */
 	changed: Set<string>;
 }
 
-/** What a cut runs along from its other end. */
 const reversed = (shape: TCutShape): TCutShape =>
 	shape.kind === "bent" ? { ...shape, bulge: -shape.bulge } : shape;
 
@@ -97,13 +94,11 @@ export const openingOf = (
 	};
 };
 
-/** Up quickly and slowly to rest. */
 const settling = (share: number) => 1 - (1 - share) ** 3;
 
 /** How far a cut's sides are apart so long after it's made, beside how far they part at the most. */
 const partingAt = (seconds: number) => 1.55 * Math.exp(-7 * seconds) * Math.sin(15 * seconds);
 
-/** The circle a round cut is. */
 const windowIn = ([from, to]: TLine) => ({
 	middle: lerpVec(from, to, 0.5),
 	radius: distance(from, to) / 2,
@@ -140,10 +135,8 @@ export const aheadOf = ({ line, shape }: IOpening, tip: number): TVec[] => {
 	return [course.at(from), ...course.between(from, long), line[1]];
 };
 
-/** All of a piece that a cut makes, over what's there now. */
 interface IWash {
 	one: IPlacedPiece;
-	/** The windows that stay over it. */
 	round: TVec[][];
 	/** How far it has come, from 0 to 1. */
 	share: number;
@@ -168,7 +161,6 @@ const gapIn = ({ after, cutId }: IOpening, since: number | null) => {
 		Math.max(after.gap + (id === cutId ? parted : 0), 0) * Math.min(after.width, after.height);
 };
 
-/** The windows over a piece, which a line that goes under them leaves as they are. */
 const windowsOver = ({ before, shape }: IOpening, id: string) => {
 	const at = before.pieces.findIndex(({ piece }) => piece.id === id);
 
@@ -177,7 +169,6 @@ const windowsOver = ({ before, shape }: IOpening, id: string) => {
 		: before.pieces.slice(at + 1).flatMap(({ ring }) => (ring && ring.length > 2 ? [ring] : []));
 };
 
-/** What the new pieces are, each by what it's cut from, on which side, and what it holds. */
 const washesOf = (opening: IOpening, placed: IPlacedSlice) => {
 	const { after, shape, side } = opening;
 
@@ -275,7 +266,6 @@ export const drawOpening = (
 	});
 
 	if (since !== null) {
-		// Let go, both sides come as they'll be, and part.
 		context.globalAlpha = share;
 		drawSlice(context, after, place, { placed, hasGap, isMoving: true, only: changed });
 	}

@@ -10,7 +10,6 @@ import { ownRandom } from "./cityPlan";
  */
 
 export interface ICloud {
-	/** Its whole outline, and the part of it in shade along its underside. */
 	outline: TVec[];
 	shade: TVec[];
 }
@@ -19,7 +18,6 @@ export interface ICloud {
 const ROWS = [0.1, 0.4, 0.68, 0.97];
 /** How far apart they are in a row, as a share of the picture's shorter side. */
 const APART = 0.86;
-/** The heaps one is made of, and in how many steps across its outline is drawn. */
 const HEAPS = 5;
 const STEPS = 44;
 
@@ -43,7 +41,6 @@ const lookOf = (seed: number, row: number, place: number, amount: number): IClou
 
 			return {
 				x: at * 0.72 + (x - 0.5) * 0.16,
-				// Higher in the middle, low at both ends.
 				tall: (1 - at * at * 0.62) * (0.62 + tall * 0.5),
 				wide: 0.3 + wide * 0.16,
 			};
@@ -114,7 +111,6 @@ export const cloudsOver = (
 			};
 			const xs = Array.from({ length: STEPS + 1 }, (_, k) => lerp(from, to, k / STEPS));
 			const at = (x: number, up: number): TVec => [middle[0] + x * wide, middle[1] - up * tall];
-			// Back along its underside, from the right.
 			const back = xs.slice(1, -1).reverse();
 			clouds.push({
 				outline: [...xs.map((x) => at(x, topAt(x, 1))), ...back.map((x) => at(x, -underAt(x)))],

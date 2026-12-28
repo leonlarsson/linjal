@@ -3,7 +3,6 @@ import type { LinkProps } from "@tanstack/react-router";
 import type { TSignId } from "./Signs";
 
 export interface IMode {
-	/** Its sign. */
 	id: TSignId;
 	name: string;
 	about: string;

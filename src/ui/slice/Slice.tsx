@@ -38,7 +38,6 @@ const firstSlice = () => composedSlice(0, FIRST_SIZE);
 
 const inTwoSizes = (small: string, large: string) => `${small} 1500w, ${large} 2600w`;
 
-/** The first picture for a window of any shape: the first of these that's for it. */
 const STILLS = [
 	{ media: "(min-aspect-ratio: 11 / 5)", src: inTwoSizes(widest, widestLarge) },
 	{ media: "(min-aspect-ratio: 203 / 100)", src: inTwoSizes(broad, broadLarge) },

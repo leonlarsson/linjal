@@ -5,8 +5,6 @@ import { commitPixels } from "./live";
 import { pixelOptions } from "./options";
 import { changePixels, freeName, layerInHand, type TPixelShape } from "./pictures";
 
-/** The layers of a picture, as the Layers panel works on them. Each is one step of undo. */
-
 const pickLayer = (layerId: string) => pixelOptions().set({ layerId });
 
 /** An empty layer to paint on, over the one in hand. */
@@ -68,7 +66,6 @@ export const dropLayer = (
 	});
 };
 
-/** What can be set on a layer of any kind, or of one kind alone. */
 type TLayerSettings = Partial<
 	Pick<TPixelLayer, "name" | "isHidden" | "isLocked" | "clipsToBelow"> & { keepsEmpty: boolean }
 >;

@@ -41,9 +41,7 @@ import type { IGlint, ILakeGlints } from "./cityWater";
 const FLICKER = 0.55;
 /** How often a beacon grows and shrinks in one turn of the flow. */
 const BLINKS = 3;
-/** The shades cars come in, as buildings have them: none as dark as the lowest houses. */
 const CAR_SHARES = [0.2, 0.2 + 0.8 / 3, 0.2 + 1.6 / 3, 1];
-/** What drives, among what goes by. */
 const DRIVEN: TBody[] = ["cars", "buses"];
 
 export const isometricCityIn = (options: TPattern): IPatternMade => {
@@ -88,7 +86,6 @@ export const isometricCityIn = (options: TPattern): IPatternMade => {
 
 	const within = (outlines: TVec[][]) =>
 		outlines.map((outline) => withinBox(outline, box)).filter((outline) => outline.length > 2);
-	// A cloud's shadow falls well below it, over whatever is there.
 	const drop: TVec = [light.shadowLength * 0.05, 0.17].map(
 		(share) => share * Math.min(box.maxX - box.minX, box.maxY - box.minY),
 	) as TVec;
@@ -121,7 +118,6 @@ export const isometricCityIn = (options: TPattern): IPatternMade => {
 
 type TCity = TPattern["city"];
 
-/** Those of a list that are of some kinds, each with its place in the whole list. */
 const sortsOf = <T extends { id: string; kind: string; amount: number }>(
 	items: T[],
 	kinds: T["kind"][],
@@ -139,7 +135,6 @@ const totalOf = (items: TSorts) =>
 const sortOf = (items: TSorts, deal: number) =>
 	items[dealtOf(items, ({ amount }) => amount, deal)]?.at ?? 0;
 
-/** Lights the windows that have a light on, each going on and off in its own time. */
 const lightWindows = (
 	sheet: TCitySheet,
 	{ windows }: IBuiltCity,
@@ -159,7 +154,6 @@ const lightWindows = (
 		const over = here - litFrom;
 
 		if (over > 0) {
-			// It comes on by way of half its light.
 			(over < lit * 0.03 ? halves : wholes).get(sortOf(sorts, deal))?.push(...loops);
 			inWater.get(sortOf(sorts, deal))?.push(...mirrored);
 		}
@@ -172,7 +166,6 @@ const lightWindows = (
 	}
 };
 
-/** Lights the beacons on the tallest roofs, each growing and shrinking slowly in its own time. */
 const lightBeacons = (
 	sheet: TCitySheet,
 	{ tips }: IBuiltCity,
@@ -207,7 +200,6 @@ const lightBeacons = (
 	}
 };
 
-/** An outline on the plan as one on the page, cut off at the picture's edges. */
 const layFlat = (
 	sheet: TCitySheet,
 	{ view }: IBuiltCity,
@@ -233,7 +225,6 @@ const cornersOf = ({ i0, i1, j0, j1 }: IPlot): TVec[] => [
 	[i0, j1],
 ];
 
-/** The glints on the water, each growing and shrinking from its middle. */
 const layRipples = (sheet: TCitySheet, built: IBuiltCity, box: TPattern["box"], flow: number) => {
 	for (const { i, j, long, turn } of built.ripples) {
 		const half = (long / 2) * (0.55 + 0.45 * Math.sin(TAU * (flow * 2 + turn)));
@@ -245,7 +236,6 @@ const layRipples = (sheet: TCitySheet, built: IBuiltCity, box: TPattern["box"], 
 	}
 };
 
-/** The strokes of light and of open water on the lakes, each growing and shrinking from its middle. */
 const layGlints = (
 	sheet: TCitySheet,
 	{ breaks, morning, evening, lamps }: ILakeGlints,
@@ -334,7 +324,6 @@ const keepRoomForCars = (sheet: TCitySheet, traffic: TCity["traffic"]) => {
 	sheet.put(LEVEL.shadow, PART.shadow, []);
 };
 
-/** How far from its middle the longest of what drives reaches along the plan, and to its sides. */
 const CAR_REACH = BODIES.buses.length / 2;
 const CAR_ASIDE = BODIES.buses.width / 2;
 
@@ -343,12 +332,10 @@ interface IFrontOfCars {
 	cars: ICar[];
 }
 
-/** Cars by what stands in front of them, the nearest first. */
 const nearestFirst = (built: IBuiltCity, cars: ICar[]): IFrontOfCars[] => {
 	const lots = new Map<IHorizonPart, ICar[]>();
 
 	for (const car of cars) {
-		// What's in front of its far end is in front of all of it.
 		const front = built.frontOf(
 			car.i - (Math.abs(car.heading[0]) > 0.7 ? CAR_REACH : CAR_ASIDE),
 			car.j - (Math.abs(car.heading[1]) > 0.7 ? CAR_REACH : CAR_ASIDE),
@@ -365,14 +352,12 @@ const nearestFirst = (built: IBuiltCity, cars: ICar[]): IFrontOfCars[] => {
 	}));
 };
 
-/** Something with upright sides standing on the plan, by its corners on the ground, clockwise from above. */
 interface IBlock {
 	corners: TVec[];
 	z0: number;
 	z1: number;
 }
 
-/** Its sides that can be seen, each with whether it looks to the left, and its top. */
 const facesOfBlock = ({ view }: IBuiltCity, { corners, z0, z1 }: IBlock) => {
 	const sides: { face: IFace; looksLeft: boolean }[] = [];
 	corners.forEach(([i, j], k) => {
@@ -395,7 +380,6 @@ const facesOfBlock = ({ view }: IBuiltCity, { corners, z0, z1 }: IBlock) => {
 	return { sides, top: faceOf(corners.map(([i, j]) => view.at(i, j, z1))) };
 };
 
-/** An outline given along a heading and to its right, laid on the plan about a place. */
 const laidAlong = ({ i, j, heading: [hi, hj] }: Pick<ICar, "i" | "j" | "heading">, spots: TVec[]) =>
 	spots.map(([along, aside]): TVec => [i + along * hi - aside * hj, j + along * hj + aside * hi]);
 
@@ -406,7 +390,6 @@ const rectangle = (from: number, to: number, wide: number): TVec[] => [
 	[from, wide / 2],
 ];
 
-/** Puts what's seen of a face, over what stands in front of it, on the sheet. */
 const seerOf =
 	(sheet: TCitySheet, box: TPattern["box"], horizon: ReturnType<typeof newHorizon>) =>
 	(level: number, part: ICityPart, face: IFace) => {
@@ -496,7 +479,6 @@ const drawCars = (
 	}
 };
 
-/** What's left of a plot with others taken out of it. */
 const without = (plot: IPlot, taken: IPlot[]): IPlot[] =>
 	taken.reduce<IPlot[]>(
 		(left, { i0, i1, j0, j1 }) =>
@@ -517,7 +499,6 @@ const without = (plot: IPlot, taken: IPlot[]): IPlot[] =>
 		[plot],
 	);
 
-/** Looks up which of many plots come near a small one, by the cells they lie in. */
 const byCell = (plots: IPlot[]) => {
 	const cells = new Map<string, IPlot[]>();
 	const keysOf = ({ i0, i1, j0, j1 }: IPlot) => {
@@ -547,7 +528,6 @@ const byCell = (plots: IPlot[]) => {
 	return (plot: IPlot) => [...new Set(keysOf(plot).flatMap((key) => cells.get(key) ?? []))];
 };
 
-/** By the shade on the ground, which stays as it is while the light does, what's near a plot in it. */
 const shadeNear = new WeakMap<IPlot[], ReturnType<typeof byCell>>();
 
 /** The cars' own shadows, where the houses don't leave the street in shade already. */
@@ -583,7 +563,6 @@ const layCarShadows = (
 	}
 };
 
-/** A boat: its hull, a sail out to one side, and what it leaves on the water behind it. */
 const drawBoat = (
 	sheet: TCitySheet,
 	built: IBuiltCity,

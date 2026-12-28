@@ -92,7 +92,6 @@ const SHAPE_WEIGHT = 12;
 
 const stopsIn = (paint: TPaint | null) => (paint && "stops" in paint ? paint.stops.length : 0);
 
-/** How much a shape holds, in points: the stops of its gradients weigh as much, and can be many more. */
 const weightOf = ({ points, fill, stroke, surfaces }: TShape) =>
 	SHAPE_WEIGHT +
 	points.length +
@@ -108,7 +107,6 @@ interface IMadeAt {
 	weight: number;
 }
 
-/** Per document's shapes, the shapes and groups made for each set of posed settings, latest last. */
 const made = new WeakMap<TDoc["shapes"], { frames: Map<string, IMadeAt>; weight: number }>();
 
 /** Documents this made, which are already as they are at their time. */

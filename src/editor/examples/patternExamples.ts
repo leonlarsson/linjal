@@ -24,14 +24,12 @@ export interface IPatternExample extends IListable {
 	id: string;
 	/** Ids that lead to it as well: what it was called before, and those of examples taken out for it. */
 	formerIds: string[];
-	/** What makes it work, for whoever makes the next one; the README lists it. */
 	note: string;
 	kindName: string;
 	/** Its style's name, where its kind has several, or nothing. */
 	styleName: string;
 	/** How long its loop is, in seconds; 0 for a still one. */
 	seconds: number;
-	/** The color it lies on, to show while its picture is made. */
 	groundColor: string;
 	/** Read from its file when first asked for, so a long list costs nothing to have. */
 	settings: TPatternSettings;

@@ -5,28 +5,19 @@ import { lerp3 } from "#/lib/vector3";
 
 import { LAND, OWN_LAND_FROM, rampsOf, type TRamp } from "./pixelScreen";
 
-/**
- * The colors a Pixel land is painted in. By itself it's one row of colors for the sky and one for
- * all the land. What the land is made of can each have a color of its own: that one color then
- * gives a short row of tones, from shade to light, and the same again paler for what's far off.
- */
-
 type TPixelLand = TPattern["pixelLand"];
 export type TLandPaint = "rock" | "tree" | "water" | "ground" | "shoal" | "bottom";
 
 /** How many tones a color of its own has, from deep shade to full light. */
 export const TONES = 6;
-/** How much of the air's color each step farther off takes, at the usual mist. */
 const HAZE = [0, 0.2, 0.4, 0.52];
 
 /** Which of those steps a depth is at. */
 export const hazeOf = (depth: number) =>
 	depth >= 0.53 ? 0 : depth >= 0.44 ? 1 : depth >= 0.2 ? 2 : 3;
 
-/** How light each tone is against the color picked, which is the fourth. */
 const DARKER = [0.4, 0.58, 0.79, 1];
 const LIGHTER = [0.3, 0.68];
-/** Shade leans to blue and light to yellow, as it does under a sky. */
 const SHADE: TLab = [0.2, -0.012, -0.05];
 const SUNLIGHT: TLab = [0.97, -0.004, 0.026];
 
@@ -50,15 +41,12 @@ export const tonesOf = (color: string): TLab[] => {
 };
 
 export interface IPalette {
-	/** Every color there is, the pattern's own first. */
 	colors: string[];
-	/** The places of each ramp's colors, dark to light: the sky's, the land's and the paints'. */
 	ramps: number[][];
 	/** The ramp of a paint so far off, or null for one that has no color of its own. */
 	rampOf: (paint: TLandPaint, haze: number) => TRamp | null;
 	/** The ramp of a thing's own color, so far off. */
 	rampOfColor: (color: string, haze?: number) => TRamp;
-	/** How light each color is. */
 	lightness: number[];
 }
 
@@ -74,7 +62,6 @@ export const paletteOf = (
 	const ramps: number[][] = [sky, land];
 	const [dark, ...hue] = labOf(colors[sky[0]]);
 	const night: TLab = [Math.min(dark, 0.27), hue[0], hue[1]];
-	// The air is as the sky is low down, a little darker.
 	const lowest = labOf(colors[sky[Math.round(clamp(low, 0, 1) * (sky.length - 1))]]);
 	const sky30 = labOf(colors[sky[Math.round((sky.length - 1) * 0.3)]]);
 	const { hazeColor } = pixelLand;
@@ -116,7 +103,6 @@ export const paletteOf = (
 	}
 
 	if (waterColor) {
-		// Shallow water, and the bottom under a hand's breadth of it.
 		const water = tonesOf(waterColor);
 		const under = tonesOf(groundColor ?? "#9c9478");
 		const through = (share: number, by: number) =>

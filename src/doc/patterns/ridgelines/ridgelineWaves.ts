@@ -52,15 +52,11 @@ export interface IWavedLine {
 	/** Which line it is, and how far it lies from the back (0) to the front (1). */
 	label: number;
 	along: number;
-	/** How far the land's middle is from its side there, in times the land's size. */
 	half: number;
 }
 
-/** The places of a line, each by how far along the land it is from its middle. */
 interface IWavePlaces {
-	/** In times the land's size. */
 	ats: Float64Array;
-	/** How rough the line is there. */
 	roughs: Float64Array;
 	/** How much of each wave the land takes there (`sharesOf()`). */
 	shares: Float64Array[];
@@ -86,7 +82,6 @@ export const lineWavesOf = (
 	const level = whole / USUAL_HEIGHT;
 	// With all of them flat, what stands on the land still runs in them; with none, it stands still.
 	const waves = whole > 0 ? land.waves.filter(({ height }) => height > 0) : land.waves;
-	// How many lines are about alike: a few at least, or nearly all of them.
 	const alike = 1.4 * (Math.max(many, 4) / 3) ** land.likeness;
 	const sinceInStep = mod(flowShift, 1) - land.inStepAt;
 	const reach = 0.26 + land.spread * 0.95;
@@ -197,7 +192,6 @@ export const waveStandOf = (
 	return { x, y, tip: y - tall * reachUpOf(land, down, size) };
 };
 
-/** Where on its land a place in the picture is: on its edge, put outside it. */
 const landPlaceAt = (land: TLand, x: number, y: number) => {
 	const view = landViewOf({ box: boxOf({ width: 1, height: 1 }), ridgelines: land });
 	const down = clamp((y - sagAt(land, x) - view.top) / (view.bottom - view.top), 0, 1);

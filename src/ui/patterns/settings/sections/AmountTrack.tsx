@@ -4,7 +4,6 @@ import { useSettingsPanel } from "../settingsPanel";
 import { TrackPicture } from "../TrackPicture";
 
 interface IAmountTrackProps {
-	/** What the settings are at an amount. */
 	at: (value: number) => Partial<TPatternSettings>;
 	range: [number, number];
 	step?: number;

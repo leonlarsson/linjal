@@ -21,9 +21,7 @@ import {
 export const LARGE_MARKS = ["dash", "split", "half"] as const;
 export type TLargeMark = (typeof LARGE_MARKS)[number];
 
-/** The most of them across the whole picture; smaller ones are drawn as small as this allows. */
 const MOST_MARKS = 5000;
-/** Of the smallest squares, which are points and few of them drawn. */
 const MOST_SMALL = 24_000;
 
 /** What's drawn, as the marks ask for it: places are shares of the box, from its top left. */
@@ -69,7 +67,6 @@ const shapeOf = (
 		...rest,
 	} as unknown as Partial<TShape>);
 
-/** Many marks of one outline as points drawn as dots, a shape to each size and color. */
 const dotShapes = (picture: IDitherPicture, shape: TDotShape) => {
 	const lots = new Map<string, { level: number; size: number; points: TPoint[] }>();
 
@@ -99,7 +96,6 @@ const dotShapes = (picture: IDitherPicture, shape: TDotShape) => {
 	};
 };
 
-/** Whole marks across and down the box, about as large as wanted. */
 const gridOf = (
 	{ options: { box } }: IDitherPicture,
 	wide: number,
@@ -133,7 +129,6 @@ const dashesIn = (picture: IDitherPicture): TShape[] => {
 	const longest = Math.max(wide - thick * 0.18, thick);
 
 	for (let row = 0; row < rows; row++) {
-		// Every other row lies over the last one's gaps, as bricks do; one more reaches in from the side.
 		const isAside = row % 2 === 1;
 
 		for (let column = isAside ? -1 : 0; column < columns; column++) {
@@ -188,7 +183,6 @@ interface ILot {
 	edges: TShape["edges"];
 }
 
-/** The largest square, in the smallest ones along a side. */
 const LARGEST_SQUARE = 8;
 /** The least room between them, as a share of the smallest. */
 const HAIRLINE = 0.08;
@@ -231,7 +225,6 @@ const splitIn = (picture: IDitherPicture): TShape[] => {
 			}
 		}
 
-		// Where two colors meet it goes on splitting, as far from there as they're strewn among each other.
 		const isMixed =
 			Math.round(low * marks.length - strewn) !== Math.round(high * marks.length + strewn);
 
@@ -251,7 +244,6 @@ const splitIn = (picture: IDitherPicture): TShape[] => {
 		}
 
 		const tone = sum / side ** 2;
-		// Fine ones are strewn between two colors, as specks are; a large one takes the nearer.
 		const stray = (dither.strength * (chance - 0.5) * 0.9) / side;
 		const level = tone <= 0 ? 0 : Math.round(tone * marks.length + stray);
 
@@ -277,7 +269,6 @@ const splitIn = (picture: IDitherPicture): TShape[] => {
 	return squares.made();
 };
 
-/** Squares halved from corner to corner, each half a color of its own. */
 const halvesIn = (picture: IDitherPicture): TShape[] => {
 	const { options, marks, toneAt, idOf } = picture;
 	const { box, size, cellGap, dither, seed } = options;
@@ -344,7 +335,6 @@ const halvesIn = (picture: IDitherPicture): TShape[] => {
 						[x + dx, y - dy],
 						[x - dx, y + dy],
 					];
-			// The corner a half has to itself.
 			const own = [x + side * dx, isFalling === (side === 1) ? y - dy : y + dy];
 			halves[Math.max(left, right) - 1].push([top, bottom, own] as TVec[]);
 		}
@@ -371,7 +361,6 @@ const halvesIn = (picture: IDitherPicture): TShape[] => {
 	];
 };
 
-/** Outlines as one shape's points and edges, none shared. */
 const apart = (outlines: TVec[][], idOf: () => string): ILot => {
 	const lots = outlines.map((outline) => outlinesParts([outline], idOf));
 

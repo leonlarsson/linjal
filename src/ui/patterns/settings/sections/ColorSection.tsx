@@ -59,7 +59,6 @@ const withColorRemoved = (settings: TPatternSettings, index: number) => ({
 	),
 });
 
-/** How the colors are dealt to the cells, and a gradient's own settings under it. */
 const ColoringFields = () => {
 	const { settings, kind, isAll, uses, change } = useSettingsPanel();
 	const isMesh = kind.family === "mesh";
@@ -106,7 +105,6 @@ const ColoringFields = () => {
 };
 
 interface IColorSectionProps {
-	/** Shows every setting, where the colors have rows of their own. */
 	onShowAll: () => void;
 }
 
@@ -132,7 +130,6 @@ const OwnColors = ({ onShowAll }: IColorSectionProps) => {
 	);
 };
 
-/** The sets of colors to pick from. */
 const ColorSetField = ({ onShowAll }: IColorSectionProps) => {
 	const { settings, base, kind, pictureSize, isAll, change } = useSettingsPanel();
 	const isSetInUse = ({ colors }: IColorSet) => colors.join() === settings.colors.join();
@@ -154,7 +151,6 @@ const ColorSetField = ({ onShowAll }: IColorSectionProps) => {
 	);
 };
 
-/** Each color in a row of its own, to change, move and remove, and how much of the pattern each takes. */
 const ColorRows = () => {
 	const { settings, kind, swatches, change } = useSettingsPanel();
 	const isMesh = kind.family === "mesh";

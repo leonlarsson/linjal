@@ -89,7 +89,6 @@ export const satinMove = (repeat: number) => {
 			continue;
 		}
 
-		// How near the nearest other tie is, over the few warps to one side.
 		let nearest = Number.POSITIVE_INFINITY;
 
 		for (let i = 1; i < repeat; i++) {
@@ -164,7 +163,6 @@ const firstThatHolds = (start: number, tries: number, draftFor: (n: number) => I
 export const draftOf = (style: string, settings: TDraftSettings): IDraft => {
 	const { overCount: over, underCount: under } = settings;
 	const repeat = over + under;
-	// A twill climbs to the right as it's looked at, down being on in a picture.
 	const lean = settings.leansLeft ? -1 : 1;
 
 	switch (style) {
@@ -192,7 +190,6 @@ export const draftOf = (style: string, settings: TDraftSettings): IDraft => {
 			);
 		}
 		case "diamond": {
-			// Far enough from point to point that every strand goes both over and under.
 			const reach = Math.max(settings.turnEvery, over, under);
 
 			return {
@@ -267,7 +264,6 @@ export const resizedRows = (rows: string[], columns: number, count: number) => {
 	);
 };
 
-/** How many crossings long each float in a draft is, over or under. */
 const floatLengthsOf = ({ columns, rows, isWarpOver }: IDraft) => {
 	const along = (repeat: number, isOver: (n: number) => boolean) =>
 		[...floatsOf(repeat, isOver), ...floatsOf(repeat, (n) => !isOver(n))].map((one) => one.length);
@@ -316,7 +312,6 @@ export const randomDraft = (random: () => number): IDraft => {
 		const repeat = isPointed ? shafts * 2 - 2 : shafts;
 		const shaftOf = (n: number) => (isPointed ? pointed(n, shafts - 1) : n % shafts);
 		const thrown = Array.from({ length: shafts * shafts }, () => random() < 0.5);
-		// The same shafts one further on at each step, as in a twill, or a tie-up alike both ways.
 		const isUp = (shaft: number, step: number) =>
 			isTwill
 				? thrown[mod(shaft + step, shafts)]

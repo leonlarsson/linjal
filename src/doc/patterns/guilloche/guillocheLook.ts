@@ -14,8 +14,6 @@ import {
 	through,
 } from "./guillocheParts";
 
-/** What a guilloche is given: the parts each style is composed of, and what a random throw makes. */
-
 type TParts = Pick<TGuilloche, "fields" | "ribbons" | "rosettes" | "borders">;
 
 /** The same places with each drawn towards those beside it, so a composed ribbon bends gently. */
@@ -30,11 +28,8 @@ const softlyThrough = (...places: [number, number][]) =>
 		}),
 	);
 
-/** What a composition asks for each of its choices: how it usually is, or a throw. */
 interface IDeal {
-	/** A number, usually the first, thrown between the other two. */
 	share: (usual: number, low: number, high: number) => number;
-	/** One of several, usually the first. */
 	pick: <T>(items: readonly T[]) => T;
 	/** Whether something is so, usually as said, thrown so often. */
 	often: (usual: boolean, chance: number) => boolean;
@@ -54,7 +49,6 @@ const thrownBy = (random: () => number): IDeal => ({
 
 const PETAL_COUNTS = [12, 8, 9, 10, 14, 16, 18] as const;
 
-/** What each style is composed of. */
 const COMPOSED: Record<string, (deal: IDeal) => TParts> = {
 	banknote: ({ share, pick, often }) => {
 		const isMirrored = often(false, 0.5);
@@ -367,7 +361,6 @@ const COMPOSED: Record<string, (deal: IDeal) => TParts> = {
 			pick(["braid", "grain"] as const),
 		];
 		const middle = pick(["chain", "lace", "braid"] as const);
-		/** Bands from one end to the middle, and the same the other way round from there to the other end. */
 		const half = [
 			{ design: wide, width: 0.3, waveLength: share(1, 0.8, 1.3), inks: [0, 0.5] },
 			{ design: thin, width: 0.05, waveLength: 1.6, inks: [1] },
@@ -494,7 +487,6 @@ export const guillocheLook = <T extends TPatternSettings>(
 	const deal = thrownBy(random);
 	const variant = deal.pick(STYLES);
 	const parts = COMPOSED[variant](deal);
-	// A dial has the most lines, and swelling ones take twice the drawing.
 	const isSwelling = variant !== "dial" && deal.often(false, 0.2);
 	const isDial = variant === "dial";
 	// A dial is metal: pale lines on a dark ground, which paper would wash out.

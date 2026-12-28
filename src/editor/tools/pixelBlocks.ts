@@ -81,7 +81,6 @@ export const pickedOutline = (state: Pick<IEditorState, "isInPixels">) => {
 export const withBlocks = (tool: ITool, isOnHandle: (pointer: IPointer) => boolean): ITool => {
 	let boxFrom: TVec | null = null;
 	let isMoving = false;
-	/** What moves is a handle: they're resized or turned. */
 	let isShaping = false;
 	const letGo = () => {
 		isMoving = false;
@@ -108,7 +107,6 @@ export const withBlocks = (tool: ITool, isOnHandle: (pointer: IPointer) => boole
 	};
 	const hasAny = (shape: TPixelShape) =>
 		shape.pixels.layers.some((layer) => layer.kind === "blocks" && !layer.isHidden);
-	/** Whether a press picks what's under it. */
 	const picksAt = ({ mod, shift, clickCount }: IPointer) =>
 		editor().preferences.selectsOnClick || mod || shift || clickCount >= 2;
 

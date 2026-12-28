@@ -48,7 +48,6 @@ import { DEFAULT_SYMMETRY, type INextLine, type ISymmetryOptions } from "./symme
  * the line in hand and `render/canvas/symmetryGuides.ts` the center and its lines.
  */
 
-/** The tools whose shapes repeat. */
 const REPEATING_TOOLS: ReadonlySet<TToolId> = new Set([
 	"pen",
 	"pencil",
@@ -64,8 +63,6 @@ const REPEATING_TOOLS: ReadonlySet<TToolId> = new Set([
 export const SYMMETRY_KEY = "Shift+S";
 
 export const canRepeat = (tool: TToolId) => REPEATING_TOOLS.has(tool);
-
-// ---------------------------------------------------------------- where the copies go
 
 /** Where the center is on the page now. */
 export const symmetryCenterOf = ({
@@ -100,7 +97,6 @@ export const frameOfShape = (posed: IPosedShape | null | undefined): ISymmetryFr
 
 export interface ISymmetryInHand {
 	frame: ISymmetryFrame;
-	/** The shape being edited, which has a symmetry of its own: a new line goes into it. */
 	into: IPosedShape | null;
 }
 
@@ -127,8 +123,6 @@ export const symmetryInHand = (state: IEditorState = editor()): ISymmetryInHand 
 			}
 		: null;
 };
-
-// ---------------------------------------------------------------- the shapes it makes
 
 /** From the page into the space of a shape made for a frame. */
 export const intoFrame = ({ center, rotation }: ISymmetryFrame): TMatrix =>
@@ -235,7 +229,6 @@ const effectsNow = (
 	return effects;
 };
 
-/** The shape moving by its effects, turned back by as much as they've turned it at this moment. */
 const moving = (shape: TShape, doc: TDoc, duration: number, time: number): TShape => {
 	const animation = { ...doc.animation, duration, tracks: [] };
 	const turned =
@@ -327,7 +320,6 @@ export const finishRepeated = () => {
 	takeNextColor();
 };
 
-/** A press stopped what was spinning, which goes on once the line is drawn. */
 let isHeld = false;
 
 /** A press on the canvas: playback stops for whatever it does. */
@@ -382,8 +374,6 @@ const takeNextColor = () => {
 		setBrush({ stroke: { ...brush.stroke, paint: { kind: "solid", color } } });
 	}
 };
-
-// ---------------------------------------------------------------- the mode's settings
 
 /** What the mode takes after a shape that repeats: how it does, and round what. */
 const settingsAfter = (state: IEditorState): Partial<ISymmetryOptions> => {

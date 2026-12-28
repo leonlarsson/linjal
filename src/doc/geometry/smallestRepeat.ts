@@ -10,13 +10,10 @@ import { boundsOfRun, type IRun, type ISide } from "./pathRuns";
 
 /** What one look draws: areas, or lines a width wide. */
 export interface IRepeatPart {
-	/** What it looks like, in words that are the same for whatever looks the same. */
 	look: string;
 	runs: IRun[];
 	isArea: boolean;
-	/** How far from its line it reaches: half a line's width, and more round a corner. */
 	reach: number;
-	/** Where along a line its dashes fall depends on where the line starts. */
 	isDashed: boolean;
 }
 
@@ -92,10 +89,8 @@ const sideInBox = ({ from, to }: ISide, box: IBounds): [TVec, TVec] | null => {
 
 const isStraight = ({ sides }: IRun) => sides.every(({ handles }) => !handles);
 
-/** The places of one thing inside a part, from the part's own corner. */
 type TPiece = TVec[];
 
-/** Everything a look draws in one part of the tile, from that part's corner. */
 const piecesIn = ({ runs, isArea, reach, isDashed }: IRepeatPart, box: IBounds): TPiece[] => {
 	const around = {
 		minX: box.minX - reach,
@@ -142,7 +137,6 @@ const piecesIn = ({ runs, isArea, reach, isDashed }: IRepeatPart, box: IBounds):
 const isSamePlace = ([ax, ay]: TVec, [bx, by]: TVec) =>
 	Math.abs(ax - bx) < SAME && Math.abs(ay - by) < SAME;
 
-/** Whether two pieces are one and the same, wherever each starts and whichever way it's followed. */
 const isSamePiece = (one: TPiece, other: TPiece) => {
 	if (one.length !== other.length) {
 		return false;
@@ -163,7 +157,6 @@ const middleOf = (piece: TPiece): TVec => [
 	piece.reduce((sum, [, y]) => sum + y, 0) / piece.length,
 ];
 
-/** Pieces to be asked for by where they are. */
 const byPlaceOf = (pieces: TPiece[]) => {
 	const known = new Map<string, TPiece[]>();
 
@@ -174,7 +167,6 @@ const byPlaceOf = (pieces: TPiece[]) => {
 
 	return (piece: TPiece) => {
 		const [x, y] = middleOf(piece);
-		// On the line between two whole numbers a hair either way changes which it's under.
 		const near = new Set(
 			[-SAME, SAME].flatMap((dx) =>
 				[-SAME, SAME].map((dy) => `${Math.round(x + dx)},${Math.round(y + dy)}`),

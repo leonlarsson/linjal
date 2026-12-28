@@ -138,7 +138,6 @@ export const LAND_DAY = "pixelLand.dayShift";
 
 const [DAWN] = DAY_PACE;
 
-/** How many days have gone by at an hour, counted from a dawn. */
 const daysAt = (hour: number) => {
 	const day = Math.floor((hour - DAWN.hour) / 24);
 	const own = hour - day * 24;

@@ -4,13 +4,10 @@ import type { TDoc } from "#/doc/schema";
 
 import { expect, openEditor, test } from "./editor";
 
-/** A template or a pattern's example, by its id, or a document as it is. */
 interface ISource {
 	starter?: string;
 	example?: string;
-	/** The finishes on an example, by the name of their look. */
 	look?: string;
-	/** How large an example is. */
 	size?: [number, number];
 	doc?: object;
 }
@@ -168,7 +165,6 @@ const GLOWING = {
 	},
 };
 
-/** A light that goes over a picture inside a mask, and adds to what's under both. */
 const MASKED = {
 	id: "masked",
 	width: 480,
@@ -215,7 +211,6 @@ const MASKED = {
 
 const SMALL: Pick<ISource, "size"> = { size: [480, 270] };
 
-/** Specks fall a little differently in a browser's own picture of them. */
 const OFF_BY_SPECKS = 4;
 
 for (const [name, source, mostBytes, mostOff = 1] of [

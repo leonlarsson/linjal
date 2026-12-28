@@ -8,11 +8,9 @@ import { inVersion, valuesOfPlaced } from "./settings";
 import { turnedImage } from "./turnedBlock";
 import { hasAhead, imageAhead, keepAhead, MOST_AHEAD } from "./turnsAhead";
 
-/** The images made lately, by what they're of: a picture is drawn again at every move of a drag. */
 const images = new Map<string, IBlockImage>();
 const MOST_IMAGES = 600;
 
-/** Which looks have come out the same at another moment: those are drawn once for every frame. */
 const stills = new Map<string, boolean>();
 
 /** A placed block without where it is. */
@@ -355,14 +353,10 @@ interface ISeen {
 	look: TBlockLook;
 }
 
-/** What each placed block that's built was last seen as, by its id. */
 const lastSeen = keepLately<string, ISeen>(4_000_000);
-/** The looks each is having built, by its id: how many, and when the one it shows was asked for. */
 const comingFor = new Map<string, { quick: number; full: number; shown: number }>();
-/** How many at a time: a few quick ones follow a slider, and a true one once it rests. */
 const MOST_COMING = { quick: 2, full: 1 };
 let asked = 0;
-/** From how many pixels a block is worth drawing roughly first. */
 const SLOW_FROM = 12_000;
 
 const isBuilt = (look: TBlockLook) => built.get(builtKeyOf(look)) ?? null;

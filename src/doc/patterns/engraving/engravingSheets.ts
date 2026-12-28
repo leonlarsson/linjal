@@ -45,7 +45,6 @@ const fieldOver = (
 	rows: Math.max(Math.ceil((maxY - minY) / step), 1) + 1,
 });
 
-/** How far apart the corners a sheet is measured at are, for lines a size apart. */
 const stepFor = (size: number) => clamp(size * 0.9, 2, 40);
 
 /** Shadows are soft, so they're only looked for at every so many corners. */
@@ -94,7 +93,6 @@ const driftOf = (shift: number, start: number, pace = 1): [number, number] => {
 	return [Math.cos(angle) - Math.cos(start), Math.sin(angle) - Math.sin(start)];
 };
 
-/** The first and the last of a row of corners a step apart that lie between two places. */
 const cornersIn = (
 	start: number,
 	step: number,
@@ -106,7 +104,6 @@ const cornersIn = (
 	Math.min(Math.floor((to - start) / step), count - 1),
 ];
 
-/** How far a ball presses cloth down round it, in squares of its own radius. */
 const DENT_REACH = 6;
 
 /**
@@ -204,7 +201,6 @@ const freshFoldsOf = (
 			return [
 				p + drift,
 				0.62 + 0.38 * n3(p * 0.45 + bx * 0.1, q * 0.3 + 5 + by * 0.1),
-				// Lesser folds between the large ones, here and there.
 				p * 2.3 + drift * 1.4 + n4(p * 0.6 + ax * 0.1, q * 0.35) * 1.2 * loose,
 				clamp(0.5 + n4(p * 0.5 + 3, q * 0.4 - 8) * 1.1, 0, 1) * 0.22,
 				n1(p * 0.2 + 9, q * 0.2) * 0.5,
@@ -230,7 +226,6 @@ const MOST_CLOTHS = 3;
 const keptFolds = keptByKey<IFolds>(MOST_CLOTHS);
 const keptGrounds = keptByKey<ReturnType<typeof freshGroundOf>>(MOST_CLOTHS);
 
-/** The most hatches whose lines are remembered as they were laid over one cloth. */
 const MOST_LAID = 6;
 
 /**
@@ -239,7 +234,6 @@ const MOST_LAID = 6;
  */
 const LAID_AT = 0.5 + HAIR;
 
-/** Cloth as it lies under what's on it, whatever the light. */
 const freshGroundOf = (
 	{ engraving }: TPattern,
 	field: IField,
@@ -250,7 +244,6 @@ const freshGroundOf = (
 	const { step, columns, rows } = field;
 	const heights = Float32Array.from(folds.heights);
 
-	// It gives a little under what lies on it.
 	for (const { shades, reach } of forms) {
 		const spare = (reach.maxY - reach.minY) * 0.8;
 		const dent = dentIn(field, shades, {
@@ -286,7 +279,6 @@ const freshGroundOf = (
 
 	return {
 		slopes: slopesOf(field, heights),
-		/** How open each place is under what lies on it. */
 		under:
 			forms.length > 0
 				? coarseOf(field, SHADOW_STEPS, (x, y) => [openAt(null, x, y, 0, 0, 0, 1)])[0]
@@ -321,7 +313,6 @@ export const clothOf = (
 		freshGroundOf(options, field, folds, forms, openAt),
 	);
 	const { across, down } = slopes;
-	// How much of each light gets past the forms to it.
 	const kept =
 		under && lights.length > 0
 			? coarseOf(field, SHADOW_STEPS, (x, y) =>
@@ -370,7 +361,6 @@ export const skyOf = (options: TPattern, lights: ILit[]) => {
 
 		return { ...lights[i], rayStrength, waves };
 	});
-	// Asked for all along a ray at a time, the first light's is the same all the way.
 	let last = Number.NaN;
 	let held = 0;
 

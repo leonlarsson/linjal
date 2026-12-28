@@ -3,8 +3,6 @@ import { clamp, lerp } from "#/lib/math";
 import type { TBrush } from "./pixelScene";
 import { bumpsOf, chanceOf, waveOf } from "./pixelSprites";
 
-/** Stones and what's round them: pebbles, boulders, a sandy bank, tufts of grass and reeds. */
-
 /** A small stone, its top in the light. */
 export const paintPebble = (
 	brush: TBrush,
@@ -109,10 +107,8 @@ const formAt = (form: [number, number][], u: number) => {
 };
 
 interface IBoulder {
-	/** Whether there's ground at a place, for its shade to fall on. */
 	isGround: (x: number, y: number) => boolean;
 	x: number;
-	/** The row its foot is at. */
 	y: number;
 	tall: number;
 	seed: number;
@@ -135,10 +131,8 @@ export const paintBoulder = (
 
 		return tall * Math.max(formAt(FORMS[look], u) + chips * Math.min(u * 8, (1 - u) * 5, 1), 0);
 	};
-	/** How far its face stands out at a place: blocks split along its beds, and the grain on them. */
 	const faceAt = (dx: number, up: number) => {
 		const [u, v] = [(dx * side) / tall, up / tall];
-		// Its beds lean the way it does.
 		const [along, across] = [u * 0.8 + v * 0.6, v * 0.8 - u * 0.6];
 		const bend = (bumpsOf(seed + 4, u * 3, v * 3) - 0.5) * 0.5;
 
@@ -149,10 +143,8 @@ export const paintBoulder = (
 		);
 	};
 	const sunk = tall * 0.07;
-	/** A sharp one stands on its low end, with its prow out over the ground. */
 	const underAt = (dx: number) =>
 		look === "sharp" ? tall * 0.4 * clamp(1 - ((dx * side - from) / wide) * 1.35, 0, 1) : 0;
-	/** Its steep side, worn in and out from the top down, in ledges and small nicks. */
 	const wornAt = (up: number) => {
 		const v = up / tall;
 
@@ -166,7 +158,6 @@ export const paintBoulder = (
 	const footAt = (dx: number) =>
 		Math.round((waveOf(seed + 9, dx / (tall * 0.13)) - 0.35) * sunk * 1.6 + underAt(dx));
 
-	// Its shade lies on the ground along its foot, longer on the side away from the light.
 	for (let dx = Math.floor(from); dx <= -from; dx++) {
 		const long = tall * (0.05 + 0.03 * waveOf(seed + 15, dx / (tall * 0.09)));
 		const at = x + dx - Math.round(light * tall * 0.03);
@@ -182,7 +173,6 @@ export const paintBoulder = (
 
 	for (let dx = Math.floor(from); dx <= -from; dx++) {
 		const top = topAt(dx);
-		// It's sunk in the ground, which rises and falls along its foot.
 		const foot = footAt(dx);
 
 		for (let up = foot; up <= Math.round(top); up++) {
@@ -196,11 +186,9 @@ export const paintBoulder = (
 			const face = faceAt(dx, up);
 			const lean = (faceAt(dx + 1.5, up) - faceAt(dx - 1.5, up)) * -light * tall * 0.03;
 			const fall = (face - faceAt(dx, up + 1.5)) * tall * 0.035;
-			// The upper side is in the light, and what it leans over in shade, with a broken edge.
 			const edge = 0.2 + (waveOf(seed + 8, (dx * side) / (tall * 0.12)) - 0.5) * 0.2;
 			const shade = clamp((depth - edge) / 0.16, 0, 1);
 			let tone = 4.7 - shade * 1.2 + (lean + fall) * 1.7 + (face - 0.95) * 0.9;
-			// Cracks along its beds.
 			const [u, v] = [(dx * side) / tall, up / tall];
 			const crack = bumpsOf(seed + 10, (u * 0.8 + v * 0.6) * 4, (v * 0.8 - u * 0.6) * 11);
 
@@ -225,7 +213,6 @@ export const paintBoulder = (
 		}
 	}
 
-	// Sand has blown up against it in places, and grass grows there, over its foot.
 	const drifts = Math.max(Math.round((wide / tall) * 3.4), 2);
 
 	for (let i = 0; i < drifts; i++) {
@@ -262,7 +249,6 @@ export const paintBoulder = (
 };
 
 interface IBank {
-	/** Where it's highest, and how far it reaches to either side. */
 	x: number;
 	y: number;
 	half: number;
@@ -319,12 +305,10 @@ export const paintBank = (
 				tone = 2;
 			}
 
-			// Gravel, a pixel or two at a time.
 			const grit = chanceOf(seed + 5, px >> 1, y);
 			tone += y >= top + wet * 2 ? (grit < 0.07 ? -1 : grit > 0.95 ? 1 : 0) : 0;
 
 			if (isStony && y >= top + wet) {
-				// Shingle: pale stones side by side, a dark chink between some.
 				const stone = chanceOf(seed + 6, (px + (y % 2)) >> 1, y);
 				tone = y < top + wet * 2 ? 2 : stone < 0.13 ? 2 : stone < 0.5 + (lie - 0.5) * 1.2 ? 4 : 5;
 			}

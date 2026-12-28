@@ -14,8 +14,6 @@ import {
 } from "./weaveDrafts";
 import { marksDealt, stripesFor, type TWeaveStripe } from "./weaveStripes";
 
-/* Weave. */
-
 /**
  * The settings that say how strands cross, along with a style: a cloth's own, or an area's.
  * `at` is where they are, and `draftFor` finds them there.
@@ -107,7 +105,6 @@ const draftSettings = <T>(
 
 /** How many colors the strands that run down have to go by, or (`sort` 1) those that run across. */
 const strandColorCount = ({ colors, weave, variant }: TPatternSettings, sort: 0 | 1) => {
-	// Split three ways where strands run three ways, the last two both going by the weft's.
 	const sorts = weaveStyleOf(variant) === "hexagonal" ? 3 : 2;
 	const count = Math.max(colors.length - 1, 1);
 
@@ -122,7 +119,6 @@ const ONE_STRAND_COLOR = "These strands have one color: add colors.";
 
 const IN_STRIPES = "These strands lie in the stripes listed under Stripes, in All.";
 
-/** Whether the warp's order says anything: to its own strands, or to a weft that's dealt the same. */
 const whyNoWarpOrder = (settings: TPatternSettings) => {
 	const { weave } = settings;
 	const isWarpDealt = stripesFor(weave, 0) === null;
@@ -145,24 +141,20 @@ const whyNoWeftOrder = (settings: TPatternSettings) => {
 		return IN_STRIPES;
 	}
 
-	// Taking the warp's stripes, it has their widths too, whatever its colors.
 	return stripesFor(weave, 1) === null && strandColorCount(settings, 1) < 2
 		? ONE_STRAND_COLOR
 		: null;
 };
 
-/** The strands that run down, those that run across, or both: which a streak or a finish can be on. */
 const STRANDS_ON = [
 	{ value: "both", label: "Both" },
 	{ value: "warp", label: "Warp" },
 	{ value: "weft", label: "Weft" },
 ];
 
-/** Whether every strand that runs one way has a finish from its stripe. */
 const areStripesFinished = ({ weave }: TPatternSettings, sort: 0 | 1) =>
 	!!stripesFor(weave, sort)?.stripes.every((stripe) => stripe.finish.enabled);
 
-/** Whether one of the other finishes takes every strand that runs one way. */
 const isOneFinish = ({ weave }: TPatternSettings, sort: 0 | 1) =>
 	weave.finishes.some(
 		({ share, strands }) => share === 1 && ["both", sort ? "weft" : "warp"].includes(strands),
@@ -203,7 +195,6 @@ const noFinishes = (settings: TPatternSettings) =>
 		? "Turn up Other finish first."
 		: noOtherFinish(settings);
 
-/** Whether any strand catches the light, whichever way it's spun. */
 const hasGloss = ({ weave }: TPatternSettings) =>
 	[
 		weave,

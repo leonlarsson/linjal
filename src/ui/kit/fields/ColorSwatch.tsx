@@ -8,7 +8,6 @@ import { Tooltip } from "../Tooltip";
 
 import styles from "./Fields.module.css";
 
-/** What a popover or menu hands down when the swatch is its trigger. */
 type TPassedDownProps = Omit<
 	ComponentPropsWithRef<"button">,
 	"children" | "className" | "color" | "onClick" | "style" | "type"
@@ -19,11 +18,8 @@ interface IColorSwatchProps extends TPassedDownProps {
 	color: string | null;
 	/** The square's side, in px. */
 	size?: number;
-	/** The one in use: ringed and ticked. */
 	isSelected?: boolean;
-	/** With the click itself, which a popover or menu whose trigger it is asks for. */
 	onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
-	/** The accessible name, also shown as the tooltip: the colour's name or its hex code. */
 	label: string;
 }
 

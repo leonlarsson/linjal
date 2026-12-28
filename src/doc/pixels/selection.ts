@@ -261,7 +261,6 @@ export interface IPiece {
 	paint: IPaint;
 	/** 1 for each of its pixels that was taken, painted or not. */
 	taken: Uint8Array;
-	/** What its paint's numbers are of, and the colors of one's own among them. */
 	colorIds: readonly string[];
 	colors: readonly TOwnColor[];
 }

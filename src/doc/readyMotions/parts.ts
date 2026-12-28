@@ -37,19 +37,15 @@ import type { TShape } from "../schema/shape";
  */
 
 export interface IPart {
-	/** The shape or group that's moved. */
 	id: string;
 	isGroup: boolean;
-	/** The shapes in it, bottom first; just the one when it's a shape. */
 	shapes: TShape[];
-	/** What it covers on the page, its lines' width included. */
 	box: IBounds;
 	middle: TVec;
 	width: number;
 	height: number;
 	/** The point on the page it turns and resizes around by itself. */
 	pivot: TVec;
-	/** From a direction on the page to one in the space its position is measured in. */
 	toOwn: TMatrix;
 	/** The part it lies on, if any: a window's house, a star's badge. */
 	on: IPart | null;
@@ -71,7 +67,6 @@ export interface ICut {
 /** Longer runs of pieces than this stay one shape: each piece is a shape with keyframes of its own. */
 const MOST_PIECES = 120;
 
-/** Where each part's shapes are on the page: their own place, and that of the groups around them. */
 const places = new WeakMap<TShape, TMatrix>();
 
 /** From a shape's own space to the page, as it's drawn at rest. */
@@ -125,8 +120,6 @@ const areApart = (boxes: IBounds[]) => {
 	});
 };
 
-// ---- Cutting a shape into its pieces ----
-
 interface IPiece {
 	pointIds: Set<string>;
 	outlines: TVec[][];
@@ -154,7 +147,6 @@ const unionFind = (count: number) => {
 	};
 };
 
-/** The dot of an i, the two of an ö: small, right over or under the rest of its letter. */
 const isMarkOf = (small: IBounds, large: IBounds) => {
 	if (areaOf(small) > 0.4 * areaOf(large)) {
 		return false;
@@ -169,7 +161,6 @@ const isMarkOf = (small: IBounds, large: IBounds) => {
 	);
 };
 
-/** The separate pieces of a shape's outline: each with its holes, and a letter with its dots. */
 const piecesOf = (shape: TShape): IPiece[] => {
 	const place = new Map(shape.points.map((point, i) => [point.id, i]));
 	const { rootOf, join } = unionFind(shape.points.length);
@@ -247,7 +238,6 @@ const piecesOf = (shape: TShape): IPiece[] => {
 	return [...joined.values()];
 };
 
-/** Whether pieces stand in a row, as a word's letters do. */
 const isRow = (boxes: IBounds[]) => {
 	if (boxes.length < 3) {
 		return false;
@@ -260,7 +250,6 @@ const isRow = (boxes: IBounds[]) => {
 	return all.maxY - all.minY < 2.2 * usual && all.maxX - all.minX > 1.4 * usual && areApart(boxes);
 };
 
-/** A paint laid across a whole shape, as one of its pieces has it: the same colours in the same places. */
 const paintInPiece = (paint: TPaint, whole: IBounds, piece: IBounds): TPaint => {
 	const size = [piece.maxX - piece.minX || 1, piece.maxY - piece.minY || 1];
 	const shareIn = ([x, y]: TVec): TVec => [(x - piece.minX) / size[0], (y - piece.minY) / size[1]];
@@ -376,8 +365,6 @@ const cutOf = (doc: TDoc, shape: TShape, prefix: string, isAlone: boolean): ICut
 	};
 };
 
-// ---- Finding the parts ----
-
 type TUnit = { group: TGroup } | { shape: TShape };
 
 const isGroupUnit = (unit: TUnit): unit is { group: TGroup } => "group" in unit;
@@ -399,7 +386,6 @@ export const shapesOfOwners = (doc: TDoc, ownerIds: string[]): TShape[] => {
 	);
 };
 
-/** What's one step inside a group (or the document) of those shapes: whole groups as one, the rest by itself. */
 const unitsIn = (doc: TDoc, wanted: Set<string>, insideId: string | null): TUnit[] => {
 	const units: TUnit[] = [];
 	const seen = new Set<string>();
@@ -442,15 +428,12 @@ const unitsIn = (doc: TDoc, wanted: Set<string>, insideId: string | null): TUnit
 const isSealed = (group: TGroup) => group.isClipped || group.pattern !== null;
 
 export interface IPartsFound {
-	/** The document with what had to be cut up cut up, its pieces in place of the whole. */
 	doc: TDoc;
 	parts: IPart[];
 	cuts: ICut[];
-	/** What the parts cover together. */
 	box: IBounds;
 }
 
-/** The document with shapes cut into pieces: each hidden, its pieces right over it. */
 const withCuts = (doc: TDoc, cuts: ICut[]): TDoc => {
 	if (cuts.length === 0) {
 		return doc;
@@ -505,7 +488,6 @@ export const findParts = (
 			.reduce<IBounds>((all, box) => (box ? unionBounds(all, box) : all), boundsOf([]));
 
 	if (partsBy !== "whole") {
-		// A drawing that's one group is what's in it.
 		while (units.length === 1 && isGroupUnit(units[0]) && !isSealed(units[0].group)) {
 			units = open(given, units[0].group);
 		}
@@ -582,7 +564,6 @@ export const findParts = (
 			: posed
 				? applyMatrix(posed.matrix, unit.shape.origin)
 				: centerOf(box);
-		// A direction on the page, as the groups around it (turned or resized by hand) have it.
 		const path = pathOfGroup(doc, isGroupUnit(unit) ? unit.group.parentId : unit.shape.groupId);
 		const turned = path
 			.map(({ transform }) =>
@@ -632,8 +613,6 @@ export const findParts = (
 
 	return { doc, parts, cuts, box };
 };
-
-// ---- The order they go in ----
 
 /** Whether parts stand in a row across, as a wordmark does: they then go in as it's read. */
 export const standInRow = (parts: IPart[], box: IBounds) =>
@@ -703,7 +682,6 @@ export const putInOrder = (parts: IPart[], order: Exclude<TMotionOrder, "auto">,
 
 		return Math.min(Math.max(((value - first) / reach + rank) / 2, 0), 1);
 	});
-	// Built up in the order it was drawn, it's taken down from the top.
 	const goes = order === "drawing" ? turns.map((turn) => 1 - turn) : turns;
 	const [turn, leaves] = [spreadOut(turns), spreadOut(goes)];
 	parts.forEach((part, i) => {

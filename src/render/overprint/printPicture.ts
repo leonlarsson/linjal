@@ -3,7 +3,6 @@ import { multiply, type TMatrix, type TVec } from "#/lib/math";
 
 import { plateNow } from "./plates";
 
-/** A plate in a color, as last asked for: a drag of the color picker asks for another each frame. */
 const tinted = new WeakMap<ImageBitmap, { color: string; canvas: HTMLCanvasElement }>();
 
 const inColor = (plate: ImageBitmap, color: string) => {
@@ -108,7 +107,6 @@ const coverAt = (ink: TOverprintInk, print: TOverprint, [x, y]: TVec) => {
 	return context.getImageData(0, 0, 1, 1).data[3] / 255;
 };
 
-/** Enough ink to be what someone points at. */
 const POINTED_COVER = 0.15;
 
 /**

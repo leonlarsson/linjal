@@ -31,7 +31,6 @@ const withAlpha = (hex: string, alpha: number) => {
 };
 
 interface IRulersProps {
-	/** The canvas the rulers measure: guides dragged out of them land on it. */
 	canvas: RefObject<HTMLCanvasElement | null>;
 }
 
@@ -72,7 +71,6 @@ export const Rulers = ({ canvas }: IRulersProps) => {
 			ctx.fillStyle = tokens.surface;
 			ctx.fillRect(0, 0, box.width, box.height);
 
-			// Along the ruler is x from here on: the left one is drawn turned a quarter.
 			if (!isTop) {
 				ctx.translate(0, length);
 				ctx.rotate(-Math.PI / 2);
@@ -84,7 +82,6 @@ export const Rulers = ({ canvas }: IRulersProps) => {
 
 				return isTop ? along : length - along;
 			};
-			// The artboard's own stretch, a little lighter.
 			const span = isTop ? doc.width : doc.height;
 			const from = Math.min(toRuler(0), toRuler(span));
 			ctx.fillStyle = withAlpha(tokens.text, 0.05);
@@ -188,7 +185,6 @@ export const Rulers = ({ canvas }: IRulersProps) => {
 		const { preferences, setPreferences } = useEditor.getState();
 
 		if (!preferences.showsGuides) {
-			// A guide dragged out is meant to be seen.
 			setPreferences({ showsGuides: true });
 		}
 

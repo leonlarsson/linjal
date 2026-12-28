@@ -28,7 +28,6 @@ export interface IPlacingOnPicture {
 	list: IPlacedList;
 	/** The pattern's margin: a place is a share of what's inside it. */
 	margin: number;
-	/** How the pattern is cropped in the picture: its places are where they're seen now. */
 	crop: TCrop | null;
 	pickedId: string | null;
 	onPick: (id: string) => void;
@@ -52,7 +51,6 @@ export const DRAG_START = 3;
 /** How near a handle a press takes it, in px, where several lie so close that they cover each other. */
 const HANDLE_REACH = 12;
 
-/** How many things a click can add are shown side by side: more are in a menu. */
 const MOST_SIDE_BY_SIDE = 6;
 
 interface IPlacingBarProps {
@@ -128,7 +126,6 @@ interface IDrag {
 
 interface IPlaceHandlesProps {
 	placing: IPlacingOnPicture;
-	/** The whole picture's size, which its margin is measured in. */
 	width: number;
 	height: number;
 }
@@ -221,7 +218,6 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 
 		return stand < 0.1 || (stand < 0.93 && item === picked && !!tip && armY < 0);
 	};
-	/** The handles a press reaches, the nearest first. */
 	const reachedBy = (event: PointerEvent<HTMLButtonElement>) => {
 		const room = event.currentTarget.parentElement?.getBoundingClientRect();
 
@@ -246,7 +242,6 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 		event.currentTarget.setPointerCapture(event.pointerId);
 		const reached = reachedBy(event);
 		const isHeld = !!picked && reached.includes(picked);
-		// The picked one is dragged from under others too; a click goes on to the next one there.
 		const item = isHeld ? picked : (reached[0] ?? own);
 		drag.current = {
 			id: item.id,
@@ -321,7 +316,6 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 		},
 	});
 	useKeepsFocus(handles, "button");
-	// Done from the keyboard, it goes back to the button that began it.
 	useEffect(() => {
 		const opener = document.activeElement;
 
@@ -364,8 +358,6 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 								onPick(item.id);
 							}
 						}}
-						// Reached with Tab it's picked too: the arrow keys and Delete are about the picked
-						// one. A press may have picked another, that lies under this one.
 						onFocus={(event) => {
 							if (event.currentTarget.matches(":focus-visible")) {
 								onPick(item.id);

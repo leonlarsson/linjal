@@ -23,13 +23,11 @@ import type { TFinish } from "./finishSchema";
 
 type TInk = Extract<TFinish, { kind: "ink" }>;
 
-/** One color of the picture, by where it is on that line and how much of the picture it is. */
 interface ITone {
 	at: number;
 	share: number;
 }
 
-/** The way colors differ most, as a direction in OKLab that points to the dark. */
 const wayOfMost = (seen: ISeenColor[], whole: number): TLab => {
 	const labs = seen.map(({ color, share }) => ({ lab: labOf(color), share: share / whole }));
 	const middle = [0, 1, 2].map((i) =>
@@ -74,18 +72,14 @@ const toneAt = (tones: ITone[], share: number) => {
 	return tones.at(-1)?.at ?? 0;
 };
 
-/** A picture whose tones all lie within this is of one color. */
 const ONE_COLOR = 0.02;
 /** Tones no further apart than this are one, or so great a share of all there is where that's less. */
 const ALIKE = 0.05;
 const ALIKE_SHARE = 0.2;
-/** A tone at the paper's end that there's this much of is paper, for someone who says what prints. */
 const IS_PAPER = 0.08;
-/** A tone there's this much of is a ground, whichever tones there are to either side of it. */
 const IS_GROUND = 0.3;
 /** How thick a coat what's furthest past the ground gets, before it's bent. */
 const PAST_GROUND = 0.3;
-/** How thick the coat is in the middle of what's printed, and how far it's bent to be. */
 const USUAL_COVER = 0.62;
 const [LEAST_BEND, MOST_BEND] = [0.4, 1.7];
 
@@ -116,7 +110,6 @@ export const coversOf = (
 	const reach = dark - light;
 
 	if (reach < ONE_COLOR) {
-		// One color alone: all of it prints, on whatever is bare.
 		return () => (bare > BARE_GROUND || prints !== "auto" ? 1 : USUAL_COVER);
 	}
 
@@ -270,7 +263,6 @@ export const atRestOf = (finishes: TFinish[]): TPatternSettings | null =>
 		null,
 	);
 
-/** What each pattern is at rest, made once for all the frames of its loop. */
 const restOf = new WeakMap<object, TPatternSettings>();
 
 /** Settings as they are at a time, with what they are at rest for the finishes that go by it. */

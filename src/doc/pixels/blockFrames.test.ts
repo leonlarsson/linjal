@@ -14,7 +14,6 @@ import { PlacedBlockSchema } from "./schema";
 const frames = ["a", "b", "c", "d", "e"].map((id) => ({ id, seconds: 0.1 }));
 const tree = PlacedBlockSchema.parse({ id: "t", block: "oak", x: 10, y: 20, sets: { turn: 0 } });
 
-/** The tree changed in a frame. */
 const changed = (
 	placed: typeof tree,
 	frameId: string,

@@ -9,7 +9,6 @@ const open = async (page: Page, hash = "") => {
 	await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible({ timeout: 30_000 });
 };
 
-/** Which pattern is in the middle of the wall it rests at, by its way there. */
 const middle = (page: Page) =>
 	page.locator("[data-rests] [data-spot=middle] > button").getAttribute("data-tile");
 
@@ -32,7 +31,6 @@ test("goes into a pattern by the wheel, a click and the keys, and out again the 
 	await expect(next).toBeVisible();
 	await next.click();
 	await expectAt(page, "wall-prism:1/2");
-	// The browser's Back is one wall out, and a reload stays where it is.
 	await page.goBack();
 	await expectAt(page, "wall-prism");
 	await page.reload();
@@ -46,7 +44,6 @@ test("goes into a pattern by the wheel, a click and the keys, and out again the 
 	await expect(page.locator("[data-tile='wall-prism:1/3']")).toBeFocused();
 	await page.keyboard.press("Escape");
 	await expectAt(page, "wall-prism");
-	// With Shift an arrow goes there at once.
 	await page.keyboard.press("Shift+ArrowRight");
 	await expectAt(page, "wall-prism:1/3");
 	await page.keyboard.press("Escape");
@@ -120,7 +117,6 @@ test("plays the one in the middle when asked, and still takes a click on it", as
 	await page.getByRole("button", { name: "Play" }).click();
 	const inMiddle = page.locator("[data-tile='wall-swell']");
 	await expect.poll(async () => (await inMiddle.boundingBox())?.width).toBeLessThan(1000);
-	// By its place, as the picture that plays lies over it.
 	const box = await inMiddle.boundingBox();
 	await page.mouse.click((box?.x ?? 0) + 200, (box?.y ?? 0) + 100);
 	await expect(inMiddle).toHaveAttribute("data-filled", { timeout: 20_000 });

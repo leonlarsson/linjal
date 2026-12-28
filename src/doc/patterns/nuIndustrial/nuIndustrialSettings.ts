@@ -31,7 +31,6 @@ const noCorners = ({ variant, nuIndustrial, seed, cellGap, hasLines }: TPatternS
 			: "Only a Poster's Block has a plate with corners.";
 	}
 
-	// Plates of the sheet's own color show by the room between them, or by their lines.
 	const showsAll = ["panels", "icons"].includes(variant) && (cellGap > 0 || hasLines);
 
 	return nuIndustrial.accentShare === 0 && !showsAll

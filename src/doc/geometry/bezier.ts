@@ -84,7 +84,6 @@ export const partOfCurve = (curve: TCurve, from: number, to: number): TCurve => 
 	return part;
 };
 
-/** How many straight pieces draw a curve well enough for measuring and hit testing. */
 const piecesFor = (curve: TCurve) => {
 	if (isStraightCurve(curve)) {
 		return 1;
@@ -279,7 +278,6 @@ export const pointInsidePolygons = (polygons: TVec[][]): TVec | null => {
 
 	let best: { point: TVec; width: number } | null = null;
 
-	// A few scan lines, off the round fractions that corners tend to sit on.
 	for (const share of [0.5, 0.37, 0.63, 0.21, 0.79]) {
 		const y = minY + (maxY - minY) * share + 1e-7;
 		const crossings: number[] = [];

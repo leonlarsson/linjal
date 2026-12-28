@@ -45,7 +45,6 @@ const optionsFor = (patch: Partial<TPattern>): TPattern => ({
 	...patch,
 });
 
-/** A document of a pattern, which its first group is known to be. */
 const docOf = ({ shapes, groups }: ReturnType<typeof makePattern>, pattern: TPattern) =>
 	newDoc({
 		width: 400,
@@ -129,7 +128,6 @@ describe("patterns", () => {
 		expect(remade.shapes[1].id).toBe(mesh.id);
 		expect(remade.shapes[1].facets.lightIds).toEqual(["lamp"]);
 		expect(remade.groups[1].pattern?.size).toBe(80);
-		// Another kind takes its place in the order, and the group's name.
 		const waves = withPatternRemade(lit, lit.groups[0].id, optionsFor({ kind: "waves", count: 2 }));
 		expect(waves.shapes.map((shape) => shape.name)).toEqual([
 			"Backdrop",
@@ -152,7 +150,6 @@ describe("patterns", () => {
 		expect(group.isClipped).toBe(true);
 		expect(added.shapes.map((shape) => shape.name)).toEqual(["Squares", "Outline", "Triangles"]);
 		expect(added.shapes[1].fill).toBeNull();
-		// Made again, the mask stays.
 		const remade = withPatternRemade(added, group.id, optionsFor({ kind: "hexagons" }));
 		expect(remade.shapes.map((shape) => shape.name)).toEqual(["Squares", "Outline", "Hexagons"]);
 	});
@@ -231,7 +228,6 @@ describe("patterns", () => {
 			lineOpacity: 0.5,
 		});
 		expect(cell.stroke.paint).toMatchObject({ kind: "solid", color: "#ff000080" });
-		// A gradient's stops fade alike.
 		const [arcs] = strokesOf({ kind: "truchet", lineOpacity: 0.5 });
 
 		if (arcs.stroke.paint.kind !== "linear") {
@@ -289,7 +285,6 @@ describe("patterns", () => {
 			);
 		const center = contours("center");
 		expect(center.groups).toHaveLength(1);
-		// Inside: each line twice as wide, in a clipped group whose mask is its band's outline.
 		const inside = contours("inside");
 		const clips = inside.groups.filter((group) => group.isClipped);
 		expect(clips.length).toBeGreaterThan(0);
@@ -301,7 +296,6 @@ describe("patterns", () => {
 			expect(line.stroke.width).toBe(6);
 		}
 
-		// Outside: each line twice as wide, just under its band, which covers its inner half.
 		const outside = contours("outside");
 		expect(outside.groups).toHaveLength(1);
 		const at = outside.shapes.findIndex((shape) => shape.name.startsWith("Contour"));
@@ -358,7 +352,6 @@ describe("patterns", () => {
 			expect(edge.stroke.enabled).toBe(false);
 			expect(edge.points.map((point) => [point.x, point.y])).toContainEqual([20, 20]);
 			expect(edge.points.map((point) => [point.x, point.y])).toContainEqual([380, 220]);
-			// The border stays in the outer group, in the margin.
 			expect(made.shapes.at(-1)).toMatchObject({ name: "Border", groupId: top.id });
 			// Made again, there's still one clipped group inside, and no other left behind.
 			const remade = withPatternRemade(doc, top.id, { ...options, seed: 7 });
@@ -438,7 +431,6 @@ describe("patterns", () => {
 			const { colors } = randomPattern(seed);
 			const has = (set: IColorSet) => colors.every((color) => set.colors.includes(color));
 			const isMostOf = (set: IColorSet) => has(set) && colors.length >= set.colors.length - 1;
-			// Of a kind's own sets, three colors can be enough.
 			const isEnoughOf = (set: IColorSet) => has(set) && colors.length >= 3;
 			expect(PATTERN_COLOR_SETS.some(isMostOf) || own.some(isMostOf) || own.some(isEnoughOf)).toBe(
 				true,
@@ -457,7 +449,6 @@ describe("patterns", () => {
 					gradientShape,
 				}),
 			).shapes;
-			// What's drawn: one flat colour a cell, each from the gradient at its middle.
 			const drawn = buildDisplayList(newDoc({ width: 400, height: 240, shapes: [mesh] }), 0);
 			const fills = drawn.groups.flatMap((group) => group.items.map((item) => item.fill?.paint));
 			expect(fills).toHaveLength(60);
@@ -467,7 +458,6 @@ describe("patterns", () => {
 		};
 		const all = (["linear", "radial", "conic", "spiral"] as const).map(colorsOf);
 		expect(new Set(all).size).toBe(4);
-		// Black to white across ten columns: the first is dark, the last light.
 		const across = JSON.parse(all[0]) as { color: string }[];
 		expect(new Set(across.map((fill) => fill.color)).size).toBeGreaterThan(8);
 	});
@@ -503,7 +493,6 @@ describe("shards", () => {
 					Math.hypot(c[0] - b[0], c[1] - b[1]),
 					Math.hypot(a[0] - c[0], a[1] - c[1]),
 				);
-				// A shard's height over its longest side.
 				expect((2 * area) / longest ** 2).toBeGreaterThan(0.15);
 			}
 		}
@@ -564,7 +553,6 @@ describe("tiled coloring", () => {
 		it(`gives every cell of ${kind.name} a colour of its own surface`, () => {
 			const { mesh, surfaces } = tilingOf({ kind: kind.id });
 			const keys = new Set(surfaces.map((surface) => surface.key));
-			// Every colour is given to a surface there is, and every surface has one.
 			expect(Object.keys(mesh.surfaces).every((key) => keys.has(key))).toBe(true);
 			expect(surfaces.every((surface) => surface.key in mesh.surfaces)).toBe(true);
 		});
@@ -605,7 +593,6 @@ describe("new tilings", () => {
 
 describe("tilings of rectangles", () => {
 	it("keep every cell's color where a corner lies a hair inside the box's edge", () => {
-		// Two angles of a turning Herringbone at which neighbours along the edge ran together.
 		for (const angle of [-117.890625, -112.03125]) {
 			const { shapes } = makePattern({
 				...startingSettingsOf("herringbone"),
@@ -678,7 +665,6 @@ describe("changing kind", () => {
 		const line = withKind(before, "oneLine");
 		expect(line.lineStyle).toBe("solid");
 		expect(withKind(before, "flow").lineStyle).toBe(lineStyle);
-		// Chosen on it, it stays while it's one, and goes on to the next kind as any choice does.
 		const chosen = { ...line, lineStyle };
 		expect(withKind(chosen, "oneLine")).toBe(chosen);
 		expect(withKind(chosen, "flow").lineStyle).toBe(lineStyle);
@@ -831,7 +817,6 @@ describe("the margin", () => {
 				borders: [{ color: "#ffffff", width: 4, style: "dashed", offset }],
 			})[0];
 		const leftOf = (offset: number) => Math.min(...border(offset).points.map((point) => point.x));
-		// A pixel out, over the hairline a mesh's cells have along its edge.
 		expect(leftOf(0)).toBe(BOX.minX + 20 - 1 + 2);
 		expect(leftOf(1)).toBe(BOX.minX + 20 - 1 + 2);
 		expect(leftOf(10)).toBe(BOX.minX + 10 + 2);
@@ -901,7 +886,6 @@ describe("what's changed under All", () => {
 		const other = thrown.gradientShape === "radial" ? "linear" : "radial";
 		expect(changedUnderAll({ ...thrown, gradientShape: other }, thrown)).toContain("Gradient");
 		expect(changedUnderAll({ ...thrown, margin: 30 }, thrown)).toContain("Margin");
-		// Whatever is marked is one of the settings All adds, and those are the kind's own.
 		expect(settingsUnderAll(triangles)).toEqual(
 			expect.arrayContaining(["Irregular", "Gradient", "Colors", "Margin"]),
 		);
@@ -946,7 +930,6 @@ describe("gaps between a pattern's cells", () => {
 
 	it("are kept empty by a heat map's squares and hexagons that touch", () => {
 		const settings = startingSettingsOf("heatmap");
-		// A page large enough for cells of one step to close round others.
 		const box = { minX: 0, minY: 0, maxX: 1200, maxY: 700 };
 
 		for (const style of ["squares", "hexagons"] as const) {
@@ -998,7 +981,6 @@ describe("every browser", () => {
 			this: unknown[],
 			compare = (a: unknown, b: unknown) => (String(a) < String(b) ? -1 : Number(a !== b)),
 		) {
-			// An insertion sort: as good a stable sort as the engine's, asking in another order.
 			for (let i = 1; i < this.length; i++) {
 				const item = this[i];
 				let at = i;

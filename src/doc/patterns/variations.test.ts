@@ -57,7 +57,6 @@ const sixOf = (settings: TPatternSettings, seed = 1, held: THeld = NOTHING_HELD)
 	pickVariations(settings, { seed, held }, lookAt);
 
 const KINDS = PATTERN_KINDS.map(({ id }) => id);
-/** Those with settings of their own to vary or hold, and one of each sort of the rest. */
 const SORTS = KINDS.filter(
 	(id) => ownSettingsOf(id).length > 0 || ["triangles", "waves", "confetti"].includes(id),
 );
@@ -127,7 +126,6 @@ describe.each(SORTS)("the six of %s", (kind: TPatternKind) => {
 });
 
 describe("the six", () => {
-	/** What one of the places offers under a name, over many throws. */
 	const offered = (settings: TPatternSettings, place: number, change: string) =>
 		Array.from({ length: 60 }, (_, seed) => variationAt(settings, { seed }, place, 0)).filter(
 			(one) => one.change === change,
@@ -192,7 +190,6 @@ describe("the six", () => {
 			expect(own).toContain(`${settings.colors}`);
 		}
 
-		// Held, they go along all the same.
 		const held = { ...NOTHING_HELD, colors: true };
 
 		for (const seed of throws) {
@@ -236,7 +233,6 @@ describe("the six", () => {
 			const settings = { ...randomPattern(41, kind), stray: 0.5 };
 			const [first] = await sixOf(settings);
 			expect(first?.change, kind).toBe("Shuffled");
-			// An Op art's warps lie where its seed deals them: with the same seed, at the same places.
 			const back = { ...(first?.settings ?? settings), seed: settings.seed };
 			expect(withPlacesDealt(back)).toEqual(withPlacesDealt(settings));
 		}
@@ -350,7 +346,6 @@ describe("the six", () => {
 		let calls = 0;
 		const slowly = async (one: TPatternSettings) => {
 			calls++;
-			// Every other render is done last.
 			await new Promise((resolve) => setTimeout(resolve, calls % 2 === 0 ? 0 : 5));
 
 			return lookAt(one);

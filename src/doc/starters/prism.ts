@@ -25,7 +25,6 @@ export const createPrismDoc = (): TDoc => {
 	const cy = 236;
 	const at = (x: number, y: number): TVec => [cx + x, cy + y];
 
-	// The gem: a table on top, a girdle across the middle, a point below.
 	const table = [-66, -22, 22, 66].map((x) => makePoint(at(x, -84)));
 	const girdle = [-116, -60, 0, 60, 116].map((x) => makePoint(at(x, -30)));
 	const culet = makePoint(at(0, 118));
@@ -70,7 +69,6 @@ export const createPrismDoc = (): TDoc => {
 	});
 	shadeFacets(gem, { color: "#12b88a", lightAngle: -120, contrast: 0.42, variation: 0.5 });
 
-	// A ring of dashes turning behind it.
 	const ring = ellipseShape(cx, cy + 10, 168, 168, {
 		name: "Ring",
 		stroke: {
@@ -90,7 +88,6 @@ export const createPrismDoc = (): TDoc => {
 		effects: [{ ...newEffect("flow"), amount: 4 }],
 	});
 
-	// A halftone disc: dots that shrink towards the top.
 	const disc = ellipseShape(cx, cy + 10, 140, 140, {
 		name: "Halftone",
 		stroke: { ...ring.stroke, enabled: false },
@@ -145,7 +142,6 @@ export const createPrismDoc = (): TDoc => {
 	});
 
 	for (const point of signal.points) {
-		// Smooth corners, the quick way: handles along the line through each point's neighbours.
 		const i = signal.points.indexOf(point);
 		const before = signal.points[i - 1];
 		const after = signal.points[i + 1];
@@ -159,7 +155,6 @@ export const createPrismDoc = (): TDoc => {
 		signal.edges[i].handleA = along;
 	}
 
-	// Sparks that twinkle by keyframes, each at its own moment.
 	const tracks: TTrack[] = [];
 	const sparks = [
 		{ x: -150, y: -110, size: 13, at: 0.2 },

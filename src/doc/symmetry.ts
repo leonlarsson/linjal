@@ -27,11 +27,8 @@ export interface ISymmetryFrame {
 	center: TVec;
 	/** How far a shape is turned for its copies to lie as these do, in degrees. */
 	rotation: number;
-	/** From where something is drawn to where each copy of it shows, itself (the identity) first. */
 	copies: TMatrix[];
-	/** Which way each mirror line runs, through the center and on to both sides of it. */
 	mirrors: TVec[];
-	/** The rays between which a turned copy repeats, out from the center: none where it mirrors. */
 	rays: TVec[];
 }
 
@@ -54,7 +51,6 @@ export const turnStepOf = ({ kind, copyCount, isMirrored }: TSymmetry) => {
 	return kind === "mirrorBoth" ? 1 / 2 : 1;
 };
 
-/** Which way the mirror lines of a symmetry run, in the shape's own space. */
 const mirrorsOf = ({ kind, copyCount, isMirrored }: TSymmetry): TVec[] => {
 	switch (kind) {
 		case "none":
@@ -123,7 +119,6 @@ export const symmetryFrameAt = (symmetry: TSymmetry, center: TVec, turn = 0): IS
 export const turnOfFrame = ({ symmetry, rotation }: ISymmetryFrame) => {
 	const step = turnStepOf(symmetry) * 360;
 	const turn = mod(rotation - uprightTurnOf(symmetry), step);
-	// Whichever way is the shorter; a hair either side of none is none.
 	const least = turn > step / 2 ? turn - step : turn;
 
 	return Math.abs(least) < 1e-6 ? 0 : least;
@@ -132,12 +127,7 @@ export const turnOfFrame = ({ symmetry, rotation }: ISymmetryFrame) => {
 /** Somewhere a line meets its own copies. */
 export interface ISymmetrySpot {
 	at: TVec;
-	/**
-	 * What's there: the center, where all copies meet; a mirror line, where a line meets its
-	 * mirror image; or a copy of the line's own start, where it closes a ring with its copies.
-	 */
 	kind: "center" | "mirror" | "start";
-	/** From the drawn line to the copy it meets there; none at the center. */
 	copy: TMatrix | null;
 }
 
@@ -148,7 +138,6 @@ export const symmetrySpotNear = (
 	frame: ISymmetryFrame,
 	at: TVec,
 	reach: number,
-	/** Where the line began, to close a ring with its copies. */
 	start: TVec | null = null,
 ): ISymmetrySpot | null => {
 	const { center, copies, mirrors, symmetry } = frame;
@@ -174,7 +163,6 @@ export const symmetrySpotNear = (
 
 		return nearest;
 	};
-	// A copy of the start is somewhere in particular: it wins over a line it may lie near.
 	const onStart = start
 		? nearestOf(
 				copies.slice(1).map((copy) => ({ at: applyMatrix(copy, start), kind: "start", copy })),
@@ -193,7 +181,6 @@ export const symmetrySpotNear = (
 			return {
 				at: [center[0] + mirror[0] * along, center[1] + mirror[1] * along],
 				kind: "mirror",
-				// The copy that leaves this line where it is: the one mirrored across it.
 				copy:
 					copies.find(
 						(copy) => isFlipped(copy) && distance(applyMatrix(copy, ahead), ahead) < 1e-6,

@@ -21,7 +21,6 @@ export interface IPaintRequest {
 	id: number;
 	/** Null for the one asked for last. */
 	picture: IPatternPicture | null;
-	/** The size of the canvas it's for, and where in it the picture goes. */
 	width: number;
 	height: number;
 	placing: IPlacing;
@@ -43,10 +42,8 @@ const steady = newSteadyDrawing();
 let picture: IPatternPicture | null = null;
 let latest: IPaintRequest | null = null;
 let isPainting = false;
-/** How long the last one took to draw sharp; the first might take long. */
 let took = Number.POSITIVE_INFINITY;
 
-/** Lets what has been sent meanwhile come in. */
 const turn = () => new Promise((done) => setTimeout(done, 0));
 
 const paint = async (

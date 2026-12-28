@@ -8,7 +8,6 @@ interface IOwnSetting<T = TPatternSettings> {
 	path: string;
 	name: string;
 	hint: string;
-	/** The setting this one is a setting of (a ground's tint), by its path: it's shown under it. */
 	ownerPath?: string;
 	/** What it's called there, where its whole name would repeat its owner's: "Tint" of Ground tint. */
 	label?: string;
@@ -47,13 +46,11 @@ export interface IOwnNumber<T = TPatternSettings> extends IOwnSetting<T> {
 	comesRound?: number;
 	/** How many times the setting the field shows: 100 for a share shown in percent. */
 	by?: number;
-	/** What a random pattern has it between, as the field shows it; left out, it stays as it starts. */
 	thrown?: [number, number];
 	/** How often a random pattern throws it at all, from 0 to 1; the rest of the time it stays as it starts. */
 	thrownOften?: number;
 	/** Measured in px, so a smaller tile or picture takes it smaller. */
 	isInPx?: boolean;
-	/** The moods it goes along with, for a setting that makes a pattern busier, wilder, louder or lighter. */
 	moods?: TMoodWays;
 }
 
@@ -62,7 +59,6 @@ export interface IOwnChoice<T = TPatternSettings> extends IOwnSetting<T> {
 	options: { value: string; label: string; hint?: string }[];
 	/** Whether one of them does nothing just now: it isn't offered, unless it's the one in use. */
 	isOptionLeftOut?: (settings: T, value: string) => boolean;
-	/** What a random pattern picks from; one that's there twice comes twice as often. */
 	thrown: string[];
 }
 
@@ -75,7 +71,6 @@ export interface IOwnSwitch<T = TPatternSettings> extends IOwnSetting<T> {
 /** A color of its own, or null for Auto, which is what the kind gives it. No throw picks one. */
 export interface IOwnColor<T = TPatternSettings> extends IOwnSetting<T> {
 	type: "color";
-	/** What the field shows while it's on Auto, near what's drawn then. */
 	autoColor: string;
 }
 
@@ -86,10 +81,8 @@ export type TOwnSetting<T = TPatternSettings> =
 	| IOwnColor<T>;
 
 export interface IOwnGroup {
-	/** Names its fold, among every kind's. */
 	id: string;
 	title: string;
-	/** Other words a search finds it by. */
 	keywords: string;
 	settings: TOwnSetting[];
 	/** Folded, it says which of its settings are on, not which it has. */

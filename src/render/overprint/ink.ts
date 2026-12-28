@@ -9,11 +9,9 @@ export interface IInkLook {
 	reach: number;
 	/** In px of the page, as the copies' places are. */
 	width: number;
-	/** Where each copy lies, the line itself first. */
 	copies: TMatrix[];
 }
 
-/** How many times coarser the glow's canvas is: shown at the page's size, that alone softens it. */
 const GLOW_COARSENESS = 4;
 /**
  * A glow from its edge in: how much wider than its line each step is, and how bright. Where two
@@ -26,7 +24,6 @@ const GLOW_STEPS = [
 	[4.6, 0.37],
 	[3.2, 0.46],
 ];
-/** Over how many spots a line grows to its width from where it's begun. */
 const GROWS_OVER = 24;
 
 const middleOf = (a: TVec, b: TVec): TVec => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
@@ -113,7 +110,6 @@ export const inkOn = (line: HTMLCanvasElement, glow: HTMLCanvasElement | null = 
 		}
 
 		const { width } = look;
-		// From the middle of the last piece on, through the spots, to the middle of the newest.
 		const path = new Path2D();
 		path.moveTo(...(from === 1 ? spots[0] : middleOf(spots[from - 2], spots[from - 1])));
 
@@ -132,7 +128,6 @@ export const inkOn = (line: HTMLCanvasElement, glow: HTMLCanvasElement | null = 
 		clear,
 		begin,
 		add,
-		/** A whole line in one go. */
 		whole: (next: IInkLook, all: TVec[]) => {
 			begin(next);
 

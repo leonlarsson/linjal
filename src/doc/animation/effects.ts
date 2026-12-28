@@ -14,7 +14,6 @@ interface IEffectInfo {
 	kind: TEffectKind;
 	label: string;
 	description: string;
-	/** What Amount measures for this effect, with its usual range. */
 	amount: { label: string; min: number; max: number; step: number; value: number; suffix?: string };
 	/** Amount is a distance in px, which grows with a drawing that's scaled. */
 	isAmountInPx?: boolean;

@@ -16,7 +16,6 @@ const ToastList = () => {
 	return toasts.map((toast) => (
 		<Toast.Root key={toast.id} toast={toast} className={styles.toast}>
 			<Toast.Content className={styles.content}>
-				{/* A problem or a success shows as an icon as well as a colour; plain news needs none. */}
 				{(toast.type === "error" || toast.type === "success") && (
 					<span className={styles.kind}>
 						<Icon name={toast.type === "error" ? "warning" : "check"} size={14} />

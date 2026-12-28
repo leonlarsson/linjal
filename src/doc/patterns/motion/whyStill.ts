@@ -8,7 +8,6 @@ import { whyNoSwell } from "../shared/marks";
 
 export const usesOf = (settings: TPatternSettings) => patternKindOf(settings.kind).uses;
 
-/** The kinds whose lines and land come from the noise that Drift moves. */
 /** What moves in an engraving as it flows, and in how many seconds it's back, by its style. */
 export const ENGRAVING_FLOWS: Record<
 	ReturnType<typeof movesOf>,

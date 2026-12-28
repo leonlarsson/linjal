@@ -3,7 +3,6 @@ import type { TPath, TSegment } from "../geometry/path";
 import { CHARACTER_OUTLINES } from "./characterOutlines";
 import { LETTER_OUTLINES } from "./letterOutlines";
 
-/** The baked outlines are this many units to the em. */
 const BAKED_EM = 100;
 
 const polygonPath = (points: number[][]): TPath => [
@@ -11,7 +10,6 @@ const polygonPath = (points: number[][]): TPath => [
 	["Z"],
 ];
 
-/** A baked outline as a path in its own cell: moves, lines and curves, all of them whole. */
 const pathOf = (d: string): TPath =>
 	[...d.matchAll(/([MLCZ])([^MLCZ]*)/g)].map(([, letter, numbers]): TSegment => {
 		const [a, b, c, e, f, g] = numbers.split(" ").map((one) => Number(one) / BAKED_EM);
@@ -37,7 +35,6 @@ const boxOf = (left: number, top: number, right: number, bottom: number) =>
 		[left, bottom],
 	]);
 
-/** Bits of a cell side by side, some of them inked: how a shaded block is made. */
 const shadeOf = (isInked: (column: number, row: number) => boolean) =>
 	Array.from({ length: 60 }, (_, i) => {
 		const [column, row] = [i % 6, Math.floor(i / 6)];
@@ -156,7 +153,6 @@ const MISSING: TPath = [
 
 const read = new Map<string, TPath>();
 
-/** Bold characters are told from the others by this in front of them. */
 const BOLD = "b";
 
 /** Whether there's an outline of a character: everything on a keyboard, and what's drawn here. */

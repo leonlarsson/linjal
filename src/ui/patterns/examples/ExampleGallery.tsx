@@ -39,7 +39,6 @@ const kept = keepOnHotReload("example-gallery", () => ({ ...FIRST_LOOK }));
 interface ITileProps {
 	example: IPatternExample;
 	isInHand: boolean;
-	/** The one the Tab key stops at. */
 	isStop: boolean;
 	isPlaying: boolean;
 	scroller: RefObject<HTMLDivElement | null>;
@@ -48,7 +47,6 @@ interface ITileProps {
 	onStop: (id: string) => void;
 }
 
-/** An example in the gallery. Memoized: there may be hundreds, and pointing at one is about two of them. */
 const Tile = memo(
 	({ example, isInHand, isStop, isPlaying, scroller, onPick, onPlay, onStop }: ITileProps) => {
 		const tile = useRef<HTMLButtonElement>(null);
@@ -109,7 +107,6 @@ interface IGalleryProps {
 	onPick: (example: IPatternExample) => void;
 }
 
-/** What the dialog holds: the filters, and the examples they leave, in a scroll of their own. */
 const Gallery = ({ examples, inHand, onPick }: IGalleryProps) => {
 	const [looking, setLooking] = useState<ILooking>(kept);
 	const [playing, setPlaying] = useState<string | null>(null);
@@ -173,7 +170,6 @@ const Gallery = ({ examples, inHand, onPick }: IGalleryProps) => {
 };
 
 interface IExampleGalleryProps extends IGalleryProps {
-	/** Examples bring their motion; a grid's tile takes their settings alone. */
 	canMove: boolean;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;

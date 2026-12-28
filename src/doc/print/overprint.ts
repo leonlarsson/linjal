@@ -87,7 +87,6 @@ export const FIRST_FRAME = OverprintFrameSchema.parse({ id: "frame-1" });
 
 export const OverprintSchema = z
 	.object({
-		/** In the order they're printed, the first straight on the paper. */
 		inks: z
 			.array(OverprintInkSchema)
 			.max(MOST_INKS)
@@ -192,7 +191,6 @@ export const marginOfPlate = (
 	print: Pick<TOverprint, "margin" | "clipsToMargin">,
 ) => ((ink.clipsToMargin ?? print.clipsToMargin) || liesFree(ink) ? print.margin : 0);
 
-/** Each ink's own unevenness, wherever it is in the order. */
 const seedOfInk = (id: string) =>
 	[...id].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7);
 
@@ -242,7 +240,6 @@ export const plateOf = (
 	};
 };
 
-/** An ink as a pattern in a group of its own, where it lies on the sheet. */
 const inkOnSheet = (ink: TOverprintInk, print: TOverprint, sheetAt: number) => {
 	const { by } = placeOfInk(ink, print);
 	const made = carriedPattern(
@@ -250,7 +247,6 @@ const inkOnSheet = (ink: TOverprintInk, print: TOverprint, sheetAt: number) => {
 		{ rotation: ink.turn, scaleX: ink.scale, scaleY: ink.scale },
 		[by[0] + sheetAt, by[1] + sheetAt],
 	);
-	// The same pattern may be on two plates, and its shapes are named by its settings alone.
 	const own = (id: string) => `${ink.id}-${id}`;
 
 	return {
@@ -299,7 +295,6 @@ export const docOfPlate = ({ id, pattern, prints, ...sheet }: TPlate): TDoc => {
 	});
 };
 
-/** A frame round the sheet, a line as wide as it is, its corners square. */
 const frameShape = (
 	{ width, height }: Pick<TOverprint, "width" | "height">,
 	color: string,

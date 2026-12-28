@@ -6,7 +6,6 @@ import { Tooltip } from "../kit";
 
 import styles from "./Brand.module.css";
 
-/** The app's mark: three points joined by lines, one of them a dot. */
 const Mark = () => (
 	<svg className={styles.mark} viewBox="0 0 20 20" aria-hidden="true">
 		<path d="M3.5 15.5 L9 4.5 L16.5 12 Z" />

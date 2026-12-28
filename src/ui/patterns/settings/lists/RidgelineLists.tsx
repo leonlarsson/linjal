@@ -24,14 +24,12 @@ import { LineSample } from "./OneLineLists";
 
 import styles from "../PatternSettings.module.css";
 
-/** What each way of drawing an orb is called, as its Style field says it. */
 const ORB_STYLE_NAMES = Object.fromEntries(
 	ORB_SETTINGS.flatMap((one) =>
 		one.type === "choice" ? one.options.map(({ value, label }) => [value, label]) : [],
 	),
 );
 
-/** How an orb looks, small: its style and color, on the pattern's ground. */
 const OrbSample = ({ orb, colors }: { orb: TOrb; colors: string[] }) => {
 	const id = useId();
 	const color = rampOf(markColorsOf(colors), orb.tone);
@@ -172,7 +170,6 @@ export const Orbs = ({ settings, list, places, isFolded, keyOf, onChange }: IOrb
 	);
 };
 
-/** How a peak or valley looks from the side, small: its height and width, on the pattern's ground. */
 const LandformSample = ({ form, colors }: { form: TLandform; colors: string[] }) => {
 	const color = rampOf(markColorsOf(colors), 1);
 	const half = 4 + Math.min(form.width, 1) * 9;
@@ -241,7 +238,6 @@ export const LineWaves = ({ settings, ...rest }: IOrbsProps) => {
 	);
 };
 
-/** A rim round a land, small: flat, or with a front. */
 const RIM_PATHS = {
 	flat: "M9 3H19L24 13H4Z",
 	slab: "M9 2H19L24 9H4ZM4 9L5 14H23L24 9",

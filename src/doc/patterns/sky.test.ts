@@ -23,7 +23,6 @@ const SEEDS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 const skylines = new WeakMap<TPatternSettings, (x: number) => number>();
 
-/** How much of an orb is over the land and in the picture, counted square by square. */
 const seenOf = (
 	settings: TPatternSettings,
 	orb: TOrb,
@@ -49,13 +48,11 @@ const seenOf = (
 
 	return seen / all;
 };
-/** The least there is to see of any in a sky. */
 const leastSeen = (settings: TPatternSettings, picture: (typeof PICTURES)[number]) =>
 	Math.min(...settings.ridgelines.orbs.map((orb) => seenOf(settings, orb, picture)));
 
 const start = startingSettingsOf("ridgelines");
 const [first] = start.ridgelines.orbs;
-/** A land with a planet and a moon someone placed. */
 const placed: TPatternSettings = {
 	...start,
 	ridgelines: {
@@ -66,7 +63,6 @@ const placed: TPatternSettings = {
 		],
 	},
 };
-/** The land another seed gives, under the sky of these settings. */
 const underNewLand = (settings: TPatternSettings, seed: number, size?: ISize): TPatternSettings => {
 	const { ridgelines, ...land } = randomPattern(seed, "ridgelines");
 	const { orbs } = settings.ridgelines;
@@ -113,7 +109,6 @@ describe("a sky someone placed, over a new land", () => {
 		}
 	});
 
-	// A test each: a land's skyline takes a while on a slow computer.
 	it.each<[string, (seed: number, size: (typeof PICTURES)[number]) => TPatternSettings]>([
 		["on Shuffle", (seed, size) => shuffled(placed, seed + 1, size)],
 		[
@@ -164,7 +159,6 @@ describe("a sky someone placed, over a new land", () => {
 			...hidden,
 			colors: ["#000000", "#ffffff"],
 		});
-		// A place that's typed or dragged to is that place.
 		expect(placedListsOf(placed)[1].withMoved("o1", 0.5, 0.95).ridgelines?.orbs[0].y).toBe(0.95);
 	});
 

@@ -15,12 +15,10 @@ interface ICroppingProps {
 	setPicture: (picture: IPatternPicture) => void;
 	/** Makes the steps since it began one step, or none. */
 	endCrop: ReturnType<typeof usePictureHistory>["endCrop"];
-	/** The pattern worked on: the one there is, or a tile's. */
 	inHand: TPatternSettings;
 	onChange: (settings: TPatternSettings) => void;
 	tile: number | null;
 	view: TPatternView;
-	/** What it ends with when it changes: something being placed, or another page. */
 	placingIn: string | null;
 	isSimple: boolean;
 	onHold: (isHeld: boolean) => void;

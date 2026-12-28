@@ -19,7 +19,6 @@ export interface IPixelRoom {
 
 const wholeSide = (side: number) => Math.min(Math.max(Math.round(side), 1), MOST_PIXELS_ACROSS);
 
-/** Where in the old picture each column (or row) of the new one is taken from. */
 const shiftedPlaces = (count: number, by: number, had: number) =>
 	Array.from({ length: count }, (_, i) => (i - by >= 0 && i - by < had ? i - by : -1));
 
@@ -104,7 +103,6 @@ const boxOf = ({ points }: Pick<TShape, "points">) => {
 	return { minX, minY, width: Math.max(...xs) - minX, height: Math.max(...ys) - minY };
 };
 
-/** The shape across another box, its outline stretched to it. */
 const across = <T extends TShape>(shape: T, to: ReturnType<typeof boxOf>): T => {
 	const from = boxOf(shape);
 	const [byX, byY] = [to.width / (from.width || 1), to.height / (from.height || 1)];
@@ -184,7 +182,6 @@ export const fillsArtboard = (
 		scaleY === 1 &&
 		Math.abs(box.minX) < 1e-6 &&
 		Math.abs(box.minY) < 1e-6 &&
-		// The last pixel may reach past its edge.
 		box.width - page.width > -1e-6 &&
 		box.width - page.width < sizeX &&
 		box.height - page.height > -1e-6 &&

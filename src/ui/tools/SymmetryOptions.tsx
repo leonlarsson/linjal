@@ -25,7 +25,6 @@ import styles from "./SymmetryOptions.module.css";
 
 type TChoice = "mirrorX" | "mirrorY" | "mirrorBoth" | "radial" | "kaleidoscope";
 
-/** The ways it can repeat, called what the inspector's Symmetry section calls them. */
 const CHOICES: { value: TChoice; label: string }[] = [
 	{ value: "kaleidoscope", label: "Kaleidoscope" },
 	{ value: "radial", label: "Radial" },
@@ -93,7 +92,6 @@ export const SymmetryOptions = () => {
 						value={symmetry.copyCount}
 						min={symmetry.isMirrored ? 2 : 1}
 						max={64}
-						// A kaleidoscope's copies come in pairs.
 						step={symmetry.isMirrored ? 2 : 1}
 						width={92}
 						disabled={!isTurned}

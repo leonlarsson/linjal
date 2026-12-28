@@ -96,7 +96,6 @@ export const placedReadoutCardsOf = (
 		withAdded: (at, _what, pickedId) => {
 			const id = freeIdIn(cards, "c");
 			const like = cards.find((one) => one.id === pickedId);
-			// The next reading of the picked one, or a card half the picture's size over the others.
 			const added: TReadoutCard = like
 				? { ...like, id, reading: (like.reading + 1) % 1000 }
 				: { ...newReadoutCard(id), width: 0.4, height: 0.5 };

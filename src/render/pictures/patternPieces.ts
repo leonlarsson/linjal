@@ -25,7 +25,6 @@ import { drawDisplayList } from "../canvas/drawCanvas";
 export interface IPieceWork extends ISize {
 	kind: "piece";
 	picture: IPatternPicture;
-	/** Which part to show; found, and given back, where there's none yet. */
 	part: IPicturePart | null;
 }
 
@@ -49,7 +48,6 @@ export interface ITrack {
 
 const listOf = (picture: IPatternPicture) => buildDisplayList(docOfPicture(picture), 0);
 
-/** A part of a picture on a canvas of its own. */
 const drawPart = (list: IDisplayList, part: IPicturePart, { width, height }: ISize) => {
 	const canvas = spareCanvas();
 	canvas.width = Math.max(Math.round(width), 1);
@@ -79,7 +77,6 @@ const pixelsOf = (list: IDisplayList, part: IPicturePart, size: ISize): IPixels 
 	return { data: ctx.getImageData(0, 0, width, height).data, width, height };
 };
 
-/** How wide a picture is drawn to be read. */
 const READ_WIDTH = 360;
 
 const readWhole = (list: IDisplayList) => {
@@ -100,7 +97,6 @@ const lineWidthOf = ({ groups }: IDisplayList) => {
 	return widths.length === 0 ? null : widths[Math.floor(widths.length / 2)];
 };
 
-/** The same picture with its lines drawn this many times as wide, their dashes as much longer. */
 const withLines = (list: IDisplayList, times: number): IDisplayList => ({
 	...list,
 	groups: list.groups.map((group) => ({
@@ -168,10 +164,8 @@ const madeToBeSeen = (lists: IDisplayList[], parts: IPicturePart[], size: ISize)
 
 /** How many times closer than the most of it that fits a part can be. */
 const CLOSER = [1, 1.5, 2, 3, 4, 6];
-/** How much of what's in a picture has to be left of it, small, for it to be told. */
 const LEAST_KEPT = 0.62;
 
-/** The most of a picture that has the shape of a piece. */
 const mostOf = ({ width, height }: ISize, piece: ISize): ISize => {
 	const wide = Math.min(width, (height * piece.width) / piece.height);
 
@@ -192,7 +186,6 @@ const sheetOf = (picture: IPatternPicture, width: number, height: number): IPatt
 	height: Math.max(Math.round(height), 16),
 });
 
-/** How many cells high a piece of a tiling is: enough to know it by, few enough to see. */
 const CELLS_HIGH = 5.5;
 
 const sheetFor = (picture: IPatternPicture, piece: ISize): IPatternPicture => {
@@ -205,7 +198,6 @@ const sheetFor = (picture: IPatternPicture, piece: ISize): IPatternPicture => {
 /** The longer side of the picture a piece is taken from, in px: what's drawn small needs no more. */
 const LARGE_ENOUGH = 960;
 
-/** The very same picture made smaller, everything in it with it: far sooner made, and drawn alike. */
 const madeSmaller = (picture: IPatternPicture): IPatternPicture => {
 	const by = Math.min(LARGE_ENOUGH / Math.max(picture.width, picture.height), 1);
 	const { settings } = picture;
@@ -228,7 +220,6 @@ const madeSmaller = (picture: IPatternPicture): IPatternPicture => {
 	};
 };
 
-/** How many pixels of a piece there are to one of the screen's, where it's small. */
 const PIECE_FINER = 2;
 
 /**
@@ -265,7 +256,6 @@ export const makePiece = async (work: IPieceWork): Promise<IPiece> => {
 	return { image, part };
 };
 
-/** How many cells high a slice of a tiling is, where they're as large in all of them. */
 const TRACK_CELLS = 3.2;
 
 /**
@@ -296,7 +286,6 @@ const partsAlong = (
 			return { part, score: Math.min(kept / LEAST_KEPT, 1) * score };
 		});
 		const scores = tried.map((one) => one.score);
-		// Told by the worst of them as much as by them all.
 		const score = Math.min(...scores) + scores.reduce((sum, one) => sum + one, 0) / scores.length;
 
 		if (score > best.score * 1.03) {
@@ -344,7 +333,6 @@ const drawTrack = ({ pictures, width, height, finer }: ITrackWork) => {
 	const isOneCount = pictures.every(
 		({ settings }) => settings.count === pictures[0].settings.count,
 	);
-	// Each slice of a tiling is a small sheet of its own, all as high, for the largest.
 	const high = largest * (isOneSize ? TRACK_CELLS : 1.1);
 	const areSheets = pictures.every(isSheet);
 	const isOneLayout = isAlikeButColors(pictures);
@@ -394,10 +382,6 @@ const drawTrack = ({ pictures, width, height, finer }: ITrackWork) => {
 			lists.map(() => place),
 			slice,
 		).map((list) => pixelsOf(list, place, slice));
-	/**
-	 * Where the values leave everything in its place, it's one piece of the pattern from end to end,
-	 * each slice the next part of it, as long as there's something to see in all of them.
-	 */
 	const unbrokenParts = () => {
 		if (!isOneLayout) {
 			const tiny = areSheets ? [] : lists.map(tinyOf);

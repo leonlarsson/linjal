@@ -55,7 +55,6 @@ type TDrag =
 			kind: "points";
 			shapeId: string;
 			from: TVec;
-			/** The point the drag started on, which snaps and welds. */
 			primaryId: string | null;
 			starts: Map<string, TVec>;
 			hasMoved: boolean;
@@ -99,7 +98,6 @@ const hitNow = (pointer: IPointer): { posed: IPosedShape; hit: THit | null } | n
 		: null;
 };
 
-/** The corner handle under the pointer, of the points selected in the shape being edited. */
 const cornerHandleAt = (pointer: IPointer) => {
 	const state = editor();
 	const posed = posedNow(state.selection.editingId);
@@ -234,7 +232,6 @@ const onDown = (pointer: IPointer) => {
 		}
 		case "edge": {
 			if (pointer.clickCount >= 2) {
-				// Double click: a new point on the line, right there.
 				let made: string | null = null;
 				editShape(shapeId, (shape) => {
 					made = splitEdge(shape, hit.edgeId, hit.t)?.pointId ?? null;
@@ -354,8 +351,6 @@ const onMove = (pointer: IPointer, isDown: boolean) => {
 			const primaryStart = current.primaryId ? current.starts.get(current.primaryId) : undefined;
 
 			if (primaryStart) {
-				// The grabbed point goes where the pointer is, and snaps: onto another point to
-				// join the two, or to the grid.
 				const wanted = applyMatrix(posed.matrix, [
 					primaryStart[0] + delta[0],
 					primaryStart[1] + delta[1],
@@ -363,7 +358,6 @@ const onMove = (pointer: IPointer, isDown: boolean) => {
 				const frame = frameOfShape(posed);
 				const snapped = snap(wanted, {
 					shape: posed,
-					// A shape that repeats joins its copies at its center and mirror lines.
 					symmetry: frame && { frame },
 					exclude: new Set(current.starts.keys()),
 					isOff: pointer.mod,

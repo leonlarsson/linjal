@@ -8,12 +8,9 @@ import { useIsNear } from "../shell/useIsNear";
 
 import styles from "./DocThumbnail.module.css";
 
-/** The pictures made this visit, the latest last, by what they show and how large they are. */
 const made = keepOnHotReload("docThumbnails", () => new Map<string, HTMLCanvasElement>());
-/** How many are held on to: a few screens of them. */
 const MOST_KEPT = 120;
 
-/** One for all of them, started with the first and there for the visit. */
 let maker: IPictureMaker<IDocStillAsk> | null = null;
 const makerOfAll = () => {
 	maker ??= startPictureMaker<IDocStillAsk>("still", (ask) => ({ kind: "still", ask }), stillOf);

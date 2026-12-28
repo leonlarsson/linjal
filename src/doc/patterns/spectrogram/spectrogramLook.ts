@@ -11,15 +11,9 @@ import type { TPattern } from "../patternSchema";
 
 import type { TSpectrogramVoice } from "./spectrogramSound";
 
-/**
- * What a Spectrogram is given: the sounds each style is made of and where its seed puts them,
- * what one more sound is like, and what a random throw makes.
- */
-
 type TSpectrogram = TPattern["spectrogram"];
 type TWanted = Partial<Omit<TSpectrogramVoice, "id">>;
 
-/** What a style is dealt by. */
 const throwsOf = (seed: number) => {
 	const random = seededRandom(seed);
 	const between = (from: number, to: number) => thousandths(from + random() * (to - from));
@@ -32,7 +26,6 @@ const throwsOf = (seed: number) => {
 
 type TThrows = ReturnType<typeof throwsOf>;
 
-/** From where a sound starts and how long it lasts to where its middle is. */
 const lasting = (from: number, length: number) => ({
 	x: thousandths(from + length / 2),
 	length: thousandths(length),
@@ -60,7 +53,6 @@ const spoken = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 			at += length + between(0.004, 0.018);
 		}
 
-		// One word of the sentence is held, the rest go by.
 		const vowels = isFirst ? 1 : whole(1, 2);
 
 		for (let i = 0; i < vowels && at < end - 0.05; i++) {
@@ -88,7 +80,6 @@ const spoken = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 	return sounds;
 };
 
-/** A bird on a branch: a few phrases, each a figure of its own, and another bird far off. */
 const sung = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 	const sounds: TWanted[] = [];
 	const own = { echoes: 2, echoFade: between(0.55, 0.85), breath: 0.3 };
@@ -165,7 +156,6 @@ const sung = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 	return sounds;
 };
 
-/** Something large in deep water: long slow glides that lie over each other. */
 const deep = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 	const sounds: TWanted[] = [];
 	let at = between(-0.02, 0.06);
@@ -192,7 +182,6 @@ const deep = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 	}
 
 	if (chance(0.5)) {
-		// Clicks, as they look for the bottom.
 		const repeats = whole(9, 18);
 		sounds.push({
 			sound: "beat",
@@ -209,7 +198,6 @@ const deep = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 	return sounds;
 };
 
-/** Where in a bar of sixteen the low drum falls. */
 const KICKS = [
 	[0, 8],
 	[0, 3, 8, 10],
@@ -262,7 +250,6 @@ const drummed = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 	});
 
 	if (chance(0.75)) {
-		// One of them is let ring.
 		sounds.push({
 			sound: "beat",
 			...lasting(start + pick([6, 10, 14]) * step, step * between(2.6, 4)),
@@ -356,7 +343,6 @@ const bowed = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 /** A stretch of the dial: stations that never stop, some that tap, blocks of data, a sweep across. */
 const tuned = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 	const sounds: TWanted[] = [];
-	// Every station has a place on the dial to itself.
 	const places = Array.from({ length: 9 }, (_, i) => 0.07 + (i * 0.86) / 8);
 	const taken = () => {
 		const [place] = places.splice(whole(0, places.length - 1), 1);
@@ -431,7 +417,6 @@ const tuned = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 	return sounds;
 };
 
-/** How a style sounds in the room it's in: what a throw and another style bring along. */
 type TRoom = Pick<TSpectrogram, "tailLength" | "noiseStrength">;
 
 interface IStyle {
@@ -476,7 +461,6 @@ export const withSpectrogramStyle = <T extends TPatternSettings>(
 	};
 };
 
-/** What the sounds are dealt by. */
 type TDealtBy = Pick<TPattern, "seed" | "variant" | "spectrogram">;
 
 /** The sounds a seed puts in, each lane its own. */
@@ -515,7 +499,6 @@ export const soundNameOf = ({ sound }: Pick<TSpectrogramVoice, "sound">) => SOUN
 /** What can be added, by what its button says. */
 export const SOUND_ADDS = SPECTROGRAM_SOUNDS.map((value) => ({ value, label: SOUND_NAMES[value] }));
 
-/** What each sound is like when it's put in by hand. */
 const NEW_SOUNDS: Record<TSpectrogramVoice["sound"], TWanted> = {
 	call: { length: 0.16, curve: "hook", bend: 1, echoes: 2, echoFade: 0.7, thickness: 3 },
 	voice: {
@@ -576,7 +559,6 @@ export const PICTURED_SPECTROGRAM = SpectrogramSchema.parse({
 	noiseStrength: 0,
 });
 
-/** The styles as often as each is thrown. */
 const THROWN_STYLES: TStyle[] = [
 	...(["voice", "voice", "voice", "birdsong", "birdsong", "birdsong", "whale", "whale"] as const),
 	...(["whale", "drums", "drums", "strings", "strings", "radio"] as const),

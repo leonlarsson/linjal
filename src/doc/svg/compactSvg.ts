@@ -23,19 +23,13 @@ import { simplified } from "../patterns/shared/parts";
 /** Pictures it can't write (a glow, a blend, a conic gradient, grain), which `doc/svg/svg.ts` can. */
 export class NotCompactError extends Error {}
 
-/** Runs drawn alike, and how. */
 interface IDrawn {
 	runs: IRun[];
-	/** Its attributes by name, fill first. */
 	look: Map<string, string>;
-	/** Runs may be joined, turned round and put in another order: a plain fill. */
 	isArea: boolean;
-	/** Its areas may show a hairline of what's under them where they meet the next look's. */
 	hasSeam: boolean;
-	/** How far from its line it reaches. */
 	reach: number;
 	opacity: number;
-	/** The ids of its masks, the outermost first. */
 	clips: string[];
 }
 
@@ -65,7 +59,6 @@ const holds = ({ sides }: IRun, [x, y]: TVec) =>
 		return isCrossed ? !isIn : isIn;
 	}, false);
 
-/** Whether two sides of a run of straight ones cross: a cell folded over itself. */
 const isFolded = ({ sides }: IRun) => {
 	const across = (a: TVec, b: TVec, c: TVec) =>
 		(b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
@@ -115,7 +108,6 @@ const isStraightOn = (a: ISide, b: ISide) => {
 	return off < 5e-3 && one[0] * two[0] + one[1] * two[1] > 0;
 };
 
-/** Sides that run straight on from the last one made one with it. */
 const withoutBreaks = (run: IRun): IRun => {
 	const sides: ISide[] = [];
 
@@ -222,7 +214,6 @@ const joinedAreas = (runs: IRun[]): IRun[] => {
 const areBothNear = (one: TVec, other: TVec, within: number) =>
 	Math.abs(one[0] - other[0]) < within && Math.abs(one[1] - other[1]) < within;
 
-/** A curve that's a quarter of an upright ellipse: its two radii and which way round it goes. */
 const quarterOf = ({ from, to, handles }: ISide) => {
 	if (!handles) {
 		return null;
@@ -345,13 +336,11 @@ class Pen {
 		this.go(way);
 	}
 
-	/** A quarter of an upright ellipse, its radii read off how far it really goes, once rounded. */
 	quarter(to: TVec, isForward: boolean) {
 		const way = this.way(to);
 		this.writeArc([Math.abs(way[0]), Math.abs(way[1])], `0${isForward ? 1 : 0}`, way);
 	}
 
-	/** Half an upright ellipse, to straight across from here: a whole one is two of them. */
 	half(to: TVec, isForward: boolean, radii: TVec) {
 		const way = this.way(to);
 		const along = Math.abs(way[0]) > Math.abs(way[1]) ? 0 : 1;
@@ -373,7 +362,6 @@ class Pen {
 	}
 }
 
-/** Runs as path data. */
 const pathDataOf = (runs: IRun[], decimals: number) => {
 	const pen = new Pen(decimals);
 
@@ -383,7 +371,6 @@ const pathDataOf = (runs: IRun[], decimals: number) => {
 		const quarters = sides.map(quarterOf);
 
 		if (isClosed && sides.length === 4 && quarters.every(Boolean)) {
-			// A whole ellipse, in two halves.
 			const [{ rx, ry, isForward }] = quarters as { rx: number; ry: number; isForward: boolean }[];
 			pen.half(sides[1].to, isForward, [rx, ry]);
 			pen.half(start, isForward, [rx, ry]);
@@ -445,7 +432,6 @@ const isSeeThrough = (paint: TResolvedPaint) =>
 		? splitAlpha(paint.color).alpha < 1
 		: "stops" in paint && paint.stops.some((stop) => splitAlpha(stop.color).alpha < 1);
 
-/** The gradients and masks a picture refers to, each written once under a name of a letter or two. */
 class References {
 	private readonly byText = new Map<string, string>();
 	readonly written: string[] = [];
@@ -591,7 +577,6 @@ const isInSight = (run: IRun, reach: number, view: IBounds) => {
 const isSolidLook = ({ look, isArea, opacity, clips }: IDrawn) =>
 	isArea && opacity === 1 && clips.length === 0 && /^#(...|......)$/.test(look.get("fill") ?? "");
 
-/** Everything a display list draws in sight, the lowest first, joined where it's drawn alike. */
 const drawnOf = (
 	list: IDisplayList,
 	folded: ReadonlySet<string>,
@@ -618,7 +603,6 @@ const drawnOf = (
 
 				return references.add((id) => `<clipPath id='${id}'><path d='${data}'/></clipPath>`);
 			});
-		// Surfaces that can lie over one another are drawn in the order they come.
 		const canJoin = group.opacity === 1 && !folded.has(group.shapeId ?? "");
 		const byLook = new Map<string, IDrawn>();
 		const put = (
@@ -661,7 +645,6 @@ const drawnOf = (
 				const isAlone = runs.length === 1 && isSeeThrough(fill.paint);
 				const around = isAlone ? boundsOfRun(runs[0]) : undefined;
 				const look = new Map([["fill", paintOf(fill.paint, matrix, references, around)]]);
-				// One that crosses itself is filled by the rule it was made for, by itself.
 				const isArea = !fill.isNonzero && !runs.some(isFolded);
 
 				if (!isArea && !fill.isNonzero) {
@@ -723,7 +706,6 @@ const tiledBy = (drawn: IDrawn[], view: IBounds) => {
 	return 0;
 };
 
-/** Which looks need a hairline of their own color under the next: those with a side in common. */
 const withSeams = (drawn: IDrawn[]) => {
 	const looksOf = new Map<string, Set<number>>();
 	const keyOf = ({ from, to }: ISide) => [placeKey(from), placeKey(to)].sort().join();
@@ -755,7 +737,6 @@ const withSeams = (drawn: IDrawn[]) => {
 const attributesOf = (look: Iterable<[string, string]>) =>
 	[...look].map(([name, value]) => ` ${name}='${value}'`).join("");
 
-/** What several looks have in common, to say once around them all. */
 const sharedLook = (looks: Map<string, string>[]) => {
 	const [first] = looks;
 
@@ -769,14 +750,11 @@ export interface ICompactSvg {
 	svg: string;
 	width: number;
 	height: number;
-	/** The one color behind everything, when there is one: left out of the SVG, for a stylesheet to say. */
 	backgroundColor: string | null;
 }
 
 interface ICompactOptions {
-	/** The shapes whose surfaces can lie over one another, by id. */
 	folded?: ReadonlySet<string>;
-	/** It's a tile, laid side by side: the smallest part that makes the same is enough. */
 	repeats?: boolean;
 	decimals?: number;
 }
@@ -811,7 +789,6 @@ export const compactSvg = (
 	const drawn = all
 		.map((one) => ({ ...one, runs: one.runs.filter((run) => isInSight(run, one.reach, view)) }))
 		.filter(({ runs }) => runs.length > 0);
-	// Colors that cover everything: the last one that does is all that shows of them.
 	let backgroundColor: string | null = null;
 
 	while (

@@ -62,7 +62,6 @@ export const withPatternAdded = (
 /** How a pattern has been moved, turned and resized since it was made, all its shapes as one. */
 export interface ICarried {
 	turn: Pick<TTransform, "rotation" | "scaleX" | "scaleY">;
-	/** What's added to a place once it's turned and resized around the page's corner. */
 	by: TVec;
 }
 
@@ -210,7 +209,6 @@ const placesTaken = (
 	});
 };
 
-/** The ids a pattern's groups go by in a document, by the ids they were just made with. */
 const pairedInner = (
 	doc: TShapesAndGroups,
 	groupId: string,
@@ -229,7 +227,6 @@ const pairedInner = (
 
 		return at < 0 ? null : left.splice(at, 1)[0].id;
 	});
-	// As many as there were, one of another name was renamed.
 	const isAsMany = inner.length === fresh.length;
 
 	for (const [i, { id, name }] of fresh.entries()) {
@@ -271,7 +268,6 @@ export const withPatternRemade = (
 	const old = patternShapesOf(doc, group);
 	const done = group.pattern ? doneTo(group.pattern, old) : null;
 	const carried = done?.carried ?? null;
-	// The groups inside it (the one that cuts it off at the margin) are made again too.
 	const [madeTop, ...madeInner] = made.groups;
 	const innerIds = new Set<string>();
 

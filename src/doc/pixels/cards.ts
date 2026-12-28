@@ -20,7 +20,6 @@ export const versionOfName = (text: string): { block: string; version: string } 
 	return block === undefined ? null : { block, version };
 };
 
-/** What each material looks like in most palettes. */
 const COLOR_WORDS: Readonly<Record<TMaterial, string>> = {
 	sky: "pale sky blue",
 	water: "water blue",
@@ -117,7 +116,6 @@ export interface ISettingCard {
 	hint?: string;
 	/** What it can be. A color can be any of `COLORS`; a texture or block without choices, any there is. */
 	choices?: { id: string; name: string; sets?: TSets }[];
-	/** Whether a color can also be "plain", the color its texture comes in. */
 	canBePlain?: true;
 	least?: number;
 	most?: number;
@@ -135,7 +133,6 @@ export interface IVersionCard {
 	/** True when nobody has written the sentence yet, so it was made from the name and the tags. */
 	isAboutMade: boolean;
 	tags: string[];
-	/** In pixels, as its first throw draws it. */
 	width: number;
 	height: number;
 }
@@ -146,7 +143,6 @@ export interface IBlockCard extends IVersionCard {
 	group: string;
 	/** All it comes in, this one too; empty when there's only this. */
 	versions: IVersionCard[];
-	/** What can be set in this version, each with what it starts as here. */
 	settings: ISettingCard[];
 }
 

@@ -14,12 +14,10 @@ export interface ICanvasTokens {
 
 let known: ICanvasTokens | null = null;
 
-// Another look has other tokens.
 useLook.subscribe(() => {
 	known = null;
 });
 
-/** A color as hex: with the system's own colors in use, a token is the name of one of those. */
 const hexOf = (color: string) => {
 	const ctx = color.startsWith("#") ? null : document.createElement("canvas").getContext("2d");
 

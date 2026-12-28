@@ -22,7 +22,6 @@ import { draftOf, hasDraft, showsHookedCross } from "./weave/weaveDrafts";
 import { WeaveSchema } from "./weave/weaveSchema";
 
 const EVERYTHING_HELD = { kind: true, colors: true, layout: true };
-/** Those a hold treats each in a way of its own, and one of each sort of the rest. */
 const KINDS = PATTERN_KINDS.map(({ id }) => id).filter(
 	(id) => ownSettingsOf(id).length > 0 || ["triangles", "waves", "confetti"].includes(id),
 );
@@ -73,7 +72,6 @@ describe.each(KINDS)("%s held", (id: TPatternKind) => {
 	it("keeps its layout through a remix, which then changes the look alone", () => {
 		for (const seed of throws) {
 			const thrown = thrownFrom(from, seed, { ...NOTHING_HELD, layout: true }, true);
-			// How a kind deals its own colors is the look too, and thrown with it.
 			const dealt = OWN_COLOR_SETTINGS.reduce(
 				(next, path) => ({ ...next, ...ownPatch(next, path, ownValueOf(from, path)) }),
 				thrown,
@@ -89,7 +87,6 @@ describe.each(KINDS)("%s held", (id: TPatternKind) => {
 				gradientShape: from.gradientShape,
 				shadeStrength: from.shadeStrength,
 				lineColor: from.lineColor,
-				// How a weave's strands take the colors is a matter of color, and a draft of its style.
 				weave: {
 					...thrown.weave,
 					warpOrder: from.weave.warpOrder,
@@ -129,7 +126,6 @@ describe.each(KINDS)("%s held", (id: TPatternKind) => {
 	});
 });
 
-/** Things of a pattern that can be moved, each kind that has any with its first one moved. */
 const MOVED = KINDS.flatMap((kind) => {
 	const settings = [6, 7, 8, 9, 10, 11]
 		.map((seed) => randomPattern(seed, kind))

@@ -48,7 +48,6 @@ describe("gradients", () => {
 		};
 		expect(shareOfGradientAt(radial, BOX, [50, 75])).toBeCloseTo(0.5);
 		expect(shareOfGradientAt(radial, BOX, [0, 0])).toBe(1);
-		// Round the middle, clockwise from where the angle points: straight down is a quarter.
 		expect(shareOfGradientAt(conic(), BOX, [50, 90])).toBeCloseTo(0.25);
 		expect(shareOfGradientAt(conic({ gradientAngle: 90 }), BOX, [50, 90])).toBeCloseTo(0);
 		// A spiral is further round the further out: one turn by the radius, so half a turn half way.
@@ -62,7 +61,6 @@ describe("gradients", () => {
 			stroke: { enabled: false },
 		} as Partial<TShape>);
 		const list = buildDisplayList(newDoc({ shapes: [shape] }), 0);
-		// One item the canvas fills with its own conic gradient.
 		expect(list.groups[0].items).toHaveLength(1);
 		expect(list.groups[0].items[0].fill?.paint).toMatchObject({ kind: "conic", cx: 50, cy: 50 });
 		// SVG has none: 360 wedges with crisp edges, clipped to the shape.
@@ -85,7 +83,6 @@ describe("gradients", () => {
 		const [group] = buildDisplayList(newDoc({ shapes: [coiled] }), 0).groups;
 		expect(group.items).toHaveLength(240);
 		expect(group.items.every((item) => item.clip)).toBe(true);
-		// Its handle runs from its middle out along its first colour.
 		expect(gradientAxisOf(conic({ gradientAngle: 90 }), BOX)[1][1]).toBeCloseTo(100);
 	});
 
@@ -116,13 +113,11 @@ describe("gradients", () => {
 			buildDisplayList(newDoc({ shapes: [shape] }), 0).groups[0].items.map((item) =>
 				item.fill?.paint.kind === "solid" ? item.fill.paint.color : item.fill?.paint.kind,
 			);
-		// Four cells across black to white: each the colour at its own middle, across the whole shape.
 		expect(colorsOf(grid).sort()).toEqual(["#202020", "#606060", "#9f9f9f", "#dfdfdf"]);
 		// A surface with a fill of its own keeps it, and without the setting the gradient runs through.
 		expect(new Set(colorsOf({ ...grid, fill: { ...fill, perSurface: null } }))).toEqual(
 			new Set(["linear"]),
 		);
-		// Variation moves each surface along the gradient by its own amount.
 		const varied = colorsOf({ ...grid, fill: { ...fill, perSurface: { variation: 1 } } });
 		expect(varied.sort()).not.toEqual(["#202020", "#606060", "#9f9f9f", "#dfdfdf"]);
 	});
@@ -164,7 +159,6 @@ describe("the edge gradient", () => {
 		expect(basePath).toBeNull();
 		expect(pieces).toHaveLength(4);
 
-		// Each from its side, straight in, as far as the reach.
 		for (const piece of pieces) {
 			const { x1, y1, x2, y2 } = linearOf(piece);
 			expect(Math.hypot(x2 - x1, y2 - y1)).toBeCloseTo(10);
@@ -182,7 +176,6 @@ describe("the edge gradient", () => {
 		const ring = [square(0, 0, 100), square(30, 30, 40)];
 		expect(piecesOf(edge(), ring).pieces).toHaveLength(8);
 		expect(piecesOf(edge({ runsFromHoles: false }), ring).pieces).toHaveLength(4);
-		// From a hole's edge it runs away from the hole, into the ring.
 		const fromHole = piecesOf(edge(), ring)
 			.pieces.map(linearOf)
 			.find((one) => one.y1 === 30);

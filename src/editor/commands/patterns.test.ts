@@ -8,7 +8,6 @@ import { withPatternAdded } from "#/doc/patterns/remake";
 
 import { patternCommandName, patternOfSelection, whyNoPatternInside } from "./patterns";
 
-/** A line, and a pattern over it. */
 const withPattern = (settings: Partial<TPattern>) => {
 	const line = polylineShape(
 		[

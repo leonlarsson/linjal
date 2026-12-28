@@ -2,9 +2,6 @@ import { blockInFrame } from "./blockFrames";
 import { blockAt } from "./layers/blocks";
 import { isBlockLayer, type TPixels, type TPlacedBlock } from "./schema";
 
-/** Which block is in front of which, whatever layers they're on. */
-
-/** Whether two blocks have a pixel in the same place, shadows left out. */
 const overlap = (one: TPlacedBlock, other: TPlacedBlock) => {
 	const [a, b] = [blockAt(one), blockAt(other)];
 
@@ -38,7 +35,6 @@ export const withBlocksStepped = (
 	pixels: TPixels,
 	ids: ReadonlySet<string>,
 	way: "forward" | "backward",
-	/** What covers what is as it is in this frame. */
 	frameId?: string,
 ): TPixels | null => {
 	const all = pixels.layers.flatMap((layer) =>

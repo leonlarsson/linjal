@@ -17,9 +17,7 @@ import styles from "./Menu.module.css";
 type TSide = "top" | "bottom" | "left" | "right";
 
 interface IMenuProps {
-	/** A MenuTrigger and a MenuPopup. */
 	children: ReactNode;
-	/** Give both to control it from outside; leave out and it opens from its trigger. */
 	open?: boolean;
 	onOpenChange?: (open: boolean) => void;
 }
@@ -34,11 +32,8 @@ export const Menu = ({ children, open, onOpenChange }: IMenuProps) => {
 
 interface IMenuTriggerProps {
 	children: ReactNode;
-	/** The accessible name, for a trigger that is just an icon. */
 	label?: string;
-	/** False leaves out the down arrow. */
 	chevron?: boolean;
-	/** Just an icon (the children), as a square the size of a medium IconButton. */
 	iconOnly?: boolean;
 	/**
 	 * "sm" with `iconOnly` is the 20px square of a row's own button (a section header's); without, it
@@ -56,7 +51,6 @@ interface IMenuTriggerProps {
 	 */
 	button?: {
 		icon: TIconName;
-		/** "sm" is as tall as a panel's fields. */
 		size?: "sm" | "md";
 		variant?: "secondary" | "soft";
 		isDone?: boolean;
@@ -119,13 +113,10 @@ export const MenuTrigger = ({
 };
 
 interface ISplitButtonProps {
-	/** The main part's label: what a click on it does. */
 	children: ReactNode;
 	icon: TIconName;
 	onClick: () => void;
-	/** The arrow's accessible name and tooltip: what more its menu offers. */
 	moreLabel: string;
-	/** The menu's items (MenuItem and the rest), shown under the arrow. */
 	menu: ReactNode;
 	isDone?: boolean;
 	isBusy?: boolean;
@@ -182,7 +173,6 @@ export const SplitButton = ({
 };
 
 interface IMenuPopupProps {
-	/** MenuItem, MenuCheckboxItem, MenuRadioGroup, SubMenu, MenuSeparator and MenuGroupLabel. */
 	children: ReactNode;
 	align?: "start" | "end";
 	side?: TSide;
@@ -206,8 +196,6 @@ export const MenuPopup = ({
 			>
 				<BaseMenu.Popup
 					className={styles.popup}
-					// Closed with the mouse, a menu leaves the keyboard free for the editor's single-key
-					// shortcuts; closed from the keyboard, focus goes back to what opened it.
 					finalFocus={(closeType) => closeType === "keyboard"}
 				>
 					{children}
@@ -225,14 +213,12 @@ const Lead = ({ icon }: { icon?: TIconName }) => {
 interface IMenuItemProps {
 	label: string;
 	icon?: TIconName;
-	/** Keyboard shortcut shown on the right, e.g. "Ctrl+O". */
 	shortcut?: string;
 	/** A second, muted line under the label. */
 	description?: string;
 	/** Shown greyed out: the command can't apply right now. */
 	disabled?: boolean;
 	onClick: () => void;
-	/** "danger" for a command that deletes. */
 	tone?: "danger";
 	/** The pointer or the keyboard came to the item, or left it: to preview what it would do. */
 	onHighlight?: (isHighlighted: boolean) => void;
@@ -278,7 +264,6 @@ interface IMenuLinkItemProps {
 	description?: string;
 	icon?: TIconName;
 	href: string;
-	/** "brand" for the maker's own things. */
 	tone?: "brand";
 }
 
@@ -356,7 +341,6 @@ export const MenuCheckboxItem = ({
 interface IMenuRadioGroupProps<TValue extends string> {
 	value: TValue;
 	onValueChange: (value: TValue) => void;
-	/** MenuRadioItems. */
 	children: ReactNode;
 }
 
@@ -426,7 +410,6 @@ export const MenuGroupLabel = ({ children }: { children: ReactNode }) => {
 interface ISubMenuProps {
 	label: string;
 	icon?: TIconName;
-	/** The submenu's items. */
 	children: ReactNode;
 	disabled?: boolean;
 }
@@ -449,8 +432,6 @@ export const SubMenu = ({ label, icon, children, disabled }: ISubMenuProps) => {
 				<BaseMenu.Positioner className={styles.positioner} sideOffset={2} alignOffset={-5}>
 					<BaseMenu.Popup
 						className={styles.popup}
-						// Closed with the mouse, a menu leaves the keyboard free for the editor's single-key
-						// shortcuts; closed from the keyboard, focus goes back to what opened it.
 						finalFocus={(closeType) => closeType === "keyboard"}
 					>
 						{children}
@@ -466,7 +447,6 @@ interface IContextMenuProps {
 	at: { x: number; y: number } | null;
 	/** Called when it closes: an item was picked, Escape, or a press outside. Set `at` to null. */
 	onClose: () => void;
-	/** MenuItems and the other menu parts. */
 	children: ReactNode;
 }
 

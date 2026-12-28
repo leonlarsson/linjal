@@ -20,14 +20,12 @@ export interface IListable {
 	family: TPatternFamily;
 	/** Whether it has a motion to play: it's a still picture until then. */
 	moves: boolean;
-	/** Everything a search finds it by. */
 	words: string;
 }
 
 interface IExampleSaid {
 	name: string;
 	kind: TPatternKind;
-	/** Its style, as its file has it. */
 	variant?: string;
 	colors: string[];
 	moves: boolean;
@@ -44,7 +42,6 @@ export const styleNameOf = ({ kind, variant = "" }: Pick<IExampleSaid, "kind" | 
 /** Everything a search finds an example by, its colors' names among them. */
 export const searchWordsOf = ({ name, colors, moves, repeats, ...of }: IExampleSaid) => {
 	const kind = patternKindOf(of.kind);
-	// Marks and lines lie on the first color; what covers the picture is made of them all.
 	const isOnGround = kind.family === "strewn" || kind.family === "lines";
 
 	return [

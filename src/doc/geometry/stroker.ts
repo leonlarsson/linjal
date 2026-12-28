@@ -34,7 +34,6 @@ const startDirection = ([p0, p1, p2, p3]: TCurve) =>
 const endDirection = ([p0, p1, p2, p3]: TCurve) =>
 	wayOf(sub(p3, p2)) ?? wayOf(sub(p3, p1)) ?? wayOf(sub(p3, p0));
 
-/** To the side of a direction of travel. */
 const sideways = (direction: TVec, by: number): TVec => [direction[1] * by, -direction[0] * by];
 
 const line = (from: TVec, to: TVec): TCurve => [from, from, to, to];
@@ -94,7 +93,6 @@ const offsetPiece = (curve: TCurve, by: number): TCurve | null => {
 		return line(start, end);
 	}
 
-	// The handles grow or shrink as the piece does: longer round the outside of a bend.
 	const chord = sub(curve[3], curve[0]);
 	const moved = sub(end, start);
 	const size = chord[0] * chord[0] + chord[1] * chord[1];
@@ -141,7 +139,6 @@ const arc = (center: TVec, from: TVec, to: TVec): TCurve[] => {
 	return curves;
 };
 
-/** What goes between one curve's moved end and the next one's moved start, round the point they met at. */
 const joinAt = (
 	corner: TVec,
 	from: TVec,
@@ -157,8 +154,6 @@ const joinAt = (
 
 	const gap = sub(to, from);
 
-	// On the inside of the bend the two overlap: through the corner itself, which the cleaning
-	// up then cuts back to where they cross.
 	if (gap[0] * arriving[0] + gap[1] * arriving[1] <= 0) {
 		return [line(from, corner), line(corner, to)];
 	}
@@ -224,7 +219,6 @@ const reversed = (chain: IChain): IChain => ({
 	curves: [...chain.curves].reverse().map(([p0, p1, p2, p3]): TCurve => [p3, p2, p1, p0]),
 });
 
-/** What closes a line's end: from the end of one side, round or across to the start of the other. */
 const capAt = (
 	end: TVec,
 	direction: TVec,
@@ -395,7 +389,6 @@ export const outlineOfStroke = (
 
 type TOutlined = Pick<TShape, "points" | "edges" | "surfaces" | "fill" | "stroke" | "cornerRadius">;
 
-/** The shape's lines as drawn: its corners rounded, each edge's own width with it. */
 const drawnChains = (shape: TOutlined) => {
 	const baked = structuredClone(shape) as TShape;
 	bakeCorners(baked);
@@ -426,7 +419,6 @@ export const outlineOfShapeStroke = (shape: TOutlined): ICombined | null => {
 		}
 
 		const tapers = ({ shares }: IChain) => stops.length > 0 || shares !== undefined;
-		// A width that changes along the line: the outline it's drawn with, side by side.
 		const outlines = profiledPolygons(chains.filter(tapers), { width, stops, cap, join });
 
 		return [

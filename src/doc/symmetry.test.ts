@@ -113,7 +113,6 @@ describe("how far it turns before it looks the same", () => {
 			const step = turnStepOf(symmetry) * 360;
 			const spots = (turn: number) =>
 				symmetryFrameAt(symmetry, CENTER, turn).copies.map((copy) => {
-					// The same drawing, turned along with its frame.
 					const angle = (turn * Math.PI) / 180;
 					const drawn: TVec = [
 						CENTER[0] + 90 * Math.cos(angle) - 40 * Math.sin(angle),

@@ -103,7 +103,6 @@ const marksOf = (tracks: TTrack[]): IMark[] => {
 	return [...byMoment.values()].sort((a, b) => a.time - b.time);
 };
 
-/** A shape's rows: one per animated property, and one for all of its points. */
 const rowsOf = (tracks: TTrack[], owner: unknown): IRow[] => {
 	const rows: IRow[] = [];
 	const pointTracks = tracks.filter((track) => pointOfProperty(track.property) !== null);
@@ -134,9 +133,6 @@ const rowsOf = (tracks: TTrack[], owner: unknown): IRow[] => {
 const shareOf = (time: number, duration: number) =>
 	({ "--t": clamp(time / duration, 0, 1) }) as CSSProperties;
 
-// ---------------------------------------------------------------- keyframes
-
-/** The keyframes picked, with those of one diamond: it alone, or with Shift added or taken out. */
 const pickMark = (keyIds: string[], adds: boolean) => {
 	const { selectedKeyIds, setSelectedKeyIds } = useEditor.getState();
 	const hasAll = keyIds.every((id) => selectedKeyIds.includes(id));
@@ -153,7 +149,6 @@ const pickMark = (keyIds: string[], adds: boolean) => {
 	return ids;
 };
 
-/** When each of these keyframes is, by its id. */
 const timesOf = (keyIds: string[]) => {
 	const picked = new Set(keyIds);
 	const times = new Map<string, number>();
@@ -182,16 +177,11 @@ const moveKeysBy = (frames: number) => {
 
 interface IKeyMarkProps {
 	mark: IMark;
-	/** Whose keyframe it is: its shape's name, or its track's. */
 	of: string;
 	/** The lanes' ruler, which says how wide a second is. */
 	ruler: RefObject<HTMLDivElement | null>;
 }
 
-/**
- * One diamond. Click picks it (Shift adds), dragging moves every picked keyframe along; with the
- * keyboard Enter picks it and the arrow keys move them (registered once, by the timeline).
- */
 const KeyMark = ({ mark, of, ruler }: IKeyMarkProps) => {
 	const duration = useEditor((s) => s.doc.animation.duration);
 	const framesPerSecond = useEditor((s) => s.doc.animation.framesPerSecond);
@@ -241,7 +231,6 @@ const KeyMark = ({ mark, of, ruler }: IKeyMarkProps) => {
 					const frames = Math.round((dx / width) * duration * framesPerSecond);
 
 					if (stretches) {
-						// With Alt the others stretch with it, about the far end of what's selected.
 						const stretched = stretchedTimes(startTimes, mark.time, frames / framesPerSecond);
 						moveKeys(stretched);
 						showDraggedKey(stretched[draggedId] ?? null);
@@ -276,8 +265,6 @@ const KeyMark = ({ mark, of, ruler }: IKeyMarkProps) => {
 	);
 };
 
-// ---------------------------------------------------------------- the ruler and the playhead
-
 /**
  * How many frames apart the ruler's numbers are: a step an animator counts in (a quarter, a
  * half or a whole second, then round numbers of seconds), the smallest that leaves room for
@@ -295,7 +282,6 @@ const Ruler = () => {
 	const duration = useEditor((s) => s.doc.animation.duration);
 	const framesPerSecond = useEditor((s) => s.doc.animation.framesPerSecond);
 	const frameCount = Math.max(Math.round(duration * framesPerSecond), 1);
-	// A narrow window has room for a quarter of the numbers.
 	const isNarrow = useNarrowLayout();
 	const labelEvery = labelStepOf(frameCount, framesPerSecond) * (isNarrow ? 4 : 1);
 	// About a hundred ticks at most, however long the loop, on a step the numbers fall on.
@@ -365,7 +351,6 @@ const Readout = () => {
 	const duration = useEditor((s) => s.doc.animation.duration);
 	const framesPerSecond = useEditor((s) => s.doc.animation.framesPerSecond);
 	const frameCount = Math.max(Math.round(duration * framesPerSecond), 1);
-	// While a keyframe is dragged, where it's going, in place of the playhead.
 	const dragged = useSyncExternalStore(
 		watchDraggedKey,
 		() => draggedKey.time,
@@ -385,8 +370,6 @@ const Readout = () => {
 		</span>
 	);
 };
-
-// ---------------------------------------------------------------- the bar
 
 const EaseMenu = () => {
 	const tracks = useEditor((s) => s.doc.animation.tracks);
@@ -447,7 +430,6 @@ const EaseMenu = () => {
 	);
 };
 
-/** The parts of the loop with a name; a picture's frames have theirs in the strip. */
 const LoopClips = () => {
 	const doc = useEditor((s) => s.doc);
 	const clipId = useClipInHand((s) => s.clipId);
@@ -669,8 +651,6 @@ const Transport = ({ query, onQueryChange }: ITransportProps) => {
 	);
 };
 
-// ---------------------------------------------------------------- the panel
-
 const effectsNote = (shape: Pick<TShape, "effects">) =>
 	shape.effects
 		.filter((effect) => effect.enabled)
@@ -704,11 +684,9 @@ export const Timeline = () => {
 
 	const showsAll = useEditor((s) => s.preferences.timelineShowsAll);
 	const [query, setQuery] = useState("");
-	// The shapes whose tracks are folded away under their own row.
 	const [foldedIds, setFoldedIds] = useState<string[]>([]);
 	const body = useRef<HTMLDivElement>(null);
 	const [scroll, setScroll] = useState({ top: 0, height: 400 });
-	// The list's own height, to know how many rows fit.
 	useEffect(() => {
 		const element = body.current;
 
@@ -727,8 +705,6 @@ export const Timeline = () => {
 	}, []);
 	const words = query.toLowerCase().split(/\s+/).filter(Boolean);
 	const matches = (text: string) => words.every((word) => text.toLowerCase().includes(word));
-	// Each owner's tracks that have keyframes, and what's selected, looked up once: a document
-	// can have hundreds of shapes, and this runs on every edit.
 	const keyedTracks = useMemo(() => {
 		const byOwner = new Map<string, TTrack[]>();
 
@@ -745,8 +721,6 @@ export const Timeline = () => {
 
 	// The selected shapes; with nothing selected, or asked for all, every shape that moves.
 	const onlySelected = !showsAll && selectedIds.length > 0;
-	// A group with keyframes of its own (its opacity) has a row too, like a shape: it stands
-	// for the group in the list, named for it, and a click on its name selects what's in it.
 	const groups = useEditor((s) => s.doc.groups);
 	const keyedGroups = groups.filter((group) => hasKeys(group.id));
 	// Each keyed group's shapes, however deep, from one walk up from every shape.
@@ -765,7 +739,6 @@ export const Timeline = () => {
 		name: group.name,
 		effects: group.effects,
 		memberIds: membersByGroup.get(group.id) ?? [],
-		// A pattern's tracks are named as its fields are, by its settings.
 		pattern: group.pattern,
 	}));
 	// The document's own keyframes (its background) have a row too, shown with nothing selected:
@@ -773,7 +746,6 @@ export const Timeline = () => {
 	const documentRows = hasKeys(DOCUMENT_ID)
 		? [{ id: DOCUMENT_ID, name: "Document", effects: [], memberIds: [] as string[] }]
 		: [];
-	// The shapes in each group that has a row and is selected whole.
 	const wholeMembers = new Set(
 		groupRows
 			.filter(
@@ -869,7 +841,6 @@ export const Timeline = () => {
 			setTimelineInHand(section.current?.contains(event.target as Node) === true);
 		};
 		window.addEventListener("pointerdown", onPress, true);
-		// Reached with the keyboard, it's in hand as much.
 		const onFocus = (event: FocusEvent) => {
 			setTimelineInHand(section.current?.contains(event.target as Node) === true);
 		};
@@ -900,7 +871,6 @@ export const Timeline = () => {
 				}
 
 				moveKeysBy(frames);
-				// One that lands where another of its row is, or leaves it, is another diamond now.
 				requestAnimationFrame(() => {
 					if (!diamond.isConnected) {
 						lane?.querySelector<HTMLElement>(`[data-key-ids~="${keyIds[0]}"]`)?.focus();
@@ -924,7 +894,6 @@ export const Timeline = () => {
 		const isFoldedNow = foldedIds.includes(shapeId);
 
 		if (isAll) {
-			// With Alt: every shape's tracks at once.
 			setFoldedIds(isFoldedNow ? [] : shown.map((entry) => entry.shape.id));
 
 			return;
@@ -965,7 +934,6 @@ export const Timeline = () => {
 		},
 	};
 
-	// On a lane, a press moves the playhead and a drag draws a box that picks the keyframes in it.
 	const pick = {
 		onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => {
 			if (event.button !== 0) {

@@ -13,7 +13,6 @@ import {
 	type TStretch,
 } from "./ridgelineParts";
 
-/** In how many places a crossing piece is asked whether nearer land hides it. */
 const PIECE_CHECKS = 6;
 
 /** What shows of each line, each hidden by all that's nearer, and where the land ends in the sky. */
@@ -22,7 +21,6 @@ export const seenOf = (
 	places: IPlaces,
 	nets: TPiece[][],
 	{ minY, maxY }: { minY: number; maxY: number },
-	/** The land's own sides from each line to the next, for the rims round it. */
 	sides: TPiece[][] = [],
 ) => {
 	const count = (lines[0]?.ys.length ?? 1) - 1;
@@ -35,7 +33,6 @@ export const seenOf = (
 
 		return lerp(skyline[i], skyline[i + 1], at - i);
 	};
-	/** The part of a crossing piece that nearer land leaves in sight. */
 	const seenPiece = ([a, b]: TPiece): TPiece[] => {
 		const spotAt = (t: number): TVec => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
 		const clearAt = (t: number) => {
@@ -73,7 +70,6 @@ export const seenOf = (
 		seenNets[one] = nets[one].flatMap(seenPiece);
 		seenSides[one] = (sides[one] ?? []).flatMap(seenPiece);
 		finelyBetween(ys, Math.floor(span[0]), Math.ceil(span[1]), fine);
-		// How far in sight each place is: over the nearer land, and under the picture's top.
 		const clearAt = (i: number) => Math.min(skyline[i] - fine[i], fine[i] - minY);
 		const [first, last] = [Math.ceil(begins), Math.floor(ends)];
 		let from: number | null = clearAt(first) > 0 ? begins : null;
@@ -206,7 +202,6 @@ export const curvesOf = (
 			const isWhole = start >= from && end <= to;
 
 			if (length === 1 || (isWhole && joined[node] === 1)) {
-				// A piece too short to draw is left to the next, or to the line's end.
 				const next = Math.min(end, to);
 
 				if (next - at > 1e-6) {
@@ -251,7 +246,6 @@ export const paintAlong = (
 	for (let i = Math.floor(from) + 1; i < to; i++) {
 		const start = Math.max(i - 1, from);
 		const [a, b] = [heightAt(start), heights[i]];
-		// The very places a peak's own colors begin, or end, in the order the line comes to them.
 		const passed = breaks.filter((height) => a > height !== b > height);
 
 		if (a > b) {
@@ -285,7 +279,6 @@ export const paintOf = (
 ): TPaint => {
 	const isKept = new Uint8Array(spots.length);
 	isKept[0] = isKept[spots.length - 1] = 1;
-	// The place that's furthest off a plain blend gets a stop, then each half is asked the same.
 	const keep = (from: number, to: number) => {
 		const [a, b] = [spots[from], spots[to]];
 		const length = b.share - a.share || 1;
@@ -311,7 +304,6 @@ export const paintOf = (
 			keep(at, to);
 		}
 	};
-	// Where a color ends and the next begins there's a stop of each.
 	let start = 0;
 
 	for (let i = 1; i < spots.length; i++) {

@@ -9,8 +9,6 @@ import type { TInk } from "./pixelSprites";
 import type { TLandStyle } from "./pixelThings";
 import { shareFromRight } from "./pixelTime";
 
-/** What every painter of a Pixel land works on: the scene, and how light and far off a place is. */
-
 /** A layer of the land: where it begins at each column, and how it's painted. */
 export interface ILayer {
 	top: Int16Array;
@@ -28,17 +26,13 @@ export interface IScene {
 	screen: IScreen;
 	columns: number;
 	rows: number;
-	/** The picture's measure: about its height, less in one that's tall and narrow. */
 	unit: number;
-	/** The row the land or the water begins at. */
 	horizon: number;
 	style: TLandStyle;
 	hour: IHour;
 	options: TPattern;
 	seed: number;
-	/** The suns and moons, the one the land is lit by first. */
 	lights: { x: number; y: number; r: number; restX: number }[];
-	/** The column the land is lit from, at rest and now. */
 	litFrom: { rest: number; now: number } | null;
 	/** How far into its turn what moves by itself is, and the day. */
 	flow: number;
@@ -47,9 +41,7 @@ export interface IScene {
 	bare: Float32Array;
 	hasOwnLand: boolean;
 	palette: IPalette;
-	/** The ramps that are a thing's own color. */
 	thingRamps: Set<TRamp>;
-	/** Where what's in the water makes it shallow. */
 	shoals: ((x: number, y: number) => number)[];
 }
 

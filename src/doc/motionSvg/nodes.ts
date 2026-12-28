@@ -2,7 +2,6 @@
 export interface INode {
 	tag: string;
 	attributes: Map<string, string>;
-	/** What moves it, written out: they come first inside it. */
 	motions: string[];
 	inside: INode[];
 }
@@ -96,7 +95,6 @@ const everyNode = (nodes: INode[], visit: (one: INode) => void) => {
 	}
 };
 
-/** The definitions a thing refers to, by their ids: what it's painted, cut or filtered with, or shows. */
 const referredBy = ({ attributes }: INode) =>
 	[...attributes].flatMap(([name, value]) => {
 		const id = name === "href" ? value.slice(1) : /^url\(#(.+)\)$/.exec(value)?.[1];
@@ -171,7 +169,6 @@ export const drawnOnce = (nodes: INode[], nextId: () => string): INode[] => {
 	const paths: INode[] = [];
 
 	for (const [key, same] of users) {
-		// What it takes to name it and use it: about this many letters each.
 		if ((same.length - 1) * (key.length + 6) < 24 + same.length * 16) {
 			continue;
 		}

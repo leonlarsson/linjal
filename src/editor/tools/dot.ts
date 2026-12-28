@@ -63,7 +63,6 @@ export const dotTool: ITool = {
 		const state = editor();
 		gestureCount++;
 		const key = `dot-${gestureCount}`;
-		// With the brush stamping a shape, each dot is a stamp of it, and shows as that alone.
 		const { stamps } = state.brush;
 		const isStamping =
 			stamps.enabled &&

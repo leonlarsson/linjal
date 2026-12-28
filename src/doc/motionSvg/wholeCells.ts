@@ -78,7 +78,6 @@ interface ICell {
 	bounds: IBounds;
 }
 
-/** What a slot's outline is at a moment, in the frame. */
 const outlineAt = ({ path }: ISlot, at: number) => {
 	const { runs } = path;
 	let nth = runs.length - 1;
@@ -92,7 +91,6 @@ const outlineAt = ({ path }: ISlot, at: number) => {
 	return cornersOf(run.rows.row(at - run.from));
 };
 
-/** One outline of straight sides, which is all that a cell can be told of. */
 const isPlainCell = ({ path }: ISlot) => path.runs.every(({ make }) => STRAIGHT.test(make));
 
 /** Outlines by where they are, so that only near ones are asked about. */
@@ -138,7 +136,6 @@ class Near {
 		this.cells.delete(cell);
 	}
 
-	/** Those that may lie over an outline. */
 	to({ bounds }: ICell) {
 		const all = this.placesOf(bounds).flatMap((place) => this.byPlace.get(place) ?? []);
 
@@ -154,7 +151,6 @@ export class WholeCells {
 	private readonly moments: number;
 	private readonly matrices: TMatrix[];
 	private readonly shown = new Map<ISlot, Uint8Array>();
-	/** What they're cut by: as far as any of them reaches on the page. */
 	private readonly box: IBounds = { minX: 1 / 0, minY: 1 / 0, maxX: -1 / 0, maxY: -1 / 0 };
 
 	constructor(group: IGroupTrack, frame: Rows, moments: number) {
@@ -176,7 +172,6 @@ export class WholeCells {
 		return points.map((point) => applyMatrix(matrix, point));
 	}
 
-	/** Takes in how far a slot reaches, and gives all that's ever seen of it as one outline. */
 	private cellOf(slot: ISlot): ICell {
 		const { box } = this;
 		const corners = new Map<string, TVec>();
@@ -216,7 +211,6 @@ export class WholeCells {
 		);
 	}
 
-	/** All there is of a cell: one that went and came back is another slot each time. */
 	private joined(cell: ICell, near: Near) {
 		let all = cell;
 
@@ -233,7 +227,6 @@ export class WholeCells {
 		}
 	}
 
-	/** Whether a cell drawn whole at every moment, and cut by the box, is what was drawn. */
 	private isSamePicture({ slots, outline }: ICell) {
 		const { box } = this;
 		const around = outline.reduce(
@@ -258,7 +251,6 @@ export class WholeCells {
 		return true;
 	}
 
-	/** What a cell is painted with, by whichever of its slots is drawn at a moment. */
 	private fillOf(slots: ISlot[]) {
 		const { from } = this.group;
 		const rows = new Rows((slots[0].fill as Rows).size);

@@ -108,7 +108,6 @@ const throwsFor = (id: string, seed: number) => {
 };
 type TThrows = ReturnType<typeof throwsFor>;
 
-/** The design asked for, or one of those there are fewest of. */
 const designFor = <T extends string>(
 	designs: { value: string }[],
 	there: { design: string }[],
@@ -141,11 +140,9 @@ const inksFor = (there: { inks: { tone: number }[] }[], { oneOf }: TThrows) => {
 	return oneOf(INK_ORDERS.filter(([first]) => !taken.includes(first)));
 };
 
-/** How far apart two places are, in shorter sides of a picture as wide as styles are composed for. */
 const apart = (one: IPlace, other: IPlace) =>
 	Math.hypot((one.x - other.x) * (16 / 9), one.y - other.y);
 
-/** How large another rosette is where it's put: as large as there's room for beside the others, or a boss on the one it's put on. */
 const roomFor = (rosettes: TRosette[], at: IPlace, usual: number) => {
 	const room = Math.min(...rosettes.map((one) => (apart(one, at) - one.size / 2) * 2), 2);
 
@@ -198,7 +195,6 @@ export const newRibbon = (
 	const by = oneOf([1, -1]);
 	const ends = [kept(y + 0.12 * by), kept(y + between(0.04, 0.12) * by)];
 	const [start, end] = isEarly ? ends : ends.reverse();
-	// The lowest it hangs is on the longer way from there to an end.
 	const lowest: [number, number] = [
 		thousandths((near + (isEarly ? 1.05 : -0.05)) / 2),
 		kept(y - between(0.03, 0.07) * by),

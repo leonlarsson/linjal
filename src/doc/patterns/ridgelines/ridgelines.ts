@@ -62,7 +62,6 @@ export const ridgelinesIn = (options: TPattern): IPatternMade => {
 	};
 };
 
-/** The land as shapes, the farthest first. */
 const drawnLand = (options: TPattern, lines: ILine[], places: IPlaces): TShape[] => {
 	const { box, colors, ridgelines: land, lineWidth } = options;
 	const looks = looksOf(options, places);
@@ -86,7 +85,6 @@ const drawnLand = (options: TPattern, lines: ILine[], places: IPlaces): TShape[]
 	} as Partial<TShape>);
 	const shapeOf = (rest: Partial<TShape>): TShape => ({ ...plain, id: newId(), ...rest });
 	const joined = lines.map(({ ys }) =>
-		// A line colored bit by bit needs its bits.
 		joinedRuns(ys, shorter * 0.00025, glows && !looks.isLinePlain ? 4 : LONGEST_CURVE),
 	);
 
@@ -95,7 +93,6 @@ const drawnLand = (options: TPattern, lines: ILine[], places: IPlaces): TShape[]
 		Math.min(lineWidth * (1 + land.widthGrowth * along), gap * MOST_INK);
 	const strokeOf = (line: ILine, paint: TPaint) =>
 		patternStrokeOf({ ...options, lineWidth: widthOf(line) }, paint as TStroke["paint"]);
-	/** A line's own paint over a stretch of it, as far as it's there. */
 	const linePaintOf = (line: ILine, from: number, to: number, shown = 1): TPaint => {
 		const air = looks.airAt(line);
 		const colorAt = (at: number, height: number) => {
@@ -167,7 +164,6 @@ const drawnLand = (options: TPattern, lines: ILine[], places: IPlaces): TShape[]
 		});
 	};
 
-	/** The land under a line, down to where the next one's covers it. */
 	const areaOf = (i: number, hasLine: boolean): TShape => {
 		const line = lines[i];
 		const idOf = numberedIds("r");
@@ -183,7 +179,6 @@ const drawnLand = (options: TPattern, lines: ILine[], places: IPlaces): TShape[]
 		const left = pointOf(idOf(), ...(end?.left ?? [xAt(line.span[0]), floor]));
 		const hidden = { isHidden: true };
 		const net = netOf(hasLine ? nets[i] : [], places, idOf);
-		// The box its paint is laid across, as the display list has it.
 		let top = Math.min(floor, ...net.points.map(({ y }) => y));
 		points.forEach(({ y }, k) => {
 			const [into, out] = [edges[k - 1]?.handleB, edges[k]?.handleA];
@@ -207,7 +202,6 @@ const drawnLand = (options: TPattern, lines: ILine[], places: IPlaces): TShape[]
 	};
 
 	const sides = land.rims.length > 0 ? sidesOfLand(options, lines, places) : [];
-	/** The rims, over the land they run round. */
 	const rimsOf = (seen: ReturnType<typeof seenOf> | null) => [
 		...(front ? [faceOf(front)] : []),
 		...land.rims.map((rim, i) =>
@@ -243,7 +237,6 @@ const drawnLand = (options: TPattern, lines: ILine[], places: IPlaces): TShape[]
 		),
 	];
 
-	// Filled land hides what's behind it anyway, and one shape a line is half as many.
 	if (!glows && (land.hiddenLines === "covered" || (isFilled && land.hiddenLines === "cut"))) {
 		return [
 			...lines.map((_, i) => areaOf(i, true)),
@@ -259,7 +252,6 @@ const drawnLand = (options: TPattern, lines: ILine[], places: IPlaces): TShape[]
 		shapes.push(silhouetteOf(seen.skyline, places, box.maxY, shapeOf, colors[0]));
 	}
 
-	/** What's drawn of a line, and of those that cross it on their way to the next. */
 	const partsOf = (i: number, idOf: () => string, lookOf?: (at: number) => Partial<TEdge>) => {
 		const stretches: TStretch[] = seen?.stretches[i] ?? [lines[i].span];
 		const curves = curvesOf(lines[i], places, joined[i], stretches, idOf, lookOf);

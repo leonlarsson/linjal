@@ -249,7 +249,6 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 																													? "Light runs round every rim, and the pieces of glass float about."
 																													: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
-			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: (settings) =>
 				settings.kind === "nuIndustrial"
 					? settings.variant === "tape"
@@ -269,8 +268,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 											? 20
 											: ["pixelLand", "guilloche"].includes(settings.kind)
 												? 12
-												: // A repeat for each ink, slowly: a high contrast that hurries by flickers.
-													settings.kind === "opArt"
+												: settings.kind === "opArt"
 													? 8 *
 														(settings.opArt.inksBy === "turn"
 															? Math.max(settings.colors.length - 1, 1)
@@ -687,7 +685,6 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		},
 		trackFor: (settings, duration, { speed, amount }) => {
 			const { path, x } = firstLampOf(settings) ?? { path: "", x: 0.5 };
-			// Towards the side with more room for it.
 			const to = snapTo(x + (x > 0.5 ? -amount : amount) / 100, 0.001);
 
 			return outAndBack(path, x, to, duration, speed);

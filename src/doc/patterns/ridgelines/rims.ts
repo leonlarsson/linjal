@@ -23,7 +23,6 @@ export const rimOf = (
 	const idOf = numberedIds("e");
 	const points: TPoint[] = [];
 	const edges: TEdge[] = [];
-	/** The point at a place, one for all that end there. */
 	const at = ([x, y]: TVec) => {
 		const known = points.find((one) => Math.hypot(one.x - x, one.y - y) < 0.02);
 		const point = known ?? pointOf(idOf(), x, y);
@@ -39,7 +38,6 @@ export const rimOf = (
 			edges.push(edgeOf(idOf(), at(a), at(b), rest));
 		}
 	};
-	/** An edge of the slab from side to side, bowed as the lines are, over a stretch of its way. */
 	const across = ([a, b]: [TVec, TVec], [from, to]: [number, number]) => {
 		const [start, end] = [lerp(a[0], b[0], from), lerp(a[0], b[0], to)];
 		const flat = a[1] - bow * ((a[0] - middle) / half) ** 2;
@@ -104,7 +102,6 @@ export const rimOf = (
 	across([frontLeft, frontRight], [0, 1]);
 
 	if (rim.drop > 0) {
-		// Seen from above, the front's own edges run together a little on their way down.
 		const down = rim.drop * height;
 		const inward = frontLeanOf(options, down);
 		const feet: [TVec, TVec] = [
@@ -119,7 +116,6 @@ export const rimOf = (
 	return { points, edges };
 };
 
-/** Pieces in the order they come, those that go on from each other together. */
 const chainsOf = (pieces: TPiece[]): TPiece[][] => {
 	const chains: TPiece[][] = [];
 
@@ -136,7 +132,6 @@ const chainsOf = (pieces: TPiece[]): TPiece[][] => {
 	return chains;
 };
 
-/** Pieces that go on from each other in a straight line made one. */
 const straightened = (pieces: TPiece[]): TPiece[] => {
 	const made: TPiece[] = [];
 

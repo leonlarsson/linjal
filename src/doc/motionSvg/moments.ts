@@ -8,7 +8,6 @@ import type { TFollow } from "../schema/shape";
 export interface IMoment {
 	time: number;
 	share: number;
-	/** One of the frames, spread evenly; the rest are where something changes between two of them. */
 	isFrame: boolean;
 }
 
@@ -38,7 +37,6 @@ const turnsOfEffect = (effect: TEffect, duration: number): ITurn[] => {
 
 	switch (effect.kind) {
 		case "pulse":
-			// Up to its peak, then down again.
 			return [...at(0), ...at(0.12)];
 		case "blink":
 			return [...at(0, true), ...at(Math.min(Math.max(amount, 0), 1), true)];
@@ -65,7 +63,6 @@ const turnsOfFollow = (follow: TFollow, duration: number): ITurn[] => {
 		return [...at(0), ...at(0.5)];
 	}
 
-	// Where it comes to the end of its line and starts over.
 	return at(mod(follow.isReversed ? follow.startShare : -follow.startShare, 1));
 };
 

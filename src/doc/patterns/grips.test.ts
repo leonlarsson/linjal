@@ -45,7 +45,6 @@ describe("what of a pattern is taken hold of", () => {
 	});
 });
 
-/** What a pattern draws at a size: every number of its shapes, whose ids are new each time. */
 const drawnAt = (settings: ReturnType<typeof startingSettingsOf>, size: number) => {
 	const box = { minX: 0, minY: 0, maxX: PICTURE.width, maxY: PICTURE.height };
 	const numbers: number[] = [];
@@ -68,7 +67,6 @@ describe("where a size starts", () => {
 		(id) => {
 			const { sizeRange, sizeStep = 1 } = patternKindOf(id);
 			const start = startingSettingsOf(id);
-			// What bends Op art goes on changing a little under the finest its figures get.
 			const settings = { ...start, opArt: { ...start.opArt, warps: [], tunnels: [] } };
 			const [least] = sizeRangeIn(settings, PICTURE);
 			const { pull } = patternGripsOf({ ...settings, size: 1 }, PICTURE);

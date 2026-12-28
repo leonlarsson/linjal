@@ -14,7 +14,6 @@ import { type IWrap, stepped, wayIntoTile } from "./wrap";
  * two edges can be held to one another to a thousandth of a px.
  */
 
-/** A straight piece of a line, and how far along its line it lies. */
 interface IPiece {
 	from: TVec;
 	to: TVec;
@@ -22,7 +21,6 @@ interface IPiece {
 	long: number;
 }
 
-/** One thing drawn, made ready to be asked whether it covers a place. */
 interface ICover {
 	bounds: IBounds;
 	covers: (at: TVec) => boolean;
@@ -73,7 +71,6 @@ const linesOf = (path: TPath): ILine[] => {
 				const [, x1, y1, x2, y2, x, y] = segment;
 				const curve: TCurve = [from, [x1, y1], [x2, y2], [x, y]];
 				const pieces = flattenCurve(curve, 40);
-				// Cut twice as fine it's a quarter as far off, which says how long it really is.
 				const finer = lengthOf(flattenCurve(curve, 80));
 				add(line, pieces, (finer * 4 - lengthOf(pieces)) / 3);
 				break;
@@ -122,7 +119,6 @@ const boundsAround = (lines: { spots: TVec[] }[], pad: number): IBounds => {
 	return bounds;
 };
 
-/** How large a square of the page things are looked up by. */
 const SQUARE = 6;
 
 /** Things by the squares of the page they reach, so a place asks only those near it. */
@@ -158,7 +154,6 @@ const holderOf = (lines: { spots: TVec[] }[], isNonzero: boolean) => {
 	const sides = lines.flatMap(({ spots }) =>
 		spots.map((from, i): [TVec, TVec] => [from, spots[(i + 1) % spots.length]]),
 	);
-	// By rows alone: a side counts for every place to its left.
 	const sidesNear = byPlace(sides, ([a, b]) => ({
 		minX: 0,
 		maxX: 0,
@@ -235,7 +230,6 @@ const strokeHolderOf = (
 			const share = (at[0] - from[0]) * along[0] + (at[1] - from[1]) * along[1];
 			const aside = Math.abs((at[0] - from[0]) * along[1] - (at[1] - from[1]) * along[0]);
 			const reach = cap === "butt" ? 0 : half;
-			// Every dash that can reach here, the part of it on this piece.
 			const first = Math.floor((start + Math.max(share - reach, 0) + dashOffset) / period) - 1;
 
 			for (let turn = first; turn <= first + 3; turn++) {
@@ -295,7 +289,6 @@ const colorsOf = (paint: TResolvedPaint): ((at: TVec) => [number, number, number
 	}
 };
 
-/** Everything a picture draws, the lowest first, ready to be asked. The clip at the tile's own edge is left out. */
 const coversOf = (list: IDisplayList) => {
 	const covers: { covers: ICover[]; opacity: number; clips: ((at: TVec) => boolean)[] }[] = [];
 
@@ -344,7 +337,6 @@ const coversOf = (list: IDisplayList) => {
 		covers.push({
 			covers: own,
 			opacity: group.opacity,
-			// The first is the tile's own edge.
 			clips: (group.clips ?? []).slice(1).map((clip) => holderOf(linesOf(clip), false)),
 		});
 	}
@@ -391,7 +383,6 @@ export const colorsAcross = (list: IDisplayList): TColorAt => {
 			}
 		}
 
-		// How much of it is covered at all is compared as well: a gap is a fault.
 		return [...shown, (1 - left) * 255];
 	};
 };
@@ -404,7 +395,6 @@ const said = ([x, y]: TVec) => `${x.toFixed(3)}, ${y.toFixed(3)}`;
 /** How near to each other what crosses one edge and what comes in at the other must be, in px. */
 const APART = 1e-3;
 
-/** How far off an edge it's looked at, to either side: right on it, a cell's own side can lie. */
 const ASIDE = [0.0137, -0.0137];
 
 /**
@@ -437,8 +427,6 @@ export const seamFault = (colorAt: TColorAt, wrap: IWrap, spots = 160): string |
 				from[0] + along[0] * share + aside[0] * off,
 				from[1] + along[1] * share + aside[1] * off,
 			];
-			// The step lands past the far edge's end for half of a half-drop: that half is the
-			// neighbour's, one straight step back.
 			const across = (at: TVec): TVec => {
 				const to: TVec = [at[0] + by[0], at[1] + by[1]];
 
@@ -483,7 +471,6 @@ export const seamFault = (colorAt: TColorAt, wrap: IWrap, spots = 160): string |
 					continue;
 				}
 
-				// The color changes between these two: find where, and ask a hair to either side.
 				while ((high - low) * long > 1e-5) {
 					const middle = (low + high) / 2;
 

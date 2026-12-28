@@ -40,7 +40,6 @@ export const inkOn = (ground: string, colors: string[], least: number) => {
 };
 
 export interface ITones {
-	/** The loudest color of the set that words can be read on. */
 	ground: string;
 	/** The rest of the set, the most colorful first: there are always three, some the same ones again. */
 	blocks: [string, string, string];

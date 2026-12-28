@@ -25,7 +25,6 @@ export const isometricCityKind: IPatternKind = {
 	simpleOwn: ["city.fullness"],
 	pictured: ["height"],
 	ground: "covered",
-	// The streets, the low quarters and the parks, and from there up to the tallest towers.
 	colorSets: [
 		{ name: "Afterwork", colors: ["#1b1546", "#5a3fc0", "#e2488c", "#ff9455", "#ffe2a3"] },
 		{ name: "Night neon", colors: ["#080b20", "#14506e", "#6a35c9", "#ff3f8e", "#ffd45c"] },

@@ -27,10 +27,8 @@ import type { IPrintLayout } from "./printLayout";
  * cut away, and none of it is seen on the poster.
  */
 
-/** How much of the paper is left to print on at the least, each way, in mm. */
 const LEAST_PRINTED = 10;
 
-/** How wide the lines are, in points: those to cut along, and those to lay the next sheet on. */
 const CUT_WIDTH = 0.25;
 const LAY_WIDTH = 0.5;
 /** What's white round a dashed line, so it shows on a picture of any color. */
@@ -40,27 +38,19 @@ const LAY_GROUND = 1.5;
  * as soon as a sheet is glued a hair off, while the picture goes on under it and shows nothing.
  */
 const LAY_INSET = 1;
-/** How long a dash is, and what's between two, in mm. */
 const DASH = 2;
 
-/** How tall a label's letters are, and how much white is round them, in mm. */
 const LETTER_HEIGHT = 2;
 const LETTER_ROOM = 0.8;
 /** How far from the picture a label is that has no strip to lie in, in mm. */
 const LABEL_GAP = 0.6;
 
-/** How near two places in points count as one. */
 const NEARLY = 0.01;
 
-/** One way of a poster, across or down, in points. */
 interface IWay {
-	/** How many sheets it takes. */
 	count: number;
-	/** How far the next sheet lies from this one. */
 	step: number;
-	/** Where the finished poster starts, from the first sheet's printed corner. */
 	start: number;
-	/** How long the finished poster is. */
 	length: number;
 	overlap: number;
 }
@@ -75,10 +65,8 @@ const wayOf = (length: number, printed: number, overlap: number): IWay => {
 
 interface ISheets {
 	orientation: TOrientation;
-	/** A sheet, in points. */
 	sheet: ISize;
 	margin: number;
-	/** What of a sheet is printed on. */
 	printed: ISize;
 	overlap: number;
 }
@@ -102,13 +90,11 @@ const sheetsOf = (drawing: ISize, settings: TPrintSettings, orientation: TOrient
 	};
 };
 
-/** What the sheets asked for cover once they're glued. */
 const coveredBy = ({ printed, overlap }: ISheets, { columnCount, rowCount }: TPosterSettings) => ({
 	width: (printed.width - overlap) * columnCount + overlap,
 	height: (printed.height - overlap) * rowCount + overlap,
 });
 
-/** How large the poster and the picture on it come out, in points. */
 const sizesOf = (drawing: ISize, settings: TPrintSettings, sheets: ISheets) => {
 	const { poster, placement, pixelsPerInch } = settings;
 	const perPx = 72 / pixelsPerInch;
@@ -172,7 +158,6 @@ const bestSheets = (drawing: ISize, settings: TPrintSettings): ISheets => {
 
 	const turned = sheetsOf(drawing, settings, other);
 	const { poster } = settings;
-	/** How good a way is: larger is better. */
 	const worthOf = (sheets: ISheets) => {
 		if (poster.size === SHEETS_SIZE) {
 			const area = coveredBy(sheets, poster);
@@ -196,7 +181,6 @@ const bestSheets = (drawing: ISize, settings: TPrintSettings): ISheets => {
 export const posterOrientationOf = (drawing: ISize, settings: TPrintSettings) =>
 	bestSheets(drawing, settings).orientation;
 
-/** A line in dashes, from one place to another straight across or down. */
 const dashed = (x: number, y: number, toX: number, toY: number): TPath => {
 	const length = Math.hypot(toX - x, toY - y);
 	const dash = DASH * POINTS_PER_MM;
@@ -215,7 +199,6 @@ const dashed = (x: number, y: number, toX: number, toY: number): TPath => {
 	}).flat();
 };
 
-/** What a mark is drawn from: a sheet, the picture on it, and which sides another one goes over. */
 interface IMarkedSheet {
 	page: ISize;
 	shown: IBounds;
@@ -253,7 +236,6 @@ const linesOf = ({ page, shown, next }: IMarkedSheet): IPrintMarks[] => {
 		cuts.push(["M", 0, maxY + out], ["L", page.width, maxY + out]);
 	}
 
-	// All of these, the white round them too, are under the next sheet.
 	const lays = [
 		...layPlacesOf(next.x, maxX).map((x) => [x, minY, x, maxY] as const),
 		...layPlacesOf(next.y, maxY).map((y) => [minX, y, maxX, y] as const),
@@ -314,7 +296,6 @@ const wordsPath = (text: string) => {
 	for (const letter of text) {
 		const glyph = glyphs[letter];
 		path.push(...transformPath(outlineOf(letter), [scale, 0, 0, scale, x, 0]));
-		// A space is as wide as half a figure.
 		x += (glyph?.advance ?? glyphs["0"].advance / 2) * scale;
 	}
 
@@ -330,7 +311,6 @@ const labelOf = ({ page, shown, next, column, row }: IMarkedSheet): IPrintMarks[
 	const room = LETTER_ROOM * POINTS_PER_MM;
 	const { path, width } = wordsPath(`ROW ${row + 1} COLUMN ${column + 1}`);
 	const [long, tall] = [width * size + room * 2, size + room * 2];
-	/** The label with the middle of its left side at a place, running across the picture or down it. */
 	const labelAt = (x: number, y: number, isDown: boolean): IPrintMarks[] => {
 		const turn = ([along, off]: [number, number]): [number, number] =>
 			isDown ? [x - off, y + along] : [x + along, y + off];
@@ -350,7 +330,6 @@ const labelOf = ({ page, shown, next, column, row }: IMarkedSheet): IPrintMarks[
 			{ path: transformPath(path, matrix), lineWidth: null },
 		];
 	};
-	/** From where the dashed line and its white end to where the strip does. */
 	const taken = LAY_INSET * POINTS_PER_MM + LAY_GROUND;
 	const middleOf = (from: number, to: number) => (from + taken + to) / 2;
 	const holds = (from: number, to: number) => to - from - taken >= tall;
@@ -384,7 +363,6 @@ export const layOutPoster = (drawing: ISize, settings: TPrintSettings): IPrintLa
 	const { scale, picture, finished } = sizesOf(drawing, settings, sheets);
 	const across = wayOf(finished.width, printed.width, overlap);
 	const down = wayOf(finished.height, printed.height, overlap);
-	/** What of a poster's length one sheet shows, on that sheet. */
 	const partOf = ({ step, start, length }: IWay, at: number, longest: number) => ({
 		from: margin + Math.max(start - at * step, 0),
 		to: margin + Math.min(start + length - at * step, longest),

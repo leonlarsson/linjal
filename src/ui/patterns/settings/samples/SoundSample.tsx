@@ -3,7 +3,6 @@ import type { TSpectrogramVoice } from "#/doc/patterns/spectrogram/spectrogramSo
 
 import styles from "../PatternSettings.module.css";
 
-/** What each sound looks like in a spectrogram, small. */
 const PATHS: Record<TSpectrogramVoice["sound"], string> = {
 	call: "M7 3C8 11 10 13 13 12S19 7 21 4",
 	voice: "M5 14Q14 10 23 14M5 11Q14 5 23 11M5 8Q14 0 23 8",

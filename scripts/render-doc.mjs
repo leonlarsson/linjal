@@ -46,7 +46,6 @@ try {
 	}
 
 	if (extname(out) === ".gif") {
-		// The whole loop as a GIF, as the export dialog makes it.
 		const result = await page.evaluate(
 			async ({ input, scale }) => {
 				const { repairDoc } = await import("/src/doc/checking/repair.ts");

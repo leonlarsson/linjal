@@ -37,7 +37,6 @@ interface IMoment {
 }
 
 interface IScaled extends IMoment {
-	/** Pixels per document unit. */
 	scale: number;
 }
 
@@ -45,7 +44,6 @@ interface IGifFrame extends IScaled {
 	look: IGifLook;
 	/** What it looks like, where that has been drawn already. It's handed over, and gone after. */
 	pixels: TPixels | null;
-	/** The file's first, which starts with what a GIF opens with. */
 	isFirst: boolean;
 }
 
@@ -59,10 +57,8 @@ export interface IExportWork {
 
 /** Each thing that's made of a frame. */
 export interface IExportMade {
-	/** To be drawn from: it's let go of once it has been used. */
 	picture: CanvasImageSource;
 	pixels: TPixels;
-	/** Its bytes in the file. */
 	gifFrame: Uint8Array<ArrayBuffer>;
 	list: IDisplayList;
 }
@@ -87,7 +83,6 @@ const pixelsOf = (listOf: TListOf, scale: number): ImageData => {
 	return pixels;
 };
 
-/** Handed to a worker that then failed, a frame's pixels are gone, and it's drawn again. */
 const hasPixels = (pixels: TPixels | null): pixels is TPixels => !!pixels?.data.length;
 
 /** How long what a GIF opens with is, in bytes: its size, its colors and whether it repeats. */

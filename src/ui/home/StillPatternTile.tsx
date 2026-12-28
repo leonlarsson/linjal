@@ -22,7 +22,6 @@ const STILLS = import.meta.glob<string>("./pictures/still/*.webp", {
 
 interface IStillPatternTileProps {
 	piece: IStartPattern;
-	/** What lines become in it, once there are any. */
 	look: ILineLook;
 	lines: IDrawnLine[];
 	colors: string[];

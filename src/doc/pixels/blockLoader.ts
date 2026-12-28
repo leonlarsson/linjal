@@ -29,7 +29,6 @@ export const loadBlocks = (): Promise<TBlockKit> => {
 			return loaded;
 		},
 		(error: unknown) => {
-			// The connection was gone, say: the next to need them asks again.
 			coming = null;
 			throw error;
 		},

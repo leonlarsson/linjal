@@ -81,7 +81,6 @@ const SORT_NAMES: Record<TPixelThingSort, string> = {
 	undergrowth: "Undergrowth",
 };
 
-/** The looks that have a name of their own, one of them and several. */
 const LOOK_NAMES: Partial<Record<TPixelThing["look"], [string, string]>> = {
 	pine: ["Pine", "Pines"],
 	fir: ["Fir", "Firs"],
@@ -199,7 +198,6 @@ export const pixelLooksOf = (sort: TPixelThingSort) => [
 	...LOOKS[sort].map(([value, label]) => ({ value, label })),
 ];
 
-/** What one put there by hand starts as large as. */
 const SIZES: Record<TPixelThingSort, number> = {
 	sun: 0.22,
 	moon: 0.16,

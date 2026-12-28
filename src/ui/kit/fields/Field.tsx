@@ -9,11 +9,9 @@ import styles from "./Fields.module.css";
 
 interface IFieldProps {
 	label: string;
-	/** The control. */
 	children: ReactNode;
 	/** A small control at the far right of the row (a 20px square), e.g. a keyframe button. */
 	action?: ReactNode;
-	/** What the field is for: shown as a tooltip on the label. */
 	hint?: ReactNode;
 	/** The id of the control the label is for, so clicking the label focuses it. */
 	htmlFor?: string;

@@ -14,28 +14,22 @@ import { recolorPixels } from "./recolorPixels";
  * holds the canvas a pattern grows on, so the growing never waits for the page nor the page for it.
  */
 export type TStageAsk =
-	/** The canvas to grow patterns on. */
 	| { kind: "canvas"; canvas: OffscreenCanvas }
 	| {
 			kind: "grow";
 			token: number;
-			/** What to show: the whole of it, or a few of its things while the whole is made elsewhere. */
 			picture: IPatternPicture;
 			/** The whole comes later, as `fine`. */
 			isQuick: boolean;
-			/** How many of the screen's pixels there are to one of the page's. */
 			ratio: number;
 			/** The line it grows out of, on the page; without one it's there at once. */
 			line: TVec[] | null;
 			/** Over what's on the canvas, or over nothing. */
 			isOverLast: boolean;
-			/** It's what's on the canvas in other colors, which is shown at once by changing them there. */
 			recolor: { from: string[]; to: string[] } | null;
 	  }
-	/** The whole of what was asked for with that token. */
 	| { kind: "fine"; token: number; bitmap: ImageBitmap }
 	| { kind: "clear"; token: number }
-	/** A picture of a pattern, to be handed back. */
 	| { kind: "still"; token: number; picture: IPatternPicture; width: number };
 
 export type TStageReply =
@@ -46,7 +40,6 @@ type TReply = (reply: TStageReply, transfer?: Transferable[]) => void;
 
 /** How long a pattern takes to grow out of its line, in ms. */
 const GROWS_IN = 1000;
-/** How many pixels are given other colors one by one: a moment's work on a slow computer. */
 const QUICK_PIXELS = 120_000;
 
 const canvasOf = (width: number, height: number) => {
@@ -103,7 +96,6 @@ const pathOf = (line: TVec[], scale: number) => {
 export const makeStageWork = (reply: TReply) => {
 	let stage: OffscreenCanvas | null = null;
 	let latest = 0;
-	/** The whole of what's shown, once it's made; and what has grown as far as it does. */
 	let fine: { token: number; bitmap: ImageBitmap } | null = null;
 	let grown = 0;
 	/** What shows is the pattern before it in other colors, waiting for its own. */
@@ -117,7 +109,6 @@ export const makeStageWork = (reply: TReply) => {
 		}
 	};
 
-	/** What's on the canvas in other colors, near enough for the moment the real one takes. */
 	const recolored = (from: string[], to: string[]) => {
 		if (!stage || stage.width < 2) {
 			return false;
@@ -157,7 +148,6 @@ export const makeStageWork = (reply: TReply) => {
 			isRecolored = isQuick;
 
 			if (isQuick) {
-				// The whole is on its way.
 				return;
 			}
 

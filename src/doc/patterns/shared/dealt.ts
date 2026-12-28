@@ -1,14 +1,11 @@
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 
 interface IDealt {
-	/** Where its settings are, among a pattern's. */
 	group: keyof TPatternSettings;
 	/** The switch that says they're laid out by the kind, and the list they're in once they aren't. */
 	deals: string;
 	list: string;
-	/** Another style lays them out another way. */
 	goesByStyle: boolean;
-	/** Its count is how many of them there are. */
 	goesByCount: boolean;
 }
 
@@ -38,7 +35,6 @@ const DEALT: Partial<Record<TPatternSettings["kind"], IDealt>> = {
 		group: "split",
 		deals: "dealsFigures",
 		list: "figures",
-		// Its styles are ways to draw the same figures.
 		goesByStyle: false,
 		goesByCount: false,
 	},

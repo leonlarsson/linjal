@@ -63,8 +63,6 @@ const binaryOf = (bytes: Uint8Array) => {
 
 const bytesOf = (text: string) => Uint8Array.from(text, (char) => char.charCodeAt(0) & 0xff);
 
-// Reading tokens --------------------------------------------------------------------------
-
 const isWhite = (code: number) =>
 	code === 32 || code === 10 || code === 13 || code === 9 || code === 12 || code === 0;
 const DELIMITERS = new Set("()<>[]{}/%");
@@ -93,7 +91,6 @@ const skipWhite = (lexer: ILexer) => {
 		if (isWhite(code)) {
 			lexer.at++;
 		} else if (code === 37) {
-			// A comment, to the end of its line.
 			while (lexer.at < text.length && text[lexer.at] !== "\n" && text[lexer.at] !== "\r") {
 				lexer.at++;
 			}
@@ -298,8 +295,6 @@ const readValue = (lexer: ILexer, first: TToken | null = readToken(lexer)): TPdf
 	}
 };
 
-// The file's objects ---------------------------------------------------------------------
-
 interface IPdfFile {
 	objects: Map<number, TPdf>;
 }
@@ -365,8 +360,6 @@ const objectsOf = (bytes: Uint8Array, text: string): Map<number, TPdf> => {
 
 	return objects;
 };
-
-// Unpacking streams ----------------------------------------------------------------------
 
 const inflate = async (bytes: Uint8Array): Promise<Uint8Array> => {
 	const stream = new Blob([bytes as BlobPart])
@@ -519,8 +512,6 @@ const unpackObjectStreams = async (file: IPdfFile) => {
 	}
 };
 
-// Colours ---------------------------------------------------------------------------------
-
 type TColorSpace =
 	| { kind: "gray" | "rgb" | "cmyk" | "lab" | "pattern" }
 	| { kind: "tint"; alternate: TColorSpace; tintOf: (inputs: number[]) => number[]; count: number }
@@ -587,12 +578,10 @@ const rgbIn = (space: TColorSpace, values: number[]): TRgb => {
 			);
 		}
 		default:
-			// A pattern: a mid grey stands in for it.
 			return [0.5, 0.5, 0.5];
 	}
 };
 
-/** A function from a tint to the alternate space's components (an exponential one is read; others go grey). */
 const tintFunctionOf = (
 	file: IPdfFile,
 	value: TPdf,
@@ -610,7 +599,6 @@ const tintFunctionOf = (
 		return ([t = 1]) => from.map((start, i) => start + t ** exponent * ((to[i] ?? 1) - start));
 	}
 
-	// Unknown: the more ink, the darker, in whatever the alternate space is.
 	return ([t = 1]) =>
 		outputs === 4 ? [0, 0, 0, t] : outputs === 3 ? [1 - t, 1 - t, 1 - t] : [1 - t];
 };
@@ -638,7 +626,6 @@ const colorSpaceOf = (file: IPdfFile, value: TPdf, resources: TPdf, depth = 0): 
 			case "Pattern":
 				return { kind: "pattern" };
 			default: {
-				// A name of the page's own colour spaces.
 				const named = entryOf(file, entryOf(file, resources, "ColorSpace"), space.value);
 
 				return named === null ? GRAY : colorSpaceOf(file, named, resources, depth + 1);
@@ -707,8 +694,6 @@ const hexOf = ([r, g, b]: TRgb) =>
 		)
 		.join("")}`;
 
-// Drawing the page ------------------------------------------------------------------------
-
 interface IGraphicsState {
 	matrix: TMatrix;
 	fillSpace: TColorSpace;
@@ -740,7 +725,6 @@ const JOINS = ["miter", "round", "bevel"];
 
 interface IDrawing {
 	file: IPdfFile;
-	/** From the page's space to the SVG's: the page box's corner to the origin, y downward. */
 	page: TMatrix;
 	paths: string[];
 	skippedCount: number;
@@ -917,7 +901,6 @@ const drawContent = async (
 		const n = numbers();
 
 		switch (token.value) {
-			// The graphics state.
 			case "q":
 				stack.push({ ...state, dash: [...state.dash] });
 				break;
@@ -951,7 +934,6 @@ const drawContent = async (
 			case "gs":
 				applyGraphicsState(operands[0]);
 				break;
-			// Paths.
 			case "m": {
 				const [x, y] = place(n[0] ?? 0, n[1] ?? 0);
 				path.push(`M${thousandths(x)} ${thousandths(y)}`);
@@ -994,7 +976,6 @@ const drawContent = async (
 				current = corners[0];
 				break;
 			}
-			// Painting.
 			case "f":
 			case "F":
 				paint(true, false, false);
@@ -1032,7 +1013,6 @@ const drawContent = async (
 			case "W*":
 				isClipping = true;
 				break;
-			// Colours.
 			case "g":
 				state.fillSpace = GRAY;
 				setColor(false);
@@ -1081,7 +1061,6 @@ const drawContent = async (
 				await drawObject(operands[0] ?? null);
 				break;
 			case "BT": {
-				// Text, to its end.
 				drawing.skippedCount++;
 
 				for (let inner = readToken(lexer); inner; inner = readToken(lexer)) {
@@ -1093,7 +1072,6 @@ const drawContent = async (
 				break;
 			}
 			case "BI": {
-				// A picture inside the content: passed over to its end.
 				drawing.skippedCount++;
 				const end = content.slice(lexer.at).search(/\sEI(\s|$)/);
 				lexer.at = end < 0 ? content.length : lexer.at + end + 3;
@@ -1113,7 +1091,6 @@ const drawContent = async (
 	}
 };
 
-/** The first page of the page tree, with what it takes from the pages around it. */
 const firstPageOf = (file: IPdfFile): IPdfDict | null => {
 	const typeOf = (value: TPdf) => {
 		const type = entryOf(file, value, "Type");

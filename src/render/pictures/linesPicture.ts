@@ -10,11 +10,9 @@ export interface ILinesRequest {
 	id: number;
 	lines: IDrawnLine[];
 	colors: string[];
-	/** The place they're drawn in. */
 	size: ISize;
 	/** The side of the square round its middle the picture is of, large enough to turn in. */
 	side: number;
-	/** Pixels of the picture to one of the page's. */
 	ratio: number;
 }
 

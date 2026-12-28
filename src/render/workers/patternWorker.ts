@@ -42,7 +42,6 @@ const scope = self as unknown as {
 };
 
 let send = newListSender();
-/** Ready once the blocks its pixel pictures are made of are here, which most documents have none of. */
 let answerExport: Promise<ReturnType<typeof newExportAnswerer>> | null = null;
 
 scope.onmessage = ({ data }) => {

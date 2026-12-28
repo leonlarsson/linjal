@@ -22,16 +22,13 @@ import { noStroke } from "./noStroke";
 /** The loop in seconds, and how many times the light goes through in it. */
 const DURATION = 4;
 const LAPS = 2;
-/** How much the front of the glass hides of what's inside it, as the last two digits of a color. */
 const FRONT_ALPHA = "47";
 const WIDTH = 768;
 const HEIGHT = 432;
-/** The colours white light comes apart into, from the least bent to the most. */
 const BANDS = ["#ff3b4e", "#ff8a3d", "#ffd93d", "#3ddc84", "#3d9bff", "#9b5cff"];
 /** How much the glass bends the least and the most bent colour: far more apart than real glass, to open the fan. */
 const BEND = [1.36, 1.62];
 const NAMES = ["Red", "Orange", "Yellow", "Green", "Blue", "Violet"];
-/** How many rows of facets each glass has, and how large a cell of the wall behind is. */
 const ROWS = 6;
 const WALL_CELL = 56;
 
@@ -46,7 +43,6 @@ const unit = (v: TVec): TVec => {
 
 /** Which way light goes on after crossing into something that bends it `ratio` times as much: Snell's law. */
 const refract = (going: TVec, normal: TVec, ratio: number): TVec => {
-	// The normal is taken as facing the light.
 	const facing: TVec = dot(going, normal) > 0 ? [-normal[0], -normal[1]] : normal;
 	const cos = -dot(going, facing);
 	const inside = 1 - ratio * ratio * (1 - cos * cos);
@@ -125,7 +121,6 @@ export const createSpectrumDoc = (): TDoc => {
 	];
 	const normalOf = (a: TVec, b: TVec): TVec => unit([b[1] - a[1], a[0] - b[0]]);
 
-	/** A block of glass: a triangle cut into rows of small facets, and its edge. */
 	const glassOf = (
 		name: string,
 		groupId: string,
@@ -223,8 +218,6 @@ export const createSpectrumDoc = (): TDoc => {
 	const halfRound = (point: TVec): TVec => [2 * 408 - point[0], 2 * 232 - point[1]];
 	const second: [TVec, TVec, TVec] = [halfRound(right), halfRound(top), halfRound(left)];
 
-	// The beam comes up from the lower left onto the left face, at the angle that sends it
-	// across the glass and out through the middle of the right face.
 	const entry = between(top, left, 0.5);
 	const coming: TVec = [Math.cos(degToRad(-24)), Math.sin(degToRad(-24))];
 	/** A colour's way on: where it leaves the first glass, and where it meets the second. */
@@ -273,12 +266,10 @@ export const createSpectrumDoc = (): TDoc => {
 	};
 	const beamIn = strip("Beam in", source, entry, [1, 1]);
 	const beamOut = strip("Beam out", gathered, end, [1, 1]);
-	// Glass sends a little of the light back off its face, at the angle it came in by.
 	const faceNormal = normalOf(top, left);
 	const bounced = add(coming, faceNormal, -2 * dot(coming, faceNormal));
 	const reflection = strip("Reflection", entry, add(entry, bounced, 150), [0.55, 0], 3, 0.5);
 
-	/** Light inside a glass: a wedge between one place on a face and a stretch of another. */
 	const wedge = (
 		name: string,
 		tip: TVec,
@@ -303,7 +294,6 @@ export const createSpectrumDoc = (): TDoc => {
 		return [
 			// Coming apart: its colour shows only towards where it leaves.
 			wedge(`${NAMES[i]} splitting`, entry, a.exit, b.exit, color, [0, 0.75]),
-			// Coming together: the colour where it lands, gone where they are one again.
 			wedge(`${NAMES[i]} gathering`, gathered, a.landing, b.landing, color, [0, 0.7]),
 		];
 	});
@@ -442,7 +432,6 @@ export const createSpectrumDoc = (): TDoc => {
 		],
 	});
 
-	// A glint where the light goes in and where it comes out whole, beating with the sparks.
 	const glints = [entry, gathered].map((at, i) =>
 		ellipseShape(at[0], at[1], 5, 5, {
 			name: i === 0 ? "Glint in" : "Glint out",
@@ -491,7 +480,6 @@ export const createSpectrumDoc = (): TDoc => {
 			if (row < rows) {
 				wallEdges.push(makeEdge(here.id, wallPoints[row + 1][column].id));
 
-				// The diagonal leans the way that row's shift leaves the shorter one.
 				if (row % 2 === 0 && column < columns) {
 					wallEdges.push(makeEdge(here.id, wallPoints[row + 1][column + 1].id));
 				} else if (row % 2 === 1 && column > 0) {

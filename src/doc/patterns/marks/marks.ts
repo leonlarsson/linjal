@@ -30,7 +30,6 @@ import {
 
 import { MOST_DOTS } from "./markKinds";
 
-/** The points and edges of marks of an outline round places, as one shape's. */
 const marksParts = (markShape: TMarkShape, marks: { at: TVec; radius: number }[]) => {
 	const circles: { at: TVec; radius: number }[] = [];
 	const outlines: TVec[][] = [];
@@ -51,7 +50,6 @@ const marksParts = (markShape: TMarkShape, marks: { at: TVec; radius: number }[]
 	return { points: [...round.points, ...sided.points], edges: [...round.edges, ...sided.edges] };
 };
 
-/** Marks on a tile that repeats, wherever a copy of one shows, its outline's points and line too. */
 const marksShown = <T extends { at: TVec; radius: number }>(
 	wrap: IWrap,
 	marks: T[],
@@ -135,13 +133,11 @@ export const dotsIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 	const wave = wrap && nearestWave(wrap, options.angle);
 	const rows = grid?.rows ?? Math.max(Math.floor(height / (step * 0.866)), 1);
 	const columns = grid?.columns ?? Math.max(Math.floor(width / step), 1);
-	// How far apart two dots come out, side by side or slanting, which can be a little nearer.
 	const apart = grid
 		? Math.min(step, grid.cell[0] * 2, Math.hypot(grid.cell[0], grid.cell[1]))
 		: step;
 
 	for (let row = 0; row < rows; row++) {
-		// A tile's columns are half as wide, with a dot in every other one.
 		const inRow = grid ? Math.ceil((columns - (row % 2)) / 2) : columns - (row % 2);
 
 		for (let column = 0; column < inRow; column++) {

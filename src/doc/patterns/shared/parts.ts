@@ -94,10 +94,6 @@ export interface IPatternMade {
 	 * the shape's id: a whole number of dashes goes into that.
 	 */
 	lineLengths?: Map<string, number>;
-	/**
-	 * On a tile that repeats, its outlines are of shapes joined together, which can go on past
-	 * what's drawn: dashes then start over at every corner, where they lie alike in every copy.
-	 */
 	startsDashesAtCorners?: boolean;
 }
 
@@ -342,7 +338,6 @@ export const joined = (spots: TVec[]): TVec[][] => {
 		(Math.max(...xs) + Math.min(...xs)) / 2,
 		(Math.max(...ys) + Math.min(...ys)) / 2,
 	];
-	// One triangle round everything to begin with; what touches it is taken out at the end.
 	const all: TVec[] = [
 		...spots,
 		[middle[0] - span * 20, middle[1] - span],
@@ -379,7 +374,6 @@ export const joined = (spots: TVec[]): TVec[][] => {
 	const first = triangleOf(spots.length, spots.length + 1, spots.length + 2);
 	let triangles: ITriangle[] = first ? [first] : [];
 	spots.forEach(([x, y], spot) => {
-		// Every triangle whose circle holds the new point goes; the hole is joined to the point.
 		const sides = new Map<string, [number, number]>();
 		const kept: ITriangle[] = [];
 
@@ -451,13 +445,8 @@ export const movedOffSide = (triangle: TVec[]): { tip: number; by: TVec } | null
 	return { tip: (longest + 2) % 3, by: [-along[1] * push, along[0] * push] };
 };
 
-/** How many values a side the square has that a noise field goes over and over. */
 const NOISE_SIDE = 256;
 
-/**
- * The squares of the seeds last asked for, a kind having two fields at most: a slider's next step
- * and a loop's next frame are of the same seeds, and throwing one takes as long as reading it does.
- */
 const noiseKept: { seed: number; values: Float64Array }[] = [];
 
 const noiseValuesOf = (seed: number) => {
@@ -487,9 +476,7 @@ export const noiseField = (
 	scale: number,
 	roughness: number,
 	shift = 0,
-	/** How far each octave drifts from where it was, in its own grid's cells. */
 	reach = 0.25,
-	/** On a tile that repeats, the noise goes round with it. */
 	wrap?: IWrap,
 ) => {
 	const values = noiseValuesOf(seed);
@@ -557,7 +544,6 @@ export const noiseField = (
 	};
 };
 
-/** The same noise on a tile that repeats: each octave on a grid of its own that goes round with it. */
 const noiseAcross = (
 	wrap: IWrap,
 	{
@@ -711,7 +697,6 @@ export const outlinesParts = (outlines: TVec[][], idOf: () => string = newId) =>
 	const points: TPoint[] = [];
 	const edges: TEdge[] = [];
 	const STEP = 100;
-	// Points by their square of the grid, and edges by the points they join, each by its number.
 	const pointIn = pairTable();
 	const edgeOf = pairTable();
 	// A corner is the point already made within a hundredth of it, in its own square of the
@@ -769,7 +754,6 @@ export const outlinesParts = (outlines: TVec[][], idOf: () => string = newId) =>
 			ids.push(edges[edge].id);
 		}
 
-		// Round once, an outline has as many points as sides.
 		if (!touchesItself && new Set(corners).size !== ids.length) {
 			touchesItself = true;
 		}
@@ -834,7 +818,6 @@ export const backdropOf = (
 	groupId: string,
 	wrap?: IWrap,
 ) => {
-	// Under a tile that repeats, a little past its edges, where it's cut off.
 	const box = wrap ? roomShown(wrap, 8) : whole;
 
 	return rectShape(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY, {

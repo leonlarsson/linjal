@@ -8,8 +8,6 @@ import { SKY } from "./pixelScreen";
 import { bumpsField, chanceOf, waveOf } from "./pixelSprites";
 import { drifting } from "./pixelTime";
 
-/** Heavy cloud all over a sky, and the low cloud that lies on the mountains, of the same stuff. */
-
 /** Heaps and folds over a plane, from 0 to 1: large ones, and smaller ones on those. */
 const billowsField = (seed: number) => {
 	const [asideX, asideY] = [bumpsField(seed + 11), bumpsField(seed + 12)];
@@ -48,7 +46,6 @@ export const overcastOf = (scene: IScene, { id, layering }: Pick<TDeck, "id" | "
 	const lights = layering > 0 ? new Float32Array(columns * rows) : null;
 
 	for (let y = 0; y < rows; y++) {
-		// They're closer together the farther off, down by the horizon.
 		const far = 1 + (y / rows) * 0.9;
 
 		for (let x = 0; x < columns; x++) {
@@ -72,7 +69,6 @@ export const overcastOf = (scene: IScene, { id, layering }: Pick<TDeck, "id" | "
 		}
 	}
 
-	// Somewhere the light comes through.
 	const side = chanceOf(seed, 303) < 0.35 ? -1 : 1;
 	const [bx, by] = [columns * (0.5 + side * (0.24 + chanceOf(seed, 304) * 0.16)), horizon * 0.42];
 	const fall = Math.max(Math.round(unit * 0.018), 1);
@@ -83,7 +79,6 @@ export const overcastOf = (scene: IScene, { id, layering }: Pick<TDeck, "id" | "
 		for (let x = 0; x < columns; x++) {
 			const at = y * columns + x;
 			const heap = heaps[at];
-			// The tops of the heaps take the light, and their undersides lie in shade.
 			const under = heaps[Math.min(y + fall, rows - 1) * columns + Math.max(x - fall, 0)];
 			const through = Math.exp(
 				-(((x - bx) / (unit * 0.42)) ** 2) - ((y - by) / (horizon * 0.5)) ** 2,
@@ -113,7 +108,6 @@ export const paintOvercast = (scene: IScene, clouds: Float32Array, { id, cover: 
 	for (let y = 0; y < Math.min(horizon + 1, screen.rows); y++) {
 		for (let x = 0; x < columns; x++) {
 			if (share < 1) {
-				// In long banks, closer together down by the horizon.
 				const heap = drifting(flow, unit * CLOUD_DRIFT, (by) =>
 					billows(((x - by) / unit) * 1.25, (y / unit) * (4 + (y / horizon) * 4)),
 				);
@@ -156,7 +150,6 @@ export const paintLowCloud = (
 			at++
 		) {
 			const [u, v] = [(at - x) / half, (row - y) / high];
-			// Flat above, where it goes over into the sky, and in rags below.
 			const rim = 1 - Math.abs(u) ** 2.6 - (v > 0 ? v ** 2 : (v * 0.45) ** 6);
 			const rag =
 				drifting(flow, drift, (by) => billows(((at - by) / wide) * 7, (row / wide) * 15)) - 0.5;
@@ -166,7 +159,6 @@ export const paintLowCloud = (
 				continue;
 			}
 
-			// The last of its rags are half there: the mountain shows through them.
 			if (body < 0.05 && screen.threshold(at, row) > 0.5) {
 				continue;
 			}
@@ -200,7 +192,6 @@ export const paintCrestCloud = (
 
 	for (let at = Math.max(Math.floor(x - half), 0); at < x + half && at < columns; at++) {
 		const u = (at - x) / half;
-		// It lifts off the tops towards its ends.
 		const ends = Math.abs(u) ** 2.4;
 		const lift = ends * unit * 0.42;
 		// It goes over them in one line, not up and down every tooth.
@@ -212,7 +203,6 @@ export const paintCrestCloud = (
 				drifting(flow, drift, (by) => heaps(((at - by) / unit) * 7, (row / unit) * 9)) - 0.5;
 			const rag =
 				drifting(flow, drift, (by) => rags(((at - by) / unit) * 19, (row / unit) * 34)) - 0.5;
-			// How far over its lowest a place is, in depths of its underside, and under its top.
 			const over = (y - lift - row) / deep + heap * 1.5 + rag * 0.7;
 			const under = (row - crest) / cap + (1 - ends) * 1.1 + heap * 1.3 + rag * 0.35;
 			const body = Math.min(over, row < tops[at] ? under : 1);
@@ -244,9 +234,7 @@ export const paintSlopeCloud = (
 
 	for (let at = Math.max(Math.floor(x - half), 0); at < x + half && at < columns; at++) {
 		const u = (at - x) / half;
-		// It climbs the slope in the middle, and runs out level at either end.
 		const middle = y - side * Math.sin(u * 1.5) * half * 0.3;
-		// Its top is heaped, and its underside worn to threads.
 		const full = clamp((1 - Math.abs(u) ** 2.2) * 1.15, 0, 1);
 		const top = high * full * (0.35 + waveOf(seed + 5, u * 3.4 + 9) * 1.1);
 		const under = high * full * (0.3 + waveOf(seed + 6, u * 5.2 + 9) * 0.7);

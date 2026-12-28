@@ -172,7 +172,6 @@ export const hasClipboard = () => clipboard !== null && clipboard.shapes.length 
 export const copySelection = () => {
 	const state = editor();
 
-	// Keyframes picked in the timeline are what's in hand: Copy takes those.
 	if (copySelectedKeys()) {
 		return;
 	}

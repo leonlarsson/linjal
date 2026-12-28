@@ -30,7 +30,6 @@ const inRuns = (numbers: readonly number[]) => {
 interface IBlockFramesProps {
 	pixels: TPixels;
 	blocks: readonly TPlacedBlock[];
-	/** The frame that shows. */
 	frameId: string;
 	/** They're 3D, so they can be turned. */
 	canTurn: boolean;

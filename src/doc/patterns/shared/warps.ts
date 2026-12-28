@@ -21,9 +21,7 @@ export interface IBend {
 	strength: number;
 	/** How it ends at its rim: 1 at an edge, as a ball does, 2 and more running out like a hill. */
 	fall: number;
-	/** Which way a roll bends and a wave runs. */
 	along: TVec;
-	/** How many waves there are across it, and how far they've run, in waves. */
 	waves: number;
 	run: number;
 }
@@ -108,7 +106,6 @@ const pushAt = (bends: IBend[], x: number, y: number, isPlaceOnly: boolean) => {
 			const rise = (strength * Math.cos(phase) * turn * share) / reach;
 			const changeX = rise * along[0] + (swing * slope * dx) / reach;
 			const changeY = rise * along[1] + (swing * slope * dy) / reach;
-			// It swings across the way it runs.
 			push[0] -= swing * share * along[1];
 			push[1] += swing * share * along[0];
 			push[2] -= changeX * along[1];
@@ -179,7 +176,6 @@ const carry = (bends: IBend[], x: number, y: number, isBack: boolean, isPlaceOnl
 	const [first, second, third, fourth] = changes;
 
 	if (isPlaceOnly) {
-		// What the last place left there of its steps.
 		for (const one of changes) {
 			one.fill(0);
 		}
@@ -229,7 +225,6 @@ export const bentTo = (bends: IBend[], x: number, y: number, isBack = false): TV
 	return [now[0], now[1]];
 };
 
-/** Along how many places a side of the box is followed back to the sheet. */
 const PLACES_ASIDE = 48;
 
 /**

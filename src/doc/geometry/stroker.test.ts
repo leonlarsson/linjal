@@ -7,7 +7,6 @@ import type { ICombined } from "./boolean";
 import { offsetOfShape, outlineOfShapeStroke } from "./stroker";
 import { freshTopologyOf, indexShape, polygonsOfSurface } from "./topology";
 
-/** The area of the result's filled surfaces. */
 const areaOf = (result: ICombined | null) => {
 	if (!result) {
 		return 0;

@@ -65,7 +65,6 @@ type TTool = "select" | "edit" | "pen" | "line" | "dot";
 type TPanel = "shape" | "effects" | "document";
 type TSnap = "grid" | "points" | "off";
 
-/** A long list, for the dropdown that's searched. */
 const PICK_OPTIONS = Array.from({ length: 24 }, (_, i) => ({
 	value: `orbit-${i + 1}`,
 	label: `Orbit ${i + 1}`,
@@ -94,7 +93,6 @@ const TOOLS: { value: TTool; label: string; shortcut: string }[] = [
 	{ value: "dot", label: "Dot", shortcut: "D" },
 ];
 
-/** One titled block of the page. */
 const Block = ({ title, children }: { title: string; children: ReactNode }) => {
 	return (
 		<section className={styles.block}>
@@ -105,7 +103,6 @@ const Block = ({ title, children }: { title: string; children: ReactNode }) => {
 	);
 };
 
-/** A row of parts with a small caption saying what they are. */
 const Row = ({ caption, children }: { caption: string; children: ReactNode }) => {
 	return (
 		<div className={styles.row}>
@@ -887,7 +884,6 @@ const InspectorBlock = () => {
 									]}
 								/>
 
-								{/* A setting with settings of its own: they sit under it, a step in, along a rail. */}
 								<OwnedFields
 									name="Dash length"
 									namePrefix="Dash"
@@ -1075,10 +1071,6 @@ const IconsBlock = () => {
 	);
 };
 
-/**
- * Every part of the kit on one page, each with working state, to check a change to the kit
- * at a glance. Shown at /kit while developing.
- */
 const RailTabsBlock = () => {
 	const [tab, setTab] = useState("size");
 

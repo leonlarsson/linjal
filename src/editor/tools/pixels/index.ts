@@ -67,7 +67,6 @@ const dropPress = () => {
 	return hand !== null;
 };
 
-// Undone, deleted, or on another frame while the button's held: it'd be written over what's there now.
 keepOnHotReload("pixels-press", () =>
 	useEditor.subscribe(({ doc, time }) => {
 		if (pressedOn && (doc !== pressedOn.doc || time !== pressedOn.time)) {

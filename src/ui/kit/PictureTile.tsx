@@ -9,21 +9,15 @@ import styles from "./PictureTile.module.css";
 
 interface IPictureTileProps {
 	ref?: Ref<HTMLButtonElement>;
-	/** The picture, as wide as the tile and of its own height. */
 	children: ReactNode;
-	/** The words under it. */
 	name: ReactNode;
-	/** Shows the picture alone, for many small ones: its name is its tooltip. */
 	hidesName?: boolean;
 	/** What it does, when it's pointed at, for a name that doesn't say enough alone. */
 	about?: string;
 	/** What a screen reader says, when that's more than the name. */
 	label?: string;
-	/** It's the one in hand: pressed, with a thicker outline and a louder name. */
 	isPicked: boolean;
-	/** For one of a row the arrow keys go along, which Tab stops at once. */
 	tabIndex?: number;
-	/** Where it has an address of its own: it's a link to that as well. */
 	href?: string;
 	onPick: () => void;
 }

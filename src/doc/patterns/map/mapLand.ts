@@ -13,7 +13,6 @@ import { noiseField } from "../shared/parts";
  */
 
 export interface IMapWants {
-	/** How large the map is, in its own units, about its middle. */
 	width: number;
 	height: number;
 	seed: number;
@@ -23,7 +22,6 @@ export interface IMapWants {
 	swirl: number;
 	terraces: number;
 	mirror: TMap["mirror"];
-	/** How far past its sides it's drawn, for land that's lifted off the paper. */
 	past: number;
 	pieces: TMapPiece[];
 }
@@ -31,11 +29,8 @@ export interface IMapWants {
 export interface IMapLand {
 	/** Heights for contour lines, from below 0 under the sea to 1 on the highest top. */
 	grid: IContourGrid;
-	/** A place's height, and how much light it has from a direction. */
 	heightAt: (x: number, y: number) => number;
-	/** Where water runs, from its spring to the sea, with how much there is of it at each spot. */
 	rivers: { spots: TVec[]; flows: number[] }[];
-	/** A coarser net of places, for finding towns and roads by. */
 	net: {
 		columns: number;
 		rows: number;
@@ -44,13 +39,11 @@ export interface IMapLand {
 		flows: Float64Array;
 		placeOf: (i: number) => TVec;
 	};
-	/** Tops, the highest first. */
 	tops: { at: TVec; height: number }[];
 }
 
 /** How far past the map's sides the land goes on, so what happens at its end is never seen. */
 const PAST = 0.14;
-/** The most places the land is worn on, then drawn from. */
 const MOST_COARSE = 6000;
 const MOST_FINE = 46_000;
 
@@ -72,7 +65,6 @@ const upliftOf = ({ width, height, seed, land, roughness, pieces }: IMapWants) =
 
 		switch (land) {
 			case "mountains": {
-				// Ridges where the noise crosses its middle.
 				const ridge = 1 - Math.min(Math.abs(hills) * 2.4, 1);
 
 				return 0.16 + ridge * ridge * 1.25 + bumps * 0.3;
@@ -144,7 +136,6 @@ const upliftOf = ({ width, height, seed, land, roughness, pieces }: IMapWants) =
 	};
 };
 
-/** The pits of craters, large and small, each with the rim it threw up. */
 const cratersOf = ({ width, height, seed, land, pieces }: IMapWants) => {
 	const unit = Math.min(width, height);
 	const pits = pieces
@@ -199,7 +190,6 @@ const cratersOf = ({ width, height, seed, land, pieces }: IMapWants) => {
 	return pits;
 };
 
-/** Water's way down: each place's lowest neighbor, in order from where it ends, by a filled land. */
 const drain = (
 	heights: Float64Array,
 	columns: number,
@@ -341,7 +331,6 @@ const drain = (
 	return { filled, to, far, order, done, flows };
 };
 
-/** A net of places over the land and a little past it. */
 const netOf = (width: number, height: number, most: number, least: number) => {
 	const [wide, tall] = [width * (1 + PAST * 2), height * (1 + PAST * 2)];
 	const step = Math.max(Math.sqrt((wide * tall) / most), least);
@@ -358,7 +347,6 @@ const netOf = (width: number, height: number, most: number, least: number) => {
 };
 type TNet = ReturnType<typeof netOf>;
 
-/** A net's values at any place, on a smooth sheet through them. */
 const readerOf = ({ columns, rows, left, top, step }: TNet, values: Float64Array) => {
 	const weights = (t: number) => {
 		const [u, t2] = [1 - t, t * t];
@@ -392,7 +380,6 @@ const readerOf = ({ columns, rows, left, top, step }: TNet, values: Float64Array
 	};
 };
 
-/** Wears a land down for a number of ages, by the water that comes past and by creep. */
 const wear = (
 	{ columns, rows, step }: TNet,
 	heights: Float64Array,
@@ -406,7 +393,6 @@ const wear = (
 		return x === 0 || y === 0 || x === columns - 1 || y === rows - 1 || uplift[i] <= 0;
 	};
 	let now = heights;
-	// A finer net has more places sending water past, and shorter falls.
 	const power = (0.35 * rain * Math.sqrt(step / 14) * step) / 14;
 
 	for (let age = 0; age < ages; age++) {
@@ -459,13 +445,11 @@ const makeLand = (wants: IMapWants): IMapLand => {
 	const uplift = Float64Array.from({ length: count }, (_, i) => upliftAt(...placeOf(i)));
 	const start = uplift.map((up) => Math.max(up, 0) * 0.5);
 	const worn = isWorn ? wear(coarse, start, uplift, 0.25 + rain * 1.5, 14) : start;
-	// How much of the land is what the rain left, and how much as it was pushed up.
 	const share = isWorn ? clamp(0.35 + rain * 0.65, 0, 1) : 0;
 	const highOf = (values: Float64Array) => values.reduce((most, one) => Math.max(most, one), 1e-6);
 	const [highWorn, highStart] = [highOf(worn), highOf(start)];
 	const readWorn = readerOf(coarse, worn);
 
-	// The land may be stirred round its middle; everything on it goes along.
 	const unit = Math.min(width, height);
 	const stirred = (ownX: number, ownY: number): TVec => {
 		const x = mirror === "sides" || mirror === "four" ? Math.abs(ownX) : ownX;
@@ -493,7 +477,6 @@ const makeLand = (wants: IMapWants): IMapLand => {
 		value += (grain(sx, sy) - 0.5) * 0.05 * (0.3 + wants.roughness) * Math.min(value * 6, 1);
 
 		if (up < 0.12) {
-			// The sea's bed goes on down from the shore.
 			value += Math.min(up - 0.12, 0) * 0.55 * ramp(-up, -0.12, 0.1) + Math.min(up, 0) * 0.25;
 		}
 
@@ -521,7 +504,6 @@ const makeLand = (wants: IMapWants): IMapLand => {
 		}
 
 		if (steps > 0) {
-			// Shelves: flat, then a steep step up to the next.
 			const at = value * (4 + steps);
 			const floor = Math.floor(at);
 			const by = clamp((at - floor - 0.7) / 0.3, 0, 1);
@@ -585,7 +567,6 @@ const makeLand = (wants: IMapWants): IMapLand => {
 
 		return x === 0 || y === 0 || x === net.columns - 1 || y === net.rows - 1 || heights[i] <= 0;
 	});
-	// How much water there is, whatever the net's fineness: in squares of a hundred units.
 	const flows = water.flows.map((flow) => (flow * net.step * net.step) / 10_000);
 	const rivers = riversOf(water, flows, spotOf, seed);
 
@@ -631,10 +612,8 @@ const makeLand = (wants: IMapWants): IMapLand => {
 	};
 };
 
-/** The least water worth following, in squares of a hundred units. */
 const LEAST_FLOW = 1.2;
 
-/** Rivers as lines from their springs down, each to where it meets a larger one. */
 const riversOf = (
 	{ to, order, done }: ReturnType<typeof drain>,
 	flows: Float64Array,
@@ -642,7 +621,6 @@ const riversOf = (
 	seed: number,
 ): IMapLand["rivers"] => {
 	const isRiver = (i: number) => to[i] !== i && flows[i] > LEAST_FLOW;
-	// Upstream, a river goes on along its largest feeder.
 	const feeder = new Map<number, number>();
 
 	for (let k = 0; k < done; k++) {

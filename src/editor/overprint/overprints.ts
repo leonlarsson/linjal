@@ -19,8 +19,6 @@ import { capitalized } from "#/lib/words";
 
 import type { IPatternPicture } from "../patterns/patternLink";
 
-/** What a new print is: the patterns, inks and papers put forward, and how they're put together. */
-
 /**
  * Which part a pattern plays: a large plain shape, rings, land or water lying across the sheet (all
  * three quiet), large shapes side by side, a figure to look at (a flower, a globe), a bold pattern across the
@@ -36,10 +34,8 @@ export type TPlatePart =
 	| "lines"
 	| "marks";
 
-/** The parts drawn over the rest, in the ink that reads best. */
 const DRAWN: ReadonlySet<TPlatePart> = new Set(["figure", "lines", "marks"]);
 
-/** The parts that go with anything, and under anything. */
 const CALM: ReadonlySet<TPlatePart> = new Set(["plain", "rings", "land"]);
 
 export interface IPlatePattern {
@@ -47,9 +43,7 @@ export interface IPlatePattern {
 	name: string;
 	part: TPlatePart;
 	settings: TPatternSettings;
-	/** It's round or loose enough to lie anywhere on the sheet, larger or smaller; the rest stay square to it. */
 	isLoose?: boolean;
-	/** Printed again and again, each time slid a little, it makes a print by itself. */
 	hasEcho?: boolean;
 	/** One of a kind to pick by hand, too loud beside anything else for a print thrown at random. */
 	isOnlyPicked?: boolean;
@@ -409,7 +403,6 @@ export const inkOf = (id: string, color: string, rest: Partial<TOverprintInk> = 
 	const { settings } = platePatternOf(id);
 
 	return newInk(settings, color, {
-		// Those in the two plain colors say themselves what prints; a flower has colors of its own.
 		prints: settings.colors[0] === FULL[0] && settings.kind !== "botanical" ? "dark" : "auto",
 		...rest,
 	});
@@ -423,11 +416,9 @@ interface IOffered {
 	id: string;
 	name: string;
 	set: string;
-	/** Each ink: its pattern, its place in the set's colors, and how it lies. */
 	inks: [pattern: string, color: number, placed?: TPlaced][];
 }
 
-/** The prints put forward, looked at one by one. */
 const OFFERED: IOffered[] = [
 	{
 		id: "poppy",
@@ -568,7 +559,6 @@ export const OFFERED_PRINTS = OFFERED.map((one) => ({
 /** The print a newcomer sees. */
 export const firstOverprint = (): TOverprint => OFFERED_PRINTS[0].print;
 
-/** Colors from the one that reads best on a paper, which is what's drawn in: lines and flowers stand out. */
 const boldestFirst = (colors: string[], isDark: boolean) =>
 	[...colors].sort((one, other) => (lightnessOf(one) - lightnessOf(other)) * (isDark ? -1 : 1));
 
@@ -586,7 +576,6 @@ const RECIPES: { parts: TPlatePart[]; share: number }[] = [
 	{ parts: ["rings", "bold"], share: 0.04 },
 ];
 
-/** The part an ink plays: a pattern of someone's own is taken for a loud one. */
 const partOf = ({ pattern }: TOverprintInk): TPlatePart => platePatternIn(pattern)?.part ?? "bold";
 
 /** What's thrown round some inks: with one that isn't calm among them, only what is. */
@@ -595,7 +584,6 @@ const partsRound = (held: TOverprintInk[], parts: TPlatePart[]): TPlatePart[] =>
 	const isLoudHeld = heldParts.some((part) => !CALM.has(part));
 	const left = isLoudHeld ? parts.filter((part) => CALM.has(part)) : [...parts];
 
-	// Those held are the recipe's own: in its quiet places first, whichever they'd fill best.
 	for (const part of heldParts.filter((one) => CALM.has(one))) {
 		const same = left.indexOf(part);
 		const at = same < 0 ? left.findIndex((one) => CALM.has(one)) : same;
@@ -617,14 +605,12 @@ export const randomOverprint = (
 	{ before, heldIds = [] }: { before?: TOverprint; heldIds?: string[] } = {},
 ): TOverprint => {
 	const random = seededRandom(seed * 2654435761 + 29);
-	// The first numbers of seeds beside each other are much alike.
 	random();
 	const pick = <T>(from: readonly T[]) => from[Math.floor(random() * from.length)];
 	const between = (low: number, high: number) =>
 		Math.round((low + random() * (high - low)) * 1000) / 1000;
 	const held = before?.inks.filter(({ id }) => heldIds.includes(id)) ?? [];
 
-	// Inks thrown round others are of a set that's made for the paper they're on.
 	const isDark = held.length > 0 && before ? isDarkPaper(before.paper.color) : random() < 0.22;
 	const fitting = INK_SETS.filter(({ paperColor }) => isDarkPaper(paperColor) === isDark);
 	const ofPaper =
@@ -650,7 +636,6 @@ export const randomOverprint = (
 		return picked;
 	};
 
-	/** How a plate lies: a loose one anywhere, one that's square to the sheet a hair off, as a press is. */
 	const placeFor = ({ isLoose }: IPlatePattern, most: number) =>
 		isLoose
 			? { x: between(-0.15, 0.15), y: between(-0.17, 0.12), scale: between(0.45, most) }
@@ -704,7 +689,6 @@ export const randomOverprint = (
 		return { ...base, paper: { ...base.paper, color: set.paperColor }, inks };
 	}
 
-	// What's held stays where it is in the order; the rest go in the places round it.
 	const thrown = [...inks];
 	const kept = before.inks.flatMap((ink) => {
 		const next = heldIds.includes(ink.id) ? ink : thrown.shift();
@@ -804,7 +788,6 @@ export const PAPERS = [
 	{ name: "Slate", color: "#16211e" },
 ];
 
-/** Several things as one says them: "yellow, pink and blue". */
 const listed = (words: string[]) =>
 	words.length < 2 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
 

@@ -112,18 +112,14 @@ const WRAPPED: TKind[] = [
 	"botanical",
 ];
 
-/** How a tiling comes round to itself. */
 interface ITiling {
-	/** One column and one row of the grid it lies on, at a size. */
 	unit: (size: number, options: TPattern) => TVec;
 	/**
 	 * In those columns and rows, two ways on after which it's the same again. `colorCount` is how
 	 * many colors go by a cell's place, which then come round too; 0 when none do.
 	 */
 	again: (colorCount: number, options: TPattern) => [TVec, TVec];
-	/** How many cells there are to a square of its size. */
 	density: number;
-	/** Every cell lies inside the tile, and which way each one goes is thrown one at a time. */
 	isWhole?: boolean;
 	/** How far its corners stray, as a share of the shorter side of a cell. */
 	strayReach?: number;
@@ -140,7 +136,6 @@ const EVERY_CELL: [TVec, TVec] = [
 	[1, 0],
 	[0, 1],
 ];
-/** Rows each half a cell along from the last. */
 const EVERY_OTHER: [TVec, TVec] = [
 	[2, 0],
 	[1, 1],
@@ -274,11 +269,9 @@ const againOf = (tiling: ITiling, options: TPattern) =>
 
 /** How a tiling is laid on its tile: made at `size`, then taken there by a matrix. */
 interface IFit {
-	/** The size its generator is given. */
 	size: number;
 	/** From the generator's own px to the tile's, all but how it's moved. */
 	matrix: TMatrix;
-	/** The columns and rows across the tile, where it stands upright. */
 	counts?: TVec;
 }
 
@@ -297,7 +290,6 @@ const uprightFit = (tiling: ITiling, options: TPattern, wrap: IWrap, size: numbe
 	};
 };
 
-/** A turned tiling: whichever whole steps of it lie nearest the tile's own, at about its size. */
 const turnedFit = (
 	tiling: ITiling,
 	turn: number,
@@ -393,7 +385,6 @@ const roomOf = (tiling: ITiling, options: TPattern, wrap: IWrap, fit: IFit) => {
 		? [0, 0]
 		: [
 				moreOf(across, plain[0]),
-				// Points can reach as far down as two columns are wide.
 				moreOf(down, plain[1]) +
 					(tiling.goesByCount ? plain[1] * Math.ceil((across * 2) / down) : 0),
 			];
@@ -432,7 +423,6 @@ const fittedAt = (tiling: ITiling, options: TPattern, wrap: IWrap) => {
 	}
 };
 
-/** The cells of one tile of a tiling, none cut: made by its own generator, then fitted to the tile. */
 const tilingCells = (
 	tiling: ITiling,
 	options: TPattern,
@@ -547,7 +537,6 @@ export const meshAcross = (
 	};
 };
 
-/** The light Facets shades by, as every mesh's is. */
 const FACETS = FacetsSchema.parse({ enabled: true, lightAngle: -60, contrast: 0.5 });
 
 /** Why a gradient round a middle isn't drawn as asked on a tile that repeats, or null when it is. */
@@ -580,7 +569,6 @@ export const gridAcross = (options: TPattern, wrap: IWrap, side: TVec): IFittedG
 				variant === "rainbows" || variant === "rings" ? EVERY_CELL : BY_FOURS,
 			);
 		case "scales": {
-			// Every other row lies half a scale along, and flat ones' colors go by the row.
 			const inTurn = variant === "flat" ? Math.max(colors.length - 1, 1) : 1;
 
 			return fittedGrid(wrap, side, [
@@ -610,7 +598,6 @@ export const whyNoGrowing = (options: TKindAndStyle & Pick<TPattern, "repeats">)
 export const whyNoTurning = (options: TKindAndStyle & Pick<TPattern, "repeats">) =>
 	isRepeating(options) ? "A tile that repeats only meets itself at some angles." : null;
 
-/** How stripes lie on a tile: the wave they follow each other along, and how many one is. */
 const stripesFit = (options: TPattern, wrap: IWrap) => {
 	const { colors, size, angle, coloring } = options;
 	const shares = sharesOf(options);
@@ -747,7 +734,6 @@ export const stripesAcross = (options: TPattern, wrap: IWrap): IMesh => {
 	};
 };
 
-/** The shortest way along a wave's own crests that's the same again, and a way one wave on. */
 const stripeWays = (wrap: IWrap, way: TVec) => {
 	const [m, n] = wrap.steps.map((step) => Math.round(step[0] * way[0] + step[1] * way[1]));
 	let onward: TVec = wrap.steps[0];
@@ -792,13 +778,10 @@ export const withWholeDashes = (stroke: TStroke, length?: number): TStroke => {
 export interface IRepeatFit {
 	/** The size its cells come out at, across and down; none where no two are alike. */
 	size?: TVec;
-	/** How many go across, or down, where that's what it goes by. */
 	count?: number;
-	/** The angle it lies at, or its colors run at, where it goes by one. */
 	angle?: number;
 }
 
-/** How large the cells of marks on a grid come out, by the size asked for. */
 const markSizeOf = (options: TPattern, wrap: IWrap): TVec | undefined => {
 	const { size, kind, variant } = options;
 	const sizeOf = (side: TVec): TVec => {

@@ -34,7 +34,6 @@ describe("a shape of points and edges made for it", () => {
 	it("goes through the schema where that would change or refuse anything", () => {
 		const [a, b] = points;
 		const others = [
-			// Short of settings the schema gives them.
 			{ points: [{ id: a.id, x: 0, y: 0 }, b], edges: [] },
 			{ edges: [{ id: "e", a: a.id, b: b.id }] },
 			// More than the schema knows.

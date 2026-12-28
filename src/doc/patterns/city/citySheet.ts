@@ -32,7 +32,6 @@ export const PART = {
 	water: part("water", (colors) => colors.water),
 	ripple: part("ripple", (colors) => colors.ripple),
 	shallows: part("shallows", (colors) => colors.shallows),
-	/** What a low sun lays on the water, on the side it's at. */
 	morning: part("morning", (colors) => colors.sunOnWater.morning),
 	evening: part("evening", (colors) => colors.sunOnWater.evening),
 	quayLight: part("quayLight", (colors) => colors.quay.light),
@@ -187,7 +186,6 @@ export const LEVEL = {
 	sky: 1000,
 } as const;
 
-/** What a shape is called in the layer list. */
 const nameOf = (level: number) =>
 	level < LEVEL.lawn
 		? "Pavement"

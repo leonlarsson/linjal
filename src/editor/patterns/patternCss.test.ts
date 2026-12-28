@@ -19,7 +19,6 @@ const pictureOf = (
 	...more,
 });
 
-/** The SVG in a rule, and how the rule lays it. */
 const readBack = (css: string) => {
 	const parts = css.match(/^background: (#?\w+ )?url\("data:image\/svg\+xml,([^"]*)"\) ([^;"]*);$/);
 

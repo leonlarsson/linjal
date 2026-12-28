@@ -25,7 +25,6 @@ export interface IPane {
 	to: number;
 	low: number;
 	high: number;
-	/** Where what's seen of it in the water goes. */
 	inWater: TVec[][];
 }
 
@@ -39,12 +38,9 @@ export interface IGlint {
 }
 
 export interface ILakeGlints {
-	/** Open water over what's mirrored, which breaks it up. */
 	breaks: IGlint[];
-	/** What a low sun lays on it, in the morning on the left and in the evening on the right. */
 	morning: IGlint[];
 	evening: IGlint[];
-	/** What the lamps along its far shore lay on it, each with its place among the city's lights. */
 	lamps: { at: number; glints: IGlint[] }[];
 }
 
@@ -69,7 +65,6 @@ const spanOf = ({ i0, i1, j0, j1 }: IPlot, view: ICityView) => [
 	view.at(i1, j0)[0],
 ];
 
-/** The widest street that's left out of what a lake shows, in plots. */
 const WIDEST_LEFT_OUT = 2.4;
 
 /** How far something behind a lake is from its shore, in plots; below 0 it isn't behind it. */
@@ -91,11 +86,9 @@ export const isMirroredIn = (lake: IPlot, one: IVolume, view: ICityView) => {
 	);
 };
 
-/** Whether water goes on past a side of a lake's plot. */
 const isWaterAt = (lakes: IPlot[], i: number, j: number) =>
 	lakes.some(({ i0, i1, j0, j1 }) => i > i0 && i < i1 && j > j0 && j < j1);
 
-/** The shallows along a lake's near shore, widest halfway along each side: a lighter band. */
 const shallowsOf = (lake: IPlot, lakes: IPlot[], seed: number, wide: number): TVec[][] => {
 	const { i0, i1, j0, j1 } = lake;
 	const own = ownRandom(seed, Math.round(i0 * 10), Math.round(j0 * 10), 61);
@@ -132,7 +125,6 @@ const shallowsOf = (lake: IPlot, lakes: IPlot[], seed: number, wide: number): TV
 	];
 };
 
-/** The sun's own light on a lake: strokes one under another, short far off and longer near. */
 const sunOn = (lake: IPlot, at: number, { view, unit, seed }: IWaterSetting): IGlint[] => {
 	const [left, right] = spanOf(lake, view);
 	const x = lerp(left, right, at);
@@ -163,7 +155,6 @@ const sunOn = (lake: IPlot, at: number, { view, unit, seed }: IWaterSetting): IG
 	return glints;
 };
 
-/** A lamp's light in the water under the far shore: a few strokes, less and less of them. */
 const lampOn = (lake: IPlot, x: number, { view, unit }: IWaterSetting): IGlint[] => {
 	const { top, bottom } = shoresAt(lake, view, x);
 	const apart = Math.max(view.halfHeight * 0.2, unit * 3.2);
@@ -180,7 +171,6 @@ const lampOn = (lake: IPlot, x: number, { view, unit }: IWaterSetting): IGlint[]
 		.filter(({ y }) => y < bottom - unit * 2);
 };
 
-/** Where a lake's far and near shore are on the page, straight over a place. */
 const shoresAt = ({ i0, i1, j0, j1 }: IPlot, view: ICityView, x: number) => {
 	const across = (x - view.middle[0]) / view.halfWidth;
 	const far = Math.max(i0 * 2 - across, j0 * 2 + across);
@@ -230,7 +220,6 @@ export const layWater = (
 				.map(onPage)
 				.filter((outline) => outline.length > 2),
 		);
-		// From here on the page is upside down: up is down into the water.
 		const over = (i: number, j: number, z: number): TVec => {
 			const [x, y] = view.at(i, j, -2 * LAKE_DEPTH - z);
 
@@ -249,7 +238,6 @@ export const layWater = (
 			return [x, y - nearer];
 		};
 		const horizon = newHorizon({ minX: left, maxX: right, minY: -foot[1], maxY: -apex[1] });
-		// The far shore hides what's behind it up to where its own wall ends in the water.
 		const [mi, mj] = [(i0 + i1) / 2, (j0 + j1) / 2];
 		const shoreOf = (from: [number, number], to: [number, number], isWater: boolean): IFace => {
 			const z = isWater ? -2 * LAKE_DEPTH : 0;
@@ -261,7 +249,6 @@ export const layWater = (
 		horizon.cover(shoreOf([i0, j0], [i1, j0], isWaterAt(lakes, mi, j0 - 0.01)));
 		const shore = { left: view.at(i0, j1), foot, right: view.at(i1, j0) };
 		const { halfWidth, halfHeight } = view;
-		/** What's seen of a face in this water, the right way up. */
 		const seenOf = (face: IFace) =>
 			horizon.seenOf(face).flatMap((piece) => {
 				let outline = piece.map(([x, y]): TVec => [x, -y]);
@@ -377,14 +364,12 @@ export const layWater = (
 	return { breaks, morning, evening, lamps };
 };
 
-/** A building as one volume as high as all that stands on it. */
 const tallestOf = (one: IVolume): IVolume => {
 	const topOf = ({ z1, pitch, on }: IVolume): number => Math.max(z1 + pitch, ...on.map(topOf));
 
 	return { ...one, z1: topOf(one), pitch: 0 };
 };
 
-/** Strokes of open water over what's mirrored, more of them the farther it reaches from the shore. */
 const breaksOn = (
 	lake: IPlot,
 	{ view, unit, seed }: IWaterSetting,

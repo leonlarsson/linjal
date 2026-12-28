@@ -21,7 +21,6 @@ const GRAB_REACH = 7;
 
 export interface IArtboardFrame {
 	box: IBounds;
-	/** Where it has snapped to, as lines across the canvas. */
 	snappedX: number | null;
 	snappedY: number | null;
 }

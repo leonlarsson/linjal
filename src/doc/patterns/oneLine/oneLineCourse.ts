@@ -40,8 +40,6 @@ export const MOST_SQUARES = 5200;
 /** The most with what's finer in places, which a deep focus could otherwise make sixty times as many. */
 const MOST_STOPS = 12000;
 
-/* ------------------------------- the shapes in the picture ------------------------------- */
-
 /** How far a place is outside a shape's edge (below 0, inside), the shape about 1 from its middle. */
 const outsideOf = (shape: TFocus["shape"], x: number, y: number): number => {
 	const far = Math.hypot(x, y);
@@ -69,7 +67,6 @@ const outsideOf = (shape: TFocus["shape"], x: number, y: number): number => {
 			return (near * Math.sign(px - py)) / 0.62;
 		}
 		case "star": {
-			// Folded into one tenth of it: from a tip to the corner beside it.
 			const turn = mod(Math.atan2(x, -y) + Math.PI / 5, (2 * Math.PI) / 5) - Math.PI / 5;
 			const [px, py] = [far * Math.abs(Math.sin(turn)), far * Math.cos(turn)];
 			const [tip, dent]: TVec[] = [
@@ -120,7 +117,6 @@ export const amountIn = (focus: TFocus, box: IBounds, seed: number, ground: stri
 		return (at: TVec) => {
 			const [x, y] = placeOf(at);
 			const far = Math.hypot(x, y);
-			// Lit from the upper left, and a little light back from below on its dark side.
 			const up = Math.sqrt(Math.max(1 - far * far, 0));
 			const lit = Math.max(-x * 0.5 - y * 0.56 + up * 0.66, 0);
 			const back = Math.max(x * 0.62 + y * 0.66 - up * 0.2, 0) ** 3 * 0.55;
@@ -140,9 +136,6 @@ export const amountIn = (focus: TFocus, box: IBounds, seed: number, ground: stri
 	};
 };
 
-/* ---------------------------------- the way it goes ---------------------------------- */
-
-/** A cubic curve in squares, with how large the squares are where it starts and ends. */
 interface IBend {
 	curve: TCurve;
 	isStraight: boolean;
@@ -159,7 +152,6 @@ interface ICorner {
 
 const straightOf = (a: TVec, b: TVec): TCurve => [a, lerpVec(a, b, 1 / 3), lerpVec(a, b, 2 / 3), b];
 
-/** Every other row shifted a quarter of a square each way, and whatever lies between by as much. */
 const shiftedRow = (y: number, zigzag: number) => {
 	const up = mod(y - 0.5, 2);
 
@@ -221,7 +213,6 @@ const roundsOf = (corners: ICorner[], isClosed: boolean, roundness: number): num
 			: -1;
 	};
 	const roundAt = (first: number): number => {
-		// From the outermost corner in, then back out: a spiral nests them as deep as it's wide.
 		const chain: number[] = [];
 
 		for (let i = first; i >= 0 && found[i] < 0; i = roundness > 1 ? innerOf(i) : -1) {
@@ -263,7 +254,6 @@ const bendsOf = (
 		size,
 	}));
 	const count = spots.length;
-	/** Whether the line goes straight on through a stop, its squares alike on both sides. */
 	const isPassed = (i: number) => {
 		if (!isClosed && (i === 0 || i === count - 1)) {
 			return false;
@@ -314,7 +304,6 @@ const bendsOf = (
 			const turn = Math.acos(clamp(into[0] * out[0] + into[1] * out[1], -1, 1));
 			const start: TVec = [to.at[0] - into[0] * arrive, to.at[1] - into[1] * arrive];
 			const end: TVec = [to.at[0] + out[0] * arrive, to.at[1] + out[1] * arrive];
-			// A part of a circle as one curve.
 			const handle =
 				turn < 1e-6 ? arrive / 3 : ((4 / 3) * Math.tan(turn / 4) * arrive) / Math.tan(turn / 2);
 			bends.push({
@@ -336,14 +325,10 @@ const bendsOf = (
 	return bends;
 };
 
-/* ------------------------------- what bends it all ------------------------------- */
-
 /** How many squares across the longer side of the table what bends the lines is kept in. */
 const TABLE_SIDE = 44;
-/** In how many steps a place is carried to where it ends up. */
 const CARRY_STEPS = 6;
 
-/** Where a place ends up, and how a step across the page and one down it come out there. */
 interface ICarried {
 	at: TVec;
 	across: TVec;
@@ -462,7 +447,6 @@ const carriedBy = (
 		}
 	}
 
-	// One more row and column all round, straight on from the two inside them.
 	const beyond = (inner: TVec, next: TVec): TVec => [
 		inner[0] * 2 - next[0],
 		inner[1] * 2 - next[1],
@@ -488,7 +472,6 @@ const carriedBy = (
 			(t3 - t2) / 2,
 		];
 	};
-	/** How fast each of those changes with it. */
 	const slopes = (t: number) => {
 		const t2 = t * t;
 
@@ -548,8 +531,6 @@ export const amountsOf = (options: TPattern, box: IBounds) => {
 	});
 };
 
-/* ------------------------------ the line on the page ------------------------------ */
-
 /** A piece of the line where it lies on the page. */
 export interface IPiece {
 	curve: TCurve;
@@ -574,7 +555,6 @@ export interface IOneLine {
 	roomShare: number;
 	/** How much smaller than that the smallest it comes by is, as a share. */
 	finest: number;
-	/** How many squares the line comes by. */
 	squares: number;
 }
 
@@ -674,7 +654,6 @@ const STEEPEST = 0.6;
 const STEEPEST_BENT = 0.3;
 /** How wide it can be in a turn, as a share of how round that is: at 2 its inner side comes to a point. */
 const WIDEST_IN_TURN = 1.9;
-/** How many times over the crests that leaves between two narrow places are worn down. */
 const CREST_ROUNDS = 8;
 
 /** The radius a curve turns by at a place on it. */
@@ -696,7 +675,6 @@ const roundnessAt = ({ curve: [p0, p1, p2, p3], isStraight }: IPiece, t: number)
 	return Math.hypot(vx, vy) ** 3 / Math.max(Math.abs(vx * turnOf(1) - vy * turnOf(0)), 1e-9);
 };
 
-/** How far apart the places on a line are that say how near another part is, in its room there. */
 const LOOKS_APART = 0.3;
 
 /**
@@ -743,7 +721,6 @@ const measureRooms = (
 		const own = piece.from + t * piece.length;
 		// The end of the line is round, so what lies ahead of it is as near as what's beside it.
 		const isEnd = !isClosed && (own < 1e-6 || own > length - 1e-6);
-		/** How wide a circle that touches the line here and goes through a place is. */
 		const through = (dx: number, dy: number) => {
 			const far = dx * dx + dy * dy;
 
@@ -763,7 +740,6 @@ const measureRooms = (
 					if (wide < least) {
 						const apart = Math.abs(fars[i] - own);
 
-						// What's next to it along the line is the line itself going on.
 						if ((isClosed ? Math.min(apart, length - apart) : apart) > most * 0.8) {
 							least = wide;
 							nearest = i;
@@ -774,7 +750,6 @@ const measureRooms = (
 		}
 
 		if (nearest >= 0) {
-			// Between the places looked at it may come a little nearer: closed in on from both sides.
 			const wideAt = (off: number) => {
 				const beside = clamp(nearest + Math.sign(off), 0, count - 1);
 				const share = Math.abs(off);
@@ -801,7 +776,6 @@ const measureRooms = (
 
 		return least;
 	};
-	// Three to a piece, its last the next one's first.
 	const spots = new Float64Array(pieces.length * 2 + 1);
 	const found = new Float64Array(pieces.length * 2 + 1).fill(Number.POSITIVE_INFINITY);
 	pieces.forEach((piece, index) => {
@@ -813,7 +787,6 @@ const measureRooms = (
 			found[at] = Math.min(found[at], seen, WIDEST_IN_TURN * roundnessAt(piece, t));
 		}
 	});
-	// It comes to a narrow place little by little, from either side.
 	const last = found.length - 1;
 
 	for (let round = 0; round < (isClosed ? 2 : 1); round++) {
@@ -850,7 +823,6 @@ export const lineOf = (options: TPattern): IOneLine => {
 	const { route, columns, rows, box } = wayOf(options);
 	const [w, h] = [(box.maxX - box.minX) / columns, (box.maxY - box.minY) / rows];
 	const carry = carriedBy(options, box, oneLine.focuses);
-	// Shifted rows stick out by a quarter of a square on either side: all is drawn in to fit.
 	const fit = columns / (columns + oneLine.zigzag * 0.5);
 	const placeOf = ([x, y]: TVec): TVec => [
 		box.minX + ((x - columns / 2) * fit + columns / 2) * w,
@@ -868,7 +840,6 @@ export const lineOf = (options: TPattern): IOneLine => {
 	/** The part of a bend between two shares of it, as a piece of the line. */
 	const add = (bend: IBend, from: number, to: number) => {
 		const curve = partOfCurve(bend.curve, from, to);
-		/** How a place on it comes out: where, which way it goes there and how much room it has. */
 		const asDrawn = (at: TVec, to: TVec, share: number) => {
 			const { at: spot, across, down } = carriedTo(at);
 			const page: TVec = [to[0] * w * fit, to[1] * h];
@@ -876,7 +847,6 @@ export const lineOf = (options: TPattern): IOneLine => {
 				across[0] * page[0] + down[0] * page[1],
 				across[1] * page[0] + down[1] * page[1],
 			];
-			// The room beside it: a square's own, by how much of what's there lies across the line.
 			const far = Math.hypot(way[0], way[1]) / (Math.hypot(page[0], page[1]) || 1);
 			const size = lerp(...bend.sizes, share) * side;
 
@@ -920,8 +890,6 @@ export const lineOf = (options: TPattern): IOneLine => {
 	};
 
 	for (const bend of bendsOf(route, oneLine)) {
-		// A long run is laid in pieces: of about a square where it's bent, each following the bend, and
-		// of a few where what's beside it can be finer.
 		const [start, , , end] = bend.curve;
 		const own = Math.max(Math.min(...bend.sizes), 0.5) * (carry ? 1 : 2);
 		const parts =

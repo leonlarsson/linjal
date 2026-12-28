@@ -9,7 +9,6 @@ import { IconButton } from "../kit";
 
 import styles from "./FrameStrip.module.css";
 
-/** The room the picture has, and how much finer it's drawn. */
 const ROOM = { width: 112, height: 76 };
 const FINER = 2;
 
@@ -52,7 +51,6 @@ export const FramePreview = ({ pixels, shown, clipId }: IFramePreviewProps) => {
 	useEffect(() => {
 		latest.current = pixels;
 	}, [pixels]);
-	// Playing, a change is picked up at the next frame.
 	const still = isPlaying ? null : pixels;
 	const shownStill = isPlaying ? null : shown;
 	useEffect(() => {

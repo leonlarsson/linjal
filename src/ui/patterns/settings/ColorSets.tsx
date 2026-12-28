@@ -11,13 +11,11 @@ import styles from "./ColorSets.module.css";
 
 interface IColorSetsProps {
 	sets: IColorSet[];
-	/** The colors in use: a set that's just these is shown pressed. */
 	colors: string[];
 	/** A set taken, or colors made up on the spot, which are no set's. */
 	onPick: (colors: string[], set?: IColorSet) => void;
 	/** Names them as a group of their own, where there's more than one. */
 	label?: string;
-	/** Ends on a throw of the dice: colors made up on the spot that go together. */
 	hasRandom?: boolean;
 	/**
 	 * What each set does, as a picture by its `colorSetKey()`, shown in its chip in place of the

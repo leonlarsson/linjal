@@ -51,8 +51,6 @@ export const PatternInside = () => {
 	);
 };
 
-// ---------------------------------------------------------------- the document
-
 /**
  * The document's colours, offered by every color field. A click picks one to change or remove
  * below; the add button puts a new one at the end, picked.
@@ -136,13 +134,11 @@ export const ArtboardSection = () => (
 	</Section>
 );
 
-/** The key button of one of the background's settings, and the write that goes with it. */
 const DOCUMENT = [DOCUMENT_ID];
 
 export const BackgroundSection = ({ doc }: { doc: TDoc }) => {
 	const commit = useEditor((s) => s.commit);
 	const time = useEditor((s) => s.time);
-	// As its keyframes have it at the playhead.
 	const background = poseBackground(doc, time);
 
 	return (

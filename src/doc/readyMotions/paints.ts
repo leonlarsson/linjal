@@ -13,9 +13,6 @@ import type { TShape } from "../schema/shape";
 import { placeOnPage } from "./parts";
 import type { IMotionKey } from "./timing";
 
-/** What light and wipes do to a drawing's own colours, whichever paint they're in. */
-
-/** One paint of a shape that keyframes can drive, by its property. */
 interface IPaintSlot {
 	property: string;
 	paint: TPaint;
@@ -90,10 +87,8 @@ export const litColor = (color: string, by: number) => {
 export interface IFront {
 	/** One px along the way it goes. */
 	way: TVec;
-	/** From where it begins (its far side) to where it's gone by (its near side), along that way. */
 	from: number;
 	to: number;
-	/** How wide it is, from where it starts to show to where it's through. */
 	band: number;
 }
 
@@ -124,7 +119,6 @@ export const frontAcross = (shapes: TShape[], angle: number, band: number): IFro
 			};
 };
 
-/** A linear paint whose colours lie along a stretch of the page, as a shape has it. */
 const paintAlong = (
 	shape: TShape,
 	front: IFront,
@@ -256,11 +250,6 @@ export const wipedPaint = (
 /** Lightness past which a colour has no room to be lit: it's shaded on both sides of the light. */
 const PALE = 0.925;
 
-/**
- * A glint across its band, from the side it leaves behind to the side it comes with: a thin
- * streak that follows a broad one, each with a clean edge, as light slides over something
- * polished. How much of the light there is at each place, and how much shade on what's pale.
- */
 const GLINT = [
 	{ offset: 0, light: 0, shade: 0 },
 	{ offset: 0.1, light: 0, shade: 0.55 },

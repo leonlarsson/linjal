@@ -29,7 +29,6 @@ type TSplit = Extract<TFinish, { kind: "split" }>;
 /** How much of its red, green and blue a copy keeps. */
 type TKept = [number, number, number];
 
-/** Which of red, green and blue are the first, the middle and the last, by which is in the middle. */
 const ORDERS: Record<TSplit["middleColor"], TKept> = {
 	red: [1, 0, 2],
 	green: [0, 1, 2],
@@ -50,7 +49,6 @@ const keptBy = (steps: number[], middleColor: TSplit["middleColor"]): TKept[] =>
 		const near = steps.map((step) => Math.max(1 - Math.abs(step - (i - 1)), 0));
 		const all = near.reduce((sum, one) => sum + one, 0);
 		near.forEach((one, k) => {
-			// Of two copies neither is in the middle: each has half of that.
 			kept[k][channel] = all > 0 ? one / all : 1 / steps.length;
 		});
 	});
@@ -62,7 +60,6 @@ const keptBy = (steps: number[], middleColor: TSplit["middleColor"]): TKept[] =>
 export const hasSplitMiddle = ({ zoom, turn, slant }: Pick<TSplit, "zoom" | "turn" | "slant">) =>
 	zoom !== 0 || turn !== 0 || slant !== 0;
 
-/** Where each copy lies, in the sheet's space. */
 const placesOf = (finish: TSplit, steps: number[], { box, unit }: IFinishSheet): TMatrix[] => {
 	const way = degToRad(finish.angle) + finish.shift * TAU;
 	const middle: TVec = [
@@ -85,7 +82,6 @@ const placesOf = (finish: TSplit, steps: number[], { box, unit }: IFinishSheet):
 	});
 };
 
-/** How much larger all of them have to be for none to leave an edge of the picture bare. */
 const bleedOf = (places: TMatrix[], { box }: IFinishSheet) => {
 	const [halfWidth, halfHeight] = [(box.maxX - box.minX) / 2, (box.maxY - box.minY) / 2];
 	const [x, y] = [box.minX + halfWidth, box.minY + halfHeight];
@@ -139,7 +135,6 @@ export const splitApart = (
 	);
 
 	if (strength < 1) {
-		// What hasn't come apart, in the middle, where the picture is drawn sharpest.
 		const rest = 1 - strength;
 		prints.splice(Math.floor((prints.length + 1) / 2), 0, printed(IDENTITY, [rest, rest, rest]));
 	}

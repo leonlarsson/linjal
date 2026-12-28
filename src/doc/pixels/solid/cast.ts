@@ -8,9 +8,7 @@ export interface IView {
 	right: T3;
 	up: T3;
 	toward: T3;
-	/** Its samples to a unit of the model. */
 	scale: number;
-	/** The box of samples that's looked at. */
 	left: number;
 	top: number;
 	width: number;
@@ -43,12 +41,10 @@ export interface IPacked {
 	isBall: Uint8Array;
 	/** 1 where its corners are its own, so the outline round them is what's seen of it. */
 	isExact: Uint8Array;
-	/** Where each one's faces begin among all, and one more: four numbers each, the way it faces and how far out. */
 	planesFrom: Int32Array;
 	planes: Float64Array;
 	pointsFrom: Int32Array;
 	points: Float64Array;
-	/** Where each one's cuts begin among the solids. */
 	cutsFrom: Int32Array;
 }
 
@@ -96,7 +92,6 @@ export const packed = (solids: readonly TSolid[]): IPacked => {
 	};
 };
 
-/** How far the last solid that was asked of reaches along a direction, one way and the other. */
 const span = { least: 0, most: 0 };
 
 const spanOf = ({ isBall, pointsFrom, points }: IPacked, at: number, [x, y, z]: T3) => {
@@ -161,9 +156,7 @@ export const viewFrom = (toward: T3, scale: number, solids: IPacked): IView => {
 	return { right, up, toward, scale, left, top, width, height };
 };
 
-/** A view's rays against every face: how far along the ray each is, as a sum of where the ray is. */
 interface IMet {
-	/** For each face, what it's at, and how that changes to the right and down. */
 	sums: Float64Array;
 	/** 1 where the ray comes out toward us, -1 where it goes in, 0 where it runs along it. */
 	ways: Int8Array;
@@ -188,7 +181,6 @@ const metBy = ({ planes }: IPacked, { right, up, toward }: IView): IMet => {
 	return { sums, ways };
 };
 
-/** Where the last ray that was asked of came out of a solid and went in, and through which faces. */
 const met = { out: 0, into: 0, outFace: 0, intoFace: 0 };
 
 const meets = (
@@ -262,7 +254,6 @@ const meets = (
 	return true;
 };
 
-/** The outline round a solid's corners as it's seen, in samples: the corners in order, across and down. */
 const outline = { count: 0, xs: new Float64Array(0), ys: new Float64Array(0) };
 let order = new Int32Array(0);
 let [acrosses, downs] = [new Float64Array(0), new Float64Array(0)];
@@ -334,7 +325,6 @@ const outlineOf = (
 	outline.count = Math.max(made - 1, 1);
 };
 
-/** How far across each row of samples the outline reaches: from its first row on. */
 let [froms, tos] = [new Float64Array(0), new Float64Array(0)];
 
 const findRows = (first: number, last: number) => {
@@ -428,7 +418,6 @@ export const cast = (solids: IPacked, view: IView): ISeen => {
 	}
 
 	const inOrder = inOrderOf(nearest);
-	/** The faces of a solid that look at us: where each is on this row, and how that changes across. */
 	let fronts = 0;
 	const frontFaces = new Int32Array(MOST_FRONTS);
 	const [atRow, across] = [new Float64Array(MOST_FRONTS), new Float64Array(MOST_FRONTS)];
@@ -526,7 +515,6 @@ export const cast = (solids: IPacked, view: IView): ISeen => {
 				let { out, outFace } = met;
 				const { into } = met;
 
-				// What's cut away in front goes; a cut may start inside another.
 				for (let round = 0; round < cutCount; round++) {
 					let isCut = false;
 

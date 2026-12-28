@@ -12,7 +12,6 @@ import { NumberField, OwnedFields, SegmentedField } from "../kit";
 
 interface IRealSizeFieldsProps {
 	size: IRealSize;
-	/** The drawing, which says how high it is for its width. */
 	drawing: { width: number; height: number };
 	/** A PNG is made of pixels, so it has a resolution too. */
 	hasPixels: boolean;

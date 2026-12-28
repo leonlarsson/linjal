@@ -75,7 +75,6 @@ export const drawHiking = (sheet: TMapSheet) => {
 	});
 };
 
-/** Small signs for walkers: tents, views, springs and caves, each in a square of its own. */
 const drawSigns = (sheet: TMapSheet, ink: string, paper: string) => {
 	const all = sheet.strewn(9, 120, 18);
 	all.slice(0, Math.ceil(all.length * sheet.share("symbols") * 0.8)).forEach((at, i) => {
@@ -181,7 +180,6 @@ export const drawOrienteering = (sheet: TMapSheet) => {
 	});
 	drawHouses(sheet, inks.ink, 18);
 
-	// Boulders, knolls, pits, crags and marshes: the things a runner reads.
 	const amountOfSigns = sheet.share("symbols");
 	const signs = sheet.strewn(30, 26, 420);
 	const [boulders, pits, crosses]: TVec[][] = [[], [], []];
@@ -194,7 +192,6 @@ export const drawOrienteering = (sheet: TMapSheet) => {
 		const steep = Math.sqrt(slope[0] ** 2 + slope[1] ** 2);
 
 		if (steep > 0.75) {
-			// A crag, with teeth on its low side.
 			const [ux, uy] = [-slope[1] / steep, slope[0] / steep];
 			const line = [-9, -4, 4, 9].map(
 				(by, k): TVec => [
@@ -342,7 +339,6 @@ export const drawSki = (sheet: TMapSheet) => {
 	drawTrees(sheet, mixColors(inks.green, inks.ink, 0.15), 4.4, 10.5);
 	drawHouses(sheet, mixColors(inks.accent, inks.ink, 0.25), 24);
 
-	// Runs down from the tops, graded by color and by sign, and the lifts back up.
 	const tops = topsOn(sheet, 12);
 	const towns = sheet.places().towns;
 	const { wayTo } = sheet.places();

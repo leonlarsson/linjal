@@ -26,8 +26,6 @@ export const SIZE_OPTIONS = [
 	{ value: "custom", label: "Custom" },
 ];
 
-/** The PNG sizes offered in the Export menu, as many times the picture's own. */
-
 /** The picture is never drawn on screen with more pixels than this: a preview, not the export. */
 export const MOST_PREVIEW_PIXELS = 12_000_000;
 

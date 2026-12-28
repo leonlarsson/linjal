@@ -66,7 +66,6 @@ export const reachOfPath = (path: TPath, [a, b, c, d, e, f]: TMatrix, pad: numbe
 	return [minX - pad, minY - pad, maxX + pad, maxY + pad];
 };
 
-/** The box every one of the masks lies in, in the document, as [minX, minY, maxX, maxY]. */
 const clipBoxOf = (clips: TPath[]) =>
 	clips
 		.map((clip) => reachOfPath(clip, IDENTITY, 0))
@@ -111,7 +110,6 @@ export const withinClips = (items: IDrawItem[], clips: TPath[], glowRadius: numb
 	}
 
 	return items.filter((item) => {
-		// A line's width and the glow reach past the path itself.
 		const pad =
 			(item.stroke?.width ?? 0) * Math.hypot(item.matrix[0], item.matrix[1]) + glowRadius * 2 + 2;
 		const [minX, minY, maxX, maxY] = reachOfPath(item.clip ?? item.path, item.matrix, pad);

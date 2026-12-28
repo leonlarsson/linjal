@@ -17,7 +17,6 @@ export interface IPeak {
 }
 
 interface IAlps {
-	/** Where they were drawn: their crest runs along its upper edge. */
 	area: IArea | null;
 	width: number;
 	height: number;
@@ -30,9 +29,7 @@ interface IAlps {
 	snowline: number;
 }
 
-/** Low from the right and a little from the front. */
 const SUN = [0.74, 0.47, 0.48] as const;
-/** How many rows of land there are from the front to the back, and how much higher each is seen. */
 const DEEP = 190;
 const TILT = 0.1;
 
@@ -51,14 +48,12 @@ export const alps = ({
 	const unit = 1 / scale;
 	const tallest = area ? height : height * 0.84;
 	const edges = area ? edgesOf(area) : [];
-	/** How high the drawn crest is there. */
 	const crestAt = (x: number) => {
 		const edge = edges[clamp(Math.round(x), 0, width - 1)];
 
 		return edge ? height - edge.top : 0;
 	};
 	const fromX = area?.left ?? 0;
-	// Drawn ones are often small, and take finer slopes.
 	const fine = area ? 1.6 : 1;
 	const heightAt = (px: number, z: number) => {
 		const x = px + fromX;
@@ -136,7 +131,6 @@ export const alps = ({
 
 	const at = (i: number, z: number) =>
 		land[clamp(z, 0, rows - 1) * columns + clamp(i, 0, columns - 1)] ?? 0;
-	/** Whether another slope stands between a place and the sun. */
 	const isShaded = (i: number, z: number, from: number) => {
 		for (let k = 3; k < 62; k += 2) {
 			const over = at(Math.round(i + k * scale), Math.round(z - (k * SUN[2]) / SUN[0]));
@@ -172,7 +166,6 @@ export const alps = ({
 			const light = isDark ? sky * 0.42 - 0.12 : clamp(facing, 0, 1);
 			const patchy = layeredNoise(i * unit * 0.09, z * 0.09, seed + 70, 3) - 0.5;
 			const isSnow = share + patchy * 0.3 > snowline + (0.5 - flat) * 0.26;
-			// The haze lies in the valleys: less and less of the dark is left down there.
 			const mist = clamp(1 - share / 0.42, 0, 1) ** 1.3 * (0.35 + haze * 0.65);
 			const own = isSnow ? 3.7 + light * 3.6 : 1.5 + light * 3.7 + patchy * 1.4;
 			const shade = own + (5.4 - own) * mist + haze * (isSnow ? 0.1 : 0.9);

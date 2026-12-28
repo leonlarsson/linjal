@@ -38,7 +38,6 @@ const FLAKES = [
 	".......66..5......",
 	"5.................",
 ];
-/** How the northern lights hang: places along their foot. */
 const CURTAIN = [
 	[-42, 4],
 	[-37, 8],
@@ -55,7 +54,6 @@ const CURTAIN = [
 	[35, 5],
 	[42, 11],
 ] as const;
-/** A band of light along the curtain, its top in rays. */
 const curtain = (from: number, to: number, ray: number) => [
 	...CURTAIN.map(([right, up]) => [right, up + from] as const),
 	...[...CURTAIN]

@@ -4,7 +4,6 @@ import { gridFor, type IRoute, type IStop, ROUTES, refinedRoute } from "./oneLin
 
 const STYLES = Object.keys(ROUTES);
 
-/** The boxes tried: squares, screens either way up, banners and slivers. */
 const BOXES: [number, number][] = [
 	[1000, 1000],
 	[1920, 1080],
@@ -119,7 +118,6 @@ describe("a line's way through a grid", () => {
 	});
 });
 
-/** Whether two pieces of a line cross or touch, their own shared end left out. */
 const cross = (a: IStop, b: IStop, c: IStop, d: IStop) => {
 	const side = (p: IStop, q: IStop, r: IStop) =>
 		(q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
@@ -135,7 +133,6 @@ const cross = (a: IStop, b: IStop, c: IStop, d: IStop) => {
 };
 
 describe("a way made finer in places", () => {
-	/** Finer round a place, up to three times over. */
 	const nearMiddle =
 		(columns: number, rows: number) =>
 		({ x, y }: IStop, level: number) =>
@@ -159,7 +156,6 @@ describe("a way made finer in places", () => {
 				);
 				const label = `${style} ${box}, ${depth} deep`;
 				expect(stops.length, label).toBeGreaterThan(route.stops.length);
-				// The squares take up the whole grid, none of them twice.
 				expect(new Set(stops.map(({ x, y }) => `${x},${y}`)).size, label).toBe(stops.length);
 				expect(
 					stops.reduce((sum, { size }) => sum + size * size, 0),

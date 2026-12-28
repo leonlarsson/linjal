@@ -9,7 +9,6 @@ const WIDE = { width: 1600, height: 900 };
 const laid = (settings: Partial<TPrintSettings>, goesOn = true, picture = WIDE) =>
 	layOutPrint(picture, PrintSettingsSchema.parse(settings), goesOn);
 
-/** Where the drawing's artboard lies on the first page, in mm from where the paper is cut. */
 const placeOf = ({ pages: [page] }: ReturnType<typeof laid>, picture = WIDE) => {
 	const [scale, , , , x, y] = page.artworks[0].matrix;
 	const [left, top] = [x - page.trim.minX, y - page.trim.minY].map((at) => at / MM);

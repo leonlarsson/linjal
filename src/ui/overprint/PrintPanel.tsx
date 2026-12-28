@@ -34,15 +34,11 @@ import styles from "./PrintPanel.module.css";
 
 interface IPrintPanelProps {
 	print: TOverprint;
-	/** The print the page was opened on by a link, to go back to. */
 	linked: TOverprint | null;
 	onChange: (print: TOverprint) => void;
-	/** The ink whose plate and patterns are shown; none on bare paper. */
 	picked: TOverprintInk | null;
 	onPick: (id: string) => void;
-	/** Takes the picked ink off the print. */
 	onRemove: () => void;
-	/** The inks Another leaves as they are. */
 	heldIds: string[];
 	onHold: (ids: string[]) => void;
 	onAnother: () => void;
@@ -75,7 +71,6 @@ export const PrintPanel = ({
 	const { inks, paper } = print;
 	const main = useRef<HTMLButtonElement>(null);
 	const wasInert = useRef(isInert);
-	// Back from the wall, the button the keyboard was on is gone: it goes on from Print.
 	useEffect(() => {
 		const { activeElement } = document;
 		const isLost = activeElement === document.body || activeElement?.closest("[inert]");
@@ -253,7 +248,6 @@ export const PrintPanel = ({
 	);
 };
 
-/** As many of a set's inks as the print has, on the set's paper. */
 const inkCirclesOf = (print: TOverprint, set: (typeof INK_SETS)[number]) => {
 	const { paper, inks } = inColorsOf(print, set);
 
@@ -279,7 +273,6 @@ interface IPlateProps {
 	onPick: () => void;
 }
 
-/** What one ink prints, by itself on the paper as it lies on the sheet. */
 const Plate = ({ ink, print, name, isPicked, isHeld, isBar, onPick }: IPlateProps) => {
 	const alone = useMemo(() => ({ ...print, inks: [ink] }), [print, ink]);
 	const pattern = nameOfPattern(ink.pattern);
@@ -319,7 +312,6 @@ interface IPatternShelfProps {
 	onTake: (taken: TTaken) => void;
 }
 
-/** Every pattern there is to print, in the picked ink's color: the generator's own first. */
 const PatternShelf = ({ ink, name, print, isReady, onTake }: IPatternShelfProps) => {
 	const [own] = useState(() => ownPatternFor(print));
 	// One id for them all, so a pattern's picture is the same whichever ink it's looked at for.

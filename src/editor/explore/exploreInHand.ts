@@ -17,7 +17,6 @@ import { hereOf, type IExploreStep, type ITrail, wallKeyOf } from "./explore";
  */
 export const TRAIL_KEY = `${APP_NAME.toLowerCase()}:exploreTrail`;
 
-/** A step with its pattern as its link holds it. */
 type TKeptStep = Omit<IExploreStep, "picture"> & { held?: unknown };
 
 const heldOf = (picture: IPatternPicture) => heldOfLink(patternToLink(picture));

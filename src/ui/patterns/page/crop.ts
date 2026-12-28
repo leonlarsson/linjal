@@ -14,7 +14,6 @@ export const withCropOf = (
 		const was = tileSettingsOf(from.grid, tile);
 		const own = { ...tileSettingsOf(grid, tile), crop: was.crop };
 		const { [tile]: _own, ...others } = grid.ownTiles;
-		// One that was the grid's own throw is that again.
 		const isThrown = !from.grid.ownTiles[tile] && JSON.stringify(own) === JSON.stringify(was);
 
 		return {

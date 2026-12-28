@@ -18,7 +18,6 @@ interface IClipBarsProps {
 	clips: readonly IClipTimes[];
 	clipId: string | null;
 	duration: number;
-	/** The moment at a place across the window. */
 	timeAt: (clientX: number) => number;
 }
 
@@ -39,7 +38,6 @@ export const rowsOfClips = (clips: readonly Pick<IClipTimes, "start" | "end">[])
 export const ClipBars = ({ clips, clipId, duration, timeAt }: IClipBarsProps) => {
 	const inOrder = [...clips].sort((one, other) => one.start - other.start);
 	const rows = rowsOfClips(inOrder);
-	/** What's being dragged, whose times are shown meanwhile. */
 	const [moving, setMoving] = useState<{ id: string; part: TPart } | null>(null);
 	const drag = (clip: IClipTimes, part: TPart) => (event: ReactPointerEvent<HTMLElement>) => {
 		if (event.button !== 0) {
@@ -49,7 +47,6 @@ export const ClipBars = ({ clips, clipId, duration, timeAt }: IClipBarsProps) =>
 		event.stopPropagation();
 		pickClip(clip.id);
 
-		// A picture's is as long as its frames.
 		if (clip.shapeId !== null) {
 			return;
 		}

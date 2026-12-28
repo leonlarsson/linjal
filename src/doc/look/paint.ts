@@ -19,7 +19,6 @@ export type TResolvedPaint =
 			cy: number;
 			/** Where its first colour lies, in radians. */
 			angle: number;
-			/** How far from its middle it has to reach to cover what it's laid across. */
 			far: number;
 			stops: TGradientStop[];
 	  }
@@ -27,7 +26,6 @@ export type TResolvedPaint =
 			kind: "grain";
 			color: string;
 			backgroundColor: string | null;
-			/** One speck's size on the page: the tile is drawn this many times its own size. */
 			size: number;
 			strength: number;
 			seed: number;
@@ -83,7 +81,6 @@ export const tint = (color: string, hueShift: number) =>
 const tintStops = (stops: TGradientStop[], hueShift: number) =>
 	hueShift === 0 ? stops : stops.map((stop) => ({ ...stop, color: tint(stop.color, hueShift) }));
 
-/** The colour at a gradient's end: an edge gradient's across the inside. */
 const lastStopColor = (stops: TGradientStop[]) =>
 	[...stops].sort((a, b) => a.offset - b.offset).at(-1)?.color ?? "#000000";
 
@@ -117,7 +114,6 @@ export const resolvePaint = (paint: TPaint, box: IBounds, hueShift: number): TRe
 			const angle = degToRad(paint.gradientAngle);
 			const dx = Math.cos(angle);
 			const dy = Math.sin(angle);
-			// Far enough each way that the box's corners get the first and last colours.
 			const reach = (Math.abs(dx) * width + Math.abs(dy) * height) / 2;
 
 			return {
@@ -284,10 +280,8 @@ export const wedgesOfLine = (
 /** A spiral's wedges each carry a gradient of their own, so there are fewer of them. */
 const SPIRAL_WEDGES = 240;
 
-/** The most stops a wedge of a spiral is given along its length. */
 const MOST_SPIRAL_STOPS = 400;
 
-/** From a spot to the farthest corner of a box, and a little past it. */
 const farFrom = (cx: number, cy: number, box: IBounds) =>
 	Math.max(
 		Math.hypot(box.minX - cx, box.minY - cy),
@@ -535,7 +529,6 @@ export const paintToCss = (paint: TPaint | null): string => {
 			// CSS turns from straight up; this one from pointing right.
 			return `conic-gradient(from ${paint.gradientAngle + 90}deg at ${paint.gradientCenter[0] * 100}% ${paint.gradientCenter[1] * 100}%, ${stops(paint.stops)})`;
 		case "edge":
-			// Its first colour at the swatch's sides, in to the last at its middle.
 			return `radial-gradient(closest-side, ${stops(paint.stops.map((stop) => ({ ...stop, offset: 1 - stop.offset })))})`;
 		case "dots":
 			return `radial-gradient(circle, ${paint.color} 38%, ${paint.backgroundColor ?? "transparent"} 42%) 0 0 / 6px 6px`;
@@ -550,7 +543,6 @@ export const paintToCss = (paint: TPaint | null): string => {
 const STRAIGHT_ENOUGH = 0.9999;
 /** How far a corner's mitre may reach, in reaches: past it a sharp corner is cut short. */
 const MITRE_LIMIT = 4;
-/** How far each piece reaches past its neighbours along the side, over the hairline between them. */
 const PIECE_OVERLAP = 0.75;
 
 /** A loop's corners, without a last one that repeats the first or ones that lie on a straight side. */
@@ -615,7 +607,6 @@ export const edgePieces = (
 			continue;
 		}
 
-		// Each side's way in: one of its two normals, whichever a step from its middle lands inside.
 		const inward = corners.map((from, i): TVec | null => {
 			const to = corners[(i + 1) % count];
 			const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
@@ -718,7 +709,6 @@ export const edgePieces = (
 	return { base, basePath, pieces };
 };
 
-/** The way from one corner to the next, a unit long. */
 const along0 = (from: TVec, to: TVec): TVec => {
 	const length = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
 
@@ -800,7 +790,6 @@ const deepestIn = (
 		return reach;
 	}
 
-	// Then closer in, by steps that halve: the grid can miss the deepest place by half a step.
 	let step = Math.max(maxX - minX, maxY - minY) / DEPTH_SAMPLES / 2;
 
 	for (let round = 0; round < 8; round++, step /= 2) {

@@ -83,7 +83,6 @@ describe("how Coral grows", () => {
 		expect(least).toBeGreaterThan(14 * 0.25);
 	});
 
-	/** Whether a place is on one side of a line or the other. */
 	const sideOf = ([ax, ay]: number[], [bx, by]: number[], [x, y]: number[]) =>
 		Math.sign((bx - ax) * (y - ay) - (by - ay) * (x - ax));
 

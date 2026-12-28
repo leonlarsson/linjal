@@ -68,7 +68,6 @@ export const iconOfThing = (
 		pale: at(ramps[SKY], 1),
 		paleDim: at(ramps[SKY], 0.75),
 	};
-	/** The four things a land is made of, in their own colors or the land's, dark to light. */
 	const toned = (paint: string | null) => {
 		if (paint) {
 			const tones = tonesOf(paint).map(colorOfLab);
@@ -103,7 +102,6 @@ export const iconOfThing = (
 	const middle = ICON_WIDTH / 2;
 	const scenic = { x: middle, y: ICON_HEIGHT - 2, seed: 3, light: -1 };
 	const sprite = { tall: 13, seed: 3, light: -1, snow: 0 };
-	/** What's in the sky, in the middle of the picture. */
 	const inSky: TPut = (x, y, ink) => put(x, y + 6, ink);
 	const side = isFlipped ? -1 : 1;
 	const near = { x: middle, y: ICON_HEIGHT - 2, seed: 3, light: -1 };

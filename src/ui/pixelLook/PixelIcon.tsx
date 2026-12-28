@@ -1,6 +1,5 @@
 import { ICON_GRIDS } from "./iconGrids";
 
-/** The rows of an icon as one path, a run of pixels at a time. */
 const pathOfRows = (rows: string, side: number) =>
 	rows
 		.split(" ")
@@ -38,7 +37,6 @@ export const PixelIcon = ({ drawings, size }: IPixelIconProps) => {
 		paths.set(rows, path);
 	}
 
-	// The room of the size asked for, the drawing in its middle on a whole pixel.
 	const inset = Math.max(0, Math.floor((size - drawn) / 2));
 	const room = Math.max(size, drawn);
 

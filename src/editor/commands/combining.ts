@@ -63,12 +63,10 @@ export const joinShapes = () => {
 			const size = scaleOf(matrixOfShape(copy));
 			transformPoints(copy, matrixOfShape(copy));
 
-			// Its corners stay as round as they were, whatever the shape they join has.
 			for (const point of copy.points) {
 				point.cornerRadius = cornerRadiusOf(copy, point) * size;
 			}
 
-			// Fresh ids, in case the two are copies of one another.
 			const pointIds = new Map(copy.points.map((point) => [point.id, newId()]));
 			const edgeIds = new Map(copy.edges.map((edge) => [edge.id, newId()]));
 			into.points.push(
@@ -121,10 +119,8 @@ export const combineSelection = (kind: TBooleanKind) => {
 	}
 
 	const [target, ...others] = shapes;
-	// Everything in the page's own space, where the shapes can be compared.
 	const placed = shapes.map((shape) => {
 		const copy = structuredClone(shape);
-		// The outline as it's drawn: with its corners rounded.
 		bakeCorners(copy);
 		transformPoints(copy, matrixOfShape(copy));
 
@@ -171,7 +167,6 @@ export const combineSelection = (kind: TBooleanKind) => {
 				)
 			: {};
 		doc.shapes = doc.shapes.filter((shape) => !ids.has(shape.id));
-		// The points the keyframes moved are gone with the old outline.
 		doc.animation.tracks = doc.animation.tracks.filter(
 			(track) =>
 				!ids.has(track.shapeId) &&

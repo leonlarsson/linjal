@@ -20,7 +20,6 @@ import { outlinesOfLight } from "./lightShapes";
 
 const TAU = Math.PI * 2;
 
-/** One copy on the page: its foot, which way it points, how long and wide, and where in its row. */
 interface ICopy {
 	foot: TVec;
 	/** Which way it points, in turns of the clock from straight up. */
@@ -29,7 +28,6 @@ interface ICopy {
 	wide: number;
 	/** From 0 at the row's first to 1 at its last. */
 	along: number;
-	/** How many copies lie over each other about here. */
 	overlap: number;
 	/** How far on in the row its colors are, from -0.5 to 0.5. */
 	slid: number;
@@ -37,7 +35,6 @@ interface ICopy {
 	kept: number;
 }
 
-/** Where each copy of a row is. */
 const copiesIn = (
 	row: TLightRow,
 	options: Pick<TPattern, "box" | "count" | "angle" | "flowShift" | "lightBars">,
@@ -67,7 +64,6 @@ const copiesIn = (
 		const wave = 0.5 - 0.5 * Math.cos((along * own.waveCount - flowShift) * TAU);
 		let long = fullLong * size * (1 - own.waveDepth * wave);
 		let wide = fullWide * size;
-		// Its middle in the row's room, and which way it points there.
 		let [x, y, turn] = [0, 0, 0];
 		let overlap = 1;
 		const out = row.inset * shorter + long / 2;
@@ -88,7 +84,6 @@ const copiesIn = (
 				break;
 			}
 			case "spiral": {
-				// Each a golden angle on from the last, as seeds lie in a sunflower.
 				turn = i * TAU * 0.381966;
 				const from = Math.sqrt((i + 0.5) / copies) * row.inset * shorter * spread;
 				const grown = 0.45 + 0.75 * Math.sqrt(along);
@@ -138,7 +133,6 @@ const placerOf = ({ foot, turn }: ICopy) => {
 	return ([x, y]: TVec): TVec => [foot[0] + x * cos - y * sin, foot[1] + x * sin + y * cos];
 };
 
-/** How finely a copy's colors are written out along it. */
 const STOPS = 18;
 
 /** How far into its turn something is, a whole turn being none, whatever its last digits. */
@@ -243,7 +237,6 @@ export const lightBars = (options: TPattern): IPatternMade => {
 			const each =
 				((isLight ? 1.25 : 1.4) * own.brightness * row.strength * copy.kept) / copy.overlap ** 0.9;
 			const pieces = own.cutShare > 0 ? own.cutCount * 14 : STOPS;
-			/** How much of the light is left there by the bands cut out of it. */
 			const uncut = (offset: number) => {
 				if (own.cutShare === 0) {
 					return 1;

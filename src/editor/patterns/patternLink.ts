@@ -88,7 +88,6 @@ export const tileSettingsOf = (grid: TPatternGrid, index: number): TPatternSetti
 		margin: 0,
 	};
 
-/** How large each tile is, how far apart they are, and how much smaller its pattern is for that. */
 const tileRoomOf = (picture: IPatternPicture) => {
 	const { width, height } = wholeSizeOf(picture);
 	const { columns, rows, gap: wanted } = picture.grid;
@@ -191,7 +190,6 @@ export const tileAloneOf = (picture: IPatternPicture, index: number): TPatternSe
 
 	return {
 		...grownBy(settings, growth),
-		// They're of the whole picture, whatever is on it.
 		finishes: picture.settings.finishes,
 	};
 };
@@ -238,7 +236,6 @@ export const docOfPicture = (picture: IPatternPicture) => {
 		box: { minX: 0, minY: 0, maxX: width, maxY: height },
 	});
 	const motion = picture.motion ?? STILL;
-	// A pattern that moves is a document whose pattern group's settings have keyframes.
 	const animation = motion.tracks.length
 		? {
 				...AnimationSchema.parse({}),
@@ -288,8 +285,6 @@ export const settingsToHeld = (settings: TPatternSettings): object => {
 		Object.entries(settings).filter(
 			([key, value]) =>
 				!(LEFT_OUT_UNCHANGED as readonly string[]).includes(key) ||
-				// What a land's peaks and a guilloche's parts are and how a sound rings, left unsaid, goes by
-				// the style: a link says it.
 				(key === "ridgelines" && settings.kind === "ridgelines") ||
 				(key === "guilloche" && settings.kind === "guilloche") ||
 				(key === "spectrogram" && settings.kind === "spectrogram") ||

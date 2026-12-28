@@ -21,7 +21,6 @@ export interface ITuringField {
 	stepY: number;
 	/** From about -1, between the ridges, to 1 along the middle of them. */
 	values: Float64Array;
-	/** The field anywhere, as it runs smoothly between the grid's places. */
 	at: (x: number, y: number) => number;
 }
 
@@ -42,18 +41,15 @@ interface IFieldWants {
 	startAt: ((at: TVec) => number) | null;
 }
 
-/** Places on the grid from one ridge to the next, and the most of them there can be. */
 const PLACES = 7;
 const MOST_PLACES = 70_000;
 const ROUNDS = 34;
-/** How soon ridges break up into spots as there's less ink, and join round holes as there's more. */
 const SPOTTING = 4;
 
 /** The least from one ridge to the next in a box, in px: finer ones would be too many places. */
 export const finestWaveIn = ({ minX, minY, maxX, maxY }: IBounds) =>
 	Math.sqrt(((maxX - minX) * (maxY - minY)) / MOST_PLACES) * 5;
 
-/** Sums of rows, then of columns: the mean over any width round a place then costs two reads. */
 const blurred = (
 	from: Float64Array,
 	to: Float64Array,
@@ -79,7 +75,6 @@ const blurred = (
 		}
 
 		sums[length] = sum;
-		/** The sum up to a place between two, the field going on past an end as it was there. */
 		const upTo = (at: number) => {
 			if (at <= 0) {
 				// Turned back at the end, so ridges meet the picture's side square on.
@@ -154,7 +149,6 @@ export const turingField = (wants: IFieldWants): ITuringField => {
 	for (let i = 0; i < count; i++) {
 		const at = placeOf(i);
 		const size = clamp(wants.sizeAt(at), 0.25, 4) * wave;
-		// Two means of a width make one soft one: a sixth of a ridge's way wide for what's close by.
 		reach[i] = Math.max((size / step) * 0.187, 0.55);
 		wanted[i] = (wants.inkAt(at) - 0.5) * SPOTTING;
 		const noise = random() * 2 - 1;
@@ -188,7 +182,6 @@ export const turingField = (wants: IFieldWants): ITuringField => {
 			(field[i + columns] * (1 - u) + field[i + columns + 1] * u) * v
 		);
 	};
-	/** What's close by, counting most what lies along a ridge's way. */
 	const drawnAlong = (drawn: number) => {
 		for (let r = 0; r < rows; r++) {
 			for (let c = 0; c < columns; c++) {
@@ -254,7 +247,6 @@ export const turingField = (wants: IFieldWants): ITuringField => {
 		compared(k, Math.min(rounds - k, 1));
 	}
 
-	// Read as how far a place is from the middle of its ridge, as strong everywhere.
 	blurred(now, half, spare, columns, rows, reach, 0.85);
 	blurred(half, near, spare, columns, rows, reach, 0.85);
 	blurred(now, half, spare, columns, rows, reach, 2.4);

@@ -6,7 +6,6 @@ import type { TPatternSettings } from "./patternSchema";
 import { skylineOf } from "./ridgelines/land";
 import type { TOrb } from "./ridgelines/ridgelineSettings";
 
-/** Whether it's a land with a sky someone had a hand in. */
 const hasPlacedSky = ({ kind, ridgelines }: TPatternSettings) =>
 	kind === "ridgelines" && ridgelines.orbs.some((orb) => orb.isPlaced);
 
@@ -17,7 +16,6 @@ const SPOTS = Array.from({ length: 120 }, (_, i) => {
 	return [Math.cos(angle) * out, Math.sin(angle) * out] as const;
 });
 
-/** How wide a land is looked at: a small one has the same peaks and is there several times as soon. */
 const LOOKED_AT_WIDTH = 640;
 
 /**
@@ -57,15 +55,12 @@ const lookAt = (settings: TPatternSettings, size: ISize, hasHorizon = false) => 
 
 type TPicture = ReturnType<typeof lookAt>;
 
-/** From this size on, an orb can stand half behind the land and be read as going down. */
 const LEAST_SETTING = 0.18;
-/** How many places are looked at for each. */
 const PLACES_LOOKED_AT = 160;
 /** How far apart two are at least, and how much room is as good as any more, in shares of the shorter side. */
 const LEAST_APART = 0.03;
 const ENOUGH_ROOM = 0.12;
 
-/** The best of many places thrown for one, clear of those that have theirs. */
 const placeFor = (orb: TOrb, others: TOrb[], picture: TPicture, random: () => number): TOrb => {
 	const { width, height, shorter, beside, skyline, seenOf } = picture;
 	const radius = (orb.size * shorter) / 2;
@@ -92,7 +87,6 @@ const placeFor = (orb: TOrb, others: TOrb[], picture: TPicture, random: () => nu
 			),
 			ENOUGH_ROOM,
 		);
-		// Over the land by enough to look meant, or a good part of it down behind.
 		const over = (skyline(x * width) - y * height - radius) / shorter;
 		const isSetting = seen < 0.97;
 		const suits = isSetting

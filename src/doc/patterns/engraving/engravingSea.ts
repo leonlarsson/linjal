@@ -36,7 +36,6 @@ export interface ISea {
 	/** The tops of its waves, wherever they stand before what's behind them. */
 	crests: ILine[];
 	hides: THides;
-	/** Where it begins at a place across the page. */
 	topAt: (x: number) => number;
 }
 
@@ -46,7 +45,6 @@ const seaCut = newCut();
 export const horizonOf = ({ box, variant, engraving }: TPattern) =>
 	variant === "sea" ? lerp(box.minY, box.maxY, engraving.horizon) : box.maxY;
 
-/** How long a swell is for its size, and how high for its length, by how high up it's seen from. */
 const LENGTH = 3.1;
 const HEIGHT = 0.15;
 
@@ -62,10 +60,6 @@ const MOST_AT_NIGHT = 0.42;
 /** Its lines are numbered this much finer than they're drawn, for where a wave spreads them out. */
 const FINER = 4;
 
-/**
- * The water's own course, whatever time it is: how each of its swells strays and gathers, how its
- * ripples lie and where they catch the light, at each corner of the grid it's measured by.
- */
 const freshWaterOf = ({ box, engraving, seed, size, ...rest }: TPattern) => {
 	const unit = unitOf(box);
 	const horizon = horizonOf({ box, engraving, seed, size, ...rest });
@@ -84,7 +78,6 @@ const freshWaterOf = ({ box, engraving, seed, size, ...rest }: TPattern) => {
 				across: Math.sin(degToRad(angle)) / long,
 				away: Math.cos(degToRad(angle)) / long,
 				wander,
-				// Shorter ones pass faster.
 				laps: long > LENGTH * 0.4 ? 1 : 2,
 				strays: softNoise(start + 1),
 				groups: softNoise(start + 2),
@@ -92,8 +85,6 @@ const freshWaterOf = ({ box, engraving, seed, size, ...rest }: TPattern) => {
 			};
 		});
 	const highest = swells.reduce((sum, { high }) => sum + high, 0);
-	// Measured in columns across the page and in rows down the flat water, on past the page's
-	// bottom as far as a crest there could rise into it.
 	const [wide, deep] = [clamp(size * 0.9, 3, 40), clamp(size * 0.5, 2.5, 30)];
 	const columns = Math.ceil((box.maxX - box.minX) / wide) + 1;
 	const rows = Math.ceil(tall / Math.max(1 - highest * 0.8, 0.4) / deep) + 1;
@@ -105,7 +96,6 @@ const freshWaterOf = ({ box, engraving, seed, size, ...rest }: TPattern) => {
 		Math.ceil((columns - 1) / every) + 2,
 		Math.ceil((rows - 1) / every) + 2,
 	];
-	/** For each swell, and then the small ones far out, how far through it each place is and how high. */
 	const waves: IWave[] = swells.map(
 		({ long, high, across, away, wander, laps, strays, groups, start }) => {
 			const slowAt = (ask: (x: number, z: number) => number) =>
@@ -188,7 +178,6 @@ const freshWaterOf = ({ box, engraving, seed, size, ...rest }: TPattern) => {
 
 	waves.push(farOut);
 	const [n1, n2, n3] = [3, 4, 5].map((k) => softNoise(seed * 17 + k));
-	/** How much darker the ripples make a place, how much light they catch, how much a crest lets by. */
 	const ripples = new Float64Array(count);
 	const glints = new Float64Array(count);
 	const clears = new Float64Array(count);
@@ -214,15 +203,12 @@ const freshWaterOf = ({ box, engraving, seed, size, ...rest }: TPattern) => {
 	return { waves, highest, wide, deep, columns, rows, ripples, glints, clears };
 };
 
-/** Waves of one sort, at each corner of the grid. */
 interface IWave {
 	/** How far through a wave the place is before any has passed, in waves, and how high it is there. */
 	through: Float64Array;
 	highs: Float64Array;
-	/** How many pass while the picture flows round once, and where they start. */
 	laps: number;
 	start: number;
-	/** How much steeper they are on one side. */
 	leans: number;
 }
 
@@ -254,7 +240,6 @@ export const seaOf = (options: TPattern, lights: ILit[], isPale: boolean): ISea 
 			}
 
 			const turn = TAU * (through[k] + passed) + start;
-			// Steeper on the side it runs to, narrow at the top and flat in the trough.
 			const lean = turn + leans * Math.sin(turn);
 			heights[k] += highs[k] * (Math.exp(1.5 * (Math.cos(lean) - 1)) - 0.3);
 		}
@@ -296,7 +281,6 @@ export const seaOf = (options: TPattern, lights: ILit[], isPale: boolean): ISea 
 		const [up, low] = [Math.max(row - 1, 0), Math.min(row + 1, rows - 1)];
 		const near = flat / tall;
 		const nearby = 0.16 * Math.exp(-near * 16);
-		// How far a light's path reaches to each side here: it widens towards whoever looks.
 		const reach = unit * (0.026 + (isPale ? 0.15 : 0.12) * near ** 1.2);
 
 		for (let column = 0; column < columns; column++) {
@@ -309,7 +293,6 @@ export const seaOf = (options: TPattern, lights: ILit[], isPale: boolean): ISea 
 			const [left, right] = [Math.max(column - 1, 0), Math.min(column + 1, columns - 1)];
 			const across = box.minX + column * wide;
 			const x = (across - middle) / flat;
-			// How it slopes on the water itself, to the right and away.
 			const aside =
 				((heights[row * columns + right] - heights[row * columns + left]) /
 					((right - left) * wide || 1)) *
@@ -352,7 +335,6 @@ export const seaOf = (options: TPattern, lights: ILit[], isPale: boolean): ISea 
 		}
 	}
 
-	/** The square of the grid a place is in, across the page and down the flat water, and where. */
 	let corner = 0;
 	let tx = 0;
 	let ty = 0;
@@ -388,7 +370,6 @@ export const seaOf = (options: TPattern, lights: ILit[], isPale: boolean): ISea 
 	const spreads = new Float32Array(rows);
 
 	for (let row = 0; row < rows; row++) {
-		// Round it as far as a line is drawn up a wave.
 		const off = 2 + Math.ceil(row * 0.06);
 
 		for (let at = Math.max(row - off, 0); at < Math.min(row + off, rows - 1); at++) {
@@ -441,7 +422,6 @@ export const seaOf = (options: TPattern, lights: ILit[], isPale: boolean): ISea 
 					continue;
 				}
 
-				// Drawn up the waves a little beyond where it'd lie level.
 				const flat = clamp(plain * (1 - (bend - 0.55) * 0.5 * evenedBy(heights)), deep / 2, bottom);
 				lookAt(x, flat);
 				const y = evenedBy(places);
@@ -500,7 +480,6 @@ const crestsOf = ({ places, fronts, columns, rows, wide, deep, minX }: IWater): 
 				continue;
 			}
 
-			// How far on the next water in sight is.
 			let hidden = 1;
 
 			while (row - hidden > 0 && places[k - hidden * columns] > here) {

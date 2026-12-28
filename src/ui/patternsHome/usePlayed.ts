@@ -28,16 +28,13 @@ const playedWidth = (shape: number) => Math.round(Math.sqrt(PLAYED_PIXELS * shap
 const WIDEST = 2560;
 /** How long another picture takes to come in over the last, in ms: as all of the page does (`--swap`). */
 const SWAP_MS = 450;
-/** One that's played is quicker. */
 const PLAYED_MS = 170;
 /** How long a hand that stretches it is still before it has stopped, in ms. */
 const REST_MS = 120;
 
-/** How finely two drawings are looked at, and in how many squares a side they're compared. */
 const LOOK_PIXELS = 256;
 const LOOK_SQUARES = 32;
 
-/** The middle of a picture as the average colors of its squares: read off it any coarser, thin lines come and go. */
 const middleOf = (image: CanvasImageSource & { width: number; height: number }, shape: number) => {
 	const size = { width: LOOK_PIXELS, height: LOOK_PIXELS };
 	const canvas = Object.assign(document.createElement("canvas"), size);
@@ -94,7 +91,6 @@ interface IPlace {
 const hasHold = ({ across }: IAxes) => across.kind === "place" || across.path === "fieldShift";
 
 interface IPlayedOptions {
-	/** How wide a picture hangs for its height, on its sheet or as it's been stretched. */
 	shape: number;
 	/** There's a ready-made picture of what's in hand, so nothing is drawn of it until it's played. */
 	isReady: boolean;
@@ -120,10 +116,8 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 		}),
 		[axes],
 	);
-	/** Where it's asked to go, which the picture follows a little behind. */
 	const [target, setTarget] = useState(start);
 	const [isDrawn, setDrawn] = useState(false);
-	/** The picture that's drawn, finely, as it is in hand. */
 	const [drawn, setDrawnPicture] = useState<{ of: IPatternPicture; image: ImageBitmap } | null>(
 		null,
 	);
@@ -146,7 +140,6 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 		isLeft: false,
 		/** The keyboard has moved it, so a mouse lying over it doesn't until that's done. */
 		isByKeys: false,
-		/** It's being stretched: what it's to be drawn as next. */
 		laidOut: null as IPatternPicture | null,
 		/** Its shapes are others for every size, so it's drawn again only when the hand stops. */
 		isRestless: false,
@@ -179,7 +172,6 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 		current.shownAt = now;
 
 		if (element.width !== image.width || element.height !== image.height) {
-			// What's there stays under it while it's fitted to the new size.
 			const before = document.createElement("canvas");
 			before.width = element.width;
 			before.height = element.height;
@@ -198,7 +190,6 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 			}
 
 			if (isAlike || current.isRestless) {
-				// As it was seen there till now: it covers its place.
 				const scale = Math.max(image.width / before.width, image.height / before.height);
 				const [wide, tall] = [before.width * scale, before.height * scale];
 				context.drawImage(before, (image.width - wide) / 2, (image.height - tall) / 2, wide, tall);
@@ -214,7 +205,6 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 		setDrawn(true);
 		const isStill = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 		const isSwap = !current.played && since > PLAYED_MS;
-		// With this picture the page is seen at all: it's there at once.
 		const isFirst = element.closest("[data-held]") !== null;
 		const lasts =
 			since < 45 || isStill || isFirst || (isStretching && !current.isRestless)
@@ -226,7 +216,6 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 		let last = 0;
 		const step = (time: number) => {
 			const gone = lasts === 0 ? 1 : Math.min(Math.max((time - begun) / lasts, 0), 1);
-			// As the page's own colors change beside it.
 			const share = isSwap ? gone * gone * (3 - 2 * gone) : gone;
 			context.globalAlpha = share >= 1 ? 1 : (share - last) / (1 - last);
 			context.drawImage(image, 0, 0);
@@ -371,7 +360,6 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 		draw(laidOut.settings, Math.min(playedWidth(shape), fullWidth()), true);
 	};
 
-	/** What's seen: what's in hand, with what's been played. */
 	const seen = (): IPatternPicture => {
 		const { current } = run;
 		const isPlayed = current.played && !current.isLeft && !hand.isFromBefore;
@@ -381,7 +369,6 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 			: current.picture;
 	};
 
-	/** Drawn in another size as it's stretched: as often as it can be, or once the hand stops. */
 	const layOut = (picture: IPatternPicture) => {
 		const { current } = run;
 		Object.assign(current, { played: null, now: current.target, laidOut: picture });
@@ -399,7 +386,6 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 		}
 	};
 
-	/** As it's been stretched is how it's in hand. */
 	const keepLaidOut = () => {
 		const { current } = run;
 		const kept = current.laidOut ?? current.picture;
@@ -409,7 +395,6 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 		hand.change(kept);
 	};
 
-	/** The hand is off it. Someone's own pattern goes back to how they had it; a print stays as it was left. */
 	const leave = () => {
 		const { current } = run;
 

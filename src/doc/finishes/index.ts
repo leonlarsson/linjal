@@ -100,7 +100,6 @@ const glowOver = (
 
 		return toHex({ r: r * by, g: g * by, b: b * by, a });
 	};
-	// Light is seen where there's dark round it: the more of a picture shines, the less it glows.
 	const { seen, bare } = shareSeen(picture, boundsOnPage(sheet), (color) => ({
 		value: shineAt(color),
 		alpha: parseColor(color).a,
@@ -147,7 +146,6 @@ const glowOver = (
 	});
 };
 
-/** How the names of what shows bare paper end. */
 const BARE = "-bare";
 
 const wearOver: TOverlay<"wear"> = (finish, sheet) => {
@@ -203,7 +201,6 @@ const foldsOver: TOverlay<"folds"> = (finish, sheet) => {
 		...between(rows).map((y) => ({ x: 0.5, y, turn: 0, strength: 1 })),
 		...creases,
 	].map((line, i) => {
-		// Nobody folds quite straight.
 		const way = degToRad(line.turn + (random() - 0.5) * 0.5);
 
 		return {
@@ -270,7 +267,6 @@ const foldsOver: TOverlay<"folds"> = (finish, sheet) => {
 		return made;
 	}
 
-	// The ink cracks off along each ridge, here and there, and most where two of them cross.
 	const land = noiseField(seed * 13 + 5, 70 * unit, 0.9);
 	const coverAt = (x: number, y: number) => {
 		let [on, crossed] = [0, 0];
@@ -343,7 +339,6 @@ const overlayOf = (
 	return made;
 };
 
-/** What was made of a picture itself last (its plates, its glow), and of what, the latest last. */
 const madeLast: { key: string; of: IDrawGroup[]; made: unknown }[] = [];
 const MOST_MADE = 6;
 
@@ -378,7 +373,6 @@ const readingOf = (groups: IDrawGroup[], sheet: IFinishSheet) =>
 const paperShown = (color: string, light: number) =>
 	1 - 0.5 * smoothstep(0.35, 0.75, lightnessOf(color) - light);
 
-/** The picture brought into its one ink, where it has one. */
 const inked = (groups: IDrawGroup[], finishes: TFinish[], sheet: IFinishSheet) =>
 	finishes.reduce(
 		(drawn, finish) =>
@@ -396,7 +390,6 @@ const paperOf = (finishes: TFinish[]) =>
 		null,
 	);
 
-/** The picture printed in its plates, each a little out of place. */
 const inPlates = (groups: IDrawGroup[], finishes: TFinish[], sheet: IFinishSheet) =>
 	finishes.reduce(
 		(drawn, finish) =>

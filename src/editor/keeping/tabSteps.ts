@@ -22,7 +22,6 @@ const REST_MS = 400;
 /** What of a page is kept: its history (`pageHistory`, for the patterns page). */
 export interface ITabSteps<TPicture = IPatternPicture> {
 	history: IPictureHistory<TPicture>;
-	/** The picture as the link opened here had it, for Back to link. */
 	linked: TPicture | null;
 }
 
@@ -133,9 +132,7 @@ export const keepStepsIn = <TPicture extends object>(
 			window.sessionStorage.setItem(key, textOfSteps(steps, toLink, most));
 
 			return;
-		} catch {
-			// Full, or refused: tried again with less.
-		}
+		} catch {}
 	}
 
 	try {

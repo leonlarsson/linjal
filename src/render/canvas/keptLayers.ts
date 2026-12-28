@@ -30,7 +30,6 @@ interface IKeptLayer {
 export interface ILayerKeep {
 	byLook: Map<string, IKeptLayer>;
 	pixels: number;
-	/** What each look was drawn with in the last frame and in this one. */
 	seen: Map<string, TMatrix>;
 	seenNow: Map<string, TMatrix>;
 	isRepeat: boolean;
@@ -113,7 +112,6 @@ export const drawKept = (
 	}
 
 	if (kept) {
-		// The most recently used last.
 		keep.byLook.delete(look);
 		keep.byLook.set(look, kept);
 	} else {
@@ -217,7 +215,6 @@ export const keptBlur = (keep: ILayerKeep, look: string, view: TMatrix, rect: IR
 		was.width === rect.width &&
 		was.height === rect.height
 	) {
-		// The most recently used last.
 		keep.byLook.set(look, kept);
 
 		return { canvas: kept.layer.canvas, shrink: kept.shrink };

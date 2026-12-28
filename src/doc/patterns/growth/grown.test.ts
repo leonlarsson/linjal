@@ -8,7 +8,6 @@ import type { TPattern } from "#/doc/patterns/patternSchema";
 const BOX = { minX: 0, minY: 0, maxX: 320, maxY: 200 };
 const STYLES = (patternKindOf("growth").variants ?? []).map((one) => one.value);
 
-/** What a growth draws over its backdrop: each shade's rows, and its color. */
 const drawn = (growth: Partial<TPattern["growth"]> = {}, more: Partial<TPattern> = {}) =>
 	makePattern({
 		...DEFAULT_PATTERN,

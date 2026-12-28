@@ -33,7 +33,6 @@ const TIMED: IShareExpiry[] = [
 ];
 
 export interface IShareKindInfo {
-	/** The thing shared, in words: "document", "pattern". */
 	noun: string;
 	/** Where a share opens: `/<address>/<id>`. */
 	address: "d" | "p";
@@ -79,7 +78,6 @@ export const isShareId = (kind: TShareKind, id: string) =>
 /** The header a share's expiry is sent in when it's read, absent when it's kept permanently. */
 export const EXPIRES_HEADER = "X-Share-Expires";
 
-/** What a link preview says of each kind, whatever its name. */
 const LINK_WORDS: Record<TShareKind, { what: string; description: string; image: IPreviewImage }> =
 	{
 		document: {

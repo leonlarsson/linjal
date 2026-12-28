@@ -66,10 +66,8 @@ import { WholeCells } from "./wholeCells";
  */
 
 export interface IMotionSvgOptions {
-	/** The picture's size in pixels is the document's times this. */
 	scale?: number;
 	title?: string;
-	/** What it does at its end: starts over, comes home the way it went, or stops there. */
 	playback?: "loop" | "backAndForth" | "once";
 }
 
@@ -89,18 +87,14 @@ const SHARE_TOLERANCE = 0.005;
 const decimalsFor = (tolerance: number) =>
 	Math.min(Math.max(Math.ceil(-Math.log10(tolerance * 1.001)), 0), 6);
 
-/** How many decimals a path that moves is written with: each number half a step off at most. */
 const pathDecimalsFor = (tolerance: number) =>
 	Math.min(Math.max(Math.ceil(-Math.log10(tolerance * 1.6)), 0), 6);
 
-/** Of a path's allowance, what its keyframes may use; rounding its numbers takes the rest. */
 const FITTED = 0.6;
 
-/** Some of the numbers of each row, as rows of their own. */
 const columnsOf = (rows: Rows, columns: number[]): Rows =>
 	eachRow(rows, columns.length, (row) => columns.map((column) => row[column]));
 
-/** Something worked out a bit at a time, all in one go. */
 const finished = <TResult>(work: TWork<TResult>): TResult => {
 	let step = work.next();
 
@@ -113,21 +107,18 @@ const finished = <TResult>(work: TWork<TResult>): TResult => {
 
 const asStored = ({ size, stored, data }: Rows): IRows => ({ size, count: stored, data });
 
-/** Rows of numbers and when they are, a jump between two moments made as sudden as it is. */
 interface ITimed {
 	rows: IRows;
 	times: Float64Array;
 	isUnseen: (at: number) => boolean;
 }
 
-/** A keyframe as it's written. */
 interface ISaid {
 	time: number;
 	text: string;
 	curve: TEaseCurve | null;
 }
 
-/** What something is at first, and what changes it. */
 interface IWritten {
 	first: string;
 	motion: string;
@@ -141,15 +132,12 @@ interface IKnownPath {
 	written: IWritten;
 }
 
-/** Something worked out a bit at a time. */
 type TWork<TResult> = Generator<undefined, TResult>;
 
-/** Something that moves as one with whatever is moved as it is. */
 interface IUnit {
 	/** Where it goes from where it's drawn; null when it stays. */
 	move: Rows | null;
 	from: number;
-	/** The corners of what's drawn, on the page as it's first seen. */
 	places: TVec[];
 	isSeen: Uint8Array;
 	/** It blends with what's under it, so it mustn't be put in a group that moves. */
@@ -161,7 +149,6 @@ interface IUnit {
 /** A path that's drawn, before it's painted. */
 interface IDrawnPath {
 	drawn: INode;
-	/** How wide its marks are, when it's drawn as dots of a line's width. */
 	size: Rows | null;
 }
 
@@ -183,9 +170,7 @@ export class MotionWriter {
 	private readonly pathRuns = new Map<PathTrack, IPathRun[]>();
 	private readonly clipIds = new Map<PathTrack, string>();
 	private readonly prefix: string;
-	/** How many more numbers may be tried on every kind of keyframe, for the shortest of them. */
 	private fittingLeft = MOST_FITTED;
-	/** How much more may be weighed up to join paths that change their make. */
 	private joiningLeft = MOST_JOINING;
 	private ids = 0;
 	private builtCount = 0;
@@ -214,7 +199,6 @@ export class MotionWriter {
 		);
 	}
 
-	/** The whole file, a shape at a time: whoever asks can do other things between two of them. */
 	*write(): Generator<number, string> {
 		const n = (value: number) => numberOf(value, 3);
 		const { width, height } = this.follower;
@@ -274,8 +258,6 @@ export class MotionWriter {
 		].join("");
 	}
 
-	// Keyframes.
-
 	/** Keeps something to be named by what uses it, once however many do. */
 	private define(definition: INode) {
 		const text = nodeText(definition);
@@ -313,7 +295,6 @@ export class MotionWriter {
 		return numberOf(time, this.timeDecimals);
 	}
 
-	/** Keyframes as they play: there and back again, where that's what's asked for. */
 	private played(keys: ISaid[], isStepped: boolean): ISaid[] {
 		const all =
 			keys[0].time > 0 ? [{ time: 0, text: keys[0].text, curve: null }, ...keys] : [...keys];
@@ -351,7 +332,6 @@ export class MotionWriter {
 			return "";
 		}
 
-		// It stays as it came to be.
 		const last = given[given.length - 1];
 		const whole =
 			isStepped || last.time >= 1 ? given : [...given, { time: 1, text: last.text, curve: null }];
@@ -412,7 +392,6 @@ export class MotionWriter {
 				const gone = data[at * size + i] - data[(at - 1) * size + i];
 
 				if (Math.abs(gone) > Math.max(step, LEAST_JUMP) * allowed && slides) {
-					// A corner that hops along its line goes nowhere anyone sees.
 					const j = i ^ 1;
 					const other = data[at * size + j] - data[(at - 1) * size + j];
 
@@ -544,7 +523,6 @@ export class MotionWriter {
 		return texts.reduce((best, one) => (one.motion.length < best.motion.length ? one : best));
 	}
 
-	/** An attribute that's one number, put on a node with whatever it takes to change it. */
 	private putNumber(
 		onto: INode,
 		name: string,
@@ -573,7 +551,6 @@ export class MotionWriter {
 		}
 	}
 
-	/** A color and how much of it shows, from four of a row's numbers. */
 	private putColor(
 		onto: INode,
 		name: string,
@@ -642,8 +619,6 @@ export class MotionWriter {
 			onto.motions.push(motion);
 		}
 	}
-
-	// Paints.
 
 	private gradientId(
 		paint: Extract<TResolvedPaint, { stops: unknown }>,
@@ -750,7 +725,6 @@ export class MotionWriter {
 		}
 
 		if (paint.kind === "grain") {
-			// The same tile the canvas repeats, at the same size, smoothed between specks alike.
 			const side = numberOf(GRAIN_TILE * paint.size, 3);
 			const id = this.define(
 				node(
@@ -813,7 +787,6 @@ export class MotionWriter {
 		}
 
 		if (paint.kind === "conic") {
-			// As a line's color, its first; a fill is drawn as wedges.
 			this.putColor(onto, name, `${name}-opacity`, rows, slot.from, [5, 6, 7, 8], isUnseen);
 
 			return;
@@ -825,8 +798,6 @@ export class MotionWriter {
 		);
 	}
 
-	// Paths.
-
 	/**
 	 * A path's data and what moves its points: from one keyframe to the next where it keeps its
 	 * make, a frame at a time where it doesn't, whichever comes out shorter.
@@ -837,7 +808,6 @@ export class MotionWriter {
 		isUnseen: (at: number) => boolean,
 		isMarks = false,
 	): TWork<IWritten> {
-		// Copies are drawn by the one path: it's worked out for the first of them.
 		const known = this.drawnPaths.get(track) ?? [];
 		this.drawnPaths.set(track, known);
 		const same = known.find(
@@ -884,7 +854,6 @@ export class MotionWriter {
 		}
 
 		const inFrames = (make: string, row: ArrayLike<number>) => dataOf(make, [row], decimals)[0];
-		// From one keyframe to the next within each run, held where it jumps to another.
 		const joined = this.runsOfPath(track);
 
 		if (!joined) {
@@ -1174,7 +1143,6 @@ export class MotionWriter {
 		return one;
 	}
 
-	/** A path that's made of other pieces from one moment to the next, a frame at a time. */
 	private *framesOfPath(
 		{ runs, from }: PathTrack,
 		isUnseen: (at: number) => boolean,
@@ -1190,7 +1158,6 @@ export class MotionWriter {
 				nth++;
 			}
 
-			// On the frames, and wherever it jumps between two.
 			const isJump = at > 0 && this.times[at] === this.times[at - 1];
 
 			if (isUnseen(at - from) || !(this.follower.isFrame[at] || isJump || lastRun < 0)) {
@@ -1218,7 +1185,6 @@ export class MotionWriter {
 				};
 	}
 
-	/** A slot's path as it's drawn: marks as dots of a line's width where they can be. */
 	private *drawnPath(
 		slot: ISlot,
 		track: PathTrack,
@@ -1262,7 +1228,6 @@ export class MotionWriter {
 		return { drawn, size };
 	}
 
-	/** Marks that come and go where they are, each bunch that does it together a path of its own. */
 	private bunchNodes(
 		track: PathTrack,
 		tolerance: number,
@@ -1292,7 +1257,6 @@ export class MotionWriter {
 		});
 	}
 
-	/** A path as the parts it was taken apart into, or as it is: whichever says it in less. */
 	private *shorter(
 		parts: INode[] | null,
 		track: PathTrack,
@@ -1317,7 +1281,6 @@ export class MotionWriter {
 		return group && length < nodeText(one).length ? group : one;
 	}
 
-	/** A path as one, or as a group of its loops where that says the same in less. */
 	private *loopedPath(
 		slot: ISlot,
 		track: PathTrack,
@@ -1372,9 +1335,6 @@ export class MotionWriter {
 		return id;
 	}
 
-	// Things drawn.
-
-	/** An item as a unit: what it looks like, and apart from it where it goes. */
 	private unitOf(slot: ISlot, frame: Rows | null, isAsked: Uint8Array): IUnit {
 		const isSeen = slot.shown.asked(this.moments);
 		const isUnseen = this.sightOf(isSeen, slot.from);
@@ -1420,7 +1380,6 @@ export class MotionWriter {
 	private *drawnSlot(
 		slot: ISlot,
 		path: PathTrack,
-		/** Where it is from its own space: for good, or at every moment. */
 		where: TNumbers | Rows,
 		places: TVec[],
 		tolerance: number,
@@ -1640,9 +1599,6 @@ export class MotionWriter {
 			: [clipped];
 	}
 
-	// Moves.
-
-	/** Units next to each other that move alike, as runs. */
 	private runsOf(units: IUnit[]): IUnit[][] {
 		const runs: IUnit[][] = [];
 
@@ -1713,7 +1669,6 @@ export class MotionWriter {
 		);
 	}
 
-	/** What's drawn, in as many groups as it takes to put it where a move does. */
 	private *moved(
 		move: Rows,
 		from: number,
@@ -1746,7 +1701,6 @@ export class MotionWriter {
 			turn.leans && !isStillAt(turn.leans, 0, { ...times, tolerance: angleTolerance })
 				? turn.leans
 				: null;
-		// Round the pivot: what's inside is drawn from there, where a size or a lean needs it.
 		const isFromPivot = grows || leans !== null;
 		const pairText = (pair: ArrayLike<number>, digits: number) =>
 			`${numberOf(pair[0], digits)} ${numberOf(pair[1], digits)}`;
@@ -1830,9 +1784,6 @@ export class MotionWriter {
 			);
 	}
 
-	// Shapes, and the groups they're drawn in.
-
-	/** The shapes in order, neighbors in a group that fades or blends as one taken together. */
 	private partsOf(groups: IGroupTrack[], depth: number) {
 		const parts: { count: number; make: () => IUnit[] }[] = [];
 
@@ -1880,14 +1831,12 @@ export class MotionWriter {
 		}
 
 		const runs = this.runsOf(units);
-		// What it does to all that's in it, it does where it is on the page.
 		const staysPut =
 			layer !== undefined &&
 			(layer.blend !== "normal" ||
 				layer.clips.length > 0 ||
 				layer.prints.length > 0 ||
 				!everyRow(layer.blur, (row) => row[0] === 0));
-		// A group that all moves as one can be moved with its neighbors.
 		const isOne = runs.length === 1 && !staysPut && runs[0].every((unit) => !unit.staysOut);
 
 		return {
@@ -2014,7 +1963,6 @@ export class MotionWriter {
 		);
 	}
 
-	/** What blurs by half of a radius, as a glow and a group drawn as one say theirs. */
 	private blurOf(radii: Rows, from: number, isUnseen: (at: number) => boolean) {
 		const widest = largestOf(radii);
 		const blur = node("feGaussianBlur");
@@ -2030,7 +1978,6 @@ export class MotionWriter {
 		return this.filterId(widest * 2, [blur]);
 	}
 
-	/** What brings a print's colors out: a curve each for red, green and blue. */
 	private curvesId(curves: Rows[], from: number, isUnseen: (at: number) => boolean) {
 		const { width, height } = this.follower;
 		const channels = curves.map((rows, i) => {
@@ -2054,7 +2001,6 @@ export class MotionWriter {
 			);
 		});
 
-		// A tenth of the picture past its edges, for what's printed out of place.
 		return this.filterId(Math.max(width, height) * 0.1, [
 			node("feComponentTransfer", [], channels),
 		]);
@@ -2101,7 +2047,6 @@ export class MotionWriter {
 	private *drawnGroup(
 		group: IGroupTrack,
 		runs: IUnit[][],
-		/** All of it goes where whatever holds it takes it. */
 		isOne: boolean,
 		/** So do its masks. */
 		isFramed: boolean,
@@ -2134,7 +2079,6 @@ export class MotionWriter {
 	/** How much of a shape shows. One that fades out altogether isn't drawn at all then. */
 	private putFade(onto: INode, group: IGroupTrack, isSeen: Uint8Array) {
 		if (group.glow) {
-			// A shape that glows fades in its filter.
 			this.putPresence(onto, isSeen);
 
 			return;
@@ -2190,7 +2134,6 @@ export class MotionWriter {
 			pieces.push(node("feComponentTransfer", faded, [share]));
 			merged.push(name);
 		};
-		// How much of it there is in all, moment by moment, and the first or the next whole one's part.
 		const stored = Math.max(glow.stored, opacity.stored);
 		const partOf = (nth: number) => {
 			const shares = new Rows(1);
@@ -2230,7 +2173,6 @@ export class MotionWriter {
 /** So little of a glow isn't seen. */
 const LEAST_GLOW = 0.01;
 
-/** Of a path's allowance, how far off it may be for leaving points out. */
 const LEFT_OUT = 0.4;
 
 /**
@@ -2242,7 +2184,6 @@ const MOST_JOINING = 400_000_000;
 /** Past so many ways of going, a path's loops aren't looked at for turning and sliding. */
 const MOST_MOVED = 100;
 
-/** Keyframes of a path as short as this are left as they are. */
 const SHORT_MOTION = 300;
 
 /** A path of so few numbers, over all its moments, is written both ways to see. */
@@ -2251,7 +2192,6 @@ const QUICK_TO_WRITE = 200_000;
 /** So few characters for each of a path's numbers at every moment, and nothing says it shorter. */
 const PLAINLY_LESS = 0.4;
 
-/** The same for one that's likely to be drawn frame by frame: two characters each at the least. */
 const LESS_THAN_FRAMES = 1.5;
 
 /**
@@ -2278,7 +2218,6 @@ const LEAST_JUMP = 40;
 /** How wide the hairline is that closes the gap between two surfaces, in px. */
 const SEAM_WIDTH = 0.4;
 
-/** What a surface with a hairline round it is painted with: its own color, both. */
 const SEAM: [string, string][] = [
 	["fill", "currentColor"],
 	["stroke", "currentColor"],
@@ -2302,7 +2241,6 @@ const everyRow = (rows: Rows, holds: (row: ArrayLike<number>) => boolean) => {
 	return true;
 };
 
-/** The largest there is in rows of one number. */
 const largestOf = (rows: Rows) => {
 	let most = Number.NEGATIVE_INFINITY;
 
@@ -2313,7 +2251,6 @@ const largestOf = (rows: Rows) => {
 	return most;
 };
 
-/** Whether rows stay at a value all along, as near as can be seen. */
 const isStillAt = (
 	rows: Rows,
 	value: number,
@@ -2333,7 +2270,6 @@ const isStillAt = (
 
 const shifted = (rows: Rows, [dx, dy]: TVec) => eachRow(rows, 2, ([x, y]) => [x + dx, y + dy]);
 
-/** Where things go as seen from something that moves itself. */
 const inFrame = (matrices: Rows, frame: Rows, from: number) => {
 	const seen = new Rows(6);
 
@@ -2347,7 +2283,6 @@ const inFrame = (matrices: Rows, frame: Rows, from: number) => {
 	return seen;
 };
 
-/** A path as it is at its first moment, for good. */
 /** Lines that are see-through, see-through as a group: where two cross, it shows no more. */
 const fadeAsOne = (group: INode) => {
 	const share = group.attributes.get("stroke-opacity");
@@ -2362,7 +2297,6 @@ const fadeAsOne = (group: INode) => {
 	);
 };
 
-/** Whether a paint hides whatever is under it, all along. */
 const isOpaque = (paint: TResolvedPaint | undefined, rows: Rows) => {
 	const first = paint?.kind === "solid" ? 3 : paint?.kind === "linear" ? 8 : 7;
 
@@ -2394,7 +2328,6 @@ const stillTrack = (track: PathTrack) => {
 	return still;
 };
 
-/** The corners of the box a path is in at any moment, through a matrix. */
 const placesOf = (
 	track: PathTrack,
 	matrix: ArrayLike<number>,
@@ -2448,11 +2381,9 @@ const widened = (places: TVec[], by: number): TVec[] => {
 			];
 };
 
-/** A matrix in as few letters as it takes to put these places where it does; "" for none at all. */
 const matrixText = (matrix: ArrayLike<number>, tolerance: number, places: TVec[]) => {
 	const [a, b, c, d, e, f] = Array.from(matrix);
 	const decimals = decimalsFor(tolerance) + 1;
-	// Seen from its own space: how far out what's drawn is there.
 	const back = invert([a, b, c, d, e, f]);
 	const reach = Math.max(
 		1,

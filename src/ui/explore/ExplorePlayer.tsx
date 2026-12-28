@@ -7,7 +7,6 @@ import { usePatternList } from "#/render/playing/usePatternList";
 
 import { usePatternPlayback } from "../patterns/usePatternPlayback";
 
-/** How wide the picture that plays is drawn at most, in pixels. */
 const MOST_PLAYED = 1600;
 /** How long its last frame takes to go once it's left, in ms. */
 const LEAVES = 260;
@@ -64,9 +63,7 @@ const PlayedPicture = ({
 
 interface IExplorePlayerProps {
 	picture: IPatternPicture;
-	/** Where in the picture on the wall it plays. */
 	host: () => HTMLElement | null | undefined;
-	/** Something is in front of it, or it's on its way: it waits. */
 	isHeld: boolean;
 	onTime: (time: number) => void;
 	/**

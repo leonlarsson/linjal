@@ -39,7 +39,6 @@ export interface ISentList {
 	 */
 	numbers: TNumbers;
 	lengths: number[];
-	/** Which outline goes where in the backdrop and the new groups, in the order they come. */
 	places: number[];
 }
 
@@ -64,7 +63,6 @@ const NO_PATH: TPath = [];
 
 type TSwap = (path: TPath) => TPath;
 
-/** The same with another outline in place of each one it has, asked for in one order. */
 const swapInItems = (items: IDrawItem[], swap: TSwap): IDrawItem[] =>
 	items.map((item) => {
 		const path = swap(item.path);
@@ -83,8 +81,6 @@ const swapInGroup = (group: IDrawGroup, swap: TSwap): IDrawGroup => ({
 	items: swapInItems(group.items, swap),
 });
 
-// Both say each kind by itself: a moving picture has tens of thousands of pieces a frame, and a loop
-// over whatever a piece holds takes several times as long.
 const writePath = (path: TPath, numbers: number[]) => {
 	for (const segment of path) {
 		switch (segment[0]) {
@@ -171,7 +167,6 @@ export const newListSender = () => {
 					return swapInGroup(group, leftOut);
 				}
 
-				// Its outlines are named all the same: the next list may have them in another group.
 				swapInGroup(group, (path) => {
 					placeOf(path);
 
@@ -220,7 +215,6 @@ const seenAgain = (path: TKeptPath) => {
 	return path;
 };
 
-/** How many of the latest outlines are looked through for one that another worker sent too. */
 const MOST_COMPARED = 2048;
 
 /** What several workers' outlines are told apart by: each makes every other frame of one loop. */
@@ -236,10 +230,8 @@ const isSameRun = (one: TFlatPath, other: TFlatPath) => {
 	return one.length === other.length;
 };
 
-/** What a group or an outline takes besides its numbers, about. */
 const BYTES_OF_ONE = 400;
 
-/** How much memory an outline of marks or rows takes. */
 const bytesOf = (path: TPath) =>
 	path.reduce(
 		(sum, segment) =>
@@ -363,7 +355,6 @@ const openedPath = (path: TKeptPath): TPath => {
 
 /** The list to draw. */
 export const openedList = ({ list, backdrop, groups }: IKeptList): IDisplayList => {
-	// One that's in a list twice (a shape under its own shade) is one path there too.
 	const openedNow = new Map<TKeptPath, TPath>();
 	const opened = <T>({ of, paths }: IKept<T>, swap: (of: T, swap: TSwap) => T): T => {
 		let at = 0;

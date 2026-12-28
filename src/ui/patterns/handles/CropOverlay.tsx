@@ -196,7 +196,6 @@ interface IAroundProps {
 	picture: IPatternPicture;
 	crop: TCrop;
 	room: ISize;
-	/** The picture itself, and what's inside the pattern's margin. */
 	whole: IPlace;
 	frame: IPlace;
 }
@@ -263,7 +262,6 @@ const Around = ({ picture, crop, room, whole, frame }: IAroundProps) => {
 
 interface ICropOverlayProps {
 	cropping: ICropping;
-	/** The pattern alone, as large as it's shown: a grid's picked tile, or all of the picture. */
 	picture: IPatternPicture;
 	room: ISize;
 	whole: IPlace;
@@ -279,7 +277,6 @@ const CORNERS: TCropCorner[] = [
 	[1, 1],
 ];
 
-/** What the pointer or two fingers hold, and how the pattern was as they took hold of it. */
 type THeld =
 	| { what: "move"; from: TVec; crop: TCrop; isMoving: boolean }
 	| { what: "corner"; id: number; corner: TCropCorner; from: TVec; most: number; crop: TCrop }
@@ -288,7 +285,6 @@ type THeld =
 /** The part of the frame that's left as its corner is pulled in or out, the one across held still. */
 interface IPulled {
 	corner: TCropCorner;
-	/** How large it is of the whole frame. */
 	share: number;
 }
 
@@ -346,7 +342,6 @@ export const CropOverlay = ({ cropping, picture, room, whole, size, frame }: ICr
 
 		return radToDeg(angleOf([b[0] - a[0], b[1] - a[1]]));
 	};
-	/** Two fingers are down, or one is again: from here it goes on from how it is now. */
 	const takeHold = () => {
 		const [first] = fingers.current.values();
 
@@ -422,7 +417,6 @@ export const CropOverlay = ({ cropping, picture, room, whole, size, frame }: ICr
 		}
 	};
 
-	/** The part that was picked grows till it fills the frame, what's in it staying as it is. */
 	const settling = useRef<(() => void) | null>(null);
 	const settle = (from: IPulled, was: TCrop) => {
 		const began = performance.now();
@@ -500,7 +494,6 @@ export const CropOverlay = ({ cropping, picture, room, whole, size, frame }: ICr
 				const now = held.current;
 
 				if (now) {
-					// What's being dragged is put back first.
 					fingers.current.clear();
 					hold(null);
 					setPulled(null);
@@ -549,7 +542,6 @@ export const CropOverlay = ({ cropping, picture, room, whole, size, frame }: ICr
 			}
 		};
 		element.addEventListener("wheel", onWheel, { passive: false });
-		// The keyboard is on it from the start.
 		element.focus({ preventScroll: true });
 
 		return () => element.removeEventListener("wheel", onWheel);

@@ -13,11 +13,8 @@ import { boundsOf, cross, dot, type IBounds, mod, type TMatrix, type TVec } from
 export type TRepeatLayout = TPattern["repeatLayout"];
 
 export interface IWrap {
-	/** The box of one tile. */
 	tile: IBounds;
-	/** The two steps to a neighbouring tile. */
 	steps: [TVec, TVec];
-	/** What has to be drawn: the tile, or more of the sheet when more is asked for. */
 	shown: IBounds;
 }
 
@@ -51,7 +48,6 @@ export const stepped = ({ steps: [a, b] }: Pick<IWrap, "steps">, i: number, j: n
 	a[1] * i + b[1] * j,
 ];
 
-/** The two steps' inverse: how many of each step a way is. */
 const inSteps = ({ steps: [a, b] }: Pick<IWrap, "steps">, [x, y]: TVec): TVec => {
 	const turn = a[0] * b[1] - a[1] * b[0];
 
@@ -68,7 +64,6 @@ export const wayIntoTile = (wrap: IWrap, [x, y]: TVec): TVec => {
 	const across = -Math.floor((x - tile.minX) / width + HAIR);
 	const down = -Math.floor((y - tile.minY) / height + HAIR);
 
-	// Whichever step moves both ways is taken first, and the other puts right what it moved.
 	if (steps[1][0] === 0) {
 		const by: TVec = [steps[0][0] * across, steps[0][1] * across];
 		const then = -Math.floor((y + by[1] - tile.minY) / height + HAIR);
@@ -206,7 +201,6 @@ export const gridCell = (
 	column: number,
 	row: number,
 ): { column: number; row: number; by: TVec } => {
-	// How many rows a step across moves on, and how many columns a step down does.
 	const rowsAcross = Math.round((steps[0][1] / heightOf(tile)) * rows);
 	const columnsDown = Math.round((steps[1][0] / widthOf(tile)) * columns);
 
@@ -294,7 +288,6 @@ export const strainOf = ([a, b, c, d]: TMatrix) => {
 export interface IFittedGrid {
 	columns: number;
 	rows: number;
-	/** A column's width and a row's height. */
 	cell: TVec;
 }
 
@@ -407,7 +400,6 @@ export const nearestWave = (
 
 	for (let m = -most; m <= most; m++) {
 		for (let n = -most; n <= most; n++) {
-			// Twice another wave is that one with more of the same.
 			if (commonDivisor(m, n) !== 1) {
 				continue;
 			}
@@ -445,7 +437,6 @@ export const outAndBack = (waves: number) => 1 - Math.abs(mod(waves, 1) * 2 - 1)
  * gets, smoothly everywhere, so rounds of color run into the next tile's.
  */
 export const shareFromMiddle = (wrap: IWrap, middle: TVec, at: TVec) => {
-	// The two shortest waves lie alike to either side of the layout's own line.
 	const waves = [waveOf(wrap, 1, 0), waveOf(wrap, 0, 1), waveOf(wrap, 1, 1), waveOf(wrap, 1, -1)]
 		.sort((a, b) => Math.hypot(...a.way) - Math.hypot(...b.way))
 		.slice(0, 2);

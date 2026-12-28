@@ -58,16 +58,12 @@ interface ILabel {
 	color: string;
 	size?: number;
 	face?: TLetterFace | "typewriter";
-	/** How far from its place it's set. */
 	gap?: number;
-	/** How many steps further out it may go for room. */
 	steps?: number;
 	halo?: string | null;
 	isBold?: boolean;
 	spacing?: number;
-	/** A box round it, in its color, filled with this. */
 	box?: string;
-	/** Whether it's set right on its place, wherever others are. */
 	isCentered?: boolean;
 }
 
@@ -219,7 +215,6 @@ interface IRegions {
 	holes: Set<number>;
 }
 
-/** How far apart contour lines can be, in meters. */
 const INTERVALS = [5, 10, 20, 25, 50, 100, 200, 250, 500];
 
 const MOST_LEVELS = 60;
@@ -273,7 +268,6 @@ export const makeSheet = (options: TPattern, look: IMapLook, groupId: string) =>
 		(y - 0.5) * height,
 	];
 	let known: IMapPlaces | null = null;
-	/** Towns, roads and the rest, worked out when they're first asked for. */
 	const places = () => {
 		known ??= placesOn(land, {
 			width: round(width, 2),
@@ -290,7 +284,6 @@ export const makeSheet = (options: TPattern, look: IMapLook, groupId: string) =>
 	const isDry = ([x, y]: TVec) => heightAt(x, y) > sea + 0.004;
 	const rise = own.lift * 300;
 
-	/** How far an ink is printed out of its place. */
 	const slips = new Map(
 		marks.map((color, i): [string, TVec] => {
 			const [cos, sin] = turnOf(0.13 + i * 0.382);
@@ -299,7 +292,6 @@ export const makeSheet = (options: TPattern, look: IMapLook, groupId: string) =>
 		}),
 	);
 	const NO_SLIP: TVec = [0, 0];
-	/** Where a place on the map comes on the picture. */
 	const put = ([x, y]: TVec, level?: number, slip = NO_SLIP): TVec => {
 		const up = rise === 0 ? 0 : (level ?? Math.max(heightAt(x, y), sea)) * rise;
 
@@ -357,7 +349,6 @@ export const makeSheet = (options: TPattern, look: IMapLook, groupId: string) =>
 		);
 	};
 
-	/** Areas over a level of a grid, with the hollows in them left out. */
 	const regionsOf = (grid: IContourGrid) => {
 		const closed = rimmed(grid);
 
@@ -416,7 +407,6 @@ export const makeSheet = (options: TPattern, look: IMapLook, groupId: string) =>
 		return regions;
 	};
 
-	/** Fills the land over a level. */
 	const fillAbove = (
 		level: number,
 		color: string,
@@ -435,7 +425,6 @@ export const makeSheet = (options: TPattern, look: IMapLook, groupId: string) =>
 		});
 	};
 
-	/** A coarser grid of anything worked out from a place. */
 	const gridOf = (valueAt: (x: number, y: number) => number, apart = 9): IContourGrid => {
 		const tall = height + (own.lift > 0 ? 640 : 0);
 		const [columns, rows] = [Math.ceil((width * 1.02) / apart), Math.ceil((tall * 1.02) / apart)];
@@ -454,7 +443,6 @@ export const makeSheet = (options: TPattern, look: IMapLook, groupId: string) =>
 		return { columns, rows, values, at };
 	};
 
-	/** Fills where something's over a level, over the land or through it. */
 	const fillWhere = (grid: IContourGrid, level: number, color: string, name: string) => {
 		const { outlines, holes } = regionsOf(grid)(level, 0.7);
 		area(outlines, color, { name, holes, isSmooth: true });
@@ -480,7 +468,6 @@ export const makeSheet = (options: TPattern, look: IMapLook, groupId: string) =>
 			(heightAt(x, y + by) - heightAt(x, y - by)) * 14,
 		];
 	};
-	/** Shades the land by the sun: dark on the far sides, and a little light on the near. */
 	const shade = (dark: string, light: string, strength = 1, steps = 5) => {
 		const amount = share("shading") * strength;
 
@@ -547,7 +534,6 @@ export const makeSheet = (options: TPattern, look: IMapLook, groupId: string) =>
 			: [1 - Math.ceil(climb), levels + 1];
 
 		for (let k = from; k < to; k++) {
-			// Where they lie on the land, whatever the water does: a tide goes over them.
 			const level = (k + (isSea ? 0 : climb)) * levelStep;
 
 			if (isSea ? level > sea - levelStep * 0.4 : level <= sea) {
@@ -585,7 +571,6 @@ export const makeSheet = (options: TPattern, look: IMapLook, groupId: string) =>
 		return all;
 	};
 
-	/** The land's tints, from the shore up. */
 	const tint = (tints: { from: number; color: string }[], strength = 1) => {
 		const amount = share("heightColors") * strength;
 
@@ -624,7 +609,6 @@ export const makeSheet = (options: TPattern, look: IMapLook, groupId: string) =>
 		fillWhere(grid, level + (0.6 - amount) * 0.9, color, "Woods");
 	};
 
-	/** The parts of a line that are on dry land. */
 	const dryRuns = (spots: TVec[]) => {
 		const runs: TVec[][] = [];
 		let run: TVec[] = [];
@@ -675,7 +659,6 @@ export const makeSheet = (options: TPattern, look: IMapLook, groupId: string) =>
 		}
 	};
 
-	/** The towns there are: how many goes by the setting, each where it was. */
 	const towns = () => {
 		const amount = share("towns");
 		const placed = own.pieces.filter(({ kind }) => kind === "town").length;
@@ -743,7 +726,6 @@ export const makeSheet = (options: TPattern, look: IMapLook, groupId: string) =>
 			...(halo && { halo }),
 		});
 	};
-	/** Has every character ready that words in a style may come to hold as the map moves. */
 	const ready = (
 		{ face, halo, size, ...rest }: Parameters<typeof write>[2],
 		characters?: string,
@@ -878,7 +860,6 @@ export const makeSheet = (options: TPattern, look: IMapLook, groupId: string) =>
 
 		return spots;
 	};
-	/** What goes along a line and comes round again, as it flows: where each is, and how it's turned. */
 	const travelers = (lines: TVec[][], each = 1) => {
 		const amount = share("travelers");
 		const count = Math.round(lines.length * each * amount * 2);
@@ -892,7 +873,6 @@ export const makeSheet = (options: TPattern, look: IMapLook, groupId: string) =>
 			return { at, way, size: clamp(Math.min(share_, 1 - share_) * 14, 0, 1) };
 		});
 	};
-	/** The outline of a sign, turned to a way and put in its place. */
 	const placed = (outline: TVec[], at: TVec, size: number, [cos, sin]: TVec = [1, 0]): TVec[] =>
 		outline.map(([x, y]) => [
 			at[0] + (x * cos - y * sin) * size,
@@ -946,7 +926,6 @@ export const makeSheet = (options: TPattern, look: IMapLook, groupId: string) =>
 		travelers,
 		placed,
 		dryRuns,
-		/** How high a place is in meters, for what's written beside it. */
 		metersAt: ([x, y]: TVec) => Math.max(Math.round(heightAt(x, y) * highest), 0),
 		/** What's written on a contour line, always a round number, also while it climbs. */
 		metersOf: (level: number) => Math.round(level / levelStep) * interval,

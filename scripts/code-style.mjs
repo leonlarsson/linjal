@@ -60,7 +60,6 @@ const APART = new Set([
 	ts.SyntaxKind.ReturnStatement,
 ]);
 
-/** Where a blank line is missing between two statements: at the end of the first one's line. */
 const gapsInStatements = (node, lineOf, source) =>
 	node.statements.slice(0, -1).flatMap((statement, index) => {
 		const next = node.statements[index + 1];
@@ -69,7 +68,6 @@ const gapsInStatements = (node, lineOf, source) =>
 			return [];
 		}
 
-		// A comment at the end of the first one's line is its own, and one above the next is the next's.
 		const trailing = ts.getTrailingCommentRanges(source.text, statement.getEnd())?.at(-1);
 		const end = trailing?.end ?? statement.getEnd();
 		const leading = ts.getLeadingCommentRanges(source.text, end)?.at(0);

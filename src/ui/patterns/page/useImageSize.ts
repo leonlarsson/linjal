@@ -45,7 +45,6 @@ export const useImageSize = (
 			setIsTyped(true);
 			choose({ width: sideOf(nextWidth), height: sideOf(nextHeight) });
 		},
-		/** Names it by its size again, for a picture that comes from elsewhere. */
 		nameAgain: () => setIsTyped(false),
 		keepsProportion,
 		setKeepsProportion,

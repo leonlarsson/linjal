@@ -80,7 +80,6 @@ describe("undo on the patterns page", () => {
 		);
 		expect(dragged.past).toEqual([START]);
 		expect(undone(dragged).picture).toBe(START);
-		// The next drag of the same slider is another.
 		expect(withPicture(dragged, withSettings(dragged, { size: 70 }), drag(2)).past).toHaveLength(2);
 		const typed = changedBy(
 			[{ size: 1 }, typing(1)],
@@ -92,7 +91,6 @@ describe("undo on the patterns page", () => {
 	});
 
 	it("keeps a field's last change apart from the drag that took the keyboard from it", () => {
-		// Typed, then another slider pressed: the field gives its value as it's left, under that press.
 		const left = changedBy(
 			[{ size: 12 }, drag(2)],
 			[{ margin: 5 }, drag(2)],
@@ -124,7 +122,6 @@ describe("undo on the patterns page", () => {
 	});
 
 	it("drops a step that ends where it began", () => {
-		// Typed, then taken back with the field's own Ctrl+Z.
 		const back = changedBy(
 			[{ seed: 7 }, click(1)],
 			[{ size: 55 }, typing(2)],
@@ -183,7 +180,6 @@ describe("undo on the patterns page", () => {
 			click(4),
 		);
 		expect(nearStepsOf(moving, 4).earlier.map(({ by }) => by)).toEqual([-2, -3, -4]);
-		// A grid, and one pattern again.
 		const grid = withPicture(
 			history,
 			{ ...history.picture, grid: { ...DEFAULT_GRID, enabled: true } },

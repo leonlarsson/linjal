@@ -22,7 +22,6 @@ const HEX = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
 export const isColor = (text: string) => HEX.test(text.trim());
 
-/** What a letter of a hex number stands for, or NaN. */
 const hexDigit = (code: number) => {
 	if (code >= 48 && code <= 57) {
 		return code - 48;
@@ -38,7 +37,6 @@ const byteAt = (text: string, at: number) =>
 
 /** Reads "#rgb", "#rgba", "#rrggbb" or "#rrggbbaa". Anything else is black. */
 export const parseColor = (text: string): IRgba => {
-	// As the app writes them, read letter by letter: a fine pattern reads tens of thousands.
 	if ((text.length === 7 || text.length === 9) && text.charCodeAt(0) === 35) {
 		const [r, g, b] = [byteAt(text, 1), byteAt(text, 3), byteAt(text, 5)];
 		const a = text.length === 9 ? byteAt(text, 7) / 255 : 1;
@@ -195,7 +193,6 @@ export const labOfRgb = toOklab;
 /** A colour in OKLab, its alpha left out. */
 export const labOf = (color: string): TLab => [...readColor(color).lab];
 
-/** Whether a screen can show it: past that, its channels are cut off and its hue drifts. */
 const isShown = ([L, A, B]: TLab) => {
 	const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
 	const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;

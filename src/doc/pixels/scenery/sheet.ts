@@ -2,10 +2,7 @@ import type { IBlockImage } from "../block";
 import { ditherAt, hashAt, noiseAt } from "../field";
 import { MATERIALS, type TMaterial } from "../ramps";
 
-/** What pieces of a landscape are painted on: a block's image, pixel by pixel, from the back to the front. */
-
 const placeOf = new Map<TMaterial, number>(MATERIALS.map((material, i) => [material, i]));
-/** How far a shade strays to dither into the next one. */
 const DOTS = 0.75;
 
 export interface ISheet {
@@ -19,7 +16,6 @@ export interface ISheet {
 		shade: number,
 		options?: { isExact?: boolean },
 	) => void;
-	/** Lighter or darker where there's something. */
 	tint: (x: number, y: number, by: number) => void;
 	isFilled: (x: number, y: number) => boolean;
 	image: IBlockImage;

@@ -42,7 +42,6 @@ import {
 
 type TStyle = Record<string, string>;
 
-/** Passed down from an element to what's inside it. */
 const INHERITED = [
 	"fill",
 	"fill-opacity",
@@ -57,7 +56,6 @@ const INHERITED = [
 	"color",
 	"visibility",
 ];
-/** An element's own. */
 const OWN = ["opacity", "display"];
 
 interface IRule {
@@ -189,7 +187,6 @@ interface IImportContext {
 	shapes: TShape[];
 	/** The file's own groups that hold more than one thing, and those that clip. */
 	groups: TGroup[];
-	/** The groups being walked through right now, the innermost last. */
 	open: TGroup[];
 	skippedCount: number;
 	names: Map<string, number>;
@@ -320,7 +317,6 @@ const placeGradient = (
 
 	const width = Math.max(box.maxX - box.minX, 1e-6);
 	const height = Math.max(box.maxY - box.minY, 1e-6);
-	// From the gradient's own numbers to the page.
 	let toPage = multiply(matrix, placement.matrix);
 
 	if (!placement.isInUserSpace) {
@@ -667,7 +663,6 @@ const walkGroup = (
 	}
 
 	if (mask) {
-		// The mask is the group's bottom shape.
 		context.shapes.splice(from, 0, { ...mask, groupId: group.id });
 		context.groups.push(group);
 	} else if (held > 1) {
@@ -781,7 +776,6 @@ const walk = (
 	const mask = maskOf(element, matrix, context);
 
 	if (mask) {
-		// Clipped by itself: a clipped group of the mask and the shape.
 		walkGroup(shape.name, mask, context, add);
 	} else {
 		add();
@@ -790,14 +784,12 @@ const walk = (
 
 export interface IImportedSvg {
 	shapes: TShape[];
-	/** The file's groups, which the shapes name. */
 	groups: TGroup[];
 	/** Things in the file that aren't made of lines (text, pictures) and were left out. */
 	skippedCount: number;
 }
 
 interface IImportSvgOptions {
-	/** The artboard the drawing is fitted onto. */
 	width: number;
 	height: number;
 	currentColor: string;
@@ -858,7 +850,6 @@ export const shapesFromSvg = (text: string, options: IImportSvgOptions): IImport
 					width: Math.max(drawn.maxX - drawn.minX, 1),
 					height: Math.max(drawn.maxY - drawn.minY, 1),
 				};
-	// Fitted inside the artboard with some air around it, whatever size it was drawn at.
 	const fit = Math.min((options.width * 0.8) / frame.width, (options.height * 0.8) / frame.height);
 	const place = multiply(
 		translation((options.width - frame.width * fit) / 2, (options.height - frame.height * fit) / 2),

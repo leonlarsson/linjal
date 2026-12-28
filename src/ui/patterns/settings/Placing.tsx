@@ -11,7 +11,6 @@ import { ItemFields, PickList, PickRow, withItem } from "./PickList";
 
 import styles from "./PatternSettings.module.css";
 
-/** The same for one of the lists. */
 interface IListPlaces {
 	isOn: boolean;
 	onToggle: (isOn: boolean) => void;
@@ -31,11 +30,8 @@ export const placesOfList = (
 	};
 
 interface IPlacingButtonsProps {
-	/** One with a place for each has the button that puts them on the picture. */
 	list: IItemList | IPlacedList;
-	/** What adding one does, as the button's tooltip. */
 	hint: string;
-	/** Placing them on the picture itself, where there's a picture to place them on. */
 	places?: IListPlaces;
 	onAdd: (what?: string) => void;
 }
@@ -128,7 +124,6 @@ export const usePickedPlace = (places?: IListPlaces) => {
 
 export interface IPlacedListProps {
 	settings: TPatternSettings;
-	/** The size of the picture they're in, for those the seed lays out by it. */
 	picture?: { width: number; height: number };
 	list: IPlacedList;
 	places?: IListPlaces;
@@ -150,23 +145,18 @@ interface IPlacedRowsProps<T extends { id: string; isPlaced?: boolean; isHidden?
 	/** Where they are in the settings: `ridgelines.landforms`. */
 	path: string;
 	itemSettings: TOwnSetting<T>[];
-	/** What adding one does, as the button's tooltip. */
 	hint: string;
 	nameOf: (item: T) => string;
 	/** What's said of one after its name. */
 	textOf: (item: T) => string;
 	sampleOf: (item: T) => ReactNode;
-	/** What one's color is on Auto, where that goes by which one it is. */
 	autoColorOf?: (item: T) => string;
 	/** The pattern they're in, for settings of theirs that may do nothing because of the rest of it. */
 	whole?: TPatternSettings;
-	/** Which one is picked, where the picture has several handles to each. */
 	idOf?: (pickedId: string) => string;
-	/** Fields of the one picked besides its settings, under them. */
 	moreOf?: (item: T, name: string, onChange: (item: T) => void) => ReactNode;
 	/** What the list is of, where that isn't plain from what's above it. */
 	label?: string;
-	/** Whether each can be turned off for a while. */
 	canHide?: boolean;
 	onItemsChange: (items: T[]) => void;
 }

@@ -47,7 +47,6 @@ export interface IPagePreview {
 	 * thing on a plain ground that's wider than its own side.
 	 */
 	runsUnderWords?: boolean;
-	/** What the words beside it are written in, where none of the pattern's own colors suits them. */
 	ink?: string;
 }
 
@@ -60,10 +59,6 @@ export interface IPatternKindPage {
 	slug: string;
 	/** The kind as one says it before "pattern": a Triangle pattern, a Weave pattern. */
 	word: string;
-	/**
-	 * What it says of itself. The first is what the kind makes and what for, in a sentence or two of
-	 * its own, which a search result shows too.
-	 */
 	paragraphs: string[];
 	/**
 	 * The first is large at the page's top and in its preview, any more come first under it, before
@@ -72,22 +67,18 @@ export interface IPatternKindPage {
 	examples: IPageExample[];
 	/** What a link to it is previewed with, where that's better than the page's large picture. */
 	preview?: IPagePreview;
-	/** Its tile on the patterns' start page, where another example tells more when small. */
 	tile?: IPageExample;
 	/**
 	 * Random ones picked by eye, some with a setting or two changed, well apart from one another and
 	 * from the examples, so the page shows how different one kind can be. They fill it up, in this order, where the examples are few.
 	 */
 	throws: IPageThrow[];
-	/** Kinds someone who likes this one may like, first among those it links to. */
 	related: TPatternKind[];
 }
 
-/** Throws picked while links were at a version, which they stay as they were then by. */
 const thrownAsOf = (asOf: number, seeds: number[]): IPageThrow[] =>
 	seeds.map((seed) => ({ seed, asOf }));
 
-/** A throw with settings of its own over it. */
 const tuned = (seed: number, settings: IPageThrow["settings"]): IPageThrow => ({
 	seed,
 	asOf: 9,
@@ -923,13 +914,11 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 	},
 };
 
-/** The kinds, in the order their pages are listed in. */
 const KINDS = Object.keys(PATTERN_KIND_PAGES) as TPatternKind[];
 
 export const addressOfKind = (kind: TPatternKind) =>
 	`/patterns/${PATTERN_KIND_PAGES[kind].slug}` as const;
 
-/** An example as its address names it: by its id, on its kind's page. */
 interface IAddressedExample {
 	id: string;
 	kind: TPatternKind;

@@ -17,10 +17,8 @@ import { heldNow } from "./patternChoices";
 /** For how many presses of Randomize a kind, or a set of colors, that was shown stays away. */
 export const PRESSES_APART = 5;
 
-/** Tries enough that one of them is apart from the last few, whatever they were. */
 const MOST_TRIES = 200;
 
-/** Every set there is, by its colors. */
 const ALL_SETS = [
 	...PATTERN_COLOR_SETS,
 	...PATTERN_KINDS.flatMap(({ colorSets = [] }) => colorSets),
@@ -37,7 +35,6 @@ export const lookOfColors = (colors: string[]) => {
 	return [...source].sort().join();
 };
 
-/** A pattern that was shown, by its kind and its colors, and at which press of Randomize. */
 interface IShown {
 	press: number;
 	kind: TPatternKind;
@@ -79,9 +76,7 @@ export const noteShown = (inHand: TPatternSettings, given: TPatternSettings) => 
 
 	try {
 		sessionStorage.setItem(SHOWN_KEY, JSON.stringify(shownLast));
-	} catch {
-		// They stay away for as long as the page is open.
-	}
+	} catch {}
 };
 
 /** Whether a pattern is of another kind and in other colors than the last few, the one in hand too. */

@@ -37,14 +37,11 @@ export interface IStem {
 	width: number;
 	/** How wide its end is, as a share of that. */
 	taper: number;
-	/** What it grows from, and at which of that one's spots. */
 	parent: { stem: IStem; spot: number } | null;
 	/** It goes on into its own copy, so it has no root to bend from. */
 	isEndless: boolean;
-	/** When it starts to grow and when it's done, in steps of its own. */
 	from: number;
 	to: number;
-	/** The spot it grows from, for one that goes round: where it comes into the picture. */
 	entry?: number;
 	/** How large what's on it is, as a share of the rest. */
 	scale: number;
@@ -61,7 +58,6 @@ export const shareOfSpot = ({ spots, entry = 0 }: IStem, spot: number) => {
 
 interface IThingAt {
 	stem: IStem;
-	/** Which of the stem's spots it sits at. */
 	spot: number;
 	/** Which way it goes, in radians. */
 	heading: number;
@@ -84,7 +80,6 @@ export interface ILeafGrown extends IThingAt {
 	lie: TLie;
 }
 
-/** How a leaf lies: flat, seen edge on, curled round, or with an edge folded over. */
 type TLie = "flat" | "edge" | "curled" | "folded";
 
 export interface IFlowerGrown extends IThingAt {
@@ -171,7 +166,6 @@ const dealtInTurn = <T extends { share: number }>(list: T[], count: number, roll
 	});
 };
 
-/** Those of the species that flower, or all of them where none does. */
 const flowering = (list: TSpecies[]) => {
 	const some = list.filter(({ flowers }) => flowers.length > 0);
 
@@ -188,7 +182,6 @@ const dealtStems = ({ own, random }: Pick<IGrowing, "own" | "random">, count: nu
 		: [first, ...dealt.slice(1)];
 };
 
-/** The most things a picture is grown of. */
 const MOST_THINGS = 3600;
 
 /** The rounds a leaf stands in: a little slimmer than it is to press with, and all of it to cover. */
@@ -230,9 +223,7 @@ interface IGrowing {
 	/** Bare places get cut sprigs of their own, not twigs from what's there. */
 	isCut: boolean;
 	lushness: number;
-	/** How high up anything may reach, for plants that stand whole in the picture. */
 	sky: number;
-	/** How many flowers have opened, and where their views start from: each looks another way. */
 	opened: { count: number; from: number };
 }
 
@@ -245,11 +236,9 @@ const GOLDEN = 0.6180339887;
  */
 const HAIR = 1e-6;
 
-/** A stem's number in the room and that of the one it grows from: what sits on it may touch both. */
 const stemNumbers = ({ stems }: IGarden, stem: IStem) =>
 	[stem, stem.parent?.stem].flatMap((one) => (one ? [-1 - stems.lastIndexOf(one)] : []));
 
-/** The room a flower takes: a round where it's seen to be, or several up a spike. */
 const roundsOfFlower = (
 	{ form }: TFlower,
 	look: IFlowerLook,
@@ -275,7 +264,6 @@ const roundsOfFlower = (
 	return [{ at: on(room.on), r: radius * room.r }];
 };
 
-/** Puts a stem in the garden, and in the room it takes. */
 const planted = (growing: IGrowing, stem: IStem): IStem => {
 	const { garden, room } = growing;
 	garden.stems.push(stem);
@@ -327,14 +315,12 @@ const pressOf = (
 	return worst;
 };
 
-/** Which band something is drawn in, those above over those below; some leaves lie behind the stems. */
 const BANDS: Record<TGrown["kind"], number> = { tendril: 2, leaf: 3, berries: 4, flower: 5 };
 /** The band stems are drawn in, and how many bands there are. */
 export const [STEM_BAND, BAND_COUNT] = [1, 6];
 export const bandOf = (thing: TGrown) =>
 	thing.kind === "leaf" && thing.isBehind ? 0 : BANDS[thing.kind];
 
-/** Adds something to the garden, over whatever of its own band it lies on. */
 const added = (growing: IGrowing, thing: TGrown) => {
 	const { garden, room } = growing;
 	const { things } = garden;
@@ -403,7 +389,6 @@ const leafGrown = (
 		length: number;
 		press?: number;
 		least?: number;
-		/** It bends back across its own stem, over it or behind it. */
 		crosses?: "over" | "behind";
 	},
 ): boolean => {
@@ -427,7 +412,6 @@ const leafGrown = (
 			const stalk = isEnd
 				? 0
 				: Math.min(clear / Math.max(Math.sin(standing), 0.3) + long * 0.03, long * 0.34);
-			// Back towards the way the stem goes as a rule, now and then away from it.
 			const arch =
 				Math.max(leaf.arch, 0.3 * (curled - 1)) * lerp(0.6, 1.35, (throws[2] * 7) % 1) * curled;
 			const bend = crosses
@@ -511,7 +495,6 @@ const withLeaves = (growing: IGrowing, stem: IStem, from: number, to: number) =>
 		const leaf = dealtFrom(species.leaves, growing.random());
 		const t = along / whole;
 		const spot = clamp(Math.round(along / stepOfSpots + HAIR), 0, spots.length - 1);
-		// A little short at the foot, and shorter and shorter towards the end.
 		const profile = stem.isEndless
 			? 0.88 + 0.2 * Math.sin(TAU * (swells * t + phase))
 			: Math.min(0.72 + t * 2, 1) * lerp(1, stem.shrink ?? 0.4, t ** 1.4);
@@ -553,11 +536,9 @@ interface IEnding {
 	isLeading?: boolean;
 	/** It's still in bud. */
 	isBud?: boolean;
-	/** How hard a flower may press on what's there. */
 	press?: number;
 }
 
-/** What a stem ends in: a flower, berries or a leaf. */
 const withEnd = (growing: IGrowing, stem: IStem, ending: IEnding) => {
 	const { radius, blooms = 1, rank = 1, isLeading = false, isBud = false } = ending;
 	const press = ending.press ?? 0.12 + growing.own.overlap * 0.3;
@@ -626,7 +607,6 @@ const withEnd = (growing: IGrowing, stem: IStem, ending: IEnding) => {
 	leafGrown(growing, stem, spot, { leaf, side: 1, stand: 0, length, least: 0.6 });
 };
 
-/** A bud on a side stem of its own beside a flower, on whichever side there's room. */
 const withBud = (growing: IGrowing, stem: IStem, { at, r }: IRound, side: 1 | -1) => {
 	const { unit } = growing;
 	const last = stem.spots.length - 1;
@@ -656,7 +636,6 @@ const withBud = (growing: IGrowing, stem: IStem, { at, r }: IRound, side: 1 | -1
 	}
 };
 
-/** A twig from a stem to a place, and what it ends in. */
 const twigTo = (
 	growing: IGrowing,
 	parent: IStem,
@@ -668,7 +647,6 @@ const twigTo = (
 	const way = wayAlong(parent.spots, spot);
 	const asked = Math.atan2(to[1] - at[1], to[0] - at[0]);
 	const off = Math.atan2(Math.sin(asked - way), Math.cos(asked - way));
-	// It sets out nearly the way the stem goes, then arches over to where it's going.
 	const heading = way + Math.sign(off || 1) * Math.min(Math.abs(off), stand);
 
 	return twigAlong(growing, parent, spot, archedTo(at, heading, to, pull, growing.unit * 0.11), {
@@ -702,7 +680,6 @@ const twigAlong = (
 	};
 };
 
-/** The nearest stem a twig can well come from to a bare place, and where along it. */
 const sourceFor = (growing: IGrowing, at: TVec, reach: number) => {
 	const { room, garden, unit } = growing;
 	let best: { stem: IStem; spot: number; to: TVec } | null = null;
@@ -721,7 +698,6 @@ const sourceFor = (growing: IGrowing, at: TVec, reach: number) => {
 			return;
 		}
 
-		// The room may hold a copy of the stem: the twig goes to this place from the stem itself.
 		const own = stem.spots[spot];
 		const to: TVec = [at[0] + by[0] - stood.at[0] + own[0], at[1] + by[1] - stood.at[1] + own[1]];
 		const way = wayAlong(stem.spots, spot);
@@ -738,7 +714,6 @@ const sourceFor = (growing: IGrowing, at: TVec, reach: number) => {
 	return best as { stem: IStem; spot: number; to: TVec } | null;
 };
 
-/** A small cut sprig, or a leaf or flower alone, to fit a bare place. */
 const sprigIn = (growing: IGrowing, at: TVec, reach: number) => {
 	const { options, own, unit, random } = growing;
 	const species = dealtFrom(own.species, random());
@@ -765,7 +740,6 @@ const sprigIn = (growing: IGrowing, at: TVec, reach: number) => {
 	}
 };
 
-/** A seed of a place's own, the same place in a picture made larger with all that's in it. */
 const seedOf = ({ options: { seed }, unit }: IGrowing, [x, y]: TVec) =>
 	Math.round((x / unit) * 900) * 73856093 + Math.round((y / unit) * 900) * 19349663 + seed * 7919;
 
@@ -813,9 +787,7 @@ const filled = (growing: IGrowing) => {
 					...{ stand: Math.abs(off) * 0.8, reach: Math.max(reach * 0.95, unit * 0.26) },
 				})
 			) {
-				// A tendril has it.
 			} else if (far < unit * 0.55 && reach < unit * 0.4) {
-				// Near enough for a leaf of the stem's own.
 				const { leaves } = stem.species;
 
 				if (leaves.length > 0) {
@@ -846,7 +818,6 @@ const TRAIL_ROOM = 3.3;
 /** How large the flowers of a picture are beside each other, dealt out in turn. */
 const RANKS = [1.14, 0.66, 0.9, 0.56, 1, 0.74];
 
-/** The spot at which a stem that goes round comes in over an edge of the picture. */
 const entryOf = (spots: TVec[], { tile }: IWrap) => {
 	const across = Math.abs(spots[spots.length - 1][0] - spots[0][0]) > HAIR;
 	const [from, long, on] = across ? [tile.minX, widthOf(tile), 0] : [tile.minY, heightOf(tile), 1];
@@ -857,7 +828,6 @@ const entryOf = (spots: TVec[], { tile }: IWrap) => {
 	return inside.indexOf(best) % (spots.length - 1);
 };
 
-/** Long stems that wind side by side over the edges, with a branch curling into every bend. */
 const trailing = (
 	growing: IGrowing,
 	{ room: asked = TRAIL_ROOM, swell: most = 0.34, hasBranches = true } = {},
@@ -931,7 +901,6 @@ const trailing = (
 		for (let bend = 0; bend < waves * 2; bend++) {
 			const crest = (bend + 0.5) / 2 / waves;
 			const t = (((crest - phase - i * 0.5) % 1) + 1) % 1;
-			// Which side of its own middle line the stem is on there.
 			const at = Math.round(t * last);
 			const side = Math.sin(TAU * (waves * t + phase + i * 0.5)) > 0 ? 1 : -1;
 			const [throwA, throwB] = [random(), random()];
@@ -968,7 +937,6 @@ const trailing = (
 
 type TLay = (growing: IGrowing) => void;
 
-/** A stem from a root to a tip, arching to one side on its way. */
 const stemBetween = (
 	growing: IGrowing,
 	root: TVec,
@@ -993,11 +961,9 @@ const stemBetween = (
 	};
 };
 
-/** Stems side by side in a bed, close enough for their leaves to lie over each other. */
 const foliage: TLay = (growing) =>
 	trailing(growing, { room: 1.75, swell: 0.55, hasBranches: false });
 
-/** Places all over, thrown one at a time to where there's most room of a dozen. */
 const strewnPlaces = ({ random, round, options: { box } }: IGrowing, count: number): TVec[] => {
 	const places: TVec[] = [];
 
@@ -1024,7 +990,6 @@ const strewnPlaces = ({ random, round, options: { box } }: IGrowing, count: numb
 	return places;
 };
 
-/** Cut sprigs lying about, each clear of the next, with small ones and single leaves between. */
 const scattered: TLay = (growing) => {
 	const { options, unit, random } = growing;
 	const { box, stray } = options;
@@ -1075,7 +1040,6 @@ const headOf = ({ flowers }: TSpecies) =>
 const roomOver = ({ sky, unit }: IGrowing, { spots, species }: IStem) =>
 	Math.max(((spots[spots.length - 1][1] - sky) * 0.62) / headOf(species), unit * 0.3);
 
-/** Plants rising from the foot, the tall ones first, thinning out towards the sky. */
 const meadow: TLay = (growing) => {
 	const { options, own, unit, random } = growing;
 	const { box, stray } = options;
@@ -1108,7 +1072,6 @@ const meadow: TLay = (growing) => {
 	}
 
 	stems.forEach((stem, i) => {
-		// The tall ones are the large ones.
 		withEnd(growing, stem, {
 			radius: unit * 0.7,
 			rank: [1.1, 0.7, 0.86][i % 3],
@@ -1143,7 +1106,6 @@ const garland = (
 				const t = i / count;
 				const wound = Math.sin(TAU * ((twists * t) / 2 + phase + strand / strands));
 
-				// They start from the foot a little apart, and end where the other side's do.
 				return at(side * (0.012 * strand + t * (0.488 - 0.03 * strand)), wound * wide);
 			});
 			const time = { from: 0.05 * strand, to: 0.9 };
@@ -1156,7 +1118,6 @@ const garland = (
 	);
 };
 
-/** How the flowers of a cluster stand round the first: how far along, how far out, and how large. */
 const CLUSTER: {
 	along: number;
 	out: number;
@@ -1174,7 +1135,6 @@ const CLUSTER: {
 	{ along: 2.6, out: -0.24, rank: 0.4, isBud: true },
 ];
 
-/** Flowers gathered in one place of a garland, the largest in the middle, buds to its ends. */
 const cluster = (
 	growing: IGrowing,
 	stems: IStem[],
@@ -1222,7 +1182,6 @@ const cluster = (
 	}
 };
 
-/** A garland with its flowers gathered in one place or two, across from each other. */
 const dressed = (
 	growing: IGrowing,
 	at: (t: number, off: number) => TVec,
@@ -1237,7 +1196,6 @@ const dressed = (
 		cluster(growing, stems, at, long, place);
 	}
 
-	// Short twigs to one side and the other: berries, a bud, a spray of leaves.
 	const sorts = dealtInTurn(own.species, 60, random());
 	let twigs = 0;
 
@@ -1265,7 +1223,6 @@ const dressed = (
 	}
 };
 
-/** A wreath's middle line: round, and drawn out where the picture is wide or tall. */
 const wreathOf = ({ box }: TPattern, unit: number) => {
 	const [wide, high] = [widthOf(box), heightOf(box)];
 	const shorter = Math.min(wide, high);
@@ -1301,7 +1258,6 @@ const wreath: TLay = (growing) => {
 	);
 };
 
-/** A frame's middle line: how far in it runs, and how round its corners are. */
 const frameOf = ({ box, size }: TPattern) => {
 	const shorter = Math.min(widthOf(box), heightOf(box));
 	const inset = Math.min(size * 0.85, shorter * 0.2);
@@ -1316,7 +1272,6 @@ const border: TLay = (growing) => {
 	const [flatWide, flatHigh] = [(halfWide - corner) * 2, (halfHigh - corner) * 2];
 	const round = (corner * Math.PI) / 2;
 	const long = (flatWide + flatHigh + round * 2) * 2;
-	// Round from the middle of the foot, to the right and up.
 	const ahead = (off: number): TVec => {
 		const turnAt = (from: number, x: number, y: number, start: number): TVec => {
 			const way = start - (off - from) / corner;
@@ -1354,7 +1309,6 @@ const border: TLay = (growing) => {
 
 		return [middle[0] + Math.sign(t || 1) * x * acrossBy, middle[1] + y * downBy];
 	};
-	// Round to a lower corner on one side, and to the upper one across from it.
 	const { random } = growing;
 	const side = random() < 0.5 ? 1 : -1;
 	const [low, high] = [
@@ -1373,7 +1327,6 @@ const border: TLay = (growing) => {
 	);
 };
 
-/** Roots, thin and wandering, down from the foot of a plant that was lifted whole. */
 const rooted = (growing: IGrowing, stem: IStem, long: number) => {
 	const { unit, random } = growing;
 	const down = wayAlong(stem.spots, 0) + Math.PI;
@@ -1405,7 +1358,6 @@ const rooted = (growing: IGrowing, stem: IStem, long: number) => {
 	}
 };
 
-/** One plant whole on its sheet, root and all; with more species, one of each side by side. */
 const pressed: TLay = (growing) => {
 	const { options, own, unit, random } = growing;
 	const { box } = options;
@@ -1465,7 +1417,6 @@ const pressed: TLay = (growing) => {
 	}
 };
 
-/** Vines that rise from the foot of the picture, with scrolls to either side that curl round a flower. */
 const climbing: TLay = (growing) => {
 	const { options, unit, random } = growing;
 	const { box, stray } = options;
@@ -1482,7 +1433,6 @@ const climbing: TLay = (growing) => {
 		const [from, to] = [box.maxY + unit * 0.2, box.minY - unit * 0.1];
 		const first = b < 0.5 ? 1 : -1;
 		const steps = Math.max(Math.ceil((from - to) / (unit * 0.11)), 12);
-		// It leans away from each scroll it sends out.
 		const swing = (t: number) =>
 			first * Math.cos(Math.PI * scrolls * t) * radius * lerp(0.25, 0.42, c);
 		const spots = Array.from({ length: steps + 1 }, (_, k): TVec => {
@@ -1546,11 +1496,9 @@ interface IStyle {
 	goesRound?: boolean;
 	/** Bare places get cut sprigs of their own, not twigs from what's there. */
 	isCut?: boolean;
-	/** Its plants stand whole in the picture, none cut off by its upper edge. */
 	isWhole?: boolean;
 	/** How much more than elsewhere its leaves may lie over each other, and how much closer they sit. */
 	lushness?: number;
-	/** How far a place is inside where its plants may grow, for one that leaves some of the picture free. */
 	allowed?: (options: TPattern, unit: number) => (at: TVec) => number;
 }
 
@@ -1628,7 +1576,6 @@ export const goesRound = (variant: string) =>
 /** How near things in a layer may be to each other before they're drawn apart, as a share of a leaf. */
 const APART = 0.2;
 
-/** Sets for all that grew: two in a layer that a breeze or growing could bring onto each other get different ones. */
 const setsApart = ({ garden: { things }, room, unit }: IGrowing) => {
 	const sets: number[] = [];
 	things.forEach((thing, index) => {
@@ -1662,7 +1609,6 @@ const setsApart = ({ garden: { things }, room, unit }: IGrowing) => {
 	return sets;
 };
 
-/** Grows them. */
 const gardenGrown = (options: TPattern, wrap: IWrap | undefined): IGarden => {
 	const { box, botanical: own, size, seed } = options;
 	const style = STYLES[options.variant] ?? STYLES.trailing;

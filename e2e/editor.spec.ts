@@ -28,7 +28,6 @@ test("the pen draws lines, a closed loop is a surface, and the bucket fills it",
 		await click(page, point);
 	}
 
-	// Reaching the first point again ended the line; a new one from it cuts the loop in two.
 	await click(page, [120, 120]);
 	await click(page, [400, 380]);
 	expect(await read(page, (s) => s.doc.shapes.map((shape) => shape.edges.length))).toEqual([5]);
@@ -122,7 +121,6 @@ test("exports a picture and a loop", async ({ page }) => {
 
 test("cropping to the artboard leaves out what's off it", async ({ page }) => {
 	await openEditor(page);
-	// A big square that hangs off the artboard on every side.
 	await act(page, (s) =>
 		s.commit((doc) => {
 			const shape = JSON.parse(JSON.stringify(doc.shapes[0]));
@@ -171,7 +169,6 @@ test("a link to a template opens it, and a wrong one opens the editor as usual",
 	page,
 }) => {
 	await openEditor(page, "/template/neon-street", true);
-	// Looked at first, under the link's own address; Edit a copy goes to the editor's.
 	await expect(page.getByRole("button", { name: "Edit a copy" })).toBeVisible();
 	expect(new URL(page.url()).pathname).toBe("/template/neon-street");
 	expect(await read(page, (s) => s.doc.name)).toBe("Neon Street");
@@ -260,7 +257,6 @@ test("the pen leaves nothing behind, and Escape steps back to the Select tool", 
 	await page.keyboard.press("Escape");
 	expect(await now()).toMatchObject({ tool: "pen", pointCount: 0, points: [2] });
 
-	// A click that starts another line, then another tool: the lone point goes with the pen.
 	const stray = await onCanvas(page, [250, 150]);
 	await page.mouse.click(stray.x, stray.y);
 	expect((await now()).points).toEqual([3]);
@@ -297,7 +293,6 @@ test("dragging out of the point a pen line closes on curves the closing stretch"
 		await page.waitForTimeout(700);
 	}
 
-	// Back on the first point: press, drag out, let go.
 	const first = await onCanvas(page, [100, 100]);
 	await page.mouse.move(first.x, first.y);
 	await page.mouse.down();
@@ -331,14 +326,12 @@ test("Smooth lines up the handles of a kinked point drawn with the pen", async (
 		await page.mouse.up();
 		await page.waitForTimeout(700);
 	};
-	// A closed curve whose closing stretch arrives at an angle: a kink at the first point.
 	await drag([300, 100], [60, 30]);
 	await drag([420, 300], [0, 60]);
 	await drag([300, 420], [-60, 0]);
 	await drag([120, 300], [-30, -70]);
 	await drag([300, 100], [40, -50]);
 
-	// Straight from the pen into the points, with the key.
 	await page.keyboard.press("a");
 	expect(await read(page, (s) => [s.tool, s.selection.editingId !== null])).toEqual(["edit", true]);
 	const top = await onCanvas(page, [300, 100]);
@@ -354,7 +347,6 @@ test("Smooth lines up the handles of a kinked point drawn with the pen", async (
 	});
 	expect(handles).toHaveLength(2);
 	const [first, second] = handles as [number, number][];
-	// One straight line through the point, pointing opposite ways.
 	expect(Math.abs(first[0] * second[1] - first[1] * second[0])).toBeLessThan(1);
 	expect(first[0] * second[0] + first[1] * second[1]).toBeLessThan(0);
 });
@@ -455,7 +447,6 @@ const penPress = async (
 	await page.waitForTimeout(650);
 };
 
-/** The handles at a shape's first point, one for each edge that ends there. */
 const handlesAtFirstPoint = (page: Parameters<typeof onCanvas>[0]) =>
 	read(page, (s) => {
 		const shape = s.doc.shapes[0];
@@ -543,7 +534,6 @@ test("shapes are united and subtracted from the options bar, and undo brings the
 	let shapes = await read(page, (s) => s.doc.shapes);
 	expect(shapes).toHaveLength(1);
 	expect(shapes[0].name).toBe("Rectangle");
-	// The rectangle with a bite out of it: its bitten corner is now an arc.
 	expect(shapes[0].edges.some((edge) => edge.handleA !== null)).toBe(true);
 	expect(shapes[0].edges.some((edge) => edge.handleA === null && edge.handleB === null)).toBe(true);
 
@@ -610,7 +600,6 @@ test("corners are rounded from the panel and by dragging a corner's ring, and st
 	);
 	expect(radii[corner.id]).toBe(54);
 	expect(Object.values(radii).filter((radius) => radius === null)).toHaveLength(3);
-	// The point hasn't moved, and one undo takes the round away.
 	expect(await read(page, (s) => s.doc.shapes[0].points.length)).toBe(4);
 	await page.keyboard.press("Control+z");
 	expect(
@@ -648,7 +637,6 @@ test("a stroke becomes an outline, and an outline is offset in a new shape", asy
 	[ring] = await read(page, (s) => s.doc.shapes);
 	expect(ring.points).toHaveLength(4);
 
-	// Offset path, from the menu: a new, larger shape behind, the original untouched.
 	await page.getByRole("menuitem", { name: "Object" }).click();
 	await page.getByRole("menuitem", { name: /Offset path/ }).click();
 	const dialog = page.getByRole("dialog");
@@ -686,8 +674,6 @@ test("a fill is keyframed whole: a color at one keyframe, a gradient at the next
 	);
 
 	await openTab(page, "Style");
-	// The fill's keyframe button is beside the paint and beside each of its settings that
-	// blend: any of them sets the one keyframe.
 	const fillKeys = page.getByRole("button", { name: "Animate fill", exact: true });
 	await expect(fillKeys).toHaveCount(2);
 	await fillKeys.last().click();
@@ -702,7 +688,6 @@ test("a fill is keyframed whole: a color at one keyframe, a gradient at the next
 		"solid",
 		"linear",
 	]);
-	// The shape's own fill is untouched: the keyframes hold the change.
 	expect(await read(page, (s) => s.doc.shapes[0].fill?.kind)).toBe("solid");
 	await expect(page.getByRole("button", { name: "Remove fill keyframe" }).first()).toBeVisible();
 
@@ -783,7 +768,6 @@ test("a gradient with many stops is zoomed into, stepped through and dragged in 
 	const stopsOf = () =>
 		read(page, (s) => (s.doc.shapes[0].fill as { stops: { offset: number }[] }).stops);
 
-	// Crowded stops are slim ticks; zoomed in, they're far enough apart for swatches.
 	const swatches = strip.getByRole("button", { name: /^Stop \d+ at/ });
 	expect(await swatches.count()).toBeLessThan(5);
 
@@ -823,7 +807,6 @@ test("a gradient with many stops is zoomed into, stepped through and dragged in 
 	await page.keyboard.press("Control+z");
 	expect((await stopsOf())[second].offset).toBeCloseTo(0.0025, 4);
 
-	// A double click on the strip opens the gradient editor, on the same stops.
 	const zoomOut = page.getByRole("button", { name: "Zoom out" });
 
 	while (await zoomOut.isEnabled()) {
@@ -850,7 +833,6 @@ test("the gradient editor picks, moves, copies, removes and tidies stops on a wi
 	await page.mouse.move(to.x, to.y, { steps: 5 });
 	await page.mouse.up();
 	await page.keyboard.press("v");
-	// A straight blend from black to white, sampled at eleven stops.
 	const original = Array.from({ length: 11 }, (_, i) => {
 		const level = Math.round((i / 10) * 255)
 			.toString(16)
@@ -878,7 +860,6 @@ test("the gradient editor picks, moves, copies, removes and tidies stops on a wi
 	await page.getByRole("button", { name: "Edit gradient" }).click();
 	const editor = page.locator("[data-gradient-editor]");
 	await expect(editor.getByText("11 stops")).toBeVisible();
-	// Measured once it has finished opening.
 	await expect(page.getByRole("dialog", { name: "Gradient" })).not.toHaveAttribute(
 		"data-starting-style",
 	);
@@ -899,7 +880,6 @@ test("the gradient editor picks, moves, copies, removes and tidies stops on a wi
 	await page.mouse.up();
 	await expect(editor.getByText("11 stops, 3 picked")).toBeVisible();
 
-	// Dragging one of them moves all three together.
 	const handle = editor.locator('[data-stop="4"]');
 	const handleBox = await handle.boundingBox();
 
@@ -923,7 +903,6 @@ test("the gradient editor picks, moves, copies, removes and tidies stops on a wi
 	await page.keyboard.press("ArrowLeft");
 	expect((await offsets())[4]).toBeCloseTo(moved[4] - 0.001, 4);
 
-	// Alt and a drag leave them where they are and move copies.
 	const copyFrom = await handle.boundingBox();
 
 	if (!copyFrom) {
@@ -944,7 +923,6 @@ test("the gradient editor picks, moves, copies, removes and tidies stops on a wi
 	expect(await stopsOf()).toHaveLength(11);
 	expect(await read(page, (s) => s.doc.shapes.length)).toBe(1);
 
-	// The wheel zooms around the pointer; a double click adds a stop in the gradient's colour.
 	await page.mouse.move(xAt(0.9), y);
 	await page.mouse.wheel(0, -400);
 	await expect(editor.getByText("1×", { exact: true })).toHaveCount(0);
@@ -996,7 +974,6 @@ test("the gradient editor picks, moves, copies, removes and tidies stops on a wi
 
 	expect(recolored.at(-1)?.color).not.toBe(recolored.at(-2)?.color);
 
-	// Done closes it; the whole visit undoes in one step.
 	await page.getByRole("button", { name: "Done" }).click();
 	await expect(editor).toHaveCount(0);
 	await page.keyboard.press("Control+z");
@@ -1040,14 +1017,12 @@ test("keyframes are boxed, copied, given a custom curve and fitted to a shorter 
 	await page.mouse.up();
 	expect(await read(page, (s) => s.selectedKeyIds.length)).toBe(5);
 
-	// Copy and paste put them at the playhead, and leave the pasted ones selected.
 	await page.keyboard.press("Control+c");
 	await act(page, (s) => s.setTime(2));
 	await page.keyboard.press("Control+v");
 	await expect.poll(timesOf).toEqual([0, 1, 2]);
 	expect(await read(page, (s) => s.doc.shapes.length)).toBe(1);
 
-	// A curve of their own.
 	await page.getByRole("button", { name: /of selected keyframes$/ }).click();
 	await page.getByRole("menuitem", { name: /Custom curve/ }).click();
 	await page.getByRole("dialog").getByRole("textbox", { name: "Start X" }).fill("0.8");
@@ -1057,7 +1032,6 @@ test("keyframes are boxed, copied, given a custom curve and fitted to a shorter 
 	expect(key.ease).toBe("custom");
 	expect(key.easeCurve).toEqual([0.8, 0, 0.35, 1]);
 
-	// A shorter loop strands the last keyframes; fitting squeezes all of them into it.
 	await act(page, (s) =>
 		s.commit((doc) => {
 			doc.animation.duration = 1;
@@ -1091,12 +1065,10 @@ test("text wraps in a box, follows a line, and keeps its font across a reload", 
 	await expect.poll(() => read(page, (s) => s.doc.shapes.length)).toBe(1);
 	const oneLine = await heightOf();
 
-	// Wrapping breaks the one line into several.
 	await page.getByRole("switch", { name: "Wrap lines" }).click();
 	expect(await read(page, (s) => s.doc.shapes[0].text?.boxWidth)).toBeGreaterThan(0);
 	expect(await heightOf()).toBeGreaterThan(oneLine * 2);
 
-	// The bar beside the text sets the box's width by dragging, as one undo step.
 	const bar = await read(page, (s) => {
 		const shape = s.doc.shapes[0];
 		const ys = shape.points.map((point) => point.y);
@@ -1123,7 +1095,6 @@ test("text wraps in a box, follows a line, and keeps its font across a reload", 
 	await page.keyboard.press("Control+z");
 	expect(await read(page, (s) => s.doc.shapes[0].text?.boxWidth)).toBe(bar.boxWidth);
 
-	// On a line: the letters follow it, and the text takes the line's place.
 	await act(page, (s) =>
 		s.commit((doc) => {
 			const text = doc.shapes[0];
@@ -1173,12 +1144,10 @@ test("text wraps in a box, follows a line, and keeps its font across a reload", 
 	// It spans the arc now, far wider than the wrapped box.
 	const xs = onPath.points.map((point) => point.x);
 	expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(300);
-	// One undo step takes it off again.
 	await page.keyboard.press("Control+z");
 	expect(await read(page, (s) => s.doc.shapes[0].text?.onPath)).toBeNull();
 	await page.keyboard.press("Control+Shift+z");
 
-	// The text follows its line: moving the line moves the text, in the same undo step.
 	const middleOf = () =>
 		read(page, (s) => {
 			const text = s.doc.shapes[0];
@@ -1223,7 +1192,6 @@ test("text wraps in a box, follows a line, and keeps its font across a reload", 
 		await read(page, (s) => s.doc.shapes.find((shape) => shape.id === "line")?.transform.y),
 	).toBe(await read(page, (s) => s.doc.shapes[0].transform.y));
 	await page.keyboard.press("Control+z");
-	// With the line deleted, the text stays as it was on it.
 	await act(page, (s) =>
 		s.commit((doc) => {
 			doc.shapes = doc.shapes.filter((shape) => shape.id !== "line");
@@ -1353,7 +1321,6 @@ test("zoom to selection brings a layer picked in the list to the middle", async 
 	await page.getByRole("button", { name: "Zoom to selection" }).click();
 	const after = await read(page, (s) => s.view);
 	expect(after.zoom).toBeGreaterThan(before * 2);
-	// The text's middle is in the middle of the canvas.
 	const middle = await read(page, (s) => {
 		const shape = s.doc.shapes.find((each) => each.name === "Fish words");
 		const xs = shape?.points.map((point) => point.x + (shape?.transform.x ?? 0)) ?? [];
@@ -1368,7 +1335,6 @@ test("zoom to selection brings a layer picked in the list to the middle", async 
 	});
 	expect(Math.abs(middle[0])).toBeLessThan(4);
 	expect(Math.abs(middle[1])).toBeLessThan(4);
-	// The key does the same from the canvas.
 	await page.keyboard.press("Control+0");
 	await page.getByLabel("Search layers").blur();
 	await page.keyboard.press("Shift+2");
@@ -1396,7 +1362,6 @@ test("a selected shape with nothing filled moves when dragged from inside its bo
 		read(page, (s) => [s.doc.shapes[0].transform.x, s.doc.shapes[0].transform.y]);
 	const scaleOf = () => read(page, (s) => s.doc.shapes[0].transform.scaleX);
 	expect(await read(page, (s) => s.selection.shapeIds.length)).toBe(1);
-	// From its empty middle.
 	const middle = await onCanvas(page, [256, 256]);
 	const there = await onCanvas(page, [356, 306]);
 	await page.mouse.move(middle.x, middle.y);
@@ -1488,7 +1453,6 @@ test("any number or color of a shape takes keyframes: a dash length, an effect's
 	const timeline = page.getByRole("region", { name: "Timeline" });
 	await expect(timeline.getByText("Stroke dash length")).toBeVisible();
 	await expect(timeline.getByText("Pulse amount")).toBeVisible();
-	// The stored value is untouched where keyframes hold it: the line is dashed by them alone.
 	expect(await read(page, (s) => s.doc.shapes[0].stroke.dashLength)).toBe(0);
 });
 
@@ -1523,10 +1487,8 @@ test("facets shade a shape from a light that is another shape, or from an angle"
 	await page.keyboard.press("ArrowRight");
 	expect(await read(page, (s) => s.doc.shapes[0].facets.detail)).toBe(2);
 	expect(await read(page, (s) => Object.keys(s.doc.shapes[0].surfaces).length)).toBe(surfaces);
-	// Switched off, the gem is its one color again.
 	await page.getByRole("switch", { name: "Facets" }).click();
 	expect(await read(page, (s) => s.doc.shapes[0].facets.enabled)).toBe(false);
-	// The lamp has settings of its own as a light: what it lights, where it shines from, how strongly.
 	await act(page, (s) =>
 		s.commit((doc) => {
 			doc.shapes[0].facets.lightIds = [doc.shapes[1].id];
@@ -1543,7 +1505,6 @@ test("facets shade a shape from a light that is another shape, or from an angle"
 	expect(await read(page, (s) => s.doc.animation.tracks.map((track) => track.property))).toContain(
 		"light.strength",
 	);
-	// A cone makes it a spotlight, with a direction, a width and a soft edge that take keyframes.
 	await page.getByRole("switch", { name: "Cone" }).click();
 	expect(await read(page, (s) => s.doc.shapes[1].light.cone.enabled)).toBe(true);
 	await page.getByRole("button", { name: "Animate cone direction", exact: true }).click();
@@ -1557,7 +1518,6 @@ test("a spotlight's cone is aimed and opened by its handles on the canvas, and r
 	page,
 }) => {
 	await openEditor(page, "/template/lit-gem");
-	// The lamp stays where it is, as a spotlight.
 	await act(page, (s) => {
 		s.commit((doc) => {
 			doc.animation.tracks = [];
@@ -1589,17 +1549,14 @@ test("a spotlight's cone is aimed and opened by its handles on the canvas, and r
 		await page.mouse.move(end.x, end.y);
 		await page.mouse.up();
 	};
-	// The ring on its middle line aims it: from pointing right to pointing down.
 	await drag(0, 90);
 	expect((await cone()).angle).toBe(90);
 	// A dot on an edge opens it: from 30° off the middle line to 45° off it.
 	await drag(120, 135);
 	expect((await cone()).width).toBe(90);
-	// Neither moved the lamp, and each is one step to undo.
 	expect(await read(page, (s) => s.doc.shapes[1].transform)).toMatchObject({ x: 0, y: 0 });
 	await page.getByRole("button", { name: "Undo" }).click();
 	expect(await cone()).toMatchObject({ angle: 90, width: 60 });
-	// Its own reach starts at what it had from the gem, and takes keyframes.
 	await openTab(page, "Style");
 	const gemReach = await read(page, (s) => s.doc.shapes[0].facets.lightReach);
 	await page.getByRole("switch", { name: "Own reach" }).click();
@@ -1613,7 +1570,6 @@ test("a drawn half is mirrored across its flat side, its line can be dragged, an
 }) => {
 	await openEditor(page);
 	await startBlank(page);
-	// The left half of a hexagon, its flat side on the right.
 	await page.keyboard.press("p");
 
 	for (const spot of [
@@ -1638,7 +1594,6 @@ test("a drawn half is mirrored across its flat side, its line can be dragged, an
 	const originX = () => read(page, (s) => s.doc.shapes[0].origin[0] + s.doc.shapes[0].transform.x);
 	expect(await originX()).toBeCloseTo(256, 3);
 
-	// Dragged on the canvas, the line snaps onto the shape's own points.
 	const from = await onCanvas(page, [256, 250]);
 	const to = await onCanvas(page, [198, 222]);
 	await page.mouse.move(from.x, from.y);
@@ -1646,7 +1601,6 @@ test("a drawn half is mirrored across its flat side, its line can be dragged, an
 	await page.mouse.move(to.x, to.y, { steps: 5 });
 	await page.mouse.up();
 	expect(await originX()).toBeCloseTo(196, 3);
-	// The half itself stayed where it was drawn.
 	expect(
 		await read(page, (s) => s.doc.shapes[0].points[1].x + s.doc.shapes[0].transform.x),
 	).toBeCloseTo(196, 3);
@@ -1659,7 +1613,6 @@ test("a drawn half is mirrored across its flat side, its line can be dragged, an
 		edges: s.doc.shapes[0].edges.length,
 		kind: s.doc.shapes[0].symmetry.kind,
 	}));
-	// Six corners, the two on the line shared by both halves.
 	expect(whole).toEqual({ points: 6, edges: 7, kind: "none" });
 });
 
@@ -1746,7 +1699,6 @@ test("a text's path offset takes keyframes, and the text travels along its line"
 		[0, 0],
 		[1, 0.2],
 	]);
-	// The keyframes carry it: the document's own start and outline stay as they were.
 	expect(await read(page, (s) => s.doc.shapes[0].text?.onPath?.offset)).toBe(0);
 	expect(await read(page, (s) => JSON.stringify(s.doc.shapes[0].points))).toBe(outline);
 	await expect(page.getByText("Path offset", { exact: true })).toHaveCount(2);
@@ -1764,7 +1716,6 @@ test("scrubbing keeps the keyframes picked, and new keyframes take the easing ch
 			.flatMap((track) => track.keys.map((key) => key.ease)),
 	);
 	expect(new Set(firstEases)).toEqual(new Set(["easeInOut"]));
-	// Pick the shape's keyframes, then scrub on the ruler: they stay picked.
 	await act(page, (s) =>
 		s.setSelectedKeyIds(
 			s.doc.animation.tracks
@@ -1840,12 +1791,10 @@ test("Select all takes the keyframes after a press in the timeline, and the shap
 	await page.mouse.click(ruler.x + ruler.width * 0.5, ruler.y + ruler.height / 2);
 	await page.keyboard.press("Control+a");
 	expect(await read(page, (s) => s.selectedKeyIds.length)).toBe(all);
-	// The shapes stay as they were: one selected.
 	expect(await read(page, (s) => s.selection.shapeIds.length)).toBe(1);
 	await page.keyboard.press("Control+Shift+a");
 	expect(await read(page, (s) => s.selectedKeyIds.length)).toBe(0);
 	expect(await read(page, (s) => s.selection.shapeIds.length)).toBe(1);
-	// A press on the canvas, and Select all is the shapes again.
 	await page.waitForTimeout(600);
 	await click(page, [256, 300]);
 	await page.keyboard.press("Control+a");
@@ -1864,7 +1813,6 @@ test("the pencil with Shift draws straight runs and turns corners, and goes free
 	await page.keyboard.down("Shift");
 	await page.mouse.move(from.x, from.y);
 	await page.mouse.down();
-	// Along, a little unsteadily, then up, then along again.
 	await page.mouse.move(from.x + 60, from.y + 3, { steps: 6 });
 	await page.mouse.move(from.x + 120, from.y - 4, { steps: 6 });
 	await page.mouse.move(from.x + 124, from.y - 60, { steps: 6 });
@@ -1910,7 +1858,6 @@ test("the eyedropper shows the colors under the pointer beside it, and that it t
 	await page.mouse.down();
 	expect((await sample())?.isTaken).toBe(true);
 	await page.mouse.up();
-	// On the artboard's background it's the background's color, and a click takes it as the fill.
 	const empty = await onCanvas(page, [20, 20]);
 	await page.mouse.move(empty.x, empty.y, { steps: 3 });
 	const background = await read(page, (s) => s.doc.background.color);
@@ -1940,7 +1887,6 @@ test("Scale's width and height are linked by the chain between them, and change 
 	await width.fill("150");
 	await width.press("Enter");
 	expect(await scale()).toEqual([1.5, 1.5]);
-	// Unlinked, one changes alone.
 	await page.getByRole("button", { name: "Keep proportion" }).click();
 	await height.fill("300");
 	await height.press("Enter");
@@ -2026,11 +1972,9 @@ test("no surface goes missing when a point is dragged across the shape's other s
 		},
 		gem.id,
 	);
-	// The status bar says how many it has.
 	const surfaces = async () =>
 		(await page.getByText(/\d+ surfaces/).textContent())?.match(/\d+ surfaces/)?.[0];
 	const before = await surfaces();
-	// The point most sides meet at, taken far out over the others.
 	const joined = (id: string) => gem.edges.filter((edge) => edge.a === id || edge.b === id).length;
 	const [point] = [...gem.points].sort((a, b) => joined(b.id) - joined(a.id));
 	const from = await onCanvas(page, [point.x + gem.at.x, point.y + gem.at.y]);
@@ -2047,7 +1991,6 @@ test("no surface goes missing when a point is dragged across the shape's other s
 	expect(moved.points).not.toEqual(gem.points);
 	expect(moved.isCrossed).toBe(true);
 	expect(await surfaces()).toBe(before);
-	// Joined to another shape, its surfaces come along.
 	await act(
 		page,
 		(s, id) => {

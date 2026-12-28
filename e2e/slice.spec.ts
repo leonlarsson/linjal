@@ -56,7 +56,6 @@ test("a line drawn across the picture cuts it, by hand and by keys, and each pie
 		.poll(
 			() =>
 				read(page, ({ doc }) => doc.groups.filter((one) => one.pattern && one.isClipped).length),
-			// A dev server that hasn't served the editor yet makes it first.
 			{ timeout: 30_000 },
 		)
 		.toBe(2);
@@ -65,7 +64,6 @@ test("a line drawn across the picture cuts it, by hand and by keys, and each pie
 test("a cut is taken away, and a piece given another pattern or none", async ({ page }) => {
 	await openSlice(page);
 	await stage(page).focus();
-	// The pieces come first, then the cuts.
 	await page.keyboard.press("ArrowLeft");
 	await button(page, "Remove cut").click();
 	await expect(stage(page)).toBeFocused();
@@ -77,7 +75,6 @@ test("a cut is taken away, and a piece given another pattern or none", async ({ 
 	await expect(button(page, "Open in pattern generator")).toBeDisabled();
 	await page.keyboard.press("Escape");
 
-	// A ring cuts a round window, and that's there to size.
 	const box = await stage(page).boundingBox();
 
 	if (!box) {

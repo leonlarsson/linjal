@@ -23,7 +23,6 @@ interface IBed {
 	width: number;
 	height: number;
 	way: number;
-	/** How many rods it has, beside the others. */
 	lively: number;
 	/** How far its color is from the gradient where it begins, from -1 to 1. */
 	off: number;
@@ -31,7 +30,6 @@ interface IBed {
 
 const WAYS: TGrowthWay[] = ["on", "right", "left", "slantRight", "slantLeft", "soft"];
 
-/** How much of the picture each style's beds give to each way: on, aside, at a slant and soft. */
 const WAYS_OF: Record<string, [on: number, aside: number, slanted: number, soft: number]> = {
 	mixed: [0.36, 0.2, 0.36, 0.08],
 	falling: [0.86, 0.05, 0.05, 0.04],
@@ -53,7 +51,6 @@ const waysOf = ({ variant, growth }: TPattern) => {
 	return [on, aside * growth.asideShare * 2, slanted * growth.slantShare * 2, soft];
 };
 
-/** Which way a bed grows, from two numbers of its own. */
 const wayFor = (shares: number[], pick: number, side: number): TGrowthWay => {
 	let left = pick * shares.reduce((sum, share) => sum + share, 0);
 	const at = shares.findIndex((share) => {
@@ -77,7 +74,6 @@ const wayFor = (shares: number[], pick: number, side: number): TGrowthWay => {
 
 const MOST_BEDS = 700;
 
-/** The beds of a picture, those later over the earlier: large ones first and fine ones between. */
 const bedsOf = (options: TPattern, wide: number): IBed[] => {
 	const { bedSize, fineBeds, calmShare } = options.growth;
 	const random = seededRandom(options.seed * 7919 + 17);
@@ -107,7 +103,6 @@ const bedsOf = (options: TPattern, wide: number): IBed[] => {
 interface IGrown {
 	/** How far along the colors each cell is, from 0 to 1. */
 	tone: Float32Array;
-	/** How many cells back the one lies that it took its color from in the first place. */
 	age: Float32Array;
 }
 
@@ -150,7 +145,6 @@ const grow = (options: TPattern, across: number, along: number): IGrown => {
 	const settle = (x: number, y: number, from: number, isAside: boolean, slant: number) => {
 		const at = y * across + x;
 		const own = ownOf(x, y);
-		// A wide rod begins on several cells side by side at once.
 		const [u, v] = isAside ? [x, Math.floor(y / wide)] : [Math.floor((x - slant * y) / wide), y];
 		const begins = throwAt(u, v, key) < often * livelyOf[bed[at]];
 
@@ -166,7 +160,6 @@ const grow = (options: TPattern, across: number, along: number): IGrown => {
 		tone[at] = isSame
 			? lerp(tone[from], own, inside)
 			: lerp(tone[from], own + offOf[bed[at]], between);
-		// Every bed's glints are a little out of step with the next one's.
 		age[at] = isSame ? age[from] + 1 : Math.floor(ageOf[bed[at]] * 97);
 	};
 
@@ -194,7 +187,6 @@ const grow = (options: TPattern, across: number, along: number): IGrown => {
 			}
 		}
 
-		// Those that grow the other way are settled from the far side, once what they start at is.
 		for (let x = grown - 2; x >= 0; x--) {
 			if (WAYS[wayOf[bed[row + x]]] === "left") {
 				settle(x, y, row + x + 1, true, 0);
@@ -221,7 +213,6 @@ export const shadesOf = (colors: string[], count: number): string[] =>
 		return colors.length < 2 ? colors[0] : mixColors(colors[under], colors[under + 1], at - under);
 	});
 
-/** The cells of a picture and what shade each has. */
 const paintGrowth = (options: TPattern) => {
 	const { box, size, growth, flowShift } = options;
 	const place: IScreenPlace = screenPlaceOf(box, size);
@@ -231,7 +222,6 @@ const paintGrowth = (options: TPattern) => {
 	const isBack = growsFrom === "bottom" || growsFrom === "right";
 	const [across, along] = isAside ? [rows, columns] : [columns, rows];
 	const { tone, age } = grow(options, across, along);
-	// It grows down in strands, broad ones with narrow ones in them, some ahead of others.
 	const laterOf = Float32Array.from({ length: across }, (_, u) => {
 		const at = growth.isMirrored ? Math.min(u, across - 1 - u) : u;
 

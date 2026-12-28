@@ -63,7 +63,6 @@ interface IPainting {
 	last: TSpot;
 	isCarving: boolean;
 	size: number;
-	/** What was last shown of it. */
 	shown: TPlacedBlock | null;
 	next: number;
 }
@@ -94,7 +93,6 @@ const pieceAt = ({ shape, isNew }: IFound, at: TVec, isCarving: boolean) => {
 	return picked ?? (under && canPaintOn(under, kind) ? under : null);
 };
 
-/** A sheet as large as the picture with its margin, and the piece on it. */
 const sheetFor = ({ width, height }: TPixels, was: TPlacedBlock | null): ISheet => {
 	const area = areaOfText(was?.sets.area);
 	const at = { left: 0, top: 0 };
@@ -215,7 +213,6 @@ const show = (now: IPainting) => {
 };
 
 let frame = 0;
-/** Shows what's been painted at the next frame there's time for it. */
 const showSoon = () => {
 	cancelAnimationFrame(frame);
 	frame = requestAnimationFrame(() => {
@@ -350,6 +347,5 @@ export const endLand = () => {
 	}
 
 	pixelOptions().set({ layerId: now.layer.id });
-	// Its settings are then beside it, and the next stroke goes on with it.
 	pickBlocks(piece ? [piece.id] : []);
 };

@@ -26,16 +26,13 @@ import type { TGradientStop } from "../schema/paint";
  */
 
 export interface IPictureGrid {
-	/** How many places it has across and down. */
 	width: number;
 	height: number;
-	/** From the page to its places. */
 	matrix: TMatrix;
 	/** What shows where nothing is drawn. */
 	ground: string;
 }
 
-/** Colors in a grid, red, green, blue and how much there is of it, each times that; and the part in use. */
 interface ISheet {
 	data: Float32Array;
 	minX: number;
@@ -44,7 +41,6 @@ interface ISheet {
 	maxY: number;
 }
 
-/** Where a clip lets anything show: how much of each place, in the part of the grid it's in. */
 interface IMask {
 	shares: Float32Array;
 	minX: number;
@@ -58,12 +54,9 @@ const shareIn = ({ shares, minX, minY, maxX, maxY }: IMask, x: number, y: number
 		? 0
 		: shares[(y - minY) * (maxX - minX) + x - minX];
 
-/** How many clips are held on to: a picture may have a different one for each of its parts. */
 const MOST_MASKS = 24;
 
-/** A row's crossings are held as whole numbers: how fine, and one bit for which way the edge runs. */
 const CROSSING = 256;
-/** How many times each row is looked at, where an edge covers a part of a place. */
 const LOOKS = 3;
 /** Marks smaller than this, in places, are put down by how much of a place they cover. */
 const SMALL_MARK = 2;
@@ -182,7 +175,6 @@ const inkOf = (
 	};
 };
 
-/** Puts numbers in order. An array's own sort asks a function about every two, which is slow. */
 const sortUpward = (numbers: number[]) => {
 	if (numbers.length > 24) {
 		const sorted = Float64Array.from(numbers).sort();
@@ -207,7 +199,6 @@ const sortUpward = (numbers: number[]) => {
 	}
 };
 
-/** Lines as runs of points, curves in straight pieces, on the grid. */
 const runsOf = (path: TPath, toGrid: TMatrix): { points: TVec[]; isClosed: boolean }[] => {
 	const runs: { points: TVec[]; isClosed: boolean }[] = [];
 	let last: TVec = [0, 0];
@@ -246,7 +237,6 @@ const runsOf = (path: TPath, toGrid: TMatrix): { points: TVec[]; isClosed: boole
 
 			if (run) {
 				run.isClosed = true;
-				// What goes on from here starts where it did.
 				last = run.points[0];
 				runs.push({ points: [last], isClosed: false });
 			}
@@ -266,7 +256,6 @@ const runsOf = (path: TPath, toGrid: TMatrix): { points: TVec[]; isClosed: boole
 				isClosed: true,
 			}),
 		pill: (x, y, width, height) => {
-			// Its ends cut off at a slant: from afar nobody sees them round.
 			const [w, h] = [width / 2, height / 2];
 			const cut = Math.min(w, h) * 0.6;
 			runs.push({
@@ -306,7 +295,6 @@ export const lightOfPicture = (
 			maxX: 0,
 			maxY: 0,
 		};
-	/** Wipes a sheet where it was used, for the next. */
 	const giveBack = (sheet: ISheet) => {
 		for (let y = sheet.minY; y < sheet.maxY; y++) {
 			sheet.data.fill(0, (y * width + sheet.minX) * 4, (y * width + sheet.maxX) * 4);
@@ -322,7 +310,6 @@ export const lightOfPicture = (
 		sheet.maxY = Math.max(sheet.maxY, maxY);
 	};
 
-	// How much of each place the outline in hand covers, and the part of the grid it's in.
 	const cover = new Float32Array(count);
 	const met = { minX: width, minY: height, maxX: 0, maxY: 0 };
 	const rows: number[][] = Array.from({ length: height * LOOKS }, () => []);
@@ -348,7 +335,6 @@ export const lightOfPicture = (
 		met.maxY = Math.max(met.maxY, Math.ceil(last / looks));
 	};
 
-	/** Covers a stretch of a row: the places whose middle is in it, or as much of each as is in it. */
 	const coverStretch = (y: number, from: number, to: number, share: number) => {
 		const [a, b] = [Math.max(from, 0), Math.min(to, width)];
 
@@ -388,7 +374,6 @@ export const lightOfPicture = (
 		}
 	};
 
-	/** A box upright on the grid, by how much of each place it covers. */
 	const coverBox = (x0: number, y0: number, x1: number, y1: number) => {
 		const [minX, minY] = [Math.max(Math.floor(x0), 0), Math.max(Math.floor(y0), 0)];
 		const [maxX, maxY] = [Math.min(Math.ceil(x1), width), Math.min(Math.ceil(y1), height)];
@@ -429,7 +414,6 @@ export const lightOfPicture = (
 			}
 
 			const [, outline, size, spots, tall = size] = segment;
-			// As much of a box as the mark is of the box round it.
 			const full =
 				outline === "square"
 					? 1
@@ -506,7 +490,6 @@ export const lightOfPicture = (
 
 		for (const { points, isClosed } of runsOf(path, toGrid)) {
 			const all = isClosed ? [...points, points[0]] : points;
-			// Where the dash in hand is, from the start of the line.
 			let gone = isDashed ? dashOffset * by : 0;
 
 			for (let i = 0; i + 1 < all.length; i++) {
@@ -546,7 +529,6 @@ export const lightOfPicture = (
 
 		Object.assign(met, { minX: width, minY: height, maxX: 0, maxY: 0 });
 	};
-	/** Where a path on the page, or in a shape's own space, lets anything show. */
 	const maskOf = (path: TPath, toGrid: TMatrix) => {
 		const kept = masks.get(path);
 
@@ -612,7 +594,6 @@ export const lightOfPicture = (
 		data[at + 3] = blend === "add" ? Math.min(under + alpha, 1) : under + alpha * (1 - under);
 	};
 
-	/** Puts what's covered down in a paint, and wipes the cover. */
 	const putCovered = (
 		sheet: ISheet,
 		paint: TResolvedPaint,
@@ -720,7 +701,6 @@ export const lightOfPicture = (
 		}
 	};
 
-	/** Puts a sheet down on another, as one thing. */
 	const putSheet = (
 		sheet: ISheet,
 		over: ISheet,
@@ -762,7 +742,6 @@ export const lightOfPicture = (
 		use(sheet, over.minX, over.minY, over.maxX, over.maxY);
 	};
 
-	/** A sheet put down once for each print, a little out of place, its colors brought out by it. */
 	const putPrints = (sheet: ISheet, over: ISheet, layer: IDrawLayer, clips: IMask[]) => {
 		const back = invert(matrix);
 
@@ -842,7 +821,6 @@ export const lightOfPicture = (
 		giveBack(own);
 	};
 
-	/** Draws groups in order, those in one layer together first. */
 	const draw = (sheet: ISheet, all: IDrawGroup[], depth: number) => {
 		for (let i = 0; i < all.length; i++) {
 			const layer = all[i].layers?.[depth];

@@ -39,13 +39,11 @@ import {
 } from "./shared";
 import type { IPointer, ITool } from "./types";
 
-/** What a line that repeats is drawn with, from the press on. */
 interface IRepeating extends ISymmetryInHand {
 	/** The shape it'll be, with nothing in it yet. */
 	blank: TShape;
 	/** Where it began: on something it joins, if there was anything near. */
 	start: ISnap;
-	/** From the pointer to where the line began, taken back little by little as it goes. */
 	pull: TVec;
 	gone: number;
 }
@@ -82,7 +80,6 @@ const endSnapOf = (at: TVec, { frame, into }: ISymmetryInHand, isOff: boolean, s
 	return found.pointId || found.symmetry ? found : { at, kind: null };
 };
 
-/** How the shape being edited looks, for a line that goes into it. */
 const lookOfShape = ({ stroke, stamps, glow, opacity, blend, hueShift }: TShape) => ({
 	stroke,
 	stamps,

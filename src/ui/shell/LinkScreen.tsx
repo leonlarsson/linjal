@@ -5,13 +5,11 @@ import { Button } from "../kit";
 import { MessagePage } from "./ScreenMessage";
 
 interface ILinkScreenProps {
-	/** What the link holds: "document", "pattern". */
 	noun: string;
 	/** Seconds left to keep asking while it isn't there yet, or null. */
 	secondsLeft: number | null;
 	/** Why it can't be opened, or null while it's read. */
 	failure: string | null;
-	/** Where the button under a failure goes: "Go to the editor". */
 	goOnLabel: string;
 	onGoOn: () => void;
 }

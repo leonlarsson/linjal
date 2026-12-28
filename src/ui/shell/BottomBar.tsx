@@ -3,14 +3,8 @@ import type { ReactNode } from "react";
 import styles from "./BottomBar.module.css";
 
 interface IBottomBarProps {
-	/** At the left: what's said and set about what's above (the picture's size, play and time). */
 	start?: ReactNode;
-	/**
-	 * Between them, taking the room there is: a play bar beside other controls. Where the bar is
-	 * too narrow for all three, it's on a row of its own above them.
-	 */
 	middle?: ReactNode;
-	/** At the right: the zoom, a switch. */
 	end?: ReactNode;
 	/** Only for where it goes (pinned to a column's foot), never how it looks. */
 	className?: string;

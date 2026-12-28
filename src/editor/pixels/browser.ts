@@ -22,9 +22,7 @@ interface IKept {
 	isOpen: boolean;
 	width: number;
 	tab: TBrowserTab;
-	/** Blocks marked, by the name of their version ("oak/autumn"). */
 	favorites: string[];
-	/** Blocks placed lately, the last first. */
 	recent: string[];
 }
 
@@ -55,7 +53,6 @@ const readKept = (): Partial<IKept> => {
 	}
 };
 
-/** Whether the window is too narrow for the browser to stay beside the canvas. */
 const isNarrow = () =>
 	typeof window !== "undefined" && window.matchMedia("(max-width: 900px)").matches;
 

@@ -13,11 +13,9 @@ interface IPopoverProps {
 	 * right-click on a button whose click does something else.
 	 */
 	anchor?: RefObject<Element | null>;
-	/** What the panel holds. */
 	children: ReactNode;
 	side?: "top" | "bottom" | "left" | "right";
 	align?: "start" | "center" | "end";
-	/** Give both to control it from outside; leave out and it opens from its trigger. */
 	open?: boolean;
 	onOpenChange?: (open: boolean) => void;
 	/** The panel's accessible name, when nothing in it names it. */

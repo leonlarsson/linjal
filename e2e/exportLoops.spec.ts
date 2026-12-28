@@ -55,7 +55,6 @@ const colorIn = (page: Page, svg: string, seconds: number) =>
 		[svg, seconds] as const,
 	);
 
-/** A GIF of the open document, read back: how long each frame shows, and its color in the middle. */
 const gifOf = (
 	page: Page,
 	options: {
@@ -185,7 +184,6 @@ test("the export dialog takes a number of loops or a length, and always makes wh
 	await expect(loops).toHaveValue("1");
 	await expect(length).toHaveValue("2");
 
-	// Typed, a length goes to the nearest whole loops, and the box says what it came to.
 	await length.fill("15");
 	await length.press("Enter");
 	await expect(loops).toHaveValue("8");
@@ -197,13 +195,11 @@ test("the export dialog takes a number of loops or a length, and always makes wh
 	await length.blur();
 	await expect(length).toHaveValue("16");
 
-	// A length stays as the loop gets slower, with as many loops as it takes.
 	await dialog.getByRole("combobox", { name: "Speed" }).click();
 	await page.getByRole("option", { name: "0.5×" }).click();
 	await expect(loops).toHaveValue("4");
 	await expect(length).toHaveValue("16");
 
-	// A number of loops stays that number.
 	await loops.fill("3");
 	await loops.press("Enter");
 	await expect(length).toHaveValue("12");
@@ -301,7 +297,6 @@ test("an animated SVG is as smooth at any frame rate, and moves between its fram
 	const dialog = page.getByRole("dialog", { name: "Export" });
 	await dialog.getByRole("tab", { name: "Animated SVG" }).click();
 	await expect(dialog.getByText("2 s, repeats forever")).toBeVisible();
-	// It starts on the document's own rate.
 	await expect(dialog.getByRole("combobox", { name: "Frame rate" })).toContainText("10 fps");
 	const saved = async () => {
 		const download = page.waitForEvent("download");
@@ -356,7 +351,6 @@ test("a loop is said to jump only when its ends look different", async ({ page }
 	expect(starters.filter((each) => !each.whole)).toEqual([]);
 	const half = (id: string) => starters.find((each) => each.id === id)?.half;
 	expect(half("light-show")).toBe(false);
-	// Half of Spectrum is a loop of its own.
 	expect(half("spectrum")).toBe(true);
 });
 
@@ -384,7 +378,6 @@ test("Cancel stops an export in every format, and leaves its settings", async ({
 		await expect(dialog.getByRole("combobox", { name: "Speed" })).toHaveText("2×");
 		await expect(page.getByText("Export failed")).toHaveCount(0);
 		expect(isSaved, format).toBe(false);
-		// Pressed again it closes the dialog, as ever.
 		await dialog.getByRole("button", { name: "Cancel" }).click();
 		await expect(dialog).toHaveCount(0);
 	}
@@ -398,7 +391,6 @@ test("a part played back and forth comes home the way it went, in every format",
 	await makeLoop(page, false);
 	const range = { start: 0, end: 1, playback: "backAndForth" as const };
 	const gif = await gifOf(page, { range });
-	// Out and home: each end shows once, and the rest twice, in the other order.
 	expect(gif.frames).toHaveLength(20);
 	expect(gif.seconds).toBe(2);
 	expect(gif.frames.slice(11)).toEqual(gif.frames.slice(1, 10).reverse());
@@ -568,7 +560,6 @@ test("a part that jumps is closed from its warning, by going back and forth or b
 	await expect(dialog.getByText("66 frames at 25 fps, 2.6 s, repeats forever")).toBeVisible();
 	await playback("Loop").click();
 	await expect(jumps).toBeVisible();
-	// By the keyboard too, which goes on from the setting the button changed.
 	await dialog.getByRole("button", { name: "Play once" }).focus();
 	await page.keyboard.press("Enter");
 	await expect(jumps).toHaveCount(0);
@@ -616,12 +607,10 @@ test("an animation that doesn't end where it starts plays once, and stops on its
 	await dialog.getByRole("button", { name: "Export animated SVG" }).click();
 	const svg = await readFile(await (await download).path(), "utf8");
 	expect(await colorIn(page, svg, 0.01)).not.toEqual(await colorIn(page, svg, 1.5));
-	// It ends on the very end of the animation and stays there.
 	const [, , end] = await colorIn(page, svg, 2);
 	expect(end).toBe(255);
 	expect(await colorIn(page, svg, 9)).toEqual(await colorIn(page, svg, 2));
 
-	// Asked to loop, it's warned about as any other.
 	await act(page, (s) => s.setDialog("export"));
 	await dialog.getByRole("tab", { name: "GIF" }).click();
 	await dialog.getByRole("button", { name: "Loop", exact: true }).click();
@@ -635,7 +624,6 @@ test("a part that loops is set to loop, and a sprite sheet says what it holds", 
 }) => {
 	await openEditor(page);
 	await makeLoop(page, false);
-	// Red, blue, red, blue: the whole ends blue, its first two thirds end as they start.
 	await act(page, (s) =>
 		s.commit((doc) => {
 			doc.animation.duration = 3;
@@ -686,7 +674,6 @@ test("the export dialog opens on the format last used, for a still drawing and a
 		page.waitForEvent("download"),
 		dialog.getByRole("button", { name: "Export SVG" }).click(),
 	]);
-	// How large the file is, is said once it's made.
 	await expect(page.getByText(/^[\d.]+ (kB|MB)$/)).toBeVisible();
 	await expect(dialog).toHaveCount(0);
 	await open();

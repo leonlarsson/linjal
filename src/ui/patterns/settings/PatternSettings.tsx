@@ -38,24 +38,14 @@ import styles from "./PatternSettings.module.css";
 interface IPatternSettingsProps {
 	settings: TPatternSettings;
 	onChange: (settings: TPatternSettings) => void;
-	/** Colours offered in the colour pickers. */
 	swatches: string[];
-	/** What its owner asks besides, under the kinds. */
 	before?: ReactNode;
-	/** And at the end. */
 	after?: ReactNode;
-	/** How the pattern moves, where it can (the patterns page): a Motion group and diamonds. */
 	moves?: IPatternMoves;
-	/** Hotspots, peaks and orbs can be placed on the picture itself (the patterns page). */
 	places?: IPicturePlaces;
 	/** Undo and Redo beside the throws, where there's no bar for them. */
 	undo?: IUndoButtonsProps;
-	/**
-	 * The size of the picture it fills, or the box: of its tile, when it
-	 * repeats.
-	 */
 	pictureSize?: { width: number; height: number };
-	/** One tile of a grid, whose finishes are the whole picture's. */
 	isTile?: boolean;
 	/**
 	 * Which settings show, and where a choice of others goes, for an owner with no Simple (the
@@ -94,7 +84,6 @@ export const PatternSettings = ({
 	const changes = usePatternChanges({ settings, pictureSize, moves, places, onChange });
 	const { change } = changes;
 	const mode = isBasics ? "simple" : (shown?.mode ?? ownMode);
-	// A search looks through every setting, whichever are shown.
 	const isSearched = query.trim() !== "";
 	const isAll = isSearched || mode !== "simple";
 	const isAnimate = (isSearched || mode === "animate") && !!moves;

@@ -26,7 +26,6 @@ import styles from "../PatternSettings.module.css";
 
 type TCityPlace = TPatternSettings["city"]["places"][number];
 
-/** What a place in a city is, small: rising houses, one tower, trees or water, in the city's colors. */
 const CitySample = ({ place, colors }: { place: TCityPlace; colors: string[] }) => {
 	const color = colors[place.kind === "center" || place.kind === "tower" ? colors.length - 1 : 1];
 	const path = {
@@ -71,7 +70,6 @@ export const CityPlaces = ({ settings, ...rest }: IOrbsProps) => {
 	);
 };
 
-/** What each sort of what a city has several of looks like, small. */
 const CITY_THING_PATHS: Record<string, string> = {
 	Round: "M8 14V11A3.5 3.5 0 1 1 9 11V14ZM19 14V11A3.5 3.5 0 1 1 20 11V14Z",
 	Pointed: "M4 14L8.5 4L13 14ZM15 14L19.5 4L24 14Z",
@@ -103,7 +101,6 @@ const cityColorOf = (name: string, colors: string[]) => {
 
 interface ICityThingsProps extends Pick<IOrbsProps, "settings" | "keyOf" | "onChange"> {
 	list: TCityList;
-	/** What adding one does, as the button's tooltip. */
 	hint: string;
 	textOf: (item: TCityThing) => string;
 }

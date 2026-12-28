@@ -80,7 +80,6 @@ interface ISettingProps<TKind extends TSetting["kind"]> {
 	kit: TBlockKit;
 	pixels: TPixels;
 	setting: Extract<TSetting, { kind: TKind }>;
-	/** What it comes to in this throw. */
 	value: unknown;
 	isIdle: boolean;
 	onChange: (value: TSets[string]) => void;
@@ -88,10 +87,8 @@ interface ISettingProps<TKind extends TSetting["kind"]> {
 
 const IDLE = "Does nothing until another of the block's settings is changed.";
 
-/** What was drawn by hand about it, which its settings' reset leaves as it is. */
 const drawnOf = ({ area }: TSets): TSets => (area ? { area } : {});
 
-/** A color from the picture's own palette, in five tones of each material. */
 const ColorSetting = ({
 	kit,
 	pixels,
@@ -174,7 +171,6 @@ const TextureSetting = ({ kit, setting, value, isIdle, onChange }: ISettingProps
 
 const NOTHING = "";
 
-/** What stands in it: any block, or those that suit it. */
 const HeldSetting = ({ kit, setting, value, isIdle, onChange }: ISettingProps<"block">) => {
 	const held = kit.heldOf(value);
 	const ids =
@@ -261,7 +257,6 @@ export const canShine = (kit: TBlockKit, looks: readonly TBlockLook[]) => {
 	);
 };
 
-/** The tabs a block's settings are in: the block itself, how it looks, the light it gives. */
 type TBlockPart = "block" | "look" | "light";
 
 /** The settings of the block in hand, or of the blocks picked in the picture. */

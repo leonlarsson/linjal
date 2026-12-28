@@ -2,7 +2,6 @@ import type { TCircuitPart } from "#/doc/patterns/circuitBoard/circuitSchema";
 
 import styles from "../PatternSettings.module.css";
 
-/** Each part, as a line drawing. */
 const LINES: Record<TCircuitPart["kind"], string> = {
 	chip: "M-0.42-0.3H0.42V0.3H-0.42ZM-0.25-0.3V-0.52M0.05-0.3V-0.52M-0.25 0.3V0.52M0.05 0.3V0.52",
 	round: "M-0.4 0A0.4 0.4 0 1 0 0.4 0A0.4 0.4 0 1 0-0.4 0ZM0.4 0H0.65M-0.4 0H-0.65",

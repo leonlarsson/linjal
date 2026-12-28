@@ -26,7 +26,6 @@ import type { IOrbsProps } from "./RidgelineLists";
 
 type TGuillochePart = TRosette | TRibbon | TBorder | TField;
 
-/** Which colors a part of a guilloche is drawn in. */
 const inksOfPart =
 	(colors: string[]) =>
 	<T extends TGuillochePart>(part: T, name: string, onChange: (part: T) => void) => (

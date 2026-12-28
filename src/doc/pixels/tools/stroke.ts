@@ -18,7 +18,6 @@ const strokeOf = (tool: IPixelTool, canvas: ICanvas): TGoTo => {
 	return (x, y, pen) => {
 		const { size, hardness } = options;
 		const to = pen ?? { size, hardness };
-		/** The tip partway from how it was to how it is here. */
 		const tipAt = (share: number) => {
 			options.size = Math.max(1, Math.round(size + (to.size - size) * share));
 			options.hardness = hardness + (to.hardness - hardness) * share;
@@ -36,7 +35,6 @@ const strokeOf = (tool: IPixelTool, canvas: ICanvas): TGoTo => {
 		const steps = Math.max(Math.abs(x - fx), Math.abs(y - fy));
 
 		if (steps === 0 && to.size > size && !tool.gap) {
-			// Pressed harder where it is.
 			tipAt(1);
 			tool.dab?.(canvas, x, y, 0, 1);
 

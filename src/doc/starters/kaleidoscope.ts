@@ -99,7 +99,6 @@ export const createKaleidoscopeDoc = (): TDoc => {
 		}),
 	);
 
-	// The rim: beads that run around it, ticks like a dial's, and tapered spikes.
 	const rim = makeGroup("Rim");
 	groups.push(rim);
 	const rimHub = hub("Rim: circle", rim.id, 244);
@@ -167,8 +166,6 @@ export const createKaleidoscopeDoc = (): TDoc => {
 
 	turning(glass, 6, 60, glassHub);
 
-	// The flower: long petals with an outline that swells and thins, shorter ones between
-	// them, and the whole flower growing and settling by keyframes.
 	const flower = makeGroup("Flower");
 	groups.push(flower);
 	const flowerHub = hub("Flower: circle", flower.id, 176);
@@ -203,7 +200,6 @@ export const createKaleidoscopeDoc = (): TDoc => {
 
 	turning(flower, 4, 15, flowerHub);
 
-	// Lines that wave their way out, each a streak of light running along its path.
 	const spots: TVec[] = [];
 
 	for (let i = 0; i <= 10; i++) {

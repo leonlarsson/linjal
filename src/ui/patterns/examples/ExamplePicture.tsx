@@ -67,7 +67,6 @@ interface IStillPictureProps {
 	groundColor: string;
 	/** In view: only then is it asked for, or held on to by the page. */
 	isNear: boolean;
-	/** What lies over it. */
 	children?: ReactNode;
 }
 
@@ -99,7 +98,6 @@ interface IExamplePictureProps {
 	isPlaying?: boolean;
 	/** How far into its loop it's shown and starts to play, from 0 to 1. */
 	opensAt?: number;
-	/** The mark of one that moves says how long its loop is, where there's room for it. */
 	saysLength?: boolean;
 	/** The mark of one that moves; none where it never plays. */
 	hasMark?: boolean;

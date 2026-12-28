@@ -26,9 +26,7 @@ export interface IPrint {
 	id: string;
 	kind: TPatternKind;
 	seed: number;
-	/** The color of the wall behind it, which the words' and buttons' own is worked out from. */
 	wall: string;
-	/** What's set by hand on the throw. */
 	changes?: TChanges<TPatternSettings>;
 	/** What else is, for it to be composed on a wide sheet: as it is, or going by what the upright one has. */
 	wide?: TChanges<TPatternSettings> | ((upright: TPatternSettings) => TChanges<TPatternSettings>);
@@ -241,7 +239,6 @@ export const PRINTS: IPrint[] = [
 /** Any of them, for a visit to begin on. */
 export const anyPrint = () => PRINTS[Math.floor(Math.random() * PRINTS.length)];
 
-/** The settings with what's changed put in, group by group; a list is changed whole. */
 const changed = <T extends object>(settings: T, changes: TChanges<T> = {}): T => {
 	const next = { ...settings } as Record<string, unknown>;
 
@@ -281,7 +278,6 @@ export const pictureOfPrint = (print: IPrint, sheet: TSheet): IPatternPicture =>
 	return picture;
 };
 
-/** The largest sheet of a shape, how wide it is for its height, that fits in a picture. */
 const sheetIn = ({ width, height }: { width: number; height: number }, shape: number) => {
 	const tall = Math.min(height, width / shape);
 

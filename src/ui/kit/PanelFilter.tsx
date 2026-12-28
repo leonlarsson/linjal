@@ -8,11 +8,9 @@ const FilterContext = createContext("");
 export const usePanelFilter = () => useContext(FilterContext);
 
 interface IFieldOwner {
-	/** The names of the settings around a field, outermost first, which a search finds it by too. */
 	path: string;
 	/** Said before a field's label where the label isn't seen beside its owner ("Border" of Border color). */
 	namePrefix: string;
-	/** The field is the owner's own row, which stays while anything it owns is found. */
 	isOwnerRow: boolean;
 	/** Other words the owner's row is found by: settings it has only once it's on. */
 	keywords: string;
@@ -52,7 +50,6 @@ export const useFieldFilter = (label: string) => {
 };
 
 interface IPanelFilterProps {
-	/** What was typed into the panel's search box. */
 	query: string;
 	children: ReactNode;
 }

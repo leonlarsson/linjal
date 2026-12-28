@@ -16,7 +16,6 @@ import { isApartFromLast, noteShown } from "./randomize";
 /** How many presses of a visit, loaded again or not, give one of them. */
 export const HANDPICKED_PRESSES = 10;
 
-/** In the tab: the prints this visit's presses have given. */
 const GIVEN_KEY = `${APP_NAME.toLowerCase()}:handpicked`;
 
 /** Where the browser keeps nothing, for as long as the page is open. */
@@ -35,7 +34,6 @@ const givenNow = (): string[] => {
 	return given;
 };
 
-/** The prints by what tells them from most patterns, whatever size they're made for. */
 const looks: Record<TSheet, Map<string, IPrint>> = { upright: new Map(), wide: new Map() };
 
 const lookOf = (settings: TPatternSettings) =>
@@ -126,9 +124,7 @@ export const pressed = (picture: IPatternPicture, sheet: TSheet): IPatternPictur
 
 	try {
 		sessionStorage.setItem(GIVEN_KEY, JSON.stringify(given));
-	} catch {
-		// It's counted for as long as the page is open.
-	}
+	} catch {}
 
 	return printFor(print, sizeAfter(picture, sheet), sheet);
 };

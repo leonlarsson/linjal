@@ -69,7 +69,6 @@ test("Delete takes off the ink that's outlined, wherever it was picked", async (
 	await plate.click();
 	await page.keyboard.press("Delete");
 	await expect.poll(left).toBe("a,c");
-	// The keyboard goes on from the one outlined now.
 	const next = page.getByRole("button", { name: /^Red 2 ink/ });
 	await expect(next).toBeFocused();
 	await page.keyboard.press("Delete");
@@ -178,7 +177,6 @@ test("Print rolls the inks on and hangs the print on the wall, to save or to go 
 	const saved = page.waitForEvent("download");
 	await save.click();
 	expect((await saved).suggestedFilename()).toBe("Disc.png");
-	// What's saved is the sheet; in its frame once that's asked for, and larger by it.
 	await expect(wall.getByText("2400 × 3200 px")).toBeAttached();
 	await wall.getByRole("switch", { name: "Save with frame" }).click();
 	await expect(wall.getByText("2520 × 3320 px")).toBeAttached();
@@ -187,7 +185,6 @@ test("Print rolls the inks on and hangs the print on the wall, to save or to go 
 	await expect(print).toBeFocused();
 	await expect(save).toHaveCount(0);
 
-	// With less motion asked for, it hangs there at once.
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.keyboard.press("p");
 	await expect(save).toBeFocused({ timeout: 1_000 });

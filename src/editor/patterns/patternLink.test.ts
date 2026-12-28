@@ -95,7 +95,6 @@ describe("a pattern in a link", () => {
 		expect(patternFromLink("", FALLBACK)).toBeNull();
 		expect(patternFromLink("#not a pattern", FALLBACK)).toBeNull();
 		expect(patternFromLink(`#${btoa('{"pattern":{"kind":"nonsense"}}')}`, FALLBACK)).toBeNull();
-		// Settings a link leaves out take their defaults, and a size out of range is brought in.
 		const held = patternFromLink(
 			`#${btoa('{"pattern":{"kind":"waves"},"width":99999,"height":2}')}`,
 			FALLBACK,
@@ -116,13 +115,11 @@ describe("a pattern in a link", () => {
 		expect(sizeOf(4500, 9000)).toEqual([4096, 8192]);
 	});
 
-	// Four grids of twenty patterns, which a busy computer takes its time over.
 	it("makes a grid of random patterns, one to a tile, each inside its tile", {
 		timeout: 20_000,
 	}, () => {
 		const grid = { ...DEFAULT_GRID, enabled: true, columns: 5, rows: 4, gap: 20 };
 		const doc = docOfPicture({ settings: DEFAULT_PATTERN, grid, width: 1000, height: 800 });
-		// A pattern may have groups of its own inside it.
 		const tiles = doc.groups.filter((group) => group.parentId === null);
 		expect(tiles).toHaveLength(20);
 		expect(new Set(doc.groups.map((group) => group.id)).size).toBe(doc.groups.length);
@@ -135,7 +132,6 @@ describe("a pattern in a link", () => {
 			);
 		}
 
-		// The same seed is the same picture, and another seed another.
 		const kinds = (seed: number) =>
 			docOfPicture({ settings: DEFAULT_PATTERN, grid: { ...grid, seed }, width: 1000, height: 800 })
 				.groups.map((group) => `${group.pattern?.kind}${group.pattern?.seed}`)
@@ -164,7 +160,6 @@ describe("a pattern in a link", () => {
 		const [tile] = gridTilesOf(each);
 		expect([tile.box.maxX - tile.box.minX, tile.box.maxY - tile.box.minY]).toEqual([400, 300]);
 		expect(docOfPicture(each).width).toBe(1240);
-		// One pattern alone is the size given, whatever the grid says.
 		expect(wholeSizeOf({ ...each, grid: { ...each.grid, enabled: false } }).width).toBe(400);
 	});
 });

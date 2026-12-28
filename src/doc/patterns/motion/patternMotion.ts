@@ -30,7 +30,6 @@ export type TPatternMotion = z.output<typeof PatternMotionSchema>;
 /** A picture that doesn't move, its loop the length a new motion starts at. */
 export const STILL: TPatternMotion = { duration: 4, tracks: [] };
 
-/** The id a picture's pattern goes by in its tracks while they're posed. */
 const PICTURE_PATTERN = "pattern";
 
 /** A picture's tracks as a document's, for the pattern group `groupId`. */

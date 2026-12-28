@@ -12,7 +12,6 @@ import {
 import type { IRect, TContext } from "./context";
 import { BLUR_REACH, clipItem, layerOf, reachOf } from "./layers";
 
-/** This many rows of a picture are printed at a time: a large one's pixels all at once take too much. */
 const ROWS_PRINTED = 512;
 
 /** Whether a print only keeps so much of each of its colors, which the canvas does without reading a pixel. */
@@ -59,7 +58,6 @@ export const drawPrints = (
 			spare.ctx.globalCompositeOperation = "multiply";
 			spare.ctx.fillStyle = `rgb(${r} ${g} ${b})`;
 			spare.ctx.fillRect(0, 0, width, height);
-			// The fill took what's see-through too.
 			spare.ctx.globalCompositeOperation = "destination-in";
 			spare.ctx.drawImage(source, 0, 0, width, height, 0, 0, width, height);
 			spare.ctx.globalCompositeOperation = "source-over";

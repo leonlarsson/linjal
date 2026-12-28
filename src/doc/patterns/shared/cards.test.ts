@@ -10,7 +10,6 @@ const PICTURES = [
 	{ width: 1080, height: 1920 },
 ];
 
-/** What's drawn, by name, and the middle of each shape. */
 const looksOf = (settings: typeof DEFAULT_PATTERN, { width, height }: (typeof PICTURES)[0]) =>
 	makePattern({
 		...settings,

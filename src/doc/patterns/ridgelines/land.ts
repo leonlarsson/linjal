@@ -43,8 +43,6 @@ export const landOf = (options: TPattern): { lines: ILine[]; places: IPlaces } =
 	const whole = Math.floor(moved);
 	const part = moved - whole;
 
-	// Where a line passes under the bottom edge: from there on it lies down unseen. Where the land
-	// ends in the picture, it runs out little by little.
 	const under = (box.maxY - top) / (bottom - top);
 	const sinksFrom = under >= 1 ? 0.72 : clamp((under * far) / (1 + under * (far - 1)), 0.72, 0.96);
 	const { heightAt, windAt } = heightsOf(options, { many, moved });
@@ -54,7 +52,6 @@ export const landOf = (options: TPattern): { lines: ILine[]; places: IPlaces } =
 	const lines: ILine[] = [];
 
 	for (let slot = part === 0 ? 1 : 0; slot <= many; slot++) {
-		// The farthest waits at the horizon while it comes in, and the nearest in front while it goes.
 		const place = slot + part;
 		const along = many === 1 ? 0.5 : clamp((place - 1) / (many - 1), 0, 1);
 		const distance = view.distanceAt(along);
@@ -113,7 +110,6 @@ export const skylineOf = (options: TPattern) => {
 	};
 };
 
-/** Whether its lines stay where they are, each with waves running along it. */
 const isWaved = ({ variant }: Pick<TPattern, "variant">) => variant === "waves";
 
 /**
@@ -122,21 +118,18 @@ const isWaved = ({ variant }: Pick<TPattern, "variant">) => variant === "waves";
  * its own (`lineWavesOf()`).
  */
 const LANDS: Partial<Record<string, (spot: ISpot, ground: IGround) => number>> = {
-	// Mountains side by side from edge to edge, with passes and plains between.
 	range: ({ rough, lieAt }, { spread }) => {
 		const over = lieAt(0.34, 50) + lieAt(0.8, 20) * 0.4 - (0.35 - spread * 0.95);
 		const high = 1 - Math.exp(-2.2 * Math.max(over, 0));
 
 		return (0.1 + 1.05 * smoothstep(0, 0.3, over) * high) * rough;
 	},
-	// Whatever rises over the sea's level, highest far from its shore; the rest is sea, and flat.
 	islands: ({ rough, lieAt }, { spread }) => {
 		const over = lieAt(0.42, 80) * 1.3 - (0.6 - spread * 0.95);
 		const inland = 1 - Math.exp(-2.6 * Math.max(over, 0));
 
 		return smoothstep(0, 0.3, over) * (0.12 + inland * 0.85) * (0.12 + 1.05 * rough);
 	},
-	// Long waves, slow up one side and quick down the other, their crests running off to one side.
 	dunes: ({ along, turn, rough, lieAt }, { spread, sharpness, stray, side }) => {
 		const phase = along * 1.9 + side * turn * 2 + lieAt(0.35, 0) * 2.2;
 		const wave = 0.5 + 0.5 * Math.sin(phase + 0.75 * Math.sin(phase + 0.4));
@@ -144,7 +137,6 @@ const LANDS: Partial<Record<string, (spot: ISpot, ground: IGround) => number>> =
 
 		return tall * wave ** (1.1 + sharpness) * 0.62 + (rough - 0.5) * 0.16 * stray;
 	},
-	// A flat floor that winds between two heights.
 	valley: ({ beside, rough }, { spread }) => {
 		const floor = 0.05 + 0.5 * (1 - spread);
 
@@ -180,7 +172,6 @@ const stillLinesOf = (options: TPattern) => {
 	};
 };
 
-/** How many layers the land's roughness has at most, and how each goes round as the land drifts. */
 const ROUGH_LAYERS = 6;
 
 const DRIFT_PACES = [1, -1, 2, -3, 2, -1];
@@ -247,7 +238,6 @@ const heightsOf = (options: TPattern, { many, moved }: { many: number; moved: nu
 				y * fine + layer * 17.3 + dy,
 				z * fine + layer * 7.1,
 			);
-			// Rounded, or folded into a ridge, its edge the keener the sharper the land.
 			const ridge = 0.62 - (Math.sqrt(one * one + soft * soft) - soft) * 2.1;
 			sum += lerp(one * 1.25, ridge, land.sharpness) * strength * kept;
 			whole += strength * kept;
@@ -334,7 +324,6 @@ const heightsOf = (options: TPattern, { many, moved }: { many: number; moved: nu
 			finest,
 			wind,
 			swells,
-			// Its peaks stay as they are while the land is looked at farther on.
 			roughAt: (along, fineness) => {
 				if (answers) {
 					return answers[next++];

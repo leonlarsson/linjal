@@ -10,7 +10,6 @@ export interface ISchemaDef {
 	items?: z.ZodType[];
 	options?: z.ZodType[];
 	valueType?: z.ZodType;
-	/** What something that's changed as it's read is read as in the end. */
 	out?: z.ZodType;
 }
 

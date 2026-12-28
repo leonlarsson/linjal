@@ -23,14 +23,12 @@ type TSpot = Float64Array;
 export interface ILay {
 	/** Where on the page: `u` 0 to 1 once along it, `v` 0 to 1 across it (from a disk's middle out). */
 	at: (u: number, v: number, spot: TSpot) => void;
-	/** Whether it comes back round to where it started. */
 	isClosed: boolean;
 	/** How long it is at `v`, and how wide, in px. */
 	lengthAt: (v: number) => number;
 	width: number;
 	/** For a disk: `at` is a round one's round 0, 0, and this puts it on the page. */
 	matrix?: TMatrix;
-	/** What it's laid by, as text: two the same are the same lay. */
 	key: string;
 }
 
@@ -40,12 +38,9 @@ export const PER_POINT = 6;
 /** One line as points with curves between them. */
 export interface ITracedLine {
 	spots: Float64Array;
-	/** How wide it is at each, where that changes along it. */
 	shares: Float64Array | null;
 	isClosed: boolean;
-	/** Whether it's straight between its points. */
 	isStraight?: boolean;
-	/** Which line of its weave it is, for the ink it takes. */
 	turn: number;
 }
 
@@ -72,7 +67,6 @@ export interface IWoven {
 	parts: number;
 	/** How far round the disk they're turned, once round being 1. */
 	turned: number;
-	/** How far along the ring has gone, on a disk or a band alike. */
 	gone: number;
 }
 
@@ -116,7 +110,6 @@ const edgeAt = ({ at, waves }: TRingEdge, u: number, deep: number) => {
 	return v;
 };
 
-/** How many parts all alike a ring falls into: turned by one of them it's the same ring again. */
 const likePartsOf = ({ inner, outer, weaves }: TRing) => {
 	const counts = [
 		...[...inner.waves, ...outer.waves].map(({ count }) => count),
@@ -150,7 +143,6 @@ const lookAt = ({ at }: ILine, t: number, into: Float64Array, i: number) => {
 	into[i + 3] = (AFTER[1] - BEFORE[1]) / (2 * DELTA);
 };
 
-/** The places along a curve that are held to its line. */
 const HELD = [0.25, 0.5, 0.75];
 const TIMES = new Float64Array(HELD.length);
 /** What `fitBetween` finds: how much longer the handles at a curve's two ends are than as fast as the line runs, and how far off it is. */
@@ -171,7 +163,6 @@ const fitBetween = (
 	a: number,
 	b: number,
 ) => {
-	// Written out in single numbers: this is run some twenty thousand times a picture.
 	const third = (to - from) / 3;
 	const x0 = ends[a];
 	const y0 = ends[a + 1];
@@ -222,7 +213,6 @@ const fitBetween = (
 			m11 += g1 * g1;
 			r0 += g0 * off;
 			r1 += g1 * off;
-			// The line's own place beside this one next time, by how fast it runs about there.
 			const q = 1 - t;
 			const f0 = 3 * q * (q - 2 * t);
 			const f1 = 3 * t * (2 * q - t);
@@ -287,7 +277,6 @@ const placesOn = ({ waves, from, isClosed, stop }: ILine, each: number, parts: n
 	return places;
 };
 
-/** A line traced through its points, as far as the first of its parts that are all alike. */
 const traced = (line: ILine, each: number, parts: number): ITracedLine => {
 	const { isClosed, isStraight, shareAt, turn } = line;
 	const places = placesOn(line, each, parts);
@@ -312,7 +301,6 @@ const traced = (line: ILine, each: number, parts: number): ITracedLine => {
 		for (let i = 0; i + 1 < places.length; i++) {
 			fitBetween(line, places[i], places[i + 1], ends, i * 4, i * 4 + 4);
 			const [here, next] = [i * PER_POINT, ((i + 1) % total) * PER_POINT];
-			// The first point as the next part has it is turned on from where it is here.
 			const [dx, dy] = i + 1 < total ? [i * 4 + 6, i * 4 + 7] : [2, 3];
 			spots[here + 4] = ends[i * 4 + 2] * FIT[0];
 			spots[here + 5] = ends[i * 4 + 3] * FIT[0];
@@ -326,11 +314,9 @@ const traced = (line: ILine, each: number, parts: number): ITracedLine => {
 
 /** How many points to a wave are tried, until curves through them are true to their line. */
 const EACH = [2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32, 48];
-/** The most curves of a line looked at for that. */
 const MOST_LOOKED = 24;
 const ENDS = new Float64Array(8);
 
-/** How many points to a wave a line needs. */
 const pointsNeeded = (line: ILine, parts: number) => {
 	if (line.isStraight) {
 		return 1;
@@ -379,18 +365,14 @@ export interface IWeaving {
 	flow: number;
 	/** How many inks lines take in turn: as many of each, so the ring stays even. */
 	inkCount: number;
-	/** The part's own curl, beside each weave's. */
 	loop: number;
 	/** How much thinner lines run between their turns. */
 	swell: number;
-	/** How deep every wave is, beside what it's set to. */
 	relief: number;
 }
 
-/** How many times rays halve in number on their way in, where they'd run into each other. */
 const RAY_HALVINGS = 5;
 
-/** How many strands fall into parts as the ring does, each ink in each of them as often. */
 const evenStrands = (waveCount: number, alike: number, inkCount: number) =>
 	lcm(2, inkCount * (alike / gcd(alike, waveCount)));
 
@@ -428,7 +410,6 @@ const alikeIn = (ring: TRing, lay: ILay, weaving: IWeaving) =>
 		likePartsOf(ring),
 	);
 
-/** The lines of a ring, weave by weave. */
 const weave = (ring: TRing, lay: ILay, weaving: IWeaving): IWoven[] => {
 	const { inner, outer, pace } = ring;
 	const { flow, inkCount, lineWidth, swell, relief } = weaving;
@@ -436,7 +417,6 @@ const weave = (ring: TRing, lay: ILay, weaving: IWeaving): IWoven[] => {
 	const depth = depthOf(ring, lay);
 	const alike = alikeIn(ring, lay, weaving);
 	const gone = (flow * pace) / alike;
-	// A disk's lines are all turned as one once they're traced; a band's run along it.
 	const turned = isDisk ? 0 : gone;
 	const low = (u: number) => edgeAt(inner, u - turned, relief);
 	const high = (u: number) => edgeAt(outer, u - turned, relief);
@@ -478,7 +458,6 @@ const weave = (ring: TRing, lay: ILay, weaving: IWeaving): IWoven[] => {
 		} else if (kind === "courses") {
 			const count = Math.min(Math.max(Math.round(depth / Math.max(spacing, finest)), 1), 600);
 			const swing = (one.depth * relief) / count;
-			// Its waves stay inside the ring's edges.
 			const pad = Math.min(one.depth / count, 0.4);
 
 			for (let j = 0; j < count; j++) {
@@ -598,7 +577,6 @@ export const ringLines = (ring: TRing, lay: ILay, weaving: IWeaving): IWoven[] =
 	return isTurning ? woven.map((one) => ({ ...one, turned: gone, gone })) : woven;
 };
 
-/** A line on the page: a disk's turned, stretched and put in its place, all its parts of it. */
 const laid = (line: ITracedLine, parts: number, turned: number, matrix?: TMatrix): ITracedLine => {
 	if (!matrix) {
 		return line;
@@ -691,7 +669,6 @@ export const partsOfLines = (lines: ITracedLine[], seenIn?: IBounds, lineWidth =
 		maxY: Number.NEGATIVE_INFINITY,
 	};
 	const past = lineWidth / 2;
-	/** Whether the box round a stretch, handles and all, reaches the box it's to be seen in. */
 	const reaches = (spots: Float64Array, a: number, b: number) => {
 		if (!seenIn) {
 			return true;

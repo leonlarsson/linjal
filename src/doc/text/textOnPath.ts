@@ -12,7 +12,6 @@ import type { TShape, TText } from "../schema/shape";
 
 export type TOnPath = NonNullable<TText["onPath"]>;
 
-/** A line to set letters along: its length, and the place and direction at a distance along it. */
 /** How many straight pieces each curve of a measured line is taken as. */
 export const PIECES_PER_CURVE = 24;
 
@@ -33,7 +32,6 @@ export const measurePath = (onPath: Pick<TOnPath, "curves" | "isClosed">) => {
 	const total = lengths[lengths.length - 1];
 	const at = (along: number) => {
 		const s = onPath.isClosed && total > 0 ? ((along % total) + total) % total : along;
-		// Past either end, the line runs on straight.
 		let i = 1;
 
 		while (i < spots.length - 1 && lengths[i] < s) {
@@ -83,7 +81,6 @@ export const sizedCurves = (
 	);
 };
 
-/** Which letter each point of a text on a line belongs to, by where the letters stand on it. */
 const lettersOfPoints = new WeakMap<TShape["points"], Int32Array>();
 
 const letterOfEachPoint = (shape: TShape, onPath: TOnPath, path: TMeasuredPath, start: number) => {
@@ -103,7 +100,6 @@ const letterOfEachPoint = (shape: TShape, onPath: TOnPath, path: TMeasuredPath, 
 		let best = 0;
 		let bestScore = Number.POSITIVE_INFINITY;
 		frames.forEach((frame, letter) => {
-			// In the letter's own frame: how far outside its width, then how far from its baseline.
 			const dx = point.x - frame.spot[0];
 			const dy = point.y - frame.spot[1];
 			const along = dx * frame.cos + dy * frame.sin;
@@ -149,7 +145,6 @@ export const outlineAlong = (
 	const before = measurePath(onPath);
 	const after = measurePath({ curves, isClosed });
 	const startBefore = startOnPath(before.total, onPath.width, text.align, onPath.offset);
-	// Where the text starts may be keyframed: the posed shape has it as it is at this moment.
 	const offset = posed.text?.onPath?.offset ?? onPath.offset;
 	const startAfter = startOnPath(after.total, onPath.width, text.align, offset);
 	const owners = letterOfEachPoint(base, onPath, before, startBefore);

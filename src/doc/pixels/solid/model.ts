@@ -13,7 +13,6 @@ export interface IMade {
 	of?: TMaterial;
 	/** How light it is by itself, 0 to 7; 4 unless given. */
 	shade?: number;
-	/** A texture by its id, or one of one's own. */
 	texture?: string | ITexture;
 	look?: TLook;
 	glows?: boolean;
@@ -24,7 +23,6 @@ export interface IMade {
 }
 
 export interface IStood extends IMade {
-	/** Where the middle of its foot is. */
 	at?: T3;
 	/** How far it's turned round, in degrees. */
 	turn?: number;
@@ -41,7 +39,6 @@ const TURNS: Record<TFacing, number> = { x: 0, y: 90, "-x": 180, "-y": 270 };
 export interface IModelLamp {
 	at: T3;
 	reach: number;
-	/** How far from there it is toward whoever looks, whichever way the model is turned. */
 	before?: T3;
 }
 
@@ -60,7 +57,6 @@ export const archOf = (width: number, height: number, isPointed = true): TOutlin
 		const t = i / (isPointed ? steps : steps - 0.5);
 
 		if (isPointed) {
-			// Each side is part of a circle round the foot of the other.
 			const angle = (t * Math.PI) / 3;
 
 			return [
@@ -98,7 +94,6 @@ export class Model {
 		this.random = seededRandom(seed);
 	}
 
-	/** A number between two. */
 	between = (least: number, most: number) => least + (most - least) * this.random();
 
 	private put = ([x, y, z]: T3): T3 => {
@@ -119,7 +114,6 @@ export class Model {
 		return made;
 	};
 
-	/** The same on each of the ways given, as a tower has its windows. */
 	facing = (ways: readonly TFacing[], build: () => void) => {
 		for (const way of ways) {
 			this.within([0, 0, 0], TURNS[way], build);
@@ -177,7 +171,6 @@ export class Model {
 		const at = (z: number, r: number) =>
 			Array.from({ length: sides }, (_, i): T3 => {
 				const angle = ((i + 0.5) / sides) * Math.PI * 2;
-				// Its flat sides are as far out as asked, whatever their number.
 				const out = r / Math.cos(Math.PI / sides);
 
 				return [Math.cos(angle) * out, Math.sin(angle) * out, z];
@@ -290,12 +283,10 @@ export class Model {
 				),
 			),
 		);
-		// Its foot is in the ground.
 		planes.push(planeOf([0, 0, -1], this.put(at), finish));
 		this.solids.push({ kind: "loft", planes, points, isLoose: true });
 	};
 
-	/** Light the block gives the picture. */
 	lamp = (at: T3, reach: number, before?: T3) => {
 		this.lamps.push({ at: this.put(at), reach, before });
 	};

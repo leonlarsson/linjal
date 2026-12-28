@@ -18,25 +18,17 @@ import { glowPixelsOf } from "../canvas/layers";
 
 import { mostScaleFor, pictureOfLayer } from "./layerPicture";
 
-/**
- * A document on paper: its drawing as it's printed, going on past the artboard where the paper is
- * cut, and the PDF of it. The dialog's preview is drawn from the same pages.
- */
-
-/** How finely what has to be a picture is printed. */
 const DOTS_PER_INCH = 300;
 
 /** How soft a glow is where it's made, in its own px: any finer adds nothing anyone could see. */
 const MOST_BLUR = 8;
 
-/** How long, in pixels, the pictures are that drawings are compared on. */
 const LOOK_SIZE = 500;
 const EDGE_LOOK_SIZE = 1600;
 
 /** How much of 255 one of a color's three parts must differ to be seen as another color. */
 const SEEN_APART = 12;
 
-/** How many pixels to either side of an edge are looked at. */
 const EDGE_DEPTH = 24;
 
 /** A document's drawing at one moment, with as much round its artboard as a print shows. */
@@ -71,7 +63,6 @@ const areApart = (a: Uint8ClampedArray, i: number, b: Uint8ClampedArray, j: numb
 	Math.max(Math.abs(a[i] - b[j]), Math.abs(a[i + 1] - b[j + 1]), Math.abs(a[i + 2] - b[j + 2])) >
 	SEEN_APART;
 
-/** Whether two documents look the same inside the artboard. */
 const looksSame = (one: TDoc, other: TDoc, time: number) => {
 	const box = { minX: 0, minY: 0, maxX: one.width, maxY: one.height };
 	const scale = LOOK_SIZE / Math.max(one.width, one.height);

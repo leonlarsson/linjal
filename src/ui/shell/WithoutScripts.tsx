@@ -39,8 +39,6 @@ export const WithoutScripts = () => {
 		select: (matches) => matches.some((match) => match.routeId === "/_making"),
 	});
 	const saysItself = useIsPageToRead();
-	// An example is its picture, which the server has ready-made: the one its link is previewed with.
-	// Overprint's, Explore's and Slice's show what they are.
 	const isPicture = useMatches({
 		select: (matches) =>
 			matches.some(

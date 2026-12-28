@@ -15,7 +15,6 @@ import { LineSample } from "./OneLineLists";
 import type { TUnplacedProps } from "./placedLists";
 import type { IOrbsProps } from "./RidgelineLists";
 
-/** What each thing in an Engraving looks like, small. */
 const FORM_PATHS: Record<TEngravingForm["kind"], string> = {
 	ball: "M20 8A6 6 0 1 1 8 8A6 6 0 1 1 20 8M9.6 5.6Q14 7.6 18.4 5.6M8 8.4Q14 11 20 8.4M9.4 11.4Q14 13.4 18.6 11.4",
 	ring: "M20.5 8A6.5 6.5 0 1 1 7.5 8A6.5 6.5 0 1 1 20.5 8M17 8A3 3 0 1 1 11 8A3 3 0 1 1 17 8",
@@ -74,7 +73,6 @@ export const EngravingLights = ({ settings, ...rest }: IOrbsProps) => {
 	);
 };
 
-/** A few lines at an angle, across a sample's middle. */
 const hatchPath = (angle: number, spacing: number) => {
 	const [c, s] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)];
 	const apart = 2 + spacing;

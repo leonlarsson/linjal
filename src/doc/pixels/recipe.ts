@@ -44,10 +44,9 @@ export type TSetting = { id: string; name: string; hint?: string } & (
 	| {
 			kind: "color";
 			starts: TOneOf;
-			/** Takes "plain" too: the color its texture comes in. */
 			canBePlain?: boolean;
 	  }
-	| /** A texture's id, or "plain" for none. */ {
+	| {
 			kind: "texture";
 			starts: TOneOf;
 			/** The ones that suit it; any unless given. */
@@ -59,7 +58,7 @@ export type TSetting = { id: string; name: string; hint?: string } & (
 			/** `sets` is what choosing it makes the settings listed after this one start as: autumn's red leaves. */
 			choices: readonly { id: string; name: string; sets?: TSets }[];
 	  }
-	| /** A number is how often it's on. */ { kind: "switch"; starts: boolean | number }
+	| { kind: "switch"; starts: boolean | number }
 	| { kind: "number"; starts: TThrown; least: number; most: number; step?: number }
 	| /** What stands there, or nothing. */ {
 			kind: "block";
@@ -82,15 +81,12 @@ export interface ITips {
 
 /** What every part of a block can have. */
 export interface IPartCommon {
-	/** What a version calls it by, to change it or leave it out. */
 	id?: string;
 	/** There only while this holds: "lid", "!lid", "tap=two", "width>20", several with &. */
 	when?: string;
-	/** What it's of: a material ("wood"), or several to throw one from ("wood|stone"). */
 	of?: TOneOf;
 	/** How light it is by itself, 0 to 7; 4 unless given. */
 	shade?: TThrown;
-	/** A texture's id, several to throw one from, or a texture of one's own. */
 	texture?: TOneOf | (Omit<ITexture, "id" | "name" | "of" | "jointOf"> & { jointOf?: TColorName });
 	/** Which way it faces: 1 to the right and 1 down; [0, 0], straight at us, unless given. */
 	faces?: readonly [right: TAmount, down: TAmount];
@@ -98,9 +94,7 @@ export interface IPartCommon {
 	glows?: boolean;
 	/** How often it's there at all, 0 to 1. */
 	chance?: number;
-	/** Again and again, each a step further on. */
 	repeat?: { times: TThrown; by: TPlace };
-	/** Once more on the other side of the middle. */
 	isMirrored?: boolean;
 	/** Throws for itself by its id, so adding it to a recipe moved nothing else about the block. */
 	throwsAlone?: boolean;
@@ -130,7 +124,7 @@ export type TPart = IPartCommon &
 				lean?: TThrown;
 				isOpen?: boolean;
 		  }
-		| /** A stick, a limb, a rope between two places. */ {
+		| {
 				part: "bar";
 				from: TPlace;
 				to: TPlace;
@@ -138,7 +132,7 @@ export type TPart = IPartCommon &
 				thin?: TThrown;
 				sag?: TThrown;
 		  }
-		| /** Any flat shape, by its corners. */ { part: "shape"; points: readonly TPlace[] }
+		| { part: "shape"; points: readonly TPlace[] }
 		| /** A ring or part of one: a wheel, a handle, an arch. Degrees run from the right, against the clock. */ {
 				part: "ring";
 				at?: TPlace;
@@ -162,7 +156,7 @@ export type TPart = IPartCommon &
 				tiers?: TThrown;
 				tips?: ITips;
 		  }
-		| /** Bare branches that fork. */ {
+		| {
 				part: "twigs";
 				at?: TPlace;
 				height: TThrown;
@@ -171,7 +165,7 @@ export type TPart = IPartCommon &
 				thick?: TThrown;
 				leaves?: { of: TColorName; size: TThrown };
 		  }
-		| /** Long leaves that arch out from one place: palms, ferns, reeds, grass. */ {
+		| {
 				part: "fronds";
 				at?: TPlace;
 				count: TThrown;
@@ -204,7 +198,7 @@ export type TPart = IPartCommon &
 				key?: Readonly<Record<string, readonly [TColorName, TAmount, glows?: boolean]>>;
 				isFlipped?: boolean;
 		  }
-		| /** Another block, as a part of this one, in a version and with settings of its own. */ {
+		| {
 				part: "block";
 				at?: TPlace;
 				block: TOneOf;
@@ -213,7 +207,7 @@ export type TPart = IPartCommon &
 				scale?: TThrown;
 				isFlipped?: boolean;
 		  }
-		| /** Where the block stands that a setting of the kind "block" holds. */ {
+		| {
 				part: "slot";
 				at?: TPlace;
 				setting: string;
@@ -234,9 +228,7 @@ export interface IBlockLook {
 	/** How much darker its outer edge is, in shades: 0 for soft things, about 1.5 for things one picks up. */
 	outline?: number;
 	lamp?: ILamp | readonly ILamp[];
-	/** How it moves by itself: how many pixels its top leans to each side, or all of it rises and falls. */
 	sways?: number;
-	/** The same for what hangs: its top stays and its foot swings. */
 	swings?: number;
 	bobs?: number;
 	/** Hangs in the air or from above, so it isn't set down on the ground. */
@@ -251,11 +243,9 @@ export interface IVersion extends TOrNull<IBlockLook> {
 	id: string;
 	name: string;
 	tags?: string;
-	/** One plain sentence on what it looks like. */
 	about?: string;
 	/** The version it builds on; the recipe itself unless given. */
 	from?: string;
-	/** What its settings start as here. */
 	sets?: TSets;
 	/** Parts by their id: what's changed about each (null takes a field away), or null to leave the part out. */
 	parts?: Readonly<Record<string, TOrNull<TPart> | null>>;
@@ -267,15 +257,12 @@ export interface IVersion extends TOrNull<IBlockLook> {
 export interface IBlockRecipe extends IBlockLook {
 	id: string;
 	name: string;
-	/** Words to find it by, besides its name. */
 	tags?: string;
 	/** One plain sentence on what it looks like, for whoever can't see it. */
 	about?: string;
 	/** Choices thrown once for the whole block, so a house's walls match: a part says "$wall" to take one. Each is a setting too. */
 	picks?: Readonly<Record<string, TOneOf>>;
-	/** What can be chosen about it. One with a pick's id gives that pick a name. */
 	settings?: readonly TSetting[];
-	/** Its other makes: a sink of the fifties, one of marble. */
 	versions?: readonly IVersion[];
 	parts: readonly TPart[];
 	/**

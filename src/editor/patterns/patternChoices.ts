@@ -23,7 +23,6 @@ const keptHeld = (): THeld => {
 	}
 };
 
-/** What's held is one thing wherever it's shown: the throws, the settings and the six. */
 const shared = keepOnHotReload("patternHeld", () => ({
 	held: null as THeld | null,
 	listeners: new Set<() => void>(),

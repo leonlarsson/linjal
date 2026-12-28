@@ -34,20 +34,17 @@ type TScreen = Extract<TFinish, { kind: "screen" }>;
 
 /** The most strokes there are, lit or not: rows are no finer than that has room for. */
 const MOST_STROKES = 130_000;
-/** How many places the picture is read at for each row, down and as far across: fewer in fine rows. */
 const placesIn = (rows: number) => clamp(Math.round(240 / rows), 3, 4);
 /**
  * How much a row shows what stands out in it, and not only what it is all together: a line that's a
  * quarter of a row high shows at nearly half its strength.
  */
 const FINE_SEEN = 0.9;
-/** How many steps of brightness its strokes come in. */
 const STEPS = 32;
 
 /** The colors a color screen's strokes are, a cell after the other. */
 const TUBE = ["#ff1a0e", "#20f252", "#2030ff"];
 
-/** The strokes of a cell: those someone gave it, or its tube's own. */
 const cellOf = ({ tube, tubeColor, strokes, fringeDrop }: TScreen): ICellStroke[] => {
 	if (strokes.length > 0) {
 		return strokes.map((stroke, channel) => ({ ...stroke, channel }));
@@ -65,7 +62,6 @@ const cellOf = ({ tube, tubeColor, strokes, fringeDrop }: TScreen): ICellStroke[
 			}));
 };
 
-/** How pale the middle of the brightest strokes gets, and how dark their ends. */
 const HEAT = 0.5;
 const FADE = 0.7;
 
@@ -193,7 +189,6 @@ const halosOf = (
 	const isDark = isDarkGround(screenColor);
 	const colors = strokes.map(({ color, strength }) => ({ rgb: rgbSharesOf(color), strength }));
 	const lightAt = (level: number) => (level === 0 ? 0 : lightOfStep(level - 1, look.steps));
-	/** Where every stroke is as bright as the rest: as bright a halo as the eye finds that light. */
 	const alikeAt = (light: number) => {
 		const lit = strokes.map(({ color, strength }) => {
 			const amount = clamp(share * (isDark ? 1 : 0.6) * light * strength, 0, 1);
@@ -345,7 +340,6 @@ export const screened = (
 	const { cellWidth, stagger, swell } = finish;
 	const row = Math.max(finish.size * unit, finestRow(wide, tall, cellWidth, strokes.length));
 	const cell = row * cellWidth;
-	// From the middle, a row and a cell past every edge.
 	const rows = Math.ceil(tall / row / 2) * 2 + 2;
 	const cells = Math.ceil(wide / cell / 2) * 2 + 2;
 	const [x, y] = [(box.minX + box.maxX - cells * cell) / 2, (box.minY + box.maxY - rows * row) / 2];
@@ -472,7 +466,6 @@ export const screened = (
 							}
 						}
 
-						// Nonzero: where two bars overlap is lit as well.
 						return filled(path, color, true);
 					},
 				)

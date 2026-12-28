@@ -19,18 +19,11 @@ const ROOT = new URL("..", import.meta.url).pathname;
 const require = createRequire(import.meta.url);
 
 const WEIGHTS = { regular: 500, bold: 800 };
-const CHARACTERS = [
-	...Array.from({ length: 94 }, (_, i) => String.fromCharCode(33 + i)),
-	// What readings are written with besides.
-	"°",
-	"×",
-];
-/** Characters are baked this tall (the em box). */
+const CHARACTERS = [...Array.from({ length: 94 }, (_, i) => String.fromCharCode(33 + i)), "°", "×"];
 const SIZE = 100;
 
 const round = (value) => Math.round(value * 10) / 10 + 0;
 
-/** How much of its cell a character inks, from its outline's area: holes run the other way. */
 const inkOf = (commands, cell) => {
 	let area = 0;
 	let [x, y] = [0, 0];
@@ -73,7 +66,6 @@ const inkOf = (commands, cell) => {
 	return Math.round((Math.abs(area) / 2 / cell) * 100) / 100;
 };
 
-/** The same outline with its curves all of one sort, which is what a drawing's paths hold. */
 const withCubics = (commands) => {
 	let [fromX, fromY] = [0, 0];
 

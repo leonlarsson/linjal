@@ -8,7 +8,6 @@ import { colorsOf, newPixels, PlacedBlockSchema, type TPixels } from "#/doc/pixe
 /** The largest side of a picture that's sent, in px. */
 const MOST_ACROSS = 1600;
 
-/** Pixels as they're shown: red, green, blue and how solid, row by row. */
 interface IShownPixels {
 	data: Uint8ClampedArray<ArrayBuffer>;
 	width: number;
@@ -21,7 +20,6 @@ const shownOf = (pixels: TPixels, frameId?: string): IShownPixels => {
 	return { data: rgbaOf(picture), width: picture.width, height: picture.height };
 };
 
-/** As a PNG, squeezed: a tenth or less of what it is as it stands, for whoever has to send it on. */
 const squeezedPng = async (data: Uint8ClampedArray, width: number, height: number) => {
 	const rows = new Blob([pngRowsOf(data, width, height) as Uint8Array<ArrayBuffer>]);
 	const squeezed = rows.stream().pipeThrough(new CompressionStream("deflate"));
@@ -29,7 +27,6 @@ const squeezedPng = async (data: Uint8ClampedArray, width: number, height: numbe
 	return pngAround(new Uint8Array(await new Response(squeezed).arrayBuffer()), width, height);
 };
 
-/** As a PNG, each of its pixels a whole number of the PNG's, as many as asked or fit. */
 const pngOfShown = ({ data, width, height }: IShownPixels, scale: number) => {
 	const most = Math.floor(MOST_ACROSS / Math.max(width, height));
 	const by = Math.max(1, Math.min(Math.round(scale) || 1, most));
@@ -57,7 +54,6 @@ const pngOfShown = ({ data, width, height }: IShownPixels, scale: number) => {
 export const pngOfPixels = (pixels: TPixels, scale: number, frameId?: string) =>
 	pngOfShown(shownOf(pixels, frameId), scale);
 
-/** A sheet to put pictures and words on, one under the other or side by side. */
 const newSheet = (width: number, height: number, ground: readonly [number, number, number]) => {
 	const data = new Uint8ClampedArray(width * height * 4);
 	const dot = (x: number, y: number, color: ArrayLike<number>) => {
@@ -156,7 +152,6 @@ export const pngOfBlocks = (
 
 		return [{ shown, name, size, width: Math.max(shown.width, widthOfText(name)) }];
 	});
-	// Laid in rows as words are, each row as tall as the tallest in it.
 	const rows: { items: typeof items; height: number }[] = [];
 	let left = gap;
 
@@ -218,7 +213,6 @@ export const pixelsWithBlock = (
 	return {
 		...pixels,
 		...(paletteId && { paletteId }),
-		// Lit from high at the right, as in a large picture.
 		lights: pixels.lights.map((light) => ({ ...light, x: 260, y: -120 })),
 		layers: [
 			{

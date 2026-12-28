@@ -10,7 +10,6 @@ import type { ISize } from "#/lib/size";
  * page opens it with a handle on every hotspot.
  */
 
-/** As many hotspots as a Heat map holds. */
 const MOST_POINTS = 24;
 /** How far a connection may lie from its line, in px, before one more hotspot is spent on it. */
 const NEAR_ENOUGH = 3;
@@ -24,7 +23,6 @@ export interface ILineLook {
 	id: string;
 	/** What's its own of it, after "Heat map". */
 	name: string;
-	/** What it changes of a Heat map, beside its hotspots and connections. */
 	settings: Partial<TPatternSettings>;
 	heat: Record<string, unknown>;
 	/** A bundle of paths that runs along each line with it, looser than it. */
@@ -104,12 +102,10 @@ const evenly = (spots: TVec[]): TVec[] => {
 	});
 };
 
-/** A stretch of a line that one connection follows. */
 interface ILeg {
 	from: number;
 	to: number;
 	bend: number;
-	/** How far off the line it is where it's farthest, and which spot that is. */
 	off: number;
 	worst: number;
 }

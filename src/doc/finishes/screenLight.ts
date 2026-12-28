@@ -12,16 +12,11 @@ import { clamp, type IBounds, lerp, mod, type TVec } from "#/lib/math";
 
 export interface IScreenView {
 	rows: number;
-	/** How wide the screen is, in rows. */
 	width: number;
-	/** How many pixels a row has, and how wide each is, in rows. */
 	pixels: number;
 	pixel: number;
-	/** Pixels as fine as the screen's own cells: a shape's edge then covers a part of one. */
 	isFine: boolean;
-	/** Where the part that's looked at lies in it, in rows: there are a few more round it. */
 	frame: IBounds;
-	/** One row of coverage, used over and over. */
 	covered: Float32Array;
 }
 
@@ -38,17 +33,14 @@ export interface ILightLayer {
 	/** The first row it's in, and the first it isn't in any more. */
 	from: number;
 	to: number;
-	/** Adds how much of each pixel of a row it covers, and says from which pixel to which. */
 	cover: (row: number, covered: Float32Array) => [from: number, to: number] | null;
 	/** How bright it is somewhere, from 0 to 1; all of it where it's left out. */
 	lightAt?: (x: number, y: number) => number;
-	/** How much of each channel it lights: all of every one where it's left out. */
 	shares?: number[];
 	/** What it covers can't be seen, rather than its light being added to what's there. */
 	isOver: boolean;
 }
 
-/** How many times a row is looked at where edges cover a part of a pixel. */
 const LOOKS = 3;
 
 /** Covers a stretch of a row; `share` is how much of the row's height it's in. */
@@ -79,7 +71,6 @@ const coverStretch = (
 		return;
 	}
 
-	// Whole pixels: those whose middle it's over.
 	const [first, last] = [Math.ceil(a - 0.5 - HAIR), Math.ceil(b - 0.5 - HAIR)];
 
 	for (let i = first; i < last; i++) {
@@ -135,7 +126,6 @@ export const filled = (view: IScreenView, loops: TVec[][]): TCovering => {
 	}
 
 	return stretched(view, from, to, (height) => {
-		// A corner right at the height that's looked at is on one side of it for both its edges.
 		const y = height + HAIR;
 		const crossings: number[] = [];
 
@@ -268,7 +258,6 @@ export const newRowReader = (view: IScreenView, soft: number) => {
 	const { pixels, pixel } = view;
 	const sums = new Float64Array(pixels + 1);
 	const half = Math.max(soft, 0) / 2 / pixel;
-	/** All the light from the row's start to a place, in pixels. */
 	const sumTo = (at: number) => {
 		if (at <= 0) {
 			return at * (sums[1] - sums[0]);

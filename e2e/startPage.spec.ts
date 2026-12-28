@@ -56,7 +56,6 @@ test("a line drawn on the start page becomes heat maps, and opens in the editor 
 	await expect(kindInHand(page)).toHaveText("Heat map");
 	await page.goBack();
 	await expect(made).toHaveCount(4);
-	// Undone, the ready-made ones are back; done again, the heat maps.
 	await page.getByRole("button", { name: "Undo" }).click();
 	await expect(made).toHaveCount(0);
 	await page.getByRole("button", { name: "Redo" }).click();
@@ -86,7 +85,6 @@ test("what turns by itself in the place to draw can be paused, and turned again"
 	await expect.poll(turning).toBe(0);
 	await play.click();
 	await expect.poll(turning).toBeGreaterThan(0);
-	// Come to rest by itself, it can go once more.
 	await page.evaluate(() => {
 		for (const one of document.getAnimations()) {
 			one.finish();

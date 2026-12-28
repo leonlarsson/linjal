@@ -74,7 +74,6 @@ const HANGS_FROM_EDGES: ISwitchSetting = {
 /** How many pixels alike, over and under each other, make an edge between two things and not a speck. */
 const EDGE_RUN = 3;
 
-/** Whether something of another color begins here under what's over it: a wall under its roof, a sill under a window. */
 const isLedge = (c: ISight, x: number, y: number) => {
 	const colorAt = (u: number, v: number) => Math.floor(c.at(u, v) / SHADES);
 	const [under, over] = [colorAt(x, y), colorAt(x, y - 1)];
@@ -94,7 +93,6 @@ const isLedge = (c: ISight, x: number, y: number) => {
 	);
 };
 
-/** Where ivy hangs from: a top, or a ledge. */
 const isIvyEdge = (sight: ISight, x: number, y: number) =>
 	isTop(sight, x, y) || (sight.isThing(x, y) && isLedge(sight, x, y));
 
@@ -338,7 +336,6 @@ export const NATURE_TOOLS: readonly IPixelTool[] = [
 			inDisc(c.options.size, (u, v) => {
 				const X = x + u;
 				const Y = y + v;
-				// Across a wall, away from any edge, it hangs from the stroke.
 				const isEdge = hasTops || isOnlyFromEdges ? isIvyEdge(c, X, Y) : v === 0;
 
 				if (isEdge && hashAt(X, 2, 8) > 1 - 0.58 * density && c.isFirst(X, Y)) {

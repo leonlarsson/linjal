@@ -27,23 +27,18 @@ import { countInWords } from "../sharedWords";
 import { OwnSections, useOwnGroups } from "./OwnSections";
 
 interface ISection {
-	/** Where its fold is remembered. */
 	foldId: string;
-	/** Other words the search finds it by. */
 	keywords: string;
 	/** Its name, where that isn't its list's. */
 	title?: (settings: TPatternSettings) => string;
-	/** What it says while it's folded. */
 	summary?: (settings: TPatternSettings, count: number) => string;
 	isOpenAtFirst?: (settings: TPatternSettings) => boolean;
 	isShown?: (settings: TPatternSettings) => boolean;
-	/** Whether Simple has it too: its rows alone, or a section that folds. */
 	inSimple?: "rows" | "section";
 	/** Comes after the kind's own settings instead of before them. */
 	isAfterOwn?: boolean;
 }
 
-/** A list of what's placed on the picture, shown for whichever kind has it. */
 interface IPlacedSection extends ISection {
 	list: keyof typeof PLACED_LISTS;
 }
@@ -56,7 +51,6 @@ interface IListSection extends ISection {
 
 const inPicture = (_: TPatternSettings, count: number) => countInWords(count);
 
-/** Every list a kind has of its own, in the order they're shown. */
 const SECTIONS: (IPlacedSection | IListSection)[] = [
 	{
 		list: "hotspots",
@@ -342,7 +336,6 @@ interface IRowsProps {
 	isFolded?: boolean;
 }
 
-/** The rows of a section's list, and the settings of the one picked. */
 const Rows = ({ section, list, isFolded = false }: IRowsProps) => {
 	const { settings, pictureSize, places, keyOf, change } = useSettingsPanel();
 	const common = { settings, keyOf, onChange: change, isFolded };
@@ -365,7 +358,6 @@ const Rows = ({ section, list, isFolded = false }: IRowsProps) => {
 	);
 };
 
-/** The sections the pattern in hand has, each with its list of what's placed. */
 const useSections = () => {
 	const { settings, pictureSize } = useSettingsPanel();
 	const placed = allPlacedOf(settings, pictureSize);
@@ -376,7 +368,6 @@ const useSections = () => {
 	})).filter(({ section, list }) => ("kind" in section ? section.kind === settings.kind : list));
 };
 
-/** One of the lists as a section that folds, apart for Simple, which has a fold of its own. */
 const ListSection = ({ section, list }: Omit<IRowsProps, "isFolded">) => {
 	const { settings, isAll } = useSettingsPanel();
 
@@ -406,7 +397,6 @@ export const SimpleKindSections = () =>
 		),
 	);
 
-/** What can be put in a city, a section to each sort. */
 const CitySections = () => {
 	const { settings, keyOf, change } = useSettingsPanel();
 

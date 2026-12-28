@@ -89,7 +89,6 @@ export const randomPattern = (
 	);
 	const kind = keptKind ? patternKindOf(keptKind) : thrown;
 	const set = pick(PATTERN_COLOR_SETS.filter((one) => (one.addedIn ?? 0) <= kindsAsOf)).colors;
-	// Sometimes the other way round, light first, and sometimes fewer of them.
 	const ordered = random() < 0.25 ? [...set].reverse() : set;
 	// Fewer is one gone after the first, so the base stays; a set of three or less stays whole.
 	const colors =
@@ -132,7 +131,6 @@ export const randomPattern = (
 		colors,
 		margin: 0,
 		variant,
-		// The first a kind offers is its usual look: half the time it's that.
 		markShape: kind.markShapes
 			? random() < 0.5
 				? kind.markShapes[0]
@@ -140,7 +138,6 @@ export const randomPattern = (
 			: "mixed",
 		center: random() < 0.3 ? [share(0.15, 0.85), share(0.15, 0.85)] : [0.5, 0.5],
 		twist: kind.id === "rays" && random() < 0.45 ? Math.round((random() - 0.5) * 30) / 10 : 0,
-		// Marks that touch are the usual look; now and then there's room between them.
 		cellGap: kind.uses.includes("cellGap") && random() < 0.3 ? share(0.04, 0.25) : 0,
 		seed: between(1, 9999),
 		// Now and then one colour takes much more of it than the rest (thrown last, so every
@@ -190,7 +187,6 @@ export const randomPattern = (
 		map: MapSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
-		// A throw is of the pattern alone: what's done to the picture is for whoever makes it.
 		finishes: [],
 		crop: WHOLE_PATTERN,
 		...(hasLines
@@ -203,7 +199,6 @@ export const randomPattern = (
 	return ownSettingsOf(kind.id).length > 0 ? withOwnLook(settings, random) : settings;
 };
 
-/** The styles it's thrown in: the calm ones oftener. */
 const NU_INDUSTRIAL_STYLES = [
 	"poster",
 	"poster",
@@ -216,7 +211,6 @@ const NU_INDUSTRIAL_STYLES = [
 	"tape",
 ];
 
-/** A random pattern with its kind's own settings thrown too, and what goes with them. */
 const withOwnLook = (
 	settings: Omit<TPattern, "box">,
 	random: () => number,
@@ -224,12 +218,10 @@ const withOwnLook = (
 	const thrown = withOwnThrown(settings, random);
 
 	if (thrown.kind === "oneLine") {
-		// A look sets all there is to it: how far its settings are thrown is for the moods to go by.
 		return withOneLineLook(settings, random);
 	}
 
 	if (thrown.kind === "nuIndustrial") {
-		// Its own colors suit it best, on any of them: the ground is the loudest thing.
 		const sets = patternKindOf(thrown.kind).colorSets ?? PATTERN_COLOR_SETS;
 		const [isOwn, dealt, ground, few, style] = [random(), random(), random(), random(), random()];
 		const { colors } = sets[Math.floor(dealt * sets.length)];
@@ -254,7 +246,6 @@ const withOwnLook = (
 				few < 0.65 && others.length > 1
 					? [all[0], ink, others[Math.floor((few / 0.65) * others.length)]]
 					: all,
-			// Plates sit edge to edge, or a hair apart.
 			cellGap: random() < 0.7 ? 0 : 0.04,
 		};
 	}
@@ -266,10 +257,8 @@ const withOwnLook = (
 		return {
 			...thrown,
 			colors: isOwn < 0.8 ? sets[Math.floor(dealt * sets.length)].colors : thrown.colors,
-			// Sewn along the cloth's own threads as a rule, or halfway across them.
 			angle: isUpright < 0.88 ? 0 : [45, 90, -45, 30][Math.floor(turn * 4)],
 			lineStyle: "solid",
-			// As thick as goes with how large the motif is.
 			lineWidth: Math.max(Math.round(thrown.size * (0.022 + thickness * 0.016) * 2) / 2, 2),
 		};
 	}

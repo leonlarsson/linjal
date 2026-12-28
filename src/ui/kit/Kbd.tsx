@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 
 import styles from "./Kbd.module.css";
 
-/** Keys that are written as a symbol by the hotkey library, in words: a lone symbol is hard to read. */
 const WORDS: Record<string, string> = {
 	"⌦": "Del",
 	"⌫": "Backspace",
@@ -11,7 +10,6 @@ const WORDS: Record<string, string> = {
 	"⇥": "Tab",
 };
 
-/** "Ctrl+Shift+G" as its keys; a lone "+" is a key itself. */
 const keysOf = (combination: string) =>
 	combination
 		.split(/(?<=.)\+(?=.)/)

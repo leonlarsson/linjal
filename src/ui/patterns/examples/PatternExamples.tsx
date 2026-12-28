@@ -20,7 +20,6 @@ import { ExamplePicture, saidOfExample } from "./ExamplePicture";
 
 import styles from "./PatternExamples.module.css";
 
-/** What the settings' search finds them by: the word, and every example's name. */
 const WORDS = ["Examples", ...PATTERN_EXAMPLES.map((one) => one.name)].join(" ");
 
 interface IRowTileProps {
@@ -48,7 +47,6 @@ const RowTile = ({ example, isInHand, onPick }: IRowTileProps) => {
 };
 
 interface IPatternExamplesProps {
-	/** The pattern in hand, at rest. */
 	settings: TPatternSettings;
 	/** How it moves; left out where nothing can (a grid's tile), and examples then come without theirs. */
 	motion?: TPatternMotion;

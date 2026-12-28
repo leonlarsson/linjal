@@ -4,11 +4,9 @@ import { useNarrowLayout } from "../shell/useMediaQuery";
 
 import styles from "./ToolRail.module.css";
 
-/** A tool's button and the gap under it, in a rail laid out in columns (matches the stylesheet). */
 const SLOT_HEIGHT = 32;
 
 interface IRailFrameProps {
-	/** How many things there are to lay out: every button, and the colors. */
 	slotCount: number;
 	dividerCount: number;
 	children: ReactNode;

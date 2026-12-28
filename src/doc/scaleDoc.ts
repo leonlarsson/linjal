@@ -20,7 +20,6 @@ import { PaintSchema, StrokePaintSchema } from "./schema/paint";
  * two lists, `LENGTHS` or `NOT_LENGTHS`, or the test beside this file fails.
  */
 
-/** A shape's and a group's alike. */
 const LENGTHS_OF_BOTH = [
 	"transform.x",
 	"transform.y",
@@ -181,7 +180,6 @@ export const NOT_LENGTHS = {
 	shape: [
 		...NOT_LENGTHS_OF_BOTH,
 		...finishNumbersIn("finish.finishes"),
-		// Both of these are multiples of the text's size.
 		"text.letterSpacing",
 		"text.lineHeight",
 		"text.onPath.offset",
@@ -203,7 +201,6 @@ export const NOT_LENGTHS = {
 		"light.cone.softness",
 		"light.cone.beam",
 		"stamps.count",
-		// A multiple of what's stamped.
 		"stamps.size",
 		"stamps.flowLaps",
 		"stamps.sizeVariation",
@@ -212,7 +209,6 @@ export const NOT_LENGTHS = {
 		"stamps.seed",
 		"hueShift",
 		"symmetry.copyCount",
-		// A picture's own pixels: how large they are on the page is the box of the shape's points.
 		"pixels.width",
 		"pixels.height",
 		"pixels.daylight",
@@ -890,7 +886,6 @@ export const NOT_LENGTHS = {
 		"pattern.split.figures.*.angle",
 		"pattern.split.figures.*.lineScale",
 		"pattern.split.figures.*.pace",
-		// Of the cells, which grow with the picture.
 		"pattern.growth.grown",
 		"pattern.growth.bedSize",
 		"pattern.growth.fineBeds",
@@ -1285,7 +1280,6 @@ const isOff = (value: object) =>
 	("enabled" in value && value.enabled === false) ||
 	("pattern" in value && value.pattern === "none");
 
-/** A value of the document with every length in it scaled; the very same one when it holds none. */
 const scaled = <T>(value: T, given: string, isInUse: boolean, pass: IPass): T => {
 	const path = DOC_NUMBERS.rootsAt.get(given) ?? given;
 
@@ -1315,7 +1309,6 @@ const scaled = <T>(value: T, given: string, isInUse: boolean, pass: IPass): T =>
 	return next as T;
 };
 
-/** A track's keyframes, measured as the setting they drive is. */
 const scaledTrack = (doc: TDoc, track: TTrack, pass: IPass): TTrack => {
 	const { property, shapeId } = track;
 	const asLengthOf = (path: string): TTrack => ({
@@ -1358,7 +1351,6 @@ const scaledTrack = (doc: TDoc, track: TTrack, pass: IPass): TTrack => {
 
 	const path = `${shape ? PART_PATHS.shape : PART_PATHS.group}.${setting}`;
 
-	// A position is a pair of the lengths its path holds.
 	return asLengthOf(LENGTH_PATHS.has(`${path}.*`) ? `${path}.*` : path);
 };
 

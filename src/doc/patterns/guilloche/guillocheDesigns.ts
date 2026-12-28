@@ -37,11 +37,9 @@ type TWeaveInput = {
 const withIds = <T extends object>(items: T[], prefix: string) =>
 	items.map((item, i) => ({ id: `${prefix}${i + 1}`, ...item }));
 
-/** The most waves an edge takes, and the most times a line swings: the finest a design goes. */
 const MOST_WAVES = 400;
 const MOST_SWINGS = 600;
 
-/** Rings from what's said of each, ids and all. */
 const ringsOf = (
 	rings: {
 		inner: [number, ...TWaveInput[]];
@@ -123,7 +121,6 @@ export const ringsOfRosette = (rosette: TRosette, seed: number): TRing[] => {
 						{ count: n, depth: rim(0.05) },
 						{ count: hem.count, depth: rim(hem.depth), tip: hem.tip },
 					],
-					// The hem goes with the petals it's sewn to.
 					weaves: [{ waveCount: hem.waves, density: 1.1 }],
 				},
 			]);

@@ -3063,20 +3063,17 @@ const FINGERPRINTS: Record<string, string> = {
 	"map.pieces y 1.1": "a173c60a8b977865",
 };
 
-/** The fingerprints were taken at this version: a new version needs new ones. */
 const FINGERPRINTS_VERSION = 29;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
 	const doc = docOfPicture(picture);
-	// Ids are random: each becomes the order it's first met in.
 	const ids = new Map<string, string>();
 	const collect = (value: unknown) => {
 		if (Array.isArray(value)) {
 			value.forEach(collect);
 		} else if (value && typeof value === "object") {
 			for (const [key, inner] of Object.entries(value)) {
-				// Nor are the ids in a group's settings (a heat map's hotspots): see below.
 				if (key === "pattern") {
 					continue;
 				}
@@ -3143,10 +3140,6 @@ const fingerprintOf = (picture: IPatternPicture) => {
 
 const taken = new Map<string, string>();
 
-/**
- * A picture's fingerprint, taken once for pictures that are asked for alike: many here are, as
- * what goes out and comes back is halfway each way.
- */
 const takenOf = (picture: IPatternPicture) => {
 	const asked = JSON.stringify(picture);
 	const fingerprint = taken.get(asked) ?? fingerprintOf(picture);
@@ -3159,11 +3152,9 @@ const COLORINGS = ["gradient", "palette", "tiled", "facets"] as const;
 const GRADIENT_SHAPES = ["linear", "radial", "conic", "spiral"] as const;
 const LINE_STYLES = ["solid", "dashed", "dotted"] as const;
 
-/** One pattern across a small picture, named by what's set. */
 const one = (name: string, patch: Partial<TPatternSettings>): [string, IPatternPicture] => [
 	name,
 	{
-		// As its style starts, the peaks of a land with it.
 		settings: { ...withVariant({ ...DEFAULT_PATTERN, ...patch }, patch.variant ?? ""), ...patch },
 		grid: DEFAULT_GRID,
 		width: 480,
@@ -3218,7 +3209,6 @@ const withCity = (city: object, more: Partial<TPatternSettings> = {}): TPatternS
 	city: { ...CITY, ...city },
 });
 
-/** Each setting of the things in a city's lists, with the one of them it's tried on. */
 const CITY_ITEMS = [
 	...CITY.places.slice(0, 4).map((item) => ["places", item, CITY_PLACE_SETTINGS] as const),
 	["trees", CITY.trees[1], CITY_THING_SETTINGS.trees] as const,
@@ -3237,7 +3227,6 @@ const CITY_ITEMS = [
 		})),
 );
 
-/** A Pixel land with one of each sort of thing in it, and two of what there can be several of. */
 const PIXEL_LAND = PixelLandSchema.parse({
 	hour: 18.6,
 	horizon: 0.5,
@@ -3301,14 +3290,12 @@ const withPixelLand = (
 
 type TPixelThing = (typeof PIXEL_LAND.things)[number];
 
-/** Each setting of the things in a land, with the first of them that has it. */
 const PIXEL_THINGS = PIXEL_THING_SETTINGS.flatMap((setting) => {
 	const thing = PIXEL_LAND.things.find((one) => !setting.isLeftOut?.(one));
 
 	return thing ? [{ thing, setting }] : [];
 });
 
-/** The land with one of its things changed, by a setting's listed path. */
 const withPixelThing = (thing: TPixelThing, path: string, value: unknown) => {
 	const [first, , part] = path.split(".");
 	const next = part
@@ -3320,7 +3307,6 @@ const withPixelThing = (thing: TPixelThing, path: string, value: unknown) => {
 	});
 };
 
-/** A kind's settings with something for each of its own to work on. */
 const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 	...DEFAULT_PATTERN,
 	kind,
@@ -3346,12 +3332,10 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 	}),
 	...(kind === "pixelLand" && withPixelLand()),
 	...(kind === "scanlines" && withScreen()),
-	// Fine, and with rods enough that each of their settings shows.
 	...(kind === "growth" && {
 		size: 6,
 		growth: { ...DEFAULT_PATTERN.growth, rodAmount: 0.9, fineBeds: 0.6 },
 	}),
-	// Separate strokes of two flat figures, half come apart: there each setting shows.
 	...(kind === "splitColor" && {
 		variant: "hatching",
 		lineWidth: 3,
@@ -3494,7 +3478,6 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 	...(kind === "sashiko" && {
 		size: 90,
 		lineWidth: 3,
-		// Some of its stitches out, as Flow has them.
 		flowShift: 0.4,
 		sashiko: SashikoSchema.parse({
 			patchCount: 5,
@@ -3580,7 +3563,6 @@ const withPart = (list: keyof typeof TWO_PARTS, patch: object): TPatternSettings
 	return {
 		...DEFAULT_PATTERN,
 		kind: "guilloche",
-		// Fine enough for a part this small to have room for more lines, or fewer.
 		size: 6,
 		lineWidth: 0.7,
 		flowShift: 0.2,
@@ -3597,7 +3579,6 @@ const PART_SETTINGS = [
 const GUILLOCHE_STYLES =
 	PATTERN_KINDS.find(({ id }) => id === "guilloche")?.variants?.map(({ value }) => value) ?? [];
 
-/** A guilloche of rings said one by one, with each weave, waves over waves and inks of their own. */
 const RINGED = GuillocheSchema.parse({
 	rosettes: [
 		{
@@ -3630,7 +3611,6 @@ const RINGED = GuillocheSchema.parse({
 	],
 });
 
-/** A One line with several in each of its lists. */
 const SEVERAL = OneLineSchema.parse({
 	thickness: 0.4,
 	coloring: "focus",
@@ -3666,7 +3646,6 @@ const SEVERAL = OneLineSchema.parse({
 	],
 });
 
-/** The settings of each item in One line's two lists shown whole, with something for each to work on. */
 const LINE_ITEMS = (
 	[
 		["focuses", { id: "f2", shape: "heart", x: 0.7, softness: 0.1 }],
@@ -3720,7 +3699,6 @@ const LAND_ITEMS = (
 	}));
 });
 
-/** Those settings in a style that goes by the setting at a path. */
 const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSettings => {
 	const settings = withSomeOfAll(kind);
 
@@ -3783,7 +3761,6 @@ const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSett
 	}
 
 	if (/^circuitBoard\.(chipDetail|partShare|light|glow)/.test(path)) {
-		// Traces fine enough that a small picture has room for what these change.
 		const circuitBoard = { ...settings.circuitBoard, chipSize: 2, drawn: 1 };
 
 		return { ...settings, size: 10, circuitBoard };
@@ -3802,7 +3779,6 @@ const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSett
 	const mapPart = /^map\.(symbols|names|rivers)$/.exec(path)?.[1];
 
 	if (mapPart) {
-		// From next to none of it, on a type that has much.
 		const variant =
 			{ symbols: "oldWorld", names: "weather", rivers: "laserScan" }[mapPart] ?? "hiking";
 
@@ -3833,7 +3809,6 @@ const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSett
 	return { ...settings, variant: path === "nuIndustrial.composition" ? "poster" : "panels" };
 };
 
-/** A weave with its strands listed as stripes, two ways, and areas over one another. */
 const WOVEN = WeaveSchema.parse({
 	warpStripes: [
 		{ id: "t1", colorNumber: 2, strandCount: 5 },
@@ -3848,7 +3823,6 @@ const WOVEN = WeaveSchema.parse({
 	],
 });
 
-/** An Op art of three tunnels, one of them straight and two in a color, and a bulge beside them. */
 const withTunnels: TPatternSettings = {
 	...DEFAULT_PATTERN,
 	kind: "opArt",
@@ -3864,7 +3838,6 @@ const withTunnels: TPatternSettings = {
 	}),
 };
 
-/** A strong bulge under another warp, in a style that shows both. */
 const withWarp = (warp: object): TPatternSettings => ({
 	...withSomeOfAll("opArt"),
 	size: 40,
@@ -3908,7 +3881,6 @@ const engraved = (variant: string, engraving: object = {}): TPatternSettings => 
 	engraving: EngravingSchema.parse({ ...CUT, ...engraving }),
 });
 
-/** The settings of each thing in Engraving's lists, with one set of the item that shows it. */
 /** A screen with some of all there is on one, and a lit ball in it, or something else. */
 const withScreen = (own: object = {}, picture: object = {}): TPatternSettings => ({
 	...DEFAULT_PATTERN,
@@ -3933,7 +3905,6 @@ const withScreen = (own: object = {}, picture: object = {}): TPatternSettings =>
 	}),
 });
 
-/** The settings of everything there are several of on a screen, each set on one that shows it. */
 const SCREEN_ITEMS = [
 	...SCREEN_PICTURE_SETTINGS.map((setting) => {
 		const picture =
@@ -4011,7 +3982,6 @@ const LIGHT_ITEMS = LIGHT_ROW_SETTINGS.map((setting) => ({
 	}),
 }));
 
-/** The settings of a scene of ASCII, partway through its flow. */
 const TURING_PLACE_ITEMS = TURING_PLACE_SETTINGS.map((setting) => ({
 	item: "turing.places",
 	id: "p1",
@@ -4105,7 +4075,6 @@ const ASCII_SCENE_ITEMS = ASCII_SCENE_SETTINGS.map((setting) => ({
 	}),
 }));
 
-/** The settings of a piece of Glass lights, partway through its flow. */
 const GLASS_ITEMS = GLASS_LIGHT_SETTINGS.map((setting) => ({
 	setting,
 	item: "glassLights.pieces",
@@ -4189,7 +4158,6 @@ const PLACED = [
 	{ id: "p2", x: 0.7, y: 0.6, pull: 0.4 },
 ];
 
-/** Lines between placed hotspots, one of each route, each with settings of its own. */
 const CONNECTIONS = [
 	["straight", { fan: 0, pathCount: 1 }],
 	["curved", { bend: -0.6, fan: 0.6, isInStep: true, pulseCount: 4 }],
@@ -4231,18 +4199,15 @@ const SASHIKO_TWOS = SashikoSchema.parse({
 	],
 });
 
-/** Botanical's styles. */
 const PLANTINGS =
 	PATTERN_KINDS.find(({ id }) => id === "botanical")?.variants?.map(({ value }) => value) ?? [];
 
-/** A species with flowers, berries and tendrils, for every setting of one to work on. */
 const ROSE_WITH_ALL = {
 	...plantNamed("rose", "s2", 1),
 	berries: [{ id: "b1", share: 0.5 }],
 	tendrils: [{ id: "t1", share: 0.4 }],
 };
 
-/** A Botanical partway through a breeze, of an ivy and that rose, with two plants of its own. */
 const withPlants = (species: object = {}, plant: object = {}): TPatternSettings => ({
 	...withSomeOfAll("botanical"),
 	botanical: BotanicalSchema.parse({
@@ -4255,7 +4220,6 @@ const withPlants = (species: object = {}, plant: object = {}): TPatternSettings 
 	}),
 });
 
-/** One setting of a species at another value: on all it has of a thing, as the panel sets it. */
 const speciesPatch = (path: string, value: unknown) => {
 	const [list, , part] = path.split(".") as [keyof typeof ROSE_WITH_ALL, string, string?];
 
@@ -4266,7 +4230,6 @@ const speciesPatch = (path: string, value: unknown) => {
 	};
 };
 
-/** A value of a kind's own number setting well away from where it starts. */
 const ownFarOf = ({ min, max, step, by = 1 }: Pick<IOwnNumber, "min" | "max" | "step" | "by">) =>
 	(min + Math.round(((max - min) * 0.7) / step) * step) / by;
 
@@ -4284,7 +4247,6 @@ const underOrbs = (...orbs: object[]): TPatternSettings => {
 	};
 };
 
-/** Ridgelines in a style with these peaks and valleys on it. */
 const withLandforms = (variant: string, ...landforms: object[]): TPatternSettings => {
 	const settings = withSomeOfAll("ridgelines");
 
@@ -4298,7 +4260,6 @@ const withLandforms = (variant: string, ...landforms: object[]): TPatternSetting
 	};
 };
 
-/** Lands with several, that meet, sink and stand in what the land has of its own. */
 const LANDFORMS: [string, object[]][] = [
 	["none", []],
 	[
@@ -4330,7 +4291,6 @@ const orbShowing = (path: string, value?: unknown) => ({
 	...(value !== undefined && { [path]: value }),
 });
 
-/** Skies with several, where what's nearer cuts what's behind it. */
 const SKIES: [string, object[]][] = [
 	["none", []],
 	["a moon on a planet of its color", [{ size: 0.6 }, { size: 0.12, x: 0.55, y: 0.2 }]],
@@ -4454,7 +4414,6 @@ const PICTURES: [string, IPatternPicture][] = [
 			);
 		}),
 	),
-	// Hotspots placed by hand, among thrown ones and alone.
 	...["trails", "arcs", "orbits", "streets"].flatMap((variant) =>
 		[2, 5].map((count) =>
 			one(`heatmap ${variant} placed of ${count}`, {
@@ -4477,7 +4436,6 @@ const PICTURES: [string, IPatternPicture][] = [
 		).map((value) =>
 			one(
 				`ridgelines.orbs ${setting.path} ${value}`,
-				// Separation is from one behind it, and what's hidden is behind it too.
 				underOrbs(
 					...(["separation", "fillOpacity"].includes(setting.path) ? [{ size: 0.4 }] : []),
 					orbShowing(setting.path, value),
@@ -4601,7 +4559,6 @@ const PICTURES: [string, IPatternPicture][] = [
 			],
 		}),
 	}),
-	// A land cut out as a slab, with two rims, in every style and filled.
 	...(["waves", "range", "islands"] as const).flatMap((variant) =>
 		(["none", "flat"] as const).map((landFill) =>
 			one(`ridgelines ${variant} slab, land filled with ${landFill}`, {
@@ -4622,7 +4579,6 @@ const PICTURES: [string, IPatternPicture][] = [
 			}),
 		),
 	),
-	// Each style of Nu Industrial with other sheets, and each way a poster is composed.
 	...["sheet", "poster", "panels", "icons", "tape"].flatMap((variant) =>
 		[2, 77].map((seed) =>
 			one(`nuIndustrial ${variant} full ${seed}`, {
@@ -4639,7 +4595,6 @@ const PICTURES: [string, IPatternPicture][] = [
 			nuIndustrial: NuIndustrialSchema.parse({ composition, fullness: 1 }),
 		}),
 	),
-	// Sashiko's cloth in other throws, each thread coloring turned partway to the next color.
 	...["one", "patch", "motif", "line", "blend"].map((threadColoring, i) =>
 		one(`sashiko colors ${threadColoring} turned`, {
 			...withSomeOfAll("sashiko"),
@@ -4709,7 +4664,6 @@ const PICTURES: [string, IPatternPicture][] = [
 			weave: WeaveSchema.parse({ warpOrder: order, warpRun: 3, endRoundness: 0.5, fiberCount: 2 }),
 		}),
 	),
-	// Each style of One line plain and with something of all, and several shapes and lines at once.
 	...["folded", "wander", "switchback", "keys", "spiral"].flatMap((variant) => [
 		...[2, 77].map((seed) =>
 			one(`oneLine ${variant} plain ${seed}`, {
@@ -4723,7 +4677,6 @@ const PICTURES: [string, IPatternPicture][] = [
 		one(`oneLine ${variant} with all`, { ...withSomeOfAll("oneLine"), variant }),
 	]),
 	one("oneLine lists of several", { ...withSomeOfAll("oneLine"), oneLine: SEVERAL }),
-	// Each style of Engraving with everything in it, and as it starts in a pale ink.
 	...ENGRAVED_STYLES.flatMap((variant) => [
 		one(`engraving ${variant} with all`, engraved(variant)),
 		one(`engraving ${variant} pale`, {
@@ -4734,7 +4687,6 @@ const PICTURES: [string, IPatternPicture][] = [
 			colors: ["#10151f", "#e9e2cf"],
 		}),
 	]),
-	// Each sound there is drawn each way, laid out straight, in rows and round.
 	...SPECTROGRAM_SOUNDS.flatMap((sound) =>
 		(["cells", "lines", "dots"] as const).flatMap((drawnAs, i) => [
 			one(
@@ -4785,7 +4737,6 @@ const PICTURES: [string, IPatternPicture][] = [
 		),
 	),
 	one("guilloche rings of its own", { ...withPart("rosettes", {}), guilloche: RINGED }),
-	// Each style laid out for a tall picture and a square one: the rest here are wide.
 	...GUILLOCHE_STYLES.flatMap((variant) =>
 		[270, 480].map((width): [string, IPatternPicture] => {
 			const [, picture] = one("", { kind: "guilloche", variant, size: 14, seed: width });
@@ -4793,8 +4744,6 @@ const PICTURES: [string, IPatternPicture][] = [
 			return [`guilloche ${variant} ${width} wide`, { ...picture, width, height: 480 }];
 		}),
 	),
-	// Botanical: every plant there is by itself, every style with several of all, and each
-	// setting of a species and of a plant of one's own.
 	...PLANT_NAMES.map((name) =>
 		one(`botanical of ${name} alone`, {
 			...withSomeOfAll("botanical"),
@@ -4925,7 +4874,6 @@ const VERSION_1_LINKS: [string, object, string, string][] = [
 		"93c1ba2e04560bfa",
 		"ad0c631e53eb05f6",
 	],
-	// Taken again when Halves stopped filling the gaps between its triangles, a fix every link got.
 	[
 		"truchetHalvesColor",
 		{
@@ -8035,7 +7983,6 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 /** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */
 const MOMENTS = [0.15, 0.4, 0.85];
 
-/** A link's tracks: each setting from one value to another and back, by an ease. */
 const outAndBack = (
 	moves: Record<string, [unknown, unknown]>,
 	ease: TEase = "easeInOut",
@@ -8139,7 +8086,6 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			motion: outAndBack(moves),
 		},
 	]),
-	// A line's width follows its ease exactly, where a size is fitted to whole columns and rows.
 	...EASES.map((ease): (typeof MOVING)[number] => [
 		`ease ${ease}`,
 		{ pattern: { kind: "squares", ...DASHED }, motion: outAndBack({ lineWidth: [2, 12] }, ease) },
@@ -8571,7 +8517,6 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 				]
 			: [],
 	),
-	// Peaks and valleys ride along with a land that has hills of its own, and stand on a plain.
 	...["massif", "range", "islands"].map((variant): (typeof MOVING)[number] => [
 		`flowShift ridgelines ${variant} with peaks and valleys`,
 		{
@@ -8635,7 +8580,6 @@ const REPEATING: [string, IPatternPicture][] = PATTERN_KINDS.flatMap(({ id, vari
 
 	return styles.flatMap((variant, style) =>
 		(["straight", "halfDrop", "brick"] as const)
-			// The first style every way, the others one way each.
 			.filter((_, i) => style === 0 || i === style % 3)
 			.map((repeatLayout, i) =>
 				one(`${id} ${variant} ${repeatLayout}`, {
@@ -8800,7 +8744,6 @@ describe("what links draw", () => {
 		},
 	);
 
-	// One test a grid: each is dozens of pictures, drawn twice.
 	it.each(
 		(
 			[
@@ -8880,7 +8823,6 @@ describe("what links draw", () => {
 		).toBe(FINGERPRINTS_VERSION);
 	});
 
-	// One test a kind: some draw a hundred pictures, a few of them slow ones.
 	it.each(byKind(PICTURES, ([, picture]) => picture))(
 		"%s stays as it was for this version of the generator",
 		{ timeout: 180_000 },

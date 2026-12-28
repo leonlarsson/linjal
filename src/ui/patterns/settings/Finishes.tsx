@@ -46,7 +46,6 @@ import { LAMP_NAMES, LOOK_WORDS } from "./searchWords";
 import styles from "./PatternSettings.module.css";
 
 interface IFinishesProps {
-	/** As they are at the playhead, and at rest, which the looks are shown on. */
 	settings: TPatternSettings;
 	base?: TPatternSettings;
 	pictureSize?: { width: number; height: number };
@@ -61,7 +60,6 @@ interface IFinishesProps {
 	onLook?: (finishes: TFinish[]) => void;
 }
 
-/** The finishes in the order they're laid on, the settings of the one picked, and the lamps there are. */
 const FinishRows = ({
 	settings,
 	pictureSize,

@@ -21,7 +21,6 @@ interface IStood extends IRound {
 	cover: number;
 	/** Which thing it's of, by its number; stems have numbers of their own, below 0. */
 	owner: number;
-	/** For a stem, which of its places this is. */
 	spot: number;
 }
 
@@ -32,13 +31,10 @@ export interface IRoom {
 	 * its rim is and the way the place was moved to meet it.
 	 */
 	near: (at: TVec, reach: number, see: (stood: IStood, off: number, by: TVec) => void) => void;
-	/** The barest place left, and how far it is from there to anything. */
 	barest: () => { at: TVec; reach: number };
-	/** Leaves a place be: whatever was tried there didn't fit. */
 	close: (at: TVec, reach: number) => void;
 }
 
-/** How many squares a room is cut into to look for bare places, at most. */
 const MOST_SQUARES = 9000;
 
 export const roomIn = (
@@ -46,7 +42,6 @@ export const roomIn = (
 	/** How large what grows in it is, at most: no bare place counts for more than that. */
 	scale: number,
 	wrap: IWrap | null,
-	/** How much room there is at a place, whatever stands near: none outside where plants may grow. */
 	allowed: (at: TVec) => number = () => Number.POSITIVE_INFINITY,
 ): IRoom => {
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];

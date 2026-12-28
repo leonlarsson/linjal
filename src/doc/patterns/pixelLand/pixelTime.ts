@@ -64,14 +64,10 @@ export const spellOf = (flow: number, rounds: number, luck: number, share: numbe
 	return flow > 0 && at < share ? at / share : null;
 };
 
-/* The day. */
-
-/** When each comes up and goes down, in hours: a sun sets as the moon rises. */
 const UP_FROM = { sun: 5.5, moon: 20.2 };
 const UP_FOR = { sun: 15, moon: 9.6 };
 type TLightSort = keyof typeof UP_FROM;
 
-/** Behind the land for certain once it's this far below the horizon, of the way to its lowest. */
 const OUT_OF_SIGHT = 0.15;
 
 /** How high it stands at an hour, from -1 at its lowest to 1 at its highest, and how far across. */
@@ -84,7 +80,6 @@ const heightAt = (sort: TLightSort, hour: number) => {
 };
 
 interface ISky {
-	/** The picture's measures, in pixels, and the horizon's row. */
 	rows: number;
 	horizon: number;
 	unit: number;

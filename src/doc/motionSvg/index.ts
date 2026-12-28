@@ -16,7 +16,6 @@ export const startMotionSvg = (duration: number, options: IMotionSvgOptions = {}
 	return {
 		add: (list: IDisplayList, moment: Pick<IMoment, "share" | "isFrame">) =>
 			follower.add(list, moment.share, moment.isFrame),
-		/** Writes the file, saying how far along it is; what it gives back at the end is the file. */
 		write: () => new MotionWriter(follower, duration, options).write(),
 	};
 };

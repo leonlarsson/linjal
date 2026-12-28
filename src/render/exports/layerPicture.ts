@@ -3,7 +3,6 @@ import type { IBounds } from "#/lib/math";
 
 import { drawDisplayList } from "../canvas/drawCanvas";
 
-/** Large enough for paper or a large screen, and small enough for a browser to hold. */
 const MOST_PIXELS = 24_000_000;
 
 /** How many pixels to one of a document's px a picture of `box` has at most. */
@@ -56,7 +55,6 @@ const isAllSolid = ({ data }: ImageData) => {
 	return true;
 };
 
-/** How fine glass is in an SVG: twice the document's own size, or as fine as fits. */
 const SVG_SCALE = 2;
 
 /** What's behind glass, as an SVG shows it across the whole document: a picture's address. */

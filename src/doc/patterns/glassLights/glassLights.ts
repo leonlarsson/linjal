@@ -88,7 +88,6 @@ const waysOf = (shape: TGlassShape, count: number) => {
 	return ways;
 };
 
-/** What the outlines of a piece have in common, whatever their size. */
 interface IOutline {
 	own: TOwn;
 	shape: TGlassShape;
@@ -98,7 +97,6 @@ interface IOutline {
 	pointCount: number;
 }
 
-/** Whether rings stay round, as four curves. */
 const isRound = ({ own, shape }: Pick<IOutline, "own" | "shape">) =>
 	shape === "bubble" && own.angularity === 0 && own.wobbleDepth === 0;
 
@@ -133,7 +131,6 @@ const edgeAfter = (i: number, count: number, handles: [TVec, TVec] | null = null
 	isHidden: false,
 });
 
-/** A round ring's middle line: four curves. */
 const roundRing = (outline: IOutline, radius: number) => {
 	const [x, y] = outline.middle;
 	const bent = bentBy(outline);
@@ -167,7 +164,6 @@ const bandRing = (outline: IOutline, inner: number, outer: number) => {
 	const [x, y] = outline.middle;
 	const bent = bentBy(outline);
 	const outAt = outlineOf(shape);
-	// Cut to straight sides, the corners are its own and fall on points spread evenly.
 	const ways =
 		own.angularity > 0
 			? evenly(Math.ceil(pointCount / own.cornerCount) * own.cornerCount)
@@ -192,7 +188,6 @@ const bandRing = (outline: IOutline, inner: number, outer: number) => {
 	};
 };
 
-/** A gradient that runs round a middle, on a shape. */
 const roundPaint = (points: TPoint[], [x, y]: TVec, stops: TGradientStop[]) => {
 	const xs = points.map((p) => p.x);
 	const ys = points.map((p) => p.y);
@@ -225,21 +220,18 @@ const unevenly = (random: () => number, waves: number) => {
 			(all * 4.4);
 };
 
-/** A line of light round a piece: where it lies, how it falls off and how bright it is there. */
 interface IGleam {
 	/** How far in from the rim, in radii, and how much further on one side than on the other. */
 	deep: number;
 	leans: number;
 	towards: number;
 	wide: number;
-	/** How far its light runs inward past its own width, in widths. */
 	soft: number;
 	much: (way: number) => number;
 	/** Which of the colors there are the most of, as shares of the way round them. */
 	tint: (way: number) => number;
 }
 
-/** How many places on the way round light is worked out at once, for every ring to look up. */
 const PLACES = 360;
 
 /** What goes round a piece, worked out once and then looked up, since every ring asks for it. */
@@ -254,10 +246,8 @@ const lookedUp = (at: (way: number) => number) => {
 	};
 };
 
-/** How much of a color there is, by how far round the colors it is from where they start. */
 const shareOfColor = lookedUp((turn) => 0.3 + 1.1 * (0.5 + 0.5 * Math.cos(turn)) ** 1.6);
 
-/** How many stops a ring has on its way round. */
 const ROUND = 72;
 
 const STOPS = 12;
@@ -320,14 +310,12 @@ export const glassLights = (options: TPattern): IPatternMade => {
 		const shape = glassShapeOf(one, { shape: own.shape, seed });
 		const rim = clamp(own.rimWidth * one.rim, 0.02, 1);
 		const n = lights.length;
-		// Light comes from one side, and is seen again on the far one, where glass gathers it.
 		const narrow = 0.6 + (1 - own.litShare) * 9;
 		const lit = (way: number) =>
 			((1 + Math.cos(way - from)) / 2) ** narrow +
 			0.6 * ((1 - Math.cos(way - from - 0.35)) / 2) ** (narrow * 1.6) +
 			own.litShare ** 3 * 0.6;
 		const uneven = Array.from({ length: 16 }, (_, i) => unevenly(random, i % 4 === 3 ? 14 : 9));
-		// What glints runs round as it flows, some of it each way.
 		const spun = (i: number) => (way: number) =>
 			uneven[i % uneven.length](way - flow * (i % 3 === 1 ? 1 : -2 + (i % 2) * 3));
 		const glint = (i: number, sharp: number) => {
@@ -369,7 +357,6 @@ export const glassLights = (options: TPattern): IPatternMade => {
 				much: (way) => 0.03 + lit(way) * 0.42 * third(way),
 				tint: tintOf(2),
 			},
-			// The rims seen again inside, off to one side and brightest there.
 			...Array.from({ length: own.echoCount }, (_, e): IGleam => {
 				const shine = glint(3 + e, 2.2);
 				const towards = from + (rolls[4 + e] - 0.5) * 2.2 + (e % 2) * Math.PI;
@@ -386,10 +373,8 @@ export const glassLights = (options: TPattern): IPatternMade => {
 					tint: tintOf(3 + e),
 				};
 			}),
-			// Slivers of light that got past it, bent as it is.
 			...(own.sparkAmount > 0
 				? [0, 1, 2].map((k): IGleam => {
-						// Finer on a large one, whose own light is large enough.
 						const fine = Math.min(1, 0.4 / (one.size * own.scale)) ** 0.7;
 						const shine = glint(11 + k, 13 - own.sparkAmount * 8);
 
@@ -504,7 +489,6 @@ export const glassLights = (options: TPattern): IPatternMade => {
 		};
 
 		const drawn = (at: TVec, size: number, faded: number, step: number) => {
-			// Rings of light one in the other, closest at the rim, where the light changes fastest.
 			const places: number[] = [1];
 			const next = (away: number) =>
 				Math.min(
@@ -642,7 +626,6 @@ export const glassLights = (options: TPattern): IPatternMade => {
 			...(own.grainStrength > 0
 				? isLight
 					? [
-							// Dark specks break up the light, and a few of each color lie over all of it.
 							grain("Dark grain", colors[0], 0.95, 1, "normal"),
 							...lights
 								.slice(0, 3)

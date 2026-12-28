@@ -22,18 +22,14 @@ export interface IFinish {
 	/** How light it is by itself, 0 to 7. */
 	shade: number;
 	texture?: ITexture;
-	/** What it looks like by a rule of its own, over the texture: panes, stripes, a clock. */
 	look?: TLook;
 	glows?: boolean;
-	/** Takes the snow that lies on the model. */
 	isBare?: boolean;
 }
 
 export interface IPlane {
-	/** Which way it faces, outward, and how far out it lies. */
 	n: T3;
 	d: number;
-	/** Where a texture starts on it, and which way it runs along and up. */
 	from: T3;
 	along: T3;
 	up: T3;
@@ -43,11 +39,9 @@ export interface IPlane {
 }
 
 interface IBounded {
-	/** Its corners: whatever holds them holds it. */
 	points: readonly T3[];
 	/** They're a box round it, and not its own. */
 	isLoose?: boolean;
-	/** What's taken out of it. */
 	cuts?: readonly TSolid[];
 }
 export interface ILoft extends IBounded {
@@ -62,7 +56,6 @@ export interface IBall extends IBounded {
 }
 export type TSolid = ILoft | IBall;
 
-/** Which way a texture runs on a face: along it, level, and up it. */
 const waysOn = (n: T3): { along: T3; up: T3 } => {
 	if (Math.abs(n[2]) > 0.999) {
 		return { along: [1, 0, 0], up: [0, 1, 0] };
@@ -99,7 +92,6 @@ export const loft = (
 	const round = isRound ? { from: low, axis: unit3(add(high, low, -1)) } : undefined;
 	const planes: IPlane[] = [];
 	const face = (corners: readonly T3[], finish: IFinish, isSide: boolean) => {
-		// The two longest sides from one corner say how it lies, whichever have run together in a point.
 		let across: T3 = [0, 0, 0];
 
 		for (let i = 0; i < corners.length; i++) {

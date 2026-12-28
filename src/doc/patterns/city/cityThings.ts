@@ -36,18 +36,14 @@ export interface ICityItem {
 }
 
 interface ICityListEntry {
-	/** What one is called where they're all alike, and the whole list. */
 	name: string;
 	names: string;
-	/** What an id in it starts with, and how many there can be. */
 	letter: string;
 	most: number;
 	/** The sorts to add, by what they're kept as; none where there's one sort. */
 	sorts: { value: string; label: string; hint?: string }[];
-	/** The setting that says which sort one is. */
 	sortKey?: string;
 	made: (item: { id: string; isPlaced: true }) => ICityItem;
-	/** What another one is like, beside being of its sort. */
 	startOf?: (sort: string, city: TCity) => object;
 }
 
@@ -100,7 +96,6 @@ export const CITY_LISTS: Record<TCityList, ICityListEntry> = {
 		most: MOST_CITY_CLOUDS,
 		sorts: [],
 		made: (item) => CityCloudsSchema.parse(item),
-		// Small ones first, then larger ones over them.
 		startOf: (_, { clouds }) => ({ size: [1, 0.55, 1.7][clouds.length % 3] }),
 	},
 	colorSets: {
@@ -140,7 +135,6 @@ export const newCityThing = (list: TCityList, city: TCity, id: string, sort?: st
 	});
 };
 
-/** How many of a number of things one of a list is, against the others, by its own amount. */
 interface IWeighed {
 	id: string;
 }

@@ -72,7 +72,6 @@ const halfReach = ({ width, height }: ISize, degrees: number): TVec => {
 	return [(width * cos + height * sin) / 2, (width * sin + height * cos) / 2];
 };
 
-/** How near a pattern has to be to cover the picture as it's turned. */
 const coveringZoom = (size: ISize, degrees: number) => {
 	const [across, down] = halfReach(size, degrees);
 
@@ -88,7 +87,6 @@ const matrixInFrame = (crop: TCrop, size: ISize): TMatrix => {
 	const { width, height } = size;
 	const zoom = zoomOfCrop(crop, size);
 	const [across, down] = scale(halfReach(size, crop.rotation), 1 / zoom);
-	// Which place of it is in the middle of the picture.
 	const x = across + crop.x * Math.max(width - across * 2, 0);
 	const y = down + crop.y * Math.max(height - down * 2, 0);
 	const turned = multiply(rotation(degToRad(crop.rotation)), scaling(zoom, zoom));
@@ -124,7 +122,6 @@ export const placeSeenAt = (crop: TCrop | null, size: ISize, seen: TVec): TVec =
 	return inShares(scale(rotate(by, degToRad(-crop.rotation)), 1 / zoom), size);
 };
 
-/** How far a place that's seen there is from the middle of the picture, as the pattern lies. */
 const awayFromMiddle = (seen: TVec, size: ISize, degrees: number) =>
 	rotate(sub(inPx(seen, size), inPx(MIDDLE, size)), degToRad(-degrees));
 
@@ -180,7 +177,6 @@ export const draggedCrop = (crop: TCrop, size: ISize, from: TVec, to: TVec): TCr
 	const away = awayFromMiddle(to, size, crop.rotation);
 	const reach = halfReach(size, crop.rotation);
 	const zoom = zoomOfCrop(crop, size);
-	// How much of the pattern can be seen at once with that place there: its nearest sides say.
 	const seen = ([0, 1] as const).flatMap((axis) => {
 		const side = axis === 0 ? size.width : size.height;
 
@@ -276,7 +272,6 @@ export const croppedShapes = (shapes: TShape[], crop: TCrop, box: TBox): TShape[
 				scaleX: own.scaleX * zoom,
 				scaleY: own.scaleY * zoom,
 			},
-			// A glow is measured on the page, whatever a shape's own size is.
 			glow: glow.enabled ? { ...glow, radius: glow.radius * zoom } : glow,
 		};
 	});

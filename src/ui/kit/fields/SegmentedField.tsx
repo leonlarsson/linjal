@@ -15,7 +15,6 @@ interface ISegmentOption<TValue extends string> {
 	label: string;
 	icon?: TIconName;
 	disabled?: boolean;
-	/** Why it's disabled, as a tooltip on it. */
 	disabledReason?: string;
 	/** What choosing it does, as a tooltip on it, where its label can't say it all. */
 	about?: string;

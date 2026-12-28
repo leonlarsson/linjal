@@ -27,7 +27,6 @@ import { itemsOfShape } from "./shapeItems";
 import { sheetOf } from "./sheet";
 import { stampsOf } from "./stamps";
 
-/** The last few patterns judged as they are at rest, by their settings and the box they fill. */
 const patternsRead = new Map<string, IInkReading>();
 
 const MOST_PATTERNS_READ = 12;
@@ -35,7 +34,6 @@ const MOST_PATTERNS_READ = 12;
 /** And what's under a document's sheets, where it's something else that moves; null where nothing does. */
 const docsRead = new WeakMap<TDoc, Map<string, IInkReading | null>>();
 
-/** What the finishes that go by a picture at rest have to know of it. */
 const readingOf = (
 	groups: IDrawGroup[],
 	sheet: IFinishSheet,
@@ -176,7 +174,6 @@ const cutsAsOne = (doc: TDoc) => {
 
 	return (posed: IPosedShape) => {
 		const { base, layers, masks, shape } = posed;
-		// What's cut off lies on the outline's own fill, where it has one: that's cut off with it.
 		const isUnder = cutters.has(base.id) && !shape.stroke.enabled && !shape.glow.enabled;
 
 		if (cuts.size === 0 || (masks.length === 0 && !isUnder)) {
@@ -203,7 +200,6 @@ const cutsAsOne = (doc: TDoc) => {
 			clips: [maskPathOf(mask)],
 		};
 		made.set(group.id, layer);
-		// Inside whatever fades the pattern as a whole, round what fades in it.
 		const outer = path.slice(0, at + 1).map(({ id }) => id);
 		const from = layers.filter(({ id }) => outer.includes(id)).length;
 
@@ -246,7 +242,6 @@ export const buildDisplayList = (given: TDoc, time: number, reach = 0): IDisplay
 				}
 			: null;
 	const cutAsOneOf = cutsAsOne(doc);
-	// Where each shape's drawing begins, for the finishes that take everything from one on.
 	const startOf = new Map<string, number>();
 
 	for (const posed of scene.shapes) {
@@ -272,7 +267,6 @@ export const buildDisplayList = (given: TDoc, time: number, reach = 0): IDisplay
 			continue;
 		}
 
-		// A rider's trail lies just under it.
 		for (const trail of scene.trails) {
 			if (trail.underShapeId === shape.id && trail.opacity > 0) {
 				groups.push({
@@ -305,7 +299,6 @@ export const buildDisplayList = (given: TDoc, time: number, reach = 0): IDisplay
 		const layers = cut ? cut.layers : posed.layers.length > 0 ? posed.layers : undefined;
 		const masks = cut ? posed.masks.filter((mask) => mask !== cut.mask) : posed.masks;
 		const clips = masks.length > 0 ? masks.map(maskPathOf) : undefined;
-		// A spotlight's beam in the air lies just under it, and fades with it.
 		const beam = shape.light.cone.enabled ? beamItemsOf(posed, lightReachOf(doc, shape)) : [];
 
 		if (beam.length > 0) {
@@ -351,9 +344,6 @@ export const buildDisplayList = (given: TDoc, time: number, reach = 0): IDisplay
 			});
 		}
 
-		// Its stamps lie over its own line, each stamped shape as it looks, in the line's
-		// opacity, groups and masks and in the stamped group's own; one draw group per stamped
-		// shape holds all its stamps, or one per stamp where a mask of its own clips it there.
 		if (stamped && stamped.placements.length > 0) {
 			for (const member of stamped.members) {
 				const theirs = itemsOf(member);

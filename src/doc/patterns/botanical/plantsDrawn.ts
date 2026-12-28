@@ -40,10 +40,8 @@ const RIB = 0.03;
  * edge, and would leave nothing of the leaflets of a small one.
  */
 const MOST_RIM = 0.25;
-/** How wide a leaf is, or one of the leaflets it's made of. */
 const narrowestOf = ({ form, width, partCount, cutDepth }: ILeafGrown["leaf"], length: number) =>
 	form === "frond" ? ((length * 0.7) / partCount) * lerp(0.92, 0.5, cutDepth) : length * width;
-/** How much wider its stalk is where it leaves the stem. */
 const STALK_FOOT = 1.5;
 
 const drawLeaf = (drawing: IDrawing, thing: ILeafGrown, { at, turn, grew, way }: ISeat) => {
@@ -146,7 +144,6 @@ const drawBerries = (drawing: IDrawing, thing: IBerriesGrown, { at, turn }: ISea
 	const green = inks.of(stem.species.stemColorNumber);
 	const count = berries.berryCount;
 	const heading = thing.heading + turn;
-	// As large as leaves each clear of the next, laid as they are.
 	const room = 0.83 / Math.sqrt(count);
 	const each = radius * (count === 1 ? 0.5 : room / (1 + room));
 	const places = Array.from({ length: count }, (_, i): TVec => {
@@ -164,7 +161,6 @@ const drawBerries = (drawing: IDrawing, thing: IBerriesGrown, { at, turn }: ISea
 		at[0] - Math.cos(heading) * radius * far,
 		at[1] - Math.sin(heading) * radius * far,
 	];
-	// Their stalks part from the stem one by one, each in a bow of its own.
 	put(
 		UNDER,
 		{ color: green, lineWidth: Math.max(fine, radius * 0.06) },
@@ -190,7 +186,6 @@ const drawBerries = (drawing: IDrawing, thing: IBerriesGrown, { at, turn }: ISea
 	body(BODY, { color, rim: rim * 0.6 }, loops);
 
 	if (berries.form === "seed") {
-		// A seed head wears a flat crown.
 		const crowns = places.map((place): ILoop => {
 			const way = wayOf(place);
 			const on: TVec = [place[0] + Math.cos(way) * r, place[1] + Math.sin(way) * r];

@@ -8,7 +8,6 @@ import styles from "./ExampleFilters.module.css";
 interface IExampleFiltersProps {
 	lookedFor: ILookedFor;
 	onChange: (patch: Partial<ILookedFor>) => void;
-	/** How many are found, and of how many. */
 	count: number;
 	total: number;
 	search: RefObject<HTMLInputElement | null>;

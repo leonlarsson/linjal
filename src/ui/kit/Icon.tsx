@@ -147,7 +147,6 @@ import { PixelIcon } from "../pixelLook/PixelIcon";
  * the icon library, so swapping a glyph (or the library) happens here and nowhere else.
  */
 const ICONS = {
-	// Tools.
 	select: MousePointer2,
 	edit: MousePointer,
 	pen: PenTool,
@@ -165,7 +164,6 @@ const ICONS = {
 	hand: Hand,
 	zoom: Search,
 	zoomIn: ZoomIn,
-	// History and playback.
 	logOut: LogOut,
 	undo: Undo2,
 	redo: Redo2,
@@ -178,7 +176,6 @@ const ICONS = {
 	record: Circle,
 	keyframe: Diamond,
 	keyframeFilled: Diamond,
-	// Everyday actions.
 	plus: Plus,
 	minus: Minus,
 	trash: Trash,
@@ -203,7 +200,6 @@ const ICONS = {
 	menu: Menu,
 	reset: RefreshCcw,
 	grip: GripVertical,
-	// Files.
 	download: Download,
 	printer: Printer,
 	coffee: Coffee,
@@ -216,7 +212,6 @@ const ICONS = {
 	mask: Scan,
 	image: Image,
 	film: Film,
-	// The view and its helpers.
 	grid: Grid3x3,
 	pixel: Scan,
 	crop: Crop,
@@ -228,7 +223,6 @@ const ICONS = {
 	symmetry: SquareAxisDashedVertical,
 	fit: Fullscreen,
 	maximize: Maximize2,
-	// Arranging.
 	selectPixels: SquareDashed,
 	flipH: CaretsFromAxisDashedVertical,
 	flipV: CaretsFromAxisDashedHorizontal,
@@ -252,7 +246,6 @@ const ICONS = {
 	subtract: SquaresSubtract,
 	intersect: SquaresIntersect,
 	exclude: SquaresExclude,
-	// Points, edges and surfaces.
 	spline: Spline,
 	corner: Angle,
 	smooth: Tangent,
@@ -263,7 +256,6 @@ const ICONS = {
 	surface: Pentagon,
 	dashes: LineStyle,
 	glow: SunDim,
-	// Shapes and effects.
 	triangle: Triangle,
 	shapes: Shapes,
 	sun: Sun,
@@ -284,7 +276,6 @@ const ICONS = {
 	folds: FoldedMap,
 	ribs: Columns4,
 	screen: Tv,
-	// Panels and status.
 	layers: Layers,
 	timeline: ChartNoAxesGantt,
 	clock: Clock,
@@ -294,7 +285,6 @@ const ICONS = {
 	info: Info,
 	book: BookOpen,
 	warning: TriangleExclamationPoint,
-	// The pointer shown while a number is dragged by its label.
 	scrub: MoveHorizontal,
 	move: Move,
 } satisfies Record<string, LucideIcon>;

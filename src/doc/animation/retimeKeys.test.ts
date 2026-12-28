@@ -73,7 +73,6 @@ describe("keyframes retimed together", () => {
 			[5, 10],
 			[6, 0],
 		]);
-		// Each run leaves its first keyframe the way the first run did.
 		expect(
 			track.keys.filter((one) => one.time % 2 === 0 && one.time < 6).map((one) => one.ease),
 		).toEqual(["easeIn", "easeIn", "easeIn"]);

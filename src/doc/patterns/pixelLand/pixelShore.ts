@@ -8,11 +8,9 @@ import { paintPebble, paintTuft } from "./pixelStones";
 /** Wooded land in the water: a shore that comes in from one side, or an island. */
 
 export interface IShore {
-	/** The columns it lies between, and the row of its waterline at the end nearer the middle. */
 	from: number;
 	to: number;
 	foot: number;
-	/** How tall its tallest trees are. */
 	tall: number;
 	seed: number;
 	light: number;
@@ -23,7 +21,6 @@ export interface IShore {
 	unit: number;
 }
 
-/** The waterline, which comes nearer towards the picture's side, and the ground over it. */
 const linesOf = ({ from, to, foot, tall, seed, side, unit }: IShore) => {
 	const wide = Math.max(to - from, 1);
 	/** How far in from its tip a column is, from 0 to 1. */
@@ -67,7 +64,6 @@ export const paintShore = (brush: TBrush, shore: IShore, columns: number) => {
 	const last = Math.min(Math.ceil(to), columns);
 	const sunAt = (x: number) => bumpsOf(seed + 63, x / (unit * 0.16), 0.5);
 	const wide = to - from;
-	// The trees behind stand on the far side of it, and hide the ground's edge.
 	const place = (n: number, i: number) =>
 		from + ((i + 0.15 + chanceOf(seed, i, n) * 0.7) / n) * wide;
 	const heightAt = (x: number) => {
@@ -133,7 +129,6 @@ export const paintShore = (brush: TBrush, shore: IShore, columns: number) => {
 		}
 	}
 
-	// Pale stones along the water, heaped up at its tip.
 	const stones = Math.round(wide / (unit * 0.014));
 
 	for (let i = 0; i < stones; i++) {

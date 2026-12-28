@@ -18,7 +18,6 @@ import type { TPattern } from "./patternSchema";
 import type { ICarried } from "./remake";
 import type { IPatternMade } from "./shared/parts";
 
-/** In how many of a shape's points it's asked how far the shape is from where it was made. */
 const PLACES_ASKED = 9;
 
 /** How near those answers must be to each other, in px, for the shape to have moved as it was. */
@@ -72,13 +71,11 @@ const asMade = new WeakMap<TPattern, TShape[]>();
 /** What was done to a pattern in a document since it was made. */
 interface IDoneTo {
 	shapes: TShape[];
-	/** What its settings make, in their order. */
 	made: TShape[];
 	/** For each of its shapes, its place among those; null for one that isn't of them. */
 	madeAt: (number | null)[];
 	/** How it has been moved, null when it's where it was made. */
 	carried: ICarried | null;
-	/** Which of its shapes were hidden by hand (or by Solo), by place: a kind hides some itself. */
 	hidden: Set<number>;
 }
 

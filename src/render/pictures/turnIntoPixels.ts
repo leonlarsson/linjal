@@ -37,7 +37,6 @@ export interface IPixelsFrom {
 	pixelSize: number;
 	/** A palette's id, or null for the drawing's own colors. */
 	paletteId: string | null;
-	/** How many of its own colors. */
 	colorCount: number;
 	/** 0 to 1: how much of the grid of dots between two colors there is. */
 	dither: number;
@@ -68,7 +67,6 @@ const listAt = (doc: TDoc, shapeIds: ReadonlySet<string> | null, time: number): 
 		: list;
 };
 
-/** Where the picture goes: the artboard, or round what's selected, a whole number of pixels each way. */
 const placeOf = (doc: TDoc, { shapeIds, pixelSize }: IPixelsFrom) => {
 	const box: IBounds | null = shapeIds
 		? artworkBox(doc, shapeIds)
@@ -96,7 +94,6 @@ const placeOf = (doc: TDoc, { shapeIds, pixelSize }: IPixelsFrom) => {
 
 const breath = () => new Promise<void>((resolve) => window.setTimeout(resolve));
 
-/** Draws it at some moments; whoever makes many of them is let breathe between. */
 const maker = (doc: TDoc, options: IPixelsFrom) => {
 	const place = placeOf(doc, options);
 
@@ -179,7 +176,6 @@ export const pixelsAt = (doc: TDoc, options: IPixelsFrom, time: number): TShape 
 	});
 };
 
-/** How many of a loop's moments the colors are picked from. */
 const MOMENTS_FOR_COLORS = 8;
 
 /** It as a picture with a frame for each moment of the loop, or a still one where that's asked. */

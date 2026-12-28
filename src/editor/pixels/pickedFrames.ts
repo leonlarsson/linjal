@@ -52,7 +52,6 @@ export const pickFrame = (
 	const had = pickedFramesOf(pixels, shown);
 
 	if (how === "one-more") {
-		// The one shown stays: something has to be drawn on.
 		pick(
 			had.includes(frameId)
 				? had.filter((id) => id !== frameId || id === shown)
@@ -71,7 +70,6 @@ export const pickFrame = (
 export const pickAllFrames = ({ frames }: TPixels, isAll: boolean) =>
 	pick(isAll ? frames.map(({ id }) => id) : []);
 
-/** The layer as a picture has it now. */
 const layerIn = ({ layers }: TPixels, layerId: string) =>
 	layers.find((one): one is TPaintLayer => one.id === layerId && isPaintLayer(one));
 

@@ -33,7 +33,6 @@ import styles from "./HomeScreen.module.css";
 /** What a drawn line turns into in the large tile. */
 const LARGE_LOOK = lineLookOf("paths");
 
-/** The tiles beside it: what stands in each at first, and what a line becomes there. Another is another entry. */
 const STILL_TILES = [
 	{ id: "first", pieceId: "ember", look: lineLookOf("bands") },
 	{ id: "second", pieceId: "highlands", look: lineLookOf("hexagons") },
@@ -83,7 +82,6 @@ const FirstScreen = ({ kept, read, isReturning }: IFirstScreenProps) => {
 	const swap = useRef<HTMLButtonElement>(null);
 	const hasSwapped = useRef(false);
 	useEffect(() => {
-		// The button pressed is gone with its band: its counterpart has the keyboard then.
 		if (hasSwapped.current) {
 			swap.current?.focus({ preventScroll: true });
 		}

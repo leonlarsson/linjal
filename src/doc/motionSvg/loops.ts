@@ -9,11 +9,9 @@ import { PathTrack } from "./follow";
 /** Loops and lines of a path that are drawn as one, from the moment they come until they go. */
 export interface ILoopTrack {
 	path: PathTrack;
-	/** At which moments of the whole animation it's there. */
 	isThere: Uint8Array;
 }
 
-/** Where each loop (or open line) of a make begins: which letter, and which number. */
 interface IStarts {
 	letters: number[];
 	numbers: number[];
@@ -46,7 +44,6 @@ const startsOf = (make: string): IStarts | null => {
 	return starts;
 };
 
-/** The boxes round a row's loops, four numbers each: left, top, right, bottom. */
 const boxesOf = (make: string, { letters, numbers }: IStarts, row: ArrayLike<number>) => {
 	const count = letters.length - 1;
 	const boxes = new Float64Array(count * 4);
@@ -81,16 +78,11 @@ const MOST_GONE = 0.5;
 /** How many before and after the one that's expected are tried before looking everywhere. */
 const LOOK_ROUND = 4;
 
-/**
- * How many moments a loop has to be there for, taken over all of them, to be worth following: a
- * path of its own says when it comes and goes, which takes as long as saying it that many times.
- */
 const WORTH_FOLLOWING = 6;
 
 /** How near two loops of a fill come before they're drawn as one, in px. */
 const TOUCHING = 1;
 
-/** Something that's found by where it is, among many. */
 class Places {
 	private readonly cells = new Map<string, number[]>();
 	private readonly size: number;
@@ -121,7 +113,6 @@ class Places {
 	}
 }
 
-/** What's drawn as one: starts out as each by itself. */
 class Bunches {
 	private readonly parents: number[] = [];
 
@@ -152,7 +143,6 @@ class Bunches {
 	}
 }
 
-/** How far apart two boxes are: the most any side of them is. */
 const boxesApart = (one: Float64Array, i: number, other: Float64Array, j: number) => {
 	let most = 0;
 
@@ -241,14 +231,12 @@ const SLANTS = Array.from({ length: 12 }, (_, i) => (i * Math.PI) / 12)
 	.filter((_, i) => i % 6 !== 0)
 	.map((angle) => [Math.cos(angle), Math.sin(angle)]);
 
-/** A row's loops, by where each one's numbers are. */
 interface ILoops {
 	row: ArrayLike<number>;
 	make: string;
 	starts: IStarts;
 }
 
-/** Whether there's a gap between two loops along one of the slants. */
 const hasGap = ({ row, make, starts: { letters, numbers } }: ILoops, i: number, j: number) =>
 	SLANTS.some(([dx, dy]) => {
 		const [one, other] = [i, j].map((loop) => {
@@ -282,7 +270,6 @@ const areaOf = ({ row, starts: { numbers } }: ILoops, loop: number) => {
 	return area;
 };
 
-/** Whether two loops meet in a point they both have, as pieces of one thing do. */
 const isShared = ({ row, starts: { numbers } }: ILoops, i: number, j: number) => {
 	const keyAt = (at: number) => `${Math.round(row[at] * 50)} ${Math.round(row[at + 1] * 50)}`;
 	const points = new Set<string>();
@@ -306,9 +293,7 @@ const MOST_CROSSED = 1000;
 /** Loops of a fill that can't be drawn apart, found as they come to touch. */
 class Touching {
 	private readonly bunches: Bunches;
-	/** Whether loops that cross fill what either of them does, as they do drawn apart. */
 	private readonly fillsBoth: boolean;
-	/** Pairs that have been looked at, and can cross. */
 	private readonly crossing = new Set<number>();
 
 	constructor(bunches: Bunches, fillsBoth: boolean) {

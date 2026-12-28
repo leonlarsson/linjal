@@ -8,7 +8,6 @@ let spot: TVec | null = null;
 /** The text shape whose words the dialog is changing, or null when it's writing a new one. */
 let targetId: string | null = null;
 
-/** The line the next text is set along: the one the Text tool was clicked on. */
 let lineId: string | null = null;
 
 export const textSpot = () => spot;

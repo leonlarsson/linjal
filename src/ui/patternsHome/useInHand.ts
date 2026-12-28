@@ -100,7 +100,6 @@ export const useInHand = (offered: IPatternPicture, sheet: TSheet) => {
 		offered,
 		change,
 		pick: (set: IColorSet) => change(withColorSet(picture, set)),
-		/** One that's been stretched narrow takes the prints that are composed for that. */
 		randomize: () =>
 			change(
 				pressed(picture, stretchOf(picture) && picture.width < picture.height ? "upright" : sheet),
@@ -110,7 +109,6 @@ export const useInHand = (offered: IPatternPicture, sheet: TSheet) => {
 		isKnown,
 		/** Nothing has been pressed: it's the offered one, with its ready-made picture. */
 		isAsOffered: isAsOffered || !isKnown,
-		/** They had a pattern when they came. */
 		isReturning: inHand !== null,
 		/** It's still that one, whatever was changed of it here: a hand passing over it leaves it as it is. */
 		isFromBefore: inHand !== null && throwOf(inHand.history.picture) === throwOf(picture),

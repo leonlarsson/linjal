@@ -20,7 +20,6 @@ const { values: options, positionals: kinds } = parseArgs({
 		times: { type: "string", default: "20" },
 		throws: { type: "string", default: "0" },
 		only: { type: "string" },
-		/** Another copy of the repo to look at, left as it is. */
 		root: { type: "string", default: resolve(dirname(fileURLToPath(import.meta.url)), "..") },
 	},
 });
@@ -80,7 +79,6 @@ for (const name of [
 	};
 }
 
-// The test's own file gives the pictures: its tests are left out, and what they use is handed on.
 const NO_TESTS = `const none = () => none;
 none.each = none;
 const [describe, it, expect] = [none, none, none];`;
@@ -132,7 +130,6 @@ const drawnNow = async () => {
 
 	for (const kind of kinds) {
 		for (let seed = 1; seed <= Number(options.throws); seed++) {
-			// Part of the way through its loop, where one that flows is.
 			const settings = { ...from.randomPattern(seed, kind), flowShift: (seed * 0.37) % 1 };
 			all.push([`throw ${seed} of ${kind}`, () => ({ ...plain, settings }), {}]);
 		}
@@ -164,7 +161,6 @@ const drawnNow = async () => {
 	return drawn;
 };
 
-/** In a few words, what's another between two drawings of one picture. */
 const differenceOf = (before, after) => {
 	const pointsIn = ({ places }) => places.reduce((sum, own) => sum + own.length / 3, 0);
 	const [from, to] = [pointsIn(before), pointsIn(after)];
@@ -201,7 +197,6 @@ try {
 		console.log(`  - ${name}`);
 	}
 
-	/** By name, how often each changed and how the first time. */
 	const changed = new Map();
 	const times = Number(options.times);
 

@@ -20,7 +20,6 @@ import styles from "../PatternSettings.module.css";
 /** How large a motif is in its row's picture, in px. */
 const SAMPLE_SIZE = 20;
 
-/** Motifs' lines round their middle, each worked out once: a list of them is redrawn as a slider moves. */
 const samplePaths = new Map<TChosenMotif["motif"], string>();
 
 const samplePathOf = (id: TChosenMotif["motif"]) => {

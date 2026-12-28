@@ -26,11 +26,9 @@ export const isMirrorOf = (path: string, way: "warp" | "weft") =>
 	path === (way === "warp" ? "weave.mirrorsWarpStripes" : "weave.mirrorsWeftStripes");
 
 interface IWeaveStripesProps {
-	/** The strands that run down, or those that run across. */
 	way: "warp" | "weft";
 	settings: TPatternSettings;
 	keyOf: (path: string, name: string) => ReactNode;
-	/** The switch that has them run back again. */
 	mirror: ReactNode;
 	onChange: (weave: Partial<TPatternSettings["weave"]>) => void;
 }

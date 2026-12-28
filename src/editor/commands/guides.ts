@@ -281,9 +281,7 @@ export const snapDragToGuides = (box: IBounds, move: TVec) =>
 /** A side of what's being resized that follows the pointer. */
 export interface IFollowingSide {
 	axis: TGuide["axis"];
-	/** How the sizes across and down change for it: one of them, or both where they're held together. */
 	along: TVec;
-	/** Where it is when what's resized is this many times as wide and as tall. */
 	at: (factors: TVec) => number;
 	/** Roughly how far it moves for a step of 1 along `along`. */
 	span: number;

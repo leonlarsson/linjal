@@ -10,13 +10,11 @@ import { measurePath, sizedCurves, startOnPath } from "../text/textOnPath";
 import { LETTERING } from "./lettering";
 import { letterOutlines, NO_STROKE } from "./streetKit";
 
-/** The app's fonts the baked lettering was taken from, by the name a text gives its font. */
 const BAKED = { grotesk: "grotesk", anton: "poster" } as const;
 
 interface ITextOnLineOptions {
 	content: string;
 	fontId: keyof typeof BAKED;
-	/** The height of the font's em box. */
 	size: number;
 	letterSpacing?: number;
 	fill: TPaint;
@@ -41,7 +39,6 @@ export const textOnLine = (
 	const isClosed = chain?.isClosed ?? false;
 	const path = measurePath({ curves, isClosed });
 
-	// Where every letter stands in the run, from its start.
 	const characters = [...content];
 	const stands: { character: string; middle: number; advance: number }[] = [];
 	let x = 0;
@@ -64,7 +61,6 @@ export const textOnLine = (
 		const cos = Math.cos(angle);
 		const sin = Math.sin(angle);
 
-		// Drawn around the middle of its own width on the baseline, then turned and put on the line.
 		for (const subpath of letterOutlines(character, [0, -height / 2], height, {
 			font,
 			tracking: 0,

@@ -3,26 +3,19 @@ import type { TMaterial } from "../ramps";
 
 import { hashAt, type ISheet } from "./sheet";
 
-/** Trees of a wood, each a few strokes: small ones far off, and a hundred of them in a moment. */
-
 interface ITree {
 	x: number;
-	/** The row its foot stands on. */
 	y: number;
 	tall: number;
-	/** Anything: which one it is. */
 	salt: number;
 	of: TMaterial;
-	/** How light it is by itself. */
 	shade: number;
 	/** How much lighter its sunny side is than the other. */
 	contrast: number;
 }
 
-/** From how tall a fir has boughs of its own. */
 const NEAR = 32;
 
-/** A fir close by: boughs that hang from its trunk, each with needles below and light along its back. */
 const drawNearFir = (sheet: ISheet, { x, y, tall, salt, of, shade, contrast }: ITree) => {
 	const wide = tall * (0.23 + hashAt(salt, 1) * 0.05);
 
@@ -40,7 +33,6 @@ const drawNearFir = (sheet: ISheet, { x, y, tall, salt, of, shade, contrast }: I
 	for (let up = tall * 0.07; up < tall * 0.98; up += step) {
 		const t = up / tall;
 
-		// From the back to the front: the sides first, then those that come towards us.
 		for (const way of [-1, 1, -0.72, 0.76, -0.4, 0.42, 0]) {
 			bough++;
 			const own = hashAt(salt, bough, 3);
@@ -95,13 +87,11 @@ export const drawFir = (sheet: ISheet, tree: ITree) => {
 		const at = Math.round(y - tall + row);
 
 		if (row >= crown) {
-			// In the haze a trunk is as pale as the rest.
 			sheet.put(Math.round(x), at, shade > 3.4 ? of : "wood", Math.max(shade - 2, 1.2));
 			continue;
 		}
 
 		const t = row / crown;
-		// Within a tier it widens to its hem, and the next starts further in.
 		const hem = (row % tier) / tier;
 		const half = Math.max(wide * (t * 0.86 + 0.02) * (0.62 + hem * 0.5), row < 2 ? 0 : 0.7);
 		const [left, right] = [Math.round(x - half), Math.round(x + half)];

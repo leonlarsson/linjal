@@ -245,11 +245,8 @@ export const centerOrigins = () => eachSelected(centerOrigin);
 
 /** Where a row dragged in the layer list lands. */
 export type TLayerDrop =
-	/** Beside a shape (above is later in the document), in whatever group that shape is in. */
 	| { besideShapeId: string; side: "above" | "below" }
-	/** Beside a whole group, in whatever group that one is in. */
 	| { besideGroupId: string; side: "above" | "below" }
-	/** Inside a group, on top. */
 	| { intoGroupId: string };
 
 /** Drops a shape, or a whole group, somewhere else in the layer list. */
@@ -280,7 +277,6 @@ export const dropInLayers = (what: { shapeId: string } | { groupId: string }, to
 			const ids = groupIdsUnder(doc, groupId);
 			const members = rest.filter((shape) => shape.groupId !== null && ids.has(shape.groupId));
 
-			// Nowhere to land beside or inside what's being dragged itself.
 			if (!group || members.length === 0 || movedGroups.has(groupId)) {
 				return;
 			}

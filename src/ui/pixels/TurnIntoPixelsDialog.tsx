@@ -17,7 +17,6 @@ import {
 
 import { Dialog, Hint, NumberField, SegmentedField, SelectField } from "../kit";
 
-/** What stands for the drawing's own colors in the list of palettes. */
 const OWN = "own";
 
 const TurnForm = ({ onClose }: { onClose: () => void }) => {
@@ -62,7 +61,6 @@ const TurnForm = ({ onClose }: { onClose: () => void }) => {
 		};
 	}, [setPlaying]);
 
-	/** The document's shapes with the picture in place of what it was made from, which stays, hidden, under it. */
 	const withPicture = (shapes: readonly TShape[], picture: TShape) => {
 		const from = shapeIds && new Set(shapeIds);
 		const above = from ? shapes.map(({ id }) => from.has(id)).lastIndexOf(true) + 1 : shapes.length;

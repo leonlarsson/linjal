@@ -23,7 +23,6 @@ const FOLLOWED_FRAMES = 8;
 
 const restedAt = (time: number) => Math.round(time * RESTED_FRAME_RATE) / RESTED_FRAME_RATE;
 
-/** The time the page's settings are shown at: the playhead's once it rests. */
 const followedTimeOf = (clock: IPlayClock) => {
 	if (!clock.isRunning()) {
 		return clock.now();
@@ -42,7 +41,6 @@ interface ILoopPlayBarProps {
 	keyTimes: number[];
 }
 
-/** The play bar of a loop, which follows its clock by itself. */
 const LoopPlayBar = ({ clock, duration, ...bar }: ILoopPlayBarProps) => {
 	const time = useSyncExternalStore(
 		clock.listen,

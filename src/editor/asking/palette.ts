@@ -107,7 +107,6 @@ const withoutKeys = (): ICommand[] => [
 	),
 ];
 
-/** Every word typed is somewhere in the text. */
 const matches = (text: string, words: string[]) => {
 	const lowered = text.toLowerCase();
 
@@ -172,7 +171,6 @@ export const paletteCommands = (
 				run: () => editor().select({ ...NO_SELECTION, shapeIds: [shape.id] }),
 			})),
 	].slice(0, LAYER_LIMIT);
-	// The settings: the inspector's own search, from every tab, finds them by name.
 	const typed = query.trim();
 	const settings: ICommand & { id: string } = {
 		id: "setting:search",

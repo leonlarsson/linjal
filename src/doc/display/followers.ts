@@ -79,15 +79,12 @@ const measuredLineOf = (shape: TShape) => {
  * origin, a group by the middle of everything in it. The line is taken as it's drawn at this
  * moment, so moving, reshaping or animating the line takes its riders with it.
  */
-/** How many pieces a trail is drawn in at most, and how long each is at least, on the page. */
 const TRAIL_PIECE_COUNT = 128;
 
 const TRAIL_PIECE_LENGTH = 2;
 
-/** A trail that fades is filled in this many bands at most, each a step fainter. */
 const TRAIL_BAND_COUNT = 24;
 
-/** The round end at the rider is this many straight pieces. */
 const TRAIL_CAP_STEPS = 10;
 
 /**
@@ -120,7 +117,6 @@ const trailBands = (
 			TRAIL_PIECE_COUNT,
 		);
 		const way = run.to >= run.from ? 1 : -1;
-		// Each spot along the run, from its far end to its near one, with the trail's sides there.
 		const spots = Array.from({ length: pieceCount + 1 }, (_, i) => {
 			const share = run.fromShare + ((run.toShare - run.fromShare) * i) / pieceCount;
 			const here = placeAt(run.from + ((run.to - run.from) * i) / pieceCount, way);
@@ -155,7 +151,6 @@ const trailBands = (
 			const last = spots[pieceCount];
 
 			if (to === pieceCount && run.toShare >= 1) {
-				// Round at the rider: half a circle from one side to the other, ahead of it.
 				for (let step = 1; step < TRAIL_CAP_STEPS; step++) {
 					const angle = last.heading + Math.PI / 2 - (Math.PI * step) / TRAIL_CAP_STEPS;
 					outline.push([
@@ -209,7 +204,6 @@ export const poseFollowers = (
 		);
 
 		if (follow.turnsWithLine) {
-			// The way the line runs on the page, a short step ahead of here.
 			const ahead = applyMatrix(line.matrix, [
 				here.spot[0] + Math.cos(here.angle),
 				here.spot[1] + Math.sin(here.angle),
@@ -251,7 +245,6 @@ export const poseFollowers = (
 					riderId,
 					underShapeId: shown.base.id,
 					bands,
-					// A shape's trail fades with it; a group's is in the layer the group fades as.
 					opacity: those.length === 1 && riderId === shown.base.id ? shown.shape.opacity : 1,
 					glowRadius: follow.trail.glowRadius,
 					blend: follow.trail.blend,
@@ -259,7 +252,6 @@ export const poseFollowers = (
 			}
 		}
 	};
-	// A group first, then what's in it: a moon rides its own line around a planet that rides another.
 	const groups = doc.groups.filter((group) => group.follow !== null);
 
 	if (groups.length > 0) {
@@ -269,7 +261,6 @@ export const poseFollowers = (
 			const members = shapes.filter((posed) =>
 				pathOfGroup(doc, posed.base.groupId).includes(group),
 			);
-			// How it rides, as its keyframes have it now.
 			const { follow } = poseGroup(doc, group, time);
 			// Its middle as the document has it, not as it's posed: what moves inside the group
 			// (a moon going round) mustn't shake the whole of it on its line.

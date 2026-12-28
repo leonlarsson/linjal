@@ -38,7 +38,6 @@ export const drawGeology = (sheet: TMapSheet) => {
 		);
 	};
 	const grid = sheet.gridOf(tilt, 5.5);
-	// The beds rise through the land by a whole round of their colors a loop.
 	const risen = sheet.flow * sheet.own.climb * units.length;
 	const [whole, part] = [Math.floor(risen), risen - Math.floor(risen)];
 	const bedAt = (high: number) => Math.floor(((high + 0.42) / 1.35) * beds - part) - whole;
@@ -73,7 +72,6 @@ export const drawGeology = (sheet: TMapSheet) => {
 	drawGrid(sheet, { color: ink, apart: 160, width: 0.6 });
 	drawTheRest(sheet, {});
 
-	// Faults cut across everything, with a tooth on the side that went down.
 	for (let i = 0; i < Math.round(2 * sheet.share("overprint")); i++) {
 		const off = i === 0 ? 0 : sheet.height * 0.36;
 		const fault = Array.from({ length: 60 }, (_, k): TVec => {
@@ -95,7 +93,6 @@ export const drawGeology = (sheet: TMapSheet) => {
 		}
 	}
 
-	// How the beds lie, and what they are.
 	const eraStyle = { color: ink, size: 10, isCentered: true, halo: null };
 
 	if (sheet.own.climb > 0) {
@@ -154,7 +151,6 @@ export const drawSurvey = (sheet: TMapSheet) => {
 	drawGrid(sheet, { color: inks.ink, apart: 120, width: 0.7, sort: "crosses" });
 	drawTheRest(sheet, {});
 	drawContourNumbers(sheet, heavy, inks.relief, inks.paper);
-	// Points sighted from one another.
 	const points = topsOn(sheet, 12);
 	const many = Math.round(points.length * sheet.share("overprint"));
 	points.slice(0, many).forEach((at, i) => {
@@ -259,7 +255,6 @@ export const drawLaserScan = (sheet: TMapSheet) => {
 			}
 
 			const light = clamp(0.5 + sheet.lightAt(...at) * 0.62 * amount, 0, 1);
-			// A bar of light goes over once a loop.
 			const past = mod(sweep - (at[0] / width + 0.5), 1);
 			const lit =
 				sweep === 0 ? 0 : Math.max(1 - past * 9, 0) * Math.min(sweep * 8, (1 - sweep) * 8, 1);
@@ -305,7 +300,6 @@ export const drawLaserScan = (sheet: TMapSheet) => {
 		5,
 	);
 	nameTowns(sheet, bright, { gap: 6, sizes: [8, 9.5, 12] });
-	// Squares picked out to be looked at closer.
 	const tops = topsOn(sheet, 10);
 	tops.slice(0, Math.round(10 * sheet.share("overprint"))).forEach((at, i) => {
 		const r = 20;

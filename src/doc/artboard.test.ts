@@ -46,7 +46,6 @@ const filled = (shape: TShape): TShape => ({
 	stroke: { ...shape.stroke, enabled: false },
 });
 
-/** A document whose artboard a pattern fills, under some artwork. */
 const patterned = (settings: Partial<TPattern> = {}, shapes: TShape[] = []): TDoc => {
 	const doc = newDoc({ width: 400, height: 300, shapes });
 	const whole = box(0, 0, 400, 300);
@@ -106,7 +105,6 @@ describe("the box a size makes", () => {
 		expect(boxWithSideAt(from, [0, 1], [5, 90], { isFromCenter: true })).toEqual(
 			box(0, -30, 100, 90),
 		);
-		// Past the side across from it, it stops.
 		expect(boxWithSideAt(from, [-1, 0], [500, 0])).toEqual(box(99, 0, 100, 60));
 	});
 
@@ -249,7 +247,6 @@ describe("a pattern that fills the artboard", () => {
 			"guilloche",
 			"botanical",
 			"engraving",
-			// Its rings run off the page, and which piece is the last on it is decided by a hair.
 			"glassLights",
 		];
 

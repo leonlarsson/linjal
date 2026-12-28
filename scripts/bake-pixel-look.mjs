@@ -21,13 +21,10 @@ import opentype from "opentype.js";
 const OUT = new URL("../src/ui/pixelLook/", import.meta.url).pathname;
 const BASE = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 
-/** A pixel of a letter, in the font's units, and how many of them the em box is tall. */
 const PIXEL = 100;
 const EM = 12;
-/** Rows from the top of a capital to the baseline, and below it. */
 const ABOVE = 7;
 
-/** The outline round a set of pixels: sides between a full and an empty one, joined end to end. */
 const outlineOf = (spots) => {
 	const full = new Set(spots.map(([x, y]) => `${x},${y}`));
 	const has = (x, y) => full.has(`${x},${y}`);
@@ -157,7 +154,6 @@ try {
 	const { letters, icons } = await page.evaluate(async () => {
 		const { charactersOf, spotsOfText } = await import("/src/doc/pixels/letters.ts");
 		const { ICON_GRIDS } = await import("/src/ui/pixelLook/iconGrids.ts");
-		/** The lines of an icon as whole pixels of a grid that has a middle one. */
 		const onGrid = (svg, side) => {
 			const middle = (side - 1) / 2;
 			const full = new Set();

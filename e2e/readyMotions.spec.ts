@@ -81,7 +81,6 @@ test("a text that's edited keeps moving, letter by letter, in the same undo step
 	await expect.poll(letters).toBe("Ann");
 	const steps = await read(page, (s) => s.past.length);
 
-	// A double click on a letter is one on the text: its words.
 	await act(page, (s) => s.setTime(s.doc.animation.duration / 2));
 	const stem = await read(page, (s) => {
 		const shape = s.doc.shapes.find((one) => one.name === "n" && !one.text);

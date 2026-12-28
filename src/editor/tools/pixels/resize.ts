@@ -10,13 +10,10 @@ import type { IPointer } from "../types";
 
 import { brushAt } from "./brush";
 
-/** A brush's size and hardness, dragged on the canvas. */
-
 /** How far up or down goes from solid to all dots, on the screen; the first of it changes nothing. */
 const HARDNESS_REACH = 160;
 const HARDNESS_SLACK = 8;
 
-/** While the brush's size and hardness are dragged: where that began, and what they were. */
 let resizing: { from: IPointer; tool: IPixelTool; tip: IBrushTip; perPixel: number } | null = null;
 
 export const beginResizing = (from: IPointer) => {

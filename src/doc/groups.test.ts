@@ -157,7 +157,6 @@ describe("a clipping mask", () => {
 				.filter((segment) => segment[0] === "M").length;
 		expect(squares("fill")).toBe(1);
 		expect(squares("stroke")).toBe(1);
-		// Unmasked, all ten are drawn.
 		const unmasked = { ...doc, groups: [{ ...doc.groups[0], isClipped: false }] };
 		const all = buildDisplayList(unmasked, 0).groups.find((each) => each.shapeId === row.id);
 		expect(
@@ -193,7 +192,6 @@ describe("a group as one thing", () => {
 		expect(applyMatrix(second.matrix, [200, 0])[0]).toBeCloseTo(100, 4);
 		// What isn't in the group stays put.
 		expect(applyMatrix(loose.matrix, [0, 300])).toEqual([0, 300]);
-		// And a spot on the page is found in the turned shape.
 		expect(applyMatrix(first.inverse, corner)[0]).toBeCloseTo(0, 4);
 	});
 
@@ -274,7 +272,6 @@ describe("a group's own motion", () => {
 			return posed && point ? applyMatrix(posed.matrix, [point.x, point.y]) : null;
 		};
 		const start = cornerAt(0);
-		// Set in the document, it applies at every time.
 		const moved = structuredClone(doc);
 		moved.groups[0].transform.x = 30;
 		const still = doc;

@@ -17,7 +17,6 @@ import { STILL_AT } from "./docStill";
 
 export type TDocPictureAsk =
 	| { kind: "show"; canvas: OffscreenCanvas; id: string; width: number; height: number }
-	/** In pixels, as the canvas is drawn. */
 	| { kind: "size"; width: number; height: number }
 	| { kind: "play"; isPlaying: boolean };
 
@@ -26,7 +25,6 @@ export interface IDocPictureReply {
 	outcome: "drawn" | "unreadable" | "failed";
 }
 
-/** Frames drawn out of sight, further and further on, to see what one costs. */
 const TRIED = 6;
 /** What a frame may cost to be played, in ms, and how much of the time is spent on drawing at most. */
 const MOST_COST = 26;
@@ -67,7 +65,6 @@ const drawOn = (target: OffscreenCanvas, at: number) => {
 	);
 };
 
-/** The middle one of a few frames: the first are slow for any document. */
 const triedCost = () => {
 	if (!canvas || !doc) {
 		return Number.POSITIVE_INFINITY;
@@ -79,7 +76,6 @@ const triedCost = () => {
 	for (let i = 0; i < TRIED; i++) {
 		const startedAt = performance.now();
 		drawOn(spare, (time + i / 30) % doc.animation.duration);
-		// Asked for a pixel, it has to have drawn them.
 		spare.getContext("2d")?.getImageData(0, 0, 1, 1);
 		costs.push(performance.now() - startedAt);
 	}
@@ -153,7 +149,6 @@ export const playDoc = async (data: TDocPictureAsk, answer: (reply: IDocPictureR
 			}
 
 			if (canvas && doc) {
-				// The size as it is by now: another may have been asked for while it was read.
 				canvas.width = size.width;
 				canvas.height = size.height;
 				cost = null;

@@ -46,15 +46,12 @@ const WARM = "#ffb15c";
 const PAPER = "#fff1d6";
 const INK = "#06070d";
 
-/** The loop: long enough for a train to pass and the signs to misbehave now and then. */
 const DURATION = 8;
 
 const LEFT_WALL = -3.3;
 const RIGHT_WALL = 2.63;
-/** How deep the side street on the right is: the corner building's front faces us from here. */
 const CORNER = 1.2;
 
-/** A line's width along its length, by name: thinning to one end or both. */
 const profile = (id: string) => WIDTH_PROFILES.find((each) => each.id === id)?.stops ?? [];
 
 const effect = (kind: TEffectKind, rest: Partial<TEffect> = {}): TEffect => ({
@@ -120,7 +117,6 @@ export const createStreetDoc = (): TDoc => {
 	const between = (from: number, to: number) => from + (to - from) * random();
 	const pick = <T>(list: T[]): T => list[Math.floor(random() * list.length)];
 
-	/** Everything drawn, with how deep in the street it is: the furthest is drawn first. */
 	const scene: { depth: number; shape: TShape }[] = [];
 	const tracks: TTrack[] = [];
 	const put = (depth: number, ...shapes: TShape[]) => {
@@ -131,7 +127,6 @@ export const createStreetDoc = (): TDoc => {
 
 	const scaleShare = (depth: number) => 1 / (1 + depth);
 
-	/** Glass tubes: a pale line with its colour glowing around it. */
 	const tube = (name: string, lines: TVec[][], color: string, width: number, isClosed = false) =>
 		parts(name, lines, isClosed, {
 			stroke: stroke(mixColors(color, "#ffffff", 0.72), width),
@@ -175,7 +170,6 @@ export const createStreetDoc = (): TDoc => {
 		}
 	};
 
-	/** What a sign leaves on the wet road under it: a long smear of its colour that shimmers. */
 	const reflect = (
 		name: string,
 		x: number,
@@ -200,7 +194,6 @@ export const createStreetDoc = (): TDoc => {
 
 		put(
 			depth + 0.3,
-			// Mixed in as light: where two signs' smears cross, the road is brighter.
 			patch(`${name} on the road`, outline, gradient(`${color}77`, `${color}00`), {
 				blend: "screen",
 				effects: [
@@ -215,8 +208,6 @@ export const createStreetDoc = (): TDoc => {
 			}),
 		);
 	};
-
-	// ---------------------------------------------------------------- sky and skyline
 
 	put(
 		100,
@@ -258,7 +249,6 @@ export const createStreetDoc = (): TDoc => {
 			),
 		);
 	});
-	// A screen on the tallest tower, changing colour, and the light that warns aircraft off it.
 	const screen = patch("Tower screen", box(601, 82, 639, 144), gradient(CYAN, PINK, 60), {
 		glow: glow(null, 10, 1.2),
 		effects: [effect("hue", { amount: 1 }), effect("fade", { amount: 0.35, cycleCount: 5 })],
@@ -277,8 +267,6 @@ export const createStreetDoc = (): TDoc => {
 		effects: [effect("blink", { amount: 0.18, cycleCount: 6 })],
 	});
 	put(59, screen, screenLines, beacon);
-
-	// ---------------------------------------------------------------- the road
 
 	put(
 		50,
@@ -306,7 +294,6 @@ export const createStreetDoc = (): TDoc => {
 		),
 	);
 
-	// The zebra crossing, worn, and the lines along the kerbs.
 	const stripes: TVec[][] = [];
 
 	for (let x = -2.5; x < 2.2; x += 0.74) {
@@ -327,8 +314,6 @@ export const createStreetDoc = (): TDoc => {
 		),
 	);
 
-	// ---------------------------------------------------------------- buildings
-
 	interface IBuilding {
 		name: string;
 		side: -1 | 1;
@@ -337,7 +322,6 @@ export const createStreetDoc = (): TDoc => {
 		far: number;
 		roof: number;
 		wall: string;
-		/** The colour the street's lights give the foot of the wall. */
 		tint: string;
 	}
 
@@ -493,7 +477,6 @@ export const createStreetDoc = (): TDoc => {
 			);
 		}
 
-		// A drainpipe, and the edge of the roof against the sky.
 		const pipeAt = near + (far - near) * between(0.3, 0.8);
 		put(
 			depth,
@@ -513,7 +496,6 @@ export const createStreetDoc = (): TDoc => {
 		build(building);
 	}
 
-	// Air conditioners, hung wherever there was room.
 	const coolers: TVec[][] = [];
 	const coolerFans: TVec[][] = [];
 
@@ -542,8 +524,6 @@ export const createStreetDoc = (): TDoc => {
 		}),
 		parts("Air conditioner fans", coolerFans, true, { stroke: stroke("#0a0b14cc", 1.2) }),
 	);
-
-	// ---------------------------------------------------------------- the railway
 
 	const railDepth = 5.2;
 	const rail = (x: number, y: number) => spot(x, y, railDepth);
@@ -596,7 +576,6 @@ export const createStreetDoc = (): TDoc => {
 		fill: gradient("#fff3d0", "#ffc66e"),
 		glow: glow("#ffb85c", 5, 1.2),
 	});
-	// It crosses from left to right once a loop, and is out of sight the rest of the time.
 	const trainLength = metreAt(railDepth) * 20.5;
 
 	for (const shape of [train, trainLights]) {
@@ -611,8 +590,6 @@ export const createStreetDoc = (): TDoc => {
 	}
 
 	put(railDepth + 0.05, train, trainLights);
-
-	// ---------------------------------------------------------------- the corner building
 
 	const front = (left: number, right: number, bottom: number, top: number) =>
 		facing(left, right, bottom, top, CORNER);
@@ -646,7 +623,6 @@ export const createStreetDoc = (): TDoc => {
 			front(RIGHT_WALL, 8, 0, 16),
 			gradient("#0c0d1c", "#1a1430", 90, "#10122a"),
 		),
-		// Tiles up to the shop's sign.
 		patch("Corner tiles", front(RIGHT_WALL, 8, 0, 3.35), {
 			kind: "hatch",
 			color: "#ffffff0d",
@@ -659,7 +635,6 @@ export const createStreetDoc = (): TDoc => {
 		}),
 	);
 
-	// Upstairs: windows, one with the television on, a balcony rail.
 	const upstairs: TVec[][] = [];
 
 	for (const x of [3.0, 4.15, 5.3]) {
@@ -688,7 +663,6 @@ export const createStreetDoc = (): TDoc => {
 		patch("Lit window", front(3.0, 3.85, 4.95, 6.3), gradient("#ffdca0", "#ff9a4a"), {
 			glow: glow("#ff9a4a", 10, 0.6),
 		}),
-		// Someone at the window, watching the street.
 		patch(
 			"Someone at the window",
 			[
@@ -723,7 +697,6 @@ export const createStreetDoc = (): TDoc => {
 		),
 	);
 
-	// The shop: a lit window full of shelves, its door, the band of light over them.
 	put(
 		CORNER + 0.03,
 		patch("Shop light", front(5.05, 8, 0.12, 2.55), gradient("#f4fbff", "#b9dcff"), {
@@ -765,7 +738,6 @@ export const createStreetDoc = (): TDoc => {
 		),
 		patch("Shop step", front(4.95, 8, 0, 0.12), solid("#232742")),
 	);
-	// The band over the shop: white light with two stripes and the name.
 	const band = patch(
 		"Shop sign",
 		front(RIGHT_WALL + 0.12, 8, 2.68, 3.28),
@@ -789,7 +761,6 @@ export const createStreetDoc = (): TDoc => {
 		),
 	);
 
-	// Two vending machines beside the door, lit from inside.
 	const machine = (left: number, body: string, light: string, name: string) => {
 		const cans = new Map<string, TVec[][]>();
 
@@ -865,7 +836,6 @@ export const createStreetDoc = (): TDoc => {
 	reflect("Shop window", corner(6.4, 0)[0], metreAt(CORNER) * 1.1, CORNER, "#dff1ff", 1.3);
 	bloom("Shop", CORNER, corner(5.2, 2.2), 330, 170, "#9fd0ff", 0.2);
 
-	// A bin, a bicycle's worth of clutter left out, and the light they all throw on the road.
 	put(CORNER - 0.02, patch("Bin", front(4.7, 4.92, 0, 0.62), gradient("#2a2f4a", "#12141f")));
 	put(
 		1.0,
@@ -876,9 +846,6 @@ export const createStreetDoc = (): TDoc => {
 		),
 	);
 
-	// ---------------------------------------------------------------- signs
-
-	/** A dark board hung off a wall, towards the street. Returns its box on the page. */
 	const board = (
 		name: string,
 		side: -1 | 1,
@@ -921,7 +888,6 @@ export const createStreetDoc = (): TDoc => {
 		};
 	};
 
-	// Karaoke, down the wall of the first building: the nearest and the largest.
 	{
 		const sign = board("Karaoke", -1, LEFT_WALL, 0.22, 2.5, 4.12, 0.6);
 		const letters = tube(
@@ -955,7 +921,6 @@ export const createStreetDoc = (): TDoc => {
 			[5.9, 0.08],
 		]);
 	}
-	// A bar upstairs: its name, and an arrow of running lights that points the way in.
 	{
 		const sign = board("Bar", -1, LEFT_WALL, 0.78, 2.75, 3.45, 1.2);
 		const letters = tube(
@@ -1022,7 +987,6 @@ export const createStreetDoc = (): TDoc => {
 		bloom("Arcade", 1.06, [sign.cx, sign.cy], sign.width * 1.6, sign.height * 0.7, CYAN, 0.24);
 		reflect("Arcade", sign.cx, sign.width * 0.7, 1.06, CYAN);
 	}
-	// A light box: open all night.
 	{
 		const sign = board("All night", -1, -3.1, 1.7, 3.3, 3.95, 0.95);
 		put(
@@ -1064,7 +1028,6 @@ export const createStreetDoc = (): TDoc => {
 		);
 		reflect("Sushi", sign.cx, sign.width, 2.12, RED);
 	}
-	// The hotel on the corner: the tallest sign in the street.
 	{
 		const sign = board("Hotel", 1, RIGHT_WALL, CORNER - 0.02, 2.6, 5.6, 0.85);
 		const letters = tube(
@@ -1195,7 +1158,6 @@ export const createStreetDoc = (): TDoc => {
 		const isTall = y1 - y0 > x1 - x0;
 		const short = Math.min(x1 - x0, y1 - y0);
 		const long = Math.max(x1 - x0, y1 - y0);
-		// Writing too far off to read: a few characters, as many as fit.
 		const count = Math.max(Math.min(Math.floor(long / (short * 0.8)), 4), 1);
 		const size = Math.min(short * 0.62, (long * 0.86) / (count * 1.14));
 		const words = Array.from({ length: count }, () => pick(KANA_CHARACTERS)).join("");
@@ -1205,7 +1167,6 @@ export const createStreetDoc = (): TDoc => {
 		const shapes: TShape[] = [];
 
 		if (i % 3 === 0) {
-			// Tubes on a dark board.
 			shapes.push(
 				patch(`${name} board`, box(x0, y0, x1, y1), solid("#0a0b18")),
 				parts(`${name} tubes`, writing, false, {
@@ -1214,7 +1175,6 @@ export const createStreetDoc = (): TDoc => {
 				}),
 			);
 		} else {
-			// A light box with dark writing.
 			shapes.push(
 				patch(`${name} light`, box(x0, y0, x1, y1), gradient("#ffffff", color, 90, color), {
 					glow: glow(color, reach, 1.5),
@@ -1242,7 +1202,6 @@ export const createStreetDoc = (): TDoc => {
 		}
 	});
 
-	// The signal at the crossing: its green man blinks, as it does when time is nearly up.
 	{
 		const depth = 1.52;
 		const at = (x: number, y: number) => spot(2.32 + x, y, depth);
@@ -1282,7 +1241,6 @@ export const createStreetDoc = (): TDoc => {
 		reflect("Signal", at(0, 0)[0], 10, depth, GREEN, 0.6);
 	}
 
-	// A fish in tubes on the corner building, between the windows: the place does grilled eel.
 	{
 		const fish = (x: number, y: number) => corner(3.05 + x * 1.7, 4.02 + y * 0.9);
 		const body = curves(
@@ -1341,9 +1299,6 @@ export const createStreetDoc = (): TDoc => {
 		]);
 	}
 
-	// ---------------------------------------------------------------- overhead
-
-	// Cables from wall to wall, and a string of lanterns across the street.
 	const sag = (from: TVec, to: TVec, drop: number, count = 8): TVec[] =>
 		Array.from({ length: count + 1 }, (_, i): TVec => {
 			const t = i / count;
@@ -1396,8 +1351,6 @@ export const createStreetDoc = (): TDoc => {
 		),
 	);
 
-	// ---------------------------------------------------------------- the noodle stall
-
 	const STALL = 0.56;
 	const stall = (x: number, y: number) => spot(x, y, STALL);
 	const stallBox = (left: number, right: number, bottom: number, top: number) =>
@@ -1420,7 +1373,6 @@ export const createStreetDoc = (): TDoc => {
 		),
 	);
 
-	// Inside: the light itself, the shelf at the back, the cook and his pots.
 	put(
 		STALL + 0.06,
 		patch(
@@ -1446,7 +1398,6 @@ export const createStreetDoc = (): TDoc => {
 		parts("Stall shelf", [[stall(stallLeft + 0.12, 1.71), stall(stallRight - 0.12, 1.71)]], false, {
 			stroke: stroke("#5a2408", 2.5, { cap: "butt" }),
 		}),
-		// The cook, bent over the pots.
 		patch(
 			"Cook",
 			[
@@ -1476,7 +1427,6 @@ export const createStreetDoc = (): TDoc => {
 			fill: gradient("#5a2a12", "#2a1206"),
 		}),
 	);
-	// Steam off the pots, drifting up into the awning.
 	const wisp = (x: number, from: number, to: number, lean: number): TVec[] =>
 		Array.from(
 			{ length: 6 },
@@ -1510,7 +1460,6 @@ export const createStreetDoc = (): TDoc => {
 		),
 	);
 
-	// The counter, its posts and its wheels.
 	const planks: TVec[][] = [];
 
 	for (let x = stallLeft + 0.3; x < stallRight; x += 0.3) {
@@ -1561,7 +1510,6 @@ export const createStreetDoc = (): TDoc => {
 			false,
 			{ stroke: stroke("#2a1208", 5, { cap: "butt" }) },
 		),
-		// Bowls left on the counter.
 		parts(
 			"Bowls",
 			[
@@ -1573,7 +1521,6 @@ export const createStreetDoc = (): TDoc => {
 		),
 	);
 
-	// The roof and its striped edge, wet and catching the signs.
 	const roofLeft = stallLeft - 0.18;
 	const roofRight = stallRight + 0.18;
 	const scallops: TVec[] = [];
@@ -1628,7 +1575,6 @@ export const createStreetDoc = (): TDoc => {
 		),
 	);
 
-	// The curtain over the counter: noodles, one sound to a panel.
 	const panels: TVec[][] = [];
 	const curtainLeft = stallLeft + 0.2;
 	const panelWidth = (stallRight - 0.2 - curtainLeft) / 4;
@@ -1663,7 +1609,6 @@ export const createStreetDoc = (): TDoc => {
 			},
 		),
 	);
-	// Kana are laid out touching; on the curtain each one sits in the middle of its own panel.
 	{
 		const writing = scene[scene.length - 1].shape;
 		const size = m * panelWidth * 0.5;
@@ -1675,7 +1620,6 @@ export const createStreetDoc = (): TDoc => {
 		}
 	}
 
-	// Two paper lanterns at the corners, swinging a little in the wet.
 	for (const [x, phase] of [
 		[roofLeft + 0.02, 0],
 		[roofRight - 0.02, 0.4],
@@ -1732,7 +1676,6 @@ export const createStreetDoc = (): TDoc => {
 		reflect("Lantern", lx, m * 0.3, STALL, "#ff4a22", 0.9);
 	}
 
-	// Stools, and two people eating with their backs to the rain.
 	const stools: TVec[][] = [];
 	const stoolLegs: TVec[][] = [];
 
@@ -1788,7 +1731,6 @@ export const createStreetDoc = (): TDoc => {
 	};
 	seated(-2.42, 0.03, "Someone eating", "#ffb15c99");
 	seated(-1.42, -0.04, "Someone else eating", "#ffb15c99");
-	// An umbrella leant on the counter, dripping.
 	put(
 		STALL - 0.12,
 		parts(
@@ -1806,7 +1748,6 @@ export const createStreetDoc = (): TDoc => {
 		),
 	);
 
-	// A standing light box by the stall, and crates stacked against the wall.
 	{
 		const depth = 0.42;
 		const [x0, y0] = spot(-0.62, 1.32, depth);
@@ -1865,9 +1806,6 @@ export const createStreetDoc = (): TDoc => {
 		);
 	}
 
-	// ---------------------------------------------------------------- people
-
-	/** Someone standing, seen from behind or in front: at this distance it's the same outline. */
 	const person = (name: string, x: number, depth: number, rim: string, tall = 1.7) => {
 		const k = tall / 1.78;
 		const at = (dx: number, y: number) => spot(x + dx * k, y * k, depth);
@@ -1964,12 +1902,9 @@ export const createStreetDoc = (): TDoc => {
 	walker("Someone far off", -1.4, 6.8, "#ff3d9a66", "#1a1c2ee6", "#ff3d9a66", 1.7);
 	walker("Someone further", 0.2, 9.5, "#22e0ff55", "#1a1c2ee6", "#22e0ff55", 1.7);
 
-	// Someone crossing far down the street, from behind one wall to behind the other: their
-	// group is moved by keyframes, set once the groups are made.
 	const CROSSING = 5.6;
 	walker("Passer-by", LEFT_WALL - 0.7, CROSSING, "#22e0ff88", "#ffb020cc", "#ffe9c4aa", 1.72);
 
-	// A taxi waiting a way down, its tail lights smeared along the wet road.
 	{
 		const depth = 6.2;
 		const car = (x: number, y: number) => spot(0.9 + x, y, depth);
@@ -2019,7 +1954,6 @@ export const createStreetDoc = (): TDoc => {
 		reflect("Tail light, right", car(0.66, 0)[0], 9, depth, RED, 1.3);
 	}
 
-	// A cat on the crates, watching the stall.
 	{
 		const depth = 0.3;
 		const cat = (x: number, y: number) => spot(-3.06 + x, 1.0 + y, depth);
@@ -2061,8 +1995,6 @@ export const createStreetDoc = (): TDoc => {
 			),
 		);
 	}
-
-	// ---------------------------------------------------------------- the wet road
 
 	const puddles: [x: number, depth: number, wide: number, deep: number, color: string][] = [
 		[-0.4, 0.34, 1.5, 0.11, "#ff3d9a"],
@@ -2118,7 +2050,6 @@ export const createStreetDoc = (): TDoc => {
 		}
 	}
 
-	// The damp in the air: what's further off is paler.
 	for (const [depth, color] of [
 		[2.56, "#ff5aa81a"],
 		[4.45, "#ff6ab022"],
@@ -2134,7 +2065,6 @@ export const createStreetDoc = (): TDoc => {
 		);
 	}
 
-	// Bills pasted on the near wall, and its pipe.
 	put(
 		0.05,
 		patch("Bill", onWall(LEFT_WALL, 0.03, 0.13, 1.2, 2.05), gradient("#7a2a52", "#3a1430")),
@@ -2155,7 +2085,6 @@ export const createStreetDoc = (): TDoc => {
 		}),
 	);
 
-	// Rings where drops land.
 	for (let i = 0; i < 14; i++) {
 		const depth = between(0.05, 3.2);
 		const x = between(-2.4, 4.2);
@@ -2185,7 +2114,6 @@ export const createStreetDoc = (): TDoc => {
 		put(11, ring);
 	}
 
-	// Steam from a grating in the road.
 	{
 		const [gx, gy] = spot(0.9, 0, 0.9);
 		const g = metreAt(0.9);
@@ -2212,7 +2140,6 @@ export const createStreetDoc = (): TDoc => {
 		put(
 			0.85,
 			curves("Steam from the grating", [plume(-0.1, -0.5), plume(0.02, 0.2), plume(0.14, 0.7)], {
-				// Thin where it leaves the grating, spreading as it rises.
 				stroke: stroke("#ffffff", 22, {
 					cap: "round",
 					widthProfile: profile("taperStart"),
@@ -2235,9 +2162,6 @@ export const createStreetDoc = (): TDoc => {
 		);
 	}
 
-	// ---------------------------------------------------------------- the front of the picture
-
-	// A pole at the corner where we stand: bands, a plate, the lamp far overhead lighting the rain.
 	{
 		const depth = 0.1;
 		const pole = (x: number, y: number) => spot(3.3 + x, y, depth);
@@ -2278,7 +2202,6 @@ export const createStreetDoc = (): TDoc => {
 		);
 	}
 
-	// Rain: three sheets of it, the nearest the longest and the fastest.
 	const rain = (
 		name: string,
 		count: number,
@@ -2308,8 +2231,6 @@ export const createStreetDoc = (): TDoc => {
 	put(0.95, rain("Rain", 64, 13, 170, 42, "#bcd0ff42", 1));
 	put(0.02, rain("Rain, up close", 34, 26, 250, 37, "#dce8ff5c", 1.4));
 
-	// Drips off the edge of the stall's roof.
-	// Each in its own time, or they'd fall like a curtain.
 	for (let group = 0; group < 3; group++) {
 		put(
 			STALL - 0.2,
@@ -2333,7 +2254,6 @@ export const createStreetDoc = (): TDoc => {
 		);
 	}
 
-	// The edges of the picture fall away into the dark.
 	put(
 		-1,
 		patch(
@@ -2349,7 +2269,6 @@ export const createStreetDoc = (): TDoc => {
 				gradientCenter: [0.5, 0.52],
 				gradientRadius: 0.62,
 				span: "shape",
-				// Locked: it lies over the whole picture, and a click is meant for what's under it.
 			},
 			{ isLocked: true },
 		),

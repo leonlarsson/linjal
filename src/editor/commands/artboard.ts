@@ -16,8 +16,6 @@ import { listed } from "#/lib/words";
 import { notify } from "../asking/toasts";
 import { cornerOf, editor, type IToolOptions } from "../store/store";
 
-/** Changing the artboard in the editor: the commands, and what the size fields and the tool do. */
-
 const SIZE_KEY = "artboard-size";
 
 /**
@@ -63,7 +61,6 @@ interface IChangeOptions {
 	/** The artwork scales with it: the switch as it's set, unless told otherwise. */
 	scalesArtwork?: boolean;
 	anchor?: TAnchor;
-	/** Part of a run of changes (typing, scrubbing) that becomes one undo step. */
 	isRun?: boolean;
 }
 
@@ -81,7 +78,6 @@ export const setArtboard = (
 		const [x, y] = cornerOf(from);
 		state.commit(
 			(doc) => {
-				// The whole document as it's worked out, whatever the last step of the run made of it.
 				Object.assign(doc, {
 					width: next.width,
 					height: next.height,
@@ -112,7 +108,6 @@ export const setArtboard = (
 	run.told = told;
 };
 
-/** The document a run of size changes began with, or the one open when none is going on. */
 const sizeRunFrom = (): TDoc => {
 	const { doc, coalesceKey } = editor();
 
@@ -130,8 +125,7 @@ export const setArtboardSize = (change: Partial<ISize>, isRun = true) => {
 	const size =
 		isOneSide && toolOptions.artboardKeepsProportion
 			? sizeInProportion(from, change)
-			: // The other side as it is now: earlier in the same run it may have been changed too.
-				{ width: change.width ?? doc.width, height: change.height ?? doc.height };
+			: { width: change.width ?? doc.width, height: change.height ?? doc.height };
 	setArtboard(boxAtSize(from, size, toolOptions.artboardAnchor), {
 		scalesArtwork: toolOptions.artboardScalesArtwork,
 		anchor: toolOptions.artboardAnchor,
@@ -164,7 +158,6 @@ export const setScalesArtwork = (artboardScalesArtwork: boolean) =>
 		artboardKeepsProportion: artboardScalesArtwork,
 	});
 
-/** Puts the artboard round a box, or says why it stays as it is. */
 const fitTo = (box: IBounds | null, nothing: { title: string; about: string }) => {
 	const { doc } = editor();
 
@@ -178,7 +171,6 @@ const fitTo = (box: IBounds | null, nothing: { title: string; about: string }) =
 	const height = box.maxY - box.minY;
 
 	if (width > LARGEST_SIDE || height > LARGEST_SIDE) {
-		// The middle of it, as much as an artboard can be.
 		const held = boxAtSize({ width, height }, { width, height }, [0.5, 0.5]);
 		setArtboard({
 			minX: box.minX + held.minX,

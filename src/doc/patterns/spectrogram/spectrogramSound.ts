@@ -12,7 +12,6 @@ import { throwOfId } from "../shared/parts";
 type TSpectrogram = TPattern["spectrogram"];
 export type TSpectrogramVoice = TSpectrogram["voices"][number];
 
-/** What of the settings the sound goes by, beside its voices. */
 type TSoundLook = Pick<
 	TSpectrogram,
 	| "pitchStretch"
@@ -33,14 +32,12 @@ export interface ISoundGrid {
 
 /** How thick a line of a voice is, as a share of the height. */
 const LINE = 0.0042;
-/** Lines are this many cells thick at the least, or they'd come and go between two rows. */
 const THINNEST = 0.62;
 /** Energy below this can't be seen at any setting. */
 const SILENT = 1e-7;
 /** The most specks across: a picture many times as wide as it's tall would have no end of them. */
 const MOST_SPECKS_ACROSS = 2000;
 
-/** How much low notes are spread out: with none, pitch is as high as it's up the picture. */
 const spreadOf = (pitchStretch: number) => pitchStretch * 60;
 
 /** How high up the picture a pitch is, both as shares; a pitch of 1 is at its top. */
@@ -57,7 +54,6 @@ export const pitchAtHeight = (height: number, pitchStretch: number) => {
 	return spread < 1e-3 ? height : (Math.exp(height * Math.log(1 + spread)) - 1) / spread;
 };
 
-/** A smooth line through values evenly apart. */
 const throughAt = (values: number[], share: number) => {
 	const at = clamp(share, 0, 1) * (values.length - 1);
 	const from = Math.min(Math.floor(at), values.length - 2);
@@ -88,14 +84,12 @@ const bentAt = (curve: TSpectrogramVoice["curve"], share: number, song: number[]
 	}
 };
 
-/** Two layers of a grid: what sounds as lines, and what's noise that long or short specks show in. */
 interface ILayers {
 	tone: Float32Array;
 	breath: Float32Array;
 	gust: Float32Array;
 }
 
-/** What laying a voice needs to know of the grid. */
 interface IRoom extends ISoundGrid, ILayers {
 	pitchOfRow: Float64Array;
 	rowOfPitch: (pitch: number) => number;
@@ -153,7 +147,6 @@ const layLine = (
 	}
 };
 
-/** The stretches of pitch a voice is louder in, each going from one place to the next as it speaks. */
 const RESONANCES = [
 	{ from: 0.045, to: 0.17, width: 0.05, least: 1, most: 1 },
 	{ from: 0.19, to: 0.44, width: 0.06, least: 0.35, most: 0.95 },
@@ -161,7 +154,6 @@ const RESONANCES = [
 	{ from: 0.76, to: 0.93, width: 0.08, least: 0.04, most: 0.35 },
 ];
 
-/** What a voice throws once for itself: its resonances, and how its lines differ. */
 const characterOf = (voice: TSpectrogramVoice, seed: number) => {
 	const random = seededRandom(seed * 977 + throwOfId(voice.id) * 131 + 7);
 	const steps = voice.sound === "voice" ? 5 : 1;
@@ -206,7 +198,6 @@ const loudnessAt = (resonances: ReturnType<typeof resonancesAt>, pitch: number, 
 	return sum;
 };
 
-/** How loud the whole of a voice is as it goes, by what it is. */
 const swellAt = (sound: TSpectrogramVoice["sound"], share: number, phase: number) => {
 	const arc = Math.sin(Math.PI * clamp(share * 0.94 + 0.03, 0, 1));
 
@@ -220,12 +211,10 @@ const swellAt = (sound: TSpectrogramVoice["sound"], share: number, phase: number
 		case "glide":
 			return arc * (0.8 + 0.2 * Math.sin(share * 17 + phase));
 		default:
-			// A call sets in at once and dies away.
 			return smooth(share / 0.12) * (1 - 0.75 * share * share);
 	}
 };
 
-/** How far apart the lines on either side of a signal are, in pitch. */
 const SIDEBAND = 0.011;
 
 /** The columns of a stretch, whole ones and one at the least, so that short ones are as crisp as long. */
@@ -235,7 +224,6 @@ const columnsOf = ({ from, to }: IStretch, columns: number) => {
 	return { start, length: Math.max(Math.round(to * columns) - start, 1) };
 };
 
-/** One go of a voice that sings: its lines over each other, and the breath between them. */
 const laySung = (
 	room: IRoom,
 	voice: TSpectrogramVoice,
@@ -250,10 +238,8 @@ const laySung = (
 	const isSignal = sound === "signal";
 	const isStack = echoes > 3 && !isSignal;
 	const { start, length } = columnsOf(stretch, columns);
-	// How many columns it takes to set in and to stop: none of one that's hardly there.
 	const edge = isSignal ? 0.8 : Math.min(clamp(length * 0.03, 1.2, 5), Math.max(length / 2, 1));
 	const fade = isStack ? 0.02 + voice.echoFade * 0.4 : voice.echoFade * 3.2;
-	// A line flickers about as often whatever its length.
 	const every = 0.035 * columns;
 	const flickers = lines.map(() => flickerOf(random, length / every));
 	const was = new Float64Array(echoes).fill(Number.NaN);
@@ -271,7 +257,6 @@ const laySung = (
 		const louder = isStack ? resonancesAt(character, share) : null;
 
 		for (let echo = 0; echo < echoes; echo++) {
-			// A signal has its other lines on both sides of it, a voice at twice, three times its pitch.
 			const step = isSignal ? (echo % 2 === 0 ? 1 : -1) * Math.ceil(echo / 2) : echo;
 			const at = isSignal ? lowest + step * SIDEBAND : lowest * (echo + 1);
 
@@ -280,7 +265,6 @@ const laySung = (
 			}
 
 			const line = lines[echo];
-			// The higher a line, the later it may set in and the sooner it may stop.
 			const high = echo / echoes;
 			const sets = isStack ? line.starts * (0.015 + 0.1 * high) : 0;
 			const stops = isStack ? 1 - line.ends * (0.02 + 0.22 * high) : 1;
@@ -332,7 +316,6 @@ const laySung = (
 	}
 };
 
-/** One go of a noise: a cloud, a hit that dies away sooner the higher it is, or a block of data. */
 const layNoise = (
 	room: IRoom,
 	voice: TSpectrogramVoice,
@@ -365,7 +348,6 @@ const layNoise = (
 
 		const torn = lerp(1, 0.55 + 0.9 * tongues(height * 88), Math.min(fray, 1));
 		const own = lerp(1, 0.4 + 1.2 * grain(height * 390), Math.min(fray, 1) * 0.8);
-		// It rings the longest where it's lowest: the slope of a drum's right edge.
 		const holds = length * 0.2 * torn * lerp(1.25, 0.4, Math.sqrt(pitchOfRow[r]));
 		const lean = 0.03 * Math.sin(height * 31 + phase) + 0.02 * Math.sin(height * 83 + phase * 3);
 
@@ -378,7 +360,6 @@ const layNoise = (
 			}
 
 			if (isData) {
-				// Two columns to a stripe, some of them left out, and a line along either edge.
 				const stripe = stripes[c >> 1];
 				gust[at] += loud * dense * (0.05 + 0.5 * stripe * stripe);
 				tone[at] += Math.abs(off) > 0.5 - 1.2 / rows / voice.reach ? loud * 0.25 : 0;
@@ -395,7 +376,6 @@ const layNoise = (
 		return;
 	}
 
-	// The drum's own note, which falls to where it stays as the skin comes to rest.
 	const pitch = pitchOfRow[clamp(Math.floor(middle * rows), 0, rows - 1)];
 	const note = loud * (1 - voice.breath);
 	let was = Number.NaN;
@@ -437,15 +417,12 @@ export const loadOf = (
 			const own = Math.max(LINE * thickness * rows, THINNEST);
 			const reach = own * Math.max(3.2, 10 * Math.min(glowStrength, 1.6));
 
-			// Placing a line takes as long as some twelve cells of it.
 			return echoes * (Math.min((reach * 2 + 2) / rows, 1) + 12 / rows);
 		};
-		// A stretch is a column at the least.
 		const length = Math.max(voice.length, repeats / columns);
 
 		if (isNoise(voice)) {
 			const hasNote = sound === "beat" && breath < 1;
-			// Each cell of a hiss, which fades at both its ends, takes twice what a drum's does.
 			const cloud = sound === "hiss" ? 3 : 1.6;
 
 			return sum + length * (cloud + (hasNote ? 2.2 * linesOf(voice.thickness * 2.2) : 0));
@@ -621,7 +598,6 @@ export const loudnessIn = (
 
 	letRing(room, look.tailLength);
 	const { tone, breath, gust } = room;
-	// Breath is torn into long flat streaks, gusts into short specks.
 	const across = (many: number) => clamp(Math.round(many * grid.aspect), 6, MOST_SPECKS_ACROSS);
 	const streaks = specksOf(seed * 613 + 91, grid, across(42), 230);
 	const specks = specksOf(seed * 613 + 92, grid, across(118), 160);
@@ -642,10 +618,8 @@ export const loudnessIn = (
 			const [d, e] = [specks.real[at], specks.imaginary[at]];
 			const air = breath[at] + hum;
 			const line = tone[at];
-			// Smooth at none, and the more it's torn the more of it is in few specks.
 			const airy = air * lerp(1, a * a + b * b, torn);
 			const gusty = gust[at] * lerp(1, 0.12 + 0.88 * (d * d + e * e), torn);
-			// Where a line meets noise they add up or cancel out, which frays the line.
 			const energy = line + airy + gusty + 1.5 * torn * Math.sqrt(line * air) * a;
 			loudness[at] = energy > 0 ? Math.log(1 + energy * gain) / top : 0;
 		}

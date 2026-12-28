@@ -27,13 +27,11 @@ import { figuresIn, finenessOf, newSplitFigure } from "./splitLook";
  * drift off, and what turns through that side falls apart and comes together again.
  */
 
-/** A line in a figure's own room, or the outline of one cell of a mesh, which comes loose whole. */
 interface ILine {
 	places: TPlace[];
 	isCell?: boolean;
 	/** How many of its places it takes for one turn, there and back or once round. */
 	perTurn?: number;
-	/** Where its places are on the figure itself, where a straight piece cuts through it. */
 	onFigure?: TPlace[];
 	/** For each place whether it's seen: above 0, and at 0 just where the line goes out of sight. */
 	sight?: number[];
@@ -73,7 +71,6 @@ const layingOf = (options: TPattern) => {
 const STEPS_A_ROW = 3;
 const FINEST_STEP = 0.012;
 
-/** A laid side cut into strips: it parts where a row of it falls in two, as either side of a hole. */
 const stripsOf = (loops: TVec[][], spacing: number): IStrip[] => {
 	let top = Number.POSITIVE_INFINITY;
 	let foot = Number.NEGATIVE_INFINITY;
@@ -260,7 +257,6 @@ const angular = (lines: ILine[], { angularity, cornerCount }: TPattern["split"])
 				};
 			});
 
-/** A side in cells, those whose middles are on it. */
 const meshOf = ({ loops, placeOf }: ISide, options: TPattern, spacing: number): ILine[] => {
 	const { laid, back } = layingOf(options);
 	const lying = loops.map((loop) => loop.map(laid));
@@ -300,9 +296,7 @@ const meshOf = ({ loops, placeOf }: ISide, options: TPattern, spacing: number): 
 	return cells;
 };
 
-/** Points along a line once across a cloth, which is as wide as the picture and waves on the way. */
 const TO_A_CROSSING = 72;
-/** The places a line has once round a round figure. */
 const TO_A_ROUND = 60;
 
 const linesRound = (
@@ -370,7 +364,6 @@ const linesRound = (
 					return at(along, variant === "zigzag" ? there : 0.5 - 0.5 * Math.cos(row * Math.PI));
 				}
 
-				// A zigzag goes round in straight lines, and loops hurry and wait on their way.
 				const round = variant === "loops" ? row + 0.13 * Math.sin(row * TAU * 3) : row;
 
 				return leaning(along, round);
@@ -389,7 +382,6 @@ const SWING = 50;
 const NODDING: TSplitKind[] = ["ball", "vase", "goblet", "pawn"];
 const NOD = 24;
 
-/** From a figure's own room to the page, and whether a side is seen from here. */
 const viewOf = (figure: TSplitFigure, { box, flowShift: flow, split }: TPattern, lag: number) => {
 	const [wide, tall] = [box.maxX - box.minX, box.maxY - box.minY];
 	const size = figure.size * Math.min(wide, tall);
@@ -401,7 +393,6 @@ const viewOf = (figure: TSplitFigure, { box, flowShift: flow, split }: TPattern,
 		: [figure.figure === "ring" ? gone : 0, 0];
 	const [turn, tilt, angle] = [
 		figure.turn + gone + lag,
-		// A round one shows it by its tilt alone.
 		-figure.tilt - nod - lag * 0.6,
 		figure.angle + sway / 2,
 	].map((degrees) => (degrees / 360) * TAU);
@@ -409,7 +400,6 @@ const viewOf = (figure: TSplitFigure, { box, flowShift: flow, split }: TPattern,
 		Math.cos(one),
 		Math.sin(one),
 	]);
-	/** Wrung round its own height, and swelling and thinning along it, in waves that run as it flows. */
 	const warped = (place: TPlace): TPlace => {
 		if (split.wring === 0 && split.rippleDepth === 0) {
 			return place;
@@ -441,7 +431,6 @@ const viewOf = (figure: TSplitFigure, { box, flowShift: flow, split }: TPattern,
 	return {
 		size,
 		middle,
-		/** Where a place is on the page, and how near it is to us, in the figure's own measure. */
 		seenAt,
 		onPage: (place: TPlace): TVec => {
 			const [x, y] = seenAt(place);
@@ -463,9 +452,7 @@ const viewOf = (figure: TSplitFigure, { box, flowShift: flow, split }: TPattern,
 
 type TView = ReturnType<typeof viewOf>;
 
-/** How fine the picture of how near a figure is at each place is, along its longer side. */
 const NEARNESS_SIDE = 240;
-/** The patches a round figure is laid in there, round it and for each time it's as long as tall. */
 const PATCHES_ROUND = 48;
 const PATCHES_ALONG = 90;
 /** How far under its own surface a line may seem to lie and still be seen, as a share of a figure. */
@@ -555,7 +542,6 @@ const sightOf = (wound: IWound, { seenAt }: TView): ((place: TPlace) => number) 
 	};
 };
 
-/** A line on the page, and whether its last place joins its first. */
 interface IDrawn {
 	spots: TVec[];
 	isClosed: boolean;
@@ -630,7 +616,6 @@ const loosened = (
 	const looseAt = ([x, y]: TVec) =>
 		smooth((((x - middle[0]) * dx + (y - middle[1]) * dy) / size - from) / 0.55);
 	const reach = split.looseReach * size * 0.5;
-	/** Where a piece has gone: along the way out, aside with those near it, and round. */
 	const gone = (spots: TVec[], loose: number, line: number, piece: number, isWhole: boolean) => {
 		const at = spots[Math.floor(spots.length / 2)];
 		const about = isWhole
@@ -754,7 +739,6 @@ const loosened = (
 	});
 };
 
-/** Lines cut into level slices, each slid aside by some: what crosses a cut ends and begins there. */
 const slid = (
 	lines: IDrawn[],
 	{ middle, size }: TView,
@@ -772,7 +756,6 @@ const slid = (
 
 	return lines.flatMap(({ spots, isClosed }): IDrawn[] => {
 		if (isClosed) {
-			// A cell goes whole with the slice its middle is in.
 			const slice = sliceAt((spots[0][1] + spots[2][1]) / 2);
 
 			return [{ spots: spots.map((spot) => moved(spot, slice)), isClosed }];
@@ -820,7 +803,6 @@ export const finestSplitSize = (options: TPattern) =>
 		),
 	);
 
-/** Every figure's lines, with where its middle is and how large it is. */
 const drawnFigures = (options: TPattern, lag = 0) => {
 	const { seed, size, split, variant } = options;
 
@@ -867,7 +849,6 @@ const NO_HANDLES = {
 export const splitColor = (options: TPattern): IPatternMade => {
 	const { box, colors, split } = options;
 	const group = makeGroup("Split color");
-	// A cloth and what has come loose run on past the picture.
 	const inside = makeGroup("Colors", { parentId: group.id, isClipped: true });
 	const lights = markColorsOf(colors);
 	const together = split.turnLag === 0 ? drawnFigures(options) : null;
@@ -875,7 +856,6 @@ export const splitColor = (options: TPattern): IPatternMade => {
 	const way = (split.angle / 360) * TAU;
 	const between = lights.length > 1 ? (split.distance * shorter) / (lights.length - 1) : 0;
 	const isLight = mixesAsLight(options);
-	// One color has none to mix with, and unmixed it can be printed on any paper.
 	const isAlone = lights.length === 1 && !isLight && lightnessOf(colors[0]) > 0.999;
 	const shapes = lights.map((color, k): TShape => {
 		const off = k - (lights.length - 1) / 2;
@@ -894,7 +874,6 @@ export const splitColor = (options: TPattern): IPatternMade => {
 
 				for (const [x, y] of spots) {
 					const [px, py] = [x - mx, y - my];
-					// With a fan they lie together at one side and part towards the other.
 					const share = clamp((px * Math.cos(way) + py * Math.sin(way)) / view.size + 0.5, 0, 1.4);
 					const apart = lerp(1, share * 2, split.fan);
 					points.push({

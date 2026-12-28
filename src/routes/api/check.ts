@@ -7,7 +7,6 @@ import { rateLimitKeyOf } from "#/server/rateLimitKey";
 
 import { env } from "cloudflare:workers";
 
-/** The largest document checked, in bytes. */
 const MOST_BYTES = 8_000_000;
 
 // Says whether a document opens and what in it would be dropped or never drawn: the same check

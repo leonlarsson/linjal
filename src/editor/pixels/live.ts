@@ -66,17 +66,14 @@ const pixelsInDoc = (shapeId: string, { shapes } = editor().doc) =>
 
 interface ILive {
 	shapeId: string;
-	/** What the document had when it began to show. */
 	inDoc: TPixels | undefined;
 	base: TPixels;
 	frameId: string;
 	picture: IPixelPicture;
 	box: IPixelBox | null;
-	/** What's under the layer in hand, once there is one. */
 	underlay?: IUnderlay;
 }
 
-/** What the canvas shows in the picture's place for now, and how far that differs from it. */
 let live: ILive | null = null;
 
 /**
@@ -193,7 +190,6 @@ export const withPaint = (
 interface ICommitOptions {
 	/** It's what the canvas shows now (`showLive()`), so it needn't be drawn again. */
 	isAsShown?: boolean;
-	/** Runs of the same are one step of undo. */
 	coalesce?: string;
 	/** What else of the document changes with it. */
 	also?: (doc: TDoc) => void;

@@ -83,7 +83,6 @@ export const holdsPlace = ({ scale, phase, within }: IFramePlace, seen: IRect) =
 
 	const x = (within.x - phase[0]) / scale;
 	const y = (within.y - phase[1]) / scale;
-	// What's cut to whole pixels may be a hair short.
 	const hair = 1 / scale;
 
 	return (

@@ -187,7 +187,6 @@ describe("a Pixel land that moves", () => {
 	});
 });
 
-/** A thing with one of its settings changed, or of the first flowers in it. */
 const withThingSet = (thing: TPixelThing, path: string, value: unknown): TPixelThing => {
 	const [name, , part] = path.split(".");
 	const [first, ...rest] = thing.flowers;
@@ -234,7 +233,6 @@ describe("the things in a Pixel land", () => {
 			expect(new Set(drawn).size).toBe(4);
 			expect(placed(larger).items[0].tipIn?.(size)).toBeCloseTo((item.tipIn?.(size) ?? 0) - 0.1, 2);
 			expect(picture({ ...added, ...placed(added).without(id) })).toBe(drawn[0]);
-			// Each of its looks is one of its own, and each setting it shows does something.
 			const [thing] = added.pixelLand.things;
 
 			for (const one of PIXEL_THING_SETTINGS.filter((it) => !it.isLeftOut?.(thing))) {
@@ -243,7 +241,6 @@ describe("the things in a Pixel land", () => {
 
 					return picture({ ...added, pixelLand: { ...added.pixelLand, things } });
 				});
-				// Auto is one of the others.
 				const fewest = one.path === "look" ? shown.length - 1 : 2;
 				expect(new Set(shown).size, `${one.name} of ${sort}`).toBeGreaterThanOrEqual(fewest);
 			}

@@ -56,7 +56,6 @@ const GAPS = [
 const gapIn = ({ gap }: TSlice) =>
 	gap === 0 ? "none" : gap <= (SLICE_GAPS.thin + SLICE_GAPS.wide) / 2 ? "thin" : "wide";
 
-/** The shapes a picture comes in beside the window's own. */
 const SHAPES = [
 	{ value: "square", label: "Square", width: 1000, height: 1000 },
 	{ value: "portrait", label: "Portrait", width: 1000, height: 1400 },
@@ -71,19 +70,15 @@ export const isShapedAs = (one: TSliceSize, other: TSliceSize) =>
 
 interface ISliceBarProps {
 	slice: TSlice;
-	/** The size that fills the window. */
 	windowSize: TSliceSize;
 	stage: RefObject<HTMLElement | null>;
 	picked: TSlicePicked;
-	/** What the next cut opens, where someone chose it. */
 	chosen: ISliceWorld | null;
 	note: TSliceNote;
 	isTouch: boolean;
 	/** How many of its buttons are their icons alone, where there's no room for the words. */
 	compact: "none" | "some" | "all";
-	/** Whether the gap is chosen in Shape's menu, which leaves the shelf room in a low and narrow window. */
 	foldsGap: boolean;
-	/** For a picture that's been zoomed or moved: puts it back. */
 	onFit: (() => void) | null;
 	onPick: (picked: TSlicePicked) => void;
 	onChoose: (world: ISliceWorld | null) => void;
@@ -99,7 +94,6 @@ export const SliceBar = (props: ISliceBarProps) => {
 	const piece =
 		(picked?.kind === "piece" && slice.pieces.find(({ id }) => id === picked.id)) || null;
 	const [small, large] = wordsOf(props, piece);
-	/** Lets go of what's picked, with the keyboard back on the picture: the button that did it is gone. */
 	const letGo = () => {
 		onPick(null);
 		stage.current?.focus({ preventScroll: true });
@@ -201,7 +195,6 @@ const AT_REST: [small: string, large: string] = [
 	"Draw a line to cut",
 ];
 
-/** The line above and the large words: what's in hand, and what to do with it. */
 const wordsOf = (
 	{ slice, picked, chosen, note, isTouch }: ISliceBarProps,
 	piece: TSlicePiece | null,

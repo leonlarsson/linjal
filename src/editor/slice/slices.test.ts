@@ -115,7 +115,6 @@ describe("a picture that's cut", () => {
 				const [cut, ...others] = layers.filter(({ id }) => cuts.has(id));
 				expect(others).toEqual([]);
 				expect(cut.clips).toHaveLength(1);
-				// What a pattern cuts off by itself, its own lands and houses, is another matter.
 				expect(clips).not.toContainEqual(cut.clips?.[0]);
 			}
 		}
@@ -135,7 +134,6 @@ it("throws pictures in one set of colors, without a sliver, in a few pieces, no 
 			expect(Math.min(...soundness), `${seed}`).toBeGreaterThan(0.98);
 		}
 	}
-	// Three hundred of them take a slow computer a while.
 }, 20_000);
 
 it("opens another world, whatever's cut, and the one that's asked for", () => {
@@ -173,7 +171,6 @@ it("has no pattern in a picture that any of the last five had, nor two together 
 	}
 });
 
-/** A picture cut a few times more, with arcs and lines from side to side, and maybe a window first. */
 const cutUp = (seed: number, count: number, hasWindow: boolean) => {
 	const random = seededRandom(seed);
 	const { width, height } = SIZE;
@@ -305,7 +302,6 @@ it("has every picture made by hand whole in a window of any shape", () => {
 describe("a stroke", () => {
 	const along = (at: (share: number) => TVec) =>
 		Array.from({ length: 60 }, (_, index) => {
-			// A hand shakes.
 			const [x, y] = at(index / 59);
 
 			return [x + Math.sin(index * 2.3) * 4, y + Math.cos(index * 3.1) * 4] as TVec;
@@ -318,7 +314,6 @@ describe("a stroke", () => {
 			along((share) => [100 + share * 1300, 700 - 1040 * share * (1 - share)]),
 		);
 		expect(bowed.shape.kind).toBe("bent");
-		// Up is left of a line to the right.
 		expect(bulgeOf(bowed.shape)).toBeCloseTo(-0.2, 1);
 		const ring = strokeOf(
 			along((share) => [800 + Math.cos(share * 5.6) * 250, 500 + Math.sin(share * 5.6) * 250]),

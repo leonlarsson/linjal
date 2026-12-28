@@ -35,7 +35,6 @@ export const KindShelf = ({ id, kind, onPick }: IKindShelfProps) => {
 		setQuery(value);
 		shelf.current?.scrollTo({ left: 0, top: 0 });
 	};
-	// Opened, it shows the one in hand, wherever in the row of them that is.
 	useEffect(() => {
 		const [box, tile] = [shelf.current, inHand.current];
 

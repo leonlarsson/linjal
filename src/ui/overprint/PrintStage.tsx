@@ -30,7 +30,6 @@ import { usePictureView } from "../patterns/usePictureView";
 
 import styles from "./PrintStage.module.css";
 
-/** How wide plates are drawn, for how close the sheet is looked at; past the last it's drawn anew. */
 const PLATE_WIDTHS = [480, 720, 960, 1280, 1760, 2400];
 
 /** The room left round a sheet that's fitted, in px; `PrintStill` leaves as much. */
@@ -47,7 +46,6 @@ const CATCH = 7;
 const CATCH_TURN = 3;
 /** How near a fine line has to be to be taken hold of, in px. */
 const REACH = 6;
-/** What an arrow key slides an ink by, in the sheet's units. */
 const NUDGE = 4;
 
 /** How the press goes, in ms: a moment of bare paper, then each ink rolled on and a pause after it. */
@@ -57,7 +55,6 @@ const ROLL_PAUSE = 240;
 /** How large the sheet hangs beside how it lay: one with a frame round it already had less room. */
 const HUNG = 0.9;
 const HUNG_FRAMED = 0.945;
-/** How tall the roller's line of wet ink is, in the sheet's units. */
 const ROLLER = 14;
 
 /** Being worked on, going through the press, or done and on the wall. */
@@ -95,7 +92,6 @@ const slidTo = (ink: TOverprintInk, x: number, y: number) =>
 		y: Number(snapTo(y, 0.001).toFixed(3)),
 	});
 
-/** What the line under the print says: what's under way, or what there is to do. */
 const hintOf = (kind: TDrag["kind"] | null, ink: TOverprintInk | null) => {
 	if (ink && kind === "turn") {
 		return `Turned ${ink.turn}°`;
@@ -117,7 +113,6 @@ const hintOf = (kind: TDrag["kind"] | null, ink: TOverprintInk | null) => {
 	);
 };
 
-/** Slow at both ends, as a roller is. */
 const eased = (share: number) => (share < 0.5 ? 2 * share ** 2 : 1 - (2 - 2 * share) ** 2 / 2);
 
 /**
@@ -178,8 +173,6 @@ export const PrintStage = ({
 	const [isDragging, setIsDragging] = useState<TDrag["kind"] | null>(null);
 	const held = inHand ? withInk(print, inHand) : print;
 
-	// The plates as fine as they're looked at, once the zoom has rested; and small, for what's
-	// pointed at.
 	const largest = Math.max(1, ...print.inks.map(({ scale }) => scale));
 	const wantedWidth = print.width * zoom * sharpness * Math.min(largest, 1.5);
 	const [restedWidth, setRestedWidth] = useState(0);
@@ -309,7 +302,6 @@ export const PrintStage = ({
 			}
 
 			const { x, y, scale } = placeNow.current;
-			// The window may be resized, or a phone turned, while it's on its way.
 			const room = pixelsNow.current;
 
 			if (element.width !== room.width || element.height !== room.height) {
@@ -369,7 +361,6 @@ export const PrintStage = ({
 	};
 	const [isOverInk, setIsOverInk] = useState(false);
 
-	/** Where the middle of an ink's plate is in the stage. */
 	const middleOf = ({ x, y }: TOverprintInk): TVec => [
 		left + (0.5 + x) * print.width * zoom,
 		top + (0.5 + y) * print.height * zoom,
@@ -445,7 +436,6 @@ export const PrintStage = ({
 		}
 
 		if (!isOnTable) {
-			// A press on it while it's printed has it done at once.
 			if (phase === "press") {
 				onPressed(print.inks.length, true);
 			}

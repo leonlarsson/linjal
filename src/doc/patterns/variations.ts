@@ -28,9 +28,7 @@ import { withSkyKeptInSight, withSkyPlacedAnew } from "./sky";
 
 export interface IPatternVariation {
 	settings: TPatternSettings;
-	/** What's different, as its caption: "Busier", "Ember colors", "Herringbone". */
 	change: string;
-	/** The mood it's a step of, and which way, for the next six to go on from. */
 	step?: IMoodStep;
 }
 
@@ -44,12 +42,9 @@ export const VARIATION_WAYS = ["colors", "layout", "mood", "kind"] as const;
 export type TVariationWay = (typeof VARIATION_WAYS)[number];
 
 export interface IVariationOptions {
-	/** Which throw of six it is. */
 	seed: number;
 	held?: THeld;
-	/** The size of the picture it fills. */
 	picture?: { width: number; height: number };
-	/** The step the pattern in hand was reached by: one of the six goes on the same way. */
 	last?: IMoodStep;
 	/** What the sixes before this one offered, in their words, when none of them was taken. */
 	passed?: string[];
@@ -68,7 +63,6 @@ export const VARIATION_COUNT = 6;
 /** How many of them, the first, are close to the pattern in hand; the rest are further off. */
 export const NEAR_COUNT = 3;
 
-/** Every mood both ways, those that look least alike next to each other. */
 const MOOD_STEPS: IMoodStep[] = [
 	{ mood: "busy", isUp: true },
 	{ mood: "light", isUp: false },
@@ -88,7 +82,6 @@ const pickFrom = <T>(from: readonly T[], random: () => number) =>
 
 const newSeed = (random: () => number) => 1 + Math.floor(random() * 9998);
 
-/** Colors with the strongest that's neither dark nor pale put first. */
 const strongestFirst = (colors: string[]) => {
 	const worth = (color: string) => {
 		const [L, a, b] = labOf(color);
@@ -133,7 +126,6 @@ const stepsFor = (settings: TPatternSettings, options: IVariationOptions) => {
 		change: "Shuffled",
 	});
 
-	/** Part of the way to one of a mood's words, whichever there's more room towards. */
 	const moodStep =
 		(ids: TPatternMood[], by: number, given?: IMoodStep): TStep =>
 		(random) => {
@@ -181,7 +173,6 @@ const stepsFor = (settings: TPatternSettings, options: IVariationOptions) => {
 	const isGroundLight = labOf(settings.colors[0])[0] > 0.6;
 	const isSame = (colors: string[]) => colors.join() === settings.colors.join();
 
-	/** Colors that go together, mostly on a ground as light or as dark as it has. */
 	const otherColors =
 		(keepsGround: boolean): TStep =>
 		(random) => {
@@ -216,7 +207,6 @@ const stepsFor = (settings: TPatternSettings, options: IVariationOptions) => {
 			};
 		};
 
-	/** The same colors, as light and as strong beside each other, all turned to other hues. */
 	const otherHues: TStep = (random) => {
 		const labs = settings.colors.map(labOf);
 		const strongest = Math.max(...labs.map(([, a, b]) => Math.hypot(a, b)));
@@ -232,7 +222,6 @@ const stepsFor = (settings: TPatternSettings, options: IVariationOptions) => {
 		return { settings: { ...settings, colors, lineColor: null }, change: "Other hues" };
 	};
 
-	/** The same colors with another of them for the ground. */
 	const turnedRound: TStep = () =>
 		held.colors || kind.suitsOwnColorsAlone || settings.colors.length < 2
 			? null
@@ -241,7 +230,6 @@ const stepsFor = (settings: TPatternSettings, options: IVariationOptions) => {
 					change: "Colors reversed",
 				};
 
-	/** Another of the kind's own takes on itself, or another shape for its marks. */
 	const otherStyle: TStep = (random) => {
 		if (held.kind) {
 			return null;
@@ -289,7 +277,6 @@ const stepsFor = (settings: TPatternSettings, options: IVariationOptions) => {
 		};
 	};
 
-	/** The same cells with their colors laid another way. */
 	const otherColoring: TStep = (random) => {
 		if (held.colors || !kind.uses.includes("coloring")) {
 			return null;
@@ -337,7 +324,6 @@ const stepsFor = (settings: TPatternSettings, options: IVariationOptions) => {
 					change: "Another layout",
 				};
 
-	/** Another kind, in the colors in hand or in its own. */
 	const otherKind =
 		(keepsColors: boolean): TStep =>
 		(random) => {
@@ -362,7 +348,6 @@ const stepsFor = (settings: TPatternSettings, options: IVariationOptions) => {
 	const thrownAnew = (random: () => number) =>
 		thrownFrom(settings, Math.floor(random() * 1e9), held, true, picture);
 
-	/** The same kind with its colors and layout both thrown. */
 	const remix: TStep = (random) =>
 		held.layout && held.colors
 			? null
@@ -380,7 +365,6 @@ const stepsFor = (settings: TPatternSettings, options: IVariationOptions) => {
 	const colorMoods: TPatternMood[] = PATTERN_MOODS.flatMap((mood) =>
 		mood.changes === "colors" ? [mood.id] : [],
 	);
-	/** One of these, in an order of its own each time. */
 	const oneOf =
 		(...steps: TStep[]): TStep =>
 		(random) => {
@@ -397,8 +381,6 @@ const stepsFor = (settings: TPatternSettings, options: IVariationOptions) => {
 			return null;
 		};
 	const goingOn = last ? [moodStep([last.mood], 0.3, last)] : [];
-	// Each place's steps in the order they're tried, near ones in the first three places. The last
-	// ones are what's left when most is held or a kind has little to vary.
 	const places: TStep[][] = [
 		// The first is always the same settings arranged anew, so it's known what's there. Only a
 		// pattern that's arranged the same every time, as plain hexagons are, has a small step instead.
@@ -508,7 +490,6 @@ export const variationAt = (
 	return shuffle(random);
 };
 
-/** How different each has to look from the pattern in hand, and from the others of the six. */
 const LEAST_APART = [0.15, 0.2, 0.2, 0.2, 0.2, 0.4];
 /** The same where all six differ in one thing, so no place is a surprise or a safe one. */
 const LEAST_APART_IN_ONE = 0.18;
@@ -522,7 +503,6 @@ const MOST_APART = 0.8;
 const LEAST_RICH = [0.45, 0.45, 0.45, 0.45, 0.45, 0.7];
 
 interface ITried {
-	/** The place it was made for. */
 	place: number;
 	variation: IPatternVariation;
 	look: IPictureLook;
@@ -531,7 +511,6 @@ interface ITried {
 	rich: number;
 }
 
-/** Whether a step of a mood shows as one: called lighter, a picture that got darker is a mistake. */
 const isWhatItSays = ({ variation: { step }, look }: ITried, inHand: IPictureLook) => {
 	const way = step?.isUp ? 1 : -1;
 
@@ -604,7 +583,6 @@ export const pickVariations = async (
 		(isSaid(one) ? 0.9 : 0) -
 		// Too little to see in it is worse than too like another.
 		(one.rich < leastRich[place] * 0.7 ? 0.5 : 0) -
-		// A step close to the pattern stays among the close ones.
 		(differsIn || one.place < NEAR_COUNT === place < NEAR_COUNT ? 0 : 0.6) -
 		// The first is the safe one: another kind there is worse than one that's too like or too bare.
 		(place === 0 && one.variation.settings.kind !== settings.kind ? 2 : 0) -

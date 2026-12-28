@@ -31,7 +31,6 @@ const makeSquare = async (page: Page, left: number) => {
 	);
 };
 
-/** All that a PDF says, its packed parts unpacked. */
 const textOf = (file: Buffer) => {
 	const text = file.toString("latin1");
 	const packed = [...text.matchAll(/stream\r?\n/g)]
@@ -45,7 +44,6 @@ const textOf = (file: Buffer) => {
 	return [text, ...packed].join("\n");
 };
 
-/** A box of the first page, in millimetres. */
 const boxOf = (pdf: string, name: string) => {
 	const [, numbers = ""] = pdf.match(new RegExp(`/${name} ?\\[([^\\]]+)\\]`)) ?? [];
 
@@ -81,7 +79,6 @@ test("a drawing goes to a print shop as a PDF with bleed and crop marks", async 
 	expect(trim[3] - trim[1]).toBeCloseTo(148, 1);
 	expect(trim[0] - bleed[0]).toBeCloseTo(3, 1);
 
-	// The next one starts on the same paper.
 	await expect(dialog).toBeHidden();
 	await page.keyboard.press("Control+p");
 	await expect(dialog.getByRole("combobox", { name: "Paper" })).toHaveText(/A5/);

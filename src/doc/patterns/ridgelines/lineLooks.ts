@@ -16,7 +16,6 @@ export const looksOf = (options: TPattern, { xs, step, finest }: IPlaces): ILook
 	const all = runOf(marks);
 	const below = runOf(marks.length > 1 ? marks.slice(0, -1) : marks);
 	const last = rgbOf(marks[marks.length - 1]);
-	// The highest is asked last, over those under it.
 	const bands = [...land.peakBands]
 		.sort((a, b) => a.from - b.from)
 		.map(({ from, tone }) => ({ from, color: all(tone) }));
@@ -62,12 +61,10 @@ export const looksOf = (options: TPattern, { xs, step, finest }: IPlaces): ILook
 			return bareLandAt(line, height);
 		}
 
-		// Over filled land the line sets each strip off from the one behind it.
 		if (land.landFill === "flat") {
 			return ground;
 		}
 
-		// A lit edge, and a darker one where the land is about as light as the light itself.
 		const color = bareLandAt(line, height);
 		const off = Math.max(...color.map((value, i) => Math.abs(value - lit[i])));
 
@@ -89,7 +86,6 @@ export const looksOf = (options: TPattern, { xs, step, finest }: IPlaces): ILook
 		...orbs
 			.filter(({ slopeLight }) => slopeLight > 0)
 			.map(({ slopeLight, at, color }) => ({
-				// Right under an orb neither side faces it.
 				fromAt: (x: number) => slopeLight * clamp((at - x) / (shorter * 0.3), -1, 1),
 				// Light can't shine on paper: there it's the paper that shows.
 				color: isDark ? lerp3(color, lit, 0.35) : lit,
@@ -109,7 +105,6 @@ export const looksOf = (options: TPattern, { xs, step, finest }: IPlaces): ILook
 
 		if (lights.length > 0) {
 			const slope = slopeAt(line, at);
-			// What one light leaves in shade is lit as far as another reaches it.
 			let shade = 0;
 
 			for (const light of lights) {

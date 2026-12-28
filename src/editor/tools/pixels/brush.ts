@@ -53,7 +53,6 @@ export const brushAt = (at: TVec, isResizing = false) => {
 	}
 
 	const hasTip = tool.takes.includes("tip");
-	// A pixel to spare all round: where a tip starts from its middle differs by its shape.
 	const across = tip.size + 3;
 	const half = Math.ceil(tip.size / 2) + 1;
 	const inked = new Uint8Array(across * across);

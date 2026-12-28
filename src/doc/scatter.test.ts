@@ -15,7 +15,6 @@ describe("scatter", () => {
 		const spots = scatterAlong(100, along, 200, 8, 1);
 		expect(spots).toHaveLength(200);
 		expect(spots.every(([x, y]) => x >= 0 && x <= 100 && Math.abs(y - 10) <= 8)).toBe(true);
-		// To both sides.
 		expect(spots.some(([, y]) => y > 12) && spots.some(([, y]) => y < 8)).toBe(true);
 	});
 
@@ -25,7 +24,6 @@ describe("scatter", () => {
 		const spots = scatterInside(box, inCircle, 150, 2);
 		expect(spots).toHaveLength(150);
 		expect(spots.every(inCircle)).toBe(true);
-		// Nowhere to land: it stops.
 		expect(scatterInside(box, () => false, 10, 2)).toEqual([]);
 	});
 });

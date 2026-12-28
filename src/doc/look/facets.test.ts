@@ -35,7 +35,6 @@ describe("facets lit by other shapes", () => {
 	});
 
 	it("a light shines from the whole of its shape: a surface under it is fully lit, one beside it by how near its edge is", () => {
-		// Two squares side by side, lit by a wide bar lying over the first.
 		const lit = polylineShape(
 			[
 				[0, 0],
@@ -89,7 +88,6 @@ describe("facets lit by other shapes", () => {
 	});
 
 	it("a spotlight lights only what lies within its cone, and turns with its shape", () => {
-		// Two squares side by side, with a lamp between them pointing at the right one.
 		const lit = polylineShape(
 			[
 				[0, 0],

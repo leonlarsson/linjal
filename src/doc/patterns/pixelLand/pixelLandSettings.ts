@@ -25,13 +25,10 @@ import {
 	type TPixelThingSort,
 } from "./pixelThings";
 
-/* Pixel land. */
-
 const leftOutWhen = (whyOff: (settings: TPatternSettings) => string | null) => ({
 	isLeftOut: (settings: TPatternSettings) => whyOff(settings) !== null,
 });
 
-/** Whether a sort of thing is in a Pixel land, the seed's own or somebody's. */
 const hasThing = (settings: TPatternSettings, ...sorts: TPixelThingSort[]) =>
 	thingsIn(settings).some(({ sort }) => sorts.includes(sort));
 
@@ -78,7 +75,6 @@ const usesGround = (settings: TPatternSettings) =>
 	hasThing(settings, "house", "boat", "shore", "bank", "trunk", "branch", "undergrowth") ||
 	hasLook(settings, "fir", "tall", "wooded", "spruce", "young", "broad");
 
-/** Whether anything in a land is painted in a color of its own, which the air then colors. */
 const hasLandColor = (settings: TPatternSettings) => {
 	const { rockColor, treeColor, groundColor, waterColor, growth } = settings.pixelLand;
 	const isWooded = ["lake", "forest"].includes(landStyleOf(settings.variant));
@@ -96,7 +92,6 @@ const hasLandColor = (settings: TPatternSettings) => {
 	);
 };
 
-/** A color for something a Pixel land is made of. */
 const landColor = (
 	name: string,
 	hint: string,
@@ -319,7 +314,6 @@ export const PIXEL_THING_SETTINGS: TOwnSetting<TPixelThing>[] = [
 		"How wide it is in the sky and how tall on the land, as a share of the picture's height, or of less in one that's tall and narrow.",
 		{ min: 2, max: 150 },
 	),
-	// The looks each sort has are its own.
 	...PIXEL_THING_OPTIONS.map(({ value }) => value as TPixelThingSort)
 		.filter((sort) => pixelLooksOf(sort).length > 2)
 		.map((sort) => ({

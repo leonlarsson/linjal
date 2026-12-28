@@ -47,7 +47,6 @@ export const drawGrid = (
 	}
 
 	const ink = withAlpha(color, clamp(amount, 0.12, 1));
-	// Over land that's lifted off the paper, a grid follows it.
 	const piece = sheet.own.lift > 0 ? 14 : step;
 	const run = (from: TVec, to: TVec) => {
 		const long = Math.abs(to[0] - from[0]) + Math.abs(to[1] - from[1]);
@@ -120,7 +119,6 @@ export const drawFrame = (sheet: TMapSheet, paper: string, ink: string) => {
 	const [halfX, halfY] = [sheet.width / 2, sheet.height / 2];
 	const [wide, inner] = [34, 28];
 	const { put, unit, pen } = sheet;
-	// It lies flat on the paper, over land that's lifted off it.
 	const flat = ([x, y]: TVec): TVec => put([x, y], 0);
 	const rect = (x0: number, y0: number, x1: number, y1: number): TVec[] =>
 		[
@@ -142,7 +140,6 @@ export const drawFrame = (sheet: TMapSheet, paper: string, ink: string) => {
 	line(rect(-X, -Y, X, Y), 1.2);
 	line(rect(-X - 7, -Y - 7, X + 7, Y + 7), 0.8);
 	line(rect(-X - inner + 8, -Y - inner + 8, X + inner - 8, Y + inner - 8), 1.8);
-	// Every other degree is inked.
 	const each = 46;
 	const bars: TVec[][] = [];
 	const across = Math.floor((X * 2) / each);
@@ -191,7 +188,6 @@ export const drawFrame = (sheet: TMapSheet, paper: string, ink: string) => {
 		}
 	}
 
-	// The plate, in the corner where the least is lost under it.
 	const name = `${sheet.places().towns[0]?.name ?? "Eldmark"}`;
 	const [w, h] = [210, 74];
 	const [x0, y0] = [-X, Y - h];
@@ -554,7 +550,6 @@ export const drawContourNumbers = (
 	halo: string,
 ) => {
 	if (sheet.own.climb > 0) {
-		// Lines that climb take their numbers with them, along a few upright lines.
 		const style = { color, size: 7.5, align: "center", halo, face: "plain" } as const;
 		sheet.ready(style);
 		const levels = [...new Set(heavy.map(({ level }) => level))];
@@ -680,7 +675,6 @@ export const drawTravelers = (
 	}
 };
 
-/** Small trees all over the woods. */
 /** Far more than any sheet of an ordinary size has room for: only the largest are thinned by it. */
 const MOST_TREES = 14_000;
 

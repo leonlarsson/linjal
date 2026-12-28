@@ -30,7 +30,6 @@ import {
 
 import styles from "./GradientEditor.module.css";
 
-/** The closest the strip zooms in. */
 const MAX_ZOOM = 200;
 
 /** How far Simplify lets a colour stray, in channel levels: less than the eye can tell. */
@@ -75,8 +74,6 @@ interface IGradientEditorBodyProps {
 }
 
 const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyProps) => {
-	// The stop picked last is the one the colour and place below edit, and the one the canvas
-	// shows picked; the others picked with it move, recolour and go with it.
 	const pickedStop = useEditor((s) => s.pickedStop);
 	const setPickedStop = useEditor((s) => s.setPickedStop);
 	const primary = Math.min(pickedStop, stops.length - 1);
@@ -170,7 +167,6 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 		}
 	}, [primary, primaryOffset]);
 
-	// The wheel zooms around the pointer; sideways, or with Shift, it pans.
 	const view = useRef({ zoom, start });
 	view.current = { zoom, start };
 	useEffect(() => {
@@ -194,7 +190,6 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 
 			const share = clamp((event.clientX - rect.left) / rect.width, 0, 1);
 			const at = from + share / was;
-			// About a quarter closer for each notch of a mouse wheel.
 			const next = clamp(was * Math.exp(-event.deltaY * 0.0025), 1, MAX_ZOOM);
 			setZoom(next);
 			setViewStart(clamp(at - share / next, 0, 1 - 1 / next));
@@ -204,9 +199,6 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 		return () => element.removeEventListener("wheel", onWheel);
 	}, []);
 
-	// --- Picking and moving on the strip ---
-
-	/** A press on the strip: a drag picks the stops it crosses, a click the nearest stop. */
 	const sweep = useRef<{
 		id: number;
 		x: number;
@@ -273,7 +265,6 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 		pick([stops.length], stops.length);
 	};
 
-	/** A press on a stop picks it; a drag moves every picked stop with it (Alt: copies of them). */
 	const grab = useRef<{
 		id: number;
 		x: number;
@@ -305,7 +296,6 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 		let moving = chosen.includes(index) ? chosen : [];
 
 		if (event.altKey && moving.length > 0) {
-			// The copies are what moves; the originals stay where they were.
 			const copies = moving.map((i) => ({ ...stops[i] }));
 			base = [...stops, ...copies];
 			moving = copies.map((_, k) => stops.length + k);
@@ -382,9 +372,6 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 		{ target: body, ignoreInputs: true },
 	);
 
-	// --- What's drawn ---
-
-	// A stop too close to a neighbour for a whole handle is a slim one.
 	const crowded = new Set<number>();
 
 	for (let r = 0; r < order.length; r++) {
@@ -432,7 +419,6 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 		);
 	};
 
-	// The picker shows the main stop; the other picked stops change as it does.
 	const recolor = (color: string) => {
 		const base = recolorBase ?? stops;
 		setRecolorBase(base);
@@ -610,7 +596,6 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 								data-primary={i === primary || undefined}
 								onClick={(event) => {
 									if (event.shiftKey) {
-										// Every stop between the primary one and this one, along the gradient.
 										const [a, b] = [rank, r].sort((x, y) => x - y);
 										pick([...new Set([...pickedList, ...order.slice(a, b + 1)])], i);
 									} else if (event.ctrlKey || event.metaKey) {
@@ -732,7 +717,6 @@ interface IOverviewProps {
 	onPan: (offset: number) => void;
 }
 
-/** The whole gradient, with the part the strip shows outlined: press or drag to look elsewhere. */
 const Overview = ({ background, start, span, onPan }: IOverviewProps) => {
 	const bar = useRef<HTMLDivElement>(null);
 	const offsetAt = (clientX: number) => {

@@ -29,7 +29,6 @@ export const takesPaint = ({ block, sets }: Pick<TPlacedBlock, "block" | "sets">
 	return recipe !== undefined && !recipe.solid && !sets.area;
 };
 
-/** A block's paint as it lies on the block now, with its top left from the block's foot. */
 interface IFitted {
 	left: number;
 	top: number;
@@ -61,7 +60,6 @@ const fittedOf = (placed: TPlacedBlock, ids: readonly string[]): IFitted | null 
 		const side = isTurned ? -1 : 1;
 		const [cosThen, sinThen] = wayOf(sheet.rotation ?? 0);
 		const [cos, sin] = wayOf(rotation);
-		/** From the paint as it was put on, measured from the foot, to where it is now: straight, flipped, turned. */
 		const forth = (x: number, y: number) => {
 			const [u, v] = [side * (x * cosThen + y * sinThen) * by, (y * cosThen - x * sinThen) * by];
 
@@ -217,7 +215,6 @@ export const ownPaintIn = (pixels: TPixels, placed: TPlacedBlock): IPaint => {
 	return whole;
 };
 
-/** Every painted pixel of a block, by where it is in the picture. */
 const eachPlace = (
 	{ left, top, paint }: IFitted,
 	{ x, y }: TPlacedBlock,

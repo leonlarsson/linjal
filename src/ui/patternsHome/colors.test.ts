@@ -9,7 +9,6 @@ import { signsPaint } from "./Signs";
 import { bandsOf, distanceOf, TOLD_APART } from "./tones";
 import { ACROSS, DOWN, wallFor, wordsOn } from "./walls";
 
-/** The least for small words. */
 const READABLE = 4.5;
 
 /** The wall of a print that has as much of each of its colors, in turn. */
@@ -41,7 +40,6 @@ describe("the colors of the patterns' start page", () => {
 			const ink = wordsOn(wall, colors);
 			expect(contrastOf(wall, ink)).toBeGreaterThanOrEqual(READABLE);
 			expect(contrastOf(wall, mixColors(ink, wall, 0.16))).toBeGreaterThanOrEqual(READABLE);
-			// Its tooltips, which are the other way round.
 			expect(contrastOf(ink, mixColors(wall, ink, 0.16))).toBeGreaterThanOrEqual(READABLE);
 			const paint = signsPaint(colors, wall);
 

@@ -9,9 +9,7 @@ import { largestInCanvas } from "./index";
 export interface IRealSize {
 	/** `px` says nothing about the world: the picture is as many pixels as it's drawn at. */
 	unit: TPrintUnit;
-	/** How wide it is; its height follows. */
 	inches: number;
-	/** How many of a PNG's pixels go to an inch. */
 	dotsPerInch: number;
 }
 

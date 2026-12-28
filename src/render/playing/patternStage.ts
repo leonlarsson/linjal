@@ -20,7 +20,6 @@ export const nextToken = () => {
 	return lastToken;
 };
 
-/** What's handed over with it, and gone from the page. */
 const movedWith = (ask: TStageAsk): Transferable[] =>
 	ask.kind === "canvas" ? [ask.canvas] : ask.kind === "fine" ? [ask.bitmap] : [];
 

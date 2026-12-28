@@ -9,7 +9,6 @@ export const BACK_TO_LINK_ABOUT = "Puts the pattern back as the link you opened 
 interface IOpening {
 	/** The pattern in hand and the steps to it: what was in hand before is an undo back. */
 	history: IPictureHistory;
-	/** The pattern a link opened just now holds. */
 	fromLink: IPatternPicture | null;
 	/** It was opened by a link that nothing could be read of. */
 	isUnreadable: boolean;

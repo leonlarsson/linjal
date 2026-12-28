@@ -19,12 +19,6 @@ import {
 
 import { MOTIF_IDS, type TMotifId } from "./motifs";
 
-/**
- * The cloth Sashiko is sewn on: one piece, or many pieced together and mended with more, each
- * with what's dealt for it (its motif, its color, how faded it is), and what the cloth itself
- * is drawn as: its weave, its wear, and the shade along its seams.
- */
-
 type TBox = TPattern["box"];
 type TSashiko = TPattern["sashiko"];
 type TStripes = TSashiko["stripes"][number];
@@ -123,7 +117,6 @@ export const insideBox = (from: TVec, to: TVec, box: TBox): [TVec, TVec] | null 
 	return kept && [lerpVec(from, to, kept[0]), lerpVec(from, to, kept[1])];
 };
 
-/** The corners of the box round an outline. */
 const boxOf = (outline: TVec[]): [TVec, TVec] => {
 	const xs = outline.map((at) => at[0]);
 	const ys = outline.map((at) => at[1]);
@@ -191,8 +184,6 @@ export const linesShape = (
 	edges,
 });
 
-// ---- The pieces
-
 /** A piece of cloth: a patch of the pieced cloth, or a mend sewn on over it. */
 export interface IPiece {
 	/** Which it was made as: what's thrown for it goes by this, so another piece changes nothing. */
@@ -201,20 +192,15 @@ export interface IPiece {
 	isMend: boolean;
 	/** How high it lies: the patches at 0, and each lot of mends over the one before. */
 	layer: number;
-	/** What it's sewn with, how large that is against the pattern's size, and how far it's turned. */
 	motif: TMotifId;
 	motifScale: number;
 	motifTurn: number;
-	/** Which of the motifs that is, for threads colored by them. */
 	motifPlace: number;
 	/** Which of the colors its cloth is, and how far that has faded (above 0) or is deeper. */
 	clothColor: number;
 	shadeStep: number;
-	/** The striped cloths it's cut from: two of them make checks. */
 	stripes: TStripes[];
-	/** How far the loose threads at its edges reach. */
 	frayLength: number;
-	/** The colors that read as thread on its cloth, by their places. */
 	threads: number[];
 }
 
@@ -222,11 +208,9 @@ export interface IPiece {
 export interface ISeam {
 	from: TVec;
 	to: TVec;
-	/** The later of the two, by its place. */
 	piece: number;
 }
 
-/** What's thrown for a piece, each by a number of its own. */
 const THROWS = {
 	cut: 1,
 	side: 2,
@@ -245,7 +229,6 @@ const MENDS_FROM = 500;
 /** One of a list has its throws this far on for each it counts from the first, by its id. */
 export const THROWS_APART = 100;
 
-/** Whether two outlines lie along each other somewhere: the two pieces are sewn together there. */
 const areNeighbours = (one: TVec[], other: TVec[]) =>
 	one.some((a, i) => {
 		const b = one[(i + 1) % one.length];
@@ -272,7 +255,6 @@ const areNeighbours = (one: TVec[], other: TVec[]) =>
 
 interface ICut {
 	outline: TVec[];
-	/** The pieces it lay along when it was cut, by their places. */
 	near: number[];
 }
 
@@ -298,7 +280,6 @@ const patchesOf = (options: TPattern): { cuts: ICut[]; seams: ISeam[] } => {
 		const chosen = weights.indexOf(Math.max(...weights));
 		const { outline } = cuts[chosen];
 		const { wide, tall } = evenly[chosen];
-		// Across its longer side, or either way where they're much alike.
 		const isNearSquare = Math.max(wide, tall) < Math.min(wide, tall) * 1.3;
 		const isUpright =
 			isNearSquare && patchVariation > 0 ? throwOf(THROWS.side) < 0.5 : wide >= tall;
@@ -390,7 +371,6 @@ const mendsOf = ({ id, count, size }: TMends, options: TPattern): TVec[][] => {
 	});
 };
 
-/** How far apart in lightness a thread and its cloth have to be for the stitches to read, and read well. */
 const READS_FROM = 0.26;
 const READS_WELL_FROM = 0.36;
 
@@ -449,7 +429,6 @@ export const piecesOf = (options: TPattern): { pieces: IPiece[]; seams: ISeam[] 
 		{ isMend, layer, frayLength }: Pick<IPiece, "isMend" | "layer" | "frayLength">,
 	) => {
 		const throwOf = (what: number) => noiseOf(seed, index, what, 3);
-		// The first piece is the plain one: the style's own motif, on the first color as it is.
 		const isFirst = index === 0;
 		// Any other has another motif than those it was cut from beside, where there is one.
 		const start = isFirst ? 0 : Math.floor(throwOf(THROWS.motif) * dealt.length);
@@ -514,12 +493,8 @@ export const piecesOf = (options: TPattern): { pieces: IPiece[]; seams: ISeam[] 
 	return { pieces, seams };
 };
 
-// ---- What the cloth is drawn as
-
-/** Whether a color is dark cloth, which fades paler where pale cloth yellows. */
 const isDarkCloth = (color: string) => lightnessOf(color) < 0.6;
 
-/** A piece's cloth: its color, as faded or as deep as pieces are to differ. */
 const clothColorOf = (piece: IPiece, { colors, sashiko }: TPattern) => {
 	const color = colors[piece.clothColor];
 	const amount = piece.shadeStep * sashiko.shadeVariation;
@@ -602,7 +577,6 @@ const pulledIn = (outline: TVec[]): TVec[] => {
 	});
 };
 
-/** The pieces filled, those of one color in one shape. */
 const colorsOfCloth = (
 	pieces: IPiece[],
 	name: string,
@@ -628,7 +602,6 @@ const colorsOfCloth = (
 	);
 };
 
-/** The soft shade along pieces' edges, where one lies over another. */
 const seamShades = (
 	pieces: IPiece[],
 	name: string,
@@ -663,7 +636,6 @@ const seamShades = (
 	);
 };
 
-/** The stripes of those pieces cut from striped cloth, each piece's its own. */
 const stripesOf = (pieces: IPiece[], size: number, options: TPattern, groupId: string): TShape[] =>
 	pieces
 		.flatMap((piece) => piece.stripes.map((own) => ({ piece, own })))
@@ -710,7 +682,6 @@ const stripesOf = (pieces: IPiece[], size: number, options: TPattern, groupId: s
 					];
 		});
 
-/** The loose threads at mends' raw edges: the cloth's own, run out past it. */
 const frayOf = (mends: IPiece[], size: number, options: TPattern, groupId: string): TShape[] => {
 	const { box, seed } = options;
 	const pitch = weavePitchOf(size) * 1.1;
@@ -731,7 +702,6 @@ const frayOf = (mends: IPiece[], size: number, options: TPattern, groupId: strin
 			for (let i = 0; i < Math.floor(length / pitch); i++) {
 				const throwOf = (what: number) => noiseOf(seed, mend.index * 8 + side, i, 60 + what);
 				const at = lerpVec(from, to, ((i + 0.5) * pitch) / length);
-				// Most are short, a few long.
 				const reach = size * 0.1 * mend.frayLength * (0.25 + throwOf(1) ** 3);
 				const lean = (throwOf(2) - 0.5) * reach * 0.7;
 				const seen = insideBox(
@@ -760,7 +730,6 @@ const frayOf = (mends: IPiece[], size: number, options: TPattern, groupId: strin
 	);
 };
 
-/** The cloth's own threads, across and down, some paler and some deeper, as homespun is. */
 const weaveOf = (size: number, options: TPattern, groupId: string): TShape[] => {
 	const { box, colors, sashiko, seed } = options;
 	const pitch = weavePitchOf(size);
@@ -805,7 +774,6 @@ const weaveOf = (size: number, options: TPattern, groupId: string): TShape[] => 
 	});
 };
 
-/** The cloth worn paler in one place, and left deeper far from it. */
 const fadeOf = (box: TBox, { colors, sashiko, seed }: TPattern, groupId: string): TShape => {
 	const isDark = isDarkCloth(colors[0]);
 	const strong = sashiko.fadeStrength;

@@ -44,7 +44,6 @@ import { Actions } from "../Actions";
 import { BLENDS } from "../blends";
 import { KeyButton } from "../KeyButton";
 
-/** A text shape's words and how they're set. Its outline is drawn again as they change. */
 const FOLLOW_STATUS = "Click the line to move along · Esc: cancel";
 
 const PACES: { value: TFollow["pace"]; label: string }[] = [
@@ -79,7 +78,6 @@ const useRiders = () => {
 	return { doc, selection, follow, ids };
 };
 
-/** What a rider draws behind itself on its line. */
 const TrailSection = ({ follow, ids }: { follow: TFollow; ids: string[] }) => {
 	const palette = useEditor((s) => s.doc.palette);
 	const { trail } = follow;
@@ -215,7 +213,6 @@ export const FollowSection = () => {
 	const { doc, selection, follow, ids } = useRiders();
 	const line = follow ? doc.shapes.find((shape) => shape.id === follow.lineId) : undefined;
 	const pick = () => pickLine(FOLLOW_STATUS, canBeFollowed, (lineId) => void followLine(lineId));
-	// Every line it could ride, by name, the top of the layer list first.
 	const lines = linesToRide({ doc, selection })
 		.map((shape) => ({ value: shape.id, label: shape.name }))
 		.reverse();

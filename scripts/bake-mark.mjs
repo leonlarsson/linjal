@@ -14,7 +14,6 @@ import { chromium } from "@playwright/test";
 
 const OUT = new URL("../src/ui/about/", import.meta.url).pathname;
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
-/** One picture for both places: its sides are cut off beside the words, its top and bottom above them. */
 const SIZE = { width: 1040, height: 832 };
 /** Three pixels for each one it's shown at, which is 500 high at most. */
 const SCALE = 1.875;
@@ -32,7 +31,6 @@ try {
 			const { markPicture } = await import("/src/editor/patterns/markPicture.ts");
 			const { docOfPicture } = await import("/src/editor/patterns/patternLink.ts");
 			const { exportDoc } = await import("/src/render/exports/index.ts");
-			// The faint glows add up in steps the eye sees as rings, which lie elsewhere in each draw.
 			let sums;
 			let canvas;
 

@@ -13,8 +13,6 @@ import {
 	toolOf,
 } from "#/doc/pixels/tools";
 
-/** Pictures of the pixel tools, textures and palettes, each made by the thing itself. */
-
 const OPTIONS: IToolOptions = {
 	of: "light",
 	shade: 5,
@@ -32,7 +30,6 @@ const OPTIONS: IToolOptions = {
 	seed: 5,
 };
 
-/** What a palette is told by: two that dress a picture alike have the same samples. */
 type TDress = Pick<TPixels, "paletteId" | "palettes">;
 
 const [WIDTH, HEIGHT] = [40, 26];
@@ -82,7 +79,6 @@ const toolSample = (tool: IPixelTool, dress: TDress) =>
 		if (how.on === "wall") {
 			draw(pixels, paint, "rectangle", { texture: "brick" }, [4, how.wallTop ?? 3], [35, 24]);
 		} else if (how.on === "ball") {
-			// A round thing with a light and a dark side.
 			draw(pixels, paint, "ellipse", { of: "cloth", shade: 3, isLit: false }, [6, 4], [33, 23]);
 			draw(pixels, paint, "ellipse", { of: "cloth", shade: 5, isLit: false }, [13, 5], [31, 17]);
 		}
@@ -116,7 +112,6 @@ const textureSample = (texture: string, dress: TDress) =>
 		draw(pixels, paint, "rectangle", { texture }, [0, 0], [31, 21]),
 	);
 
-/** The shades a palette is shown by, from light to dark. */
 const SHOWN_SHADES = [7, 5, 4, 2, 0];
 
 const paletteSample = (dress: TDress) => {
@@ -133,7 +128,6 @@ const paletteSample = (dress: TDress) => {
 
 const made = new Map<string, string>();
 
-/** Each made once a palette; one's own palettes, which can change, are made each time. */
 const kept = (key: string, dress: TDress, make: () => string) => {
 	if (dress.palettes.some(({ id }) => id === dress.paletteId)) {
 		return make();

@@ -62,7 +62,6 @@ export const newCityPlace = (
 /** How far over its place its second handle is, in px: below 0, under it. */
 const riseOf = (place: TCityPlace, heights: ICityHeights, size: ICitySize, tilt: number) => {
 	if (place.kind === "park" || place.kind === "lake") {
-		// The far corner of the ground it reaches.
 		return place.reach * Math.min(size.width, size.height) * Math.SQRT2 * tilt;
 	}
 
@@ -94,7 +93,6 @@ export const withCityTip = (
 
 		return cityTipOf({ ...settings, city: { ...city, places } }, next, size);
 	};
-	// The higher it's dragged the taller it is, which is all that has to be known of it.
 	let [low, high] = isGreen ? [0.02, 2] : [place.kind === "tower" ? 0 : -1, 1];
 
 	for (let step = 0; step < 22; step++) {
@@ -123,7 +121,6 @@ export const cityLook = <T extends TPattern | Omit<TPattern, "box">>(
 	const within = (low: number, high: number) =>
 		Math.round((low + random() * (high - low)) * 100) / 100;
 	const pick = <TItem>(items: readonly TItem[]) => items[Math.floor(random() * items.length)];
-	// Too few colors make its houses hard to tell apart.
 	const isOwn = random() < 0.85 || thrown.colors.length < 4;
 	const colors = isOwn && sets.length > 0 ? pick(sets).colors : thrown.colors;
 	const isLight = lightnessOf(colors[0]) > 0.62;
@@ -180,7 +177,6 @@ export const cityLook = <T extends TPattern | Omit<TPattern, "box">>(
 
 	const isCalm = random() < 0.15;
 
-	// An old quarter somewhere among the towers, in some of them.
 	if (thrown.variant !== "oldTown" && random() < 0.35) {
 		put("center", within(0.24, 0.42), within(0.76, 0.9), {
 			height: -0.75,

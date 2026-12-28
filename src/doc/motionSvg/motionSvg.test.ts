@@ -19,7 +19,6 @@ import { STARTERS } from "../starters";
 import { evenKeys, type IKey, type IRows, looseKeys } from "./fit";
 import { type IMoment, type IMotionSvgOptions, momentsOf, startMotionSvg } from "./index";
 
-/** What's written, all at once. */
 const finished = (writing: Generator<number, string>) => {
 	let step = writing.next();
 
@@ -30,7 +29,6 @@ const finished = (writing: Generator<number, string>) => {
 	return step.value;
 };
 
-/** An animated SVG of a document as it is at some moments. */
 const writtenSvg = (doc: TDoc, moments: IMoment[], options: IMotionSvgOptions = {}) => {
 	const svg = startMotionSvg(doc.animation.duration, options);
 
@@ -49,7 +47,6 @@ const animatedSvgOf = (doc: TDoc, frames: number, options: IMotionSvgOptions = {
 		options,
 	);
 
-/** A document with one setting that goes from value to value, evenly over the loop. */
 const keyframed = (doc: TDoc, shapeId: string, property: string, values: number[]) => {
 	const keys = values.map((value, i) => ({
 		id: `k${i}`,
@@ -62,7 +59,6 @@ const keyframed = (doc: TDoc, shapeId: string, property: string, values: number[
 	return DocSchema.parse({ ...doc, animation: { ...doc.animation, tracks } });
 };
 
-/** How far keyframes are from the rows they were made for, where they're farthest off. */
 const farthestOff = (keys: IKey[], { size, count, data }: IRows, times: Float64Array) => {
 	let most = 0;
 
@@ -176,7 +172,6 @@ describe("animated SVG", () => {
 		fill: { paint: { kind: "solid", color }, hasSeam: false },
 	});
 
-	/** An animated SVG of one shape, given as what's drawn of it at each of some moments. */
 	const ofItems = (all: IDrawItem[][]) => {
 		const svg = startMotionSvg(2);
 		all.forEach((items, i) => {
@@ -368,7 +363,6 @@ describe("animated SVG", () => {
 
 		it("fades the glow and the shape each by itself, as the canvas does", () => {
 			const svg = animatedSvgOf(glowing(1.6, [0.5, 1, 0.5]), 24);
-			// All of the glow there is, then what's over one of it, then the shape.
 			expect(svg.match(/<feFuncA/g)).toHaveLength(3);
 			expect(svg.match(/<animate attributeName="slope"/g)).toHaveLength(3);
 			expect(svg).toMatch(/<feFuncA type="linear" slope="\.5">/);

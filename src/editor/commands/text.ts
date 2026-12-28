@@ -46,7 +46,6 @@ export interface IFontChoice {
 	label: string;
 }
 
-/** The fonts that come with the app, each a file fetched when text is first set in it. */
 const BUILT_IN: Record<TFontId, { label: string; url: string }> = {
 	inter: { label: "Inter Bold", url: interUrl },
 	grotesk: { label: "Space Grotesk Bold", url: groteskUrl },
@@ -86,7 +85,6 @@ export const loadFont = (id: TFontId): Promise<Font> => {
 			return font;
 		});
 	fonts.loading.set(id, loading);
-	// A failed load is tried again the next time it's asked for.
 	loading.catch(() => fonts.loading.delete(id));
 
 	return loading;
@@ -94,23 +92,19 @@ export const loadFont = (id: TFontId): Promise<Font> => {
 
 export interface ITextOptions {
 	text: string;
-	/** The height of the font's em box, in document units. */
 	size: number;
 	/** Added between letters, as a share of the size. */
 	letterSpacing: number;
-	/** From one line's baseline to the next, as a multiple of the size. */
 	lineHeight: number;
 	/** Which side of x = 0 the lines are set from; centred on it when left out. */
 	align?: TText["align"];
 	/** Lines longer than this are broken between words. */
 	boxWidth?: number | null;
-	/** A line the letters follow, on one row. */
 	onPath?: TText["onPath"];
 }
 
 export interface ILetter {
 	character: string;
-	/** Its outline as path data, where it sits in the text. */
 	d: string;
 }
 
@@ -118,7 +112,6 @@ export interface ITextLayout {
 	letters: ILetter[];
 	/** On a line: the run's width and where each letter drawn stands in it (`onPath.letters`). */
 	run?: { width: number; letters: [number, number][] };
-	/** The box around all of it. */
 	x: number;
 	y: number;
 	width: number;
@@ -127,7 +120,6 @@ export interface ITextLayout {
 	missing: string[];
 }
 
-/** How wide a run of text is set. */
 const widthOf = (font: Font, text: string, options: ITextOptions) => {
 	const scale = options.size / font.unitsPerEm;
 	const glyphs = font.stringToGlyphs(text);
@@ -165,7 +157,6 @@ const wrapLine = (font: Font, line: string, options: ITextOptions, width: number
 	return lines;
 };
 
-/** The letters of one row, each turned to follow the line under it. */
 const layoutOnPath = (font: Font, options: ITextOptions): ITextLayout => {
 	const onPath = options.onPath as NonNullable<TText["onPath"]>;
 	const scale = options.size / font.unitsPerEm;
@@ -202,7 +193,6 @@ const layoutOnPath = (font: Font, options: ITextOptions): ITextLayout => {
 		const sin = Math.sin(angle);
 		const place = (px: number, py: number) =>
 			`${thousandths(spot[0] + px * cos - py * sin)} ${thousandths(spot[1] + px * sin + py * cos)}`;
-		// Drawn around the middle of its own width, then turned and put on the line.
 		const d = glyph
 			.getPath(-advance / 2, 0, options.size)
 			.commands.map((command) => {
@@ -311,10 +301,8 @@ const optionsOf = (text: TText): ITextOptions => ({
 	onPath: text.onPath,
 });
 
-/** Any paint will do to find which surfaces of an outline are holes. */
 const INK: TPaint = { kind: "solid", color: "#000000" };
 
-/** The points, edges and holes that the words draw, in the shape's own space. */
 const outlineOf = (font: Font, text: TText) => {
 	const layout = layoutText(font, optionsOf(text));
 	const d = layout.letters.map((letter) => letter.d).join(" ");
@@ -373,7 +361,6 @@ export const placeText = async (
 		surfaces,
 		fill: { kind: "solid", color },
 		origin: middle,
-		// The middle of the text's box goes where it was asked for.
 		transform: { x: at[0] - middle[0], y: at[1] - middle[1], rotation: 0, scaleX: 1, scaleY: 1 },
 	});
 	shape.stroke.enabled = false;
@@ -677,7 +664,6 @@ const textsOnTheirLines = (before: TDoc, next: TDoc): TDoc => {
 		: { ...next, shapes: next.shapes.map((shape) => changes.get(shape.id) ?? shape) };
 };
 
-// A text is laid along its line first: its letters in a ready-made motion are cut from that.
 setDocFollower((before, next) => withWordsInStep(before, textsOnTheirLines(before, next)));
 setDocOpened(bringTextsUpToDate);
 
@@ -760,7 +746,6 @@ export const putTextOnPath = () => {
 	}
 };
 
-/** The middle of the box around a shape as it's drawn now, on the page. */
 const middleOnPage = (shapeId: string): TVec | null => {
 	const state = editor();
 	const posed = sceneOf(state.doc, state.time).byId.get(shapeId);
@@ -786,7 +771,6 @@ export const releaseTextFromPath = () => {
 		const { id } = shape;
 		const was = middleOnPage(id);
 		changeText(id, { onPath: null });
-		// Its rows are laid out around the line's own start: put them back where the words were.
 		const now = middleOnPage(id);
 
 		if (was && now && fontNow(shape.text.fontId)) {
@@ -807,7 +791,6 @@ export const releaseTextFromPath = () => {
 	}
 };
 
-/** The letters of a text shape as shapes of their own, looking as the text did. */
 const lettersOf = (shape: TShape, text: TText, font: Font, groupId: string) =>
 	layoutText(font, optionsOf(text)).letters.flatMap((letter) => {
 		const made = filledShapeFromPathData(letter.d, letter.character, INK);
@@ -873,7 +856,6 @@ export const convertTextToShapes = async () => {
 				continue;
 			}
 
-			// A group of the letters, inside whatever group the text was in.
 			const group = makeGroup(titleOf(source.text.content), { parentId: source.groupId });
 			// Made from the shape as it was before this change began: a plain copy, not a draft.
 			const letters = lettersOf(source, source.text, font, group.id);

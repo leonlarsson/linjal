@@ -23,7 +23,6 @@ interface IDrag {
 	/** How far off the edge it was taken, so it doesn't jump to the pointer. */
 	off: TVec;
 	places: ReturnType<typeof snapPlacesNow>;
-	/** The document it began on: changed meanwhile (an undo), the drag is dropped. */
 	doc: TDoc;
 	hasMoved: boolean;
 	isFromCenter: boolean;
@@ -82,7 +81,6 @@ const onDown = (pointer: IPointer) => {
 	setOverlay({ cursor: cursorFor(part) });
 };
 
-/** The artboard with the side in hand where the pointer is. */
 const resized = ({ side, off, places }: IDrag & { side: TSide }, pointer: IPointer) => {
 	const { doc, toolOptions } = editor();
 	const at: TVec = [pointer.doc[0] - off[0], pointer.doc[1] - off[1]];
@@ -103,7 +101,6 @@ const resized = ({ side, off, places }: IDrag & { side: TSide }, pointer: IPoint
 	};
 };
 
-/** The artboard moved over the artwork, as large as it was. */
 const moved = ({ from, places }: IDrag, pointer: IPointer) => {
 	const { doc } = editor();
 	let dx = pointer.doc[0] - from[0];

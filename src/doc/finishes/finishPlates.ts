@@ -76,7 +76,6 @@ const losesOn = (ground: string, groups: IDrawGroup[], { colors }: IFinishSheet)
 	);
 };
 
-/** The color that lies under everything, where one does: a first shape right across the picture. */
 const groundOf = (groups: IDrawGroup[], sheet: IFinishSheet): string | null => {
 	const first = groups.at(0);
 	const item = first?.items.at(0);
@@ -109,7 +108,6 @@ const groundOf = (groups: IDrawGroup[], sheet: IFinishSheet): string | null => {
 		: null;
 };
 
-/** How a color is made from the plates: what each lets through, and back to a color to draw. */
 interface IPress {
 	paper: string;
 	isDark: boolean;
@@ -124,7 +122,6 @@ const SAME_INK = 0.16;
 const oneOfEach = (inks: TTones[]) =>
 	inks.filter((ink, i) => !inks.slice(0, i).some((one) => distance3(one, ink) < SAME_INK));
 
-/** How far a color is from the nearest tint of an ink. */
 const offTintsOf = (ink: TTones, tones: TTones) => {
 	let [along, whole] = [0, 0];
 
@@ -174,7 +171,6 @@ const wayOf = (tones: TTones): TTones => {
 	return kept.map((one) => one / far) as TTones;
 };
 
-/** Three inks of nobody's in particular, for a picture that has fewer colors of its own. */
 const QUIET_INKS = ["#2f7f86", "#b5566a", "#c39a3c"].map((color) => wayOf(rgbSharesOf(color)));
 
 /**
@@ -210,7 +206,6 @@ const threeInks = (inks: TTones[]): TTones[] => {
 	return strong.map((ink) => ink.map((value, i) => value / all[i]) as TTones);
 };
 
-/** How many values a print's curve has. */
 const CURVE_VALUES = 65;
 
 /** What becomes of a channel in the print of an ink that keeps back `share` of it. */
@@ -223,7 +218,6 @@ const curveOf = (share: number, paper: number, isDark: boolean): number[] =>
 		return Math.round((isDark ? 1 - through : through) * 1e4) / 1e4;
 	});
 
-/** The most plates there are for a picture's own colors: past that, three inks make them all. */
 const MOST_PLATES = 8;
 
 /**
@@ -265,7 +259,6 @@ const pressOf = (
 		: { paper, isDark, count: own.length, platesOf: ownPlates(own), shares: [] };
 };
 
-/** What has to be let through over the paper for a color to come out. */
 const tonesOn = (color: TTones, paper: TTones, isDark: boolean): TTones =>
 	color.map((value, i) =>
 		Math.min(
@@ -324,7 +317,6 @@ const inkedPaint = (
 				backgroundColor: paint.backgroundColor && inked(paint.backgroundColor),
 			};
 		default: {
-			// Thousands of threads each have a gradient of their own place, in the same few colors.
 			const key = paint.stops.map(({ offset, color }) => `${offset} ${color}`).join();
 			let stops = known.get(key);
 
@@ -379,7 +371,6 @@ export const recolored = (
 	});
 };
 
-/** Where each plate lies: as the finish says, or dealt round a circle from its seed. */
 const placesOf = (finish: TMisprint, count: number) => {
 	if (finish.plates.length > 0) {
 		return Array.from({ length: count }, (_, i) => finish.plates[i % finish.plates.length]);

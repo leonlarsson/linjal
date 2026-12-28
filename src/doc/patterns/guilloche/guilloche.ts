@@ -59,7 +59,6 @@ import { acrossOf, alongOf, fitOf, isTall } from "./guillochePlaces";
  * on a disk or along a band. Lines of one ink in one part are one shape.
  */
 
-/** What every part of a guilloche has, whatever it's laid on. */
 type TPart = TRosette | TBorder | TRibbon | TField;
 type TShine = TPattern["guilloche"]["shines"][number];
 
@@ -68,9 +67,7 @@ interface IFrame {
 	long: number;
 	short: number;
 	variant: string;
-	/** How large parts are drawn in a picture of its shape, beside what they're set to. */
 	fit: number;
-	/** From there to the page: a tall picture is stood on end. */
 	matrix: TMatrix;
 	size: { width: number; height: number };
 	key: string;
@@ -93,13 +90,11 @@ const frameOf = (box: IBounds, variant: string): IFrame => {
 	};
 };
 
-/** Where a part's place is in the frame. */
 const placeOf = ({ x, y }: { x: number; y: number }, { variant, size, short }: IFrame): TVec => [
 	alongOf(variant, x, size) * short,
 	acrossOf(variant, y, size) * short,
 ];
 
-/** A band's lay put on the page. */
 const onPage = (lay: ILay, { matrix: [a, b, c, d, e, f] }: IFrame): ILay => ({
 	...lay,
 	at: (u, v, spot) => {
@@ -141,7 +136,6 @@ const layOfBorder = (border: TBorder, frame: IFrame): ILay => {
 	const width = border.width * short;
 	const inset = border.inset * short;
 	const [cx, cy] = [long / 2, short / 2];
-	// The line it runs along is the middle of the band.
 	const halfWide = Math.max(cx - inset - width / 2, 1);
 	const halfTall = Math.max(cy - inset - width / 2, 1);
 	const least = Math.min(width * 0.75, halfWide, halfTall);
@@ -154,7 +148,6 @@ const layOfBorder = (border: TBorder, frame: IFrame): ILay => {
 			const along = (((u % 1) + 1) % 1) * 4;
 			const part = Math.floor(along);
 			const isBack = part % 2 === 1;
-			// How far along the first quarter, from the middle of the top to that of the right.
 			const s = (isBack ? 1 - along + part : along - part) * quarter;
 			const right = part < 2 ? 1 : -1;
 			const down = part === 0 || part === 3 ? 1 : -1;
@@ -215,7 +208,6 @@ const throughPlaces = (places: TVec[]): TVec[] => {
 /** Slower than this, in px, a line stands still: what's left of its speed is rounding. */
 const STILL = 1e-6;
 
-/** Along a smooth line through a ribbon's places. */
 const layOfRibbon = ({ points, width: share }: TRibbon, frame: IFrame): ILay => {
 	const spots = throughPlaces(points.map((point) => placeOf(point, frame)));
 	const width = share * frame.fit * frame.short;
@@ -318,7 +310,6 @@ const layOfRibbon = ({ points, width: share }: TRibbon, frame: IFrame): ILay => 
 	return onPage(lay, frame);
 };
 
-/** How far along a picture is, and how far across, for lines that run at an angle. */
 const acrossAt = (angle: number, { long, short }: IFrame) => {
 	const turn = (angle * TAU) / 360;
 	const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
@@ -369,13 +360,11 @@ interface IMaking {
 	inks: IInks;
 }
 
-/** A part and where it's laid. */
 interface ILaidPart {
 	name: string;
 	part: TPart;
 	rings: TRing[];
 	lay: ILay;
-	/** Where its colors run out from, and how far. */
 	from: TVec;
 	reach: number;
 }
@@ -389,7 +378,6 @@ interface IInks {
 	turnOf: (inks: { tone: number }[], strength: number, i: number) => string;
 }
 
-/** On a dark ground a color has to be this much stronger to look as faint as it does on paper. */
 const FAINT_ON_DARK = 0.62;
 
 const inksOf = (colors: string[], colorOffset: number): IInks => {
@@ -408,7 +396,6 @@ const inksOf = (colors: string[], colorOffset: number): IInks => {
 	};
 	const printed = (color: string, strength: number) =>
 		mixColors(ground, color, isDark ? strength ** FAINT_ON_DARK : strength);
-	/** One ink alone goes round among all of them, from its own place there. */
 	const loopOf = (inks: { tone: number }[]): [string[], number] => {
 		const own = ownOf(inks);
 
@@ -427,7 +414,6 @@ const inksOf = (colors: string[], colorOffset: number): IInks => {
 				return [{ offset: 0, color: printed(roundOf(own, start), strength) }];
 			}
 
-			// A window as wide as they are at rest slides along the loop: a stop wherever a color is whole.
 			const wide = count - 1;
 			const first = Math.ceil(start + 1e-6);
 			const whole = Array.from({ length: count }, (_, i) => first + i).filter(
@@ -447,10 +433,8 @@ const inksOf = (colors: string[], colorOffset: number): IInks => {
 	};
 };
 
-/** The inks of one of a part's rings, its own or the part's. */
 const inksOfRing = ({ inks }: TRing, part: TPart) => (inks.length > 0 ? inks : part.inks);
 
-/** A dial is cut in metal: printed on paper its lines need this much more ink to be seen as well. */
 const HEAVIER_ON_PAPER = 1.35;
 
 /** How wide a part's lines are, in px. */
@@ -483,7 +467,6 @@ const wovenPart = (
 	);
 };
 
-/** The rings of a part, drawn: what covers what's under it, then its lines, a shape to an ink. */
 const partShapes = (
 	{ name, part, rings, lay, from, reach }: ILaidPart,
 	woven: IWoven[][],
@@ -498,7 +481,6 @@ const partShapes = (
 		const outermost = rings.reduce((one, other) => (other.outer.at > one.outer.at ? other : one));
 		const innermost = rings.reduce((one, other) => (other.inner.at < one.inner.at ? other : one));
 		const grown = size / lay.width;
-		/** An edge as it lies, gone as far along as the ring's lines. */
 		const edgeOf = (ring: TRing, side: "inner" | "outer", by: number) => {
 			const gone = woven[rings.indexOf(ring)][0]?.gone ?? 0;
 
@@ -573,7 +555,6 @@ const partShapes = (
 	return shapes;
 };
 
-/** The ground over what's outside each border that clears it. */
 const outsideShapes = (
 	borders: TBorder[],
 	{ box, colors, size }: TPattern,
@@ -615,7 +596,6 @@ const backingShape = (
 	groupId: string,
 	box: IBounds,
 ): TShape => {
-	// A ribbon's two sides are one outline: down one and back up the other.
 	const [outer, inner] = loops;
 	const { points, edges } = partsOfLines(loops);
 
@@ -651,7 +631,6 @@ const backingShape = (
 	};
 };
 
-/** The paint of lines that take several inks: out from a place, or along the picture's longer side. */
 const paintOf = (
 	coloring: TPart["coloring"],
 	stops: { offset: number; color: string }[],
@@ -702,7 +681,6 @@ const paintOf = (
 /** In how many steps a light goes from nothing to its strongest. */
 const SHINE_STEPS = 5;
 
-/** How much of its strength a light has on paper, where it's the ink that pales under it. */
 const SHINE_ON_PAPER = 0.8;
 
 /** Shares of a box rounded, so a last digit, which browsers differ in, is never part of them. */
@@ -769,7 +747,6 @@ const wavesAlong = (lay: ILay, waveLength: number, finest: number) => {
 };
 
 export const guillocheIn = (asked: TPattern): IPatternMade => {
-	// Once round is where it started, line for line.
 	const options = { ...asked, flowShift: mod(asked.flowShift, 1) };
 	const { box, guilloche, seed, size, variant } = options;
 	const frame = frameOf(box, variant ?? "banknote");

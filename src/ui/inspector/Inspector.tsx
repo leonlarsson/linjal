@@ -67,7 +67,6 @@ const useDrawing = () => {
 	};
 };
 
-/** The same for a pixel picture: the blocks or the layer in hand, the brush, or the picture. */
 const usePixelWork = () => {
 	const tool = useEditor((s) => s.tool);
 	const isPainting = tool === "pixels";
@@ -206,8 +205,7 @@ export const Inspector = () => {
 				<div ref={scroller} className={styles.body} data-tab={shownTab.value}>
 					<PanelFilter query={query}>
 						{isSearched
-							? // The thing selected comes first: what's looked for is most often its.
-								[...scopes].reverse().map((scope) =>
+							? [...scopes].reverse().map((scope) =>
 									scope.tabs
 										.filter((tab) => !tab.disabledReason)
 										.map((tab) => (

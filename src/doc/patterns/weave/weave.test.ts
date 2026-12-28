@@ -42,7 +42,6 @@ const drawn = (settings: TPatternSettings) =>
 		(_, value) => (typeof value === "number" ? Math.round(value * 100) / 100 + 0 : value),
 	);
 
-/** Whether a strand is on top of those it crosses at a place along it. */
 const floatsAt = ({ floats }: IStrand, at: number) =>
 	floats.some(({ from, length, period, count }) =>
 		Number.isFinite(count)
@@ -79,7 +78,6 @@ const topIn = (passes: IPass[], place: TVec, among?: string[]) => {
 const topAt = (options: TPattern, place: TVec, among?: string[]) =>
 	topIn(passesOf(options), place, among);
 
-/** Where two strands cross, from the middle of the picture. */
 const crossingOf = (a: ILay, one: IStrand, b: ILay, other: IStrand): TVec => {
 	const slant = dot(a.along, b.across);
 	const at = (other.offset - one.offset * dot(a.across, b.across)) / slant;
@@ -87,7 +85,6 @@ const crossingOf = (a: ILay, one: IStrand, b: ILay, other: IStrand): TVec => {
 	return add(scale(a.along, at), scale(a.across, one.offset));
 };
 
-/** The strands nearest the middle. */
 const middleOnes = (lay: ILay, reach = 6) =>
 	lay.strands.filter(({ index }) => Math.abs(index) <= reach);
 
@@ -169,7 +166,6 @@ describe("Weave", () => {
 			}
 		}
 
-		// The pairs themselves are plain cloth.
 		for (const one of middleOnes(down, 5)) {
 			for (const other of middleOnes(across, 5)) {
 				const top = topAt(options, crossingOf(down, one, across, other), ["Down", "Across"]);
@@ -230,7 +226,6 @@ describe("Weave", () => {
 		},
 	);
 
-	// Two lays, three and four.
 	it.each(["twill", "hexagonal", "cane"])(
 		"spins some strands another way than the rest, each finish by itself: %s",
 		(variant) => {
@@ -285,7 +280,6 @@ describe("Weave", () => {
 			}
 		}
 
-		// A step on, every strand is in its next color and none is on its way.
 		const strandsAt = (colorOffset: number) =>
 			passesOf({ ...settings, colorOffset, box: BOX })[0].lay.strands;
 		const [before, after] = [strandsAt(0), strandsAt(1 / 3)];
@@ -419,7 +413,6 @@ describe("a Weave's stripes and areas", () => {
 		passesFor(settings)
 			.slice(0, 2)
 			.map(({ lay }) => lay);
-	/** Whether the warp is on top where each of these strands down crosses each across. */
 	const warpTops = (
 		settings: TPatternSettings,
 		isSeen: (strand: IStrand, half: number) => boolean,
@@ -447,7 +440,6 @@ describe("a Weave's stripes and areas", () => {
 		const shown = warp.strands.filter(({ index }) => index >= 0 && index < 8);
 		const { colors } = settings;
 		expect(shown.map(({ color }) => colors.indexOf(color) + 1)).toEqual([2, 2, 2, 4, 4, 1, 2, 2]);
-		// The fine one laps its neighbors a hair, its gap being too small to see.
 		expect(shown.map(({ width }) => Math.round(width * 10) / 10)).toEqual([
 			9, 9, 9, 19, 19, 4.7, 9, 9,
 		]);

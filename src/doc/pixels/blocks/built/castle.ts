@@ -17,13 +17,10 @@ interface IDress {
 	roof: IMade;
 	gate: IMade;
 	gold: IMade;
-	/** The foundations. */
 	base: IMade;
-	/** Glass, and now and then a window with someone in. */
 	glass: () => IMade;
 }
 
-/** One window, or two under one arch, a little proud of its wall. */
 const windowAt = (
 	m: Model,
 	{ trim, glass }: IDress,
@@ -60,16 +57,13 @@ const finial = (m: Model, { gold }: IDress, at: T3, tall: number) => {
 interface ITower {
 	radius: number;
 	height: number;
-	/** How tall its pointed roof is. */
 	cone: number;
 	/** How far its gallery stands out; 0 for none. */
 	gallery?: number;
-	/** At what heights there are windows. */
 	windows?: readonly number[];
 	made?: IMade;
 }
 
-/** A round tower with a gallery on corbels and a pointed roof. */
 const tower = (
 	m: Model,
 	dress: IDress,
@@ -92,7 +86,6 @@ const tower = (
 		const out = radius + gallery;
 
 		if (gallery > 0) {
-			// Small arches carry it, dark between them.
 			m.post({
 				at: [0, 0, height - 9],
 				radius: radius + 0.2,
@@ -135,11 +128,9 @@ const tower = (
 interface IWing {
 	size: T3;
 	ridge: number;
-	/** At what heights its windows are, and how many across. */
 	rows: readonly number[];
 	count: number;
 	isDouble?: boolean;
-	/** Dormers along its roof. */
 	dormers?: number;
 	made?: IMade;
 }
@@ -172,7 +163,6 @@ const wing = (
 				}
 			}
 
-			// A cornice on small brackets under the eaves.
 			m.box({ at: [out + 0.8, 0, tall - 2.4], size: [2.4, long, 2.2], ...trim });
 
 			for (let along = -long / 2 + 1.5; along < long / 2; along += 3.4) {
@@ -217,7 +207,6 @@ const wing = (
 		});
 	});
 
-/** The gatehouse of red brick, with a way through it between two round towers. */
 const gatehouse = (m: Model, dress: IDress, at: T3) =>
 	m.within(at, 0, () => {
 		const { gate, trim, roof } = dress;
@@ -228,7 +217,6 @@ const gatehouse = (m: Model, dress: IDress, at: T3) =>
 			m.box({ at: [out + 0.4, 0, 19], size: [1.4, 36, 1.6], ...trim });
 			m.box({ at: [out + 0.6, 0, 34], size: [2, 36, 2.4], ...trim });
 
-			// A stepped gable of pale stone over the way in.
 			for (let i = 0; i < 5; i++) {
 				m.box({ at: [out - 1, 0, 34 + i * 4.4], size: [3, 23 - i * 5, 4.6], ...dress.wall });
 				m.box({ at: [out - 1, 0, 38 + i * 4.4], size: [4, 24 - i * 5, 1.2], ...trim });
@@ -273,7 +261,6 @@ const gatehouse = (m: Model, dress: IDress, at: T3) =>
 		}
 	});
 
-/** How far out the hill is at each height, from its foot to its level top. */
 const HILL = [
 	[1, -40],
 	[0.95, -29],
@@ -298,7 +285,6 @@ const onHill = (x: number, up: number, side: -1 | 1 = -1): T3 => {
 	return [x, HILL_AT[1] + side * halfY * (1 - along ** 4) ** 0.25, up];
 };
 
-/** The way up: from the gate over the level ground, then slanting down to the hill's left foot. */
 const roadOf = (): T3[] => {
 	const edge = onHill(-118, 0);
 	const level = Array.from({ length: 24 }, (_, i): T3 => {
@@ -343,7 +329,6 @@ const groundUnder = (m: Model, ground: string, { base, trim }: IDress) => {
 	const isByRoad = ([x, y, z]: T3, room: number) =>
 		road.some((at) => Math.hypot(at[0] - x, (at[1] - y) * 0.7, at[2] - z) < room);
 
-	// Rock breaks through where the slope is steepest, a few pieces to each place.
 	for (const [x, side] of [
 		[-62, -1],
 		[30, -1],
@@ -365,7 +350,6 @@ const groundUnder = (m: Model, ground: string, { base, trim }: IDress) => {
 		}
 	}
 
-	// Bushes along the walls.
 	for (let x = -84; x < 132; x += m.between(7, 14)) {
 		const size = m.between(2.6, 5.4);
 
@@ -392,7 +376,6 @@ const groundUnder = (m: Model, ground: string, { base, trim }: IDress) => {
 		}
 
 		m.within([at[0], at[1] - side * (isEnd ? m.between(4, 40) : 1), at[2] - 2], 0, () => {
-			// Dark within, or one sees through its few branches.
 			m.post({
 				at: [0, 0, tall * 0.1],
 				radius: tall * 0.17,
@@ -453,7 +436,6 @@ export const FAIRY_CASTLE: IBlockRecipe = {
 		letItSnow(m, values);
 		groundUnder(m, String(values.ground), dress);
 
-		// The palace, five floors high, with a turret on each corner of its gable.
 		wing(m, dress, [66, 0, 0], {
 			size: [92, 42, 78],
 			ridge: 36,
@@ -487,7 +469,6 @@ export const FAIRY_CASTLE: IBlockRecipe = {
 			}),
 		);
 
-		// The stair tower, highest of all, and the slender one at its side.
 		tower(m, dress, [40, 32, 0], {
 			radius: 11.5,
 			height: 158,
@@ -497,7 +478,6 @@ export const FAIRY_CASTLE: IBlockRecipe = {
 		});
 		tower(m, dress, [58, 34, 0], { radius: 5, height: 168, cone: 32, windows: [130, 152] });
 
-		// The knights' house and the square tower with its round top.
 		wing(m, dress, [-4, 6, 0], {
 			size: [52, 32, 48],
 			ridge: 24,
@@ -542,7 +522,6 @@ export const FAIRY_CASTLE: IBlockRecipe = {
 			tower(m, dress, [0, 0, 85], { radius: 9, height: 22, cone: 32, gallery: 2, windows: [5] });
 		});
 
-		// The ladies' house, lower, and a wall to the gate.
 		wing(m, dress, [-70, 4, 0], {
 			size: [40, 26, 38],
 			ridge: 20,

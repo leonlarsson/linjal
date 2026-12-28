@@ -107,17 +107,12 @@ interface IPatternViewProps {
 	name: string;
 	/** What names a file of it, where that's its own name and not only its kind's. */
 	fileName?: string;
-	/** The link it was opened by, from the slash: what Copy link copies. */
 	address: string;
-	/** Where it's from, on the line under the bar. */
 	note?: ReactNode;
-	/** The way to the page it belongs to, on that line, where there is one. */
 	back?: ReactNode;
-	/** The ways on to others like it, one at either side of the picture; a swipe goes there too. */
 	steps?: { previous: ReactNode; next: ReactNode; onStep: (by: -1 | 1) => void };
 	/** How many seconds into its loop it opens, still. */
 	startsAt?: number;
-	/** To the generator, with it in hand. */
 	onOpen: () => void;
 }
 
@@ -136,8 +131,6 @@ export const PatternView = ({
 	startsAt,
 	onOpen,
 }: IPatternViewProps) => {
-	// The bar gives way as the window narrows: its name goes to the line under it and the coffee
-	// link loses its words, then the buttons do, then the app's name.
 	const isNarrow = useNarrowLayout();
 	const isSmall = useMediaQuery("(max-width: 600px)");
 	const isTiny = useTinyLayout();

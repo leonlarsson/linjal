@@ -40,7 +40,6 @@ import {
 	turingField,
 } from "./turingField";
 
-/** What a style starts from. The settings of the same name go on from there. */
 interface ITuringLook {
 	label: string;
 	ink: number;
@@ -50,7 +49,6 @@ interface ITuringLook {
 	layers?: number;
 	hollow?: number;
 	wear?: number;
-	/** How far its ink runs out past where it grew, as the setting of that name. */
 	bleed?: number;
 	/** How much larger than other styles it grows. */
 	coarse?: number;
@@ -149,7 +147,6 @@ const wantsOf = (options: TTuringOptions) => {
 		box.minX + width * (0.12 + 0.76 * random()),
 		box.minY + height * (0.12 + 0.76 * random()),
 	];
-	/** A place on the print, which is turned as a whole. */
 	const turned = ([x, y]: TVec): TVec => [
 		middle[0] + (x - middle[0]) * heading[0] - (y - middle[1]) * heading[1],
 		middle[1] + (x - middle[0]) * heading[1] + (y - middle[1]) * heading[0],
@@ -309,7 +306,6 @@ interface IGrown {
 	key: string;
 	field: ReturnType<typeof turingField>;
 	islands: Int32Array;
-	/** Which way each place it's read at sways and how far, by the grid it's read on. */
 	swaying?: { key: string; ways: Float64Array; fars: Float64Array };
 }
 
@@ -351,7 +347,6 @@ const grownFor = (options: TTuringOptions, wants: TWants): IGrown => {
 interface ILoop {
 	spots: TVec[];
 	box: IBounds;
-	/** How many others it lies in, and the one straight round it. */
 	depth: number;
 	parent: number;
 }
@@ -373,7 +368,6 @@ const isIn = (outline: TVec[], [x, y]: TVec) => {
 	return inside;
 };
 
-/** Outlines, each knowing which it lies in. */
 const nested = (outlines: TVec[][]): ILoop[] => {
 	const loops = outlines
 		.map((spots) => {
@@ -392,7 +386,6 @@ const nested = (outlines: TVec[][]): ILoop[] => {
 	loops.forEach((one, i) => {
 		const [x, y] = one.spots[0];
 
-		// The smallest round it, which is the last: they're in order.
 		for (let j = i - 1; j >= 0; j--) {
 			const { box } = loops[j];
 
@@ -413,7 +406,6 @@ const nested = (outlines: TVec[][]): ILoop[] => {
 	return loops;
 };
 
-/** An outline with the grid's small steps taken out of it; what's held stays where it is. */
 const evened = (spots: TVec[], isHeld: (at: TVec) => boolean): TVec[] => {
 	let now = spots;
 
@@ -446,7 +438,6 @@ const grownPattern = (options: TPattern): IPatternMade => {
 		own.mirror === "ends" || own.mirror === "four",
 	];
 
-	// What moves: waves that go through the ink, and a sway that takes every place round a circle.
 	const time = options.flowShift - Math.floor(options.flowShift);
 	const [whereTo, howFar] = [
 		noiseField(seed + 11, unit * 0.8, 0.2),
@@ -530,7 +521,6 @@ const grownPattern = (options: TPattern): IPatternMade => {
 				const i = r * wide + c;
 				const ink = inks[i];
 				const level = levelFor(ink);
-				// Layers go in from the ink's side towards the middle of each ridge.
 				values[i] = heights[i] - (level + (1 - level) * (1 - share));
 			}
 		}
@@ -656,7 +646,6 @@ const grownPattern = (options: TPattern): IPatternMade => {
 		);
 	};
 
-	/** The ink as dots, larger the deeper in it they are. */
 	const dotsOf = () => {
 		const gap = Math.max(wave * 0.46 * own.dotGap, Math.sqrt((width * height) / 24_000));
 		const [cos, sin] = [Math.cos(turnTo), Math.sin(turnTo)];

@@ -6,22 +6,18 @@
 /** How wide the render to read is, in pixels; as tall as the picture's shape makes it. */
 export const LOOK_WIDTH = 96;
 
-/** Across, how many blocks its layout is read in. */
 const BLOCKS_ACROSS = 16;
 
 export interface IPictureLook {
-	/** The mean color of each block, as three numbers (OKLab), row by row. */
 	blocks: Float32Array;
 	/** How much of it is each color, in coarse steps of lightness and hue; adds up to 1. */
 	palette: Float32Array;
-	/** How much neighbors differ, pixel by pixel and four pixels apart: fine or coarse. */
 	fine: number;
 	coarse: number;
 	/** How much of it is anything but its commonest color. */
 	covered: number;
 	/** How far its colors spread, from one flat color at 0. */
 	contrast: number;
-	/** How light it is, all in all. */
 	light: number;
 }
 
@@ -33,7 +29,6 @@ const toLinear = Float32Array.from({ length: 256 }, (_, i) => {
 
 const HUES = 8;
 const LIGHTS = 5;
-/** The palette's steps: grays by lightness, then each hue by lightness. */
 const STEPS = LIGHTS * (HUES + 1);
 
 /** Reads a render's pixels (red, green, blue, alpha, as a canvas gives them). */
@@ -83,7 +78,6 @@ export const lookOfPixels = (
 
 		return pairs === 0 ? 0 : sum / pairs;
 	};
-	// The commonest color, found by the pixels most others are close to, from a few of them.
 	let commonest = 0;
 	let closest = -1;
 	const stride = Math.max(Math.floor(count / 97), 1);
@@ -142,11 +136,9 @@ export const lookOfPixels = (
 	};
 };
 
-/** How far apart two amounts are, by how many times one is the other. */
 const timesApart = (one: number, other: number) =>
 	Math.abs(Math.log((one + 0.006) / (other + 0.006)));
 
-/** How far apart the colors are, block by block. */
 const layoutApart = (one: IPictureLook, other: IPictureLook) => {
 	const count = Math.min(one.blocks.length, other.blocks.length) / 3;
 	let layout = 0;
@@ -196,7 +188,6 @@ export const richnessOf = ({ covered, contrast, coarse }: IPictureLook) =>
 	Math.min(contrast / 0.12, 1) * 0.35 +
 	Math.min(coarse / 0.05, 1) * 0.25;
 
-/** Two whose colors and texture are this alike look the same beside each other. */
 const SAME_TO_THE_EYE = 0.03;
 
 /**

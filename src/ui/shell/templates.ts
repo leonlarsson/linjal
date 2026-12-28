@@ -19,7 +19,6 @@ const LOOPS = import.meta.glob<string>("../home/pictures/templates/*.mp4", {
 
 /** What's known of each without making it, so its place has its shape at once. */
 const FACTS: (ISize & {
-	/** The starter's id. */
 	id: string;
 	/** What's behind its picture until that's there. */
 	ground: string;

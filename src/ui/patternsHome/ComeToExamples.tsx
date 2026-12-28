@@ -17,7 +17,6 @@ export const ComeToExamples = ({ isSent }: { isSent: boolean }) => {
 			return;
 		}
 
-		// Come to from another page: once the router has taken it to its top.
 		const forget = router.subscribe("onRendered", come);
 		const frame = requestAnimationFrame(forget);
 

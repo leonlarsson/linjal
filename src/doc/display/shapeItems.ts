@@ -41,7 +41,6 @@ import type { IPosedShape } from "./posed";
 import { isPlainBox, localBoundsOf, unionOf } from "./reach";
 import { rowsOf } from "./rows";
 
-/** One shape's items, in its own space (every item's matrix is the identity). */
 /**
  * A shape's items, in its own space. With `reach` (a box in that space, where a mask lets it
  * show), surfaces, lines and dots wholly outside it are left out before they're built.
@@ -124,7 +123,6 @@ export const itemsOfShape = (
 	const { sharesSides = false } = outline;
 	const fillWith = (paint: TPaint, path: TPath, box: IBounds, hasSeam = sharesSides) => {
 		if (paint.kind === "conic" && paint.gradientTurns !== 0) {
-			// A spiral: wedges, each clipped to what's filled.
 			for (const piece of spiralPieces(paint, box, hue)) {
 				items.push({
 					path: piece.path,
@@ -249,7 +247,6 @@ export const itemsOfShape = (
 		}
 
 		if (paint.kind === "edge") {
-			// The last colour, then a piece for each side running in from it, all clipped to the surface.
 			const polygons = polygonsOfSurface(surface, index);
 			const path = pathOfSurface(surface, index);
 			const { base, basePath, pieces } = edgePieces(
@@ -283,7 +280,6 @@ export const itemsOfShape = (
 		}
 
 		if (isGradient(paint) && paint.perSurface) {
-			// One colour for the whole surface: the gradient's, across the shape, at its middle.
 			const [outline] = polygonsOfSurface(surface, index);
 			let x = 0;
 			let y = 0;
@@ -306,7 +302,6 @@ export const itemsOfShape = (
 
 		if (pieces) {
 			for (const piece of pieces) {
-				// The pieces of one surface lie side by side whatever the shape's surfaces do.
 				fillWith({ kind: "solid", color: piece.color }, polygonPath(piece.outline), shapeBox, true);
 			}
 
@@ -326,7 +321,6 @@ export const itemsOfShape = (
 	}
 
 	if (together.length > 0 && shape.fill) {
-		// Under the surfaces with fills of their own, as the shape's fill is the base coat.
 		const first = items.length;
 		fillWith(shape.fill, together, shapeBox);
 		items.unshift(...items.splice(first));
@@ -354,7 +348,6 @@ export const itemsOfShape = (
 		});
 	}
 
-	// Strokes: the shape's own, then edges with a colour or width of their own.
 	const stroke = shape.stroke;
 	const rows = rowsOf(shape);
 	const fillLines = (path: TPath, color: string | null = null) => {
@@ -495,7 +488,6 @@ export const itemsOfShape = (
 		}
 	}
 
-	// Dots on points.
 	const dots = shape.dots;
 
 	if (dots.enabled && dots.size > 0) {

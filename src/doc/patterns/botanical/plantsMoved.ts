@@ -105,7 +105,6 @@ export const blownBy = (garden: IGarden, options: TPattern, round: IWrap) => {
 
 		for (let i = 0; i <= last; i++) {
 			const t = i / last;
-			// Across the wind it catches it whole, along it hardly at all; and its tip comes last.
 			const catches = Math.sin(wind - wayAlong(spots, i));
 			turns.push(carried + push(root, t * 0.1) * most * catches * t ** 1.2);
 
@@ -122,7 +121,6 @@ export const blownBy = (garden: IGarden, options: TPattern, round: IWrap) => {
 
 	return {
 		stem: (stem: IStem) => posed.get(stem) as IPosed,
-		/** How far a thing has turned: with its stem, and on it by itself, a little out of step. */
 		turnOf: ({ stem, spot, kind, heading, throws }: TGrown) => {
 			const [at, carried] = [stem.spots[spot], (posed.get(stem) as IPosed).turns[spot]];
 
@@ -195,7 +193,6 @@ export const drawnIn = ({ start, pieces }: ILoop, [x, y]: TVec, by: number): ILo
  * and how long it takes to open once it does.
  */
 const [UNFOLDING, BUDS_LATER, BLOOMING] = [0.4, 0.1, 0.5];
-/** How large a flower is as the bud it opens from. */
 const BUD = 0.42;
 
 export interface IGrownThing {
@@ -226,7 +223,6 @@ export const grownBy = ({ stems }: IGarden, growth: number) => {
 
 			const start = share < 1 ? entry / (spots.length - 1) : 0;
 
-			// One that goes round runs on from its other end, where its copy goes on.
 			return start + share > 1
 				? [
 						[start, 1],
@@ -240,7 +236,6 @@ export const grownBy = ({ stems }: IGarden, growth: number) => {
 			}
 
 			const { stem, spot, heading, throws } = thing;
-			// When the stem gets there, the other way round from how far it has got when.
 			const share = Math.asin(shareOfSpot(stem, spot)) / (Math.PI / 2);
 			const born = lerp(stem.from, stem.to, share);
 			const size = smooth(since(born, UNFOLDING));

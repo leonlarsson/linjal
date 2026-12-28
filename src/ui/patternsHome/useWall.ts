@@ -10,7 +10,6 @@ import type { TInHand } from "./useInHand";
 import type { IHung } from "./usePrint";
 import { colorsIn, wallBehind, wordsOn } from "./walls";
 
-/** The page's colors, by the names its styles have for them. */
 type TPaint = Record<string, string>;
 
 const paintOf = (wall: string, colors: string[], ink = wordsOn(wall, colors)): TPaint => ({
@@ -56,7 +55,6 @@ export const useWall = (hand: TInHand, hung: IHung | null, before: TPaint | unde
 			last.current = known;
 		}
 	}, [known, isKnown]);
-	/** Told each picture as it's shown. */
 	const onShow = (image: ImageBitmap, shown: IPatternPicture) => {
 		const of = wallKeyOf(shown);
 
@@ -72,7 +70,6 @@ export const useWall = (hand: TInHand, hung: IHung | null, before: TPaint | unde
 
 		// A grid is in the colors of all its tiles, which nothing but its picture says.
 		const colors = shown.grid.enabled ? colorsIn(image) : shown.settings.colors;
-		// A print that's been played with or stretched stays on its own.
 		const wall = printFrom(shown)?.wall ?? wallBehind(image, colors);
 
 		if (wall) {
@@ -91,7 +88,6 @@ export const useWall = (hand: TInHand, hung: IHung | null, before: TPaint | unde
 	}, [isHeld]);
 	const shown = paint ?? UNKNOWN;
 	const wall = shown["--ground"];
-	// Past the page's ends too, where a browser lets it be pulled.
 	useLayoutEffect(() => {
 		document.body.style.background = isHeld ? "" : wall;
 

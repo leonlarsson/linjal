@@ -9,7 +9,6 @@ import { Dialog } from "../kit";
 
 import styles from "./PatternWelcome.module.css";
 
-/** Patterns as unlike each other as they come, by their examples' ids: what this place makes. */
 const SHOWN = ["afterglow", "sun-and-moon", "jukebox", "trellis", "downtown", "moonrise"];
 
 /**
@@ -28,7 +27,6 @@ const OwnPicture = ({ picture }: { picture: IPatternPicture }) => {
 };
 
 interface IPatternWelcomeProps {
-	/** The pattern they came with, picked or thrown on another page of the site. */
 	brought: IPatternPicture | null;
 	stepCount: number;
 	onStart: () => void;

@@ -30,7 +30,6 @@ import { ExamplePicture, StillPicture } from "./ExamplePicture";
 
 import styles from "./KindPage.module.css";
 
-/** The most a screen's fineness is drawn at, and the widest the large picture is: a glow costs by its area. */
 const FINEST = 2;
 const WIDEST_DRAWN = 2880;
 
@@ -46,7 +45,6 @@ interface ILargePictureProps {
 	isPlaying: boolean;
 }
 
-/** The kind's picture, live: drawn as large as its box, filling it, and playing once it's to. */
 const LargePicture = ({ shown, isPlaying }: ILargePictureProps) => {
 	const { example, opensAt = 0, focus = [0.5, 0.5] } = shown;
 	const canvas = useRef<HTMLCanvasElement>(null);
@@ -98,16 +96,11 @@ const LargePicture = ({ shown, isPlaying }: ILargePictureProps) => {
 };
 
 interface IPictureLinkProps extends Omit<ComponentPropsWithRef<"a">, "href" | "onClick"> {
-	/** The generator with it in hand. */
 	link: ReturnType<typeof generatorLinkTo>;
 	/** The example it is, if it's one. */
 	example?: IPatternExample;
 }
 
-/**
- * A picture of the kind: an example's leads to its own page, where it's seen large, and one thrown
- * for this page, which has none, to the generator.
- */
 const PictureLink = ({ link, example, ...passedDown }: IPictureLinkProps) =>
 	example ? (
 		<Link
@@ -123,11 +116,9 @@ const PictureLink = ({ link, example, ...passedDown }: IPictureLinkProps) =>
 interface IShownTileProps {
 	shown: IShownPattern;
 	isPlaying: boolean;
-	/** Says which is to play, or none. */
 	onPlay: (id: string | null) => void;
 }
 
-/** A pattern of the kind as a large tile, which leads to it. */
 const ShownTile = ({ shown, isPlaying, onPlay }: IShownTileProps) => {
 	const tile = useRef<HTMLAnchorElement>(null);
 	const isNear = useIsNear(tile);
@@ -188,7 +179,6 @@ const ShownTile = ({ shown, isPlaying, onPlay }: IShownTileProps) => {
 
 interface IShownTilesProps {
 	kind: TPatternKind;
-	/** Less motion is asked for: none of them plays. */
 	isStill: boolean;
 }
 
@@ -211,7 +201,6 @@ const ShownTiles = ({ kind, isStill }: IShownTilesProps) => {
 	);
 };
 
-/** Another kind: its own picture and its name, a link to its page. */
 const KindTile = ({ kind, slug }: { kind: TPatternKind; slug: string }) => {
 	const tile = useRef<HTMLAnchorElement>(null);
 	const isNear = useIsNear(tile);

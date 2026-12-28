@@ -31,7 +31,6 @@ const spectrogramOf = (
 	return { ...start, size: 6, ...rest, spectrogram: { ...start.spectrogram, ...own } };
 };
 
-/** What settings draw, as one text: the same for two that draw alike. */
 const drawn = (settings: TPatternSettings) =>
 	JSON.stringify(makePattern({ ...settings, box: BOX }).shapes, (key, value) =>
 		["id", "groupId", "a", "b"].includes(key) ? undefined : value,
@@ -63,7 +62,6 @@ const countingWork = <T>(make: () => T) => {
 	}
 };
 
-/** What its field could give it, from one end to the other. */
 const valuesOf = <T>(one: TOwnSetting<T>) =>
 	one.type === "choice"
 		? one.options.map(({ value }) => value)
@@ -130,14 +128,12 @@ describe("Spectrogram", () => {
 		["straight", {}, 0, 0.5],
 		["in rows", { laneCount: 3 }, 0, 0.5],
 		["gone by a little", { pitchStretch: 0.4 }, 0.3, 0.5],
-		// Time goes round by the bottom to the left.
 		["round", { layout: "round" }, 0, 0.3],
 		["round and turned", { layout: "round" }, 0.7, 0.3],
 	] as const)("a sound and its end are where they're dropped: %s", (_, own, flowShift, x) => {
 		const size = { width: 1200, height: 900 };
 		const start = spectrogramOf(own as object, { flowShift });
 		const listOf = (settings: TPatternSettings) => placedListsOf(settings, size)[0];
-		// A voice that arches up from its lowest note and back: held by its top.
 		const { id } = listOf(start).items[1];
 		const moved = { ...start, ...listOf(start).withMoved(id, 0.42, 0.8) };
 		expect(moved.spectrogram.voices).toHaveLength(voicesIn(start).length);
@@ -171,7 +167,6 @@ describe("Spectrogram", () => {
 		},
 	);
 
-	// Whatever fills the list of stretches, a sound is loud in them and silent between them.
 	it.each(SPECTROGRAM_SOUNDS)("keeps to its stretches, each a few cells long: %s", (sound) => {
 		const [columns, rows] = [400, 120];
 		const voice = SpectrogramVoiceSchema.parse({
@@ -192,7 +187,6 @@ describe("Spectrogram", () => {
 		const off = isOn.flatMap((one, c) => (one ? [] : [loudestIn(c)]));
 		expect(on.length).toBeGreaterThan(25);
 		expect(Math.min(...on)).toBeGreaterThan(0.4);
-		// A beat rings on past its own.
 		expect(sound === "beat" || Math.max(...off) < 0.02).toBe(true);
 	});
 
@@ -247,7 +241,6 @@ describe("Spectrogram", () => {
 			expect(reaches).toBe(true);
 		}
 
-		// At rest it ends where the picture does.
 		const still = makePattern({ ...settings, flowShift: 0 }).shapes;
 		expect(Math.max(...still.flatMap(({ points }) => points.map(({ x }) => x)))).toBe(480);
 	});

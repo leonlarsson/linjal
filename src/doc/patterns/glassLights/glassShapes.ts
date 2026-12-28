@@ -26,7 +26,6 @@ export const GLASS_SHAPE_OPTIONS = GLASS_SHAPES.map((value) => ({
 	label: GLASS_SHAPE_NAMES[value],
 }));
 
-/** How many places on the way round an outline is worked out at. */
 const PLACES = 720;
 
 const UP = -TAU / 4;
@@ -42,7 +41,6 @@ const straight = (sides: number, corners: number[]) => (way: number) => {
 	return (a * b * Math.sin(slice)) / (a * Math.sin(from) + b * Math.sin(slice - from));
 };
 
-/** An outline drawn as a line round the middle, met on the way out from it. */
 const traced = (pointAt: (t: number) => [x: number, y: number]) => {
 	const points = Array.from({ length: PLACES * 2 }, (_, i) => {
 		const [x, y] = pointAt((i / (PLACES * 2)) * TAU);
@@ -92,7 +90,6 @@ const OUTLINES: Record<TGlassShape, { outAt: (way: number) => number; round: num
 	},
 };
 
-/** An outline at every place, its corners rounded, and as large to look at as a round one. */
 const workedOut = (shape: TGlassShape) => {
 	const { outAt, round } = OUTLINES[shape];
 	const sharp = Array.from({ length: PLACES }, (_, i) => outAt((i / PLACES) * TAU));

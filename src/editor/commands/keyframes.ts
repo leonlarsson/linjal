@@ -6,8 +6,6 @@ import { ownerOf, removeKeyAt, SAME_TIME, setKey, valueAt } from "../animating/a
 import { notify } from "../asking/toasts";
 import { editedShape, editor, selectedShapes } from "../store/store";
 
-// ---------------------------------------------------------------- animation
-
 /**
  * Sets a keyframe for a property at the playhead, or removes the one that's there. `sets`
  * says which, for doing the same to several properties at once.

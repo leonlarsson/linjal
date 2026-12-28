@@ -22,7 +22,6 @@ export const glassLightsKind: IPatternKind = {
 	picture: { size: 40, count: 3, lineWidth: 1 },
 	startsWith: { angle: 0 },
 	simpleOwn: ["glassLights.shape", "glassLights.rimWidth", "glassLights.split"],
-	// The ground, then the lights from the inside of a rim to its outside.
 	colorSets: [
 		{ name: "White light", colors: ["#050508", "#ff3322", "#2fe07a", "#3a46ff"] },
 		{ name: "Oil and gold", colors: ["#070406", "#ff5a1f", "#ffb03a", "#d02bd8", "#1fc8c0"] },

@@ -19,14 +19,11 @@ interface IView {
 	/** Luck of its own for each question, from 0 to 1, or between two numbers. */
 	at: (n: number) => number;
 	between: (n: number, low: number, high: number) => number;
-	/** Across the picture from the near side, down over the water, and up from the horizon. */
 	across: (share: number) => number;
 	down: (share: number) => number;
 	up: (share: number) => number;
 	put: (id: string, sort: TPixelThingSort, rest: Partial<TPixelThing>) => TPixelThing;
-	/** Whether the near side is the right one. */
 	isTurned: boolean;
-	/** How high a mountain of a size is, with sky left over it. */
 	risen: (size: number) => number;
 	/** How high the hills are, about 1. */
 	high: number;
@@ -43,7 +40,6 @@ const EVERGREEN = "#4f7044";
 const viewOf = ({ seed, height, count, pixelLand }: TViewSettings): IView => {
 	const { horizon, growth, hour } = pixelLand;
 	const at = (n: number) => chanceOf(seed + 131, n);
-	// In autumn the needles stay green.
 	const { treeColor } = pixelLand;
 	const evergreen = treeColor && labOf(treeColor)[1] > 0.02 ? EVERGREEN : null;
 	const isTurned = at(1) > 0.5;
@@ -184,7 +180,6 @@ const canoe = (view: IView, x: number, down: number, size: number) =>
 
 const CANOES = ["#cf3527", "#cf3527", "#d9792b", "#e0b43a"];
 
-/** A cabin down by the water, at the end of the wood on a shore, with somebody home. */
 const cabin = (view: IView, shore: TPixelThing, often: number, size = 0.085) =>
 	view.at(25) < often
 		? [
@@ -200,7 +195,6 @@ const cabin = (view: IView, shore: TPixelThing, often: number, size = 0.085) =>
 
 const TIMBER = ["#a5673f", "#b04a35"];
 
-/** A wooded shore on one side, an island, and a pine on the point across from it. */
 const bay: TView = (view) => {
 	const { at, between, across, down, put, hasTrees, isTurned } = view;
 	const shore = put("w1", "shore", {
@@ -254,7 +248,6 @@ const bay: TView = (view) => {
 	];
 };
 
-/** Wide water under a long ridge, seen from beneath a pine that stands at the picture's edge. */
 const calm: TView = (view) => {
 	const { at, between, across, down, put, hasTrees } = view;
 
@@ -289,7 +282,6 @@ const calm: TView = (view) => {
 	];
 };
 
-/** One great mountain and its picture in the water, and young spruces on the stones close by. */
 const summit: TView = (view) => {
 	const { at, between, across, down, put, hasTrees } = view;
 
@@ -319,7 +311,6 @@ const summit: TView = (view) => {
 	];
 };
 
-/** Two wooded slopes that come in from either side, and the light on the water between them. */
 const narrows: TView = (view) => {
 	const { at, between, across, down, put, hasTrees } = view;
 
@@ -351,7 +342,6 @@ const narrows: TView = (view) => {
 	];
 };
 
-/** An island with its pines, alone in the middle of the water. */
 const island: TView = (view) => {
 	const { at, between, across, down, put, hasTrees } = view;
 
@@ -382,7 +372,6 @@ const island: TView = (view) => {
 	];
 };
 
-/** From in under the trees: a spruce to one side, a beech and a mossy trunk to the other. */
 const clearing: TView = (view) => {
 	const { at, between, across, down, put, hasTrees } = view;
 
@@ -426,7 +415,6 @@ const clearing: TView = (view) => {
 	];
 };
 
-/** Between two trunks, with leaves overhead: the lake is a bright window. */
 const windowed: TView = (view) => {
 	const { at, between, across, down, put, hasTrees, isTurned } = view;
 
@@ -463,7 +451,6 @@ const windowed: TView = (view) => {
 	];
 };
 
-/** An old spruce by itself where the wood ends, and the whole lake beyond it. */
 const outlook: TView = (view) => {
 	const { at, between, across, down, put, hasTrees } = view;
 
@@ -498,7 +485,6 @@ const outlook: TView = (view) => {
 	];
 };
 
-/** A stony beach under a broad tree's leaves. */
 const beach: TView = (view) => {
 	const { at, between, across, down, put, hasTrees } = view;
 	const shore = put("w1", "shore", { x: across(0.8), y: down(0.07), size: 0.26 });

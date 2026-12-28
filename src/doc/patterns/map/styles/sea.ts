@@ -50,7 +50,6 @@ export const drawSea = (sheet: TMapSheet) => {
 			drawCompassRose(sheet, at, i === 0 ? 66 : 48, inks.accent);
 		}
 	});
-	// Lanes for ships, and lights with how far they're seen.
 	const isOpen = (a: TVec, b: TVec) =>
 		[0.1, 0.3, 0.5, 0.7, 0.9].every((t) => wet([lerp(a[0], b[0], t), lerp(a[1], b[1], t)]));
 	const buoys = sheet.strewn(21, 150, 40).filter(wet);
@@ -108,7 +107,6 @@ export const drawSea = (sheet: TMapSheet) => {
 			halo: null,
 		});
 	});
-	// How deep it is, all over the water.
 	const depths = sheet.strewn(22, 25, Math.min(Math.round((width * height) / 900), 900));
 	const depthStyle = {
 		color: mixColors(inks.water, inks.ink, 0.62),

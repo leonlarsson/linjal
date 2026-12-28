@@ -15,10 +15,8 @@ export interface ISeen {
 
 /** The grid the scene is typed in, in the scene's own measure, for what goes by lines and columns. */
 export interface IGrid {
-	/** How wide and how tall a character's place is. */
 	wide: number;
 	tall: number;
-	/** How far down from the scene's middle the picture goes. */
 	reach: number;
 }
 
@@ -52,7 +50,6 @@ const loopingNoise = (seed: number, across: number, around: number) => {
 
 type TPlace = [number, number, number];
 
-/** A place turned round the upright axis and then tipped. */
 const turned = ([x, y, z]: TPlace, yaw: number, pitch: number, roll: number): TPlace => {
 	const [cr, sr] = [Math.cos(roll), Math.sin(roll)];
 	const [x0, y0] = [x * cr + y * sr, y * cr - x * sr];
@@ -77,7 +74,6 @@ const SOLIDS: Partial<Record<TSceneKind, TSolid>> = {
 		return [Math.min(one, other), other < one];
 	},
 	cube: ([x, y, z]) => {
-		// A frame of twelve beams with a ball caught in it.
 		const box = (a: number, b: number, c: number) =>
 			Math.hypot(Math.max(a, 0), Math.max(b, 0), Math.max(c, 0)) + Math.min(Math.max(a, b, c), 0);
 		const [ax, ay, az] = [Math.abs(x) - 0.52, Math.abs(y) - 0.52, Math.abs(z) - 0.52];
@@ -89,7 +85,6 @@ const SOLIDS: Partial<Record<TSceneKind, TSolid>> = {
 		return [Math.min(frame, ball), ball < frame];
 	},
 	gem: ([x, y, z]) => {
-		// Eight sides that lean in to a point below, eight more to a flat table above.
 		let far = -y - 0.42;
 
 		for (let i = 0; i < 8; i++) {
@@ -102,7 +97,6 @@ const SOLIDS: Partial<Record<TSceneKind, TSolid>> = {
 	},
 };
 
-/** A solid seen from the front, lit from up at the left, turning whole times round. */
 const solidScene = (solid: TSolid, seed: number, flow: number): TScene => {
 	const random = seededRandom(seed * 331 + 5);
 	const [yaw, pitch, roll] = [random() * TAU, 0.55 + random() * 0.5, (random() - 0.5) * 0.9];
@@ -160,10 +154,8 @@ const SCENES: Record<TSceneKind, (seed: number, flow: number) => TScene> = {
 
 		return (x, y) => {
 			const up = clamp(1 - y, 0, 3);
-			// The higher up, the more a tongue leans and curls.
 			const sway = (lick(x * 1.4 + 9, y * 1.2 + flow * 6) - 0.5) * 0.9 * Math.min(up, 1.2);
 			const at = x + sway;
-			// Long tongues, thinner ones on them and flecks on those, each rising faster.
 			const burn =
 				0.52 * tall(at * 3.1 + 20, up * -0.8 + flow * 3) +
 				0.3 * lick(at * 6.3 + 5, y * 1.9 + flow * 6) +
@@ -202,7 +194,6 @@ const SCENES: Record<TSceneKind, (seed: number, flow: number) => TScene> = {
 			if (ring > 1.3 && ring < 2.15 && !(ring > 1.72 && ring < 1.8) && (far > 1 || down > 0)) {
 				const grooves = 0.72 + 0.28 * Math.sin(ring * 21);
 				const way = Math.atan2(down / 0.2, across);
-				// What's in the planet's shadow is dark; the rest brightens as it goes round.
 				const lit = 0.66 + 0.34 * Math.cos(way - 2.7 - TAU * flow);
 
 				return seen(clamp(lit * grooves + 0.08, 0.05, 1), true);
@@ -302,7 +293,6 @@ const SCENES: Record<TSceneKind, (seed: number, flow: number) => TScene> = {
 			const random = seededRandom(seed * 977 + column * 131 + 40017);
 			let tone = 0;
 
-			// Two drops a column, each falling a whole number of times.
 			for (let drop = 0; drop < 2; drop++) {
 				const [from, long, falls, strong, comes] = [
 					random(),
@@ -384,7 +374,6 @@ const SCENES: Record<TSceneKind, (seed: number, flow: number) => TScene> = {
 				sum += (size * size) / (dx * dx + dy * dy + 0.001);
 			}
 
-			// The bottom and the top of the lamp hold a pool of it.
 			sum += 0.03 / Math.max(1.12 - y, 0.03) + 0.018 / Math.max(1.12 + y, 0.03);
 
 			return seen(sum < 0.62 ? 0 : clamp(0.16 + Math.log(sum + 0.45) * 0.5, 0.1, 1));
@@ -409,7 +398,6 @@ const SCENES: Record<TSceneKind, (seed: number, flow: number) => TScene> = {
 
 				if (y > edge) {
 					const under = y - edge;
-					// Snow on the tops, and each range fainter the farther off it is.
 					const snow = Math.exp(-under * (9 + i * 2)) * (0.75 - i * 0.05);
 
 					return seen(clamp(0.12 + (4 - i) * 0.05 + snow, 0.07, 1));
@@ -444,7 +432,6 @@ const SCENES: Record<TSceneKind, (seed: number, flow: number) => TScene> = {
 	eye: (seed, flow) => {
 		const threads = loopingNoise(seed * 79 + 4, 48, 8);
 		const [lookX, lookY] = [Math.sin(TAU * flow) * 0.24, Math.sin(TAU * flow * 2) * 0.05];
-		// A blink at the end of the loop, open again as it starts over.
 		const lid = 1 - Math.exp(-((mod(flow + 0.12, 1) - 0.05) ** 2) / 0.0006);
 
 		return (x, y) => {
@@ -503,7 +490,6 @@ const SCENES: Record<TSceneKind, (seed: number, flow: number) => TScene> = {
 		};
 	},
 	head: (seed, flow) => {
-		// A stone head on its stand, turning a little to one side and back.
 		const random = seededRandom(seed * 89 + 1);
 		const look = Math.sin(TAU * flow) * 0.85 + (random() - 0.5) * 0.6;
 		const ball = ([x, y, z]: TPlace, at: TPlace, wide: TPlace) => {

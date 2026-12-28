@@ -59,7 +59,6 @@ describe("the page of each kind", () => {
 		const names = shown.map(({ name }) => name);
 		expect([...new Set(names)]).toEqual(names);
 
-		// What's set by hand is something the kind can be: a link leaves none of it out.
 		for (const { picture } of shown) {
 			const link = patternToLink(picture);
 			const held = patternFromLink(link, picture);
@@ -78,7 +77,6 @@ describe("the page of each kind", () => {
 
 			const { example, opensAt = 0 } = openingOfKind(kind);
 			expect(opensAt === 0 || example.seconds > 0, slug).toBe(true);
-			// One laid across its side of the preview, right of the words, leaves none of it bare.
 			const preview = ownPreviewOfKind(kind);
 
 			if (preview?.scale) {

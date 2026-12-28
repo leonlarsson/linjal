@@ -16,7 +16,6 @@ interface IColorFieldProps {
 	/** "#rrggbb", or "#rrggbbaa" when see-through. */
 	value: string;
 	onChange: (color: string) => void;
-	/** Colours to pick with one click in the picker, e.g. the drawing's palette. */
 	swatches?: string[];
 	action?: ReactNode;
 	disabled?: boolean;
@@ -26,7 +25,6 @@ interface IColorFieldProps {
 	 * the swatch shows `value` as an example of it. A colour picked or typed chooses one.
 	 */
 	isAuto?: boolean;
-	/** Goes back to Auto: a button beside the field while a colour is chosen. */
 	onAuto?: () => void;
 }
 

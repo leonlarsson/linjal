@@ -14,31 +14,23 @@ import { exampleOf, type IPatternExampleFile } from "../examples/patternExamples
 
 /** What one is made of, mostly: two alike side by side are one thing cut for no reason. */
 export type TSliceTexture =
-	/** A land with a sky: a sun, a lake, mountains. */
 	| "land"
 	| "city"
 	| "flowers"
-	/** Drawn in fine lines, as on a banknote. */
 	| "engraving"
-	/** One large sign or number. */
 	| "sign"
 	/** Curved and swelling lines that the eye can't hold still. */
 	| "illusion"
-	/** One line, or many, winding. */
 	| "winding"
 	| "cloth"
-	/** Large flat bands and discs: the calm ones. */
 	| "bands"
-	/** Large flat tiles. */
 	| "tiles";
 
 export interface ISliceWorld {
 	id: string;
 	name: string;
-	/** An example by its id, or a throw of a kind. */
 	from: string | [TPatternKind, number];
 	texture: TSliceTexture;
-	/** The one looked at first in a picture; the rest go beside one. */
 	isHero: boolean;
 	/** Its colors on a dark ground and on a light one, by their places in a set; none where it has no such look. */
 	dark?: number[];
@@ -66,7 +58,6 @@ const world = (
 
 const at = (x: number, y: number, reach: number) => ({ at: [x, y] as TVec, reach });
 
-/** Sets a lake among pines is at home in: its trees and water are their own colors. */
 const NATURAL = ["sea", "forest", "gold", "ice", "coral"];
 
 export const SLICE_WORLDS: ISliceWorld[] = [
@@ -362,7 +353,6 @@ const files = import.meta.glob<IPatternExampleFile>("/examples/patterns/*.json",
 	import: "default",
 });
 
-/** The version of the generator the throws were picked at: from its kinds and colors, they stay as picked. */
 const PICKED_AS_OF = 4;
 
 const made = new Map<string, TPatternSettings>();

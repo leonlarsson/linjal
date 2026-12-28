@@ -46,15 +46,12 @@ import { calledOf, DRAG_START, KEY_STEP } from "./PlaceHandles";
 import styles from "./PatternGrips.module.css";
 
 export interface IPatternGripsProps {
-	/** As the pattern is now: at the playhead, for one that moves. */
 	settings: TPatternSettings;
-	/** The pattern's own size, which its margin is measured in. */
 	picture: ISize;
 	/** Where it's shown in the room there is for pictures, in px, and that room. */
 	area: ISize & { left: number; top: number };
 	room: ISize;
 	onChange: (settings: TPatternSettings) => void;
-	/** Something is taken hold of, or let go of; dropped, all that was dragged is to be put back. */
 	onHold: (isHeld: boolean, isDropped: boolean) => void;
 	/** Told of something placed on it that's taken hold of, so its list shows that one. */
 	onPick: (listId: IPlacedList["id"], id: string) => void;
@@ -86,7 +83,6 @@ const SLOWLY = 0.1;
 const SNAP = 7;
 /** How long they stay once the pointer rests, in ms: then the pattern is looked at, alone. */
 const SHOWN_MS = 2200;
-/** How many of the things on the picture show a ring: those nearest the pointer. */
 const NEAR_THINGS = 5;
 /** How near a thing a finger taps to pick it, and how far it may slip meanwhile, in px. */
 const TAP_REACH = 32;
@@ -95,7 +91,6 @@ const TAP_SLIP = 8;
 const degreesOf = (way: TVec) => radToDeg(angleOf(way));
 const wayOf = (degrees: number): TVec => rotate([1, 0], degToRad(degrees));
 const along = (from: TVec, way: TVec, by: number): TVec => add(from, scale(way, by));
-/** What a placed thing's grip goes by on the page. */
 const keyOf = ({ listId, id }: IPlaced) => `${listId} ${id}`;
 
 /** The things on a picture to take hold of: all that's placed on it, but for what lies all over. */
@@ -110,7 +105,6 @@ interface IHeld {
 	/** Which thing, for one: another than the one pressed once that's been copied. */
 	placed: IPlaced | null;
 	pointerId: number;
-	/** Where the pointer was pressed, and where it was last. */
 	from: TVec;
 	last: TVec;
 	/** Where what's held was, in px in the room. */
@@ -119,7 +113,6 @@ interface IHeld {
 	by: TVec;
 	turned: number;
 	isMoving: boolean;
-	/** The settings it began with and what the pull was at, and how the arm was laid. */
 	settings: TPatternSettings;
 	value: number;
 	pivot: TVec;
@@ -146,12 +139,9 @@ export const PatternGrips = ({
 }: IPatternGripsProps) => {
 	const grips = useRef<HTMLDivElement>(null);
 	const held = useRef<IHeld | null>(null);
-	// What's shown of it: which is held, and how far out the size's grip is while it's pulled.
 	const [holding, setHolding] = useState<{ what: IHeld["what"]; key: string } | null>(null);
 	const [pulled, setPulled] = useState<number | null>(null);
-	/** The grip that's pointed at, or that the keyboard is on: its words say all of it. */
 	const [pointed, setPointed] = useState<string | null>(null);
-	/** How far out the size's grip was let go of, and at what size: from there it goes as the size does. */
 	const rest = useRef<{ of: string; value: number; reach: number } | null>(null);
 	const { pull, turn, center } = patternGripsOf(settings, picture);
 	const things = thingsOn(settings, picture);
@@ -173,7 +163,6 @@ export const PatternGrips = ({
 			height: box.maxY - box.minY,
 		};
 	};
-	/** The same where it's shown in the room. */
 	const insideOf = (list?: IPlacedList) => {
 		const { left, top, width, height } = boxOf(list);
 		const shownAt = area.width / picture.width;
@@ -218,8 +207,6 @@ export const PatternGrips = ({
 	const isInRoom = ([x, y]: TVec) =>
 		x >= EDGE && y >= EDGE && x <= room.width - EDGE && y <= room.height - EDGE;
 
-	// The arm is on the pattern's middle, or on the middle of what's seen of the picture where the
-	// pattern has none, or its middle is out of sight.
 	const middle = placeOf(center && !center.whyOff ? settings.center : [0.5, 0.5]);
 	const seen = (start: number, length: number, all: number) =>
 		(Math.max(start, 0) + Math.min(start + length, all)) / 2;
@@ -237,7 +224,6 @@ export const PatternGrips = ({
 	const nearest = isCoarse ? APART.finger : APART.mouse;
 	const farthest = Math.max(turn ? arm - nearest : arm, nearest);
 	const ownWay = wayOf(turn && !turn.whyOff ? settings.angle + (crop?.rotation ?? 0) : REST_ANGLE);
-	// Turned out of the room, it's reached from the other end.
 	const isFlipped =
 		!isInRoom(along(pivotNow, ownWay, arm)) && isInRoom(along(pivotNow, ownWay, -arm));
 	const lying = held.current;
@@ -249,7 +235,6 @@ export const PatternGrips = ({
 	const way: TVec =
 		angleWay ??
 		(lying?.what === "size" ? lying.way : isFlipped ? [-ownWay[0], -ownWay[1]] : ownWay);
-	/** How far out the size's grip rests: from where it was let go of, as much farther as the size is larger. */
 	const restingReach = () => {
 		if (!pull) {
 			return 0;
@@ -325,7 +310,6 @@ export const PatternGrips = ({
 
 		let resting: ReturnType<typeof setTimeout> | undefined;
 		const sleep = () => {
-			// Held or pointed at, they stay.
 			if (held.current || all.querySelector(":hover")) {
 				resting = setTimeout(sleep, SHOWN_MS);
 
@@ -340,7 +324,6 @@ export const PatternGrips = ({
 			all.setAttribute("data-awake", "");
 		};
 		const leave = ({ pointerType }: globalThis.PointerEvent) => {
-			// A finger lifted has left too: they stay a while for it.
 			if (pointerType !== "touch" && !held.current) {
 				clearTimeout(resting);
 				all.removeAttribute("data-awake");
@@ -357,7 +340,6 @@ export const PatternGrips = ({
 			pointer.current = placeIn(event);
 			reached.current.showNear();
 		};
-		// One finger that's put down on the picture and lifted where it was has tapped it.
 		let tapped: TVec | null = null;
 		const land = (event: globalThis.PointerEvent) => {
 			near(event);
@@ -377,7 +359,6 @@ export const PatternGrips = ({
 		const miss = () => {
 			tapped = null;
 		};
-		// Tabbed to or worked by the arrow keys, they're there for as long as the keyboard is on one.
 		const onFocusIn = ({ target }: FocusEvent) => {
 			if ((target as Element).matches(":focus-visible")) {
 				all.setAttribute("data-keyed", "");
@@ -451,7 +432,6 @@ export const PatternGrips = ({
 		setHolding(null);
 
 		if (was.what === "size" && pull && pulled !== null && !isDropped) {
-			// It stays where it's let go of, or as near as an arm goes.
 			rest.current = {
 				of: `${settings.kind} ${pull.key}`,
 				value: pull.value,
@@ -542,7 +522,6 @@ export const PatternGrips = ({
 			return;
 		}
 
-		// Alt leaves it where it was and drags a copy, as in the editor.
 		const copied =
 			isStarting && event.altKey ? withPlaceCopied(settings, picture, now.placed) : null;
 
@@ -564,7 +543,6 @@ export const PatternGrips = ({
 		}
 	};
 
-	/** The thing a grip is for, by the name it goes by on the page. */
 	const thingAt = (target: EventTarget | null) =>
 		target instanceof HTMLElement
 			? things.find(
@@ -578,7 +556,6 @@ export const PatternGrips = ({
 			grips.current?.setAttribute("data-keyed", "");
 
 			if (what === "size" && pull && !pull.whyOff) {
-				// Right and up make it larger: by a fiftieth, or its smallest step where that's more.
 				const steps = dx - dy;
 				const { value } = pull;
 				const far = pulledTo(pull, value * 1.02 ** steps);
@@ -634,7 +611,6 @@ export const PatternGrips = ({
 		onPointerMove: drag,
 		onPointerUp: () => letGo(false),
 		onPointerCancel: () => letGo(true),
-		// Taken over by the picture, for two fingers that zoom it.
 		onLostPointerCapture: () => letGo(true),
 	});
 	/**

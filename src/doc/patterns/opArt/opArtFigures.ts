@@ -4,16 +4,10 @@ import type { TPattern } from "../patternSchema";
 import { middleOf, sizeFor } from "../shared/parts";
 import { bentPlace, bentTo, type IBend, sheetShown } from "../shared/warps";
 
-/**
- * The figures Op art bends: a checkerboard, stripes, dots, cubes and tunnels. Each is laid out on a flat
- * sheet, and what's in ink there comes out as outlines on the page, as the bends carry them.
- */
-
 /** The flat sheet the figure is on, and how it comes to lie on the page. */
 export interface ISheet {
 	bends: IBend[];
 	box: IBounds;
-	/** The part of it that shows. */
 	shown: IBounds;
 	spotAt: (u: number, v: number) => ISpot;
 	/** Where a place of it is on the page, for half the work of `spotAt()`. */
@@ -25,7 +19,6 @@ export interface ISpot {
 	u: number;
 	v: number;
 	at: TVec;
-	/** Whether the page is flat there. */
 	isFlat: boolean;
 	stepOf: (du: number, dv: number) => TVec;
 }
@@ -83,7 +76,6 @@ export interface ILoop {
 
 /** How far a curve may lie from the true one, in px: under half of one at four times the size. */
 export const CLOSE_ENOUGH = 0.1;
-/** Into how many halves of halves a side is cut at most to come that close. */
 const MOST_HALVINGS = 5;
 
 /** A straight side on the sheet, from one place to another, as curves on the page. */
@@ -148,9 +140,7 @@ export const isInBox = ({ start, pieces }: ILoop, { minX, minY, maxX, maxY }: IB
 export interface IInked {
 	loop: ILoop | null;
 	turn: number;
-	/** The middle of it, on the page. */
 	middle: TVec;
-	/** A part of it that lies over them all: a cube's other side, or the hole a tunnel ends in. */
 	over?: ILoop;
 }
 
@@ -308,7 +298,6 @@ const arcBetween = (
 	];
 };
 
-/** An outline with straight sides on the sheet. */
 const loopOf = (sheet: ISheet, corners: ISpot[]): ILoop => ({
 	start: corners[0].at,
 	pieces: corners.flatMap((corner, i) =>
@@ -316,7 +305,6 @@ const loopOf = (sheet: ISheet, corners: ISpot[]): ILoop => ({
 	),
 });
 
-/** Every place of a lattice near what shows, each row half a step along from the one over it. */
 const staggered = (
 	{ minX, minY, maxX, maxY }: IBounds,
 	across: number,
@@ -349,7 +337,6 @@ export const dotsIn: TFigure = (options, sheet, turns) => {
 	return staggered(sheet.shown, apart, (apart * Math.sqrt(3)) / 2, gone * apart).flatMap(
 		({ i, j, u, v }) => {
 			const middle = sheet.spotAt(u, v);
-			// How far it can reach at most, for passing over what's well off the picture.
 			const [across, down] = [middle.stepOf(radius, 0), middle.stepOf(0, radius)];
 			const reach = (Math.hypot(...across) + Math.hypot(...down)) * 2 + radius;
 			const [x, y] = middle.at;

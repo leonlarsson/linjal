@@ -27,7 +27,6 @@ const SEE_THROUGH: TPattern["kind"][] = ["bubbles", "dots"];
 /** All of it takes minutes: `EVERY_SEAM=1 pnpm vitest run src/doc/patterns/shared/repeats.test.ts`. */
 const isThorough = !!process.env.EVERY_SEAM;
 
-/** Every setting that a motion moves, part of the way through its loop. */
 const MOVED = { fieldShift: 0.37, colorOffset: 0.3, lineDashOffset: 0.4, lineWidth: 2.7 };
 
 const boxOf = (x: number, y: number, width: number, height: number) => ({
@@ -37,11 +36,9 @@ const boxOf = (x: number, y: number, width: number, height: number) => ({
 	maxY: y + height,
 });
 
-/** Settings that differ in all that matters to a seam: sizes, angles, colorings, lines, motion. */
 const variedSettings = (kind: TPattern["kind"], variant: string): TPattern[] =>
 	(
 		[
-			// seed, size, stray, count, angle, colors, the tile
 			[1, 40, 0.3, 6, 30, 3, boxOf(0, 0, 256, 192)],
 			[7, 23, 0.8, 9, -45, 2, boxOf(10, -20, 200, 250)],
 			[23, 61, 0, 3, 12, 5, boxOf(0, 0, 160, 160)],
@@ -93,7 +90,6 @@ const stylesOf = ({ id, variants }: (typeof PATTERN_KINDS)[number]) =>
 		(variant) => whyNoRepeat({ kind: id, variant }) === null,
 	);
 
-/** What Randomize throws for a kind, on a tile of some size or other and at some moment of its motion. */
 const thrownOn = (seed: number, kind: TPattern["kind"]): TPattern => {
 	const thrown = { ...DEFAULT_PATTERN, ...randomPattern(seed, kind) };
 
@@ -112,7 +108,6 @@ const thrownOn = (seed: number, kind: TPattern["kind"]): TPattern => {
 	};
 };
 
-/** Throws whose tiles didn't join once: a side right on the edge of where it was looked for, and such. */
 const ONCE_AT_FAULT: [TPattern["kind"], number][] = [
 	["bricks", 6],
 	["herringbone", 37],

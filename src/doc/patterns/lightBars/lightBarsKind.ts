@@ -22,7 +22,6 @@ export const lightBarsKind: IPatternKind = {
 	picture: { size: 40, count: 12, lineWidth: 0.5 },
 	startsWith: { lineWidth: 1.5, angle: 0 },
 	simpleOwn: ["lightBars.shape", "lightBars.width"],
-	// The ground, then the lights in the order they lie along each bar.
 	colorSets: [
 		{
 			name: "Full spectrum",

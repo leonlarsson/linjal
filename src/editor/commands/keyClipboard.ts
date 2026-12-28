@@ -19,7 +19,6 @@ let keyClipboard:
 	  }[]
 	| null = null;
 
-/** What Copy took last, which is what Paste gives back. */
 let copiedLast: "shapes" | "keys" = "shapes";
 
 export const noteShapesCopied = () => {

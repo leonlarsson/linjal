@@ -7,17 +7,11 @@ import { isOpaque, styleOf } from "./fillStyles";
 import { drawPicture, drawPixelPicture, type IPicturedItem } from "./pixelPictures";
 import { clipTo, keptPathOf, rowPartsOf, trace } from "./tracePaths";
 
-/**
- * How wide the hairline that closes the gap between two surfaces is, in pixels: wide enough
- * to cover the pixel a shared edge runs through wherever in it the edge lies.
- */
 const SEAM_WIDTH = 1.5;
 
-/** Whether a hairline of an item's own paint goes under it and its neighbours. */
 const hasSeam = (item: IDrawItem) =>
 	!!item.fill?.hasSeam && !item.stroke && !item.clip && isOpaque(item.fill.paint);
 
-/** An item's outline as a hairline of its own paint. */
 const drawSeam = (ctx: TContext, item: IDrawItem, view: TMatrix) => {
 	if (!item.fill) {
 		return;
@@ -65,7 +59,6 @@ export const hasSmallRows = (
 	);
 };
 
-/** How much taller rows are drawn under themselves where they're small, in pixels. */
 const ROW_OVERLAP = 1;
 
 /** A group of small rows as it goes under itself: each row reaching under the ones beside it. */

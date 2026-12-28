@@ -7,10 +7,8 @@ import { isRepeatingDoc } from "./printExport";
 
 const KEY = `${APP_NAME.toLowerCase()}:print-settings`;
 
-/** Where paper is measured in inches. */
 const INCH_REGIONS = ["US", "CA", "MX", "PH", "CL", "CO"];
 
-/** The paper most printers near whoever is reading this hold. */
 const usualSettings = (): TPrintSettings => {
 	const region = navigator.language.split("-")[1]?.toUpperCase();
 
@@ -56,7 +54,5 @@ export const rememberPrintSettings = (settings: TPrintSettings) => {
 		// Repeat is for some patterns only, so the next picture is laid as the last other one was.
 		const { placement } = settings.placement === "repeat" ? keptSettings() : settings;
 		localStorage.setItem(KEY, JSON.stringify({ ...settings, placement }));
-	} catch {
-		// The next one starts on the usual paper.
-	}
+	} catch {}
 };

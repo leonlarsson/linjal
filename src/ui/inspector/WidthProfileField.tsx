@@ -11,17 +11,14 @@ import styles from "./WidthProfileField.module.css";
 interface IWidthProfileFieldProps {
 	label: string;
 	hint?: string;
-	/** The stops of the profile; none is a line of one width. */
 	value: TWidthStop[];
 	disabled?: boolean;
 	onChange: (stops: TWidthStop[]) => void;
-	/** A handle was taken hold of, or a stop is about to be added: a new edit starts. */
 	onGrab?: () => void;
 }
 
 /** The most stops a profile holds (the document allows no more). */
 const MOST_STOPS = 16;
-/** How close two stops may come along the line. */
 const APART = 0.02;
 
 /**
@@ -40,7 +37,6 @@ export const WidthProfileField = ({
 	onGrab,
 }: IWidthProfileFieldProps) => {
 	const box = useRef<HTMLDivElement>(null);
-	// A line of one width is shown as its two ends, both full: dragging one starts a profile.
 	const stops: TWidthStop[] =
 		value.length > 0
 			? [...value].sort((a, b) => a[0] - b[0])
@@ -57,7 +53,6 @@ export const WidthProfileField = ({
 		}
 
 		const along = clamp((event.clientX - frame.left) / Math.max(frame.width, 1), 0, 1);
-		// From the middle line out to the edge is the whole width.
 		const out = Math.abs(event.clientY - (frame.top + frame.height / 2)) / (frame.height / 2);
 		// Nearly nothing is nothing and nearly all is all: a point and the full width are easy to hit.
 		const share = out < 0.06 ? 0 : out > 0.94 ? 1 : clamp(out, 0, 1);
@@ -190,12 +185,10 @@ export const WidthProfileField = ({
 						aria-label={`Width stop at ${Math.round(along * 100)}%, ${Math.round(share * 100)}% wide`}
 						aria-description="The arrow keys move it, Enter adds one after it, Delete removes it."
 						onPointerDown={drag(index)}
-						// From the keyboard: the pointer adds one by pressing the shape.
 						onClick={(event) => {
 							if (event.detail === 0) {
 								const next = Math.min(index + 1, stops.length - 1);
 								addAt(hundredths((stops[next - 1][0] + stops[next][0]) / 2));
-								// The new one lies where the next one did, and is what the arrow keys go on with.
 								const { currentTarget } = event;
 								requestAnimationFrame(() => {
 									const { nextElementSibling } = currentTarget;

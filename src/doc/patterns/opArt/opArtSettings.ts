@@ -86,7 +86,6 @@ const isNoWave = ({ kind }: TWarp) => kind !== "wave";
 const whyNothingBends = (whole?: TPatternSettings) =>
 	whole?.opArt.overallStrength === 0 ? "Turn up Overall strength first." : null;
 
-/** The color that gathers in a warp or round a tunnel: how much, and which. */
 const accentSettings = <T extends { accentStrength: number }>(hint: string): TOwnSetting<T>[] => [
 	percent("accentStrength", "Accent", hint, {
 		whyOff: (_, whole) => (whole ? oneColor(whole) : null),
@@ -141,7 +140,6 @@ const EACH_WARP_SETTING: TOwnSetting<TWarp>[] = [
 		max: 180,
 		step: 1,
 		suffix: "°",
-		// The others are round, the same every way.
 		isLeftOut: ({ kind }) => kind !== "roll" && kind !== "wave",
 	},
 	{

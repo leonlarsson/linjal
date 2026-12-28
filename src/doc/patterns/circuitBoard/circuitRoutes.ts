@@ -45,22 +45,17 @@ export const LATTICES = {
 export type TLatticeName = keyof typeof LATTICES;
 
 export interface IStart {
-	/** The place, as its column and row. */
 	column: number;
 	row: number;
-	/** Which step it sets off with. */
 	heading: number;
-	/** What it belongs to: a chip, a bundle. */
 	owner: number;
 }
 
 export interface IRoute {
-	/** The places it goes through, in the grid's own columns and rows. */
 	places: TVec[];
 	owner: number;
 	/** A number of its own from 0 to 1, for what's dealt to it. */
 	share: number;
-	/** Whether it sets off from a chip's leg. */
 	isFromChip: boolean;
 }
 
@@ -68,17 +63,14 @@ export interface IRouteWants {
 	lattice: ILattice;
 	columns: number;
 	rows: number;
-	/** Whether a place can be used at all. */
 	isFree: (column: number, row: number) => boolean;
 	starts: IStart[];
 	/** How much of what's left is filled with traces from nowhere, from 0 to 1. */
 	fullness: number;
-	/** The most places in a trace. */
 	longest: number;
 	/** How rarely a trace turns, and how closely it keeps to the one beside it, from 0 to 1. */
 	straightness: number;
 	togetherness: number;
-	/** How often a trace runs back and forth on its way. */
 	windings: number;
 	/** Which way traces are drawn at a place, and how strongly; null for no way. */
 	pullAt: ((column: number, row: number) => TVec) | null;
@@ -183,7 +175,6 @@ export const routesOf = (wants: IRouteWants): { routes: IRoute[]; isTaken: Uint8
 
 		while (places.length < longest) {
 			if (isWinding && places.length > 3 && quarter * 4 === ways) {
-				// One bend of a winding: out to the side, along, and back.
 				const side = wound % 2 === 0 ? 1 : -1;
 				const ahead = way;
 				const turned = mod(way + quarter * side, ways);
@@ -286,7 +277,6 @@ export const routesOf = (wants: IRouteWants): { routes: IRoute[]; isTaken: Uint8
 	wants.starts.forEach((start, i) => {
 		grow(start, i, true, 2);
 	});
-	// The rest of the board, from places in a dealt order, each trace with a few beside it.
 	const random = seededRandom(seed * 977 + 5);
 	const order = Array.from({ length: columns * rows }, (_, i) => i);
 

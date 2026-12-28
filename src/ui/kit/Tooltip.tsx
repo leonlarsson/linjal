@@ -38,7 +38,6 @@ interface ITooltipColors {
 export const TooltipColors = createContext<ITooltipColors | null>(null);
 
 interface ITooltipProps {
-	/** What the tooltip says. */
 	label: ReactNode;
 	/** The element it describes. It must accept a ref and props (a button, a link…). */
 	children: ReactElement;

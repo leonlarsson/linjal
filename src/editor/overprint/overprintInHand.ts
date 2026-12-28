@@ -24,7 +24,6 @@ import { firstOverprint, OFFERED_PRINTS } from "./overprints";
 
 /** Under the app's name, as everything it keeps is, so Delete everything finds them. */
 const STEPS_KEY = `${APP_NAME.toLowerCase()}:overprintSteps`;
-/** The last print that broke the page, once it's let go of. */
 const SET_ASIDE_KEY = `${APP_NAME.toLowerCase()}:overprintSetAside`;
 
 export type TPrintInHand = ITabSteps<TOverprint>;

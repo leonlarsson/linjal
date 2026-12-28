@@ -13,7 +13,6 @@ import type { IPointer, ITool } from "./types";
 export const isSizePress = ({ alt, mod, button }: IPointer) =>
 	alt && (button === 2 || (button === 0 && mod));
 
-/** What a drag up or down changes. */
 interface ISecond {
 	name: string;
 	suffix: string;
@@ -27,9 +26,7 @@ interface ISecond {
 
 interface ISizeDrag {
 	name: string;
-	/** What the status bar says it drags. */
 	hint: string;
-	/** Where the size is, in a shape and in the brush alike. */
 	of: "stroke" | "dots";
 	/** What's drawn already keeps its size, and what's drawn next is a shape of its own. */
 	startsAnew?: boolean;
@@ -87,7 +84,6 @@ const MOST_SIZE = 200;
 /** How much of a drag up or down changes nothing yet, so one sideways changes the size alone. */
 const SLACK = 8;
 
-/** What draws next has: the shape it goes into, or the brush. */
 const lookNow = (): Pick<TShape, "stroke" | "dots"> =>
 	posedNow(shapeDrawnInto()?.id ?? null)?.shape ?? editor().brush;
 
@@ -144,7 +140,6 @@ const show = ({ drag, from }: ISizing) => {
 	const size = sizeNow(drag);
 	const round = circle(from.doc, size);
 	const [x, y] = from.doc;
-	// Dots show how far apart they'd be too.
 	const beside =
 		drag === DOT ? [-1, 1].map((side) => circle([x + side * SPACING.read(), y], size)) : [];
 	setOverlay({
@@ -184,7 +179,6 @@ const begin = (tool: ITool, from: IPointer) => {
 	show(sizing);
 };
 
-/** To the right is larger; up is smoother, or further apart. */
 const goOn = (now: ISizing, { screen }: IPointer) => {
 	const { drag, from, zoom } = now;
 	const across = (screen[0] - from.screen[0]) / zoom / 2;
@@ -211,7 +205,6 @@ const end = () => {
 	setOverlay({ cursor: null, brush: null });
 };
 
-/** Puts both back as they were. */
 const drop = (now: ISizing) => {
 	if (sizeNow(now.drag) !== now.size) {
 		if (now.drag.startsAnew) {

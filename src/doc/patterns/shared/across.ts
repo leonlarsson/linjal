@@ -33,7 +33,6 @@ import {
  * bends and its ends then lie alike in all of them.
  */
 
-/** One side of a line that goes on across the sheet, with its two handles. */
 interface ILineSide {
 	from: TVec;
 	to: TVec;
@@ -51,7 +50,6 @@ export interface ILineAcross {
 export const isLoop = ({ way }: ILineAcross) =>
 	way !== null && Math.abs(way[0]) < 1e-6 && Math.abs(way[1]) < 1e-6;
 
-/** Where to look along a piece of a curve, and how much each look counts (Gauss and Legendre's). */
 const LOOKS = [
 	[0.1834346424956498, 0.362683783378362],
 	[0.525532409916329, 0.3137066458778873],
@@ -137,7 +135,6 @@ export const smoothAcross = (spots: TVec[], way: TVec): ILineAcross => {
 	};
 };
 
-/** One copy of a line as points and edges, from its own start. */
 const partsOfLine = (sides: ILineSide[], isClosed: boolean) => {
 	const points = sides.map(({ from }) => makePoint(from));
 
@@ -244,7 +241,6 @@ export const linesOverCells = (
 
 	for (let i = 0; i < pairs.length; i++) {
 		for (let which = 0; which < pairs[i].length; which++) {
-			// Two lines through one cell at the most.
 			if (done.has(i * 2 + which)) {
 				continue;
 			}
@@ -302,7 +298,6 @@ export const paintAcross = (
 	const reaches = corners.map((corner) => wavesAt(wrap, wave, corner));
 	const [first, last] = [Math.floor(Math.min(...reaches)), Math.ceil(Math.max(...reaches))];
 	const squared = dot(wave.way, wave.way);
-	// The gradient's line, from where the first wave begins to where the last one ends.
 	const placeOf = (waves: number): TVec => [
 		(wrap.tile.minX + (wave.way[0] / squared) * waves - bounds.minX) / widthOf(bounds),
 		(wrap.tile.minY + (wave.way[1] / squared) * waves - bounds.minY) / heightOf(bounds),
@@ -332,12 +327,10 @@ export const shareInTurn = (at: number, count: number) => {
 
 /** One line of Waves, Peaks or Steps, from past one side of what's shown to past the other. */
 export interface ILayerAcross {
-	/** Its bends, or a step's two ends. */
 	line: TVec[];
 	/** The bends before its first and after its last, which those two lean by. */
 	before: TVec;
 	after: TVec;
-	/** How far through the colors it is. */
 	share: number;
 	/** After how many bends it's the same again. */
 	turn: number;
@@ -423,9 +416,7 @@ export const layersAcross = (options: TPattern, wrap: IWrap): ILayerAcross[] => 
 
 /** The tile's own shards, and the same ones all round them for what's joined of several. */
 export interface IShardsAcross {
-	/** The tile's own, each once. */
 	own: TVec[][];
-	/** Those and their copies near the tile, with which of the tile's own each one is a copy of. */
 	around: { shard: TVec[]; number: number; isOwn: boolean }[];
 }
 
@@ -557,7 +548,6 @@ export const crossingsOf = (
 		(topRight >= level ? 4 : 0) |
 		(bottomRight >= level ? 2 : 0) |
 		(bottomLeft >= level ? 1 : 0);
-	// Where four corners disagree two ways, the middle decides.
 	const isMiddleHigh = (topLeft + topRight + bottomRight + bottomLeft) / 4 >= level;
 
 	switch (index) {
@@ -597,9 +587,7 @@ export const crossingsOf = (
 
 /** The land of a contour map on a tile that repeats: heights at a grid's corners, and lines round them. */
 export interface ILandAcross {
-	/** A level's lines, each followed to where it meets itself. */
 	linesAt: (level: number) => ILineAcross[];
-	/** Outlines of all that's as high as a level, closed off well past what's shown. */
 	outlinesAt: (level: number) => TVec[][];
 }
 
@@ -636,7 +624,6 @@ export const landAcross = (
 		tile.minX + column * cell[0],
 		tile.minY + row * cell[1],
 	];
-	/** A cell's side, as the corner it starts from and whether it runs across. */
 	const sideOf = (column: number, row: number, side: TCellSide) => ({
 		isAcross: side === "top" || side === "bottom",
 		column: column + (side === "right" ? 1 : 0),

@@ -2,7 +2,6 @@ import type { TCoralPiece } from "#/doc/patterns/coral/coralSchema";
 
 import styles from "../PatternSettings.module.css";
 
-/** Each piece, as a line drawing. */
 const LINES: Record<TCoralPiece["kind"], string> = {
 	circle: "M-0.42 0A0.42 0.42 0 1 0 0.42 0A0.42 0.42 0 1 0-0.42 0Z",
 	ring: "M-0.46 0A0.46 0.46 0 1 0 0.46 0A0.46 0.46 0 1 0-0.46 0ZM-0.22 0A0.22 0.22 0 1 0 0.22 0A0.22 0.22 0 1 0-0.22 0Z",

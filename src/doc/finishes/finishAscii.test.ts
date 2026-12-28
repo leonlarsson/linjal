@@ -41,7 +41,6 @@ const pictureOf = (color: string): IDrawGroup[] => [
 	]),
 ];
 
-/** Every character typed: what it is, its color and where it is. */
 const charactersOf = (groups: IDrawGroup[]) =>
 	groups[1].items.flatMap(({ path, fill }) =>
 		path.flatMap((segment) => {

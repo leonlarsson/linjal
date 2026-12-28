@@ -24,7 +24,6 @@ export const ridersOf = (
 	state: Pick<ReturnType<typeof editor>, "doc" | "selection" | "enteredGroupId">,
 ) => {
 	const shapes = selectedShapes(state);
-	// Stepped into a group with everything in it selected, it's the shapes that are meant.
 	const whole = wholeGroupOf(state.doc, shapes);
 	const group = whole && whole.id !== state.enteredGroupId ? whole : undefined;
 
@@ -199,7 +198,6 @@ const startNearest = (follow: TFollow, at: TVec): number | null => {
 
 	const path = measurePath(chain);
 	const [x, y] = applyMatrix(line.inverse, [at[0] - follow.offset[0], at[1] - follow.offset[1]]);
-	// The nearest spot on the line, as a distance along it.
 	let best = { gap: Number.POSITIVE_INFINITY, along: 0 };
 
 	for (let i = 1; i < path.spots.length; i++) {

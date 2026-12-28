@@ -35,7 +35,6 @@ export interface IPatch extends IPlot {
 }
 
 export interface IBuiltBlock {
-	/** From the front to the back. */
 	standing: TStanding[];
 	patches: IPatch[];
 	/** Its houses belong together, so they share what's thrown for their colors. */
@@ -47,18 +46,14 @@ export interface IBlockSetting {
 	plan: ICityPlan;
 	seed: number;
 	city: TCity;
-	/** How high they usually stand by how far it's grown there, and how much one differs from the next. */
 	usualHeight: (growth: number) => number;
 	/** How high a house on a plot can be and still have its top in the picture. */
 	roomOver: (plot: IPlot) => number;
 	stray: number;
 	/** The shade of a building so tall at a place, from 0 to 1. */
 	shadeOf: (height: number, quarter: number) => number;
-	/** How high a tower put down by hand stands. */
 	towerHeight: (place: ILaidPlace) => number;
-	/** The towers put down by hand that stand in this block. */
 	towers: { place: ILaidPlace; plot: IPlot }[];
-	/** Its number each way, for its throws. */
 	a: number;
 	b: number;
 }
@@ -143,7 +138,6 @@ const roundOf = (whole: IPlot, inner: IPlot) => {
 	};
 };
 
-/** The room between houses in one block. */
 const GAP = 0.07;
 
 const WINDOWS: TWindows[] = ["grid", "grid", "bands", "strips", "few"];
@@ -160,7 +154,6 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 		isEmpty: random(),
 		rhythm: random(),
 	};
-	// Trees of one sort stand together.
 	const trees = treeSortAt(city, ownRandom(seed, a, b, 14)());
 	let isAlike = false;
 	const [ci, cj] = middleOf(block);
@@ -170,7 +163,6 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 	const heightAt = (plot: IPlot, share: number) => {
 		const here = plan.growthAt(...middleOf(plot));
 		const usual = usualHeight(here);
-		// Where it's tall most houses stay under the few that rise over them, as a skyline does.
 		const height = usual * lerp(1, lerp(0.7 + share * 0.6, 0.4 + share ** 1.6 * 1.25, here), stray);
 
 		return Math.min(height, roomOver(plot) * lerp(0.86, 1, share));
@@ -200,7 +192,6 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 		const [columns, rows] = [Math.floor(length / apart), Math.floor(depth / apart)];
 		const grown: TStanding[] = [];
 
-		// Taken from the front, along the way it's looked at.
 		for (let away = 0; away <= columns + rows - 2; away++) {
 			for (let k = Math.max(0, away - rows + 1); k <= Math.min(away, columns - 1); k++) {
 				const [column, row] = [columns - 1 - k, rows - 1 - (away - k)];
@@ -230,7 +221,6 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 			salt: Math.floor(ownRandom(seed, place.i * 10, place.j * 10, 9)() * 1e6),
 		});
 
-	/** A plot built up as its block is, round the towers someone put in it. */
 	const fill = (plot: IPlot, left: IBlockSetting["towers"]): TStanding[] => {
 		const [tower, ...rest] = left;
 
@@ -308,7 +298,6 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 		);
 	};
 
-	/** Houses along all four sides, one height and one look, and a garden in the middle. */
 	const yardBlock = (plot: IPlot, wide: number): TStanding[] => {
 		const yard = insetBy(plot, wide);
 		isAlike = true;
@@ -342,7 +331,6 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 		];
 	};
 
-	/** Long houses side by side, all alike, with green between them. */
 	const slabs = (plot: IPlot): TStanding[] => {
 		const [length, depth] = [plot.i1 - plot.i0, plot.j1 - plot.j0];
 		const isAlongI = thrown.way < 0.5;
@@ -377,7 +365,6 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 		});
 	};
 
-	/** Two rows of small houses with a ridge, back to back, their gardens between. */
 	const rows = (plot: IPlot): TStanding[] => {
 		const [length, depth] = [plot.i1 - plot.i0, plot.j1 - plot.j0];
 		const isAlongI = length >= depth;
@@ -426,7 +413,6 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 		return [...row(true), ...treesIn(garden, 0.48, 0.6), ...row(false)];
 	};
 
-	/** An old town's block: houses wall to wall round its yards, every roof with a ridge. */
 	const townBlock = (plot: IPlot): TStanding[] => {
 		const yard = insetBy(plot, 0.86);
 		const { height } = briefFor(plot, 2);
@@ -487,7 +473,6 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 		];
 	};
 
-	/** Trees in a row along the edges of a plot, from the front. */
 	const treesRound = (plot: IPlot, apart: number): TStanding[] => {
 		const [columns, rows] = [
 			Math.max(Math.round((plot.i1 - plot.i0) / apart), 1),
@@ -513,7 +498,6 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 		return grown.sort((one, other) => other.i + other.j - one.i - one.j);
 	};
 
-	/** A field to play on, with its lines, and trees round it. */
 	const pitch = (): TStanding[] => {
 		patches.push({ ...inside, kind: "lawn" });
 		const field = insetBy(inside, 0.55);
@@ -564,7 +548,6 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 			patches.push({ ...insetBy(plot, -0.3), kind: "path" });
 		}
 
-		// A fountain beside the first, where there's room for one.
 		const { front, back } = roundOf(insetBy(inside, 0.4), insetBy(towers[0].plot, -0.3));
 		const isFree = (one: IPlot) =>
 			towers.every(
@@ -612,7 +595,6 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 			.map(({ one }) => one);
 	};
 
-	/** An open square: a grove, a field to play on, or a lawn or paving round a fountain. */
 	const square = (): TStanding[] => {
 		const { rhythm } = thrown;
 		const hasTrees = city.greenery > 0.08;
@@ -649,8 +631,6 @@ export const builtBlock = (block: IPlot, setting: IBlockSetting): IBuiltBlock =>
 		return hasTrees ? treesRound(insetBy(inside, 0.24), 0.52) : [];
 	};
 
-	// Blocks go one by one as the city empties, those left staying as they were.
-	// The middle of it is the last to empty.
 	const isBuilt = thrown.isEmpty < 0.1 + city.fullness * (0.88 + growth * 0.25);
 	const isSquare = style === "oldTown" && towers.length > 0;
 	const isFilled = towers.length > 0 || isBuilt;
@@ -716,11 +696,9 @@ export const greenBlock = (
 				({ plot }) =>
 					i > plot.i0 - 0.2 && i < plot.i1 + 0.2 && j > plot.j0 - 0.2 && j < plot.j1 + 0.2,
 			);
-			// Thick in some places and open in others.
 			const grove = 0.5 + 0.5 * Math.sin(i * 1.3 + seed) * Math.cos(j * 1.1 - seed * 0.7);
 
 			if (!isLake && !isOnPath && !isInTower && isIn < city.greenery * (0.25 + grove * 1.1)) {
-				// Mostly of one sort, with a few others among them.
 				const sort = isOther < 0.2 ? treeSortAt(city, other) : main;
 
 				for (const one of treeOf(city, sort, { i, j, wide: 0.15 + large * 0.09, large })) {

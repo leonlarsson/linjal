@@ -71,12 +71,10 @@ describe("which part of a picture stands for it", () => {
 		const { part, covered } = spot.partLike({ width: 0.25, height: 0.25 }, true);
 		expect(part.x).toBeGreaterThan(0.6);
 		expect(part.y).toBeLessThan(0.2);
-		// The whole has a twentieth of it.
 		expect(covered).toBeGreaterThan(0.05);
 	});
 
 	it("takes a part as full as the whole, and no fuller, where it stands for how full it is", () => {
-		// Checks on the left half, bare on the right: half as full as the checks, all in all.
 		const half = readPicture(
 			pictureOf((x, y) => (x < 60 && (Math.floor(x / 4) + Math.floor(y / 4)) % 2 ? WHITE : BLACK)),
 		);
@@ -91,7 +89,6 @@ describe("which part of a picture stands for it", () => {
 		expect(even.partLike(window, false, [0, 1]).at).toEqual([0, 1]);
 		const spot = readPicture(pictureOf((x, y) => (x >= 90 && y < 15 ? WHITE : BLACK)));
 		const { part } = spot.partLike(window, true, [0, 1]);
-		// The spot is in it, three quarters of the way across and at the very top.
 		expect(part.x + part.width).toBeGreaterThan(0.75);
 		expect(part.y).toBeLessThan(0.25);
 	});

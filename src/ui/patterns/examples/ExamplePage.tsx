@@ -33,7 +33,6 @@ const ExampleView = ({ example }: { example: IPatternExample }) => {
 		({ ...linkToExample(one), state: { openedFrom, firstKind }, replace: true }) as const;
 	const step = (by: -1 | 1) => void navigate(linkTo(by === 1 ? next : previous));
 	const stepByKey = (by: -1 | 1) => () => {
-		// Held by the keyboard, the picture is moved about by the arrows.
 		if (!(document.activeElement instanceof HTMLCanvasElement)) {
 			step(by);
 		}
@@ -50,7 +49,6 @@ const ExampleView = ({ example }: { example: IPatternExample }) => {
 		{ enabled: useDialogInFront() === null, conflictBehavior: "allow" },
 	);
 	const goBack = (event: MouseEvent) => {
-		// Come from there, it's gone back to as it was left, as far down and with what was looked for.
 		const isPlain = !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
 		const isBehind = openedFrom === "all" || openedFrom === example.kind;
 

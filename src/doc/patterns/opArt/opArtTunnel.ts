@@ -23,7 +23,6 @@ import {
  * and a square's outline is followed from corner to corner to stay on the same one.
  */
 
-/** A place on the page less any end's, or one on the board: across and down, or out and round. */
 type TComplex = TVec;
 
 const times = ([a, b]: TComplex, [c, d]: TComplex): TComplex => [a * c - b * d, a * d + b * c];
@@ -48,7 +47,6 @@ const boardAt = (ends: TVec[], [x, y]: TVec): TComplex =>
 		[0, 0],
 	);
 
-/** How far on the page a small step on the board goes at a place: the step over how the board runs there. */
 const stepAt = (ends: TVec[], [x, y]: TVec, step: TComplex): TComplex => {
 	const slope: TComplex = [0, 0];
 
@@ -92,7 +90,6 @@ const followed = (ends: TVec[], from: TVec, to: TComplex): TVec => {
 			bendY -= oneX * oneY + oneY * oneX;
 		}
 
-		// What's left to go on the board, the short way round.
 		const out = to[0] - nowOut;
 		const round = mod(to[1] - nowRound + Math.PI, TAU) - Math.PI;
 		const left = Math.hypot(out, round);
@@ -112,7 +109,6 @@ const followed = (ends: TVec[], from: TVec, to: TComplex): TVec => {
 	return [x, y];
 };
 
-/** Every place on the page that lies at one of the board, one for each end, from a guess of them. */
 const placesAt = (ends: TVec[], [out, round]: TComplex, guess: TVec[]): TVec[] => {
 	const size = Math.exp(out);
 	const target: TComplex = [size * Math.cos(round), size * Math.sin(round)];
@@ -174,19 +170,16 @@ const clearOf = (ends: TVec[], end: TVec, least: number): TVec => {
 const SMALLEST = 2.2;
 /** How far a tunnel goes in, about, as the log of how much smaller it ends than it starts. */
 const LEVELS = 4.2;
-/** Into how many halves of halves a side is cut at most, and how many more right where the way parts. */
 const MOST_HALVINGS = 6;
 const MORE_HALVINGS = 6;
 /** How far inside its square an outline runs, as a share of it, so none goes right through where the way parts. */
 const JUST_INSIDE = 5e-5;
 
-/** Where a place comes to lie on the page, and what becomes of a step from it. */
 interface ITunnelSpot {
 	at: TVec;
 	stepOf: (step: TVec) => TVec;
 }
 
-/** Where a side of a square starts or ends: the place, and where that comes to lie. */
 interface ISideEnd {
 	place: TVec;
 	spot: ITunnelSpot;
@@ -269,7 +262,6 @@ export const tunnelIn = (
 
 		return sideOf(pieces, halfway, half, b, halvings - 1);
 	};
-	// How deep each hole starts on the board, and how far out the box's corners lie.
 	const depths = ends.map((end, i) =>
 		ends.reduce(
 			(sum, [x, y], k) =>
@@ -283,7 +275,6 @@ export const tunnelIn = (
 			[shown.minY, shown.maxY].map((y) => boardAt(ends, [x / unit, y / unit])[0]),
 		),
 	);
-	// It's dark down there: in ink, or as the ground is where that's the darker.
 	const hasDarkInk = lightnessOf(markColorsOf(colors)[0]) < lightnessOf(colors[0]);
 	// Never laid out from where the way parts between two ends, though a corner there would look the
 	// neatest: every square would then whirl round as one of them is moved.
@@ -302,12 +293,10 @@ export const tunnelIn = (
 					: best,
 			0,
 		);
-	/** The hole a tunnel ends in: a disk just wide enough to meet the squares round it. */
 	const holeAt = (end: TVec): IInked => {
 		const onRim = (i: number) => {
 			const [x, y] = [Math.cos((i * TAU) / 8), Math.sin((i * TAU) / 8)];
 			const spot = spotAt([end[0] + x * hole, end[1] + y * hole]);
-			// A curve's handles for an eighth of a circle.
 			const by = hole * (4 / 3) * Math.tan(TAU / 32);
 
 			return { at: spot.at, on: spot.stepOf([-y * by, x * by]) };
@@ -318,7 +307,6 @@ export const tunnelIn = (
 			return { to: to.at, handles: [from.on, [-to.on[0], -to.on[1]]] };
 		});
 
-		// Over the squares, which its rim runs across.
 		return { loop: null, over: { start: onRim(0).at, pieces }, turn: 0, middle: placeAt(end) };
 	};
 	const inked: IInked[] = [];
@@ -327,7 +315,6 @@ export const tunnelIn = (
 	const first = Math.floor((deepest - gone * cell) / cell) - 2;
 
 	for (let j = 0; j < around; j++) {
-		// Far out they lie evenly round the middle of them all.
 		const size = Math.exp(outAt(last) / count);
 		let guess = ends.map((_, i): TVec => {
 			const round = (lineAt(j) + turned + TAU * i) / count + 0.01;

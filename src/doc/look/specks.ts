@@ -153,7 +153,6 @@ const landOfTile = (tile: TSpeckTile, seed: number): ISpeckLand => {
 	return land;
 };
 
-/** How much of a step in height from one place to the next a speck's edge is soft across. */
 const EDGE = 0.9;
 
 /**
@@ -181,7 +180,6 @@ const strengthsOf = ({ tile, seed, cover, isSoft }: ISpeckLook, detail: 1 | 2) =
 	const side = SPECK_TILE;
 	const at = (x: number, y: number) =>
 		heights[(((y % side) + side) % side) * side + (((x % side) + side) % side)];
-	// Halfway between two places, by the curve through the two on either side of them.
 	const half = (a: number, b: number, c: number, d: number) => (9 * (b + c) - a - d) / 16;
 	const alongRow = (x: number, y: number) =>
 		half(at(x - 1, y), at(x, y), at(x + 1, y), at(x + 2, y));
@@ -279,7 +277,6 @@ export const speckRows = (look: ISpeckLook, detail: 1 | 2) => {
 	return { rows, side, bits, steps };
 };
 
-/** The tile as a PNG with a short list of colors. */
 const speckPng = (look: ISpeckLook) => {
 	const { rows, bits, steps } = speckRows(look, 1);
 	const header = new Uint8Array(13);

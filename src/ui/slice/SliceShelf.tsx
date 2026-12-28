@@ -20,10 +20,8 @@ import { useIsNear } from "../shell/useIsNear";
 
 import styles from "./SliceShelf.module.css";
 
-/** A tile's picture, in pixels: twice as large as it's shown. */
 const TILE = { width: 128, height: 88 };
 
-/** How much of a pattern a tile shows: its subject and a little round it, or some of one that's alike all over. */
 const partOf = (world: ISliceWorld | null, width: number, height: number) => {
 	const { at, reach } = world?.subject ?? { at: [0.5, 0.5], reach: 0.34 / (world?.scale ?? 1) };
 	const tall = Math.min(reach * 2.5, 1) * height;
@@ -42,7 +40,6 @@ interface IPieceTileProps {
 	name: string;
 	piece: Omit<TSlicePiece, "id">;
 	isPicked: boolean;
-	/** The one Tab stops at. */
 	isStop?: boolean;
 	onPick: () => void;
 	/** What the tile is scrolled along with, or none where it's always in view. */
@@ -89,7 +86,6 @@ export const PieceTile = ({
 			);
 		}
 	}, [picture, piece, isNear]);
-	// The one in hand is on the shelf where it can be seen.
 	useEffect(() => {
 		if (isPicked) {
 			tile.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -106,7 +102,6 @@ export const PieceTile = ({
 			onPick={onPick}
 		>
 			<span className={styles.picture}>
-				{/* Every canvas on the page is looked at again for each frame of a cut that's drawn. */}
 				{isNear && <canvas ref={canvas} width={TILE.width} height={TILE.height} />}
 			</span>
 		</PictureTile>
@@ -119,14 +114,11 @@ interface ISliceShelfProps {
 	piece: TSlicePiece | null;
 	chosen: ISliceWorld | null;
 	onChoose: (world: ISliceWorld | null) => void;
-	/** Given what's to change, as the picture may be another by the time these tiles know of it. */
 	onChange: (change: (now: TSlice) => TSlice) => void;
 }
 
-/** Every pattern there is, in the picture's colors: for the piece that's picked, or for the next cut. */
 const Shelf = ({ slice, piece, chosen, onChoose, onChange }: ISliceShelfProps) => {
 	const shelf = useRef<HTMLDivElement>(null);
-	/** The piece as it is now, with a pattern of the shelf's. */
 	const change = (inIt: (now: TSlice, piece: TSlicePiece) => TSlicePiece) =>
 		onChange((now) => {
 			const there = now.pieces.find(({ id }) => id === piece?.id);

@@ -13,13 +13,11 @@ import { NUMBER_FORMAT, NUMBER_LOCALE, NumberBox, ScrubCursor } from "./NumberBo
 
 import styles from "./Fields.module.css";
 
-/** What a slider is set to, as it's read out: its number and its unit. */
 const valueTextWith = (suffix: string | undefined) =>
 	suffix
 		? (_: string, value: number) => `${value}${suffix === "%" ? "" : " "}${suffix}`
 		: undefined;
 
-/** A slider's handle, which says what its field is for. */
 const Thumb = (props: ComponentProps<typeof Slider.Thumb>) => {
 	const id = useId();
 	const description = useDescription();
@@ -145,7 +143,6 @@ export const SliderField = ({
 };
 
 interface IBetweenFieldProps {
-	/** The words at its two ends, which are its label too: "Calm" and "Busy". */
 	from: string;
 	to: string;
 	/** Where it is between them, from 0 to 1. */
@@ -227,7 +224,6 @@ interface IPlainSliderProps {
 	step: number;
 	/** How far Shift and an arrow key, or Page up and Page down, go: ten steps unless given. */
 	largeStep?: number;
-	/** Values marked along the track with a small diamond (a scrub bar's keyframes). */
 	marks?: number[];
 }
 

@@ -3,7 +3,6 @@
 export interface IBakedCharacter {
 	/** Its outline, 100 units to the em, round the middle of a cell 60 wide. */
 	d: string;
-	/** How much of its cell it inks. */
 	ink: number;
 }
 

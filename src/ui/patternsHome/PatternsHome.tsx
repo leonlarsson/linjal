@@ -41,7 +41,6 @@ interface IPatternsHomeProps {
 	lookedFor?: IExamplesSearch;
 }
 
-/** All of the page, in the colors of what's on its wall. */
 const Walls = ({ print: sent, examples, lookedFor }: IPatternsHomeProps) => {
 	const print = usePrint(sent);
 	const sheet = useSheet();
@@ -78,7 +77,6 @@ const Walls = ({ print: sent, examples, lookedFor }: IPatternsHomeProps) => {
 			return () => cancelAnimationFrame(frame);
 		}
 	}, [isHeld]);
-	// One made here knows what's in hand. The page as sent has a script that puts it there.
 	const [isSent] = useState(!useHydrated());
 	const [comesToExamples] = useState(lookedFor !== undefined);
 

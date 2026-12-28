@@ -22,7 +22,6 @@ test("an example's page shows it alone and still, with its kind, the next one an
 	await expect(page).toHaveTitle(new RegExp(`^${name}, `));
 	await page.getByRole("link", { name: "Previous example: Canyon" }).click();
 	await page.getByRole("button", { name: "Open in generator" }).click();
-	// In the generator just as it came, which has the link to its page too.
 	await openMore(page);
 	await expect(page.getByRole("menuitem", { name: /^Copy link to “Canyon”/ })).toBeEnabled();
 	expect(new URL(page.url()).pathname).toBe("/patterns/generator");

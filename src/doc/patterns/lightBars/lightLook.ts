@@ -16,7 +16,6 @@ import type { TLightShape } from "./lightShapes";
 export type TLightRow = z.output<typeof LightRowSchema>;
 export type TLightLayout = (typeof LIGHT_LAYOUTS)[number];
 
-/** Of the seed's own choice, the shapes that suit each layout. */
 const DEALT: Record<TLightLayout, TLightShape[]> = {
 	side: ["bar", "bar", "arch", "petal", "wave", "block"],
 	fan: ["bar", "bar", "petal", "drop", "triangle"],
@@ -26,7 +25,6 @@ const DEALT: Record<TLightLayout, TLightShape[]> = {
 	spiral: ["petal", "circle", "drop", "bar", "diamond"],
 };
 
-/** How long and wide a copy is, how far the row goes and how far in it begins, as it looks right. */
 const FITS: Record<TLightLayout, [length: number, width: number, spread: number, inset: number]> = {
 	side: [0.78, 0.2, 1.05, 0],
 	fan: [0.78, 0.17, 0.86, 0.12],
@@ -36,7 +34,6 @@ const FITS: Record<TLightLayout, [length: number, width: number, spread: number,
 	spiral: [0.4, 0.24, 1, 0.3],
 };
 
-/** Shapes as wide as they're long, which take a room of their own where they'd be slim. */
 const ROUND: TLightShape[] = ["circle", "hoop", "diamond", "block"];
 
 /** A row as it's best by itself. */
@@ -118,7 +115,6 @@ export const lightRowsIn = ({
 					angle: i % 2 ? 180 : 0,
 					length: one.length * (i % 2 ? 0.62 : 0.86),
 				};
-			// Beside each other along the picture's longer side, or each across the last.
 			case "bloom":
 			case "nested":
 			case "spiral": {
@@ -177,7 +173,6 @@ export const lightBarsLook = <T extends Omit<TPattern, "box">>(
 		{ cutShare: 0.25 + much * 0.3, cutCount: 3 + Math.round(much * 5), cutStep: 1 + many },
 	];
 	const variant = layouts[Math.floor(style * layouts.length)];
-	// Long rows that lie across each other get muddled when there are three.
 	const most = variant === "side" || variant === "wave" ? 2 : 3;
 
 	return {

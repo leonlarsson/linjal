@@ -33,7 +33,6 @@ const areaOf = (spots: TVec[]) => {
 	return Math.abs(sum) / 2;
 };
 
-/** Leaves out corners that are one with the last, or on the straight line between their neighbors. */
 const cleaned = (spots: TVec[]): TVec[] => {
 	const kept: TVec[] = [];
 
@@ -129,11 +128,8 @@ const heightOn = (edge: TVec[], i: number, x: number) => {
 };
 
 export interface IHorizon {
-	/** What's seen of a face, each piece an outline. */
 	seenOf: (face: IFace) => TVec[][];
-	/** Covers all under a face's upper edge. */
 	cover: (face: IFace) => void;
-	/** Whether a place is in sight. */
 	isSeen: (x: number, y: number) => boolean;
 	/** It as it is now between two places, to take up again later (`newHorizon()`). */
 	partOf: (from: number, to: number) => IHorizonPart;
@@ -149,7 +145,6 @@ export interface IHorizonPart {
 /** The horizon over a picture's bottom edge, before anything stands in it, or a part of one. */
 export const newHorizon = (whole: IBounds, part?: IHorizonPart): IHorizon => {
 	const box = part?.box ?? whole;
-	// Its corners from left to right; two over one another where it jumps.
 	const xs: number[] = part ? [...part.xs] : [box.minX, box.maxX];
 	const ys: number[] = part ? [...part.ys] : [box.maxY, box.maxY];
 
@@ -176,7 +171,6 @@ export const newHorizon = (whole: IBounds, part?: IHorizonPart): IHorizon => {
 		return width < HAIR ? ys[i + 1] : ys[i] + ((ys[i + 1] - ys[i]) * (x - xs[i])) / width;
 	};
 
-	/** Goes along a face in stretches over which its edges and the horizon are all straight. */
 	const alongEach = (
 		upper: TVec[],
 		lower: TVec[] | null,
@@ -256,7 +250,6 @@ export const newHorizon = (whole: IBounds, part?: IHorizonPart): IHorizon => {
 			over = [];
 			under = [];
 		};
-		/** A stretch where the upper edge and what's under it are both straight. */
 		const add = (x0: number, x1: number, u0: number, u1: number, b0: number, b1: number) => {
 			const [d0, d1] = [b0 - u0, b1 - u1];
 
@@ -292,7 +285,6 @@ export const newHorizon = (whole: IBounds, part?: IHorizonPart): IHorizon => {
 			const [d0, d1] = [l0 - h0, l1 - h1];
 
 			if ((d0 > HAIR && d1 < -HAIR) || (d0 < -HAIR && d1 > HAIR)) {
-				// The face's lower edge goes in under the horizon, or comes out from it.
 				const t = d0 / (d0 - d1);
 				const x = x0 + (x1 - x0) * t;
 				const u = u0 + (u1 - u0) * t;
@@ -358,7 +350,6 @@ export const newHorizon = (whole: IBounds, part?: IHorizonPart): IHorizon => {
 			return;
 		}
 
-		// The corners strictly between the two ends go, and what it was at the ends stays beside them.
 		let first = cornerBefore(from);
 		const startsAt = heightAt(first, from);
 
@@ -394,7 +385,6 @@ export const newHorizon = (whole: IBounds, part?: IHorizonPart): IHorizon => {
 		ys.splice(keepsStart, last - keepsStart, ...nextYs);
 	};
 
-	/** What the horizon comes to just left of a place, and just right of it. */
 	const heightBefore = (x: number, otherwise: number) => {
 		let i = cornerBefore(x);
 

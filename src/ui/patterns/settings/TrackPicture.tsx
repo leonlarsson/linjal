@@ -12,14 +12,11 @@ import styles from "./TrackPicture.module.css";
 const TRACK_HEIGHT = 24;
 
 interface ITrackPictureProps {
-	/** The pattern in hand, at rest where it moves. */
 	settings: TPatternSettings;
-	/** The same with the slider at another value. */
 	at: (value: number) => TPatternSettings;
 	min: number;
 	max: number;
 	step: number;
-	/** The size of the picture the pattern fills. */
 	picture: { width: number; height: number };
 }
 
@@ -51,7 +48,6 @@ export const TrackPicture = ({ settings, at, min, max, step, picture }: ITrackPi
 			ref={element}
 			className={styles.track}
 			data-pictured={image ? "" : undefined}
-			// The slider says its name and value: what's along it is for the eye alone.
 			aria-hidden="true"
 		>
 			{image && <ImageCanvas image={image} className={styles.picture} />}

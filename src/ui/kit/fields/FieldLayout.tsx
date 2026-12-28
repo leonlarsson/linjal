@@ -10,12 +10,9 @@ import styles from "./Fields.module.css";
 interface IFieldLayoutProps {
 	/** The label cell: a `<label>` in a box, or a number field's scrub area around one. */
 	labelCell: ReactElement<{ "data-explains"?: string }>;
-	/** The control. */
 	children: ReactNode;
 	action?: ReactNode;
-	/** What the field is for: a tooltip on its label. */
 	hint?: ReactNode;
-	/** Greyed out: the hint, which then says why, is a tooltip on the control too. */
 	disabled?: boolean;
 }
 

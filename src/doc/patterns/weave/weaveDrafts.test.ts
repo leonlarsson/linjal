@@ -32,7 +32,6 @@ const drawn = ({ columns, rows, isWarpOver }: IDraft) =>
 		Array.from({ length: columns }, (_, i) => (isWarpOver(i, j) ? "#" : ".")).join(""),
 	);
 
-/** The longest any strand floats, over or under. */
 const longest = ({ columns, rows, isWarpOver }: IDraft) => {
 	const along = (repeat: number, isOver: (n: number) => boolean) =>
 		[isOver, (n: number) => !isOver(n)].flatMap((is) =>
@@ -50,7 +49,6 @@ const COUNTS = Array.from({ length: 12 }, (_, n) => n + 1);
 describe("woven structures", () => {
 	it("are what a weaver calls them", () => {
 		expect(drawn(draftOf("plain", settings()))).toEqual(["#.", ".#"]);
-		// A two and two twill, climbing to the right.
 		expect(drawn(draftOf("twill", settings()))).toEqual(["##..", "#..#", "..##", ".##."]);
 		expect(drawn(draftOf("twill", settings({ leansLeft: true })))).toEqual([
 			"#..#",
@@ -65,7 +63,6 @@ describe("woven structures", () => {
 			".###",
 		]);
 		expect(drawn(draftOf("basket", settings()))).toEqual(["##..", "##..", "..##", "..##"]);
-		// An oxford: two down as one, one across.
 		expect(drawn(draftOf("basket", settings({ underCount: 1 })))).toEqual(["##..", "..##"]);
 	});
 
@@ -155,7 +152,6 @@ describe("woven structures", () => {
 			}
 		}
 
-		// The two everyone weaves.
 		expect(satinTies(5)).toEqual([0, 2, 4, 1, 3]);
 		expect(satinTies(8)).toEqual([0, 3, 6, 1, 4, 7, 2, 5]);
 	});
@@ -247,7 +243,6 @@ describe("a random draft", () => {
 			);
 		}
 
-		// Hardly two alike.
 		expect(new Set(drafts.map((draft) => drawn(draft).join())).size).toBeGreaterThan(200);
 	});
 

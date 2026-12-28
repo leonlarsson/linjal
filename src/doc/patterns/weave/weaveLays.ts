@@ -29,7 +29,6 @@ const MOST_CROSSINGS = 26000;
 export type TWeave = TPattern["weave"];
 
 export interface IStrand {
-	/** Its place among its lay's, counted from the middle of the picture. */
 	index: number;
 	/** How far across from the middle it lies, and how wide it is, in px. */
 	offset: number;
@@ -37,7 +36,6 @@ export interface IStrand {
 	color: string;
 	/** The color it's turning into, and the stretch of it that already has. */
 	next: { color: string; from: number; to: number } | null;
-	/** Where it's on top. */
 	floats: IRun[];
 	/** What it's spun as, where that isn't what the rest are. */
 	finish: TFinish | null;
@@ -58,7 +56,6 @@ export const runsOn = ({ length, period }: IRun) => length >= period - 1e-6;
 
 export interface ILay {
 	name: string;
-	/** Which way its strands run, and which way is from one to the next. */
 	along: TVec;
 	across: TVec;
 	strands: IStrand[];
@@ -66,11 +63,9 @@ export interface ILay {
 	sort: number;
 	/** From one strand that it crosses to the next, in px: on average, where they aren't all as wide. */
 	step: number;
-	/** How long a stretch one strand crossed counts for, where lengths are said in strands. */
 	unit: number;
 	/** How much of a gap between strands a float reaches across, in px: its ends lie under its neighbors. */
 	lap: number;
-	/** How far along its strands go, to be past the picture's edges. */
 	from: number;
 	to: number;
 	/**
@@ -121,7 +116,6 @@ type TColoring = Pick<IStrand, "color" | "next">;
 const strandColorsOf = (
 	options: TPattern,
 	at: { sort: number; sorts: number; layIndex: number; sett: ISett | null },
-	/** How far its strands go either way from the middle, and how far across they lie unturned. */
 	reach: { along: number; across: number },
 ) => {
 	const { weave, seed, colorOffset } = options;
@@ -145,7 +139,6 @@ const strandColorsOf = (
 		const own = dealt.map((i) => all[i]);
 
 		if (order === "blend" || order === "fade") {
-			// From the first color at one side to the last at the other, a run at a time.
 			return (index, spacing) => {
 				const band = Math.floor(index / run);
 				const place = (band + 0.5) * run * spacing;
@@ -179,7 +172,6 @@ const strandColorsOf = (
 
 	return (index: number, spacing: number): TColoring => {
 		const [color, next] = [colorNow(index, spacing), colorNext(index, spacing)];
-		// Each sets off in its own time, and all are done as the next step starts.
 		const start = (1 - TURN_LENGTH) * ofStrand(seed, SALT.turn + layIndex, index);
 		const done = clamp((part - start) / TURN_LENGTH, 0, 1);
 		const isBack = mod(index, 2) === 1;
@@ -241,7 +233,6 @@ const spunAs = (
 
 	if (stripe?.finish.enabled) {
 		const { enabled, ...finish } = stripe.finish;
-		// Its ends are the weave's.
 		const { endRoundness } = weave;
 
 		return { finish: { ...finish, endRoundness }, widthShare: wovenBy(stray) };
@@ -275,22 +266,17 @@ const strandsAcross = <T>(reach: number, spacing: number, strandAt: (index: numb
 };
 
 interface IStrandPlace {
-	/** How far from the middle it is. */
 	at: number;
-	/** What it takes up with its half of the gaps beside it, those, and what's left: how wide it is. */
 	room: number;
 	gap: number;
 	whole: number;
 }
 
-/** Where each strand of a cloth's lay lies, by its place from the middle, and what it's of. */
 interface IWarping {
-	/** From one to the next, on average. */
 	spacing: number;
 	/** Whether they're all as far apart, which is what lets a draft's floats come at even steps. */
 	isEven: boolean;
 	sett: ISett | null;
-	/** Between two usual strands. */
 	gap: number;
 	placeOf: (index: number) => IStrandPlace;
 }
@@ -412,7 +398,6 @@ const gathered = (floats: IFloat[]): IRun[] => {
 const widthsOf = (setts: ReturnType<typeof settFor>[]) =>
 	setts.reduce((widths, sett) => widths * (sett?.meanWidth ?? 1), 1);
 
-/** The warp and the weft of a cloth, by its draft and those of the areas woven another way. */
 const clothOf = (options: TPattern): IPass[] => {
 	const { box, angle, variant, weave, seed, cellGap } = options;
 	const setts = [settFor(weave, 0), settFor(weave, 1)];
@@ -430,7 +415,6 @@ const clothOf = (options: TPattern): IPass[] => {
 		? null
 		: wovenWith(draft, weave.areas, {
 				pitch,
-				// From the middle, along the strands across and then those down, to the nearest edge.
 				toEdge: (across, along) => {
 					const x = middle[0] + over.along[0] * across + down.along[0] * along;
 					const y = middle[1] + over.along[1] * across + down.along[1] * along;
@@ -452,7 +436,6 @@ const clothOf = (options: TPattern): IPass[] => {
 		const floats: IFloat[] = [];
 		const { along, across } = n === 0 ? down : over;
 		const side = n === 0 ? -at : at;
-		// The stretch of it that can be seen at all, wherever the picture's edges cut it.
 		const seen = [0, 1].reduce(
 			([low, high], axis) => {
 				const start = middle[axis] + across[axis] * side;
@@ -485,11 +468,9 @@ const clothOf = (options: TPattern): IPass[] => {
 			const [start, end] = [others[first], others[k - 1]];
 
 			if (first === 0 && k === others.length) {
-				// It's on top all along.
 				return [{ from: 0, length: 1, period: 1, count: Number.POSITIVE_INFINITY }];
 			}
 
-			// Out to the edges of the strands it goes under, or stopping short of its place, cut free.
 			const [before, after] = weave.tucksUnder
 				? [others[first - 1]?.gap ?? 0, others[k]?.gap ?? 0]
 				: [-start.gap, -end.gap];
@@ -510,7 +491,6 @@ const clothOf = (options: TPattern): IPass[] => {
 		const [own, other] = isWarp ? warpings : [warpings[1], warpings[0]];
 		const step = other.spacing;
 		const [count, repeat] = isWarp ? [draft.columns, draft.rows] : [draft.rows, draft.columns];
-		// Out to the edges of the strands it goes under, or stopping short of its place, cut free.
 		const out = (step * cellGap * (weave.tucksUnder ? 1 : -1)) / 2;
 		const drafted = Array.from({ length: isEven ? count : 0 }, (_, i) =>
 			floatsOf(repeat, (j) => (isWarp ? draft.isWarpOver(i, j) : !draft.isWarpOver(j, i))).map(
@@ -549,7 +529,6 @@ const clothOf = (options: TPattern): IPass[] => {
 				const place = { sort: n, layIndex: n, index };
 				const { finish, widthShare } = spunAs(options, place, own.sett?.stripeOf(index));
 				const width = whole * widthShare;
-				// A narrower one lies a little to one side of its place.
 				const aside = (ofStrand(seed, SALT.place + n, index) - 0.5) * (whole - width) * 0.8;
 
 				return {
@@ -573,7 +552,6 @@ const clothOf = (options: TPattern): IPass[] => {
 	];
 };
 
-/** A place along a strand where another lies on it: its middle, and half the length it covers. */
 interface ICover {
 	at: number;
 	half: number;
@@ -596,17 +574,14 @@ interface IOpenLay {
 	name: string;
 	/** Which way it runs, in degrees from the pattern's own angle. */
 	turn: number;
-	/** Which strands' colors it goes by, of how many sorts. */
 	sort: number;
 	/** How far its strand `index` lies from the middle. */
 	offsetOf: (index: number) => number;
-	/** On average, how far apart its strands are. */
 	spacing: number;
 	/** The lays whose strands go over it, and which of them: those whose index is `rest` past a multiple of `every`. */
 	under: { lay: number; every: number; restOf: (index: number) => number }[];
 }
 
-/** Strands that leave holes between them, each lay with the ones that go over it. */
 const openLaysOf = (options: TPattern, plan: IOpenLay[], sorts: number, width: number) => {
 	const { box, angle, weave, cellGap } = options;
 	const pitch = pitchOf(options);
@@ -666,10 +641,6 @@ const openLaysOf = (options: TPattern, plan: IOpenLay[], sorts: number, width: n
 	});
 };
 
-/**
- * Three ways of strands, each over the next and under the last, which leaves holes with six
- * sides: an open basket's weave.
- */
 const hexagonalOf = (options: TPattern): IPass[] => {
 	const pitch = pitchOf(options);
 	const spacing = pitch * 2.4;
@@ -700,10 +671,6 @@ const hexagonalOf = (options: TPattern): IPass[] => {
 	];
 };
 
-/**
- * Chair cane: pairs of strands down and across, woven plain, and one strand each way aslant
- * between them, which cuts the square holes to eight sides.
- */
 const caneOf = (options: TPattern): IPass[] => {
 	const pitch = pitchOf(options);
 	const repeat = pitch * 4.8;

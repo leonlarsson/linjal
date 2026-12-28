@@ -28,7 +28,6 @@ export interface IStandingPattern {
 	shapes: TShape[];
 }
 
-/** Everything the document's shapes and groups name to ride, follow, stamp or be lit by. */
 const namedIn = (doc: TDoc): Set<string> => {
 	const named = new Set<string>();
 	const add = (id: string | null | undefined) => {
@@ -136,7 +135,6 @@ const canStandIn = (doc: TDoc, group: TGroup, shapes: TShape[], named: Set<strin
 		!path.some((one) =>
 			one.effects.some((effect) => effect.enabled && !worksOnGroupAsOne(effect.kind)),
 		) &&
-		// The bottom of a clipping mask cuts the rest by its own outline.
 		!path.some((one) => one.isClipped && shapes.includes(membersOf(doc, one.id)[0])) &&
 		!(path.some((one) => one.isClipped) && shapes.some(hasGlowFinish)) &&
 		!blendsWithPage(doc, { group, shapes })
@@ -194,7 +192,6 @@ const rectangleOf = (
 };
 
 const MOST_RECTANGLES = 32;
-/** The rectangles made last, by the shape they stand in for: most patterns stay as large as they are. */
 const rectangles = new Map<string, { of: string; shape: TShape }>();
 
 const keptRectangle = (doc: TDoc, pattern: IStandingPattern, box: IBounds) => {

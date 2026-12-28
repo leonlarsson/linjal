@@ -15,7 +15,6 @@ export const usePrintKey = (print: (() => void) | null) => {
 				options: print ? { meta: { name: "Print", group: "File" } } : {},
 			},
 		],
-		// The editor's own, and an open dialog's, are beside it.
 		{ ignoreInputs: false, preventDefault: true, conflictBehavior: "allow" },
 	);
 };

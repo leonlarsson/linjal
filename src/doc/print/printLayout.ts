@@ -34,21 +34,16 @@ export type TBleedWay =
 
 /** The sheets a picture is spread over. */
 export interface IPosterLayout {
-	/** How many sheets lie side by side, and how many rows of them. The pages go row by row. */
 	columnCount: number;
 	rowCount: number;
-	/** How large it is once it's cut and glued, in millimetres. */
 	finished: ISize;
 }
 
 export interface IPrintLayout {
-	/** The finished piece, or one sheet of a poster, in millimetres. */
 	paper: ISize;
-	/** Which way the paper lies. */
 	orientation: TOrientation;
 	/** Null for a picture on one sheet. */
 	poster: IPosterLayout | null;
-	/** The picture as it's printed, in millimetres, what's cut off it included. */
 	picture: ISize;
 	pages: IPdfPage[];
 	/** How many points one of the drawing's px takes. */
@@ -58,23 +53,19 @@ export interface IPrintLayout {
 	bleedWay: TBleedWay;
 	/** How much larger it's printed for the bleed: 1.02 is two hundredths. */
 	enlarged: number;
-	/** Some of the picture is off the paper. */
 	isCutOff: boolean;
 	/** How many tiles, across and down, one that repeats is laid as; null for one picture. */
 	tiles: [number, number] | null;
 }
 
-/** How far from the edge a mark starts, how long it is and what's left outside it, in mm. */
 const MARK_GAP = 1;
 const LEAST_MARK_START = 3;
 const MARK_LENGTH = 5;
 const MARK_ROOM = 2;
 /** How wide the lines of marks are, in points: as thin as every printer can still make. */
 const MARK_WIDTH = 0.25;
-/** How large the circle of a registration mark is, in mm. */
 const TARGET_RADIUS = 1.5;
 
-/** How near two places in points count as one. */
 const NEARLY = 0.01;
 
 const grown = ({ minX, minY, maxX, maxY }: IBounds, x: number, y = x): IBounds => ({
@@ -84,7 +75,6 @@ const grown = ({ minX, minY, maxX, maxY }: IBounds, x: number, y = x): IBounds =
 	maxY: maxY + y,
 });
 
-/** Two lines at each corner, running away from it, that a knife is laid along. */
 const cropMarks = ({ minX, minY, maxX, maxY }: IBounds, start: number): TPath => {
 	const end = start + MARK_LENGTH * POINTS_PER_MM;
 
@@ -108,7 +98,6 @@ const cropMarks = ({ minX, minY, maxX, maxY }: IBounds, start: number): TPath =>
 	];
 };
 
-/** A circle with a cross in it at the middle of each side, which lies on itself on every plate. */
 const registrationMarks = ({ minX, minY, maxX, maxY }: IBounds, start: number): TPath => {
 	const half = (MARK_LENGTH / 2) * POINTS_PER_MM;
 	const out = start + half;
@@ -172,14 +161,12 @@ export const layOutPrint = (
 		: placement === "fit"
 			? Math.min(across, down)
 			: Math.max(across, down);
-	// Which ways the picture goes right up to where the paper is cut.
 	const isAtEdge = {
 		x: margin === 0 && picture.width * plain >= width - NEARLY,
 		y: margin === 0 && picture.height * plain >= height - NEARLY,
 	};
 	const needsBleed = bleed > 0 && (isAtEdge.x || isAtEdge.y);
 	const shown = grown(trim, isAtEdge.x ? bleed : 0, isAtEdge.y ? bleed : 0);
-	// How much larger the picture has to be to reach all that by itself.
 	const enlarged = needsBleed
 		? Math.max(
 				isAtEdge.x ? (width + bleed * 2) / (picture.width * plain) : 1,

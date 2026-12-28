@@ -9,7 +9,6 @@ import { type IEditorState, useEditor } from "#/editor/store/store";
 
 const HOME = "/";
 const EDITOR = "/editor";
-/** The same document with the pixel tools in hand. */
 const PIXELS = "/editor/pixels";
 
 const addressOf = ({ isHome, isInPixels }: Pick<IEditorState, "isHome" | "isInPixels">) =>
@@ -73,7 +72,6 @@ export const useEditorAddress = (isReady: boolean) => {
 		}
 	}, [path, isReady, navigate]);
 
-	// The editor opened or closed something, or the other tools were taken: the address follows.
 	useEffect(() => {
 		if (!isReady) {
 			return;
@@ -98,7 +96,6 @@ export const useEditorAddress = (isReady: boolean) => {
 			return;
 		}
 
-		// The one a reload finds open is worked on with the tools the address says.
 		const { doc: found } = useEditor.getState();
 		let opened = window.location.pathname === EDITOR ? found.id : "";
 		const follow = ({ doc, isHome: showsHome, viewing }: IEditorState) => {

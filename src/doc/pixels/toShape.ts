@@ -57,7 +57,6 @@ export const outlinesOfPicture = (
 	const points: TPoint[] = [];
 	const edges: TEdge[] = [];
 	const placeOf = new Map<string, TVec>();
-	/** The last point on the line that comes from the left, and on each that comes from above. */
 	let fromLeft: TPoint | null = null;
 	const fromAbove = new Array<TPoint | null>(width + 1).fill(null);
 	const join = (a: TPoint | null, b: TPoint) => {
@@ -102,7 +101,6 @@ export const outlinesOfPicture = (
 	const surfaces: TShape["surfaces"] = {};
 
 	for (const { key, boundary } of freshTopologyOf({ points, edges }).surfaces) {
-		// Which side of its outline it's on is by which way round that goes.
 		let area = 0;
 
 		for (const { from, to } of boundary) {
@@ -114,7 +112,6 @@ export const outlinesOfPicture = (
 		const [bx, by] = placeOf.get(boundary[0].to) ?? [0, 0];
 		const turn = Math.sign(area);
 		const [dx, dy] = [Math.sign(bx - ax), Math.sign(by - ay)];
-		// Half a pixel along the first of its edges, and half a pixel in from there.
 		const color = colorAt(
 			Math.floor(ax + (dx - dy * turn) / 2),
 			Math.floor(ay + (dy + dx * turn) / 2),

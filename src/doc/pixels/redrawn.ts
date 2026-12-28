@@ -52,7 +52,6 @@ const isSameLayer = (layer: TPixelLayer, before: TPixelLayer) => {
 
 export interface IToRedraw {
 	box: IPixelBox;
-	/** The lowest layer with something changed on it; none where the light on those below it changed too. */
 	from: string | null;
 }
 

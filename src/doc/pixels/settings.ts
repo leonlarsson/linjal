@@ -162,7 +162,6 @@ export const isValueFor = (setting: TSetting, value: unknown): value is TSetting
 	}
 };
 
-/** One value for a setting: what it says, or one thrown of what it says. */
 const valueFrom = (setting: TSetting, from: unknown, random: () => number): TSettingValue => {
 	if (setting.kind === "number") {
 		const { least, most, step = 1 } = setting;
@@ -178,12 +177,10 @@ const valueFrom = (setting: TSetting, from: unknown, random: () => number): TSet
 	return typeof from === "string" ? oneOf(from, random) : (from as TSettingValue);
 };
 
-/** One part of a block in one of its versions. */
 interface IListedPart {
 	part: TPart;
 	/** Left out, though what it would have thrown still is, so the others stay as they were. */
 	isOff?: boolean;
-	/** The version's own, with throws of its own. */
 	own?: string;
 }
 /** A recipe as one of its versions has it. */
@@ -303,7 +300,6 @@ const broughtWith = (brought: IBrought, setting: TSetting, value: unknown, start
 /** How far from above each camera looks, in degrees: what the tilt of what it sees starts as. */
 const TILTS = { corner: 30, front: 9 };
 
-/** The two settings everything that's built in the round has: which way it's turned, and how far from above it's seen. */
 const viewOf = ({ camera = "corner" }: IBlockRecipe): readonly TSetting[] => [
 	{
 		id: "turn",
@@ -381,17 +377,14 @@ export const settingsOf = (
 		setting.choices.some(({ sets = {} }) => Object.keys(sets).some((id) => names.has(id)));
 	let brought: IBrought = { changed: {}, asBefore: {} };
 
-	return (
-		allSettingsOf(recipe)
-			// What's built is made by code, which goes by all it lists.
-			.filter((setting) => isMadeByCode(recipe) || names.has(setting.id) || bringsAny(setting))
-			.map((setting) => {
-				const from = givenOf(setting, {}, starts, brought) ?? setting.starts;
-				brought = broughtWith(brought, setting, set[setting.id] ?? from, starts);
+	return allSettingsOf(recipe)
+		.filter((setting) => isMadeByCode(recipe) || names.has(setting.id) || bringsAny(setting))
+		.map((setting) => {
+			const from = givenOf(setting, {}, starts, brought) ?? setting.starts;
+			brought = broughtWith(brought, setting, set[setting.id] ?? from, starts);
 
-				return from === setting.starts ? setting : ({ ...setting, starts: from } as TSetting);
-			})
-	);
+			return from === setting.starts ? setting : ({ ...setting, starts: from } as TSetting);
+		});
 };
 
 /** The versions a block comes in, the recipe itself first, under its own name; none when there's only that. */

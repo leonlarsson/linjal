@@ -12,7 +12,6 @@ export interface IPaint {
 	of: Int16Array;
 	/** How light, in `SHADE_PARTS` of a shade. */
 	shade: Int8Array;
-	/** Which way it faces, in eighths: to the right, and down. */
 	nx: Int8Array;
 	ny: Int8Array;
 	/** 1 where it's exactly the color picked, whatever the light. */
@@ -71,7 +70,6 @@ export interface IPixelBox {
 /** How large the boxes a paint is kept in are: a stroke writes those it touched. */
 const BOX_SIDE = 128;
 
-/** Every channel of a pixel as one number. */
 const LOOK_STEP = 256;
 const lookNumber = (paint: IPaint, i: number) =>
 	(((paint.of[i] * LOOK_STEP + paint.shade[i] + 128) * LOOK_STEP + paint.nx[i] + 128) * LOOK_STEP +
@@ -108,12 +106,10 @@ const ONE = 0;
 const RUN = 1;
 const AGAIN = 2;
 
-/** How many bytes a whole number takes, seven bits to each. */
 const bytesFor = (whole: number) => (whole < 128 ? 1 : whole < 16384 ? 2 : whole < 2097152 ? 3 : 4);
 
 /** How many pixels have to be alike before it's looked into whether they've been before. */
 const LEAST_ALIKE = 3;
-/** How many earlier places are tried for each pixel: more makes hardly smaller boxes. */
 const MOST_TRIED = 24;
 
 /**
@@ -138,7 +134,6 @@ const shortestOf = (looks: Int32Array, costs: Uint8Array) => {
 	const cost = new Int32Array(size + 1);
 	const lengths = new Uint16Array(size);
 	const distances = new Uint16Array(size);
-	/** For each distance, where it was last seen to be alike and for how long from there. */
 	const alikeAt = new Int32Array(size + 1).fill(-1);
 	const alikeFor = new Int32Array(size + 1);
 	let run = 0;
@@ -199,7 +194,6 @@ const shortestOf = (looks: Int32Array, costs: Uint8Array) => {
 	return { lengths, distances };
 };
 
-/** Places from the most counted to the least, those counted alike in the order they came. */
 const rankOf = (counts: Uint32Array) => {
 	const order = Array.from(counts, (_, i) => i).sort((a, b) => counts[b] - counts[a] || a - b);
 	const ranks = new Uint32Array(counts.length);
@@ -219,7 +213,6 @@ const packedBox = (
 	/** Every pixel's look, numbered as they're met; -1 for an empty one. */
 	const row = new Int32Array(width * height).fill(-1);
 	const numbers = new Map<number, number>();
-	/** One place each look is found. */
 	const places: number[] = [];
 	const starts: number[] = [];
 
@@ -255,7 +248,6 @@ const packedBox = (
 		bytesFor((rank + 1) * 4),
 	);
 	const { lengths, distances } = shortestOf(row, costs);
-	// The most written first: their numbers take one byte.
 	const counts = new Uint32Array(places.length);
 
 	for (let i = 0; i < row.length; i += lengths[i]) {
@@ -414,7 +406,6 @@ export const looksIn = ({ width, height, looks, pixels }: TPaintBox) => {
 				break;
 			}
 
-			// One at a time: it may reach into what it's writing.
 			for (const until = Math.min(i + what, row.length); i < until; i++) {
 				row[i] = row[i - back];
 			}

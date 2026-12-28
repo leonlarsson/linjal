@@ -7,8 +7,6 @@ import { hillArea, meadow, roomOverWood, standOfFirs, wood } from "../scenery/hi
 import { road, roadArea } from "../scenery/road";
 import { colorOfText, type TValues } from "../settings";
 
-/** Large pieces of a landscape, to stand behind each other: each as wide as it's asked to be. */
-
 const sizeOf = (width: number, height: number): readonly TSetting[] => [
 	{ id: "width", name: "Width", kind: "number", starts: width, least: 60, most: 1000, step: 10 },
 	{ id: "height", name: "Height", kind: "number", starts: height, least: 20, most: 400, step: 5 },

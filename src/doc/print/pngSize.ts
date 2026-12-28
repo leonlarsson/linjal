@@ -2,7 +2,6 @@ import { pngChunk } from "../look/grain";
 
 import { MM_PER_INCH } from "./paper";
 
-/** What every PNG starts with. */
 const SIGNATURE_LENGTH = 8;
 
 /**

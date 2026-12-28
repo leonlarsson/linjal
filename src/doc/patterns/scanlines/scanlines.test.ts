@@ -25,7 +25,6 @@ import { newPicture, picturesIn, withScanlinesStyle } from "./scanlinesLook";
 
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 270 };
 
-/** A lit ball: every brightness there is. */
 const BALL = ScanlinesPictureSchema.parse({ id: "p1", picture: "ball", size: 0.9 });
 
 const screenOf = (
@@ -37,11 +36,9 @@ const screenOf = (
 	return { ...start, size: 24, ...rest, scanlines: { ...start.scanlines, ...own } };
 };
 
-/** What settings draw, as one text: the same for two that draw alike. */
 const drawn = (settings: TPatternSettings) =>
 	JSON.stringify(screenMarks({ ...settings, box: BOX }));
 
-/** What its field could give it, from one end to the other. */
 const valuesOf = <T>(one: TOwnSetting<T>) =>
 	one.type === "choice"
 		? one.options.map(({ value }) => value)
@@ -55,7 +52,6 @@ const valuesOf = <T>(one: TOwnSetting<T>) =>
 				? [true, false]
 				: [];
 
-/** All of a screen there can be, each thing of it as fine or as many as the format takes. */
 const CROWDED: Partial<TPattern["scanlines"]> = {
 	dealsPictures: false,
 	pictures: Array.from({ length: MOST_SCANLINES_PICTURES }, (_, i) =>

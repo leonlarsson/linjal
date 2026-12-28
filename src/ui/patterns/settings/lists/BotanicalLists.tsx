@@ -15,7 +15,6 @@ import type { IOrbsProps } from "./RidgelineLists";
 
 import styles from "../PatternSettings.module.css";
 
-/** What a species looks like, small: a sprig in its leaves' color, with its flower's. */
 const SpeciesSample = ({ species, colors }: { species: TSpecies; colors: string[] }) => {
 	const { of: colorOf } = inksOf({ colors });
 	const petals = species.flowers[0]?.petals[0]?.colorNumber ?? species.berries[0]?.colorNumber;

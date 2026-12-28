@@ -17,7 +17,6 @@ import {
 const scribble = (count: number): TVec[] =>
 	Array.from({ length: count }, (_, i) => [i * 4, 60 * Math.sin(i / 9) + 14 * Math.sin(i / 2.3)]);
 
-/** How far a place is from the nearest stretch of a line. */
 const awayFrom = (line: TVec[], [x, y]: TVec) =>
 	Math.min(
 		...line.slice(1).map((to, i) => {

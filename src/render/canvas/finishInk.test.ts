@@ -30,7 +30,6 @@ const plainColors = (groups: IDrawGroup[]) =>
 		),
 	);
 
-/** What each color of a picture became in one ink, over the frames of a loop: one coat, or several. */
 const coatsIn = (frames: { plain: IDisplayList; inked: IDisplayList }[]) => {
 	const coats = new Map<string, Set<string>>();
 
@@ -62,7 +61,6 @@ describe("one ink", () => {
 			throw new Error("It should move");
 		}
 
-		// As a document plays it and exports it, and as the page's workers make its frames.
 		const [plain, inked] = [[], INK].map((finishes) => docOfPicture(inkedWith(picture, finishes)));
 		const posed = (finishes: TFinish[], time: number) => {
 			const { motion: _, ...still } = inkedWith(picture, finishes);

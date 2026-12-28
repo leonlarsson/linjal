@@ -19,7 +19,6 @@ export const sightOf = ({ width, height, at }: IDrawnPixels, colorCount: number)
 
 		const value = at[y * width + x] ?? NOTHING;
 
-		// A color in lamplight is that color to a tool.
 		return value === NOTHING ? EMPTY : value % warmFrom(colorCount);
 	},
 	isThing: (x, y) =>

@@ -12,7 +12,6 @@ import { markColorsOf } from "../shared/parts";
  */
 export const isAngleOfColors = ({ kind, oneLine }: Pick<TPattern, "kind" | "oneLine">) =>
 	kind === "truchet" ||
-	// One line's angle is its broad pen's too.
 	(kind === "oneLine" && oneLine.nib === 0) ||
 	(patternKindOf(kind).family === "mesh" && !patternKindOf(kind).uses.includes("angle"));
 

@@ -73,7 +73,6 @@ export const PatternExportMenu = ({
 	const whole = wholeSizeOf(picture);
 	const moves = !picture.grid.enabled && (picture.motion?.tracks.length ?? 0) > 0;
 	const docNow = () => ({ ...docOfPicture(picture), ...(name && { name }) });
-	// Paper and a moving pattern's loop are picked in the editor's own dialog, made for them.
 	const [exported, setExported] = useState<{ doc: TDoc; wants: TWantedExport } | null>(null);
 	const openDialog = (wants: TWantedExport) => {
 		onHold(true);
@@ -102,7 +101,6 @@ export const PatternExportMenu = ({
 
 		setIsMaking(false);
 	};
-	// One that repeats is exported as its tile; laid half a tile on, a straight one is two of them.
 	const { settings, grid } = picture;
 	const repeats = !grid.enabled && isRepeating({ ...settings, variant: variantOf(settings) });
 	const straight =

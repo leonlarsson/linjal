@@ -23,7 +23,6 @@ import {
 
 const ALL: readonly TFacing[] = ["x", "y", "-x", "-y"];
 
-/** What the parts of one church are made of. */
 interface IDress {
 	wall: IMade;
 	trim: IMade;
@@ -46,7 +45,6 @@ const dressOf = ({ stone, roof, spire, metal, lit }: TValues): IDress => ({
 	isLit: lit === true,
 });
 
-/** A long house along x with buttresses, windows between them and a steep roof. */
 const nave = (
 	m: Model,
 	{ wall, trim, roof, gold, glass, isLit }: IDress,
@@ -104,7 +102,6 @@ const nave = (
 	}
 
 	m.facing(["x", "-x"], () => {
-		// The gable, its round window and the coping up its sides.
 		const end = length / 2;
 		const eye = (from: number, to: number, thick: number, made: IMade) =>
 			m.beam({
@@ -148,7 +145,6 @@ const nave = (
 	});
 };
 
-/** A spire of eight sides with buds up its edges and bands round it. */
 const spireOn = (m: Model, at: T3, radius: number, tall: number, { spire, trim, gold }: IDress) =>
 	m.within(at, 0, () => {
 		m.post({ radius, top: 0.6, height: tall, sides: 8, ...spire });
@@ -220,7 +216,6 @@ const tower = (m: Model, at: T3, width: number, height: number, tall: number, dr
 				m.box({ at: [width / 2 + 1.6, along, height + 1], size: [1.6, 2.6, 4], ...trim });
 			}
 
-			// A gable at the spire's foot, with a light in it.
 			const dormer: IOpening = {
 				at: [width / 2 - 0.4, 0, height + 3],
 				size: [width * 0.18, width * 0.42],
@@ -274,7 +269,6 @@ const tower = (m: Model, at: T3, width: number, height: number, tall: number, dr
 		}
 	});
 
-/** The door in a gable of its own, with steps up to it. */
 const porch = (m: Model, { wall, trim, door, gold, isLit }: IDress) => {
 	const way: IOpening = { at: [7, 0, 4], size: [14, 30] };
 	m.slab({

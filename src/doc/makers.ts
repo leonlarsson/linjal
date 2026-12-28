@@ -68,7 +68,6 @@ const isWholeHandle = (handle: TVec | null) =>
 	handle === null ||
 	(handle?.length === 2 && Number.isFinite(handle[0]) && Number.isFinite(handle[1]));
 
-/** The color last found to be one: edges with colors of their own come in runs of the same. */
 let lastWholeColor = "#000000";
 
 const isWholeColor = (color: string) => {

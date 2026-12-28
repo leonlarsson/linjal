@@ -82,9 +82,6 @@ interface ILine {
 	isRound: boolean;
 }
 
-/* Shades: a strand is darker where it goes under, and light where it lies highest. */
-
-/** The last few thousand shades worked out: the same strand colors come again at every tone, and in every frame. */
 const madeShades = new Map<string, string>();
 
 const shadeOf = (color: string, amount: number) => {
@@ -105,7 +102,6 @@ const shadeOf = (color: string, amount: number) => {
 	return made;
 };
 
-/** A strand's color as deep as it is where it goes under: darker, and as full a color as it was. */
 const deepened = (color: string, amount: number) =>
 	amount <= 0 ? color : shadeOf(color, -amount * (0.1 + 0.36 * lightnessOf(color)));
 
@@ -116,10 +112,8 @@ const UNDER_TONE = -0.7;
 const colorAt = (color: string, tone: number, depth: number) =>
 	tone > 1 ? shadeOf(color, (tone - 1) * 0.3) : deepened(color, depth * (1 - tone));
 
-/** Where the light falls towards, on the page: from over the left shoulder. */
 const LIGHT_WAY: TVec = [0.6, 0.8];
 
-/** One shade of a float: how far in from its ends it starts, and how much of the width it has. */
 interface IShade {
 	start: number;
 	end: number;
@@ -131,7 +125,6 @@ interface IShade {
 	tone: number;
 }
 
-/** How many shades a lay's floats take, and how many of light on top of them: as many as show at its size. */
 const shadeCountsOf = (weave: TWeave, lay: ILay) => {
 	const step = lay.step / lay.desktopPx;
 
@@ -144,10 +137,6 @@ const shadeCountsOf = (weave: TWeave, lay: ILay) => {
 	};
 };
 
-/**
- * The shades that make a float round off towards its ends and sides, the lowest first: darker
- * further in at the end away from the light, and lit nearer the other.
- */
 const shadesOf = (
 	weave: TWeave,
 	{ darks, lights }: ReturnType<typeof shadeCountsOf>,
@@ -177,7 +166,6 @@ const shadesOf = (
 	});
 
 	for (let k = 1; k <= lights; k++) {
-		// A ribbon is lit right across where it lies highest, a cord in a line along its middle.
 		const share = k / (lights + 0.5);
 		shades.push(
 			shadeAt(
@@ -191,8 +179,6 @@ const shadesOf = (
 
 	return shades;
 };
-
-/* Lines: what strands, and the pieces of them, are drawn with. */
 
 type TRepeated = Pick<ILine, "dash"> & { from: number; to: number };
 
@@ -237,9 +223,7 @@ const repeated = ({ from, length, period, count }: IRun, lo: number, hi: number)
 	return lines;
 };
 
-/** A stretch of a strand to draw, once or as often as it comes again: where, how wide, and its corners' radius. */
 interface IPiece extends IRun {
-	/** How far across from the picture's middle it lies. */
 	offset: number;
 	width: number;
 	radius: number;
@@ -254,7 +238,6 @@ const placeOn = (lay: ILay, middle: TVec, along: number, across: number): TVec =
 
 const looksSquare = (lay: ILay, { radius }: IPiece) => radius < ROUNDEST_UNSEEN * lay.desktopPx;
 
-/** Lines that together draw a piece of a strand: one, or several side by side where it's very wide or its corners are round. */
 const linesOfPiece = (lay: ILay, middle: TVec, piece: IPiece): ILine[] => {
 	const { offset, from, length, width, color } = piece;
 	const line = (aside: number, inset: number, wide: number, isRound: boolean) => {
@@ -287,14 +270,12 @@ const linesOfPiece = (lay: ILay, middle: TVec, piece: IPiece): ILine[] => {
 		...Array.from({ length: lanes }, (_, lane) =>
 			line(lanes === 1 ? 0 : (lane / (lanes - 1) - 0.5) * (body - wide), 0, wide, false),
 		).flat(),
-		// Round corners are the round ends of a line along either side.
 		...(radius > 0
 			? [-1, 1].flatMap((side) => line((side * body) / 2, radius, radius * 2, true))
 			: []),
 	];
 };
 
-/** The points and edges of lines, none of them joined to another. */
 const partsOfLines = (
 	lines: { a: TVec; b: TVec; color?: string | null; width?: number | null }[],
 ) => {
@@ -352,14 +333,12 @@ const lineShape = (
 /** What a strand's lines are painted with, for the box they take up: null for each line's own color. */
 type TPaintFor = ((color: string, bounds: IBounds) => TStroke["paint"]) | null;
 
-/** What the strands are drawn into: their group, the box they fill, and its middle. */
 interface IPlace {
 	groupId: string;
 	box: IBounds;
 	middle: TVec;
 }
 
-/** Whether anything of a line can be seen in the box: strands on the slant run on well past its corners. */
 const isSeen = ({ a, b, width }: ILine, { minX, minY, maxX, maxY }: IBounds) => {
 	const out = width / 2;
 
@@ -371,7 +350,6 @@ const isSeen = ({ a, b, width }: ILine, { minX, minY, maxX, maxY }: IBounds) => 
 	);
 };
 
-/** Lines as shapes, one for all that are dashed alike, each line keeping its own color and width. */
 const shapesOfLines = (
 	name: string,
 	lines: ILine[],
@@ -462,10 +440,7 @@ const gradientBetween = (
 	} as TStroke["paint"];
 };
 
-/* Light across the whole, which passes over as the pattern flows. */
-
 interface ISheen {
-	/** Which way it goes, and how far from the middle the picture reaches that way. */
 	along: TVec;
 	reach: number;
 	/** Shares of the way at which it changes, and how strong it is at one. */
@@ -512,7 +487,6 @@ const sheenOf = (
 	};
 };
 
-/** How much brighter a color is full in the light, of all it could be. */
 const LIT_BY = 0.3;
 
 /** A color as it is full in the light: brighter first, so a deep one stays as rich, and then paler. */
@@ -594,9 +568,6 @@ const paintOfSheen =
 		);
 	};
 
-/* Streaks: stretches of another color along a strand. */
-
-/** How a strand is colored along itself: at each stop, what color it is and how much light falls on it. */
 interface IColorStop {
 	/** How far along the strand, as a share of its lay's way from end to end. */
 	offset: number;
@@ -742,8 +713,6 @@ const colorsAlong = (
 	});
 };
 
-/* Fibers, and lines round the strands. */
-
 /** How much of a fiber's end a round corner takes, `aside` px from the middle of the strand. */
 const cornerCut = (width: number, radius: number, aside: number) => {
 	const into = Math.abs(aside) - (width / 2 - radius);
@@ -751,7 +720,6 @@ const cornerCut = (width: number, radius: number, aside: number) => {
 	return into <= 0 ? 0 : radius - Math.sqrt(Math.max(radius ** 2 - into ** 2, 0));
 };
 
-/** How strongly the strongest fiber shows. */
 const FIBER_STRENGTH = 0.42;
 
 /** Fine lines along a stretch of a strand, darker and lighter than it by turns, each where its own throw puts it. */
@@ -823,7 +791,6 @@ const partsOfLoops = (lay: ILay, middle: TVec, pieces: IPiece[]) => {
 			[-1, 1],
 			[-1, -1],
 		]) {
-			// Along a side into the first and third corners, across an end into the others.
 			const isAlong = s === -t;
 			const before: TVec = isAlong
 				? [s * (end - radius), t * side]
@@ -845,7 +812,6 @@ const partsOfLoops = (lay: ILay, middle: TVec, pieces: IPiece[]) => {
 	return { points, edges };
 };
 
-/** Each time a stretch comes again along its strand, one by one. */
 const eachOf = (lay: ILay, piece: IPiece): IPiece[] => {
 	const { from, period } = piece;
 	const isEndless = !Number.isFinite(piece.count);
@@ -867,7 +833,6 @@ const edgeStrokeOf = (options: TPattern, pieces: IPiece[]): TStroke => {
 	return patternStrokeOf({ ...options, lineWidth: width }, ownLinePaint(options, auto));
 };
 
-/** Lines round stretches of strands, just inside their edges: down either side where they go under, all round where they end. */
 const edgeLinesOf = (
 	options: TPattern,
 	lay: ILay,
@@ -943,9 +908,6 @@ const inset = (lay: ILay, line: number): ILay => ({
 	})),
 });
 
-/* All of it together. */
-
-/** A lay with what its strands are colored along themselves, and the lights that fall on it. */
 interface IColoredLay {
 	lay: ILay;
 	layIndex: number;
@@ -954,13 +916,11 @@ interface IColoredLay {
 	colors: (IColorStop[] | null)[];
 }
 
-/** What draws a lay, level by level. */
 const drawingOf = (options: TPattern, colored: IColoredLay, at: IPlace) => {
 	const { weave, seed } = options;
 	const { lay, sheens, colors } = colored;
 	const { middle } = at;
 	type TPiecesOf = (strand: IStrand) => IPiece[];
-	/** The lines of every strand of one color. */
 	const plain = (from: ILay, piecesOf: TPiecesOf, colorFor: (own: string) => string) =>
 		from.strands
 			.filter((_, i) => !colors[i])
@@ -1045,7 +1005,6 @@ const inOneLine = (lay: ILay, piece: IPiece): IPiece => {
 	return { ...piece, radius: 0, from: piece.from + by, length: piece.length - by * 2 };
 };
 
-/** A strand from end to end of its lay. */
 const wholeOf =
 	(lay: ILay) =>
 	(strand: IStrand): IPiece[] => [
@@ -1089,7 +1048,6 @@ const floatsAt =
 			};
 		});
 
-/** A lay's floats, over all that crossed them: its shades from the lowest up, then what lies on them. */
 const floatsDrawn = (options: TPattern, colored: IColoredLay, at: IPlace): TShape[] => {
 	const { weave, hasLines, lineStyle } = options;
 	const { lay } = colored;
@@ -1105,7 +1063,6 @@ const floatsDrawn = (options: TPattern, colored: IColoredLay, at: IPlace): TShap
 	const outer = floatsAt(lay, 0, shadesFor);
 	const areClosed = !weave.tucksUnder || weave.endRoundness > 0;
 	const stroke = hasLines ? edgeStrokeOf(options, lay.strands.flatMap(outer)) : null;
-	// Lines all round each float are the float in their color, and the strand inside it.
 	const lineColor =
 		areClosed && lineStyle === "solid" && stroke?.paint.kind === "solid"
 			? stroke.paint.color
@@ -1146,7 +1103,6 @@ const floatsDrawn = (options: TPattern, colored: IColoredLay, at: IPlace): TShap
 	];
 };
 
-/** A lay's strands from end to end, as deep as where they go under. */
 const strandsDrawn = (options: TPattern, colored: IColoredLay, at: IPlace): TShape[] => {
 	const { lay } = colored;
 	const drawing = drawingOf(options, colored, at);
@@ -1159,7 +1115,6 @@ const strandsDrawn = (options: TPattern, colored: IColoredLay, at: IPlace): TSha
 	];
 };
 
-/** A lay as those of its strands that are spun alike, with the settings that draw them: mostly all of it. */
 const byFinish = (options: TPattern, colored: IColoredLay) => {
 	const { strands } = colored.lay;
 	const kindOf = ({ finish }: IStrand) => (finish ? Object.values(finish).join() : "");

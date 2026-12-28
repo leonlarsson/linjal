@@ -28,7 +28,6 @@ const isInside = (outline: TVec[], [x, y]: TVec) => {
 	return inside;
 };
 
-/** Boxes, points and slants, some of whose sides lie on one another's as a city's do. */
 const thrownFace = (random: () => number): IFace => {
 	const snap = (value: number) => (random() < 0.6 ? Math.round(value / 10) * 10 : value);
 	const x = snap(random() * 220 - 20);

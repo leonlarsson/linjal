@@ -32,7 +32,6 @@ export const lookTargetOf = (
 });
 
 export interface IShapeSectionsProps {
-	/** The first of the shapes, as its keyframes have it at the playhead. */
 	shown: TShape;
 	shapeIds: string[];
 	doc: TDoc;
@@ -74,7 +73,6 @@ export const LinkSection = ({ shapes }: { shapes: TShape[] }) => {
 	);
 };
 
-/** A group as its keyframes have it at the playhead. */
 /** A pixel picture, with the way to its own tools and settings. */
 export const PixelsSection = ({ shape }: { shape: TShape }) => {
 	return shape.pixels ? (

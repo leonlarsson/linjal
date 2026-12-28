@@ -18,7 +18,6 @@ export interface IStillRun {
  */
 export interface IStillRuns {
 	view: TMatrix | null;
-	/** By each shape's key, how many frames running it has been there. */
 	seen: Map<string, number>;
 	runs: IStillRun[];
 }

@@ -46,7 +46,6 @@ const drawnAt = (settings: TPatternSettings, tile: { width: number; height: numb
 
 interface IRepeatFieldsProps {
 	settings: TPatternSettings;
-	/** How large the pattern is, which is how large its tile is, where that's known. */
 	tile?: { width: number; height: number };
 	onChange: (patch: Partial<TPatternSettings>) => void;
 }

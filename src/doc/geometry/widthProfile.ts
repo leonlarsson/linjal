@@ -135,12 +135,7 @@ interface ISpot {
 	at: TVec;
 	/** How much of the line's width there is here by its points (`IChain.shares`). */
 	share: number;
-	/** How far along the whole line, as a length. */
 	along: number;
-	/**
-	 * Which way the curve itself runs at an end of a line whose points say how wide it is, which
-	 * the chords it's drawn in are a little off: two colors meeting on a curve are cut alike by it.
-	 */
 	heading?: TVec;
 }
 
@@ -226,7 +221,6 @@ const spotsOf = (chain: IChain, half: number): ISpot[] => {
 	return spots;
 };
 
-/** The part of a line between two lengths along it. */
 const between = (spots: ISpot[], from: number, to: number): ISpot[] => {
 	const part: ISpot[] = [];
 	const spotAt = (along: number, a: ISpot, b: ISpot): ISpot => {
@@ -282,7 +276,6 @@ export interface IProfiledStroke {
 	join: "miter" | "round" | "bevel";
 }
 
-/** What fills the outside of a corner: from where one piece's side ends to the way the next faces. */
 const cornerOf = (at: TVec, half: number, last: TVec, normal: TVec, join: string): TVec[] => {
 	const start = Math.atan2(last[1] - at[1], last[0] - at[0]);
 	const end = Math.atan2(normal[1], normal[0]);
@@ -348,7 +341,6 @@ const sideOf = (
 			isJoined = straight > STILL_STRAIGHT;
 
 			if (isJoined) {
-				// Where the two pieces' sides cross, on the line halfway between them.
 				const by = ha / (1 + straight);
 				last[0] = a.at[0] + (x + normal[0]) * by;
 				last[1] = a.at[1] + (y + normal[1]) * by;
@@ -399,11 +391,9 @@ const capOf = (end: TVec, heading: number, half: number, cap: string): TVec[] =>
 
 const headingOf = (from: TVec, to: TVec) => Math.atan2(to[1] - from[1], to[0] - from[0]);
 
-/** The places of one line and what its sides run through, in rows the next one uses again. */
 const places = {
 	xs: new Float64Array(256),
 	ys: new Float64Array(256),
-	/** Half as wide as the line is there. */
 	halves: new Float64Array(256),
 	/** How far it is from the place before. */
 	steps: new Float64Array(256),
@@ -573,7 +563,6 @@ const addTapered = (
 	path.push(["Z"]);
 };
 
-/** Which way a line runs where its last curve ends. */
 const headingAtEnd = (curve: TCurve): TVec => {
 	const [x, y] = headingAtStart(reverseCurve(curve));
 
@@ -687,7 +676,6 @@ export const profiledPolygons = (
 			}
 
 			if (isLoop) {
-				// Round and round: the corner where it meets itself is joined like any other.
 				const [before, last] = part.slice(-2);
 				const round = [...part, { ...part[1], along: last.along }];
 				const lead = [{ ...before, along: 0 }, ...round];

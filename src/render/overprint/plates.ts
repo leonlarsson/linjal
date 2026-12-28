@@ -124,7 +124,6 @@ export const unlessUnwanted = (error: unknown) => {
 	}
 };
 
-/** The plates being drawn, and how many want each: the same one is on many small pictures. */
 interface IAskedPlate {
 	name: string;
 	job: IPlateWork;

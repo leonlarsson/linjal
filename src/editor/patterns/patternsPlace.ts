@@ -11,7 +11,6 @@ export type TPatternsAddress =
 	| "/patterns/explore"
 	| "/patterns/slice";
 
-/** The one this visit was at last, which going to the editor and back returns to. */
 const last = keepOnHotReload("patternsPlace", () => ({
 	address: null as TPatternsAddress | null,
 }));

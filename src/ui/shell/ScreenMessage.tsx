@@ -4,11 +4,8 @@ import styles from "./ScreenMessage.module.css";
 
 interface IMessageProps {
 	title: string;
-	/** A sentence or two on what happened and what to do. */
 	children?: ReactNode;
-	/** The ways on, the main one first. */
 	actions?: ReactNode;
-	/** Something broke: a screen reader says it at once. */
 	isAlert?: boolean;
 }
 

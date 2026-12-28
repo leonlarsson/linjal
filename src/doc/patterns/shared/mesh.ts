@@ -115,7 +115,6 @@ const gradientOf = (options: TPattern): TPaint => {
 export const lineStrokeOf = (options: TPattern) =>
 	patternStrokeOf(options, { kind: "solid", color: patternLineColor(options) });
 
-/** The sides of every copy of a cell together, by the cell's number. */
 const sidesOfCopies = (edgesOfCells: string[][], cellOf: number[]) => {
 	const sides: string[][] = [];
 	edgesOfCells.forEach((ids, i) => {
@@ -137,7 +136,6 @@ const neighbourlyTiles = (
 	cellOf?: number[],
 ) => {
 	const random = seededRandom(seed * 7919 + 29);
-	// On a tile that repeats, a cell has the neighbours of all its copies.
 	const edgesOfCells = cellOf ? sidesOfCopies(sidesOfCells, cellOf) : sidesOfCells;
 	const cellsOfEdge = new Map<string, number[]>();
 	edgesOfCells.forEach((ids, cell) => {
@@ -167,7 +165,6 @@ const neighbourlyTiles = (
 	return cellOf ? cellOf.map((cell) => tiles[cell]) : tiles;
 };
 
-/** The first copy of each numbered cell. */
 const firstCopiesOf = (cellOf: number[]) => {
 	const first: number[] = [];
 	cellOf.forEach((cell, i) => {
@@ -202,7 +199,6 @@ const cellsOfSurfaces = (
 			}
 		}
 
-		// Two cells can both have every side of a sliver between them: the smaller one is it.
 		const [best] = [...shared].sort(
 			([a, sharesA], [b, sharesB]) =>
 				sharesB - sharesA || edgesOfCells[a].length - edgesOfCells[b].length,
@@ -253,7 +249,6 @@ export const meshShape = (name: string, mesh: IMesh, options: TPattern, wrap?: I
 			: edgesOfCells.map((ids, cell) => ({ key: surfaceKeyOf(ids), cell }));
 	const { cellOf } = mesh;
 	const colorCells = (colorOf: (cell: number) => string | null) => {
-		// Copies of one cell take its color, dealt once each in the order of the tile's own cells.
 		const own = cellOf && firstCopiesOf(cellOf).map((cell) => colorOf(cell));
 		const cellColors = mesh.cells.map((_, cell) => (own ? own[cellOf[cell]] : colorOf(cell)));
 
@@ -265,7 +260,6 @@ export const meshShape = (name: string, mesh: IMesh, options: TPattern, wrap?: I
 			}
 		}
 	};
-	// How much lighter or darker a cell is drawn, by its tiling's shades and the strength chosen.
 	const shaded = (color: string, cell: number) => {
 		const amount = (mesh.shades?.[cell] ?? 0) * options.shadeStrength;
 
@@ -287,7 +281,6 @@ export const meshShape = (name: string, mesh: IMesh, options: TPattern, wrap?: I
 	}
 
 	if (coloring === "gradient") {
-		// The shape's own fill, flat on each surface: it stays a gradient to change afterwards.
 		shape.fill = gradientOf(options);
 
 		if (mesh.shades) {

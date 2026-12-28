@@ -182,7 +182,6 @@ describe("ready-made motions", () => {
 		expect(lettersIn(edited).map((letter) => letter.name)).toEqual([..."Anna"]);
 		expect(edited).toEqual(withReadyMotions(withoutReadyMotions(edited), [motionOf("pop")]));
 
-		// Letters coloured as one are the text coloured: its next letters are, too.
 		const red = {
 			...moved,
 			shapes: moved.shapes.map((shape) =>

@@ -137,7 +137,6 @@ export const nextGroupName = (doc: TGrouped) => {
 };
 
 interface INode {
-	/** A shape, or a group's id with what's in it. */
 	shape?: TShape;
 	groupId?: string;
 	children: INode[];
@@ -173,7 +172,6 @@ export const tidyGroups = (doc: TDoc) => {
 			continue;
 		}
 
-		// A group in one that's gone, or in itself by way of others, is in none.
 		let id: string | null = group.parentId;
 		let steps = 0;
 
@@ -205,7 +203,6 @@ export const tidyGroups = (doc: TDoc) => {
 
 		return path;
 	};
-	// The shapes as a tree, each group where its lowest shape is.
 	const root = newNode();
 	const used = new Set<string>();
 

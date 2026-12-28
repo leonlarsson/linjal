@@ -44,7 +44,6 @@ export const cornerRadiusOf = (shape: Partial<Pick<TShape, "cornerRadius">>, poi
 export const hasRoundedCorners = (shape: TCornered) =>
 	(shape.cornerRadius ?? 0) > 0 || shape.points.some((point) => (point.cornerRadius ?? 0) > 0);
 
-/** The way an edge leaves one of its ends. */
 const directionFrom = (curve: TCurve, atStart: boolean): TVec | null => {
 	const [p0, p1, p2, p3] = atStart ? curve : [curve[3], curve[2], curve[1], curve[0]];
 
@@ -108,7 +107,6 @@ export const cornersOf = (shape: TCornered): ICorners | null => {
 		return curve;
 	};
 
-	// How much each corner wants to take off its two edges …
 	interface IWish {
 		pointId: string;
 		edges: [TEdge, TEdge];
@@ -146,7 +144,6 @@ export const cornersOf = (shape: TCornered): ICorners | null => {
 		return null;
 	}
 
-	// … and what each can have: an edge rounded at both ends is shared out between them.
 	const wanted = new Map<string, number>();
 
 	for (const wish of wishes) {
@@ -355,7 +352,6 @@ export const bakeCorners = (shape: TShape) => {
 		}
 	}
 
-	// A surface that went round a corner now has the corner's arc among its edges.
 	shape.surfaces = Object.fromEntries(
 		Object.entries(shape.surfaces).map(([key, paint]) => {
 			const ids = key.split("+");

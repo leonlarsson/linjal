@@ -31,7 +31,6 @@ export type TMotionTarget = "drawing" | "selection";
 
 type TState = Pick<IEditorState, "doc" | "selection">;
 
-/** What's selected, whole groups by their own ids. */
 const selectedOwners = ({ doc, selection }: TState): string[] => {
 	const picked = new Set(selection.shapeIds);
 	const owners = new Set<string>();
@@ -68,7 +67,6 @@ export const textOfLetters = ({ doc, selection }: TState): TShape | null => {
 const isSameOwners = (a: string[], b: string[]) =>
 	a.length === b.length && a.every((id) => b.includes(id));
 
-/** The motions of what's selected: those put on just that, or whose own letters are selected. */
 const motionsOfSelection = (state: TState): TReadyMotion[] => {
 	const owners = selectedOwners(state);
 	const all = readyMotionsOf(state.doc).filter((motion) => motion.ownerIds.length > 0);
@@ -162,7 +160,6 @@ export const isStillOtherwise = (doc: TDoc) => !docMoves(withoutReadyMotions(doc
 
 export interface IMotionsWanted {
 	motions: TReadyMotion[];
-	/** Those the document has that these take the place of. */
 	inPlaceOf: TReadyMotion[];
 	/** How long the loop is to be, in seconds. */
 	loopLength: number;

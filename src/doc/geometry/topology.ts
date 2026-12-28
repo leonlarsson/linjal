@@ -35,7 +35,6 @@ import type { TPath } from "./path";
  * how they lay before (`crossing`, by `keepSurfaces()`), and walks go by that until none cross.
  */
 
-/** What a shape's surfaces are worked out from. */
 type TWalked = Pick<TShape, "points" | "edges"> & Partial<Pick<TShape, "crossing">>;
 
 /** One edge, walked in one direction. */
@@ -49,7 +48,6 @@ export interface ISurface {
 	/** The edges around it, see `surfaceKeyOf`. */
 	key: string;
 	boundary: IHalfEdge[];
-	/** Other pieces of the shape that sit inside this surface, each by its outline. */
 	holes: IHalfEdge[][];
 }
 
@@ -83,7 +81,6 @@ const keyOfWalk = (walk: IHalfEdge[]) => {
 			at -= 1;
 		}
 
-		// An edge walked both ways (a spur) is named once.
 		if (at === 0 || ids[at - 1] !== edgeId) {
 			ids.splice(at, 0, edgeId);
 		}
@@ -164,7 +161,6 @@ const polygonOf = (walk: IHalfEdge[], index: IShapeIndex): TVec[] => {
 				flat.reverse();
 			}
 
-			// From the end of the cut edge, which the walk left out, round to the next edge's start.
 			flat.pop();
 			polygon.push(...flat);
 		}
@@ -173,7 +169,6 @@ const polygonOf = (walk: IHalfEdge[], index: IShapeIndex): TVec[] => {
 	return polygon;
 };
 
-/** The box around a polygon's corners. */
 const boxOfPolygon = (polygon: TVec[]) => {
 	const box = {
 		minX: Number.POSITIVE_INFINITY,
@@ -247,7 +242,6 @@ interface IWalk {
 	halves: number[];
 	polygon: TVec[];
 	area: number;
-	/** Which of the shape's connected pieces it goes round, by one of that piece's points. */
 	piece: number;
 }
 
@@ -288,7 +282,6 @@ interface IFound extends ITopology {
 /** Closer than this to an outline, in px, a point is on it: many are rounded to hundredths. */
 const TOUCHING = 0.02;
 
-/** The surfaces that walks go round, and which of them are holes in which. */
 const surfacesOfWalks = (
 	walks: IWalk[],
 	edges: TEdge[],
@@ -374,7 +367,6 @@ const surfacesOfWalks = (
 const ALONG_START = 0.06;
 const ALONG_END = 0.94;
 
-/** Curved edges in short straight pieces, each worked out once: the walks both ways along it take them. */
 const flatEdges = (curveOf: (edge: number) => TCurve) => {
 	const flat: (TVec[] | undefined)[] = [];
 
@@ -392,7 +384,6 @@ const flatEdges = (curveOf: (edge: number) => TCurve) => {
 	};
 };
 
-/** Each point's number, by its id. */
 const numbersOf = (points: TPoint[]) => {
 	const numberOf = new Map<string, number>();
 
@@ -414,7 +405,6 @@ const walksOfLoops = ({ points, edges, crossing }: TWalked): IWalk[] | null => {
 	}
 
 	const numberOf = numbersOf(points);
-	// The two edges at each point, and the points in the order the edges first come to them.
 	const [first, second] = [
 		new Int32Array(points.length).fill(-1),
 		new Int32Array(points.length).fill(-1),
@@ -518,9 +508,7 @@ const findInNetwork = ({ points, edges, crossing }: TWalked): IFound => {
 	const angles = new Float64Array(edges.length * 2);
 	const curves: (TCurve | undefined)[] = [];
 	const degrees = new Int32Array(points.length);
-	// The points in the order the edges first come to them.
 	const order: number[] = [];
-	// Which connected piece each point belongs to (union-find).
 	const parent = Int32Array.from(points, (_, i) => i);
 	const pieceOf = (at: number): number => {
 		let root = at;
@@ -615,13 +603,11 @@ const findInNetwork = ({ points, edges, crossing }: TWalked): IFound => {
 		}
 	}
 
-	/** Where each half edge is in that run. */
 	const placeOf = new Int32Array(leaves.length);
 	leaving.forEach((half, place) => {
 		placeOf[half] = place;
 	});
 
-	/** At its end, the next edge round. */
 	const next = (half: number): number => {
 		const at = leaves[half ^ 1];
 		const place = placeOf[half ^ 1];
@@ -698,7 +684,6 @@ const hasLoop = ({ points, edges }: TWalked) => {
 	}
 
 	const numberOf = numbersOf(points);
-	// Each point's way up to one point that stands for all it's joined to.
 	const up = Int32Array.from(points, (_, i) => i);
 	const standsFor = (point: number) => {
 		let at = point;
@@ -780,7 +765,6 @@ export const crossingOfCells = (
 	// The way most of them turn is the way round a surface.
 	const isBackwards = turnsBack > areas.length / 2;
 	const edgeById = new Map(edges.map((edge) => [edge.id, edge]));
-	/** At each point, the edge a cell comes in by, by the one it leaves by: that's the next one round. */
 	const nextAround = new Map<string, Map<string, string>>();
 	const steps = new Set<string>();
 
@@ -836,7 +820,6 @@ const keysOf = ({ surfaces }: ITopology) =>
 		.sort()
 		.join(" ");
 
-/** Whether two shapes have the same edges between the same points, wherever those are. */
 const hasSameEdges = (one: TWalked, other: TWalked) =>
 	one.edges === other.edges ||
 	(one.edges.length === other.edges.length &&
@@ -969,7 +952,6 @@ export interface IShapeIndex {
 	isStraight: boolean;
 }
 
-/** Things by their ids. */
 const byId = <T extends { id: string }>(all: T[]): Map<string, T> => {
 	const found = new Map<string, T>();
 

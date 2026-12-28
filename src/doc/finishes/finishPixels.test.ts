@@ -32,7 +32,6 @@ const groupOf = (items: IDrawGroup["items"]): IDrawGroup => ({
 const halves = [
 	groupOf([filled(rectPath(0, 0, 163, 80), "#101020"), filled(rectPath(80, 0, 83, 80), "#ff5030")]),
 ];
-/** A slope from one color to the other. */
 const slope = [
 	groupOf([
 		filled(rectPath(0, 0, 163, 80), {

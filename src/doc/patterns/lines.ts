@@ -69,7 +69,6 @@ export const linesOf = (options: Pick<TPattern, "kind" | "variant">): TPatternLi
 		return "cells";
 	}
 
-	// An Engraving's are cut to its light, each its own width.
 	if (
 		[
 			"wash",

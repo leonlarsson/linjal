@@ -2,10 +2,8 @@ import { type PointerEvent, useEffect, useRef } from "react";
 
 import { clamp } from "#/lib/math";
 
-/** How close to the window's edges a dragged dialog may come. */
 const EDGE_MARGIN = 8;
 
-/** The dialog the handle is in: a dialog or an alert dialog. */
 const popupOf = (handle: Element) =>
 	handle.closest<HTMLElement>('[role="dialog"], [role="alertdialog"]');
 
@@ -52,7 +50,6 @@ export const useDialogDrag = () => {
 		popup: HTMLElement;
 		startX: number;
 		startY: number;
-		/** The farthest it may move each way from where the drag started: it stays inside the window. */
 		limits: { left: number; right: number; up: number; down: number };
 		from: { x: number; y: number };
 	} | null>(null);

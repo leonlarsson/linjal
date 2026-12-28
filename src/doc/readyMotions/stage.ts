@@ -137,7 +137,6 @@ export interface IStageOptions {
 	motion: TReadyMotion;
 	/** What the motion would like, where the settings leave it to it. */
 	order: Exclude<TReadyMotion["order"], "auto"> | null;
-	/** Cuts a text, or a word that's one path, into letters. */
 	cutsWords: boolean;
 	/** How much of the whole time one part's turn takes, from 0 to 1, when there are many. */
 	turnShare: number;
@@ -145,7 +144,6 @@ export interface IStageOptions {
 	waitsShare: number;
 	/** The stretch of the loop everything else is at rest in: what goes on can add keyframes there. */
 	calm: [number, number];
-	/** Whether other motions move the same drawing: what hides something leaves them room. */
 	isJoined: boolean;
 	/** Shapes that are no part of the drawing: the masks and dots of the motions before this one. */
 	leavesOut: Set<string>;
@@ -212,7 +210,6 @@ export const makeStage = (
 			}
 		}
 
-		// The first begins at once, whichever it is by chance.
 		const first = Math.min(...at.values(), 1);
 		const last = Math.max(...at.values(), 0) - first;
 		const fits = last > 1 - share ? (1 - share) / last : 1;
@@ -225,8 +222,6 @@ export const makeStage = (
 	const comesIn = turnsIn(start, inLength);
 	const goesOutAt = turnsIn(outStart, outLength, true);
 
-	// ---- What's written, gathered by part first ----
-
 	const poses = new Map<string, { part: IPart; around: TVec; keys: IPoseKey[] }[]>();
 	const settings = new Map<string, Map<string, IMotionKey<TKeyValue>[]>>();
 	const effects = new Map<string, { part: IPart; list: TEffect[] }>();
@@ -238,7 +233,6 @@ export const makeStage = (
 		poses.set(part.id, list);
 	};
 
-	/** Keyframes one setting of a shape by its path, its values as they are. */
 	const setting = (ownerId: string, path: string, keys: IMotionKey<TKeyValue>[]) => {
 		if (keys.length === 0) {
 			return;
@@ -302,7 +296,6 @@ export const makeStage = (
 		}
 	};
 
-	/** A shape of the motion's own with ids that are the same each time the motion is made. */
 	const namedAfter = (shape: TShape, name: string): TShape => {
 		const ids = new Map(shape.points.map((point, i) => [point.id, `${name}p${i}`]));
 
@@ -318,7 +311,6 @@ export const makeStage = (
 		};
 	};
 
-	/** Puts a shape of the motion's own into the drawing, right over or under another. */
 	const addShape = (shape: TShape, beside: TShape, where: "over" | "under" = "over") => {
 		const made = { ...shape, id: nextId() };
 		madeIds.push(made.id);
@@ -328,7 +320,6 @@ export const makeStage = (
 		return made;
 	};
 
-	/** A shape that goes wherever another goes: it takes the keyframes that move that one and show it. */
 	const goAlong = (made: TShape, other: TShape) => {
 		for (const track of tracks.filter((one) => one.shapeId === other.id)) {
 			if (/^(transform|origin|opacity|pt:)/.test(track.property)) {
@@ -338,7 +329,6 @@ export const makeStage = (
 		}
 	};
 
-	/** The group or shape as it is now, to write on. */
 	const isGroupId = (id: string) => groups.some((group) => group.id === id);
 
 	/** A group of the motion's own round something, for what the thing itself can't take. */
@@ -422,8 +412,6 @@ export const makeStage = (
 				shape.follow !== null ||
 				pathOfGroup(given, shape.groupId).some((group) => group.follow !== null),
 		);
-
-	// ---- Writing it down ----
 
 	const asKeys = (keys: IMotionKey<TKeyValue>[]): TKeyframe[] => {
 		const sorted = [...keys].sort((a, b) => a.at - b.at);
@@ -640,7 +628,6 @@ export const makeStage = (
 		middle: centerOf(box),
 		width: box.maxX - box.minX,
 		height: box.maxY - box.minY,
-		/** What distances are measured by: about how large the drawing looks. */
 		size: Math.sqrt(Math.max((box.maxX - box.minX) * (box.maxY - box.minY), 1)),
 		inRow,
 		amount: motion.amount,
@@ -654,7 +641,6 @@ export const makeStage = (
 		outLength,
 		calm,
 		isJoined,
-		/** The shapes of a part as they are now, with what the motion has changed in them. */
 		shapeOf: (shape: TShape) => shapes.find((one) => one.id === shape.id) ?? shape,
 		comesIn,
 		goesOutAt,

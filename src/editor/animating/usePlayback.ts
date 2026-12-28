@@ -11,7 +11,6 @@ import { clipTimesInHand } from "./clips";
  */
 export const usePlayback = () => {
 	const isPlaying = useEditor((state) => state.isPlaying);
-	// Another preview goes on from where the playhead is, or was put for it.
 	const preview = useEditor((state) => state.preview);
 	useEffect(() => {
 		if (!isPlaying) {
@@ -20,7 +19,6 @@ export const usePlayback = () => {
 
 		const started = performance.now();
 		const from = useEditor.getState().time;
-		/** The part that plays, as it is by now: it can be dragged longer meanwhile. */
 		const partOf = ({ preview, doc }: ReturnType<typeof useEditor.getState>) => {
 			const whole = { start: 0, end: preview?.loopLength ?? doc.animation.duration };
 

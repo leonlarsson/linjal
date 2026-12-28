@@ -56,13 +56,11 @@ describe("split color", () => {
 
 	it("draws the same lines in every color, a step apart", () => {
 		const [first, second, third] = placesOf(drawn({ subject: "ring", distance: 0.1 }));
-		// A tenth of the shorter side from the first to the last.
 		expect(third.map(([x], i) => Math.abs(x - first[i][0] - 2000) < 3).every(Boolean)).toBe(true);
 		expect(second.map(([, y], i) => y - first[i][1]).every((off) => off === 0)).toBe(true);
 	});
 
 	it("hides the far side of a round figure, unless it's see-through", () => {
-		// A ball's lines round its middle: near half of them are in front.
 		const through = drawn({ subject: "ball", showsFarSide: true })[0].edges.length;
 		const solid = drawn({ subject: "ball" })[0];
 		expect(solid.edges.length / through).toBeGreaterThan(0.4);
@@ -127,7 +125,6 @@ describe("split color", () => {
 		const [{ x, y, size }] = figuresIn(settingsOf({ subject: "donut" }));
 		const reach = (one: { x: number; y: number }) =>
 			Math.hypot(one.x - x * 320, one.y - y * 200) / (size * 200);
-		// Its ends may be ragged by some.
 		expect(points.every((one) => reach(one) < 0.6 && reach(one) > 0.1)).toBe(true);
 	});
 

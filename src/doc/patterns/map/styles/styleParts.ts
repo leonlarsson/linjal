@@ -10,7 +10,6 @@ export interface IMapStyle {
 	name: string;
 	/** Its own inks: paper, relief, water, green, accent, ink, and a second land color. */
 	colorSets: { name: string; colors: string[] }[];
-	/** How many contour lines, how wide, and how often a heavy one. */
 	count: number;
 	lineWidth: number;
 	heavyLineEvery: number;
@@ -70,7 +69,6 @@ export const nameTowns = (
 			color,
 			size: sizes[rank],
 			gap: gap + rank * 4,
-			// Out past the last of its houses.
 			steps: 5,
 			halo,
 			face,
@@ -122,7 +120,6 @@ export const trailsOver = (sheet: TMapSheet, count: number, isDry = true) => {
 		return [...wayTo(from, to, 60), ...wayTo(to, last, 60).slice(1)];
 	});
 
-	// What the water has come over is left out: the longest dry part is the trail.
 	return isDry
 		? trails
 				.map((trail) =>

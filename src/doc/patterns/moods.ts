@@ -15,14 +15,11 @@ import { finestSizeIn, SIZE_LIMITS } from "./sizes";
 
 export interface IPatternMood {
 	id: TPatternMood;
-	/** The words at its two ends, and what a pattern moved that way is called. */
 	from: string;
 	to: string;
 	less: string;
 	more: string;
-	/** What moving it does, for its tooltip. */
 	about: string;
-	/** What it changes, which is what a hold stops it from. */
 	changes: "colors" | "layout";
 }
 
@@ -68,17 +65,14 @@ export const PATTERN_MOODS: IPatternMood[] = [
 export const moodOfId = (id: TPatternMood) =>
 	PATTERN_MOODS.find((mood) => mood.id === id) ?? PATTERN_MOODS[0];
 
-/** One setting a mood moves. */
 interface IMoodPart {
 	/** Where it is on its way: 0 at the first word's end, 1 at the second's; past either is further out. */
 	place: number;
-	/** How much it counts beside the others in where the mood is. */
 	weight: number;
 	/** The settings with it somewhere else on its way. */
 	at: (settings: TPatternSettings, place: number) => TPatternSettings;
 }
 
-/** The way a mood moves the settings any kind can have; the rest it leaves alone. */
 const MOOD_WAYS: Record<TPatternMood, Partial<Record<TPatternSetting, 1 | -1>>> = {
 	busy: { size: -1, count: 1 },
 	wild: { stray: 1, angle: 1, center: 1, twist: 1 },
@@ -106,7 +100,6 @@ const partBetween = (
 	};
 };
 
-/** How far off the middle a pattern's center goes, how far its rays curl, and how far it's turned. */
 const WILD_CENTER = 0.3;
 const WILD_TWIST = 0.9;
 const WILD_TURN = 22;
@@ -131,7 +124,6 @@ const landformsPart = (settings: TPatternSettings, way: 1 | -1): IMoodPart | nul
 	}));
 };
 
-/** The settings any kind can have that this mood moves on this one. */
 const partOf = (
 	settings: TPatternSettings,
 	setting: TPatternSetting,
@@ -204,7 +196,6 @@ const partOf = (
 		case "center": {
 			const [x, y] = [settings.center[0] - 0.5, settings.center[1] - 0.5];
 			const off = Math.hypot(x, y);
-			// From the middle it goes a way of its own, the same for the same throw.
 			const turn = hashToUnit(`center ${settings.seed}`) * Math.PI * 2;
 			const [towardsX, towardsY] =
 				off > 0.005 ? [x / off, y / off] : [Math.cos(turn), Math.sin(turn)];
@@ -222,7 +213,6 @@ const partOf = (
 				return null;
 			}
 
-			// Straight or on the diagonal is neat, whichever is nearer.
 			const straight = snapTo(settings.angle, 45);
 			const off = settings.angle - straight;
 			const side = off < 0 ? -1 : 1;
@@ -237,7 +227,6 @@ const partOf = (
 	}
 };
 
-/** How far a kind's own setting goes: a little past what's thrown, which is what looks good. */
 const reachOf = ({ thrown, thrownOften, min, max }: IOwnNumber): [number, number] | null => {
 	if (!thrown) {
 		return null;
@@ -276,7 +265,6 @@ const ownPartsOf = (settings: TPatternSettings, mood: TPatternMood): IMoodPart[]
 		];
 	});
 
-/** What a mood moves of this pattern, its colors aside. */
 const partsOf = (settings: TPatternSettings, mood: TPatternMood, picture: ISize): IMoodPart[] => {
 	const kind = patternKindOf(settings.kind);
 	const ways: Partial<Record<TPatternSetting, 1 | -1 | 0>> = {
@@ -304,7 +292,6 @@ const averageOf = (parts: IMoodPart[]) => {
 	);
 };
 
-/** What a pattern's colors lie on, which says what the color moods do to them. */
 const groundUseOf = (settings: Pick<TPatternSettings, "kind" | "variant">): TGroundUse => {
 	const { family, variants, ground: usual } = patternKindOf(settings.kind);
 	const variant = variantOf(settings);
@@ -318,7 +305,6 @@ const groundUseOf = (settings: Pick<TPatternSettings, "kind" | "variant">): TGro
 	return (ground === "covered" || family === "mesh") && !drawsLines(settings) ? "cells" : "ground";
 };
 
-/** The colors that show: a mesh shaded by a light is all its first one. */
 const colorsShownOf = ({
 	kind,
 	coloring,
@@ -380,7 +366,6 @@ export const moodOf = (
 	return parts.length === 0 ? 0 : averageOf(parts);
 };
 
-/** What goes along with a size or a number, for the picture to stay as strong as it was. */
 const withFollowers = (from: TPatternSettings, to: TPatternSettings): TPatternSettings => {
 	const { uses, moods } = patternKindOf(from.kind);
 	let next = to;
@@ -440,12 +425,10 @@ export const withMood = <T extends TPatternSettings>(
 
 	if (isOfColors(mood)) {
 		const { colors, lineColor } = settings;
-		// A line color picked by hand goes along, as one more color among them.
 		const towards = (from: string[]) =>
 			colorsTowards(from, mood, groundUseOf(settings), isUp, share);
 		const all = towards(lineColor ? [...colors, lineColor] : colors);
 		const shown = colorsShownOf(settings);
-		// Shaded by a light, the one color that shows goes by itself alone, the rest along with it.
 		const first = shown.length < colors.length ? towards(shown) : [];
 
 		return {

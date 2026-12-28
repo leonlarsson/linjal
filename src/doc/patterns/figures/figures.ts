@@ -113,7 +113,6 @@ export const withFigureCards = (
 	cards: TFigureCard[],
 	picture: { width: number; height: number },
 ): TFigures => {
-	// A tall card that's dealt alone has its word in the middle, which one of several hasn't.
 	const isTallAlone =
 		own.dealsCards && own.wordPlace === "auto" && cards.length === 1 && own.word !== "none";
 	const aspect = (cards[0]?.width * picture.width) / (cards[0]?.height * picture.height);
@@ -153,7 +152,6 @@ const outlinesOf = (font: TFigures["wordFont"], letter: string) => {
 	return made;
 };
 
-/** A word in large letters, as wide as one unit of capitals' height makes it. */
 const wordOf = (word: string, font: TFigures["wordFont"], spacing: number) => {
 	const { capHeight, glyphs } = FONTS[font];
 	let x = 0;
@@ -204,7 +202,6 @@ const penThrough = (pen: TPen, by: (at: TVec) => TVec, scale: number): TPen => (
 		),
 });
 
-/** How large the largest square is that fits, and where. */
 const squareIn = ({ x, y, width, height }: IRect) => ({
 	at: [x + width / 2, y + height / 2] as TVec,
 	reach: Math.min(width, height) / 2,
@@ -308,7 +305,6 @@ export const figures = (options: TPattern): IPatternMade => {
 		const hasFacts = hasNames && own.captions >= 0.75;
 		const isCentered = place === "centered";
 
-		// Where the word goes, how tall its capitals are, and what's left for the figure.
 		const set = word ? wordOf(word, own.wordFont, own.letterSpacing) : null;
 		const head = hasNames ? line * (own.showsRules ? 1.9 : 1.5) : 0;
 		const room: IRect = { ...inner, y: inner.y + head, height: inner.height - head };
@@ -318,7 +314,6 @@ export const figures = (options: TPattern): IPatternMade => {
 		let cap = 0;
 		let start: TVec = [inner.x, bottom];
 		const upright = place === "beside";
-		// Facts stand at the foot: beside the word, or under it in the middle.
 		const foot = hasFacts ? (isCentered ? line * 1.5 : place === "behind" ? line * 1.6 : 0) : 0;
 
 		if (place === "below" || isCentered) {
@@ -378,7 +373,6 @@ export const figures = (options: TPattern): IPatternMade => {
 				);
 			pen.through(window, own.bendsWord ? bend : null);
 
-			// Letters set apart are one area; those that touch are each their own.
 			if (own.letterSpacing >= 0.94) {
 				const all = set.letters.flat();
 				pen.area(all.map(spots), color, "Word", set.holesIn(all));
@@ -496,7 +490,6 @@ export const figures = (options: TPattern): IPatternMade => {
 		}
 
 		if (place === "below" && set) {
-			// Beside the word, one over the other, on its foot.
 			const free = inner.width - set.width * cap - type * 1.5;
 			rule(bottom - Math.max(cap, line * 1.1 + type) - line * 0.95);
 

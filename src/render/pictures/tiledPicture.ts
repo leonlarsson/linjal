@@ -12,18 +12,14 @@ import { drawDisplayList } from "../canvas/drawCanvas";
 
 /** Where the copies go, in the canvas's pixels. */
 export interface ITiling {
-	/** The corner of the tile the others are laid round. */
 	x: number;
 	y: number;
-	/** One tile's size, in whole pixels. */
 	width: number;
 	height: number;
 	layout: TRepeatLayout;
 	/** Copies show only inside this box; all over the canvas without one. */
 	within?: { x: number; y: number; width: number; height: number };
-	/** Lines along every tile's edges are drawn in these colors, one between the other's dashes. */
 	edgeColors?: [string, string];
-	/** How many of the canvas's pixels one on the screen is. */
 	sharpness: number;
 }
 
@@ -47,7 +43,6 @@ export const wholeTile = (
 	};
 };
 
-/** The corners of every copy that shows in a box. */
 const cornersIn = (
 	{ x, y, width, height, layout }: ITiling,
 	box: { x: number; y: number; width: number; height: number },
@@ -56,7 +51,6 @@ const cornersIn = (
 	const [[, down], [across]] = wrap.steps;
 	const corners: TVec[] = [];
 	const isDrop = across === 0;
-	// Whole columns for a half-drop and whole rows for a brick, each as far along as it's moved.
 	const [lines, from] = isDrop ? [width, box.x - x] : [height, box.y - y];
 	const reach = isDrop ? box.width : box.height;
 
@@ -139,7 +133,6 @@ export const drawTiled = (
 		ctx.beginPath();
 
 		for (const [x, y] of corners) {
-			// Its top and left alone: the other two are its neighbours'.
 			ctx.moveTo(x, y + height);
 			ctx.lineTo(x, y);
 			ctx.lineTo(x + width, y);

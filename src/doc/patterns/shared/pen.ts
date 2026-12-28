@@ -29,7 +29,6 @@ export interface IPenLine {
 	color: string;
 	width: number;
 	isClosed?: boolean;
-	/** Dashes and gaps, as long as this many of its widths. */
 	dash?: number;
 	/** The space between them, if not as long. */
 	gap?: number;
@@ -38,9 +37,7 @@ export interface IPenLine {
 	glows?: boolean;
 	/** Curved through its spots rather than straight between them. */
 	isSmooth?: boolean;
-	/** How much of its width it has at each spot, for one that swells and thins. */
 	widthShares?: number[];
-	/** A stroke worked out elsewhere, in place of its color, width and dashes. */
 	stroke?: TShape["stroke"];
 }
 
@@ -61,7 +58,6 @@ export interface IPenText {
 	turn?: number;
 }
 
-/** What a shape says of how it looks, with the rest left to the defaults. */
 type TLook = Partial<z.input<typeof ShapeSchema>>;
 
 interface IPenOptions {
@@ -148,7 +144,6 @@ export const clipLine = (spots: TVec[], isClosed: boolean, box: IRect) => {
 	return runs;
 };
 
-/** What's left of an outline in a box. */
 const clipArea = (outline: TVec[], { x, y, width, height }: IRect) =>
 	(
 		[
@@ -190,7 +185,6 @@ export const arcOf = (
 
 const DIGITS = "0123456789.-";
 
-/** Type lies over everything, and what's round its letters just under all of it. */
 const levelOf = (key: string) => (key.startsWith("text") ? 2 : key.startsWith("halo") ? 1 : 0);
 
 /** The cosine and sine of an angle in degrees, rounded to what every browser agrees on. */
@@ -209,7 +203,6 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 	const all = new Map<string, IGathered>();
 	let areas = 0;
 	let count = 0;
-	/** Where drawing is let through, and how what's drawn is bent on its way. */
 	let window: IRect | null = null;
 	let bend: ((at: TVec) => TVec) | null = null;
 
@@ -282,7 +275,6 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		}
 	};
 
-	/** A line bent and cut to the window, in as many pieces as a bend needs to show. */
 	const shownOf = (spots: TVec[], isClosed: boolean) => {
 		let bent = spots;
 		const by = bend;
@@ -464,7 +456,6 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		}
 	};
 
-	/** The shape that holds one character in one style, made the first time it's asked for. */
 	const letterOf = (
 		character: string,
 		{ color, size, isBold, face, turn = 0 }: IPenText,
@@ -531,8 +522,6 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 			ready({ color, size, isBold, face, turn, halo });
 		}
 
-		// A shape that's turned is turned about the pattern's middle: its letters are put where
-		// that brings them to theirs.
 		const [cos, sin] = turn ? turnedBy(turn) : [1, 0];
 		const placed = (along: number, off: number): TVec => {
 			if (!turn) {
@@ -571,7 +560,6 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 
 	return {
 		line,
-		/** What's drawn from here on lies over all that's been drawn. */
 		lift: () => {
 			areas++;
 		},
@@ -586,7 +574,6 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		},
 		shapes: () =>
 			[...all.entries()]
-				// Type lies over everything.
 				.sort(([a], [b]) => levelOf(a) - levelOf(b))
 				.map(([, { name, points, edges, look }]) =>
 					newShapeOf({ name, groupId, points, edges, origin, ...look } as Partial<TShape>),

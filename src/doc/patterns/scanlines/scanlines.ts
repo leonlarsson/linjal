@@ -50,7 +50,6 @@ export const MOST_SCREEN_STROKES = 100_000;
 /** How many times static and flicker change in a turn. */
 export const FLICKER_STEPS = 24;
 
-/** The strokes of a cell, each with the channel of light it shows. */
 const cellStrokesOf = (
 	options: TPattern,
 	accents: string[],
@@ -92,7 +91,6 @@ const cellStrokesOf = (
 const toLight = (color: string) => {
 	const { r, g, b } = parseColor(color);
 
-	// Near enough to light, and the same in every browser.
 	return [r, g, b].map((one) => (one / 255) * (one / 255));
 };
 
@@ -122,11 +120,9 @@ export const sharesOfColor = (color: string, strokes: string[]) => {
 	return parted.map((share) => Math.round(Math.sqrt(share * level) * 100) / 100);
 };
 
-/** Where a thing that goes down the screen is, off it at both ends of its way. */
 const passing = (y: number, height: number, shift: number) =>
 	mod(y + shift * (1 + height), 1 + height);
 
-/** What the bands of light and the faults do to a row. */
 const rowWayOf = (
 	{ bands, faults, rollShift, faultShift, flickerStrength, flickerShift }: TScanlines,
 	view: IScreenView,
@@ -145,7 +141,6 @@ const rowWayOf = (
 
 		for (const { y, height, strength, pace } of bands) {
 			const above = passing(y, height, rollShift * pace) - at;
-			// A sharp lower edge with a long tail above it.
 			const into = clamp(1 - above / height, 0, 1) * clamp((above / height) * 14 + 0.5, 0, 1);
 			const much = into * into * strength;
 			gain *= 1 + much * (much > 0 ? 0.9 : 1);
@@ -204,7 +199,6 @@ const ditherLight = (light: TScreenLight, { pixels, rows }: IScreenView, strengt
 	}
 };
 
-/** The screen a box holds: how large its rows and cells are, and where its first row is. */
 const screenOf = (options: TPattern, strokeCount: number, coarser = 1) => {
 	const { box, size, scanlines } = options;
 	const { cellWidth, stagger, pixelWidth } = scanlines;
@@ -250,13 +244,11 @@ const accentOf = ({ color, inks }: TScanlinesPicture, colors: string[]) => {
 	return color ?? (ink > 1 ? (colors[ink] ?? null) : null);
 };
 
-/** Those colors, each once. */
 const accentsOf = (pictures: TScanlinesPicture[], { colors, scanlines }: TPattern) =>
 	scanlines.strokeLayout === "beside"
 		? []
 		: [...new Set(pictures.flatMap((picture) => accentOf(picture, colors) ?? []))].slice(0, 6);
 
-/** How much of each channel of the light a picture is in. */
 const channelsLitBy = (
 	picture: TScanlinesPicture,
 	{ colors, scanlines }: TPattern,
@@ -292,7 +284,6 @@ const channelsLitBy = (
 			);
 };
 
-/** The light on the screen: every picture, and what's left of where they were. */
 const lightOf = (
 	options: TPattern,
 	pictures: TScanlinesPicture[],
@@ -338,7 +329,6 @@ const lightOf = (
 	return light;
 };
 
-/** What a cell's place does to its light: static over it, and the dark towards the edges. */
 const cellWayOf = (
 	{ noiseStrength, flickerShift, edgeFade }: TScanlines,
 	{ rows, frame, width }: IScreenView,
@@ -413,7 +403,6 @@ export const screenMarks = (options: TPattern, coarser = 1): IScreenMarks[] => {
 	const cells = Math.round(view.width / scanlines.cellWidth);
 	const light = lightOf(options, pictures, view, { strokes, channels }, accents);
 	const { swell, strokeLength, tipFade, heat, bulge } = scanlines;
-	// One that hangs out under another shows best where the other stops short of the next row.
 	const longest = scanlines.strokeLayout === "over" ? 0.86 : 1.04;
 	const look: IStrokeLook = {
 		cell: scanlines.cellWidth,
@@ -481,11 +470,9 @@ export const screenMarks = (options: TPattern, coarser = 1): IScreenMarks[] => {
 export const scanlines = (options: TPattern): IPatternMade => {
 	const { box, colors } = options;
 	const group = makeGroup("Scanlines");
-	// Strokes along the edge are cut by it, as a screen's are by its frame.
 	const inside = makeGroup("Light", { parentId: group.id, isClipped: true });
 	const origin = middleOf(box);
 	const isDark = isDarkGround(colors[0]);
-	/** The very same places are the very same points, whichever layers of a stroke they're for. */
 	const pointsOf = new Map<number[], TShape["points"]>();
 	const shapes = screenMarks(options).map(({ name, color, isMixed, width, length, spots }) => {
 		let points = pointsOf.get(spots);

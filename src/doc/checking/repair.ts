@@ -25,7 +25,6 @@ export const repairDoc = (input: unknown): TDoc | null => {
 	}
 
 	const doc = parsed.data;
-	// Tracks sorted by time, and none for shapes or groups that are gone. The document's own stay.
 	const shapeIds = new Set([
 		DOCUMENT_ID,
 		...doc.shapes.map((shape) => shape.id),

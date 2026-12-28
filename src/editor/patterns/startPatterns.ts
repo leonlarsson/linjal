@@ -12,7 +12,6 @@ import { type IPatternPicture, pictureAcross } from "./patternLink";
  * settings each opens with, so showing them costs a slow computer nothing.
  */
 
-/** Another throw of an example: its settings and colors as they are and another seed, as Shuffle does. */
 interface IThrow {
 	seed: number;
 	/** What stays when the picture is cut to a narrow tile, from the left in percent. */
@@ -20,11 +19,9 @@ interface IThrow {
 }
 
 interface IStartPiece {
-	/** The example's id. */
 	id: string;
 	/** What stays when the picture is cut to a narrow tile, from the left in percent; its middle unless said. */
 	position?: number;
-	/** What's round it, for the ground under it and the name on it. */
 	ground: string;
 	ink: string;
 	/** The throws of it to choose from: a dull one never shows, since each was looked at. */
@@ -86,14 +83,12 @@ export const STILL_PIECES: IStartPiece[] = [
 /** A piece as it is this visit. */
 export interface IStartPattern {
 	id: string;
-	/** The kind of pattern it is, by its name. */
 	kind: string;
 	ground: string;
 	ink: string;
 	/** Which throw of it; null for the example as it is. */
 	seed: number | null;
 	position: number;
-	/** What opens on the patterns page. */
 	picture: () => IPatternPicture;
 }
 
@@ -136,7 +131,6 @@ const oneOf = <T>(all: T[]): T => all[Math.floor(Math.random() * all.length)];
 
 interface IPatternsOfVisit {
 	large: IStartPattern;
-	/** By the example's id. */
 	still: Record<string, IStartPattern>;
 }
 
@@ -164,9 +158,7 @@ const choose = (): IPatternsOfVisit => {
 			LAST_SHOWN_KEY,
 			JSON.stringify({ kind, ...Object.fromEntries(seeds) }),
 		);
-	} catch {
-		// Then the next visit may show one of these again now and then.
-	}
+	} catch {}
 
 	return chosen;
 };

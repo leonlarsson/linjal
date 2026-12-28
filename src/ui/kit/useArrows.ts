@@ -10,13 +10,10 @@ const WAYS = [
 	{ key: "ArrowDown", way: [0, 1], to: "down" },
 ] as const;
 
-/** Shift makes a step this many times as long, as in a number box. */
 const LONG_STEP = 10;
 
 interface IArrowsOptions {
-	/** What the keys do, for the list of shortcuts: "Move width stop". */
 	name: string;
-	/** The steps to go right and down: one each way, or ten with Shift. */
 	onMove: (dx: number, dy: number, event: KeyboardEvent) => void;
 	/** Whether what has the keyboard, inside `target`, is what they move. */
 	isMeant?: (focused: HTMLElement) => boolean;

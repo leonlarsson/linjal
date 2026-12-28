@@ -19,7 +19,6 @@ test("the pattern editor's sections start folded but for the first, and stay as 
 	await isOpen(/^Colors/, true);
 	await isOpen(/^Frame\s*None/, false);
 
-	// The lines' switch opens them, and they fold while it's on.
 	await isOpen(/^Outlines\s*Off/, false);
 	await expect(async () => {
 		await page.getByRole("switch", { name: "Outlines" }).click();

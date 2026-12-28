@@ -1,6 +1,5 @@
 import { rgbOf } from "#/lib/color";
 
-/** How finely colors are told apart: five bits of each channel. */
 const BITS = 5;
 
 /**

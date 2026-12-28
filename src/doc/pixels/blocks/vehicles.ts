@@ -7,7 +7,6 @@ const wheel = (right: number, size: number, hub: TMaterial = "metal", arch = 2):
 	{ part: "ball", of: "metal", shade: 1.8, at: [right, size / 2], size: [size, size] },
 	{ part: "ball", of: hub, shade: 5, at: [right, size / 2], size: [size / 2, size / 2] },
 ];
-/** A round thing lying on its side: a boiler, a tank. */
 const lying = (
 	of: string,
 	shade: number,
@@ -37,7 +36,6 @@ const lying = (
 		faces: [0, -0.5],
 	},
 ];
-/** Windows in a row. */
 const windows = (
 	right: number,
 	up: number,
@@ -64,7 +62,6 @@ const windows = (
 		repeat: { times, by: [by, 0] },
 	},
 ];
-/** The body of a car, which taxis wear too. */
 const car = (paint: string): TPart[] => [
 	{
 		part: "shape",

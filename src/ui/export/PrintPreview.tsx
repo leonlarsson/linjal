@@ -81,7 +81,6 @@ export const PrintPreview = ({ printable, name }: IPrintPreviewProps) => {
 				>
 					<canvas ref={canvas} role="img" aria-label={name} />
 
-					{/* Where it's cut, once there's something outside that. */}
 					{page.trim.minX > 0 && <div className={styles.trim} style={{ inset: insetOf(page) }} />}
 				</div>
 			)}

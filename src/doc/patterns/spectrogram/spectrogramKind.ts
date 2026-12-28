@@ -26,7 +26,6 @@ export const spectrogramKind: IPatternKind = {
 		finestSoundSize(settings, { width: box.maxX - box.minX, height: box.maxY - box.minY }),
 	picture: { size: 1.5, spectrogram: PICTURED_SPECTROGRAM },
 	simpleOwn: ["spectrogram.layout", "spectrogram.drawnAs"],
-	// The ground, then from the quietest to the loudest.
 	colorSets: [
 		{
 			name: "Furnace",

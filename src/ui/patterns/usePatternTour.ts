@@ -85,18 +85,14 @@ interface ITourStep {
 	/** It only says what's there: nobody has to copy or save something to go on. */
 	isOnlyTold?: boolean;
 	side: "beside" | "under";
-	/** By the kind in hand, and what Randomize says on it, which is shorter where it's narrow. */
 	asks: (kindName: string, randomizeName: string) => IWords;
-	/** What its words name once it's done, by the control it was done with: outlined in place of the rest. */
 	thenOutlines?: (doneWith: string) => HTMLElement[];
-	/** What just happened, once it's done, by the control it was done with. */
 	tells?: (kindName: string, doneWith: string) => IWords;
 }
 
 const marked = (...marks: string[]) =>
 	marks.flatMap((mark) => [...document.querySelectorAll<HTMLElement>(`[data-tour="${mark}"]`)]);
 
-/** The first slider that works, whatever this kind goes by. */
 const firstSlider = () =>
 	document.querySelector<HTMLElement>(
 		'[data-tour="settings"] [data-slider-field]:not([data-disabled])',
@@ -206,7 +202,6 @@ interface IPatternTourOptions {
 	settings: TPatternSettings;
 	/** Never in the generator before, and here on their own: it's offered, once. */
 	isNewcomer: boolean;
-	/** They came with a pattern picked on another page of the site. */
 	hasBrought: boolean;
 	/** The generator is what shows, which has no tour: it's offered once they're in the pattern editor. */
 	isGenerator: boolean;
@@ -225,11 +220,9 @@ export const usePatternTour = ({
 	isGenerator,
 }: IPatternTourOptions) => {
 	const [kept] = useState(keptPlace);
-	// Started again from About, it begins as for anyone.
 	const [order, setOrder] = useState(
 		(kept?.hasBrought ?? hasBrought) ? ORDER_FOR_ONE_BROUGHT : ORDER,
 	);
-	// The generator is where most begin: what they made there is what they bring.
 	const [isOffered] = useState(() => !kept && !wasToured(isNewcomer));
 	const [cameThrough, setCameThrough] = useState(isGenerator);
 	const [isAnswered, setIsAnswered] = useState(kept ? kept.at !== null : !isOffered);
@@ -267,7 +260,6 @@ export const usePatternTour = ({
 
 		return () => window.removeEventListener("resize", read);
 	}, [isOn]);
-	// What was last pressed or stepped into, of what the step is about.
 	const heldMark = useRef<string | null>(null);
 	useEffect(() => {
 		if (!step) {

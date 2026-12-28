@@ -20,7 +20,6 @@ export const opArtKind: IPatternKind = {
 	picture: { size: 8 },
 	startsWith: { angle: 0 },
 	simpleOwn: ["opArt.overallStrength"],
-	// The ground, the ink, then what gathers in the middle of a warp.
 	colorSets: [
 		{ name: "Poster red", colors: ["#f7f3ea", "#111013", "#d8291c"] },
 		{ name: "Black and white", colors: ["#ffffff", "#0b0b0c"] },

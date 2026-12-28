@@ -48,7 +48,6 @@ export const useLinkArrival = keepOnHotReload("linkArrival", () =>
 	}>(() => ({ isFetching: false, secondsLeft: null, failure: null })),
 );
 
-/** How the address stops being the link: the router's own navigation, handed over by the editor. */
 const address: { leave: (to: TEditorAddress) => void } = { leave: () => {} };
 
 export const setLinkAddressLeaver = (leave: (to: TEditorAddress) => void) => {

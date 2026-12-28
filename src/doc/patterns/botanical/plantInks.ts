@@ -4,12 +4,6 @@ import type { TVec } from "#/lib/math";
 import type { ILoop } from "../opArt/opArtFigures";
 import type { TPattern } from "../patternSchema";
 
-/**
- * What Botanical's plants are drawn with: the colors of the pattern and the shades that go with
- * each, the levels things lie on, and what's handed to whatever draws one.
- */
-
-/** How strong a petal's shade grows at most: past it, a red or an orange glares. */
 const STRONG_ENOUGH = 0.165;
 
 /** The colors things are drawn in, and the shades that go with each. */
@@ -20,7 +14,6 @@ export const inksOf = ({ colors }: Pick<TPattern, "colors">) => {
 
 	return {
 		ground,
-		/** One of the colors by its number; past the last, a tone that goes with those there are. */
 		of: (number: number) => {
 			const last = colors[colors.length - 1];
 
@@ -37,7 +30,6 @@ export const inksOf = ({ colors }: Pick<TPattern, "colors">) => {
 
 			return colorOfLab([light * (isDark ? 0.8 : 0.84), a * 1.08, b * 1.08]);
 		},
-		/** The same for petals, whose shade is more of their own color. */
 		glow: (color: string) => {
 			const [light, a, b] = labOf(color);
 			// A pale one grows stronger; one that's strong already only grows deeper.
@@ -45,7 +37,6 @@ export const inksOf = ({ colors }: Pick<TPattern, "colors">) => {
 
 			return colorOfLab([light * 0.85, a * by, b * by]);
 		},
-		/** The back of a leaf, where it folds over. */
 		back: (color: string) => mixColors(color, isDark ? lightest : ground, isDark ? 0.34 : 0.45),
 		/** A line round something, where it isn't drawn in lines alone. */
 		outline: (color: string) => mixColors(color, isDark ? "#000000" : "#14100c", 0.55),
@@ -65,7 +56,6 @@ export interface IPen {
 	lineWidth?: number;
 	/** How wide a line is at its end, as a share of where it starts. */
 	taper?: number;
-	/** It widens where it starts, as a side stem does out of the one it grows from. */
 	isFlared?: boolean;
 	/** A rim round each, in px, and its color where that isn't the ground's. */
 	rim?: number;
@@ -75,9 +65,7 @@ export interface IPen {
 export interface IDrawing {
 	options: TPattern;
 	inks: TInks;
-	/** Draws at a level of the layer a thing is in. */
 	put: (level: number, pen: IPen, loops: ILoop[]) => void;
-	/** The same for a thing's own outline, which is left empty and gets a line where that's asked for. */
 	body: (level: number, pen: IPen, loops: ILoop[]) => void;
 	/** Draws a line among the stems, so it grows out of them. */
 	stalk: (pen: IPen, loops: ILoop[]) => void;
@@ -94,15 +82,12 @@ export interface IDrawing {
 /** Where a thing sits on its stem as that stands at a moment. */
 export interface ISeat {
 	at: TVec;
-	/** How far it has turned from how it grew. */
 	turn: number;
 	/** Which way it grew, whatever has turned it since. */
 	grew: number;
 	/** How large it has grown, as a share of what it will be. */
 	grown: number;
-	/** Which way the stem runs there. */
 	way: number;
-	/** The stem from its foot to there. */
 	tail: TVec[];
 }
 

@@ -3,12 +3,10 @@
 export interface IBakedGlyph {
 	/** The letter's outline, 100 units to the em, sitting on y = 0 with its left side at x = 0. */
 	d: string;
-	/** How far the next letter starts from this one's start. */
 	advance: number;
 }
 
 export interface IBakedFont {
-	/** The height of a capital letter. */
 	capHeight: number;
 	glyphs: Record<string, IBakedGlyph>;
 }

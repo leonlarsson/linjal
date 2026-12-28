@@ -38,7 +38,6 @@ const withBlocksOf = (pixels: TPixels, frameId: string): TPixels => ({
 	),
 });
 
-/** Whether a block has something within reach of a spot. */
 const isUnder = (placed: TPlacedBlock, [x, y]: TSpot, reach: number) => {
 	const found = blockAt(placed);
 
@@ -59,7 +58,6 @@ const isUnder = (placed: TPlacedBlock, [x, y]: TSpot, reach: number) => {
 	return false;
 };
 
-/** Whether a spot is a gap in a block, with some of it to either side, over it and under it: between a tree's branches. */
 const isGapIn = (placed: TPlacedBlock, [x, y]: TSpot) => {
 	const found = blockAt(placed);
 
@@ -205,7 +203,6 @@ export const openedAt = (
 const indexIn = ({ blocks }: TBlockLayer, blockId: string) =>
 	blocks.findIndex(({ id }) => id === blockId);
 
-/** The block with what was painted on it as it is in a frame; the paint goes with it in all of them. */
 const painted = (pixels: TPixels, placed: TPlacedBlock, paint: IPaint, shownId: string) => {
 	const here = blockInFrame(placed, pixels.frames, shownId);
 	const { paints: _, ...bare } = placed;

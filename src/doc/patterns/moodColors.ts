@@ -20,7 +20,6 @@ export type TGroundUse = "ground" | "cells" | "page";
 interface IEnds {
 	low: TLab[];
 	high: TLab[];
-	/** How far along some colors are, in whatever this mood goes by. */
 	measure: (labs: TLab[]) => number;
 }
 
@@ -64,7 +63,6 @@ const hueShareOf = (lab: TLab) => {
 	return eased(chromaOf(lab), 0.025, isEdge ? 0.085 : 0.075);
 };
 
-/** The lightness at which a hue can be strongest: a yellow's is high, a blue's low. */
 const strongestAt = (hue: number) => {
 	let [best, most] = [0.6, 0];
 
@@ -90,7 +88,6 @@ const turnOfHue = (hue: number, from: number, to: number) => {
 	return (hue - clay) * Math.min(eased(to, 0.45, 0.92) - eased(from, 0.45, 0.92), 0);
 };
 
-/** A color made lighter or darker, as strong for its new lightness as it was for its own. */
 const relit = (lab: TLab, L: number, was = lab[0]): TLab => {
 	const hue = hueOf(lab);
 
@@ -104,7 +101,6 @@ const relit = (lab: TLab, L: number, was = lab[0]): TLab => {
 	return labAt(L, Math.max(chromaOf(lab), mostChromaAt(L, turned) * share * 0.85), turned);
 };
 
-/** How strong the colors get at the quiet end, and how far they are from their shared tint. */
 const QUIET_CHROMA = 0.07;
 const QUIET_TINTS = 0.045;
 
@@ -144,7 +140,6 @@ const quietEndOf = (labs: TLab[], use: TGroundUse): TLab[] => {
 	});
 };
 
-/** Strong: every hue at its strongest, the papers white, the inks black, and more between them. */
 const loudEndOf = (labs: TLab[], use: TGroundUse): TLab[] => {
 	const lights = labs.map((lab) => lab[0]);
 	const [darkest, lightest] = [Math.min(...lights), Math.max(...lights)];
@@ -161,7 +156,6 @@ const loudEndOf = (labs: TLab[], use: TGroundUse): TLab[] => {
 					);
 		}
 
-		// Away from the ground, each side as far as its furthest can go, at most twice as far.
 		const furthest = L > ground ? lightest - ground : ground - darkest;
 		const room = L > ground ? high - ground : ground - low;
 
@@ -171,7 +165,6 @@ const loudEndOf = (labs: TLab[], use: TGroundUse): TLab[] => {
 	return labs.map((lab, index) => {
 		const hue = hueOf(lab);
 		const colored = hueShareOf(lab);
-		/** As strong as that lightness lets it be, by as much of a hue as it has. */
 		const strong = (L: number, most: number) =>
 			labAt(L, lerp(chromaOf(lab), Math.max(mostChromaAt(L, hue) * most, 0), colored), hue);
 
@@ -191,7 +184,6 @@ const loudEndOf = (labs: TLab[], use: TGroundUse): TLab[] => {
 					: Math.min(least, lerp(Math.PI, hueGap(hue, hueOf(other)), hueShareOf(other))),
 			Math.PI,
 		);
-		// A deep color stays deep, for the strong ones to stand out from, and a pale one lightish.
 		const goes = eased(nearest, 0.12, 0.7) * colored * eased(lab[0], 0.2, 0.55);
 		const wanted = lerp(
 			lerp(L, clamp(L, 0.28, 0.9), colored * eased(lab[0], 0.2, 0.4)),
@@ -208,7 +200,6 @@ const loudEndOf = (labs: TLab[], use: TGroundUse): TLab[] => {
 	});
 };
 
-/** How loud colors are: how far they are from each other, and how strong. */
 const loudnessIn = (use: TGroundUse) => (labs: TLab[]) => {
 	const gaps = labs.flatMap((one, index) =>
 		(use === "ground" ? labs.slice(0, 1) : labs.slice(0, index)).map((other) =>
@@ -219,15 +210,12 @@ const loudnessIn = (use: TGroundUse) => (labs: TLab[]) => {
 	return meanOf(gaps) + meanOf(labs.map(chromaOf)) * 2;
 };
 
-/** How light the ground is at the two ends of Dark to Light. */
 const DARK_GROUND = 0.15;
 const LIGHT_GROUND = 0.97;
-/** How dark and how light the cells of a tiling get at its two ends, and how far they spread there. */
 const DARK_CELLS = 0.1;
 const LIGHT_CELLS = 0.975;
 const CELLS_SPREAD = 0.46;
 
-/** All the colors darker, or lighter, in the order they are: a deep version, and a pastel one. */
 const shadedEndOf = (labs: TLab[], isLight: boolean): TLab[] => {
 	const lights = labs.map((lab) => lab[0]);
 	const [darkest, lightest] = [Math.min(...lights), Math.max(...lights)];
@@ -364,7 +352,6 @@ export const colorMoodOf = (
 	return to - from < 0.04 ? null : clamp((measure(labs) - from) / (to - from), 0, 1);
 };
 
-/** A ground part of the way to another, by its own hue, a little stronger midway: a gray is mud. */
 const groundBetween = (from: TLab, to: TLab, share: number): TLab => {
 	const L = lerp(from[0], to[0], share);
 	const middle = 4 * eased(share, 0, 1) * (1 - eased(share, 0, 1));
@@ -374,17 +361,11 @@ const groundBetween = (from: TLab, to: TLab, share: number): TLab => {
 	return hue === null ? lerp3(from, to, share) : labAt(L, chroma, hue + turnOfHue(hue, from[0], L));
 };
 
-/** The least a mark differs from its ground in lightness while the ground is on its way past it. */
 const LEAST_CLEAR = 0.2;
 
 const sideOf = (mark: TLab, ground: TLab, isGroundRising: boolean) =>
 	Math.sign(mark[0] - ground[0]) || (isGroundRising ? -1 : 1);
 
-/**
- * The colors while the ground goes from dark to light, or back. The marks it passes change sides
- * all at once, when it's about as far from where they were as from where they're going: a little
- * at a time, they'd be as light as the ground on the way, and gone.
- */
 const crossed = (from: TLab[], to: TLab[], share: number): TLab[] => {
 	const isRising = to[0][0] > from[0][0];
 	const isPassed = from.map(

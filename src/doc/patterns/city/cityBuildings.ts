@@ -9,14 +9,11 @@ import type { IPlot, TCityPlace } from "./cityPlan";
  */
 
 export type TRoof =
-	/** Flat, with a rim round it. */
 	| "flat"
 	/** A ridge along `i` or along `j`, sloping down to either side. */
 	| "ridgeI"
 	| "ridgeJ"
-	/** Up to one point from all four sides. */
 	| "point"
-	/** A row of ridges, as on a factory. */
 	| "saw";
 
 /** What a building's walls have for windows. */
@@ -32,7 +29,6 @@ export interface IVolume extends IPlot {
 	/** Its shade, from the lowest buildings' at 0 to the tallest's at 1, and its roof's. */
 	shade: number;
 	roofShade: number;
-	/** Whether it's in the parks' own color, for a garden on a roof. */
 	isGreen: boolean;
 	windows: TWindows;
 	/** The color sets its walls and its roof are in: 0 is the pattern's own colors. */
@@ -40,11 +36,8 @@ export interface IVolume extends IPlot {
 	roofSet: number;
 	/** Plain all over, but for windows with a light on. */
 	isPlain: boolean;
-	/** The place whose tower it is, for one someone put down. */
 	placeId: string | null;
-	/** Numbers its windows' throws. */
 	salt: number;
-	/** What stands on it, or is drawn over it, from the front to the back. */
 	on: IVolume[];
 }
 
@@ -54,7 +47,6 @@ export interface ITree {
 	j: number;
 	radius: number;
 	height: number;
-	/** Which of the city's sorts of tree it is, by its place among them. */
 	sort: number;
 }
 
@@ -119,7 +111,6 @@ export interface IBrief {
 	salt: number;
 }
 
-/** The small things on a flat roof: a stair head, a tank on legs, machines, a mast, a garden. */
 const roofThings = (roof: IPlot, z: number, brief: IBrief): IVolume[] => {
 	const { random, detail, shade, salt } = brief;
 	const [length, depth] = [lengthOf(roof), depthOf(roof)];
@@ -138,7 +129,6 @@ const roofThings = (roof: IPlot, z: number, brief: IBrief): IVolume[] => {
 	};
 
 	if (what < 0.2) {
-		// A garden, in the parks' color.
 		return [volume(insetBy(roof, 0.14), z, z + 0.05, { isGreen: true, shade, salt })];
 	}
 
@@ -152,7 +142,6 @@ const roofThings = (roof: IPlot, z: number, brief: IBrief): IVolume[] => {
 		return [volume(spot(0.42, 0.34, where, turn), z, z + 0.2, { shade, salt })];
 	}
 
-	// Two machines side by side, the one in front first.
 	const near = spot(0.3, 0.3, 0.9, turn);
 	const far = spot(0.3, 0.3, 0.1, turn);
 
@@ -161,7 +150,6 @@ const roofThings = (roof: IPlot, z: number, brief: IBrief): IVolume[] => {
 		: [volume(near, z, z + 0.13, { shade, salt })];
 };
 
-/** One plain house, its height all it has. */
 const block = (plot: IPlot, brief: IBrief): IVolume =>
 	volume(plot, 0, brief.height, {
 		shade: brief.shade,
@@ -170,7 +158,6 @@ const block = (plot: IPlot, brief: IBrief): IVolume =>
 		on: roofThings(plot, brief.height, brief),
 	});
 
-/** Tiers on tiers, each a step in from the one under it. */
 const tiered = (plot: IPlot, brief: IBrief): IVolume => {
 	const { height, shade, random, windows, salt } = brief;
 	const side = Math.min(lengthOf(plot), depthOf(plot));
@@ -198,7 +185,6 @@ const tiered = (plot: IPlot, brief: IBrief): IVolume => {
 	return tier(0, plot, 0);
 };
 
-/** A thin mast in the middle of a roof. */
 const mast = (roof: IPlot, z: number, height: number, shade: number): IVolume => {
 	const [i, j] = [(roof.i0 + roof.i1) / 2, (roof.j0 + roof.j1) / 2];
 	const foot = 0.1;
@@ -214,7 +200,6 @@ const mast = (roof: IPlot, z: number, height: number, shade: number): IVolume =>
 	});
 };
 
-/** A tower on a corner of a low base that fills the plot. */
 const onBase = (plot: IPlot, brief: IBrief): IVolume => {
 	const { height, shade, random, windows, salt } = brief;
 	const [side, wide, garden] = [random(), 0.58 + random() * 0.14, random()];
@@ -248,7 +233,6 @@ const onBase = (plot: IPlot, brief: IBrief): IVolume => {
 	});
 };
 
-/** Steps down to one side, a garden on each. */
 const stepped = (plot: IPlot, brief: IBrief): IVolume => {
 	const { height, shade, random, windows, salt } = brief;
 	const isAlongI = lengthOf(plot) >= depthOf(plot);
@@ -277,7 +261,6 @@ const stepped = (plot: IPlot, brief: IBrief): IVolume => {
 	return stepAt(0, 0);
 };
 
-/** A round tower, narrower at the top. */
 const round = (plot: IPlot, brief: IBrief): IVolume => {
 	const { height, shade, windows, salt } = brief;
 	const inner = insetBy(plot, 0.2);

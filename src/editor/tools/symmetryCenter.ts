@@ -39,7 +39,6 @@ const centerAt = (pointer: IPointer) => {
 
 const move = (pointer: IPointer) => {
 	const { at, kind, isMiddle } = centerAt(pointer);
-	// In the artboard's middle it's back to staying there, whatever size the artboard gets.
 	moveSymmetryCenter(isMiddle ? null : at);
 	setOverlay({ snap: kind ? { at, kind } : null });
 };

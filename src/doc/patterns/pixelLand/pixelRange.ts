@@ -9,19 +9,16 @@ import { bumpsField, bumpsOf, chanceOf, waveOf } from "./pixelSprites";
 const ridged = (n: number) => 1 - Math.abs(2 * n - 1);
 
 export interface ILong {
-	/** The column it's highest at, the row of its foot, and how high it is there, in pixels. */
 	x: number;
 	foot: number;
 	tall: number;
 	seed: number;
 	depth: number;
-	/** From smooth to torn. */
 	roughness: number;
 	/** Which way round it is: -1 for turned about. */
 	turn?: number;
 }
 
-/** The first row of a range at each column: long shoulders, broken into teeth. */
 const rangeTops = (columns: number, { x, foot, tall, seed, roughness }: ILong) =>
 	Int16Array.from({ length: columns }, (_, at) => {
 		const u = (at - x) / tall;
@@ -45,7 +42,6 @@ const massifTops = (columns: number, { x, foot, tall, seed, roughness }: ILong) 
 		const away = Math.hypot(u / (u < 0 ? 1.75 : 1.9), 0.13) - 0.05;
 		const slope = clamp(1 - away, 0, 1);
 		const shoulder = (waveOf(seed + 1, u * 1.9 + 20) - 0.5) * 0.3 * Math.min(slope * 3, 1);
-		// Bare rock is broken, and the woods lower down lie smooth on it.
 		const teeth =
 			(ridged(waveOf(seed + 2, u * 3.3 + 40)) - 0.5) * 0.2 +
 			(ridged(waveOf(seed + 3, u * 8.3 + 80)) - 0.5) * 0.1 +
@@ -111,7 +107,6 @@ const TOPS: Record<TRangeForm, (columns: number, range: ILong) => Int16Array> = 
 	summit: summitTops,
 };
 
-/** What a place on a mountain is once its rock's tones are used up: snow in the light, or in shade. */
 const SNOW = 7;
 
 /** Lone pixels given to what's round them, so rock is planes and not noise. */
@@ -135,7 +130,6 @@ const cleaned = (map: Uint8Array, wide: number, rows: number) => {
 export const paintRange = (scene: IScene, range: ILong, form: TRangeForm) => {
 	const isMassif = form === "massif";
 	const isSummit = form === "summit";
-	/** The two that snow lies on in its own light and shade, with the wood in points up their ribs. */
 	const isFine = form === "ridge" || isSummit;
 	const { screen, columns, rows, options } = scene;
 	const { x: middle, foot, tall, seed, depth, roughness, turn = 1 } = range;
@@ -145,9 +139,7 @@ export const paintRange = (scene: IScene, range: ILong, form: TRangeForm) => {
 		tops.reduce((least, top) => Math.min(least, top), foot),
 		0,
 	);
-	// Down to the water, whatever stands in front of it.
 	const high = Math.max(Math.min(scene.horizon, rows - 1) - first + 1, 0);
-	// How far each place stands out: ribs of rock that run down and fan out, smaller on larger.
 	const wide = columns + 2;
 	const rock = new Float32Array(wide * (high + 1));
 	const [leans, ribs, folds, cracks, chips] = [20, 21, 22, 23, 24].map((i) => bumpsField(seed + i));
@@ -189,7 +181,6 @@ export const paintRange = (scene: IScene, range: ILong, form: TRangeForm) => {
 	const snowOn = (up: number, out: number, patch: number) =>
 		snowCover > 0 &&
 		Math.min((up - snowLine) * 1.5, 0.42) + (1 - out) * 0.75 + (patch - 0.5) * 0.5 > 0.1;
-	/** Its light side, its shaded one, and the blue of its deepest folds. */
 	const snowTone = (tilt: number) => (tilt > -0.1 ? SNOW : tilt > -0.75 ? SNOW + 1 : SNOW + 2);
 	const slant = tall * 0.021;
 	const [broads, streaks, lines] = [30, 34, 40].map((i) => bumpsField(seed + i));
@@ -203,7 +194,6 @@ export const paintRange = (scene: IScene, range: ILong, form: TRangeForm) => {
 			const t = (first + row - tops[x]) / tall;
 			const across = (rock[at + 1] - rock[at - 1]) * -light;
 			const down = rock[at] - rock[Math.min(row + 1, high) * wide + x + 1];
-			// Broad sides of the mountain lie in the light or out of it, as cloud goes over.
 			const broad = broads((x / tall) * 1.3, t * 1.2) - 0.5;
 			// A summit has two faces, with a crooked edge between them from its top down.
 			let face = 0;
@@ -216,11 +206,9 @@ export const paintRange = (scene: IScene, range: ILong, form: TRangeForm) => {
 			}
 
 			let tone = 2.7 + across * slant * 12 + down * slant * 7 + broad * 1.5 + face * 0.95;
-			// Beds of rock run across it, dipping a little.
 			const bed = waveOf(seed + 31, t * 21 + (x / tall) * 2.2);
 			tone += bed < 0.2 ? -0.7 : 0;
 			tone = clamp(Math.round(tone), 1, 4);
-			// It lies in the narrow gullies, a streak to each.
 			const streak = ridged(streaks((x / tall) * 7 + t * 2.2, t * 1.6));
 			const gully = streak > 0.99 - snowCover * 0.14 || (snowCover > 0.7 && rock[at] < 0.9);
 			const isSnow =
@@ -245,7 +233,6 @@ export const paintRange = (scene: IScene, range: ILong, form: TRangeForm) => {
 	const of = tonesAt(scene, depth, "rock");
 	const green = tonesAt(scene, depth, "tree");
 	const steps = screen.steps[SKY];
-	// The air has colors of its own for land that has. The rest pales in drifts, up from its foot.
 	const hazy =
 		scene.palette.rampOf("rock", 0) === null
 			? mistOver(scene, depth, inksAt(scene, depth, "rock"))
@@ -270,7 +257,6 @@ export const paintRange = (scene: IScene, range: ILong, form: TRangeForm) => {
 				continue;
 			}
 
-			// Wood climbs up out of the valley, along the ribs.
 			const climb = (foot - y) / tall;
 			const line =
 				0.16 +
@@ -281,7 +267,6 @@ export const paintRange = (scene: IScene, range: ILong, form: TRangeForm) => {
 					: 0);
 
 			if (own < SNOW && climb < line && rock[row * wide + x + 1] > 0.55) {
-				// Its folds show through the woods on one great mountain.
 				screen.set(x, y, ...green(form !== "crags" ? own - 1 : own > 3 ? 2 : 1));
 				continue;
 			}
@@ -298,7 +283,6 @@ export const paintRange = (scene: IScene, range: ILong, form: TRangeForm) => {
 	}
 };
 
-/** How far a hill reaches to either side, for how high it is. */
 const HILL_REACH = 4.4;
 
 export const hillTops = (columns: number, { x, foot, tall, seed, roughness }: ILong) =>

@@ -37,7 +37,6 @@ interface IOutline extends Pick<TShape, "points" | "cornerRadius"> {
 	/** Whether it's plain lines (`isPlainLines()`), gone over without looking its points up. */
 	isPlain?: boolean;
 	sharesSides?: boolean;
-	/** All its surfaces as one path, for a fill that's one across them. */
 	together?: TPath;
 }
 
@@ -144,7 +143,6 @@ export const chainsOf = (edges: TEdge[], index: IShapeIndex): IChain[] => {
 
 		return a === from ? curve : reverseCurve(curve);
 	};
-	/** The round at a point, as walked on from an edge. */
 	const cornerAfter = (i: number, at: number): TCurve | null => {
 		const corner = corners?.cornerByPoint.get(points[at].id);
 
@@ -177,8 +175,6 @@ export const chainsOf = (edges: TEdge[], index: IShapeIndex): IChain[] => {
 		const startCorner = corners?.cornerByPoint.get(points[start].id);
 
 		if (startCorner && degrees[start] !== 2 && startCorner.toEdgeId === edges[first].id) {
-			// A line that starts at a rounded corner whose other edge is drawn apart (its own
-			// colour, or hidden) takes the round with it.
 			add(startCorner.curve, start);
 		}
 
@@ -206,7 +202,6 @@ export const chainsOf = (edges: TEdge[], index: IShapeIndex): IChain[] => {
 		return asChain(here === start && curves.length > 1);
 	};
 
-	// Lines first, from their loose ends and from the places where several meet …
 	for (let at = 0; at < points.length; at++) {
 		if (degrees[at] !== 2) {
 			for (let place = starts[at]; place < starts[at + 1]; place++) {
@@ -217,7 +212,6 @@ export const chainsOf = (edges: TEdge[], index: IShapeIndex): IChain[] => {
 		}
 	}
 
-	// … then what's left is closed rings.
 	for (let i = 0; i < edges.length; i++) {
 		if (isVisited[i] === 0 && ends[i * 2] >= 0) {
 			chains.push(walk(ends[i * 2], i));

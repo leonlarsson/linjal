@@ -66,7 +66,6 @@ export const placesOf = (variant: string, count: number, aspect: number, seed: n
 		return places.sort((a, b) => a.y - b.y || a.x - b.x);
 	}
 
-	// The grid whose cells are nearest to square, with none left over where that can be.
 	let best = { columns: 1, cost: Number.POSITIVE_INFINITY };
 
 	for (let columns = 1; columns <= count; columns++) {
@@ -91,7 +90,6 @@ export const placesOf = (variant: string, count: number, aspect: number, seed: n
 	});
 };
 
-/** How far an ink stands out from its paper for small type to be read. */
 const LEAST_CONTRAST = 4;
 
 export const inksOf = (
@@ -147,10 +145,7 @@ export const fadedInks = (inks: IInks, left: number): IInks => {
 	};
 };
 
-/** What the pen does to every place on its way: a hand's tremor, steps, a winding and a swelling. */
-/** What bends a drawing on its way to the paper. */
 type TBends = Pick<TReadouts, "wobble" | "stepped" | "twist" | "bulge"> & {
-	/** How far strips of it have slid aside, and how many there are. */
 	sliced?: number;
 	sliceCount?: number;
 };
@@ -188,7 +183,6 @@ export const bendOf = (own: TBends, box: IRect, seed: number, thin: number) => {
 			const [dx, dy] = [px - cx, py - cy];
 			const far = Math.min(Math.hypot(dx, dy) / reach, 1);
 			const by = own.twist * (1 - far) ** 2 * Math.PI;
-			// What's by the rim stays there; what's inside is drawn out from the middle, or in to it.
 			const grown = own.bulge === 0 ? 1 : Math.max(far, 1e-6) ** (-own.bulge * 0.45 * (1 - far));
 			const [cos, sin] = [Math.cos(by) * grown, Math.sin(by) * grown];
 			[px, py] = [cx + dx * cos - dy * sin, cy + dx * sin + dy * cos];

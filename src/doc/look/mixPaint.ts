@@ -13,7 +13,6 @@ import { hasStops, type TStopsPaint } from "./paint";
 
 type TGradient = TStopsPaint;
 
-/** A gradient's colour at a place along it. */
 const colorAlong = (stops: TGradientStop[], offset: number) => {
 	const sorted = [...stops].sort((a, b) => a.offset - b.offset);
 
@@ -89,7 +88,6 @@ export const mixPaints = (from: TPaint, to: TPaint, amount: number): TPaint => {
 			...to,
 			stops: mixStops(from.stops, to.stops, t),
 			gradientAngle: lerp(from.gradientAngle, to.gradientAngle, t),
-			// Two lines placed by hand slide into each other; a placed one and a fitted one change over.
 			gradientLine:
 				from.gradientLine && to.gradientLine
 					? [

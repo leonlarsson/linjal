@@ -33,7 +33,6 @@ const paneOf = (more: object): IGlassPane => {
 describe("ribbed glass", () => {
 	test("uneven ribs slide on without a jump, and are back after a whole turn", () => {
 		const edgesAt = (shift: number) => paneOf({ unevenness: 1, shift }).edges;
-		/** How far the edge nearest the middle of the picture is from there. */
 		const nearest = (edges: number[], x: number) =>
 			edges.reduce((best, edge) => (Math.abs(edge - x) < Math.abs(best - x) ? edge : best));
 

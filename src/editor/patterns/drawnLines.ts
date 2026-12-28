@@ -27,9 +27,7 @@ export const DRAWING_COLOR_SETS = ["Dusk", "Neon", "Sunset", "Deep sea", "Candy"
  */
 export interface IDrawnLine {
 	id: number;
-	/** As it was drawn, turned back by as far as its picture had turned by then. */
 	spots: TVec[];
-	/** Just as it was drawn, for the patterns it becomes. */
 	drawnAs: TVec[];
 	copyCount: number;
 	/** Which way it turns. All that turn one way are one picture. */
@@ -46,7 +44,6 @@ export const TURN_SECONDS = 24;
 
 const BREATHES = { amount: 0.045, times: 3 };
 
-/** One way breathes out as the other breathes in; neither has begun to at rest. */
 const phaseOf = (turn: TTurn) => (turn === 1 ? 0 : 0.5);
 
 /** How far round (in radians) and how large what turns one way is, so many seconds into its turn. */
@@ -88,7 +85,6 @@ export const colorsOfLine = (tint: number, colors: string[]): [string, string] =
 	colors[tint] ?? colors[1],
 ];
 
-/** What fills the space a line wraps: faint in the middle, where the copies lie over one another. */
 const WASH_ALPHAS = [0.03, 0.17];
 
 /**
@@ -173,22 +169,18 @@ export const movingShapeOfLine = (
 
 /** A line that's drawn by itself as the start page opens, with the colors it and its visitor's have. */
 export interface IFirstLine {
-	/** What it looks like, repeated. */
 	id: string;
-	/** The set of colors it's in, by its name. */
 	set: string;
 	copyCount: number;
 	tint: number;
 	spots: TVec[];
 }
 
-/** How many spots a first line has: about what a hand leaves behind it in as long. */
 const FIRST_SPOTS = 160;
 
 const lineAlong = (at: (share: number) => TVec): TVec[] =>
 	Array.from({ length: FIRST_SPOTS }, (_, i) => at(i / (FIRST_SPOTS - 1)));
 
-/** Round an ellipse once and a little on, as a hand closes a loop. */
 const loopAt =
 	(middle: TVec, reach: TVec, lean: number) =>
 	(share: number): TVec => {
@@ -199,7 +191,6 @@ const loopAt =
 		return [middle[0] + x * c - y * s, middle[1] + x * s + y * c];
 	};
 
-/** Round and round a small circle while going round a larger one. */
 const curlsAt =
 	(middle: TVec, reach: number, curl: number, times: number) =>
 	(share: number): TVec => {
@@ -211,7 +202,6 @@ const curlsAt =
 		];
 	};
 
-/** Out from the middle and back, once for each reach. */
 const petalsAt = (petals: { reach: number; from: number; sweep: number }[]) => (share: number) => {
 	const at = Math.min(Math.floor(share * petals.length), petals.length - 1);
 	const { reach, from, sweep } = petals[at];

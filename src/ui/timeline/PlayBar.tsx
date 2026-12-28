@@ -11,13 +11,10 @@ interface IPlayBarProps {
 	onPlayingChange: (isPlaying: boolean) => void;
 	time: number;
 	duration: number;
-	/** A scrub: playing stops, and the playhead goes there. */
 	onScrub: (time: number) => void;
 	/** The frames a second the playhead rests on: an arrow key moves it one, with Shift ten. */
 	frameRate?: number;
-	/** Whether Space plays and pauses. */
 	hasShortcut?: boolean;
-	/** The times of its keyframes, marked along the scrub bar. */
 	keyTimes?: number[];
 }
 

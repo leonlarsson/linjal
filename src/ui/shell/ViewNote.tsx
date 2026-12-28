@@ -6,7 +6,6 @@ import { Icon } from "../kit";
 
 import styles from "./ViewNote.module.css";
 
-/** When a shared link stops working, in the viewer's own time. */
 const whenLinkEnds = (iso: string) =>
 	new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -17,7 +16,6 @@ export const sharedByLinkWords = (expiresAt: string | null) =>
 interface IViewNoteProps {
 	/** Where it's from and what keeps it, said whole. */
 	children?: ReactNode;
-	/** The way to the page it belongs to, for one that has such a page, in the eye's place. */
 	back?: ReactNode;
 	/** In a narrow window the name is here instead of in the bar, on a line of its own. */
 	name?: string;

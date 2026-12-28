@@ -22,7 +22,6 @@ import { measurePath } from "./text/textOnPath";
 export const MAX_STAMPS = 2000;
 
 export interface IStampSpot {
-	/** Where on the line, in the line's own space. */
 	spot: TVec;
 	/** The line's direction there, in radians. */
 	angle: number;
@@ -46,7 +45,6 @@ export const stampNoise = (seed: number, slot: number, salt: number) => {
 	return (hash >>> 0) / 4294967296;
 };
 
-/** Slots of one line are told from another's by this much. */
 const SLOTS_PER_LINE = 100_003;
 
 /**
@@ -98,7 +96,6 @@ export const stampSpots = (
 			if (chain.isClosed) {
 				step = total / count;
 			} else if (count === 1) {
-				// One alone sits in the middle.
 				step = total;
 				start = total / 2;
 			} else {
@@ -111,7 +108,6 @@ export const stampSpots = (
 			start = (total % step) / 2;
 		}
 
-		// How many places make the whole line: once round a closed one, end to end on an open one.
 		const places = Math.max(1, Math.round(total / step));
 		const shift = start + stamps.flowLaps * places * step * phase;
 		const margin = step * 1e-6;
@@ -161,7 +157,6 @@ export const stampMatrix = (
 	const turn = degToRad(
 		stamps.turn + stamps.turnVariation * (2 * stampNoise(stamps.seed, slot, 3) - 1),
 	);
-	// To the right of the line's direction is positive (the page's y points down).
 	const x = spot[0] - Math.sin(angle) * side;
 	const y = spot[1] + Math.cos(angle) * side;
 

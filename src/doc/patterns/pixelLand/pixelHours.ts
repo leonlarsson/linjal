@@ -2,21 +2,15 @@ import { lerp, mod } from "#/lib/math";
 
 /** How light everything is at an hour, from 0 (a set's darkest color) to 1 (its lightest). */
 export interface IHour {
-	/** The sky at the top of the picture and at the horizon. */
 	top: number;
 	low: number;
-	/** The land nearest and farthest, and how much lighter it is where the light falls. */
 	near: number;
 	far: number;
 	lit: number;
-	/** How bright land with colors of its own is. */
 	bright: number;
-	/** The tops of the clouds and their undersides. */
 	cloud: number;
 	belly: number;
-	/** How many of the stars are out. */
 	stars: number;
-	/** How far lamps are lit: windows are dark by day. */
 	lamps: number;
 }
 

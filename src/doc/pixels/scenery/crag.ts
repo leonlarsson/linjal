@@ -6,8 +6,6 @@ import { areaUnder, type IArea, roughened } from "./area";
 import { hashAt, layeredNoise, newSheet } from "./sheet";
 import { drawBroadTree, drawFir } from "./trees";
 
-/** A cliff that carries something: broken faces, ledges with grass on them, and trees that found a hold. */
-
 interface ICragShape {
 	width: number;
 	height: number;
@@ -79,7 +77,6 @@ export const crag = (made: ICrag): IBlockImage => {
 	const [across, up] = [Math.round(width * scale), Math.round(height * scale)];
 	const sheet = newSheet(across, up);
 	const isRock = roughened(area, seed + 50, 5);
-	/** Buttresses: how far the rock stands out there. */
 	const bulge = (x: number, y: number) =>
 		layeredNoise((x + y * 0.22) / 38, y / 120, seed + 20, 3) * 38;
 	const ledges: { x: number; y: number; isTop: boolean; id: number }[] = [];
@@ -99,7 +96,6 @@ export const crag = (made: ICrag): IBlockImage => {
 			const y = j / scale + area.top;
 			start ??= y;
 			const down = y - start;
-			// Ledges lie in tiers that climb and end, as layers in the rock do.
 			const level = (y + x * 0.1 + layeredNoise(x / 30, y / 60, seed + 30, 3) * 62) / 31;
 			const inTier = level - Math.floor(level);
 			const holds = layeredNoise(x / 15, Math.floor(level) * 3.7, seed + 31, 2);
@@ -124,7 +120,6 @@ export const crag = (made: ICrag): IBlockImage => {
 
 			sinceLedge += 1 / scale;
 
-			// Grass hangs over a ledge's edge here and there.
 			if (sinceLedge < 1 + hashAt(I, Math.floor(level), seed + 7) * 3.4) {
 				sheet.put(i, j, grass, 2.7 - sinceLedge * 0.3);
 				continue;
@@ -140,7 +135,6 @@ export const crag = (made: ICrag): IBlockImage => {
 				(id - 0.5) * 1.9 -
 				(isCrack ? 1.5 : 0) +
 				(isRim ? 0.5 : 0) -
-				// Darker right below what overhangs it, and at the foot, in the trees' shade.
 				clamp(1.4 - (sinceLedge - 2) * 0.22, 0, 1.4) -
 				clamp((j / up - 0.55) * 2.2, 0, 1.2);
 			sheet.put(i, j, of, Math.max(own, 0.6));

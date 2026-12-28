@@ -26,11 +26,6 @@ import { isPixelToolInHand, LIGHTS_ID, pixelOptions } from "./options";
 import { changePixels, pictureInHand, type TPixelShape } from "./pictures";
 import { placeOf } from "./stroke";
 
-/**
- * A picture's lights on the canvas: the sun and the lamps, put down, moved and made to reach further by
- * their handles. A light's place is in pixels of the picture, and it may stand outside it, as the sun does.
- */
-
 /** The most a picture can hold (as the format has it). */
 export const MOST_LIGHTS = 64;
 
@@ -49,7 +44,6 @@ export const lightToScreen = (shape: TPixelShape, [x, y]: TVec): TVec => {
 	return [px * view.zoom + view.x, py * view.zoom + view.y];
 };
 
-/** Which place in the picture a place on the page is, to a pixel. */
 const placeUnder = (shape: TPixelShape, at: TVec): TVec => {
 	const { minX, minY, maxX, maxY } = localBoundsOf(shape);
 	const [x, y] = applyMatrix(invert(placeOf(shape)), at);
@@ -76,7 +70,6 @@ export const gripUnder = (shape: TPixelShape, screen: TVec): TGrip | null => {
 
 		return Math.hypot(x - screen[0], y - screen[1]) <= near;
 	};
-	// The last drawn first, which is the one on top.
 	const light = [...shape.pixels.lights].reverse().find(({ x, y }) => isNear([x, y]));
 
 	if (light) {
@@ -151,7 +144,6 @@ export const removeLight = (shape: TPixelShape, id: string) => {
 	}
 };
 
-/** The light the keys work on: the picked one, while the lights are in hand. */
 const lightInHand = () => {
 	const state = editor();
 	const options = pixelOptions();
@@ -199,7 +191,6 @@ const withLight = (pixels: TPixels, light: TPixelLight): TPixels => ({
 		: [...pixels.lights, light],
 });
 
-/** How much of a picture a light changes: what a lamp reaches, and all of it for the sun. */
 const boxOfLight = ({ kind, x, y, reach }: TPixelLight, { width, height }: TPixels): IPixelBox =>
 	kind === "lamp"
 		? {
@@ -311,7 +302,6 @@ export interface IShiningBlock {
 	layerId: string;
 	placed: TPlacedBlock;
 	isOn: boolean;
-	/** From where in the picture, and how far. */
 	lamps: { x: number; y: number; reach: number }[];
 }
 

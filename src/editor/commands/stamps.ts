@@ -122,7 +122,6 @@ export const stampAlongLine = () => {
 	state.select({ ...NO_SELECTION, shapeIds: [pair.line.id] });
 };
 
-/** The selected shapes whose stamps are drawn now. */
 const stampedSelected = (state = editor()) => {
 	const scene = sceneOf(state.doc, state.time);
 
@@ -229,8 +228,6 @@ export const expandStamps = () => {
 					copy.groupId = group.id;
 					copy.isHidden = false;
 					copy.follow = null;
-					// Where the stamp shows it, less the shape's own effects, which the copy has
-					// too: what moves the group it's in stays, what's the shape's own plays again.
 					const carried = multiply(member.matrix, invert(matrixOfShape(member.shape)));
 					const own = matrixOfShape(poseShape(doc, member.base, state.time, false));
 					const matrix = multiply(placement, multiply(carried, own));
@@ -240,7 +237,6 @@ export const expandStamps = () => {
 						copy.linkId = linkId;
 						copy.transform = { ...copy.transform, ...transform };
 					} else {
-						// Slanted by a line that's stretched one way: its points take the matrix.
 						copy.points = copy.points.map((point) => {
 							const [x, y] = applyMatrix(matrix, [point.x, point.y]);
 

@@ -28,10 +28,8 @@ const kindsFor = (query: string) => {
 };
 
 interface IKindSectionProps {
-	/** What's searched for in the settings. */
 	query: string;
 	onPickExample: (example: IPatternExample) => void;
-	/** What the panel's owner asks besides. */
 	children?: ReactNode;
 }
 

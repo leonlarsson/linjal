@@ -42,7 +42,6 @@ test("a part of the loop is named, plays alone, is dragged longer and is exporte
 
 	await act(page, (s) => s.setPlaying(false));
 
-	// The bar is dragged as it is, and by its end, each as one step.
 	const bar = page.getByRole("button", { name: "Walk", exact: true }).last();
 	const box = await bar.boundingBox();
 

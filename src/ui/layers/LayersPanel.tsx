@@ -54,17 +54,13 @@ interface ILayerRowProps {
 	place: IRowPlace;
 	/** How far down the list it is drawn, in px. */
 	top: number;
-	/** How many groups it's inside: drawn that many steps in. */
 	depth: number;
 	/** The bottom shape of a clipped group: what's above it shows only inside it. */
 	isMask: boolean;
-	/** One of several linked copies of the same drawing. */
 	isLinked: boolean;
 	isSelected: boolean;
-	/** One of its own layers is what's in hand, and wears the stronger color. */
 	isRoundInHand: boolean;
 	isEditing: boolean;
-	/** Whether keyframes move it, and whether effects do. */
 	motion: IMotionKinds;
 	isRenaming: boolean;
 	onRename: (isRenaming: boolean) => void;
@@ -73,7 +69,6 @@ interface ILayerRowProps {
 	onDragOver: (side: "above" | "below" | null) => void;
 }
 
-/** What a dragged row carries: a shape's id or a group's. */
 const draggedFrom = (data: string) => {
 	const [kind, id] = data.split(":");
 
@@ -92,11 +87,8 @@ interface IGroupRowProps {
 	top: number;
 	depth: number;
 	isUnfolded: boolean;
-	/** Whether keyframes or effects move it or, while it's folded, anything in it. */
 	motion: IMotionKinds;
-	/** Every one of its shapes is selected. */
 	isSelected: boolean;
-	/** Some are. */
 	isPartlySelected: boolean;
 	isRenaming: boolean;
 	onRename: (isRenaming: boolean) => void;
@@ -132,7 +124,6 @@ const MotionMarks = ({ motion, holder }: { motion: IMotionKinds; holder?: string
 	);
 };
 
-/** A group's own row: fold it, pick it, name it, hide or lock everything in it. */
 const GroupRow = ({
 	group,
 	place,
@@ -187,7 +178,6 @@ const GroupRow = ({
 				}
 
 				if (dropSide === "below" && isUnfolded) {
-					// Under an open group's row is inside it, on top.
 					dropInLayers(dragged, { intoGroupId: group.id });
 				} else {
 					dropInLayers(dragged, { besideGroupId: group.id, side: dropSide });
@@ -457,7 +447,6 @@ const layerRows = (
 
 		return path;
 	};
-	// Everything in each group, top first, and each clipped group's bottom shape.
 	const members = new Map<string, TShape[]>();
 	const maskIds = new Set<string>();
 
@@ -488,7 +477,6 @@ const layerRows = (
 			continue;
 		}
 
-		// The groups this shape is in that the one above it wasn't get their rows first.
 		let shared = 0;
 
 		while (shared < path.length && open[shared]?.id === path[shared].id) {
@@ -541,7 +529,6 @@ const idOfRow = (row: TLayerRow) =>
 				? row.placed.id
 				: row.shape.id;
 
-/** The rows with a picture's own under it. */
 const withPictureRows = (
 	rows: TLayerRow[],
 	picture: TPixelShape | null,
@@ -568,7 +555,6 @@ const ROW_HEIGHT = 26;
 /** Rows drawn beyond each end of what's in view, so a quick scroll doesn't show a gap. */
 const SPARE_ROWS = 8;
 
-/** Scrolls the list to a row that's out of sight. */
 const showRow = (list: HTMLElement, at: number) => {
 	const top = at * ROW_HEIGHT;
 
@@ -614,7 +600,6 @@ export const LayersPanel = () => {
 		rows.length,
 	);
 
-	// The list's own height, to know how many rows fit.
 	useEffect(() => {
 		const element = list.current;
 
@@ -645,7 +630,6 @@ export const LayersPanel = () => {
 		}
 
 		const picked = new Set(state.selection.shapeIds);
-		// The outermost group that was picked whole stands for the shape; those around it open.
 		const path = pathOfGroup(state.doc, first.groupId);
 		const wholeAt = path.findIndex((group) =>
 			membersOf(state.doc, group.id).every((shape) => picked.has(shape.id)),
@@ -672,7 +656,6 @@ export const LayersPanel = () => {
 		// Only when the selection changes: typing in the search mustn't move the list.
 	}, [firstSelectedId]);
 
-	// The same for a block picked on the canvas, whose layer is opened.
 	const firstPickedId = pickedBlockIds[0];
 	useEffect(() => {
 		const layer = picture?.pixels.layers.find(
@@ -710,7 +693,6 @@ export const LayersPanel = () => {
 		fallback: "input",
 		isGone: (item) => !rows.some((row) => idOfRow(row) === item.dataset.layerRow),
 	});
-	/** The row the keyboard is on, when it's on a row's name. */
 	const rowInHand = () => {
 		const name = document.activeElement;
 		const id = name?.matches("[data-layer-name]")
@@ -795,7 +777,6 @@ export const LayersPanel = () => {
 		"Mod+F",
 		() => {
 			setPreferences({ isLayersFolded: false });
-			// Unfolding draws the box; it can take the keyboard a moment later.
 			setTimeout(() => {
 				search.current?.focus();
 				search.current?.select();

@@ -52,10 +52,8 @@ export interface ILookTarget {
 	set: (property: string, value: TKeyValue) => void;
 	/** Takes a property's keyframes away, as part of the change named by `coalesce`. */
 	clearAnimatable: (property: string, coalesce: string) => void;
-	/** The shapes whose look this is, for keyframe buttons; empty for the brush. */
 	shapeIds: string[];
 	swatches: string[];
-	/** Tells the sections of one inspector from another's, for remembering which are folded. */
 	idPrefix: string;
 }
 
@@ -170,7 +168,6 @@ export const StrokeSection = ({ target }: ILookSectionProps) => {
 							const picked = WIDTH_PROFILES.find((profile) => profile.id === id);
 
 							if (id === "custom") {
-								// Starts from one width, with its two ends to drag.
 								if (stroke.widthProfile.length === 0) {
 									target.change((look) => {
 										look.stroke.widthProfile = [
@@ -294,7 +291,6 @@ export const StrokeSection = ({ target }: ILookSectionProps) => {
 };
 
 interface IFillSectionProps extends ILookSectionProps {
-	/** What a shape can be filled with besides a paint, under it. */
 	after?: ReactNode;
 }
 

@@ -105,7 +105,6 @@ interface IPaintFieldProps {
 	onChange: (paint: TPaint | null) => void;
 	/** Strokes take colours and gradients only, and always have a paint. */
 	isForStroke?: boolean;
-	/** The colour a fill starts with when switched on from None. */
 	fallbackColor?: string;
 	swatches?: string[];
 	/**
@@ -114,7 +113,6 @@ interface IPaintFieldProps {
 	 * the setting is changed that it can move.
 	 */
 	action?: ReactNode;
-	/** What it paints is switched off: the kind and the colour are shown greyed. */
 	disabled?: boolean;
 	/**
 	 * It paints one surface (a pattern's margin): Fit to and Flat per surface would change
@@ -196,7 +194,6 @@ export const PaintField = ({
 						max={180}
 						step={1}
 						suffix="°"
-						// An angle typed here lays it across the whole box again, whatever line was dragged on the canvas.
 						onChange={(gradientAngle) => onChange({ ...value, gradientAngle, gradientLine: null })}
 					/>
 				</>

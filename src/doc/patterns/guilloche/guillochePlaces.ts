@@ -6,7 +6,6 @@ export interface IPlace {
 	y: number;
 }
 
-/** The shape places are given in, wide by tall. */
 const COMPOSED_FOR = 16 / 9;
 
 /** How far from either end nothing moves as the picture gets longer or shorter, in shorter sides. */
@@ -16,9 +15,7 @@ const HELD_AT_ENDS = 0.25;
 interface IFitting {
 	/** How large its parts still are in a square one. */
 	least: number;
-	/** They're spread evenly from end to end, whatever is near one. */
 	isSpread?: boolean;
-	/** They're as much wider or narrower as the picture is longer or shorter: bands side by side. */
 	fillsUp?: boolean;
 	/** They lie as much nearer its middle line as they're smaller, so what bends does so as gently. */
 	isFlattened?: boolean;

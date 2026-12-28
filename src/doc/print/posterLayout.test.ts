@@ -10,7 +10,6 @@ import { floorOf, layOutPrint, printOrientationOf } from "./printLayout";
 const MM = 72 / 25.4;
 const WIDE = { width: 1600, height: 900 };
 
-/** The box round a path's corners and handles. */
 const boxOf = (path: TPath) =>
 	boundsOf(
 		path.flatMap((segment): TVec[] => {
@@ -51,7 +50,6 @@ describe("layOutPrint with several sheets", () => {
 		const { columnCount = 0, rowCount = 0, finished = { width: 0, height: 0 } } = poster ?? {};
 		expect(pages).toHaveLength(columnCount * rowCount);
 		const [ax, ay] = pages[0].artworks[0].matrix.slice(4);
-		/** Where a sheet's part of the picture is on the finished poster. */
 		const parts = pages.map(({ artworks: [{ matrix, clip }] }) => {
 			// The same size on every sheet, and only moved from one to the next.
 			expect(matrix.slice(0, 4)).toEqual([scale, 0, 0, scale]);
@@ -108,7 +106,6 @@ describe("layOutPrint with several sheets", () => {
 			};
 
 			for (const { path, lineWidth } of marks) {
-				// Each line by itself: one down the left and one along the top are round everything.
 				const runs = path.reduce<(typeof path)[]>((all, segment) => {
 					if (segment[0] === "M" && lineWidth !== null) {
 						all.push([]);

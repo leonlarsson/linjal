@@ -18,7 +18,6 @@ export const readoutsKind: IPatternKind = {
 	randomCounts: [6, 6],
 	picture: { size: 40, count: 1, lineWidth: 1 },
 	simpleOwn: ["readouts.instrument", "readouts.detail"],
-	// The paper, the ink, then the accents: one to a card.
 	colorSets: [
 		{ name: "Lab notebook", colors: ["#efede6", "#1c1c1a", "#e4472b"] },
 		{ name: "Night bench", colors: ["#111214", "#e9e6dd", "#ff9d2e"] },

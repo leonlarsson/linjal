@@ -39,12 +39,10 @@ import type { IReadyMotion } from "./types";
 /** How lively a part can be: a small thing hops and spins, a large one would make the page lurch. */
 const nimbleness = (part: IPart) => lerp(1, 0.3, Math.min(part.bulk * 2.2, 1));
 
-/** How far a part can lean: a large one that tilts looks like a mistake. */
 const leaning = (part: IPart) => 1 - Math.min(part.bulk * 5, 1);
 
 const foot = (part: IPart): TVec => [part.middle[0], part.box.maxY];
 
-/** A line thin beside the drawing, for what has none of its own. */
 const hairline = (stage: TStage) => Math.min(Math.max(stage.size * 0.011, 1.4), 7);
 
 /** Each shape of a part, one a little after the other within the part's turn. */
@@ -129,13 +127,11 @@ const drawOut = (stage: TStage, shape: TShape, turn: ITurn) => {
 	]);
 };
 
-/** A stroke takes colours and the plain gradients: any other paint gives it its main colour. */
 const lineOf = (paint: TPaint): TPaint =>
 	paint.kind === "solid" || paint.kind === "linear" || paint.kind === "radial"
 		? paint
 		: { kind: "solid", color: mainColorOf(paint) };
 
-/** The colour each line of a mesh has a surface of beside it. */
 const colorsBeside = (shape: TShape) => {
 	const colors = new Map<string, string>();
 
@@ -343,7 +339,6 @@ export const COMING_IN: IReadyMotion[] = [
 		order: null,
 		cutsWords: true,
 		make: (stage) => {
-			// What goes along a line is nowhere near a window's edge when it comes: it grows on its line.
 			for (const part of stage.parts.filter(stage.rides)) {
 				const { at, span } = stage.comesIn(part);
 				stage.pose(part, [
@@ -362,7 +357,6 @@ export const COMING_IN: IReadyMotion[] = [
 
 			for (const { parts, box } of rowsOf(stage.parts.filter((part) => !stage.rides(part)))) {
 				const height = box.maxY - box.minY;
-				// What also floats or waves needs room at the window's edge, or it's cut there.
 				const pad =
 					Math.max(height * 0.02, stage.size * 0.008) + (stage.isJoined ? stage.size * 0.03 : 0);
 				// The window is open to the sky while things come up into it, and to the ground while
@@ -397,7 +391,6 @@ export const COMING_IN: IReadyMotion[] = [
 
 				for (const part of parts) {
 					const lean = 9 * leaning(part) * stage.amount;
-					// A long thing that leans has an end that sticks up: it starts that much lower.
 					const reach =
 						height +
 						pad * 3 +
@@ -503,7 +496,6 @@ export const COMING_IN: IReadyMotion[] = [
 							},
 							{
 								at: out.at + out.span,
-								// Stretched from its foot, it stands that much taller: all of it goes.
 								y: stage.doc.height - part.box.minY + part.height * squash * 0.6 + 4,
 								scaleX: 1 - squash * 0.3,
 								scaleY: 1 + squash * 0.6,
@@ -590,7 +582,6 @@ export const COMING_IN: IReadyMotion[] = [
 		make: (stage) => {
 			for (const part of stage.parts) {
 				const [dx, dy] = [part.middle[0] - stage.middle[0], part.middle[1] - stage.middle[1]];
-				// What the rest lies on is there to fly to: it opens where it is.
 				const flies = 1 - Math.min(part.bulk * 3, 1);
 				const own = Math.atan2(dy, dx) + (stage.chance(part, "way") - 0.5) * 2.4;
 				const far =
@@ -606,7 +597,6 @@ export const COMING_IN: IReadyMotion[] = [
 					stage.amount;
 				const size = lerp(0.72, lerp(0.35, 0.8, stage.chance(part, "size")), flies);
 				const { at, span } = stage.comesIn(part);
-				// Across and down each go at a pace of their own, which bends the way it takes.
 				stage.pose(part, [
 					{ at, x, ease: [0.12, 0.9, 0.28, 1] },
 					{ at: at + span, x: 0 },
@@ -663,7 +653,6 @@ export const COMING_IN: IReadyMotion[] = [
 			for (const part of stage.parts) {
 				const x = stage.middle[0] - part.middle[0];
 				const y = stage.middle[1] - part.middle[1];
-				// What lies round the middle comes round to its place as it opens.
 				const curl = stage.inRow ? 0 : -55 * stage.amount;
 				const isMiddle = Math.hypot(x, y) < stage.size * 0.04;
 				const { at, span } = stage.comesIn(part);
@@ -921,7 +910,6 @@ export const COMING_IN: IReadyMotion[] = [
 		cutsWords: true,
 		whyOff: (stage) => (stage.inRow ? null : "Needs letters or parts that stand in a row."),
 		make: (stage) => {
-			// What lies on another part (a mark's waves) is typed with it.
 			const typed = stage.parts.filter((part) => part.on === null);
 			const order = [...typed].sort((a, b) => a.turn - b.turn);
 			const hostOf = (part: IPart): IPart => (part.on ? hostOf(part.on) : part);
@@ -1019,13 +1007,11 @@ export const COMING_IN: IReadyMotion[] = [
 		make: (stage) => {
 			const shapes = stage.parts.flatMap((part) => part.shapes.map((shape) => ({ part, shape })));
 			const spots = shapes.map(({ shape }) => spotsOn(shape));
-			// A mirrored or turned shape has its dots as many times over as it's drawn.
 			const all =
 				spots.reduce(
 					(sum, one, i) => sum + one.area * symmetryMatrices(shapes[i].shape).length,
 					0,
 				) || 1;
-			/** How far apart the dots lie on the page: as close as that many of them can. */
 			const apart = Math.sqrt(all / MOST_DOTS);
 			shapes.forEach(({ part, shape }, i) => {
 				const scale = sizeOnPage(shape);
@@ -1118,7 +1104,6 @@ export const COMING_IN: IReadyMotion[] = [
 /** More glowing shapes than this would make every frame wait: each is a blur of its own. */
 const MOST_GLOWING = 40;
 
-/** How many dots a drawing gathers from, all together. */
 const MOST_DOTS = 900;
 
 const glowReach = (stage: TStage) => Math.min(Math.max(stage.size * 0.035, 4), 40);

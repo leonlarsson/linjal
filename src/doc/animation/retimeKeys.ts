@@ -22,7 +22,6 @@ export const spanOfKeys = (tracks: TTrack[], picked: Set<string>) => {
 
 const BACKWARDS: Partial<Record<TEase, TEase>> = { easeIn: "easeOut", easeOut: "easeIn" };
 
-/** A keyframe's way to the next one, as it is when played the other way round. */
 const easeBackwards = (key: TKeyframe): Pick<TKeyframe, "ease" | "easeCurve"> => {
 	if (key.ease === "custom" && key.easeCurve) {
 		const [x1, y1, x2, y2] = key.easeCurve;
@@ -101,13 +100,11 @@ export const repeatKeys = (
 				continue;
 			}
 
-			// Copied as plain data: the keyframe may be a draft of the document being changed.
 			const copy: TKeyframe = JSON.parse(JSON.stringify(key));
 			made.push({ ...copy, id: newId(), time: Math.min(time, duration) });
 		}
 	}
 
-	// Where a join was skipped, the keyframe at the run's end leads on as the first one did.
 	const first = run.find((key) => Math.abs(key.time - start) < SAME_TIME);
 
 	if (first) {

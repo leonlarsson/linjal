@@ -26,7 +26,6 @@ import {
 } from "./symmetry";
 import { DEFAULT_SYMMETRY, type INextLine } from "./symmetryOptions";
 
-/** Draws a line through a few places on the page, as a tool does. */
 const drawLine = (spots: TVec[]) => {
 	const frame = symmetryInHand()?.frame;
 
@@ -43,7 +42,6 @@ const drawLine = (spots: TVec[]) => {
 	return id;
 };
 
-/** Where a shape's first point shows on the page at a time. */
 const placeOf = (id: string, time = editor().time): TVec => {
 	const posed = sceneOf(editor().doc, time).byId.get(id);
 	const point = posed?.shape.points[0];
@@ -92,7 +90,6 @@ describe("what's drawn with symmetry", () => {
 		moveSymmetryCenter([200, 100]);
 		const id = drawLine([[260, 100]]);
 		expect(shapeOf(id).origin).toEqual([200, 100]);
-		// The drawing is moved: the center goes with it.
 		editor().commit((draft) => {
 			draft.shapes[0].transform.x += 50;
 		});
@@ -147,7 +144,6 @@ describe("spin", () => {
 		const first = drawLine([[500, 200]]);
 		editor().setTime(1.25);
 		const second = drawLine([[560, 240]]);
-		// The first line that moves makes the loop long enough for one step at a calm pace.
 		expect(editor().doc.animation.duration).toBe(4);
 		expect(shapeOf(first).effects[0].amount).toBeCloseTo(1 / 6, 6);
 		expect(shapeOf(second).effects[0].amount).toBeCloseTo(-1 / 6, 6);
@@ -266,7 +262,6 @@ describe("starting from a drawing made elsewhere", () => {
 			["spin", -1],
 			["breathe", 0.05],
 		]);
-		// It starts from where it was drawn, at whatever moment that is.
 		expect(distance(placeOf(id), [360, 250])).toBeLessThan(1e-6);
 		// Its copies lie as the other line's do when nothing has turned it.
 		const { frame } = symmetryInHand() ?? {};

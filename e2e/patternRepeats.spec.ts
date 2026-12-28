@@ -17,7 +17,6 @@ const openPattern = async (
 	await expect(page.getByRole("button", { name: `${width} × ${height}` })).toBeVisible();
 };
 
-/** What an item of the Export menu saves. */
 const saved = async (page: Page, item: RegExp) => {
 	await page.getByRole("button", { name: "Export", exact: true }).click();
 	const download = page.waitForEvent("download");
@@ -50,7 +49,6 @@ const TILES: Partial<TPatternSettings>[] = [
 	{ kind: "wash", size: 60, count: 5 },
 ];
 
-/** The most any pixel differs between two by two of a tile and the same sheet drawn in one go. */
 const worstOff = async (page: Page, pattern: Partial<TPatternSettings>, tile = pattern) => {
 	await openPattern(page, tile);
 	const png = addressOf(await saved(page, /^PNG (One tile, )?\d/), "png");
@@ -139,7 +137,6 @@ test("tiles laid by a stylesheet leave no line between them, at any zoom", async
 
 		for (const [name, image] of Object.entries(grounds)) {
 			for (const zoom of [0.9, 1, 1.1, 1.5]) {
-				// Where anything shows through, what's behind it changes the picture.
 				const over = async (color: string) => {
 					await shown.setContent(
 						`<style>body{margin:0;background:${color}}div{zoom:${zoom};height:${450 / zoom}px;background:${image} 0 0/256px 192px}</style><div></div>`,
@@ -188,7 +185,6 @@ test("a pattern is made a tile, looked at with its copies and saved as one", asy
 	await expect(tiles).toHaveText("Tiles · 3 × 3");
 	await expect(zoom).not.toHaveText(before);
 	await page.getByRole("button", { name: "Half-drop", exact: true }).click();
-	// A whole number of cells goes into a tile, and it says at what size.
 	await expect(page.getByText(/^60\.2 × 59\.1 px/)).toBeVisible();
 
 	await tiles.click();
@@ -217,7 +213,6 @@ test("a pattern is made a tile, looked at with its copies and saved as one", asy
 	const repeats = page.getByRole("switch", { name: "Repeats" });
 	await expect(repeats).toHaveCount(0);
 	await expect(tiles).toHaveCount(0);
-	// It comes back with a kind that can.
 	await page.getByRole("button", { name: "Hexagons" }).click();
 	await expect(repeats).toBeChecked();
 });
@@ -259,7 +254,6 @@ test("a pattern is copied as CSS that draws it, and saved as a file where that's
 	await openPattern(page, { kind: "hexagons", size: 60, colors: COLORS });
 	expect(await copied("background: #")).toMatch(/ center\/cover no-repeat;$/);
 
-	// A fine one is large, and can be a file with a rule that points to it.
 	const fine = { kind: "flow", variant: "tapered", size: 14, colors: COLORS } as const;
 	await openPattern(page, { ...fine, repeats: true }, [800, 800]);
 	await copied("background: #0b132b url(");
@@ -291,7 +285,6 @@ test("a tile in the editor's dialog stays a pattern that can be changed", async 
 		[true, false],
 		[null, true],
 	]);
-	// The whole pattern is one row in the layers, and it's changed as any other is.
 	await page.locator("[data-group-name]", { hasText: "Hexagons" }).click();
 	await page.keyboard.press("Shift+G");
 	const dialog = page.getByRole("dialog", { name: "Change pattern" });

@@ -31,7 +31,6 @@ const TOOL_ICONS: Record<TToolId, TIconName> = {
 	pixels: "pixel",
 };
 
-/** The brush's two colours, at the foot of the rail: what the next line and fill will be. */
 const BrushColors = () => {
 	const brush = useEditor((s) => s.brush);
 	const setBrush = useEditor((s) => s.setBrush);
@@ -65,11 +64,9 @@ const BrushColors = () => {
 	);
 };
 
-/** The tools, Generate pattern and the brush's colors: what a narrow window's rail lays out in columns. */
 const SLOT_COUNT = TOOL_RAIL.filter(Boolean).length + 2;
 const DIVIDER_COUNT = TOOL_RAIL.filter((entry) => entry === null).length + 1;
 
-/** The vector tools. */
 const VectorRail = () => {
 	const tool = useEditor((s) => s.tool);
 	const setTool = useEditor((s) => s.setTool);

@@ -9,7 +9,6 @@ import { ArtboardSection, BackgroundSection, PaletteSection } from "../sections/
 
 import type { IScopeTabs } from "./tabTypes";
 
-/** The brush as something the style sections work on, as they do on a shape. */
 const brushTarget = (look: ILook, swatches: string[]): ILookTarget => {
 	const change = (recipe: (brush: ILook) => void) => {
 		const { brush, setBrush } = useEditor.getState();
@@ -29,7 +28,6 @@ const brushTarget = (look: ILook, swatches: string[]): ILookTarget => {
 	};
 };
 
-/** How the next shapes drawn will look. */
 const BrushTab = ({ swatches }: { swatches: string[] }) => {
 	const target = brushTarget(
 		useEditor((s) => s.brush),

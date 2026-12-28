@@ -15,8 +15,6 @@ import { NotWantedError, openWorkerPool } from "../workers/workerPool";
 
 import type { IPiece, IPieceWork, ITrack, ITrackWork } from "./patternPieces";
 
-/** The pictures in the settings column, of the pattern in hand: its color sets, and its sliders' tracks. */
-
 /**
  * One worker, let go of once it's been idle a while: the picture itself comes first. Where there
  * are no workers there are no such pictures, since the page would stand still for each of them.
@@ -71,7 +69,6 @@ const setsDone = () =>
 				tellSetsDone.push(resolve);
 			});
 
-/** A pattern left alone this long has its pictures drawn. */
 const REST_MS = 350;
 type TSetPictures = ReadonlyMap<string, ImageBitmap>;
 
@@ -211,7 +208,6 @@ export const canStay = (before: TPatternSettings, now: TPatternSettings) => {
 	return isOnlyNudged(was, is) || JSON.stringify({ ...was, seed: is.seed }) === JSON.stringify(is);
 };
 
-/** The last answer: every track in the column asks it about the same two. */
 let lastAsked: { before: TPatternSettings; now: TPatternSettings; canStay: boolean } | null = null;
 
 const canStayFor = (before: TPatternSettings, now: TPatternSettings) => {
@@ -223,14 +219,11 @@ const canStayFor = (before: TPatternSettings, now: TPatternSettings) => {
 };
 
 interface ITrackOptions {
-	/** The pattern in hand. */
 	settings: TPatternSettings;
-	/** The same with the slider at another value. */
 	at: (value: number) => TPatternSettings;
 	min: number;
 	max: number;
 	step: number;
-	/** The size of the picture the pattern fills. */
 	picture: ISize;
 	/** How large the track is, in px; null while it's out of view. */
 	size: ISize | null;
@@ -250,7 +243,6 @@ export const trackWorkOf = ({
 }: Omit<ITrackOptions, "settings"> & { size: ISize }): ITrackWork => {
 	const count = Math.min(Math.max(Math.round(size.width / SLICE), 4), 6);
 	const pictures = Array.from({ length: count }, (_, i) => {
-		// Each slice shows the value in its middle.
 		const value = ((i + 0.5) / count) * (max - min);
 		const settings = { ...at(min + Math.round(value / step) * step), finishes: [] };
 
@@ -266,7 +258,6 @@ export const trackWorkOf = ({
  */
 export const trackKeyOf = (work: ITrackWork) => JSON.stringify(work);
 
-/** The tracks that are waited for, by who does. One nobody waits for is stopped. */
 const wantedTracks = new Map<object, string>();
 /** Those on their way, so one that's asked for again meanwhile is the same. */
 const tracksInHand = new Map<string, Promise<ImageBitmap | null>>();

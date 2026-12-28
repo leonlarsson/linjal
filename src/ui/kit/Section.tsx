@@ -21,7 +21,6 @@ import { Tooltip } from "./Tooltip";
 
 import styles from "./Section.module.css";
 
-/** Where a section's fold is remembered in this browser. */
 const storageKeyOf = (id: string) => `${APP_NAME.toLowerCase()}:section:${id}`;
 
 /** Whether the section was left open, or null when nothing is remembered (or storage is off). */
@@ -47,11 +46,9 @@ const rememberIsOpen = (id: string, isOpen: boolean) => {
 	}
 };
 
-/** The sections of a panel that fold together: what was last asked of all of them, and who's there. */
 interface ISectionFolds {
 	/** Counts up each time, so asking for the same again is still heard. */
 	asked: { count: number; isOpen: boolean };
-	/** A section says it's there and whether it's open; what it gets back takes that away again. */
 	tell: (id: string, isOpen: boolean) => () => void;
 }
 
@@ -116,7 +113,6 @@ interface ISectionProps {
 	title: string;
 	/** Not drawn: a section is named by its title alone. Kept so callers needn't change. */
 	icon?: TIconName;
-	/** The section's fields. */
 	children: ReactNode;
 	/**
 	 * A control at the right of the header, e.g. the feature's on/off Switch or an IconButton.
@@ -125,18 +121,12 @@ interface ISectionProps {
 	action?: ReactNode;
 	/** Open until it's folded for the first time. */
 	defaultOpen?: boolean;
-	/** Remembers in this browser whether it's open. Unique and stable, e.g. "inspector.stroke". */
 	id?: string;
 	/**
 	 * Shows the header alone: a list with nothing in it yet. Its fields are still found by the
 	 * panel's search.
 	 */
 	isHeaderOnly?: boolean;
-	/**
-	 * For a feature that's on or off as a whole (a stroke, a glow): its switch, at the start of
-	 * the header where another section has its arrow. On, the section is open; off, it's the
-	 * header alone, and a click anywhere on it switches it on.
-	 */
 	/**
 	 * The feature's own switch. With `disabledReason` it can't be switched on yet: the switch
 	 * is greyed and the reason is its tooltip; a `hint` says what it does, in a tooltip too.
@@ -146,18 +136,10 @@ interface ISectionProps {
 		onChange: (checked: boolean) => void;
 		disabledReason?: string;
 		hint?: string;
-		/**
-		 * The section folds by its arrow like any other, on or off, with the switch at the right
-		 * end of its header. Switching it on opens it, and off folds it.
-		 */
 		keepsArrow?: boolean;
 	};
 	/** A few quiet words after the title saying what's inside, shown while it's folded. */
 	summary?: ReactNode;
-	/**
-	 * Other words its panel's search finds it by, as it does by its title (whole, every field in
-	 * it): what someone might look for it as ("animate" for Motion, "colour" for Colors).
-	 */
 	keywords?: string;
 	/**
 	 * All there is in its tab, whose name the panel's header already says: no header of its own
@@ -217,7 +199,6 @@ export const Section = ({
 			rememberIsOpen(id, isOpen);
 		}
 	} else if (fold.wasHeaderOnly !== isHeaderOnly) {
-		// Just switched on, or given its first item: it opens, whatever its fold was.
 		isOpen = fold.wasHeaderOnly ? true : isOpen;
 		setFold({ id, isOpen, wasHeaderOnly: isHeaderOnly, askedCount });
 
@@ -235,7 +216,6 @@ export const Section = ({
 			rememberIsOpen(id, next);
 		}
 	};
-	// While its panel is searched, a section is open whatever its fold, and the fold is left alone.
 	const query = usePanelFilter();
 
 	if (isWholeTab && query === "") {
@@ -334,9 +314,7 @@ export const Section = ({
 };
 
 interface IMoreProps {
-	/** Remembers in this browser whether it's open. Unique and stable, e.g. "stroke-more". */
 	id: string;
-	/** The fields used less often. */
 	children: ReactNode;
 }
 

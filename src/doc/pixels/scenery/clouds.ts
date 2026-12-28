@@ -10,7 +10,6 @@ interface IPuff {
 	size: number;
 }
 
-/** What fills a drawn area with round heads: each as large as there's room for where it is. */
 const puffsIn = (area: IArea, seed: number): IPuff[] => {
 	const puffs: IPuff[] = [];
 	const step = 9;
@@ -42,7 +41,6 @@ const puffsIn = (area: IArea, seed: number): IPuff[] => {
 		}
 	}
 
-	// Small ones over the large, those below over those above.
 	return puffs.sort((one, other) => one.y - one.size * 0.6 - (other.y - other.size * 0.6));
 };
 
@@ -53,13 +51,11 @@ interface ICloudBank {
 	height: number;
 	seed: number;
 	scale: number;
-	/** How light it is, in shades. */
 	shade: number;
 }
 
 /** Clouds that pile up from a flat foot, lit from the right and violet below. */
 export const cloudBank = ({ area, width, height, seed, scale, shade }: ICloudBank): IBlockImage => {
-	// Heads swell a little past what was drawn, except at the foot, which is flat.
 	const over = area ? 9 : 0;
 	const [across, up] = [
 		Math.round((width + over * 2) * scale),
@@ -70,7 +66,6 @@ export const cloudBank = ({ area, width, height, seed, scale, shade }: ICloudBan
 	const pile = () =>
 		Array.from({ length: Math.round(9 + width / 9) }, () => {
 			const x = random();
-			// Highest in the middle, and what's higher is larger.
 			const room = Math.max(1 - Math.abs(x - 0.45) * 1.9, 0.06);
 			const size = height * (0.12 + room * 0.27 * (0.5 + random() * 0.6));
 

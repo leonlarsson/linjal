@@ -28,15 +28,11 @@ import { unknownKeysIn } from "./unknownKeys";
  */
 
 export interface IDocCheck {
-	/** Whether the editor will open it. */
 	opens: boolean;
-	/** Why it won't open: where in the document, and what's wrong there. */
 	errors: string[];
 	/** It opens, but this is dropped, ignored or never seen. */
 	warnings: string[];
-	/** Worth a look: right in some drawings and a mistake in others. */
 	notes: string[];
-	/** What's in it, to compare with what was meant. */
 	summary: Record<string, number> | null;
 }
 
@@ -411,10 +407,7 @@ export const checkDoc = (input: unknown): IDocCheck => {
 		}
 	}
 
-	// What a group holds lies together in the order of the shapes: opening moves it together,
-	// which changes what's drawn over what.
 	for (const group of doc.groups) {
-		// Something in a group inside this one is in this one too.
 		const isInside = (shape: TShape) => {
 			let parentId = shape.groupId;
 
@@ -439,7 +432,6 @@ export const checkDoc = (input: unknown): IDocCheck => {
 		}
 	}
 
-	// Shapes that are there for others: a line something rides, a text's line, a stamp's source, a mask.
 	const usedIds = new Set<string>();
 
 	for (const shape of doc.shapes) {

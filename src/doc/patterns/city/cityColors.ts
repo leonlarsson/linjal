@@ -20,17 +20,13 @@ export type TFacing = "up" | "light" | "shade" | "slopeLight" | "slopeShade" | "
 
 const lightOf = (color: string) => labOf(color)[0];
 
-/** The way to blue among hues, and the hue a low sun gives what it shines on, as Lab has them. */
 const BLUE = [-0.02, -1];
 const SUNSET = [0.075, 0.115];
 /** How far round from the night's blue, by way of red, a hue still goes back that way. */
 const TURNING = 3.75;
-/** How far round from blue, by way of violet, the last of the sun's glow is. */
 const AFTERGLOW = 0.95;
-/** What a window shows of a low sun. */
 const GLINT = "#ffd790";
 
-/** What the sun lays on water when it's low. */
 const SUN_ON_WATER = "#ffdf9e";
 
 /** What a beacon is lit in without a color of its own. */
@@ -67,7 +63,6 @@ export const cityColorsOf = (
 	const light = lightOf(lightest) < 0.75 ? mix(lightest, "#ffffff", 0.5) : lightest;
 	const own = colors.length > 1 ? colors.slice(1) : [mix(ground, isDark ? light : dark, 0.35)];
 	const ramp = own.length > 1 ? own : [mix(ground, own[0], 0.5), own[0]];
-	/** The colors buildings go through from the lowest to the tallest, in each set there is. */
 	const ramps = [
 		ramp,
 		...city.colorSets.map(({ colors: [first, ...rest] }) =>
@@ -88,7 +83,6 @@ export const cityColorsOf = (
 		return colorOfLab([L + (Math.max(0.97, L) - L) * by, A * (1 - by * 0.5), B * (1 - by * 0.5)]);
 	};
 
-	/** The hue of its nights: a blue that leans to the set's own darkest color, as an ink does. */
 	const dusk = (() => {
 		const strong = Math.hypot(darkLab[1], darkLab[2]);
 		const own = strong < 0.02 ? BLUE : [darkLab[1] / strong, darkLab[2] / strong];
@@ -182,9 +176,7 @@ export const cityColorsOf = (
 
 		return dimmed(base, 1 - 0.3 * most * off * by, 0.3 * most * off * by);
 	};
-	/** What the left and the right side have of the light. */
 	const [left, right] = [fromLeft, 1 - fromLeft];
-	/** How much of a low sun each side has: a roof takes it at a slant. */
 	const SUNLIT: Record<TFacing, number> = {
 		up: 0.55,
 		light: left,
@@ -212,7 +204,6 @@ export const cityColorsOf = (
 	const lamp = mix(mix(ramp[ramp.length - 1], light, 0.55), "#ff8a24", 0.8);
 	/** How far what's lit outside is lit: nothing by day. */
 	const afterDark = smoothstep(0.12, 0.55, night);
-	/** Lit windows are near white by day, and warm once it's dark round them. */
 	const windowLight = mix(mix(light, "#ffffff", 0.15), "#ffc76a", 0.42 * afterDark);
 	const nature = ramp[0];
 	const treeIn = (color: string, isOwn: boolean) => ({
@@ -236,10 +227,8 @@ export const cityColorsOf = (
 		/** A building in the water before it: most of its light and its color are the water's. */
 		mirrorOf: (share: number, facing: TFacing, set: number) =>
 			mix(waterNow, faceOf(share, facing, set), 0.34),
-		/** The band along the near shore. */
 		shallows: mix(waterNow, atHour(isDark ? raised(water, 0.34) : raised(water, 0.85)), 0.42),
 		sunOnWater: { morning: sunlight(left), evening: sunlight(right) },
-		/** The same face, a little darker or lighter: a recess, a band of windows. */
 		inset: (share: number, facing: TFacing, amount: number, set = 0) => {
 			const face = faceOf(share, facing, set);
 
@@ -258,9 +247,7 @@ export const cityColorsOf = (
 		lawn: atHour(mix(ground, nature, isDark ? 0.62 : 0.6)),
 		path: atHour(mix(mix(ground, nature, 0.5), light, 0.34)),
 		tree: treeIn(nature, false),
-		/** A sort of tree with a color of its own. */
 		treesOf: (sort: number) => treeIn(city.trees[sort]?.color ?? nature, true),
-		/** What goes by with a color of its own. */
 		vehicleOf: (sort: number, facing: TFacing) =>
 			atHour(TONES[facing](city.traffic[sort]?.color ?? raised(light, 0.5)), SUNLIT[facing]),
 		water: waterNow,
@@ -272,10 +259,8 @@ export const cityColorsOf = (
 		/** A window with one of the city's lights on, so far on: it comes up over the wall it's in. */
 		windowAt: (at: number, share: number) =>
 			withAlpha(city.lights[at]?.color ?? windowLight, share),
-		/** What a street light lays on the ground, once it's dark. */
 		lampAt: (at: number, share: number) =>
 			withAlpha(city.lights[at]?.color ?? lamp, share * (city.lights[at]?.amount ?? 0) * afterDark),
-		/** What a car's lamps lay on the road. */
 		beam: withAlpha(lamp, 0.55 * afterDark),
 		beaconAt: (at: number, share: number) =>
 			withAlpha(city.lights[at]?.color ?? BEACON, share * afterDark),

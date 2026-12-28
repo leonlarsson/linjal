@@ -4,7 +4,6 @@ import { STARTERS } from "#/doc/starters";
 
 import { TEMPLATES } from "./templates";
 
-/** They're artboards to start on, offered as sizes. */
 const EMPTY = ["blank", "sprite"];
 
 describe("the templates", () => {

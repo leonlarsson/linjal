@@ -23,12 +23,9 @@ export const tileColorsOf = (colors: string[]): ITileColors => {
 };
 
 interface IPatternTileProps extends ITileColors {
-	/** The place its picture fills, to be measured. */
 	placeRef: Ref<HTMLSpanElement>;
 	name: string;
-	/** Beside the others, over all their rows. */
 	isLarge?: boolean;
-	/** What a press opens. */
 	picture: () => IPatternPicture;
 	children: ReactNode;
 }

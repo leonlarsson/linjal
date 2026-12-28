@@ -2,7 +2,6 @@ import type { z } from "zod";
 
 import { isRecord } from "#/lib/isRecord";
 
-/** Every setting something can hold, by the type of schema it's read with. */
 interface IDef {
 	type: string;
 	shape?: Record<string, z.ZodType>;

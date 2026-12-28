@@ -40,7 +40,6 @@ const surfaceUnder = (pointer: IPointer) => {
 	return null;
 };
 
-/** What the bucket pours: the brush's fill, or its stroke colour when it has none. */
 const bucketPaint = (): TPaint => {
 	const { brush } = editor();
 
@@ -123,7 +122,6 @@ export const bucketTool: ITool = {
 	},
 };
 
-/** The shape under the pointer and the fill a click there takes: the surface's own, or the shape's. */
 const styleUnder = (pointer: IPointer) => {
 	const posed = shapeAt(sceneNow(), pointer.doc, pickReach());
 
@@ -139,7 +137,6 @@ const styleUnder = (pointer: IPointer) => {
 	};
 };
 
-/** What's shown beside the pointer: the fill and the stroke's color a click takes. */
 const sampleOf = (
 	pointer: IPointer,
 	found: NonNullable<ReturnType<typeof styleUnder>>,
@@ -176,7 +173,6 @@ const backgroundSample = (pointer: IPointer, color: string, isTaken: boolean) =>
 	isTaken,
 });
 
-/** What's shown by the pointer: a shape's colors, or the background's. */
 const sampleUnder = (pointer: IPointer, isTaken: boolean) => {
 	const found = styleUnder(pointer);
 
@@ -200,7 +196,6 @@ export const eyedropperTool: ITool = {
 		const found = styleUnder(pointer);
 
 		if (!found) {
-			// On the artboard's background: its color, as a fill for new shapes.
 			const background = backgroundUnder(pointer);
 
 			if (background) {

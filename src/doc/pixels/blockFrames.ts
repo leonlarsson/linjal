@@ -82,7 +82,6 @@ const poseOf = (
 	...(isStill && { isStill }),
 });
 
-/** The same change made to another pose: moved as far, and with the same of its settings set. */
 const changedAlike = (how: TBlockPose, before: TPlacedBlock, after: TPlacedBlock): TBlockPose => {
 	const sets = { ...how.sets };
 
@@ -111,7 +110,6 @@ const changedAlike = (how: TBlockPose, before: TPlacedBlock, after: TPlacedBlock
 
 export interface IPosing {
 	frames: readonly TPixelFrame[];
-	/** The frame it's changed in. */
 	frameId: string;
 	/** In every frame alike, and not from this one on. */
 	isAll?: boolean;

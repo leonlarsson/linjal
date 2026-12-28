@@ -16,8 +16,6 @@ import { editor, enteredGroupOf, NO_SELECTION, selectedShapes } from "../store/s
 import { selectAll } from "./selecting";
 import { wholeGroupsIn } from "./unlocked";
 
-// ---------------------------------------------------------------- groups
-
 /**
  * Steps out of the group being worked inside, to the group around it or to the whole
  * document, leaving the group that was left selected. False when not inside one.
@@ -92,7 +90,6 @@ export const groupOfSelection = (rest: { name?: string; isClipped?: boolean } = 
 
 	const ids = new Set(state.selection.shapeIds);
 	const whole = wholeGroupsIn(state.doc, ids);
-	// What goes into the new group: each selected shape, or the outermost whole group around it.
 	const parents = new Set<string | null>();
 	const taken = new Map<string, string | null>();
 
@@ -179,7 +176,6 @@ export const ungroupSelection = () => {
 	});
 };
 
-/** The clipped groups the selection is in. */
 const clippedGroupsOfSelection = () => {
 	const state = editor();
 	const ids = new Set<string>();

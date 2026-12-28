@@ -207,7 +207,6 @@ export const dissolvePoint = (shape: TNetwork, pointId: string) => {
 		return false;
 	}
 
-	// Handles reach further once one curve does the work of two.
 	const reach = (edge: TEdge, from: TPoint): TVec =>
 		scale(farHandle(edge) ?? scale(sub(positionOf(middle), positionOf(from)), 1 / 3), 2);
 	const joined: TEdge = {
@@ -405,7 +404,6 @@ export const connectWithLine = (shape: TNetwork, fromId: string, toId: string) =
 
 			const edgeTime = (i + crossing.u) / pieces;
 
-			// At an edge's own end the point there is the crossing, found above.
 			if (edgeTime < 1e-3 || edgeTime > 1 - 1e-3) {
 				continue;
 			}
@@ -568,7 +566,6 @@ export const isPointSmooth = (shape: Pick<TShape, "edges">, pointId: string) => 
 	const [first, second] = handles;
 
 	if (handles.length === 2) {
-		// Where two edges meet, smooth means their handles make one straight line.
 		if (!first || !second) {
 			return false;
 		}

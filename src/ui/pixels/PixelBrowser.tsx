@@ -56,14 +56,11 @@ import { usePicture } from "./usePicture";
 
 import styles from "./PixelBrowser.module.css";
 
-/** A block in one of its versions, as the browser lists it. */
 interface IListed {
-	/** "oak", or "oak/autumn". */
 	name: string;
 	block: string;
 	version: string;
 	label: string;
-	/** Everything it's found by. */
 	words: string;
 	versionCount: number;
 	/** It's drawn from a model with depth, not straight as pixels. */
@@ -74,7 +71,6 @@ interface IListedGroup {
 	id: string;
 	name: string;
 	blocks: IListed[];
-	/** Each block's own versions too, for the search. */
 	all: IListed[];
 }
 
@@ -127,7 +123,6 @@ const listOf = (kit: TBlockKit): IListedGroup[] => {
 	return list;
 };
 
-/** A press that moves off its tile carries the block onto the canvas. */
 const startCarrying = (event: ReactPointerEvent, { block, version }: IListed) => {
 	if (event.button === 0 && event.pointerType !== "touch") {
 		dragBlockOut([event.clientX, event.clientY], () => takeBlock(block, version));
@@ -223,7 +218,6 @@ const BlockTiles = ({ blocks, pixels }: { blocks: IListed[]; pixels: TPixels }) 
 
 type TScenes = typeof import("#/doc/pixels/scenes");
 
-/** The scenes, fetched when they're first asked for. */
 let scenes: Promise<TScenes> | null = null;
 const loadScenes = () => {
 	scenes ??= import("#/doc/pixels/scenes");
@@ -231,7 +225,6 @@ const loadScenes = () => {
 	return scenes;
 };
 
-/** Their pictures, drawn once each, when all that stands in one is built. */
 const scenePictures = new Map<string, Promise<string>>();
 const pictureOfScene = ({ id, make }: IPixelScene) => {
 	let picture = scenePictures.get(id);
@@ -263,7 +256,6 @@ const ScenePicture = ({ scene }: { scene: IPixelScene }) => {
 	);
 };
 
-/** Whole pictures to open and take apart, each as a new document. Asked for once the blocks are here. */
 const Scenes = ({ query }: { query: string }) => {
 	const [loaded, setLoaded] = useState<TScenes | null>(null);
 	useEffect(() => {
@@ -320,7 +312,6 @@ const Scenes = ({ query }: { query: string }) => {
 	);
 };
 
-/** The most a search shows; more words find the rest. */
 const MOST_FOUND = 90;
 
 const Blocks = ({ query, pixels }: { query: string; pixels: TPixels }) => {
@@ -422,9 +413,7 @@ const Found = ({ name, count, children }: { name: string; count: number; childre
 interface IThing {
 	id: string;
 	name: string;
-	/** What it does. */
 	hint?: string;
-	/** Other words it's found by. */
 	tags?: string;
 }
 
@@ -437,7 +426,6 @@ interface IThingsProps<TThing extends IThing> {
 	onPick: (thing: TThing) => void;
 }
 
-/** Tools, textures or palettes: what a search finds of them, or all of them by group. */
 const Things = <TThing extends IThing>({
 	name,
 	query,
@@ -506,7 +494,6 @@ const PALETTES = [
 	},
 ];
 
-/** What a search finds among the tools, which have their own place on the rail. */
 const FoundTools = ({ query, pixels }: { query: string; pixels: TPixels }) => {
 	const isInHand = useEditor((s) => s.tool === "pixels");
 	const toolId = usePixelOptions((s) => s.toolId);

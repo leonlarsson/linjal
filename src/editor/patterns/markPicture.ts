@@ -12,7 +12,6 @@ const MARK_POINTS = [
 const MARK_MIDDLE = { x: 10, y: 10 };
 const MARK_SPAN = 13;
 
-/** How much of the picture's shorter side the mark spans. */
 const SHARE = 0.66;
 
 /** The moment it's drawn at, as a share of the way its paths and pulses go round: the clearest. */

@@ -12,7 +12,6 @@ import { useMediaQuery, useNarrowLayout, useTinyLayout } from "../shell/useMedia
 
 import { HomeFileMenu } from "./HomeFileMenu";
 
-/** Too narrow for the File menu too: the row under the bar has the ways in it holds. */
 const NO_ROOM_FOR_MENU = "(max-width: 345px)";
 
 interface IHomeBarProps {

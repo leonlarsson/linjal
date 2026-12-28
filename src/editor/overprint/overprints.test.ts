@@ -85,7 +85,6 @@ describe("a random print", () => {
 	});
 
 	const quiet = new Set(["plain", "rings", "land"]);
-	/** How many there are, one that's printed again counted once. */
 	const loudIn = ({ inks }: TOverprint) =>
 		new Set(
 			inks
@@ -219,7 +218,6 @@ test("a pattern brought in is printed as it's cropped, and one that repeats whol
 	};
 	const ink = inkOfOne(cropped);
 	expect(ink.pattern.crop).toEqual(crop);
-	// Turned with its plate, it's turned by both.
 	const turned = docOfOverprint({ ...before, inks: [{ ...ink, turn: 15, scale: 2 }] });
 	const mesh = turned.shapes.find(({ points }) => points.length > 20);
 	expect(mesh?.transform.rotation).toBeCloseTo(45);
@@ -254,7 +252,6 @@ test("an ink stays on the sheet, however far it's sent and however small it is",
 
 	for (const scale of [INK_SCALES.min, 1, INK_SCALES.max]) {
 		const { x, y } = heldOnSheet({ ...ink, x: 5, y: -5, scale });
-		// The disc's own edge, a quarter of the sheet's diagonal from its middle at full size.
 		const reach = (Math.hypot(print.width, print.height) / 4) * scale;
 		expect((x - 0.5) * print.width).toBeLessThan(reach);
 		expect((-0.5 - y) * print.height).toBeLessThan(reach);
@@ -384,7 +381,6 @@ describe("a print's link", () => {
 			},
 			"083bf048b911003f",
 		],
-		// The margin, texture, paper, ink and the pattern's version are all what a link leaves out.
 		[
 			"nothing but patterns",
 			{
@@ -415,7 +411,6 @@ describe("a print's link", () => {
 			},
 			"3639ee31d0aa0d54",
 		],
-		// Paper just to either side of where inks go from darkening it to lighting it up.
 		[
 			"a paper barely pale",
 			{ paper: { color: "#646464" }, inks: [{ pattern: {} }] },
@@ -460,7 +455,6 @@ describe("a print's link", () => {
 		],
 	])("of the first version, with %s, prints what it did", (_, held, fingerprint) => {
 		const list = buildDisplayList(docOfOverprint(overprintOfHeld(held) as TOverprint), 0);
-		// What it's called inside is new each time.
 		const named = list.groups.map(({ shapeId, drawnWithId, layers, ...rest }) => ({
 			...rest,
 			layers: layers?.map(({ id, ...layer }) => layer),

@@ -35,14 +35,12 @@ export type TExportFormat = "png" | "svg" | "pdf" | "gif" | "video" | "animatedS
 export interface IExportFormat {
 	id: TExportFormat;
 	label: string;
-	/** Its name inside a sentence: "Export animated SVG". */
 	noun: string;
 	description: string;
 	extension: string;
 	isAnimated: boolean;
 	/** Vector formats have no pixels to scale. */
 	hasScale: boolean;
-	/** The file can hold its loop several times over, for a longer one. */
 	canRepeat: boolean;
 }
 
@@ -156,9 +154,7 @@ export const spanOf = (doc: TDoc, span?: ISpan): ISpan => {
 
 export interface IExportOptions {
 	format: TExportFormat;
-	/** Pixels per document unit, for the formats made of pixels. */
 	scale: number;
-	/** The moment to draw, for the formats that are one frame. */
 	time: number;
 	/** The paper a PDF is laid on; A4 if left out. */
 	print?: TPrintSettings;
@@ -319,7 +315,6 @@ const breathe = async (signal?: AbortSignal) => {
 	signal?.throwIfAborted();
 };
 
-/** The largest picture a browser's canvas reliably makes: its longer side, and its pixels in all. */
 const MOST_CANVAS_SIDE = 16384;
 const MOST_CANVAS_PIXELS = 120_000_000;
 
@@ -339,7 +334,6 @@ const canvasToBlob = (canvas: HTMLCanvasElement) =>
 		canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("no picture"))), "image/png");
 	});
 
-/** A PNG that says how large it is in the real world, where that's asked for. */
 const withResolution = async (png: Blob, pixelsPerInch: number | undefined) => {
 	if (pixelsPerInch === undefined) {
 		return png;
@@ -356,10 +350,8 @@ const pixelSizeOf = (doc: TDoc, scale: number) => ({
 	height: Math.max(Math.round(doc.height * scale), 1),
 });
 
-/** How large the copies are that a large GIF's colors are looked for in, of the frame itself. */
 const COPY_SCALE = 0.25;
 
-/** The byte a GIF ends with. */
 const GIF_END = 0x3b;
 
 const exportGif = async (
@@ -388,7 +380,6 @@ const exportGif = async (
 	const everySoMany = (pixels: TPixels) =>
 		Math.max(Math.floor((pixels.width * pixels.height) / perFrame), 1);
 	const held = new Map<number, TPixels>();
-	// How far along it is: a frame drawn counts as one, a small copy or a frame written as less.
 	const LESS = 0.3;
 	const work = different * (1 + LESS) + others.length * LESS;
 	let done = 0;
@@ -449,7 +440,6 @@ const exportGif = async (
 	const opening = out[0].subarray(0, openingLength);
 	// Without what a GIF opens with, so the loops after it can start on it too.
 	out[0] = out[0].subarray(openingLength);
-	// Back and forth, the way home: the frames between the two ends, the last first.
 	const home = Array.from({ length: count - different }, (_, i) => out[different - 2 - i]);
 
 	return new Blob(
@@ -462,7 +452,6 @@ const exportGif = async (
 	);
 };
 
-/** A frame of a film as the encoder gave it, with what it said about it. */
 interface IPacket {
 	packet: EncodedPacket;
 	meta: EncodedVideoChunkMetadata | undefined;
@@ -551,7 +540,6 @@ const exportVideo = async (
 				},
 			);
 		} catch (error) {
-			// The encoder is let go of, whether it was stopped or failed.
 			await output.cancel();
 			throw error;
 		}
@@ -589,7 +577,6 @@ const exportVideo = async (
 	throw new Error("no video codec");
 };
 
-/** Of an animated SVG's progress, what looking at every moment is; writing it down is the rest. */
 const LOOKING_SHARE = 0.75;
 
 /** What's drawn is followed from moment to moment and written as motion (`doc/motionSvg`). */
@@ -612,7 +599,6 @@ const exportAnimatedSvg = async (
 			onProgress?.(((at + 1) / moments.length) * LOOKING_SHARE);
 		},
 	);
-	// None of them has more to do: what's left is the page's.
 	frames.close();
 	const writing = svg.write();
 	let step = writing.next();
@@ -666,7 +652,6 @@ const exportSpriteSheet = async (
 
 type TMovingFormat = "gif" | "video" | "animatedSvg" | "spriteSheet";
 
-/** The formats that move, each put together from its frames as they're made. */
 const MOVING: Record<
 	TMovingFormat,
 	(doc: TDoc, span: ISpan, options: IExportOptions, frames: IFrameMaker) => Promise<Blob>
@@ -699,7 +684,6 @@ const exportMoving = async (
 /** The document in a format, as a file's contents. */
 export const exportDoc = async (whole: TDoc, options: IExportOptions): Promise<Blob> => {
 	await blocksFor(whole);
-	// A slower or faster loop is the same document with its loop that much longer or shorter.
 	const isAnimated = EXPORT_FORMATS.some((each) => each.id === options.format && each.isAnimated);
 	const speed = options.speed ?? 1;
 	const doc = isAnimated ? retimeDoc(whole, 1 / speed) : whole;

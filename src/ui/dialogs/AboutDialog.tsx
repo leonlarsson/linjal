@@ -10,9 +10,7 @@ import styles from "./AboutDialog.module.css";
 interface IAboutDialogProps {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	/** Opens the pattern generator; left out on the patterns' own pages, which are the way to it. */
 	onOpenPatterns?: () => void;
-	/** Starts the pattern generator's tour, on its own page. */
 	onShowAround?: () => void;
 	/** Why the tour can't start just now. */
 	whyNoTour?: string;

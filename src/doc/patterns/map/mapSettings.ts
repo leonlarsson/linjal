@@ -80,7 +80,6 @@ const whyNoMapWords = ({ variant, map }: TPatternSettings) =>
 		? "Turn Names up first."
 		: null;
 
-/** A Map's parts go from none, by what its type has, to all it can hold. */
 const mapPart = (part: string, name: string, hint: string, thrown: [number, number] = [70, 130]) =>
 	percent(`map.${part}`, name, `${hint} 100% is what this type has.`, { max: 200, thrown });
 

@@ -38,7 +38,6 @@ const TURNS_IN = 20_000;
 const TURN_EASE = "cubic-bezier(0.35, 0, 0.3, 1)";
 /** How much of the place is in view before the first line sets out. */
 const IN_VIEW = 0.5;
-/** The most pixels a picture has: on a very large screen it's a little softer. */
 const MOST_PIXELS = 3.2e6;
 
 export interface IEaselHandle {
@@ -51,7 +50,6 @@ interface IEaselProps {
 	ref?: Ref<IEaselHandle>;
 	lines: IDrawnLine[];
 	colors: string[];
-	/** How many copies of the next line there are, and which color it has. */
 	copyCount: number;
 	tint: number;
 	/** Its one line isn't anyone's yet: it's drawn as the place comes into view. */
@@ -105,10 +103,8 @@ const shareOf = ([x, y]: TVec, { width, height }: ISize): TVec => [
 	(y - height / 2) / height,
 ];
 
-/** What a layer shows, or will once it's made. */
 interface ILayer {
 	canvas: HTMLCanvasElement | null;
-	/** Its lines and everything they were drawn by, in order. */
 	keys: string[];
 	/** Counts the times it was begun over, so an answer from before is known. */
 	round: number;
@@ -148,7 +144,6 @@ export const Easel = ({
 		[-1]: { canvas: null, keys: [], round: 0, turning: null },
 	});
 	const size = useSizeOf(place);
-	/** The one that draws itself shows whole, whatever the place's size. */
 	const lines = useMemo(
 		() =>
 			drawsItself && size
@@ -162,7 +157,6 @@ export const Easel = ({
 	const wet = useRef<{ spots: TVec[]; look: IInkLook }[]>([]);
 	const hand = useRef<{ spots: TVec[]; look: IInkLook; turn: TTurn; seconds: number } | null>(null);
 	const isWaiting = useRef(false);
-	/** Drawing the first line by itself; calling it stops that, with the line gone or whole. */
 	const show = useRef<((isWhole: boolean) => void) | null>(null);
 
 	/** Each line turns the other way from the one before. */
@@ -465,7 +459,6 @@ export const Easel = ({
 			stand();
 
 			if (drawsItself) {
-				// What was drawn to show how makes room for whoever is here.
 				ink.current?.clear();
 				stoodAt.current = 0;
 

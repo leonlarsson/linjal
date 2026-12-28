@@ -7,7 +7,6 @@ import { exportDoc } from "./index";
 interface ICopyPngOptions {
 	/** The moment it's of, in seconds. */
 	time: number;
-	/** Pixels per document unit. */
 	scale?: number;
 }
 

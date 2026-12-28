@@ -37,7 +37,6 @@ interface IKeptRowProps {
 	onChange: () => void;
 }
 
-/** A saved document, as a row: open it, duplicate it, delete it. */
 const KeptRow = ({ kept, onOpen, onChange }: IKeptRowProps) => {
 	return (
 		<li className={styles.row} data-open={kept.isOpen || undefined}>

@@ -32,7 +32,6 @@ export interface IFinishColor {
 	name: string;
 	hint: string;
 	auto?: string;
-	/** About what Auto looks like, for its swatch. */
 	autoColor?: string;
 	/** Whether the finish has no use for it as it is, so it isn't shown. */
 	isLeftOut?: (finish: TFinish) => boolean;
@@ -40,13 +39,10 @@ export interface IFinishColor {
 
 interface IFinishKind<K extends TFinishKind> {
 	name: string;
-	/** What it does, in a sentence. */
 	hint: string;
 	settings: TOwnSetting<TFinishOf<K>>[];
 	colors: IFinishColor[];
-	/** What another throw of its seed deals again, where it goes by one. */
 	throws?: string;
-	/** One of them in a few words. */
 	textOf: (finish: TFinishOf<K>) => string;
 	/** What one more starts with, where that isn't how the schema has it. */
 	startsWith?: Partial<TFinishOf<K>>;
@@ -614,7 +610,6 @@ const KINDS: { [K in TFinishKind]: IFinishKind<K> } = {
 
 const FINISH_KINDS = Object.keys(KINDS) as TFinishKind[];
 
-/** A finish's kind, whichever that is. */
 const kindOf = (kind: TFinishKind) => KINDS[kind] as unknown as IFinishKind<TFinishKind>;
 
 export const finishNameOf = ({ kind }: Pick<TFinish, "kind">) => KINDS[kind].name;
@@ -805,7 +800,6 @@ export const withLamps = (finishes: TFinish[], lamps: TPlacedLamp[]): TFinish[] 
 /** The lamps, to be added and moved on the picture; none where no finish is a light. */
 const placedLampsOf = (settings: Pick<TPatternSettings, "finishes">): IPlacedList | null => {
 	const { finishes } = settings;
-	// One more goes to the light set last.
 	const light = finishes.filter(isLight).at(-1);
 
 	if (!light) {

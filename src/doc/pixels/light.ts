@@ -13,7 +13,6 @@ export interface ILighting {
 	daylight: number;
 }
 
-/** Below this much daylight it gets darker faster, by this many shades more at none. */
 const EVENING = 0.6;
 const NIGHT = 1.9;
 /** How many shades a lamp has to add before all of what it lights takes its warmth. */
@@ -83,7 +82,6 @@ export const lightingOf = ({ lights, daylight }: ILighting, colorCount: number) 
 		shade: number,
 		nx: number,
 		ny: number,
-		/** A block that's built, and how much of its own lamps' light is on it here. */
 		built?: object,
 		own = 0,
 	) => {

@@ -5,8 +5,6 @@ import type { TPattern } from "../patternSchema";
 
 import { isFlatFigure, type TSplitFigure, type TSplitKind, woundOf } from "./splitFigures";
 
-/** What Split color is given: the figures the seed deals, how each stands, and a random look. */
-
 /** How a figure stands by itself, in degrees: turned, seen from above, and leaning. */
 const STANCES: Partial<Record<TSplitKind, [turn: number, tilt: number, angle: number]>> = {
 	ring: [0, 48, -20],
@@ -27,7 +25,6 @@ const STANCES: Partial<Record<TSplitKind, [turn: number, tilt: number, angle: nu
 
 export const stanceOf = (figure: TSplitKind) => STANCES[figure] ?? [0, 0, 0];
 
-/** Of the seed's own choice, those that are something by themselves whichever way they're drawn. */
 const DEALT: TSplitKind[] = [
 	"ring",
 	"knot",
@@ -61,7 +58,6 @@ const ROOMS: Partial<Record<TSplitKind, number>> = {
 	cube: 0.9,
 };
 
-/** How wide each is next to its height, where it's slim: more of those fit beside each other. */
 const WIDTHS: Partial<Record<TSplitKind, number>> = {
 	person: 0.6,
 	vase: 0.7,
@@ -137,7 +133,6 @@ export const figuresIn = ({
 			tilt: isFlat ? 0 : tilt + strays[1] * 9,
 			angle:
 				angle + strays[2] * (isFlat ? 5 : 9) + (isFlat && figure !== "person" ? turned * 0.6 : 0),
-			// Small ones want finer lines to be seen by.
 			lineScale:
 				count > 1 ? Math.sqrt(room) * Math.exp(lerp(1.7, -0.45, share) * split.finerBy) : 1,
 			letter: "A",
@@ -146,7 +141,6 @@ export const figuresIn = ({
 	});
 };
 
-/** Those with narrow parts or small sides are drawn in finer lines, or there'd be too few to see them by. */
 const FINENESS: Partial<Record<TSplitKind, number>> = {
 	letter: 0.62,
 	person: 0.6,
@@ -170,7 +164,6 @@ export const newSplitFigure = (id: string, what?: string): TSplitFigure => {
 	return SplitFigureSchema.parse({ id, figure, size: 0.5, turn, tilt, angle });
 };
 
-/** The styles as often as each is thrown. */
 const THROWN_STYLES = [
 	"scribble",
 	"scribble",

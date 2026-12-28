@@ -11,7 +11,6 @@ export const STILL_AT = 0.3;
 
 /** How many times larger than it shows a small picture is drawn before it's brought down. */
 const OVERSAMPLING = 4;
-/** The largest it's drawn: a document this large is fine enough as it is. */
 const LARGEST_DRAWN = 2048;
 
 /** A small picture of a kept document, in pixels: its whole artboard, as large as fits. */

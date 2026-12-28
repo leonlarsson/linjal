@@ -133,7 +133,6 @@ export const CellStrokes = ({ settings, ...rest }: TUnplacedProps) => {
 		rest.onChange({ scanlines: { ...scanlines, strokes } });
 	const isAuto = scanlines.strokes.length === 0;
 	const strokes = strokesIn(settings);
-	/** The color a stroke has by its place, where it has none of its own. */
 	const autoColorOf = ({ id }: TScanlinesStroke) => {
 		const at = strokes.findIndex((one) => one.id === id);
 

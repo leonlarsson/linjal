@@ -34,7 +34,6 @@ export type TOwnBrush = z.output<typeof OwnBrushSchema>;
 /** The brush in hand, and how it's put down. */
 export interface IStampInHand {
 	brush: TOwnBrush | null;
-	/** In the color or texture in hand, in place of its own. */
 	takesInk: boolean;
 	/** From one to the next along a stroke, in its own lengths: 0 draws a solid trail. */
 	spacing: number;
@@ -45,7 +44,6 @@ export interface IStampInHand {
 export const NO_STAMP: IStampInHand = { brush: null, takesInk: false, spacing: 1, varies: false };
 
 interface IStampPixel {
-	/** From the middle of the brush. */
 	x: number;
 	y: number;
 	of: string;

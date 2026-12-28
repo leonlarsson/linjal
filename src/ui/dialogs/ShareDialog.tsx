@@ -89,7 +89,6 @@ interface IShareDialogProps {
 	kind: TShareKind;
 	open: boolean;
 	onClose: () => void;
-	/** What's shared is called, for the dialog's description. */
 	name: string;
 	/** What it's of (`ISharedLink.of`): its links are shown, the others folded away. */
 	of: string;
@@ -106,7 +105,6 @@ interface ILinkRowProps {
 	onStop: () => void;
 }
 
-/** One of this browser's links, with Copy and Stop sharing. */
 const LinkRow = ({ link, meta, isDone, onCopy, onStop }: ILinkRowProps) => (
 	<li className={styles.row}>
 		<span className={styles.rowText}>
@@ -141,10 +139,8 @@ export const ShareDialog = ({ kind, open, onClose, name, of, request }: IShareDi
 	const links = allLinks.filter((link) => link.kind === kind);
 	const [seconds, setSeconds] = useState<number>(defaultSeconds);
 	const [made, setMade] = useState<ISharedLink | null>(null);
-	// What's open's own links (the one just made is shown above them), and the rest, folded away.
 	const ownLinks = links.filter((link) => link.of === of && link.id !== made?.id);
 	const otherLinks = links.filter((link) => link.of !== of);
-	// Each copy button shows a tick once its link is on the clipboard, by the link's id.
 	const { isDone, markDone } = useDone();
 	const copy = async (link: ISharedLink) => {
 		if (await copyLink(link)) {
@@ -179,9 +175,7 @@ export const ShareDialog = ({ kind, open, onClose, name, of, request }: IShareDi
 					await navigator.clipboard.writeText(link.url);
 					markDone(link.id);
 					notify("Link created and copied", link.url);
-				} catch {
-					// Left to Copy link.
-				}
+				} catch {}
 			}
 		} catch (error) {
 			if (error instanceof ShareError && error.isPaused) {
@@ -229,8 +223,6 @@ export const ShareDialog = ({ kind, open, onClose, name, of, request }: IShareDi
 			title={words.title}
 			description={words.description(name)}
 			closeLabel="Close"
-			// Making the link is the dialog's main action, in the footer beside Close; once it's
-			// made, the link and its Copy link are in the body, and the footer is Close alone.
 			confirm={
 				made
 					? undefined

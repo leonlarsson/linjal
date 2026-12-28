@@ -6,8 +6,6 @@ import { areaUnder, edgesOf, type IArea, isInArea, roughened } from "./area";
 import { hashAt, layeredNoise, newSheet } from "./sheet";
 import { drawBroadTree, drawFir } from "./trees";
 
-/** Hills, with a wood on them or grass. */
-
 interface IHill {
 	width: number;
 	height: number;
@@ -28,16 +26,13 @@ export const hillArea = ({ width, height, seed, top, hump }: IHill): IArea =>
 	});
 
 interface IWood {
-	/** The ground: the trees at its back stand out over it. */
 	area: IArea;
 	/** How far that is over its sides, so none is cut off there. */
 	overhang: number;
 	seed: number;
 	scale: number;
 	of: TMaterial;
-	/** How tall the trees are at its back; those in front are half as tall again. */
 	trees: number;
-	/** How light it is, and how much of that is lost to the haze. */
 	shade: number;
 	haze: number;
 	/** How many of the trees are broad ones, 0 to 1, and what those are of. */
@@ -61,7 +56,6 @@ export const wood = (made: IWood): IBlockImage => {
 	const isGround = roughened(area, seed + 50, 3);
 	const inset = overhang > 0 ? trees * 0.25 : 0;
 
-	// The ground first, dark between the trunks.
 	for (let j = 0; j < up; j++) {
 		for (let i = 0; i < across; i++) {
 			const [x, y] = [i / scale - overhang, j / scale - room];
@@ -92,7 +86,6 @@ export const wood = (made: IWood): IBlockImage => {
 			];
 			const x = (k + (row % 2) / 2 + (a - 0.5) * 1.3) * between;
 			const y = (row + (b - 0.5) * 1.8) * step;
-			// At the sides of a whole hill the wood goes on, and below its foot too.
 			const [u, v] = [x - left, y - top];
 			const isOn =
 				overhang > 0
@@ -124,7 +117,6 @@ export const wood = (made: IWood): IBlockImage => {
 
 interface IStand {
 	width: number;
-	/** How tall the tallest are. */
 	tall: number;
 	count: number;
 	seed: number;

@@ -120,7 +120,6 @@ const arcPieces = (
 	return pieces;
 };
 
-/** How many numbers each path command takes at a time. */
 const ARGUMENT_COUNT: Record<string, number> = {
 	M: 2,
 	L: 2,
@@ -181,7 +180,6 @@ export const parsePathData = (d: string): ISubpath[] => {
 	let current: ISubpath | null = null;
 	let at: TVec = [0, 0];
 	let start: TVec = [0, 0];
-	/** The last control point, for the smooth commands that mirror it. */
 	let lastCubic: TVec | null = null;
 	let lastQuad: TVec | null = null;
 
@@ -255,7 +253,6 @@ export const parsePathData = (d: string): ISubpath[] => {
 							? [2 * at[0] - lastQuad[0], 2 * at[1] - lastQuad[1]]
 							: at;
 				const to = command === "Q" ? point(v[2], v[3]) : point(v[0], v[1]);
-				// A quadratic curve as the cubic that draws the same line.
 				cubicTo(
 					[at[0] + ((control[0] - at[0]) * 2) / 3, at[1] + ((control[1] - at[1]) * 2) / 3],
 					[to[0] + ((control[0] - to[0]) * 2) / 3, to[1] + ((control[1] - to[1]) * 2) / 3],
@@ -384,7 +381,6 @@ export const parseTransform = (text: string): TMatrix => {
 				break;
 		}
 
-		// Written left to right, the last one applies to the geometry first.
 		matrix = multiply(matrix, next);
 	}
 

@@ -88,7 +88,6 @@ export const paintColoredWater = (scene: IScene, shoals: TShoal[]) => {
 	const { screen, columns, rows, horizon, options, seed, unit, flow, palette } = scene;
 	const { waterStir, clearness } = options.pixelLand;
 	const deep = Math.max(rows - horizon, 1);
-	// Hardly stirred, it's a mirror.
 	const still = stillnessOf(waterStir);
 	// Deep in a mirror lie only the large lights and darks, not each fold of a mountain.
 	const blur = still > 0.5 ? Math.max(Math.round(unit * 0.026), 2) : 2;
@@ -127,7 +126,6 @@ export const paintColoredWater = (scene: IScene, shoals: TShoal[]) => {
 			held[x] = sum / (blur * 2 + 1);
 		}
 
-		// It holds less of what's over it the steeper it's looked down into.
 		const mirrors = lerp(0.62, 0.3, near ** 0.7) + still * 0.32;
 		const squat = y * lerp(0.9, 0.42, near);
 
@@ -156,7 +154,6 @@ export const paintColoredWater = (scene: IScene, shoals: TShoal[]) => {
 			}
 
 			if (shoal > 0.62) {
-				// Sand for the most part, with stones strewn together here and there.
 				const isStony = stony(x / (unit * 0.13), y / (unit * 0.06)) > 0.5;
 				let stone = 3;
 
@@ -236,7 +233,6 @@ export const paintGlints = ({
 				continue;
 			}
 
-			// It grows from one pixel to a stroke and back.
 			const near = (y - horizon) / Math.max(rows - horizon, 1);
 			const half = Math.round(Math.sin(Math.PI * spell) * (1 + near * unit * 0.016));
 

@@ -34,7 +34,6 @@ export interface IPlacedArtwork {
 export interface IPdfPage {
 	width: number;
 	height: number;
-	/** The finished piece once it's cut, and that with the bleed round it. */
 	trim: IBounds;
 	bleed: IBounds;
 	artworks: IPlacedArtwork[];
@@ -49,20 +48,14 @@ export interface IPdfOptions extends IPdfArtworkOptions {
 
 export interface IPdfMade {
 	parts: Uint8Array[];
-	/** How many parts of the drawing had to be pictures. */
 	pictureCount: number;
 }
 
 const n = (value: number) => pdfNumber(value, 3);
 
-/** A box as a PDF has it: from the bottom left corner of the page, up. */
 const boxText = ({ minX, minY, maxX, maxY }: IBounds, height: number) =>
 	`[${n(minX)} ${n(height - maxY)} ${n(maxX)} ${n(height - minY)}]`;
 
-/**
- * The ink of every plate at once, which is what marks are drawn in: a shop that prints in four
- * inks, or five, sees on each plate whether it lines up with the rest. On a screen it's black.
- */
 const allInks = (file: PdfFile) =>
 	file.add("[/Separation/All/DeviceRGB<</FunctionType 2/Domain[0 1]/C0[1 1 1]/C1[0 0 0]/N 1>>]");
 
@@ -75,7 +68,6 @@ const addPage = async (
 ) => {
 	const { width, height, trim, bleed, artworks, marks } = page;
 	const content = new PdfContent(3);
-	// Down the page from its top, as everything in it is told.
 	content.concat([1, 0, 0, -1, 0, height]);
 
 	for (const { matrix, clip } of artworks) {
@@ -92,7 +84,6 @@ const addPage = async (
 		content.write("/Marks CS /Marks cs");
 
 		for (const { path, lineWidth, isWhite } of marks) {
-			// None of any ink leaves the paper as it is, whatever is under it.
 			content.set("ink", isWhite ? "0 SCN 0 scn" : "1 SCN 1 scn");
 
 			if (lineWidth !== null) {

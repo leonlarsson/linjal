@@ -35,7 +35,6 @@ interface IGradientStopsProps {
  * (the buttons, or Ctrl and the wheel over it) and the arrows step from stop to stop in order.
  */
 export const GradientStops = ({ stops, onChange, swatches }: IGradientStopsProps) => {
-	// The same stop is picked here and on the canvas, where the Gradient tool drags them.
 	const picked = useEditor((s) => s.pickedStop);
 	const setPicked = useEditor((s) => s.setPickedStop);
 	const index = Math.min(picked, stops.length - 1);
@@ -61,7 +60,6 @@ export const GradientStops = ({ stops, onChange, swatches }: IGradientStopsProps
 	}, []);
 	const strip = useRef<HTMLDivElement>(null);
 
-	// Stops in the order they lie along the strip: how they're numbered and stepped through.
 	const order = stops.map((_, i) => i).sort((a, b) => stops[a].offset - stops[b].offset || a - b);
 	const rank = order.indexOf(index);
 	const shareOf = (offset: number) => (offset - start) / span;
@@ -75,8 +73,6 @@ export const GradientStops = ({ stops, onChange, swatches }: IGradientStopsProps
 		setViewStart(clamp(offset - nextSpan / 2, 0, 1 - nextSpan));
 	};
 
-	// The picked stop stays in view when it's picked elsewhere (the canvas, the arrows) or
-	// dragged past an end.
 	const pickedOffset = stop?.offset ?? 0;
 	useEffect(() => {
 		const margin = span * 0.04;
@@ -86,8 +82,6 @@ export const GradientStops = ({ stops, onChange, swatches }: IGradientStopsProps
 		}
 	}, [pickedOffset, index, zoom]);
 
-	// Ctrl (or a pinch) and the wheel zoom around the pointer; sideways, or with Shift, it pans.
-	// A plain wheel is left to scroll the panel.
 	const wheelState = useRef({ zoom, start });
 	wheelState.current = { zoom, start };
 	useEffect(() => {
@@ -131,7 +125,6 @@ export const GradientStops = ({ stops, onChange, swatches }: IGradientStopsProps
 		return rect ? clamp(start + ((clientX - rect.left) / rect.width) * span, 0, 1) : 0;
 	};
 
-	// A press on the strip picks the stop nearest it; a double click opens the editor.
 	const pickNearest = (event: PointerEvent<HTMLDivElement>) => {
 		const at = offsetAt(event.clientX);
 		let nearest = index;
@@ -162,7 +155,6 @@ export const GradientStops = ({ stops, onChange, swatches }: IGradientStopsProps
 		setPicked(stops.length);
 	};
 
-	// A thumb is dragged along the strip; the further in it's zoomed, the finer it moves.
 	const drag = useRef<{ id: number; x: number; from: number; moved: boolean } | null>(null);
 	const pressThumb = (i: number, event: PointerEvent<HTMLSpanElement>) => {
 		if (event.button !== 0) {

@@ -36,7 +36,6 @@ export const splintersKind: IPatternKind = {
 	name: "Splinters",
 	family: "mesh",
 	uses: MESH_USES,
-	// Its shards are half as large, in whole columns and rows.
 	finestSize: ({ box }) => Math.floor(largestAlike(box, finestShard(box)) * 2),
 	randomSizes: [60, 160],
 	picture: { size: 44 },
@@ -162,7 +161,6 @@ export const penroseKind: IPatternKind = {
 	finestSize: finestPenrose,
 	randomSizes: [24, 80],
 	picture: { size: 14 },
-	// Turned or moved, it's as orderly as it was.
 	moods: { wild: { angle: 0, center: 0 } },
 };
 

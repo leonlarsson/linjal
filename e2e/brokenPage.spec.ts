@@ -71,7 +71,6 @@ test("a pattern that breaks the page can be left, and doesn't come back", async 
 	await expect.poll(() => keptLink(page)).toBeTruthy();
 	const first = await keptLink(page);
 
-	// The picture alone gives way, at a reload too; undo leads out of it.
 	await page.goto(`/patterns/editor#${linkOf(5, ["#0b0b10", "#123456"])}`);
 	const message = page.getByText("This pattern can't be drawn");
 	await expect(message).toBeVisible();

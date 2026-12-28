@@ -21,13 +21,11 @@ const kept = (page: Page) =>
 			: (null as { kind: string; colors: string[] } | null);
 	});
 
-/** An example's own page, on its kind's. */
 const ONE_EXAMPLE = /\/patterns\/(?!examples)[^/]+\/[^/]+$/;
 
 const isAt = (page: Page, path: string) =>
 	expect(page).toHaveURL((url) => url.pathname === path && url.hash === "");
 
-/** The start page is the browser's: what's in hand is known, and its buttons work. */
 const isReady = (page: Page) =>
 	expect(page.locator("main > [data-settled]:not([data-unknown])")).toHaveCount(1);
 
@@ -68,7 +66,6 @@ test("a newcomer works on the print right there and takes it along to the genera
 
 	// The address says so a moment before the generator shows.
 	await expect(kindInHand(page)).toBeVisible();
-	// Their start page which goes on with what's in hand.
 	await goToPage(page, "Patterns start page");
 	await isAt(page, "/patterns");
 	await expect(page.getByRole("link", { name: /^Continue/ })).toHaveAttribute(
@@ -118,14 +115,12 @@ test("the print is stretched by its side, stays so, and opens in that shape", as
 	expect(await headline.boundingBox()).toEqual(words);
 	await expect(page.locator("main canvas[data-shown]")).toHaveCount(1, { timeout: 20_000 });
 
-	// Another pattern, and the page loaded again, leave it that shape.
 	await page.getByRole("button", { name: "Randomize", exact: true }).click();
 	expect(await boxOf()).toEqual(narrow);
 	await page.reload();
 	await isReady(page);
 	expect(await boxOf()).toEqual(narrow);
 
-	// The picture is of that shape in the generator too, and a double click puts it back.
 	await page.getByRole("link", { name: "Continue with this pattern" }).click();
 	await isAt(page, "/patterns/generator");
 	await expect(kindInHand(page)).toBeVisible();
@@ -173,7 +168,6 @@ test("the start page shows a pattern of one's own at once, never another first",
 	await expect(page.getByRole("link", { name: "Open this pattern: Weave" })).toBeVisible();
 	await expect(page.locator("main a img[srcset]")).toHaveCount(0);
 	await expect(page.locator("main canvas[data-shown]")).toHaveCount(1, { timeout: 20_000 });
-	// The pages menu elsewhere goes past it, and a reload in the pattern editor stays there.
 	await page.goto("/patterns/cubes");
 	await goToPage(page, "Pattern editor");
 	await isAt(page, "/patterns/editor");
@@ -219,7 +213,6 @@ test("a pattern after the start page's address opens in the generator, however i
 }) => {
 	const shown: string[] = [];
 	await page.exposeFunction("saysShown", (path: string) => shown.push(path));
-	// What's ever seen on the way there.
 	await page.addInitScript(() => {
 		const look = () => {
 			const title = document.querySelector("h1");
@@ -244,7 +237,6 @@ test("a pattern after the start page's address opens in the generator, however i
 	await isAt(page, "/patterns/generator");
 	await expect(kindInHand(page)).toHaveText("Cubes");
 
-	// The address the generator had at first.
 	await page.goto(`/patterns/edit#${linkTo("weave")}`);
 	await isAt(page, "/patterns/generator");
 	await expect(kindInHand(page)).toHaveText("Weave");
@@ -318,7 +310,6 @@ test("the examples are others at each load, and the same after a look at one and
 	await expect(page).toHaveURL(ONE_EXAMPLE);
 	await page.goBack();
 	await expect(examples).toHaveText(first);
-	// That example's page loaded again, and then back.
 	await examples.first().click();
 	await expect(page).toHaveURL(ONE_EXAMPLE);
 	await page.reload();
@@ -328,7 +319,6 @@ test("the examples are others at each load, and the same after a look at one and
 	await page.reload();
 	await expect(examples).toHaveCount(4);
 	expect(await examples.allTextContents()).not.toEqual(first);
-	// Randomize puts others there, which are those a look at one comes back to.
 	await isReady(page);
 	const loaded = await examples.allTextContents();
 	await page.getByRole("button", { name: "Randomize examples" }).click();
@@ -370,7 +360,6 @@ test("all the examples open where the few are, are found there, and Back finds t
 	await expect(page).toHaveURL(/family=lines&moving=true&q=orange$/);
 	const found = await examples.allTextContents();
 	expect(found.length).toBeLessThan(total / 4);
-	// By the keyboard: down out of the search, along, and into one.
 	await page.keyboard.press("ArrowDown");
 	await expect(examples.first()).toBeFocused();
 	await page.keyboard.press("ArrowRight");
@@ -403,7 +392,6 @@ test("all the examples open where the few are, are found there, and Back finds t
 	await expect(region.getByRole("heading", { name: "Examples" })).toBeInViewport();
 });
 
-/** Writes down what's painted of the page while it's loaded: where it is and how it looks, each once. */
 const watchPaint = (page: Page) =>
 	page.addInitScript(() => {
 		const painted: string[] = [];

@@ -9,12 +9,10 @@ import { useCopiedAddress } from "./useCopiedAddress";
 
 interface IStartAnewScreenProps extends ErrorComponentProps {
 	title: string;
-	/** What happened and what to do. */
 	children: ReactNode;
 	/** The main way on, and what it does before the page is drawn again. */
 	startLabel: string;
 	onStartAnew: () => void;
-	/** Where another page is. */
 	elsewhere: ReactNode;
 	/** The address with what was open in it, or null for none, and what's said once it's copied. */
 	addressInHand: () => string | null;

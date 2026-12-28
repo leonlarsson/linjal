@@ -166,7 +166,6 @@ export const applySymmetry = (shape: TShape, copies: TMatrix[]) => {
 				handleA: edge.handleA && applyToDirection(copy, edge.handleA),
 				handleB: edge.handleB && applyToDirection(copy, edge.handleB),
 			};
-			// An edge along the line lands on itself: once is enough.
 			const same = known.get(edgeKey(made));
 			edgeIdOf.set(edge.id, same ?? made.id);
 
@@ -191,7 +190,6 @@ export const applyTransform = (shape: TShape) => {
 	// Its points are about to hold its place: what it was a linked copy of mustn't take them.
 	shape.linkId = null;
 	transformPoints(shape, matrix);
-	// Rounded corners grow and shrink with the shape.
 	const size = scaleOf(matrix);
 	shape.cornerRadius *= size;
 

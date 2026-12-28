@@ -40,7 +40,6 @@ import { usePicture } from "./usePicture";
 
 import styles from "./Pixels.module.css";
 
-/** Every color there is, a row each from dark to light. */
 const Colors = ({ pixels }: { pixels: TPixels }) => {
 	const { of, shade, ownColor } = usePixelOptions();
 	const texture = usePixelOptions(textureInUse);
@@ -48,7 +47,6 @@ const Colors = ({ pixels }: { pixels: TPixels }) => {
 	const table = tableOf(pixels);
 	const ids = colorIdsOf(pixels);
 	const palette = paletteOf(pixels);
-	// A palette of a few colors is the same for every material: one row says it all.
 	const isShared = "ramps" in palette && Array.isArray(palette.ramps);
 	const materials = isShared
 		? [(MATERIALS as readonly string[]).includes(of) ? of : MATERIALS[0]]
@@ -196,7 +194,6 @@ export const PixelSizeLine = ({ shape }: { shape: TPixelShape }) => {
 	);
 };
 
-/** How large the picture will be that the first stroke starts. */
 const NewPictureSize = () => {
 	const doc = useEditor((s) => s.doc);
 	const { squareSide, pixelSize, set } = usePixelOptions();

@@ -40,7 +40,6 @@ import { useExploreHistory } from "./useExploreHistory";
 
 import styles from "./ExplorePage.module.css";
 
-/** Everything behind the page: the camera and where its pictures come from. */
 const openExplore = () => {
 	const listeners = new Set<() => void>();
 	const tell = () => {
@@ -78,7 +77,6 @@ const openExplore = () => {
 	};
 };
 
-/** The trail to a picture that's come from elsewhere. Of a grid it's the first of its patterns. */
 const trailTowards = (come: IPatternPicture): ITrail => {
 	const picture = come.grid.enabled
 		? { ...come, settings: tileAloneOf(come, 0), grid: DEFAULT_GRID, motion: undefined }
@@ -106,7 +104,6 @@ const Hint = () => {
 };
 
 interface IExploreBarProps {
-	/** The one in the middle, which is what's exported, linked to and opened. */
 	picture: IPatternPicture;
 	time: number;
 	onHold: (isHeld: boolean) => void;
@@ -163,7 +160,6 @@ export const ExplorePage = () => {
 	);
 	const version = useSyncExternalStore(explore.listen, explore.versionNow, explore.versionNow);
 	const { tiles, isResting, isFilled, pointedId } = shown;
-	// The bars are of the wall it last rested at: they change once it's come to another.
 	const rested = useRef(shown.trail);
 
 	if (isResting) {
@@ -195,7 +191,6 @@ export const ExplorePage = () => {
 		forgetHash();
 		document.getElementById(EXPLORE_ARRIVAL_ID)?.remove();
 	}, [view]);
-	// Once the page is left for good: in development each effect is run, undone and run again.
 	const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
 	useEffect(() => {
 		clearTimeout(closing.current);
@@ -206,7 +201,6 @@ export const ExplorePage = () => {
 	}, [explore]);
 	useExploreHistory(view, shown);
 	useEffect(() => {
-		// The generator and the editor are a click away: what they open on is read in the meantime.
 		readKeptSoon();
 
 		if (isUnreadable.current) {

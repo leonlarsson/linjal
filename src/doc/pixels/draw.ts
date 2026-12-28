@@ -23,7 +23,6 @@ const wipe = ({ at, width }: IDrawnPixels, { left, top, right, bottom }: IPixelB
 
 let spares: [IDrawnPixels, IDrawnPixels] | null = null;
 
-/** Two to draw a clipped layer and what it's clipped to in, the same ones for a size: a move costs by its box. */
 const sparesOf = (width: number, height: number) => {
 	if (spares?.[0].width !== width || spares[0].height !== height) {
 		spares = [newDrawnPixels(width, height), newDrawnPixels(width, height)];
@@ -51,7 +50,6 @@ export const newUnderlay = (layerId: string, width: number, height: number): IUn
 });
 
 interface IDrawOptions {
-	/** Drawn into this, which is wiped first, in place of a new one. */
 	into?: IDrawnPixels;
 	/** Only this much of it. */
 	box?: IPixelBox;
@@ -59,7 +57,6 @@ interface IDrawOptions {
 	layerId?: string;
 	/** As this frame has it; the first unless given. */
 	frameId?: string;
-	/** Paint to draw in place of a layer's own. */
 	inHand?: { layerId: string; paint: IPaint };
 	/** Taken for what's under its layer, and filled in where it has nothing yet. */
 	underlay?: IUnderlay;
@@ -77,7 +74,6 @@ export const drawPixels = (pixels: TPixels, options: IDrawOptions = {}): IDrawnP
 	}
 
 	if (hasBlocks(pixels) && !blocksHere()) {
-		// Whoever shows it draws it again once they're here.
 		loadBlocks().catch(() => {});
 	}
 
@@ -178,7 +174,6 @@ export const drawPixels = (pixels: TPixels, options: IDrawOptions = {}): IDrawnP
 
 /** A picture ready to be put on a canvas or in a file: its pixels, and the colors they're places in. */
 export interface IPixelPicture extends IDrawnPixels {
-	/** Red, green and blue of each color's each shade, then of the same in lamplight. */
 	table: Uint8Array;
 	/** Another picture, and the box in which this one differs from it: they may be in the same `at`. */
 	since?: { picture: IPixelPicture; box: IPixelBox };
@@ -267,7 +262,6 @@ export const showPicture = (pixels: TPixels, picture: IPixelPicture, frameId?: s
 	picturesInHand.set(pixels, { picture, frameId });
 };
 
-/** The picture with things standing in it that was drawn last. */
 let drawnLast: (IDrawnBefore<IPixelPicture> & { underlay?: IUnderlay }) | null = null;
 
 /** Draws a picture, only the box that's different where it's the last one with something in it changed. */

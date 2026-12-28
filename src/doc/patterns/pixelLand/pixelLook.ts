@@ -2,14 +2,10 @@ import type { TPattern, TPatternSettings } from "#/doc/patterns/patternSchema";
 
 import { isMoonUp } from "./pixelHours";
 
-/** The colors made for a Pixel land, the hour each looks best at, and what a random one is like. */
-
 interface IPixelColors {
 	name: string;
-	/** The sky's five and then the land's own, or a few that are both's. */
 	colors: string[];
 	hours: number[];
-	/** How much snow goes with them, and how much mist. */
 	snowCover?: number;
 	mist?: number;
 	/** What the land is made of, where that isn't all one row of colors. */
@@ -282,7 +278,6 @@ export const pixelLandLook = <T extends TPatternSettings>(thrown: T, random: () 
 					? ["lake", "lake", "forest", "city"]
 					: ["lake", "lake", "lake", "islands", "islands", "desert", "forest", "forest", "city"],
 		),
-		// In large pixels what falls hides what it falls on.
 		size: pick(isSnowy || isWet ? [3, 4, 4, 5] : [3, 4, 4, 5, 5, 6, 8, 10]),
 		count: pick([2, 3, 3, 4]),
 		height: share(0.3, 0.75),

@@ -11,13 +11,10 @@ import { ColorSets } from "./ColorSets";
 
 import styles from "./PatternColorSets.module.css";
 
-/** How large a set's picture is drawn, in pixels: about twice what its chip shows it at. */
 const PICTURE = { width: 96, height: 60 };
 
 interface IPatternColorSetsProps {
-	/** The pattern at rest, which each set is shown on. */
 	settings: TPatternSettings;
-	/** The colors in use just now. */
 	colors: string[];
 	pictureSize: { width: number; height: number };
 	/** A set taken, or colors made up on the spot, which are no set's. */
@@ -67,7 +64,6 @@ export const PatternColorSets = ({
 			<ColorSets
 				sets={any}
 				colors={colors}
-				// Colors made up on the spot are put in the kind's own order, as a set is.
 				onPick={(picked, set) => onPick(set ? picked : colorsFor(kind.id, picked), set)}
 				hasRandom
 				pictures={pictures}

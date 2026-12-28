@@ -14,7 +14,6 @@ const HUES: [number, string][] = [
 	[361, "red"],
 ];
 
-/** Below this much color it's a gray, a black or a white. */
 const LEAST_SATURATION = 0.14;
 
 /** The plain word someone would search a color by, written as CSS takes it: "teal", "brown", "black". */

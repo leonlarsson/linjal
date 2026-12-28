@@ -43,7 +43,6 @@ import { useIsNear } from "../shell/useIsNear";
 import rows from "../layers/LayersPanel.module.css";
 import styles from "./Pixels.module.css";
 
-/** The room a layer's picture has, and how much finer it's drawn. */
 const ROOM = { width: 32, height: 20 };
 const FINER = 2;
 
@@ -52,7 +51,6 @@ const RESTS_FOR = 120;
 
 const isComing = (layer: TPixelLayer) => kindOf(layer)?.isComing?.(layer) === true;
 
-/** What's on one layer, small. */
 const LayerPicture = ({ pixels, layer }: { pixels: TPixels; layer: TPixelLayer }) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const isNear = useIsNear(canvas);
@@ -122,7 +120,6 @@ interface IPixelLayerRowProps {
 	hasFolds: boolean;
 	/** Whether a block on it is picked: that's what's in hand then, and not the whole layer. */
 	hasPicked: boolean;
-	/** What makes it a row of the list: its place there, for a screen reader. */
 	place: HTMLAttributes<HTMLDivElement>;
 	style: CSSProperties;
 	isRenaming: boolean;

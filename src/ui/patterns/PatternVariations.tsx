@@ -21,19 +21,16 @@ import { type IPlaceOnStage, RUN_LABEL_HEIGHT, variationLayout } from "./variati
 
 import styles from "./PatternVariations.module.css";
 
-/** How long a variation takes to the middle, and a new one to appear. */
 const FLIGHT_MS = 280;
 const ARRIVAL_MS = 200;
 /** A flight waits this long for the pattern to be drawn sharp under it, and no longer. */
 const LONGEST_FLIGHT_MS = 1500;
-/** Pointed at this long, one looks like being taken, and its own six are begun. */
 const LIKELY_MS = 140;
 
 const EASE_OUT = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 
 const boxStyle = ({ left, top, width, height }: IPlaceOnStage) => ({ left, top, width, height });
 
-/** One of the six's picture, which appears softly each time there's a new one in its place. */
 const SmallPicture = ({ image, isMoving }: { image: ImageBitmap; isMoving: boolean }) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	useLayoutEffect(() => {
@@ -58,7 +55,6 @@ const SmallPicture = ({ image, isMoving }: { image: ImageBitmap; isMoving: boole
 	return <canvas ref={canvas} className={styles.canvas} />;
 };
 
-/** A variation on its way to the middle: its small picture, growing into the pattern in hand. */
 interface IFlight {
 	image: ImageBitmap;
 	from: IPlaceOnStage;
@@ -100,7 +96,6 @@ const Flight = ({ flight, onLanded }: { flight: IFlight; onLanded: () => void })
 };
 
 interface IRunProps {
-	/** "Earlier" or "Later", over it. */
 	name: string;
 	steps: INearStep[];
 	places: IPlaceOnStage[];
@@ -151,17 +146,14 @@ const Run = ({ name, steps, places, images, isMoving, onStep }: IRunProps) => {
 };
 
 interface IPatternVariationsProps {
-	/** The pattern in hand as it's shown now (one that moves, at the playhead), and its loop. */
 	picture: IPatternPicture;
 	loop?: IPatternLoop;
-	/** Its settings at rest, which the six are variations of. */
 	settings: TPatternSettings;
 	onTake: (settings: TPatternSettings) => void;
 	/** What was in hand before this one and what was gone back from, and going to one of them. */
 	earlier: INearStep[];
 	later: INearStep[];
 	onStep: (step: INearStep) => void;
-	/** What's said and set about the picture, and its play bar, on the line under it. */
 	controls: ReactNode;
 	player?: ReactNode;
 }
@@ -218,7 +210,6 @@ export const PatternVariations = ({
 		befores: before.map(({ picture: one }) => one),
 	});
 
-	// The one in hand is drawn from its shapes, sharp at any size, and follows a slider dragged.
 	const list = usePatternList(picture, loop);
 	useLayoutEffect(() => {
 		const shown = inHand.current;

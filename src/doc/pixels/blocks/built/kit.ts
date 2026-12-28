@@ -83,7 +83,6 @@ export const panes =
 export const slats: TLook = (_, v) => ({ shade: mod(v, 3) < 1.2 ? 3.6 : 0.8 });
 
 export interface IOpening {
-	/** Its foot's middle on a wall that faces x: how far out, along, up. */
 	at: T3;
 	size: readonly [width: number, height: number];
 	isPointed?: boolean;

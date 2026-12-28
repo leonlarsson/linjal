@@ -31,7 +31,6 @@ export const ridgelinesKind: IPatternKind = {
 	simpleAmount: "count",
 	moods: { wild: { height: 1 } },
 	picture: { size: 22, count: 15 },
-	// The ground, then from the horizon to the front; the last is the peaks' and the sun's.
 	colorSets: [
 		{ name: "Afterglow", colors: ["#120c1d", "#7148b8", "#dc4a78", "#ff9d5c", "#ffe9b8"] },
 		{ name: "Night", colors: ["#090d1a", "#33507f", "#8fb7e8", "#f3f7ff"] },

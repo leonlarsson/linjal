@@ -42,10 +42,8 @@ const movingDoc = (): TDoc =>
 
 type TBehavior = "works" | "fails" | "is silent";
 
-/** How many workers there may be. */
 const WORKERS = 3;
 
-/** Workers that run here, a little later, and are sent copies as real ones are. */
 const fakeWorkers = (behavior: TBehavior = "works", onAnswer = () => {}) => {
 	const started: { isStopped: boolean; asked: number }[] = [];
 	const start = () => {
@@ -100,7 +98,6 @@ const takingAFrame = (ms: number) => {
 		return now;
 	});
 
-	/** Time that passes while workers are waited for. */
 	return (waited: number) => {
 		now += waited;
 	};
@@ -291,7 +288,6 @@ describe("a GIF's frames, each made by itself", () => {
 
 				expect(frames.flatMap((bytes) => [...bytes])).toEqual([...whole.bytes()]);
 				const start = openingLengthOf(frames[0], repeats);
-				// What says how long a frame stays up is the first of it.
 				expect([...frames[0].subarray(start, start + 3)]).toEqual([0x21, 0xf9, 4]);
 			});
 		}

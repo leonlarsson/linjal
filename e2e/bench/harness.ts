@@ -2,7 +2,6 @@ import type { CDPSession, Page } from "@playwright/test";
 
 /** What a run of frames cost, per frame. */
 export interface IFrameStats {
-	/** Main-thread task time (script, style, layout, paint, waits on the GPU). */
 	busy: number;
 	script: number;
 	fps: number;

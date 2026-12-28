@@ -52,7 +52,6 @@ const withLandforms = (...landforms: Partial<TLandform>[]): Partial<TLand> => ({
 		...one,
 	})),
 });
-/** Three that meet: a high peak, a lower one beside it, and a valley at the foot of both. */
 const MET = withLandforms(
 	{ x: 0.3, y: 0.5, height: 0.8, width: 0.35 },
 	{ x: 0.5, y: 0.6, height: 0.4, width: 0.25 },
@@ -67,7 +66,6 @@ const shapesOf = (settings: TPatternSettings, box = BOX) =>
 	makePattern({ ...settings, box }).shapes;
 const linesOf = (shapes: TShape[]) => shapes.filter((shape) => shape.name.startsWith("Line "));
 
-/** What settings draw, as one text: the same for two that draw alike. */
 const drawn = (settings: TPatternSettings, box = BOX) =>
 	JSON.stringify(shapesOf(settings, box), (key, value) =>
 		["id", "groupId", "a", "b"].includes(key) ? undefined : value,
@@ -125,16 +123,13 @@ const profileOf = (shape: TShape) => {
 	return ys;
 };
 
-/** Every line whole, whatever is in front of it. */
 const profilesOf = (settings: TPatternSettings) =>
 	linesOf(
 		shapesOf({ ...settings, ridgelines: { ...settings.ridgelines, hiddenLines: "shown" } }),
 	).map(profileOf);
 
-/** Peaks in a color of their own, from a height up. */
 const snowFrom = (from: number) => ({ peakBands: [{ id: "b1", from, tone: 1 }] });
 
-/** Every style as it starts, and two with peaks and a valley put on them. */
 const LANDS: [string, Partial<TLand>][] = [
 	...STYLES.map((variant): [string, Partial<TLand>] => [variant, {}]),
 	["massif", MET],
@@ -162,7 +157,6 @@ describe("a land in lines", () => {
 		});
 		const gaps = bases.slice(1).map((y, i) => y - bases[i]);
 		expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(0.05);
-		// With depth, the lines at the back are closer together.
 		const deep = profilesOf({ ...flat, ridgelines: { ...flat.ridgelines, depth: 0.8 } });
 		expect(deep[1][0] - deep[0][0]).toBeLessThan((deep[4][0] - deep[3][0]) / 3);
 	});
@@ -216,7 +210,6 @@ describe("a land in lines", () => {
 		expect(lines.some((line) => line.isHidden)).toBe(true);
 		expect(lines.every((line) => line.edges.length > 0)).toBe(true);
 
-		// Between two whole lines there's one more, and as many all the way there.
 		for (const shift of [7.1, 7.5, 7.9]) {
 			expect(linesOf(shapesOf({ ...settings, flowShift: shift / 61 }))).toHaveLength(61);
 		}
@@ -269,7 +262,6 @@ describe("a land in lines", () => {
 	});
 });
 
-/** The lands a flight goes over: in Waves the lines stay, and what runs along them moves. */
 const FLOWN_OVER = LANDS.filter(([variant]) => variant !== "waves");
 
 describe("a flight over the land", () => {
@@ -304,7 +296,6 @@ describe("a flight over the land", () => {
 				const furthest = Math.max(...ys.map((y, x) => Math.abs(y - b[one][x])));
 				expect(furthest, `line ${one} at ${lines}`).toBeLessThan(6);
 			});
-			// What hides a sun: where one line comes in, the skyline stays put.
 			const skyOf = (profiles: Float64Array[]) =>
 				profiles[0].map((_, x) => Math.min(...profiles.map((ys) => ys[x])));
 			const [skyBefore, skyAfter] = [skyOf(before), skyOf(after)];
@@ -312,7 +303,6 @@ describe("a flight over the land", () => {
 			expect(jump, `the skyline at ${lines}`).toBeLessThan(1.5);
 
 			if (isPast) {
-				// The one that goes lies flat where the next is by then.
 				const [gone, nextUp] = [before[settings.count], after[settings.count]];
 				expect(Math.max(...gone.map((y, x) => Math.abs(y - nextUp[x])))).toBeLessThan(12);
 			}
@@ -364,7 +354,6 @@ describe("a flight over the land", () => {
 	});
 
 	it("raises a wave as high as its height says, and where it's put", () => {
-		/** The highest place of a wave over the flat land: how high it is, how far along and on which line. */
 		const tipOf = (wave: Partial<TLineWave>) => {
 			const waves = [{ id: "w1", length: 0.6, width: 0.5, depth: 0.6, ...wave }];
 			const land = { waves: RidgelinesSchema.parse({ waves }).waves, tremble: 0 };
@@ -426,7 +415,6 @@ describe("a flight over the land", () => {
 
 		const { patch, id } = list(moved).withAdded({ x: 0.7, y: 0.6 });
 		const more = { ...moved, ...patch };
-		// It rises where it's put.
 		const put = [...more.ridgelines.waves.slice(-1)];
 		const still = withLand(
 			{ waves: put, waveDrift: 0, tremble: 0 },
@@ -484,7 +472,6 @@ describe("a flight over the land", () => {
 
 describe("what a land's own settings do", () => {
 	const small = { minX: 0, minY: 0, maxX: 320, maxY: 200 };
-	// Every look on one land and every land in one look: between them, each reason to grey a setting.
 	const states = STYLES.flatMap((variant, i): [string, TPatternSettings][] => {
 		const land = (own: Partial<TLand>, more: Partial<TPatternSettings> = {}) =>
 			withLand(own, { variant, size: 50, count: 8, ...more });
@@ -629,7 +616,6 @@ describe("a sky with several", () => {
 		shapesOf(withLand(withOrbs(...orbs), { count: 3 })).filter((shape) =>
 			shape.name.startsWith("Sun or moon"),
 		);
-	/** Whether a shape covers a place, its surfaces left empty counted as holes. */
 	const covers = (shape: TShape, x: number, y: number) =>
 		topologyOf(shape).surfaces.some(
 			(surface) =>
@@ -646,7 +632,6 @@ describe("a sky with several", () => {
 		const [planet, moon] = skyIn(large, small);
 		expect(colorOf(moon)).toBe(colorOf(alone));
 		expect(colorOf(planet)).not.toBe(colorOf(alone));
-		// It's nearer the ground's color, by more the more separation is asked for.
 		const distance = (settings: Partial<TOrb>) =>
 			lightnessOf(colorOf(moon)) - lightnessOf(colorOf(skyIn(large, { ...small, ...settings })[0]));
 		expect(distance({ separation: 1 })).toBeGreaterThan(distance({}));
@@ -720,7 +705,6 @@ describe("a sky with several", () => {
 	it.each(["fading", "ring", "lines"] as const)(
 		"shows what's behind it through one drawn %s, as much as its fill leaves",
 		(style) => {
-			/** How strong the color of the one behind is in the middle of the nearer one. */
 			const seenAt = (fillOpacity: number) => {
 				const behind = skyIn({ ...large, tone: 0 }, { ...small, style, fillOpacity }).slice(0, -1);
 				const hidden = behind
@@ -760,7 +744,6 @@ describe("a sky with several", () => {
 				expect(Math.abs(dx * Math.sin(way) - dy * Math.cos(way))).toBeLessThan(0.05);
 			}
 
-			// None of it runs out of the disk, or in under what's nearer.
 			for (const [x, y] of placesAlong(lines)) {
 				expect(Math.hypot(x - 480, y - 135)).toBeLessThan(135.1);
 				expect(Math.hypot(x - 432, y - 162)).toBeGreaterThan(53.5);
@@ -859,7 +842,6 @@ describe("a sky with several", () => {
 });
 
 describe("peaks and valleys put on a land", () => {
-	/** How high the land is over its flat line at a place across, on the line nearest to a place down. */
 	const highAt = (settings: TPatternSettings, x: number) => {
 		const without = { ...settings.ridgelines, landforms: [] };
 		const [at, flat] = [settings, { ...settings, ridgelines: without }].map((one) =>
@@ -944,7 +926,6 @@ describe("peaks and valleys put on a land", () => {
 			const kept = thrownFrom(placed, seed, held, true).ridgelines.landforms;
 			const thrown = thrownFrom(placed, seed, NOTHING_HELD, true).ridgelines.landforms;
 			expect(thrown.some((one) => one.isPlaced)).toBe(false);
-			// Where they stand in the picture goes by the new land's horizon and front.
 			expect(kept.map(({ y, ...one }) => one)).toEqual(
 				(MET.landforms ?? []).map(({ y, ...one }) => one),
 			);
@@ -963,7 +944,6 @@ describe("peaks and valleys put on a land", () => {
 		const put = placedListsOf({ ...start, ...list.withAdded({ x: 0.2, y: 0.6 }).patch })[0];
 		expect(put.items[1]).toMatchObject({ x: 0.2, y: 0.6, name: "Peak" });
 		expect(list.without("p1").ridgelines?.landforms).toEqual([]);
-		// Dragged into the sky, one stands on the horizon.
 		expect(list.withMoved("p1", 0.4, 0).ridgelines?.landforms[0]).toMatchObject({
 			x: 0.4,
 			y: start.ridgelines.roomAbove,

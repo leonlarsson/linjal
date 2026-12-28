@@ -10,11 +10,8 @@ import styles from "./GuillocheParts.module.css";
 type TInk = TRosette["inks"][number];
 
 interface IInkFieldProps {
-	/** What it's the colors of, for screen readers. */
 	name: string;
-	/** The pattern's colors, the background first. */
 	colors: string[];
-	/** Those in use, in their order; empty is all of them. */
 	inks: TInk[];
 	onChange: (inks: TInk[]) => void;
 }
@@ -74,7 +71,6 @@ export const InkField = ({ name, colors, inks, onChange }: IInkFieldProps) => {
 	);
 };
 
-/** How many petals each design's small drawing has, how deep they are, and whether they're pointed. */
 const ROSETTE_LINES: Record<TRosette["design"], [petals: number, depth: number, point: number]> = {
 	lace: [10, 0.14, 1],
 	petals: [6, 0.32, 1],
@@ -84,7 +80,6 @@ const ROSETTE_LINES: Record<TRosette["design"], [petals: number, depth: number, 
 	wheel: [24, 0.05, 1],
 };
 
-/** A small drawing of a rosette's design: two outlines that cross. */
 const rosettePath = (design: TRosette["design"]) => {
 	const [petals, depth, point] = ROSETTE_LINES[design];
 	const steps = petals * 8;

@@ -11,7 +11,6 @@ import { drawKindSoon } from "#/render/pictures/drawKindSoon";
 
 import styles from "./PatternSettings.module.css";
 
-/** A kind's picture: its size on the page, and how many times finer it's drawn. */
 const PICTURE = { width: 128, height: 80, scale: 2 };
 
 /** A kind of pattern as a small picture, in the colours and coloring chosen. */
@@ -40,18 +39,15 @@ export const KindPicture = ({
 	return <canvas ref={canvas} className={styles.picture} />;
 };
 
-/** How large a kind's own sizes (its specks, its glow) are in its picture, beside the pattern's. */
 const OWN_IN_PICTURE = 0.35;
 
 /** The place of a kind whose picture can't be made with these settings: the page goes on without it. */
 export const EmptyPicture = () => <span className={styles.picture} />;
 
-/** What a kind's picture is of: the kind as it first is, in the settings' colours. */
 const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPattern => {
 	const { hasLines } = settings;
 	const { picture, startsWith } = patternKindOf(kind);
 
-	// Each kind as it first is: its own first variant and marks, round the middle.
 	return {
 		...withOwnScaled(
 			{

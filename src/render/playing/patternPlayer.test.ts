@@ -15,7 +15,6 @@ import { CannotMakeError, type IFrameMade, newPatternPlayer } from "./patternPla
 const BOX = { minX: 0, minY: 0, maxX: 200, maxY: 100 };
 const FPS = 10;
 const COUNT = 20;
-/** As much as one picture takes open: its pixels, four bytes each. */
 const OPEN_SIZE = 200 * 100 * 4;
 
 /** A pattern that moves over two seconds, twenty frames: its size goes from 40 to 60, unless told otherwise. */
@@ -60,7 +59,6 @@ const blankCanvas = (width: number, height: number) => {
 /** A player whose workers answer when the test says so, and what it was asked. */
 const playerWith = (
 	options: {
-		/** How large a file is packed exactly, and packed small. */
 		fileSizes?: [number, number];
 		took?: number;
 		mostOpen?: number;
@@ -120,14 +118,12 @@ const playerWith = (
 			height: 200,
 		});
 	};
-	/** Has the page draw it itself for a few frames, and find that too slow. */
 	const start = (doc: TDoc, took = 500) => {
 		for (let i = 0; i < 18; i++) {
 			clock += took;
 			player.drewItself({ doc, time: 0, isPlaying: true }, took);
 		}
 	};
-	/** Answers what's been asked, and lets it all arrive. */
 	const answerAll = async () => {
 		for (; answered < asked.length; answered++) {
 			asked[answered].answer();
@@ -181,7 +177,6 @@ describe("playing patterns by pictures", () => {
 		const { play, start, asked, answerAll } = playerWith({ took: 1000 });
 		const doc = movingDoc();
 		let frame = 0;
-		// The page shows three frames of every four.
 		start(doc, 130);
 
 		while (frame < COUNT * 4 && play(doc, frame) === null) {

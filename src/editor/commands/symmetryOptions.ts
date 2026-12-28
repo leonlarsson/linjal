@@ -6,12 +6,10 @@ import type { TVec } from "#/lib/math";
 
 /** The settings of drawing with symmetry, shared by every tool that draws. */
 export interface ISymmetryOptions {
-	/** What's drawn repeats round the center, as it's drawn. */
 	enabled: boolean;
 	kind: Exclude<TSymmetry["kind"], "none">;
 	/** How many times it shows, for the kinds that turn round the center; 1 is once, as drawn. */
 	copyCount: number;
-	/** Every other copy is mirrored: a kaleidoscope. */
 	isMirrored: boolean;
 	/**
 	 * Where the center was put on the page; null for the artboard's middle. Read it with
@@ -26,7 +24,6 @@ export interface ISymmetryOptions {
 	centerShapeId: string | null;
 	/** How far the lines lie from upright, in degrees: only when taken after a shape that's turned. */
 	turn: number;
-	/** The next press on the canvas says where the center goes. */
 	isMovingCenter: boolean;
 	/** The colors new lines take in turn; none leaves them the brush's own. */
 	lineColors: string[];
@@ -37,7 +34,6 @@ export interface ISymmetryOptions {
 	 * is how `spins` turns them, instead of at its own pace. Another document starts with none.
 	 */
 	lineEffects: TEffect[];
-	/** How new lines blend with what's under them, for such a drawing too: Normal in any other. */
 	lineBlend: TBlend;
 }
 

@@ -1,6 +1,5 @@
 import { isColor, parseColor, toHex } from "./color";
 
-/** The names CSS has for colors, each followed by its hex digits. */
 const NAMES = `
 aliceblue f0f8ff antiquewhite faebd7 aqua 00ffff aquamarine 7fffd4 azure f0ffff beige f5f5dc
 bisque ffe4c4 black 000000 blanchedalmond ffebcd blue 0000ff blueviolet 8a2be2 brown a52a2a
@@ -43,7 +42,6 @@ const BY_NAME = new Map(
 /** "rgb(255, 0, 0)", "rgb(255 0 0 / 50%)" and "rgba(255, 0, 0, 0.5)". */
 const RGB = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+)(%?))?\s*\)$/i;
 
-/** Hex as the app stores it: six digits, or eight for a see-through color. */
 const STORED = /^#([0-9a-f]{6}|[0-9a-f]{8})$/i;
 
 /**

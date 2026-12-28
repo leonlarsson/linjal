@@ -70,7 +70,6 @@ const pictureOf = (finishes: TFinish[], more: Partial<IPatternPicture> = {}): IP
 	...more,
 });
 
-/** What's drawn, whatever its shapes and groups are called: ids are new each time. */
 const drawnOf = (list: IDisplayList) =>
 	JSON.stringify({
 		...list,
@@ -102,7 +101,6 @@ const finishOf = (kind: TFinishKind, more: object = {}) =>
 const PALE = ["#f4efe6", "#d9cbb3", "#e8a33d"];
 const DARK = ["#101318", "#23262e", "#c9ff3b", "#5b1f4e"];
 
-/** A finish of each kind as a link may write it, what it draws, and over what where that matters. */
 const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 	["grain", { kind: "grain" }, "f20fce8330cb5c5f"],
 	[
@@ -155,7 +153,6 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 		"5048f360879b40ec",
 	],
 	["one ink", { kind: "ink" }, "b318c0023f51a5c5"],
-	// What goes by the picture itself: the paper under it, how much it shines and how dark it is.
 	[
 		"misprint of cells on dark paper",
 		{ kind: "misprint" },
@@ -257,7 +254,6 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 	],
 ];
 
-/** The colors of what's filled plainly, each in its three channels. */
 const channelsIn = (groups: IDrawGroup[]) =>
 	groups
 		.flatMap((group) => group.items)
@@ -316,7 +312,6 @@ describe("finishes", () => {
 						? setting.options.find(({ value }) => value !== now)?.value
 						: setting.type === "number"
 							? // A third of its range on, which is no whole turn of what comes round again, or
-								// back where that's past its end.
 								(now as number) +
 								(((setting.max - setting.min) / 3 / (setting.by ?? 1)) * 0.31 + 1e-3) *
 									((now as number) * (setting.by ?? 1) >= setting.max ? -1 : 1)
@@ -431,7 +426,6 @@ describe("finishes", () => {
 		);
 		const [paper] = channelsIn(groups.splice(0, 1));
 		const plates = [...new Set(groups.map((group) => group.layers?.at(0)))].flatMap((layer) => {
-			// The first of a plate is what's under its ink all over.
 			const printed = channelsIn(groups.filter((group) => group.layers?.at(0) === layer).slice(1));
 
 			return (layer?.prints ?? [null]).map((print) =>
@@ -614,7 +608,6 @@ describe("finishes", () => {
 	});
 
 	test("a screen shows a picture's own colors, as light and in their places", () => {
-		// Half the picture red, half of it blue, by the bars of a pattern.
 		const screen = finishOf("screen");
 		const box = { minX: 0, minY: 0, maxX: 480, maxY: 270 };
 		const sheet: IFinishSheet = {
@@ -670,7 +663,6 @@ describe("finishes", () => {
 				.flatMap(({ path }) => path)
 				.reduce((sum, segment) => sum + (segment[0] === "D" ? segment[3].length / 2 : 0), 0);
 			expect(marks).toBeGreaterThan(0);
-			// Each has at most three layers.
 			expect(marks).toBeLessThan(200_000);
 		}
 	});
@@ -718,7 +710,6 @@ describe("finishes", () => {
 			};
 			const field = [laid(sheet, "field", [filled(rectPath(0, 0, 240, 135), color)])];
 			const made = withFinishes(field, [finishOf("screen", more)], sheet);
-			// Its middle, finely enough for strokes to be told apart, and all of that together.
 			const [width, height] = [300, 160];
 			const matrix: TMatrix = [2, 0, 0, 2, -90, -55];
 			const seen = lightOfPicture(made, { width, height, matrix, ground: "#000000" });

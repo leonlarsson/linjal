@@ -103,7 +103,6 @@ describe("Op art", () => {
 		const isEachItsOwn = (all: TPatternSettings[]) => new Set(all.map(drawn)).size === all.length;
 		// All the way round is back at the start, and so is a whole wave: those are tried at others.
 		const ANGLES = [-130, 10, 75];
-		/** Both ends of what a field gives, and the middle. */
 		const valuesOf = (one: { path: string; suffix?: string } & Partial<IOwnNumber<never>>) =>
 			one.suffix === "°"
 				? ANGLES
@@ -113,9 +112,7 @@ describe("Op art", () => {
 							(value) => value / (one.by ?? 1),
 						);
 
-		// Checks and dots go by the same as cubes, in one color fewer.
 		it.each(["stripes", "cubes", "tunnel"])("of the whole: %s", (variant) => {
-			// Large squares show as much, and are drawn in a third of the time.
 			const base = { ...start, variant, size: 100 };
 			expect(isEachItsOwn([14, 60, 300].map((size) => ({ ...base, size }))), "size").toBe(true);
 			expect(isEachItsOwn(ANGLES.map((angle) => ({ ...base, angle }))), "angle").toBe(true);
@@ -160,7 +157,6 @@ describe("Op art", () => {
 			const start = withVariant(START, variant);
 			const dealt = shuffled(start, 7);
 			expect(drawn(dealt)).not.toBe(drawn(start));
-			// A seed says it all: the same places whatever was there.
 			expect(shuffled(shuffled(start, 3), 7)).toEqual(dealt);
 			const warps = start.opArt.warps.map((one) => ({ ...one, isPlaced: true }));
 			const mine = { ...start, opArt: { ...start.opArt, warps } };
@@ -249,7 +245,6 @@ describe("Op art", () => {
 
 		for (let i = 0; i < 12; i++) {
 			const tunnels = Array.from({ length: 1 + (i % MOST_TUNNELS) }, (_, k) =>
-				// Two or more on one spot among them.
 				OpArtTunnelSchema.parse({
 					id: `t${k}`,
 					x: k > 0 && i % 4 === 0 ? 0.5 : random(),
@@ -274,7 +269,6 @@ describe("Op art", () => {
 		const { shapes } = makePattern({ ...START, box: BOX });
 		const inked = shapes.filter(({ name }) => name.startsWith("Ink"));
 		const cells = inked.reduce((sum, shape) => sum + freshTopologyOf(shape).surfaces.length, 0);
-		// Half of a sheet as large as the box, more or less for what's bent in and out of it.
 		const most = (BOX.maxX * BOX.maxY) / START.size ** 2 / 2;
 		expect(cells).toBeGreaterThan(most * 0.6);
 		expect(cells).toBeLessThan(most * 1.6);

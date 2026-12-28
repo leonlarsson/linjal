@@ -5,7 +5,6 @@ import type { TDoc } from "#/doc/schema";
 
 import { expect, openEditor, test } from "./editor";
 
-/** Workers that were sent a document to export, and how many of them are gone again. */
 interface ICounted {
 	started: number;
 	stopped: number;

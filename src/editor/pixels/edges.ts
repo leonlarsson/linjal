@@ -30,7 +30,6 @@ interface IAsked {
 	layerId: string | null;
 }
 
-/** A thing that can be stroked over: where it is, what a stroke on it sees, and whether one is let. */
 interface IThing {
 	box: IPixelBox;
 	isThing: ISight["isThing"];
@@ -73,7 +72,6 @@ const blockThing = (
 	};
 };
 
-/** Everything in a frame, the front one first. */
 const thingsIn = (pixels: TPixels, { frameId, layerId }: IAsked): IThing[] => {
 	const ids = colorIdsOf(pixels);
 	const whole = { left: 0, top: 0, right: pixels.width, bottom: pixels.height };

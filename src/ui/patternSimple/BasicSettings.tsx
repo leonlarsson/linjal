@@ -16,17 +16,12 @@ interface IBasicSettingsProps {
 	settings: TPatternSettings;
 	onChange: (settings: TPatternSettings) => void;
 	pictureSize: { width: number; height: number };
-	/** Colours offered in the colour pickers. */
 	swatches: string[];
 	/** The picture's own size, after what the pattern goes by. */
 	sizeFields: ReactNode;
-	/** The pattern at rest and what moves it. */
 	moves: IPatternMoves;
-	/** Shows the finishes or the motions, which have the room under the picture. */
 	onShowShelf: (shelf: TShelf) => void;
-	/** To every setting, with the same pattern in hand. */
 	onGoToEditor: () => void;
-	/** The button that opens it. */
 	trigger: ReactElement;
 }
 

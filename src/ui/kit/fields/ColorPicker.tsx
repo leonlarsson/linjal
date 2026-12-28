@@ -34,16 +34,13 @@ const fromHsva = (hsva: IHsva) => toHex(hsvToRgb(hsva, hsva.a));
 const HUE_STRIP =
 	"linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000)";
 
-/** Laid over the hue in the square: white in from the left (saturation), black up from the bottom (value). */
 const SQUARE_SHADES =
 	"linear-gradient(to top, #000000, transparent), linear-gradient(to right, #ffffff, transparent)";
 
 interface IColorPickerProps {
 	/** "#rrggbb", or "#rrggbbaa" when see-through. */
 	value: string;
-	/** Called with every change, continuously while dragging. */
 	onChange: (color: string) => void;
-	/** Colours to pick with one click, shown as a grid under the picker. */
 	swatches?: string[];
 }
 
@@ -125,7 +122,6 @@ export const ColorPicker = ({ value, onChange, swatches }: IColorPickerProps) =>
 					}
 				}}
 			>
-				{/* Two sliders in one: left and right for one, up and down for the other. */}
 				<span
 					ref={thumb}
 					className={styles.pickerSquareThumb}

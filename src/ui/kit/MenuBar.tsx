@@ -8,7 +8,6 @@ import { MenuPopup, SubMenu } from "./Menu";
 
 import styles from "./MenuBar.module.css";
 
-/** Whether the bar's menus are folded into one: each is then a submenu of it. */
 const FoldedContext = createContext(false);
 
 interface IMenuBarProps {
@@ -46,9 +45,7 @@ export const MenuBar = ({ children, isFolded }: IMenuBarProps) => {
 };
 
 interface IMenuBarMenuProps {
-	/** The word in the bar, e.g. "File". */
 	label: string;
-	/** MenuItem, SubMenu, MenuSeparator and the other menu parts. */
 	children: ReactNode;
 }
 

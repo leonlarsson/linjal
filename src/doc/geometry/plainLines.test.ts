@@ -10,7 +10,6 @@ import type { TEdge, TPoint, TShape } from "../schema/shape";
 
 import { isPlainLines, walkPlainLines } from "./plainLines";
 
-/** Open lines of a few points each, as wide at each as chance has it. */
 const lines = (
 	count: number,
 	isWideAt: (share: number) => number | undefined = (share) => share,

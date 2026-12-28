@@ -20,12 +20,10 @@ export const nameOfStep = ({ picture, change }: IExploreStep) => {
 
 interface IExploreTileProps extends ITile {
 	view: TExploreView;
-	/** How wide the pictures of its wall are beside their height. */
 	shape: number;
 	small?: ImageBitmap;
 	large?: ImageBitmap;
 	isResting: boolean;
-	/** Alone across the window. */
 	isFilled: boolean;
 }
 

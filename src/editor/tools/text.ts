@@ -9,7 +9,6 @@ import { editor, NO_SELECTION, shapeById } from "../store/store";
 import { pickableAt, pickReach, sceneNow } from "./shared";
 import type { ITool } from "./types";
 
-/** A text waiting for a line to be clicked, to be set along it. */
 let waitingTextId: string | null = null;
 
 const WAITING = "Click a line to set the text along it · Esc: cancel";
@@ -25,7 +24,6 @@ export const pickLineForText = (shapeId: string) => {
 /** The text a line is being picked for, while one is. */
 export const textWaitingForLine = () => waitingTextId;
 
-/** The line under the pointer that a text could follow: one whose stroke the pointer is on. */
 const lineAt = (at: TVec) => {
 	const reach = pickReach();
 
@@ -51,7 +49,6 @@ const textAt = (at: TVec) => {
 	}
 
 	if (lineAt(at)) {
-		// Letters standing on a line are within reach of it: on the line itself, the line is meant.
 		return null;
 	}
 
@@ -90,7 +87,6 @@ export const textTool: ITool = {
 		const waiting = waitingTextId;
 
 		if (waiting !== null) {
-			// A text was waiting for its line: this click picks it, or calls it off.
 			const state = editor();
 			const stillThere = shapeById(state.doc, waiting);
 			stopWaiting();

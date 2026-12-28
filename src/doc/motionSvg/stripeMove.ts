@@ -74,14 +74,12 @@ const wayOf = (sides: ISide[]) => {
 
 	for (const { length, angle } of sides) {
 		whole += length;
-		// A short one says less well which way it lies.
 		along += Math.abs(between(longest.angle, angle)) < ONE_WAY + THERE / length ? length : 0;
 	}
 
 	return along > whole * MOSTLY ? longest.angle : null;
 };
 
-/** How far each line is from a place, across the way they lie, each once. */
 const linesOf = (sides: ISide[], way: number, middle: TVec) => {
 	const [across, down] = [-Math.sin(way), Math.cos(way)];
 	const all = sides

@@ -164,7 +164,6 @@ export const FORM_SETTINGS: TOwnSetting<TEngravingForm>[] = [
 	percent("y", "Down", "How far down the picture its middle is."),
 ];
 
-/** Which styles a setting of a light has something to do in. */
 const isIndoors = (whole?: TPatternSettings) => whole !== undefined && !hasSky(whole.variant);
 
 /** The settings of each light on an Engraving (`engraving.lights`). */
@@ -249,7 +248,6 @@ export const FOLD_SETTINGS: TOwnSetting<TEngravingFold>[] = [
 	percent("wander", "Wander", "How far they stray, part and run together."),
 ];
 
-/** An Engraving with one of its lists changed. */
 const withEngraved = (
 	{ engraving }: TPatternSettings,
 	patch: Partial<TPatternSettings["engraving"]>,
@@ -274,7 +272,6 @@ export const placedFormsOf = (settings: TPatternSettings): IPlacedList => {
 			tipIn: (size) => sizeTipIn(one, size),
 		})),
 		most: MOST_ENGRAVING_FORMS,
-		// What belongs there first.
 		adds: isOutdoors ? [...FORM_ADDS].reverse() : FORM_ADDS,
 		withAdded: (at, what) => {
 			const added = newForm(settings, freeIdIn(forms, "o"), what, at && [at.x, at.y]);
@@ -289,7 +286,6 @@ export const placedFormsOf = (settings: TPatternSettings): IPlacedList => {
 	};
 };
 
-/** The most lights, layings of lines and sets of folds there can be. */
 const MOST_OF_EACH = 6;
 
 export const placedEngravingLightsOf = (settings: TPatternSettings): IPlacedList => {

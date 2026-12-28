@@ -10,7 +10,6 @@ import type { IOrbsProps } from "./RidgelineLists";
 
 import styles from "../PatternSettings.module.css";
 
-/** What each kind of warp does to straight lines, small. */
 const WARP_LINES = {
 	Bulge: "M0 2H28M0 6C8 6 9 4 14 4S20 6 28 6M0 10C8 10 9 12 14 12S20 10 28 10M0 14H28",
 	Pinch:

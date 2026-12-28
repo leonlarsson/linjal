@@ -26,7 +26,6 @@ test("dots are scattered inside a shape and along a line, shown before they're m
 	await page.keyboard.press("v");
 	const ellipse = await read(page, (s) => s.doc.shapes[0].id);
 
-	// Inside the ellipse, in three sizes.
 	await object.click();
 	await page.getByRole("menuitem", { name: "Scatter dots…" }).click();
 	const dialog = page.getByRole("dialog", { name: "Scatter dots" });
@@ -58,7 +57,6 @@ test("dots are scattered inside a shape and along a line, shown before they're m
 	expect(inside.group).toEqual(["Scatter"]);
 	expect(inside.steps).toBe(steps + 1);
 
-	// Along its line, within the spread.
 	await act(
 		page,
 		(s, id) =>
@@ -85,6 +83,5 @@ test("dots are scattered inside a shape and along a line, shown before they're m
 		return { count: shape.points.length, worst: Math.max(...off) };
 	});
 	expect(ring.count).toBe(60);
-	// Ten pixels either side of a line a hundred from the middle at its nearest.
 	expect(ring.worst).toBeLessThan(0.12);
 });

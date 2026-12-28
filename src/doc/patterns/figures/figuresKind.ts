@@ -15,7 +15,6 @@ export const figuresKind: IPatternKind = {
 	randomCounts: [1, 1],
 	picture: { size: 40, count: 1, lineWidth: 1 },
 	simpleOwn: ["figures.density", "figures.weight", "figures.word"],
-	// The ground and the ink: a third is an accent, which few of them need.
 	colorSets: [
 		{ name: "Dark room", colors: ["#101011", "#f6f4ee"] },
 		{ name: "White room", colors: ["#f3f1ea", "#141414"] },

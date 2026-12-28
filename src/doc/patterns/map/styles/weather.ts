@@ -9,7 +9,6 @@ import { drawCrossings, drawGrid } from "../mapSigns";
 
 import { drawTheRest, out } from "./styleParts";
 
-/** How many sizes a high or a low comes in, as it grows in and shrinks away. */
 const SIZES_OF_CENTERS = 8;
 
 export const drawWeather = (sheet: TMapSheet) => {
@@ -29,7 +28,6 @@ export const drawWeather = (sheet: TMapSheet) => {
 	drawGrid(sheet, { color: withAlpha(ink, 0.5), apart: 170, width: 0.6 });
 	drawTheRest(sheet, {});
 
-	// The air's own hills and hollows, that drift about and come back.
 	const reach = Math.max(sheet.own.travelers, 0.15) * 0.5;
 	const air = noiseField(options.seed + 95, 620, 0.16, sheet.flow, reach);
 	const grid = sheet.gridOf(air, 13);
@@ -71,7 +69,6 @@ export const drawWeather = (sheet: TMapSheet) => {
 			}
 		}
 
-		// What each heavy one says, wherever it crosses one of a few upright lines.
 		const style = {
 			color: inks.relief,
 			size: 8.5,
@@ -92,7 +89,6 @@ export const drawWeather = (sheet: TMapSheet) => {
 		}
 	}
 
-	// Wind: a shaft from where it blows, a barb for every ten knots.
 	const winds = sheet.strewn(98, 52, 160);
 	winds.slice(0, Math.round(winds.length * sheet.share("symbols"))).forEach((at) => {
 		if (!sheet.hasRoom(at, 9)) {
@@ -121,7 +117,6 @@ export const drawWeather = (sheet: TMapSheet) => {
 
 		sheet.area([ringOf(at, 2.6, 16)], inks.paper, { line: { color: ink, width: 1.1 } });
 	});
-	// Fronts sweep between: cold with teeth, warm with half moons.
 	const fronts = Math.round(4 * print);
 	const all: TVec[][] = [];
 
@@ -131,7 +126,6 @@ export const drawWeather = (sheet: TMapSheet) => {
 		const [turn, bend, long] = [random(), (random() - 0.5) * 0.5, 190 + random() * 160];
 		const sway = air(...start) - 0.5;
 		const line: TVec[] = [];
-		// Each goes round a small circle of its own, and the air's own height pushes at it.
 		const [cos, sin] = turnOf(sheet.flow + turn);
 		let at: TVec = [
 			start[0] + sway * 90 + cos * reach * 90,
@@ -169,7 +163,6 @@ export const drawWeather = (sheet: TMapSheet) => {
 		sheet.area(teeth, color, { name: "Front" });
 	}
 
-	// Where the air's highest and lowest.
 	const { values, columns, rows } = grid;
 	const wide = columns + 1;
 	const reachOf = 9;

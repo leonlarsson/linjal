@@ -31,7 +31,6 @@ const copyText = async (text: Promise<string>) => {
 	await navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]);
 };
 
-/** Saves the picture as a file of its own, and copies the rule that points to it. */
 const saveInstead = async (made: IPatternCss, name: string) => {
 	const file = `${fileNameOf(name)}.svg`;
 	downloadBlob(new Blob([made.svg], { type: "image/svg+xml" }), file);

@@ -23,7 +23,6 @@ const wallsOf = (turns: { at: number; strength: number }[], whole: number) => {
 	return walls;
 };
 
-/** A swipe of a trackpad: up to its strongest, then gliding on, weaker and weaker. */
 const swipe = (from: number, strongest: number) =>
 	Array.from({ length: 90 }, (_, frame) => ({
 		at: from + frame * 16,

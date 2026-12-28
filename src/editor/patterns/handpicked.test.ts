@@ -8,7 +8,6 @@ import { lookOfColors, PRESSES_APART } from "./randomize";
 const SHEETS: TSheet[] = ["upright", "wide"];
 
 it("gives ten prints picked by eye first, each once, then throws, no kind and no colors again within five", () => {
-	// A picture of one's own size stays that size, print or throw.
 	let picture = printFor(PRINTS[2], { width: 1920, height: 1080 }, "wide");
 	const kinds = [picture.settings.kind];
 	const sets = [lookOfColors(picture.settings.colors)];

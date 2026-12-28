@@ -24,9 +24,7 @@ export interface IStretch {
 export interface IKeptLook {
 	/** A ready-made picture's files, or null for one that was drawn here. */
 	sheets: IPrintFiles | null;
-	/** The address of a small copy of one that was drawn here, or "". */
 	copy: string;
-	/** The page's colors, by the names its styles have for them. */
 	paint: Record<string, string>;
 	/** Null for one that hangs as any does. */
 	stretch: IStretch | null;
@@ -50,14 +48,12 @@ interface ILookOfPattern {
 }
 
 interface ILookOfVisit {
-	/** Which print it is. */
 	print: string;
 	look: IKeptLook;
 }
 
 /** Under the app's name, as everything it keeps is, so Delete everything finds it. */
 const OF_PATTERN_KEY = `${APP_NAME.toLowerCase()}:patternLook`;
-/** In the tab: a visit is as long as that's open. */
 const OF_VISIT_KEY = `${APP_NAME.toLowerCase()}:printLook`;
 
 /**

@@ -21,22 +21,18 @@ import { KeyButton } from "./KeyButton";
 
 import styles from "./EffectsSection.module.css";
 
-/** The property a setting of an effect is keyframed by. */
 const pathOf = (effect: TEffect, field: string) => `effects.${effect.id}.${field}`;
 
 interface IEffectsSectionProps {
-	/** The effects shown: a shape's (the first selected one's), or a group's, as keyframes have them now. */
 	effects: TEffect[];
 	/** Whose they are (shapes, or a group): what keyframes of an effect's settings are kept for. */
 	ownerIds: string[];
 	/** Changes the effects where they're kept. `coalesce` names the control, so one drag is one undo step. */
 	onChange: (recipe: (effects: TEffect[]) => void, coalesce?: string) => void;
 	title?: string;
-	/** Tells this section from another's, for remembering which are folded. */
 	id?: string;
 	/** Its stroke has no dashes, which Flow needs: said under a Flow effect. */
 	isUndashed?: boolean;
-	/** Says, for a group, which effects work on it as one. */
 	isForGroup?: boolean;
 }
 

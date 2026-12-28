@@ -19,7 +19,6 @@ import type { IPackedFrame } from "./patternFrame";
 export const MOST_KEPT = { mostOpen: 64_000_000, mostPacked: 128_000_000 };
 /** The same on a phone or a computer with little memory, whose browser closes a page that takes much. */
 export const MOST_KEPT_SMALL = { mostOpen: 24_000_000, mostPacked: 48_000_000 };
-/** How many are opened at a time. */
 const OPENED_AT_ONCE = 3;
 
 export interface IKeptFrame<TImage> {
@@ -31,21 +30,16 @@ export interface IKeptFrame<TImage> {
 	bounds: IBounds;
 	image: TImage | null;
 	file: IPackedFrame | null;
-	/** How much memory it takes while it's open, in bytes. */
 	openSize: number;
-	/** Where in the loop it was asked for last. */
 	at: number;
-	/** The later it was put away, the higher. */
 	turn: number;
 }
 
 interface IStoreOptions<TImage> {
-	/** Opens a packed picture. */
 	open: (file: IPackedFrame) => Promise<TImage>;
 	close: (image: TImage) => void;
 	/** How many frames there are until it's needed; infinitely many when it's of no use any more. */
 	waitOf: (frame: IKeptFrame<TImage>) => number;
-	/** Whether it's on the canvas now, and stays. */
 	isShown: (frame: IKeptFrame<TImage>) => boolean;
 	onOpened: () => void;
 	mostOpen: number;
@@ -66,7 +60,6 @@ export const newFrameStore = <TImage>({
 	const kept = new Map<string, IKeptFrame<TImage>[]>();
 	const opening = new Set<IKeptFrame<TImage>>();
 	const size = { open: 0, packed: 0 };
-	/** Counts what's put away and let go, for whoever has looked through it all. */
 	let changes = 0;
 	let nextTurn = 1;
 
@@ -97,7 +90,6 @@ export const newFrameStore = <TImage>({
 		changes += 1;
 	};
 
-	/** The one that's needed last, of the open ones or the packed ones, and how far off that is. */
 	const lastNeeded = (sort: "image" | "file") => {
 		let last: IKeptFrame<TImage> | null = null;
 		let longest = -1;
@@ -176,7 +168,6 @@ export const newFrameStore = <TImage>({
 			const before = (kept.get(made.key) ?? []).find(({ place }) => place === made.place);
 
 			if (before) {
-				// It may be on the canvas: that one stays.
 				if (made.image) {
 					close(made.image);
 				}
@@ -226,7 +217,6 @@ export const newFrameStore = <TImage>({
 					opening.delete(frame);
 
 					if (!frame.file) {
-						// Let go of meanwhile.
 						close(image);
 
 						return;

@@ -13,13 +13,11 @@ import { renderToCanvas } from "#/render/canvas/drawCanvas";
  * How to make one is in `docs/making-films.md`.
  */
 
-/** A finish as a film writes it: settings left out are the usual ones. */
 type TWrittenFinish = { id: string; kind: TFinish["kind"] } & Record<string, unknown>;
 
 export interface IShot {
 	/** A pattern as a link holds it: a file of `examples/patterns/`, or the JSON of any link. */
 	picture: { pattern: object; motion?: { duration: number } };
-	/** The pattern's name and the finish's, as the bar under the picture says them. */
 	names: [pattern: string, finish: string];
 	/** How far into the pattern's own loop it starts, in seconds, and how many times as fast it plays. */
 	startsAt?: number;
@@ -97,7 +95,6 @@ const pictureAt = (film: IFilm, shot: IShot, seconds: number) => {
 	);
 };
 
-/** A shot's names at the right of the bar, the finish's once it's there. */
 const drawNames = (
 	ctx: CanvasRenderingContext2D,
 	film: IFilm,

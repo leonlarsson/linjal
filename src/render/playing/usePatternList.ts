@@ -19,7 +19,6 @@ import { type IKeptList, newListReceiver, openedList, type TOutlinePool } from "
 
 type TFrames = ReturnType<typeof newLoopFrames<IKeptList>>;
 
-/** What each list was made from, for whoever has to know what's shown while the next is made. */
 const madeFrom = new WeakMap<IDisplayList, IPatternPicture>();
 export const pictureOfList = (list: IDisplayList) => madeFrom.get(list);
 
@@ -59,7 +58,6 @@ const LOOP_REST_MS = 400;
 /** How many of those frames are made at a time: more would only be in each other's way. */
 const HELD_WORKERS = 2;
 
-/** How much memory a loop's frames take at most: a phone, or a small computer, has less to give. */
 const mostBytesKept = () => (isSmallDevice() ? 64 : 256) * 1024 * 1024;
 
 /**
@@ -94,7 +92,6 @@ export const usePatternList = (
 	loop?: IPatternLoop,
 	{ waits = false, rests = false, isIdle = false } = {},
 ): IDisplayList | null => {
-	// A grid under finishes is drawn as one picture, as they lie over all of it.
 	const isGrid = picture.grid.enabled && picture.settings.finishes.length === 0;
 	const isWaiting = useRef(waits || isIdle);
 
@@ -106,21 +103,17 @@ export const usePatternList = (
 		isGrid || isWaiting.current ? null : listFrom(picture),
 	);
 	const workers = useRef<Worker[]>([]);
-	/** What each worker is making (its id and when it began), and the latest picture asked for. */
 	const busy = useRef(new Map<Worker, { id: number; since: number }>());
 	const latest = useRef<{ id: number; picture: IPatternPicture } | null>(null);
 	/** Pictures given to a worker that aren't the loop's, by id, made here if a worker can't. */
 	const asked = useRef(new Map<number, IPatternPicture>());
 	const shown = useRef<number>(0);
 	const nextId = useRef(1);
-	/** The loop that plays and what's made of its frames, by their places, and which are being made. */
 	const playing = useRef<{ loop: IPatternLoop; frames: TFrames; since: number } | null>(null);
 	const making = useRef(new Map<number, { place: number; frames: TFrames; isFirst: boolean }>());
 	const isResting = useRef(rests);
 	isResting.current = rests;
-	/** Starts the workers that make a loop's frames, once there's a worker at all. */
 	const addWorkers = useRef(() => {});
-	/** How long a worker takes over a frame, lately. */
 	const frameTime = useRef(60);
 	const shownPlace = useRef(-1);
 	/** One pattern's list made at once, when there's none yet: the first after a grid. */
@@ -182,7 +175,6 @@ export const usePatternList = (
 			const stride = strideFor((workers.current.length * 900) / frameTime.current);
 			const next = frames.next({
 				now: frameNowOf(from),
-				// One takes that long, and one more to be safe.
 				lag: runs ? Math.min(Math.ceil((frameTime.current / 1000) * PLAYED_FRAME_RATE) + 1, 60) : 0,
 				stride,
 				inHand: new Set(
@@ -218,7 +210,6 @@ export const usePatternList = (
 			return;
 		}
 
-		// The rest are started when a pattern first moves.
 		workers.current = [first];
 		const pool: TOutlinePool = new Map();
 		const listen = (made: Worker) => {
@@ -307,7 +298,6 @@ export const usePatternList = (
 			return;
 		}
 
-		// What a loop shows is its own frames.
 		if (loop) {
 			return;
 		}
@@ -352,7 +342,6 @@ export const usePatternList = (
 		};
 		follow();
 		const stop = loop.clock.listen(follow);
-		// The rest of it, once it has stayed the same for that long.
 		const rest = window.setTimeout(pump, LOOP_REST_MS + 10);
 
 		return () => {
@@ -361,7 +350,6 @@ export const usePatternList = (
 			playing.current = null;
 		};
 	}, [loop, isPlayed]);
-	// All the workers, and off again with the loop where it was left.
 	useEffect(() => {
 		if (loop && isPlayed && !rests) {
 			addWorkers.current();

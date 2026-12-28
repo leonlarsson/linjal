@@ -14,7 +14,6 @@ import { withPath } from "./stage";
  * to the other.
  */
 
-/** A word in letters: the motion that took it apart, the hidden shape it is and its letters' group. */
 interface ILetters {
 	motion: TReadyMotion;
 	wordId: string;
@@ -43,7 +42,6 @@ export const wordOfLetters = (
 	return found && word && shapes.length > 0 ? { word, groupId: found.groupId } : null;
 };
 
-/** Whether a motion is on a shape: on the whole drawing, on it, or on a group it's in. */
 const isOn = (doc: TDoc, { ownerIds }: TReadyMotion, shape: TShape) =>
 	ownerIds.length === 0 ||
 	[shape, ...pathOfGroup(doc, shape.groupId)].some((one) => ownerIds.includes(one.id));
@@ -57,7 +55,6 @@ const isSameDrawing = (a: TShape, b: TShape) => {
 
 const LOOK = ["fill", "stroke", "glow", "dots", "facets", "opacity", "blend", "cornerRadius"];
 
-/** Settings of a look by their paths: a paint is one, a stroke has several. */
 const lookOf = (shape: TShape): [string, unknown][] =>
 	LOOK.flatMap((key): [string, unknown][] => {
 		const value = shape[key as keyof TShape];
@@ -67,7 +64,6 @@ const lookOf = (shape: TShape): [string, unknown][] =>
 			: [[key, value]];
 	});
 
-/** The words with what was changed alike in all of their letters: coloured as a word, it's the word's. */
 const withLooksOfLetters = (before: TDoc, next: TDoc, letters: ILetters[]): TDoc => {
 	const old = new Map(before.shapes.map((shape) => [shape.id, shape]));
 	const words = new Map<string, TShape>();
@@ -202,7 +198,6 @@ const withHandChanges = (
  * document: run by every commit, as part of its undo step.
  */
 export const withWordsInStep = (before: TDoc, next: TDoc): TDoc => {
-	// Put on, changed or taken off in this very step, motions are made from the words as they are.
 	if (
 		next.shapes === before.shapes ||
 		!next.animation.readyMotions ||

@@ -1,6 +1,5 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 
-/** How far what a part of a bar holds runs out of it, over what's beside it, once it's squeezed. */
 const spillOf = (part: Element) =>
 	getComputedStyle(part).overflowX === "visible" ? part.scrollWidth - part.clientWidth : 0;
 

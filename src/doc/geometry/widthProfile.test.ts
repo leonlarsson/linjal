@@ -73,7 +73,6 @@ describe("a stroke's width profile", () => {
 		const inside = (p: TVec) => windingAt(outlines, p) !== 0;
 		expect(inside([40, 1])).toBe(true);
 		expect(inside([53, 0])).toBe(true);
-		// The round cap past the start.
 		expect(inside([-4, 0])).toBe(true);
 		expect(inside([-7, 0])).toBe(false);
 	});
@@ -134,7 +133,6 @@ describe("a stroke's width profile", () => {
 		const outline = outlineOfShapeStroke(shape);
 		const ys = outline?.points.map((point) => Math.abs(point.y)) ?? [];
 		expect(Math.max(...ys)).toBeCloseTo(10, 0);
-		// Narrow at the far end.
 		const far = outline?.points.filter((point) => point.x > 90).map((point) => Math.abs(point.y));
 		expect(Math.max(...(far ?? [99]))).toBeLessThan(2);
 	});
@@ -162,7 +160,6 @@ describe("a line whose points say how wide it is", () => {
 	};
 	const itemsOf = (shape: ReturnType<typeof tapering>) =>
 		buildDisplayList(newDoc({ shapes: [shape] }), 0).groups.flatMap(({ items }) => items);
-	/** How far from its middle a line reaches near a place along it. */
 	const reachAt = (shape: ReturnType<typeof tapering>, x: number) => {
 		const ys = itemsOf(shape).flatMap(({ path }) =>
 			path.flatMap((step) =>
@@ -238,7 +235,6 @@ describe("a line whose points say how wide it is", () => {
 		const bent = (turn: number) => {
 			const shape = tapering();
 			const [a, b] = [0, turn].map((angle) => [Math.cos(angle) * 50, Math.sin(angle) * 50]);
-			// How long the handles of a round arc are.
 			const by = (4 / 3) * Math.tan(turn / 4);
 			shape.points = [
 				{ id: "a", x: a[0], y: a[1], isDot: false, cornerRadius: null, widthShare: 0.5 },

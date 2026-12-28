@@ -38,7 +38,6 @@ const isPair = (value: unknown) =>
 const oneOfThese = (names: readonly string[]) =>
 	names.length > 0 ? `It has ${names.join(", ")}.` : "It has none.";
 
-/** Every text in a value that names a setting, with the fields it's under. */
 const namedIn = (value: unknown, path: readonly string[] = []): [text: string, path: string[]][] =>
 	typeof value === "string"
 		? value.includes("$")
@@ -102,7 +101,6 @@ export const problemsOfUse = (
 				];
 			}
 
-			// A value handed on from the outer block is one of its settings, which has to be of the same kind.
 			if (typeof value === "string" && isSum(value)) {
 				const outer = from.find((one) => value === `$${one.id}`);
 
@@ -123,7 +121,6 @@ export const problemsOfUse = (
 	];
 };
 
-/** What's wrong with one part, whose settings are the block's. */
 const problemsOfPart = (
 	part: TJson,
 	where: string,

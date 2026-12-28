@@ -29,7 +29,6 @@ export interface IGradientTarget {
 
 type TState = ReturnType<typeof editor>;
 
-/** The surface last clicked with the tool, and which stop is picked: remembered between presses. */
 const hand = keepOnHotReload("gradient-hand", () => ({
 	shapeId: null as string | null,
 	surfaceKey: null as string | null,
@@ -41,7 +40,6 @@ export const takeInHand = (shapeId: string, surfaceKey: string | null) => {
 	hand.surfaceKey = surfaceKey;
 };
 
-/** The shape as the panels have it: keyframes applied, effects left out. */
 const shownOf = (state: TState, shapeId: string) => {
 	const shape = shapeById(state.doc, shapeId);
 
@@ -59,7 +57,6 @@ export const gradientTargetOf = (state: TState): IGradientTarget | null => {
 	}
 
 	const hasOwn = (key: string | null) => key !== null && (shown.surfaces[key] ?? null) !== null;
-	// A surface selected while editing comes first, then the one last clicked with the tool.
 	const picked = editingId && surfaceKeys.length === 1 ? surfaceKeys[0] : null;
 	const remembered = hand.shapeId === shapeId ? hand.surfaceKey : null;
 	const surfaceKey = hasOwn(picked) ? picked : hasOwn(remembered) ? remembered : null;
@@ -96,12 +93,9 @@ export interface IGradientGeometry {
 	target: IGradientTarget;
 	paint: TGradient;
 	posed: IPosedShape;
-	/** The box the gradient spans, in the shape's own space. */
 	box: IBounds;
-	/** Its first and last colours' places on the page (a radial one's middle and edge). */
 	start: TVec;
 	end: TVec;
-	/** Each stop's place on the page, in the paint's own order. */
 	stops: { at: TVec; color: string; index: number }[];
 }
 
@@ -114,7 +108,6 @@ export const boxOfTarget = (state: TState, target: IGradientTarget) => {
 		return null;
 	}
 
-	// The box of the shape as shown, with whatever paint is there (any paint spans the same box).
 	const paint = paintOfTarget(state, target);
 	const withPaint: TShape =
 		target.surfaceKey === null

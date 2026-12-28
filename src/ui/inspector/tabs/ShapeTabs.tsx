@@ -58,7 +58,6 @@ export const selectedIn = ({ doc, selection, enteredGroupId, time }: ISelected) 
 		return null;
 	}
 
-	// A group stepped into, with everything in it selected, is shown as those shapes.
 	const whole = editing ? undefined : wholeGroupOf(doc, shapes);
 
 	return {
@@ -69,7 +68,6 @@ export const selectedIn = ({ doc, selection, enteredGroupId, time }: ISelected) 
 		shapes,
 		first,
 		shapeIds: shapes.map(({ id }) => id),
-		/** The first, as its keyframes have it at the playhead. */
 		shown: poseShape(doc, first, time, false),
 		only: shapes.length === 1 ? first : undefined,
 		group: whole?.id === enteredGroupId ? undefined : whole,
@@ -225,7 +223,6 @@ const EffectsTab = ({ doc, time, shapeIds, first, shown, group }: TSelected) =>
 				ownerIds={shapeIds}
 				isUndashed={first.stroke.dashLength === 0}
 				onChange={(recipe, coalesce) =>
-					// Edited on the first shape and copied to the rest of the selection as they are.
 					changeShapes(shapeIds, (draft) => recipe(draft.effects), coalesce)
 				}
 			/>
@@ -234,7 +231,6 @@ const EffectsTab = ({ doc, time, shapeIds, first, shown, group }: TSelected) =>
 		</>
 	);
 
-/** What's said on a tab that holds something set. */
 const marksOf = ({ doc, selection, editing, group, first, isOnPath }: TSelected) => {
 	const isMoving = motionsOn({ doc, selection }, "selection").motions.length > 0;
 	const hasEffects = (group ?? first).effects.length > 0;

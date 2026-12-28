@@ -33,7 +33,6 @@ type TRepeats = (typeof REPEATS)[number]["value"];
 
 const NONE: IDrawnLine[] = [];
 
-/** What undo puts back: the lines, and how often each new one is there. */
 interface IStep {
 	lines: IDrawnLine[];
 	repeats: TRepeats;
@@ -48,7 +47,6 @@ interface IWork extends IStep {
 
 const MOST_STEPS = 100;
 
-/** A change of one's own lines, with the way back from it. */
 const changed = (work: IWork, change: Partial<IStep>): IWork => {
 	const { lines, repeats, isOwn, past } = work;
 	const before = { lines: isOwn ? lines : NONE, repeats };
@@ -185,7 +183,6 @@ export const useDrawnLines = (echo: RefObject<ILineEcho | null>) => {
 			setWork((now) =>
 				own.length > 0 ? changed(now, { lines: NONE }) : { ...now, lines: NONE, isOwn: true },
 			),
-		/** In the editor each is a shape, just as it's seen here; the document has them from then on. */
 		open: async () => {
 			const { current } = easel;
 

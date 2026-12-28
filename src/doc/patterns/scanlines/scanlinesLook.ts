@@ -13,15 +13,9 @@ import type { TPattern } from "../patternSchema";
 
 import type { TScanlinesPicture } from "./scanlinePictures";
 
-/**
- * What Scanlines is given: what each style has on its screen and how that's drawn, what one more
- * picture is like, and what a random throw makes.
- */
-
 type TScanlines = TPattern["scanlines"];
 type TWanted = Partial<Omit<TScanlinesPicture, "id">>;
 
-/** What a style is dealt by. */
 const throwsOf = (seed: number) => {
 	const random = seededRandom(seed);
 	const between = (from: number, to: number) => thousandths(from + random() * (to - from));
@@ -45,10 +39,8 @@ const TWO_INKS = [
 	[2, 3],
 	[1, 3],
 ];
-/** The color of what's set off from the rest. */
 const ACCENT = [3];
 
-/** Two lights on one spot. */
 const lightsOver = (one: string, other: string) => {
 	const [a, b] = [parseColor(one), parseColor(other)];
 	const both = (x: number, y: number) => Math.min(x + y, 255);
@@ -103,7 +95,6 @@ const clockOf = ({ between, whole }: TThrows): TWanted => ({
 	minute: whole(0, 59),
 });
 
-/** One thing as large as the screen. */
 const largeOne: TDeals = ({ between, whole, pick, chance }) => {
 	const inks = chance(0.3) ? pick(TWO_INKS) : [];
 	const [x, y] = [between(0.42, 0.58), between(0.46, 0.54)];
@@ -159,7 +150,6 @@ const largeOne: TDeals = ({ between, whole, pick, chance }) => {
 	return [...behind, { ...large, ...at }];
 };
 
-/** A view far out, its shading broken into dots. */
 const dotted: TDeals = (throws) => {
 	const { between, whole, pick, chance } = throws;
 	const accent = chance(0.55) ? ACCENT : [];
@@ -173,7 +163,6 @@ const dotted: TDeals = (throws) => {
 	};
 
 	return pick<() => TWanted[]>([
-		// A planet, and a small one that passes it.
 		() => [
 			stars,
 			{ picture: "ball", size: between(0.68, 0.92), x: between(0.4, 0.6), y: between(0.46, 0.56) },
@@ -185,7 +174,6 @@ const dotted: TDeals = (throws) => {
 				inks: accent,
 			},
 		],
-		// Evening over hills.
 		() => [
 			{ picture: "ramp", size: 1.05, count: 1, thickness: 0.22, y: 0.42, strength: 0.42 },
 			{
@@ -259,7 +247,6 @@ const dotted: TDeals = (throws) => {
 	])();
 };
 
-/** Lines of light, a row high. */
 const wired: TDeals = ({ between, whole, pick, chance }) => {
 	return pick<() => TWanted[]>([
 		() => [
@@ -436,7 +423,6 @@ const mixed: TDeals = ({ between, whole, pick, chance }) => {
 	});
 };
 
-/** A picture on its way down the screen. */
 const rolled: TDeals = (throws) => {
 	const { between, whole, pick, chance } = throws;
 	const inks = chance(0.4) ? pick(TWO_INKS) : [];
@@ -519,7 +505,6 @@ const torn: TDeals = ({ between, whole, chance, pick }) => {
 	])();
 };
 
-/** How a style's screen is: what a throw and another style bring along. */
 interface IRoom {
 	size: number;
 	colors: string[];
@@ -535,7 +520,6 @@ interface IStyle extends IRoom {
 const TUBE = ["#040406", "#ff2a1c", "#34f56e", "#2430ff"];
 const WHITE = ["#050508", "#dfe7ff", "#1a20e0", "#ff4130"];
 
-/** Whatever a style's room can say, as it is where a style leaves it out. */
 const PLAIN = ScanlinesSchema.parse({});
 
 const STYLES = {
@@ -662,7 +646,6 @@ export const withScanlinesStyle = <T extends TPatternSettings>(settings: T, vari
 	};
 };
 
-/** What the pictures are dealt by. */
 type TDealtBy = Pick<TPattern, "seed" | "variant" | "scanlines">;
 
 /** The pictures a seed puts on. */
@@ -676,7 +659,6 @@ export const dealtPictures = (settings: TDealtBy): TScanlinesPicture[] =>
 export const picturesIn = (settings: TDealtBy): TScanlinesPicture[] =>
 	settings.scanlines.dealsPictures ? dealtPictures(settings) : settings.scanlines.pictures;
 
-/** How many times over everything on the screen is drawn at the most, ghosts and all. */
 const MOST_LAID = 72;
 
 /** How many ghosts show over so many pictures, each of which every ghost lays again. */
@@ -746,7 +728,6 @@ export const SCANLINES_ADDS = SCANLINES_PICTURES.map((value) => ({
 	label: PICTURE_NAMES[value],
 }));
 
-/** What each picture is like when it's put on by hand. */
 const NEW_PICTURES: Partial<Record<TScanlinesPicture["picture"], TWanted>> = {
 	polygon: { count: 3, thickness: 0.3 },
 	star: { count: 5, thickness: 0.4 },
@@ -790,7 +771,6 @@ export const PICTURED_SCANLINES = ScanlinesSchema.parse({
 	edgeFade: 0,
 });
 
-/** The styles as often as each is thrown. */
 const THROWN_STYLES: TStyle[] = [
 	...(["closeup", "closeup", "closeup", "closeup", "dots", "dots", "dots"] as const),
 	...(["wireframe", "wireframe", "wireframe", "slot", "slot", "rolling", "rolling"] as const),
@@ -806,7 +786,6 @@ export const scanlinesLook = <T extends TPatternSettings>(
 	const { between, pick, chance } = throwsOf(Math.floor(random() * 1e9));
 	const variant = pick(THROWN_STYLES);
 	const { sizes, colors: own, screen: brought } = styleOf(variant);
-	// Red with green hanging under it is brown: those three go side by side.
 	const suited =
 		brought.strokeLayout === "over" ? sets.filter(({ colors }) => !isAlike(colors, TUBE)) : sets;
 	const screen = screenOfStyle(variant);

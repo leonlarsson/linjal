@@ -177,7 +177,6 @@ const ellipse = (cx: number, cy: number, rx: number, ry: number, turn = 0): TUv[
 		];
 	});
 
-// Turned three-quarters to the left: the far cheek (on the right) is narrower and in shadow.
 const FACE = smoothed(
 	[
 		[0.508, 0.152],
@@ -223,7 +222,6 @@ const HAIR = smoothed(
 	],
 	true,
 );
-// Between the strands of hair: the face, the neck and the chest show through.
 const HAIR_OPENING = smoothed(
 	[
 		[0.508, 0.16],
@@ -283,7 +281,6 @@ const BODY = smoothed(
 	],
 	true,
 );
-// Her left arm, lit, its sleeve gathered in folds; her right arm in shadow, reaching to her hands.
 const SLEEVE = smoothed(
 	[
 		[0.615, 0.775],
@@ -340,7 +337,6 @@ const FAR_HAND = smoothed(
 	],
 	true,
 );
-// The folds of the lit sleeve, across the forearm.
 const FOLDS: TUv[][] = [0, 1, 2, 3, 4, 5].map((i) => {
 	const u = 0.66 + i * 0.045;
 
@@ -355,7 +351,6 @@ const FOLDS: TUv[][] = [0, 1, 2, 3, 4, 5].map((i) => {
 	);
 });
 
-// Where the fingers of the hand on top part, draped over the other wrist.
 const FINGERS: TUv[][] = [
 	[
 		[0.598, 0.79],
@@ -491,7 +486,6 @@ const brightnessAt = (u: number, v: number) => {
 	const horizon = horizonAt(u);
 
 	if (v < horizon) {
-		// Darker high up, a pale haze at the horizon, and blue mountains in the distance.
 		light = 0.34 + 0.3 * (v / horizon);
 		const ridge = ridgeAt(u < 0.5 ? RIDGE_LEFT : RIDGE_RIGHT, u);
 
@@ -510,7 +504,6 @@ const brightnessAt = (u: number, v: number) => {
 		}
 
 		if (u > BRIDGE.left && u < BRIDGE.right && v > BRIDGE.top && v < BRIDGE.bottom) {
-			// Its arches let the light through.
 			light =
 				Math.sin(((u - BRIDGE.left) / (BRIDGE.right - BRIDGE.left)) * Math.PI * 4) > 0.3 &&
 				v > 0.497
@@ -525,11 +518,9 @@ const brightnessAt = (u: number, v: number) => {
 		}
 	}
 
-	// The corners fall into shadow.
 	light -= Math.max(0, Math.hypot((u - 0.5) * 1.1, v - 0.45) - 0.42) * 0.7;
 
 	if (isInside(BODY, u, v)) {
-		// Pleats run down from the neckline.
 		light = 0.07 + (Math.sin(u * 150 - v * 18) > 0.75 && v < 0.7 ? 0.04 : 0);
 	}
 
@@ -538,8 +529,6 @@ const brightnessAt = (u: number, v: number) => {
 	}
 
 	if (isInside(SLEEVE, u, v)) {
-		// Gathered folds of a lit sleeve.
-		// Each fold lit on one side, in shadow on the other.
 		const fold = FOLDS.findIndex(
 			(line) =>
 				ridgeAt(
@@ -552,27 +541,22 @@ const brightnessAt = (u: number, v: number) => {
 	}
 
 	if (isInside(NECK, u, v)) {
-		// In the chin's shadow at the top, lit across the chest, falling away to her left.
 		light =
 			0.82 -
 			Math.max(0, 0.43 - v) * 3.2 -
 			Math.max(0, u - 0.5) * 1.1 -
 			Math.max(0, v - 0.505) * 2.4;
 
-		// The embroidered hem of the neckline.
 		if (!isInside(NECK, u, v + 0.009)) {
 			light = 0.3;
 		}
 	}
 
 	if (isInside(HAIR, u, v) && !isInside(HAIR_OPENING, u, v)) {
-		// Dark, with a little light along the waves on the lit side.
 		light = 0.1 + (u < 0.5 ? 0.05 : 0) + (Math.sin(v * 140 + u * 30) > 0.6 ? 0.05 : 0);
 	}
 
 	if (isInside(FACE, u, v)) {
-		// In planes, lit from the left: forehead and near cheek bright, the far side and the jaw
-		// falling into shadow.
 		light =
 			0.86 -
 			Math.max(0, u - 0.47) * 2.9 -
@@ -584,7 +568,6 @@ const brightnessAt = (u: number, v: number) => {
 			light -= 0.14;
 		}
 
-		// The sockets of the eyes, soft.
 		if (EYES.some((eye) => Math.hypot((u - eye.cx) * WIDTH, (v - eye.cy) * HEIGHT) < 34)) {
 			light -= 0.1;
 		}
@@ -605,7 +588,6 @@ const brightnessAt = (u: number, v: number) => {
 			light -= 0.3;
 		}
 
-		// The shadow under the lower lip, and the one under the chin.
 		if (Math.hypot((u - 0.507) * WIDTH, (v - 0.348) * HEIGHT * 1.6) < 16) {
 			light -= 0.12;
 		}
@@ -626,7 +608,6 @@ const brightnessAt = (u: number, v: number) => {
 	return Math.min(Math.max(light, 0), 1);
 };
 
-/** Dark to light, as glass lit from behind: deep navy, through blue, to ice. */
 const GLASS = ["#040a1f", "#0a1c45", "#113c75", "#1d66aa", "#3d97d4", "#84cbee", "#d6f5ff"].map(
 	rgbOf,
 );
@@ -638,7 +619,6 @@ const glassOf = (brightness: number): TRgb => {
 	return lerp3(GLASS[below], GLASS[below + 1], at - below);
 };
 
-/** How close together the mesh's points sit at a point, in pixels: finest where the face is read. */
 const spacingAt = (u: number, v: number) => {
 	const [fx, fy] = FACE_MIDDLE;
 
@@ -669,7 +649,6 @@ const spacingAt = (u: number, v: number) => {
 	return 58;
 };
 
-/** Points along an outline, about a spacing apart, as page positions. */
 const alongPath = (path: TUv[], spacing: number): TVec[] => {
 	const spots: TVec[] = [];
 	let carried = 0;
@@ -694,7 +673,6 @@ const alongPath = (path: TUv[], spacing: number): TVec[] => {
 const closed = (path: TUv[]): TUv[] => [...path, path[0]];
 const line = (from: TUv, to: TUv): TUv[] => [from, to];
 
-/** The points of the mesh: the outlines the eye reads first, then the rest filled in evenly. */
 const meshPoints = (): TVec[] => {
 	const random = randomFrom(1503);
 	const outlines: TVec[] = [
@@ -800,7 +778,6 @@ const meshPoints = (): TVec[] => {
 	return points;
 };
 
-/** The Delaunay triangles between points (Bowyer–Watson), each as three indices into them. */
 const triangulate = (points: TVec[]): [number, number, number][] => {
 	const all: TVec[] = [
 		...points,
@@ -906,7 +883,6 @@ export const createMonaLisaDoc = (): TDoc => {
 		}
 	}
 
-	// The mesh trembles: the same wiggle on every layer of it moves each point alike.
 	const tremble = () => ({ ...newEffect("wiggle"), amount: 1.6 });
 	const middle: TVec = [WIDTH / 2, HEIGHT / 2];
 
@@ -918,7 +894,6 @@ export const createMonaLisaDoc = (): TDoc => {
 		stroke: { ...STROKE, enabled: false },
 		effects: [tremble()],
 	});
-	// Each facet the painting's color under it, as light: sampled at its corners and middle.
 	const byId = new Map(points.map((point) => [point.id, point]));
 	const light = randomFrom(77);
 
@@ -1029,7 +1004,6 @@ export const createMonaLisaDoc = (): TDoc => {
 		});
 	}
 
-	// What the instrument draws over the portrait: a frame, a reticle on the face, its marks.
 	const hud = makeGroup("Readout");
 	const hudStroke = strokeOf(`${WIRE}aa`, 1.5);
 	const inset = 44;

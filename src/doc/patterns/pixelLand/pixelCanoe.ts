@@ -26,7 +26,6 @@ interface ICanoe {
 	people: number;
 	/** How far into a stroke the paddles are, from 0 to 1. */
 	stroke: number;
-	/** Whether they're out for fun, and what throws who does what then. */
 	isLively: boolean;
 	seed: number;
 	flow: number;
@@ -40,11 +39,9 @@ export const drawCanoe = (
 	const long = Math.max(Math.round(tall * CANOE_LONG), 9);
 	const half = long / 2;
 	const side = Math.max(tall * 0.24, 1);
-	// Its rim sweeps up to both ends; the hull under it, and the far side of it over the inside.
 	const rimAt = (dx: number) => side + Math.abs(dx / half) ** 3.2 * tall * 0.2;
 	const endAt = (dx: number) => Math.max(1 - Math.abs(dx / half) ** 7, 0);
 	const open = Math.max(tall * 0.16, 1);
-	/** Where the paddles are in the water. */
 	const blades: number[] = [];
 
 	for (let dx = -Math.round(half); dx <= half; dx++) {
@@ -85,7 +82,6 @@ export const drawCanoe = (
 
 	(lively ? [] : seats).forEach((at, who) => {
 		const paddles = who === 0 || who === people - 1;
-		// Whoever sits astern is the largest.
 		const high = tall * (who === 0 ? 0.76 : 0.6);
 		const x = Math.round(at);
 		const foot = Math.round(side + open * 0.4);
@@ -119,7 +115,6 @@ export const drawCanoe = (
 		}
 
 		if (paddles) {
-			// The paddle goes in ahead of whoever holds it.
 			const isPulling = stroke < PULL;
 			const along = isPulling ? stroke / PULL : 1 - (stroke - PULL) / (1 - PULL);
 			const lift = isPulling ? 0 : Math.sin(Math.PI * along) * tall * 0.2;

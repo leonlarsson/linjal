@@ -6,7 +6,6 @@ test.use({ hasTouch: true });
 
 type TFinger = { x: number; y: number; id: number };
 
-/** Fingers on the screen, as the browser gets them from a touch screen. */
 const fingers = async (page: Page) => {
 	const session: CDPSession = await page.context().newCDPSession(page);
 	const send = (type: "touchStart" | "touchMove" | "touchEnd", touchPoints: TFinger[]) =>
@@ -25,7 +24,6 @@ test("two fingers zoom and move the view, and leave the artwork alone", async ({
 	await touch.send("touchStart", [a]);
 	await touch.send("touchStart", [a, b]);
 
-	// Spread to twice as far apart, around the same middle.
 	for (let step = 1; step <= 5; step += 1) {
 		await touch.send("touchMove", [
 			{ ...a, x: a.x - step * 10 },
@@ -37,11 +35,9 @@ test("two fingers zoom and move the view, and leave the artwork alone", async ({
 		.poll(async () => (await read(page, (s) => s.view.zoom)) / before.view.zoom)
 		.toBeCloseTo(2, 1);
 	const zoomed = await read(page, (s) => s.view);
-	// The spot between the fingers hasn't moved on the page.
 	const still = await onCanvas(page, [256, 256]);
 	expect(still.x).toBeCloseTo(middle.x, 0);
 	expect(still.y).toBeCloseTo(middle.y, 0);
-	// Both fingers moving the same way move the view.
 	await touch.send("touchMove", [
 		{ ...a, x: a.x - 50, y: a.y + 40 },
 		{ ...b, x: b.x + 50, y: b.y + 40 },
@@ -66,11 +62,9 @@ test("a finger taps to select, drags to move and draws with the pencil", async (
 	});
 	await act(page, (s) => s.select({ ...s.selection, shapeIds: [] }));
 	const on = await onCanvas(page, [256, 300]);
-	// A tap selects what's under the finger.
 	await touch.send("touchStart", [{ ...on, id: 1 }]);
 	await touch.send("touchEnd", []);
 	await expect.poll(() => read(page, (s) => s.selection.shapeIds)).toEqual([gem.id]);
-	// A drag moves it.
 	await page.waitForTimeout(600);
 	await touch.send("touchStart", [{ ...on, id: 1 }]);
 
@@ -83,7 +77,6 @@ test("a finger taps to select, drags to move and draws with the pencil", async (
 	await expect
 		.poll(() => read(page, (s) => s.doc.shapes.find((one) => one.name === "Gem")?.transform.x ?? 0))
 		.toBeCloseTo(gem.x + 60 / zoom, 0);
-	// The pencil draws along the finger's path.
 	await page.keyboard.press("b");
 	const count = await read(page, (s) => s.doc.shapes.length);
 	const from = await onCanvas(page, [60, 60]);
@@ -102,7 +95,6 @@ test("on a phone the canvas takes the window and the panels share a sheet", asyn
 	await openEditor(page);
 	const canvas = page.locator("canvas").first();
 	const closed = await canvas.boundingBox();
-	// The canvas is as wide as the window, less the tools.
 	expect(closed?.width).toBeGreaterThan(330);
 	expect(closed?.height).toBeGreaterThan(600);
 	// No panel is open until its tab is tapped.
@@ -121,7 +113,6 @@ test("on a phone the canvas takes the window and the panels share a sheet", asyn
 	const after = await middle();
 	expect(after[0]).toBeCloseTo(before[0], 0);
 	expect(after[1]).toBeCloseTo(before[1], 0);
-	// The other panels take the sheet's place, and tapping the open tab closes it.
 	await page.getByRole("button", { name: "Timeline", exact: true }).click();
 	await expect(page.getByRole("region", { name: "Timeline" })).toBeVisible();
 	await page.getByRole("button", { name: "Inspector", exact: true }).click();
@@ -146,7 +137,6 @@ test("on a phone nothing in the bars is off screen", async ({ page }) => {
 			box.y + box.height <= 844
 		);
 	};
-	// The menus are one button, each a submenu of it.
 	await page.getByRole("button", { name: "Menu", exact: true }).click();
 
 	for (const name of ["File", "Edit", "Select", "Object", "Points", "View", "Animation", "Help"]) {
@@ -156,7 +146,6 @@ test("on a phone nothing in the bars is off screen", async ({ page }) => {
 	await page.getByRole("menuitem", { name: "Select", exact: true }).click();
 	await page.getByRole("menuitem", { name: /^Select all\s*Ctrl/ }).click();
 	expect(await read(page, (s) => s.selection.shapeIds.length)).toBeGreaterThan(0);
-	// The options bar wraps: its last setting and the snapping buttons are in reach.
 	expect(
 		await isOnScreen(page.getByRole("button", { name: "Edit points", exact: true }).last()),
 	).toBe(true);
@@ -171,7 +160,6 @@ test("on a phone nothing in the bars is off screen", async ({ page }) => {
 		expect(await isOnScreen(tools.nth(i))).toBe(true);
 	}
 
-	// And the timeline's whole bar, its search included.
 	expect(await isOnScreen(page.getByRole("textbox", { name: "Search tracks" }))).toBe(true);
 	expect(await isOnScreen(page.getByRole("textbox", { name: "FPS" }))).toBe(true);
 	// The canvas keeps most of the width.
@@ -219,7 +207,6 @@ test("two fingers zoom the patterns page's picture, and pick no tile", async ({ 
 
 	// The zoom is shown as a whole percent, so it's about twice what it was.
 	await expect.poll(async () => Math.abs((await zoomShown()) / before - 2)).toBeLessThan(0.15);
-	// Lifting one finger and then the other is neither a drag nor a click on a tile.
 	await touch.send("touchEnd", [{ ...a, x: a.x - 40 }]);
 	await touch.send("touchEnd", []);
 	await expect(page.getByRole("button", { name: "Randomize all" })).toBeVisible();

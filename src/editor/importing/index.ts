@@ -148,7 +148,6 @@ export const importFromPaste = (data: DataTransfer | null) => {
 	const text = data.getData("text/plain");
 
 	if (text !== "" && isOwnCopy(text)) {
-		// What Copy here put on the clipboard: pasted as the shapes themselves, keyframes and all.
 		return false;
 	}
 

@@ -16,10 +16,8 @@ export interface ICutOver {
 
 /** What's drawn over the picture, in px of its room. */
 export interface ISliceOver {
-	/** The picked piece's outline. */
 	piece: TVec[] | null;
 	cut: ICutOver | null;
-	/** Where a cut will go on to from the pointer. */
 	ahead: TVec[] | null;
 }
 

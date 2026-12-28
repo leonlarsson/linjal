@@ -63,7 +63,6 @@ const cornerOf = ({ left, top, right, bottom }: IPixelBox, id: TGizmoHandle): TV
 	id === "nw" || id === "ne" ? top : bottom,
 ];
 
-/** Land that's drawn by hand is as large as it was drawn: its outline is what changes it. */
 const isShaped = ({ sets }: TPlacedBlock) => Boolean(sets.area);
 
 /** The frame round the picked blocks with its handles; null with none picked, or where they can't be shaped. */
@@ -101,7 +100,6 @@ export const blockGizmoOf = (
 		maxY: Math.max(...down),
 	};
 
-	// The box's own corners, which stand at an angle in a picture that does.
 	return { ...gizmoAround(bounds, state.view.zoom), handles };
 };
 
@@ -114,7 +112,6 @@ export const blockHandleAt = (at: TVec): TBlockHandle | null => {
 	return found === "turn" ? found : (CORNERS.find((id) => id === found) ?? null);
 };
 
-/** What a drag began from: the handle, where it was pressed, and the box as it was. */
 let shaping: { handle: TBlockHandle; from: TSpot; box: IPixelBox; blocks: TPlacedBlock[] } | null =
 	null;
 
@@ -155,7 +152,6 @@ const resizedTo = (at: TSpot, corner: TCorner, isStepped: boolean) => {
 	const least = SIZES.least / Math.min(...sizes);
 	const by = Math.min(Math.max(wanted, least), SIZES.most / Math.max(...sizes));
 	const [first] = sizes;
-	// Its own size is easy to come back to: a block has its best pixels there.
 	const step = isStepped ? 0.25 : Math.abs(first * by - 1) < 0.03 ? 1 : 0.01;
 	const share = Math.max(Math.round((first * by) / step) * step, SIZES.least) / first;
 	const sizeOf = (size: number) =>

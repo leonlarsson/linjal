@@ -27,7 +27,6 @@ export interface ICityLight {
 
 const HOURS = 24;
 
-/** How the light is at some hours; between two of them it goes from one to the other. */
 const STOPS = [
 	{ at: 0, night: 1, gold: 0, blue: 0, shadowShare: 0, windows: 1.05 },
 	{ at: 3.4, night: 0.94, gold: 0, blue: 0.12, shadowShare: 0, windows: 0.5 },
@@ -73,7 +72,6 @@ export const cityLightAt = (hour: number): ICityLight => {
 		night: amountAt(h, "night"),
 		gold: amountAt(h, "gold"),
 		blue: amountAt(h, "blue"),
-		// Longer and longer the lower the sun is.
 		shadowLength: clamp(off * 0.14 + off ** 3 * 0.0032, -1.5, 1.5),
 		shadowShare: amountAt(h, "shadowShare"),
 		windows: amountAt(h, "windows"),

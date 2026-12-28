@@ -25,7 +25,6 @@ interface IPiece {
 	maxY: number;
 }
 
-/** How far a place is from a piece of a line. */
 const distanceTo = (at: TVec, { from, to }: IPiece) => {
 	const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
 	const whole = dx * dx + dy * dy;
@@ -37,7 +36,6 @@ const distanceTo = (at: TVec, { from, to }: IPiece) => {
 	return Math.hypot(at[0] - from[0] - dx * along, at[1] - from[1] - dy * along);
 };
 
-/** Where two pieces meet: where they cross, or an end of one that lies on the other. */
 const meetingsOf = (one: IPiece, other: IPiece): TVec[] => {
 	const meetings: TVec[] = [
 		...[one.from, one.to].filter((at) => distanceTo(at, other) < TOUCHING),

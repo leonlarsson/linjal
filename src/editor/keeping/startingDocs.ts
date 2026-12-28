@@ -14,9 +14,7 @@ import { startDoc } from "./persistence";
 
 export interface IArtboardSize extends ISize {
 	id: string;
-	/** What it's for, in a word. */
 	name: string;
-	/** Asked for most: it has a place of its own on the start page. */
 	isUsual?: boolean;
 }
 

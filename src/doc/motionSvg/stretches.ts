@@ -11,7 +11,6 @@ import { cornersOf, STRAIGHT, sharedArea } from "./wholeMove";
  * to grow from: so the path keeps its make, and glides where it would have stepped.
  */
 
-/** One piece of a path: which of a moment's numbers are its own. */
 interface IPiece {
 	letter: string;
 	at: number;
@@ -72,10 +71,8 @@ const measured = (pieces: IPiece[], row: ArrayLike<number>) => {
 	return { ends, lengths };
 };
 
-/** Two paths' pieces side by side, in order: each of one, of the other, or of both. */
 type TPairs = [one: number, other: number][];
 
-/** The most ways of matching two stretches' pieces that are weighed up at one change of make. */
 const MOST_WEIGHED = 60_000;
 
 /** Two paths a moment apart: which of their pieces are plainly the same, and which aren't. */
@@ -89,7 +86,6 @@ interface IMeeting {
 		j0: number;
 		n: number;
 		m: number;
-		/** Of those, how many are the same from the start on, and back from the end. */
 		start: number;
 		end: number;
 	}[];
@@ -180,7 +176,6 @@ const matched = (
 			pairs.push([part.i0 + i, part.j0 + i]);
 		}
 
-		// Between what's the same at both ends, every way of matching the rest is weighed up.
 		const [i0, j0] = [part.i0 + part.start, part.j0 + part.start];
 		const n = part.n - part.start - part.end;
 		const m = part.m - part.start - part.end;
@@ -268,7 +263,6 @@ const matched = (
 	return pairs;
 };
 
-/** At most this many of a path's changes of make are looked at to tell how much work it is. */
 const LOOKED_AT = 4;
 
 /** About how much there is to weigh up to join a path's runs, going by a few of them. */
@@ -294,18 +288,15 @@ export const joiningWork = (runs: IPathRun[], reach: number) => {
 	return count > 0 ? (weighed / count) * changes : 0;
 };
 
-/** Moments of one make, and which of its pieces is each of the pieces of the path it's part of. */
 interface IPart {
 	run: IPathRun;
 	pieces: IPiece[];
-	/** Which of its moments, from and up to. */
 	first: number;
 	count: number;
 	/** By the whole path's pieces: this one's, or -1 where it has none. */
 	places: number[];
 }
 
-/** Where a piece ends, by the numbers of the moment it's of. */
 const endOf = ({ letter, at }: IPiece, row: ArrayLike<number>) => {
 	const last = at + COUNTS[letter] - 2;
 
@@ -333,7 +324,6 @@ const sharesOf = (parts: IPart[], nth: number) => {
 					continue;
 				}
 
-				// The pieces around it that both have.
 				let before = place - 1;
 
 				while (before > 0 && (places[before] < 0 || other.places[before] < 0)) {
@@ -369,7 +359,6 @@ const sharesOf = (parts: IPart[], nth: number) => {
 	});
 };
 
-/** A row of a part, said in the whole path's pieces. */
 const saidWhole = (
 	part: IPart,
 	letters: string[],
@@ -572,7 +561,6 @@ export const joinedRuns = (runs: IPathRun[], reach: number): IPathRun[] => {
 			});
 		}
 
-		// The new ones go in where they are between those it had.
 		const wholeLetters: string[] = [];
 		const from: number[] = [];
 		const places: number[] = [];

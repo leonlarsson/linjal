@@ -17,11 +17,9 @@ import styles from "./PrintLabel.module.css";
 interface IPrintLabelProps {
 	print: TOverprint;
 	stage: TPrintStage;
-	/** How many of its inks are down. */
 	downCount: number;
 	onChange: (print: TOverprint) => void;
 	onChangeIt: () => void;
-	/** Another leaves an ink of it as it is. */
 	isAnyHeld: boolean;
 	onAnother: () => void;
 }
@@ -41,7 +39,6 @@ export const PrintLabel = ({
 	const isOnWall = stage === "wall";
 	const isLow = useMediaQuery("(max-height: 600px)");
 	const other = { variant: "ghost", size: isLow ? "md" : "lg", block: !isLow } as const;
-	// The button that was pressed is gone, and with it what the keyboard was on.
 	useEffect(() => {
 		if (isOnWall) {
 			main.current?.focus({ preventScroll: true });

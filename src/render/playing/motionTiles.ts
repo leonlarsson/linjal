@@ -23,9 +23,7 @@ export interface ITilesJob {
 	doc: TDoc;
 	/** What the drawing has already and is shown without. */
 	inPlaceOf: TReadyMotion[];
-	/** One for each picture. */
 	motions: { motion: TReadyMotion; loopLength: number }[];
-	/** The pictures' size in screen pixels. */
 	width: number;
 	height: number;
 	/** One telling frame of each instead of the loop: for who asked for less motion. */
@@ -35,7 +33,6 @@ export interface ITilesJob {
 export type TTilesRequest =
 	| { kind: "job"; job: ITilesJob }
 	| { kind: "show"; motionIds: string[] }
-	/** The page has shown what it was sent. */
 	| { kind: "shown" };
 
 export type TTilesReply =
@@ -56,12 +53,10 @@ const ROUND_BUDGET = 60;
  */
 const REST_SHARE = 2;
 
-/** How much of a picture's side is left round the drawing, for what swings out past it. */
 const MARGIN = 0.14;
 
 interface ITile {
 	doc: TDoc;
-	/** The frame that says most about it by itself. */
 	tellingTime: number;
 }
 
@@ -106,7 +101,6 @@ export const createTilePlayer = (
 		ground = base.background.isTransparent ? null : base.background.color;
 	};
 
-	/** Works out one picture's motion, the first time it's wanted. */
 	const prepare = (motionId: string) => {
 		const wanted = job?.motions.find(({ motion }) => motion.motionId === motionId);
 
@@ -134,7 +128,6 @@ export const createTilePlayer = (
 
 	const drawFrame = (motionId: string, time: number) => {
 		const tile = tiles.get(motionId);
-		// Drawn on as a page's canvas is, the same as everywhere the display list is drawn.
 		const ctx = canvas?.getContext("2d") as unknown as CanvasRenderingContext2D | null;
 
 		if (!tile || !ctx || !canvas) {

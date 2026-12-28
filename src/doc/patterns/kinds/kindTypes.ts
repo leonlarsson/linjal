@@ -98,7 +98,6 @@ export interface IPatternKind {
 	name: string;
 	family: TPatternFamily;
 	uses: TPatternSetting[];
-	/** What Size means here, in its tooltip. */
 	sizeHint?: string;
 	/** What its size is called, where that isn't plain. */
 	sizeName?: string;
@@ -108,10 +107,8 @@ export interface IPatternKind {
 	countName?: string;
 	countHint?: string;
 	countRange?: [number, number];
-	/** What Irregular is called here, and what it does. */
 	strayName?: string;
 	strayHint?: string;
-	/** What Height is called here, and what it does. */
 	heightName?: string;
 	heightHint?: string;
 	/** What the gap setting is called here, and what it does, when it isn't room between cells. */
@@ -123,7 +120,6 @@ export interface IPatternKind {
 	markShapes?: TMarkShape[];
 	/** The link version some of them came with, when not there from the start: older grids never throw them. */
 	marksAddedIn?: Partial<Record<TMarkShape, number>>;
-	/** The sizes and counts a random pattern of this kind is thrown between. */
 	randomSizes: [number, number];
 	randomCounts?: [number, number];
 	/**
@@ -142,7 +138,6 @@ export interface IPatternKind {
 	 * are where that's what tells one from another. Left out, its size if it has one.
 	 */
 	simpleAmount?: "size" | "count";
-	/** The settings of its own that Simple shows too, by their paths. */
 	simpleOwn?: string[];
 	/**
 	 * The settings, by their paths, whose sliders show the pattern along their tracks as its size and
@@ -167,10 +162,6 @@ export interface IPatternKind {
 	 * looks broken, so none are suggested for it but those made for it.
 	 */
 	suitsOwnColorsAlone?: boolean;
-	/**
-	 * The colors of a set any kind takes, in an order of its own: where the place of each says what
-	 * it's for, as a leaf or a petal.
-	 */
 	takesColors?: (colors: string[]) => string[];
 	/** What it starts with where what any kind starts with doesn't suit it. */
 	startsWith?: Partial<Pick<TPattern, TStartingSetting>>;

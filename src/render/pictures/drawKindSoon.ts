@@ -7,7 +7,6 @@ import { type ISwatchWork, makeSwatch } from "./smallPictures";
 
 const kept = keepOnHotReload("kind-pictures", () => ({
 	pool: null as IWorkerPool<HTMLCanvasElement, ImageBitmap> | null,
-	/** What each canvas on the page is to show, as last asked for. */
 	wanted: new Map<HTMLCanvasElement, Omit<ISwatchWork, "kind">>(),
 	/** The canvases whose turn hasn't come. */
 	waiting: new Set<HTMLCanvasElement>(),

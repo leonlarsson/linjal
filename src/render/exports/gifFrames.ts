@@ -5,7 +5,6 @@
  * copies, which cost less: none is passed over, or the color of a short flash would be missed.
  */
 
-/** The most room the frames held on to take, in bytes of pixels. A phone's tab has little more. */
 const MOST_HELD_BYTES = 128 * 1024 * 1024;
 
 /** How many different frames there are among so many: the way home is the way out again. */
@@ -32,13 +31,11 @@ const LEVELS = 16;
 /** The place of a pixel that's see-through, after those of the colors. */
 const CLEAR = LEVELS ** 3;
 
-/** Which of the colors told apart a pixel is. */
 const placeOf = (data: Uint8ClampedArray, at: number) =>
 	data[at + 3] < 128
 		? CLEAR
 		: ((data[at] >> 4) * LEVELS + (data[at + 1] >> 4)) * LEVELS + (data[at + 2] >> 4);
 
-/** A color and those a level away from it, each way. */
 const placesAround = (place: number) => {
 	if (place === CLEAR) {
 		return [CLEAR];
@@ -84,7 +81,6 @@ export const gatherColors = () => {
 
 			parts.push(part);
 		},
-		/** To be called once every frame at full size is in. */
 		addCopy: (data: Uint8ClampedArray, every: number) => {
 			const news: number[] = [];
 

@@ -15,7 +15,6 @@ import { startDoc } from "./persistence";
 interface IDrawing {
 	lines: IDrawnLine[];
 	colors: string[];
-	/** How large the place they were drawn in is. */
 	size: ISize;
 	/** How far their picture has turned, in seconds of its turn. */
 	seconds: number;

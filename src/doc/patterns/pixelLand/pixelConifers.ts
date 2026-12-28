@@ -3,15 +3,11 @@ import { clamp } from "#/lib/math";
 import type { TBrush } from "./pixelScene";
 import { chanceOf, waveOf } from "./pixelSprites";
 
-/** Trees near enough to be seen for what they are: a trunk, and boughs with air between them. */
-
 interface IConifer {
-	/** Its foot and how tall it is, in pixels. */
 	x: number;
 	y: number;
 	tall: number;
 	seed: number;
-	/** The side the light comes from. */
 	light: number;
 	/** How much it's in the sun, from 0 to 1. */
 	sun: number;
@@ -21,7 +17,6 @@ interface IHabit {
 	/** How far up its boughs begin, and how far the longest reach, as shares of its height. */
 	bare: number;
 	reach: number;
-	/** How far apart the boughs are, how much they hang, and how thick each is with needles. */
 	apart: number;
 	droop: number;
 	thick: number;
@@ -38,7 +33,6 @@ const FIR: IHabit = {
 	formAt: (t) => (1 - t) ** 0.7 * (0.72 + 0.28 * Math.min(t * 6, 1)),
 };
 
-/** One that grew among others: bare for half its height, with its crown up in the light. */
 const WOOD_PINE: IHabit = {
 	bare: 0.42,
 	reach: 0.17,
@@ -92,7 +86,6 @@ const paintConifer = (brush: TBrush, tree: IConifer, habit: IHabit) => {
 				const s = i / Math.max(reach, 1);
 				const hang = habit.droop * reach * s ** 1.5;
 				const cy = y - up + hang;
-				// A pad of needles, thickest a little out from the trunk and ragged along its edge.
 				const pad =
 					Math.max(reach * habit.thick, 0.8) * Math.sin(Math.PI * (0.16 + s * 0.78)) ** 0.7;
 				const rag = chanceOf(seed, n * 7 + side, i + 30);

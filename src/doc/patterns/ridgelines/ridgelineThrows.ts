@@ -26,7 +26,6 @@ interface IThrows {
 	pick: <TItem>(items: readonly TItem[]) => TItem;
 }
 
-/** Two or three orbs for a random land that has one: its own, and what goes well with it. */
 const skyOfSeveral = (
 	{ colors, ridgelines }: Pick<TPatternSettings, "colors" | "ridgelines">,
 	{ share, often, pick }: IThrows,
@@ -35,7 +34,6 @@ const skyOfSeveral = (
 	const [own] = ridgelines.orbs;
 	const { roomAbove } = ridgelines;
 	const marks = markColorsOf(colors);
-	// The colors that stand out from the ground, the clearest first.
 	const clearOf = (color: string) => Math.abs(lightnessOf(color) - lightnessOf(colors[0]));
 	const tones = marks
 		.map((color, i) => ({ tone: i / Math.max(marks.length - 1, 1), clear: clearOf(color) }))
@@ -55,7 +53,6 @@ const skyOfSeveral = (
 
 	switch (isFramed ? "row" : pick(["planet", "planet", "pair", "pair", "row"])) {
 		case "planet": {
-			// A large planet rising behind the land, and a small moon in front of its edge or beside it.
 			const size = share(0.55, 0.85);
 			const planet = {
 				...own,
@@ -85,7 +82,6 @@ const skyOfSeveral = (
 			return orbs;
 		}
 		case "pair": {
-			// Two suns side by side, the lower one the smaller.
 			const size = share(0.2, 0.3);
 			const large = { ...own, size, x: middle(share(0.08, 0.16)), y: own.y, tone: first };
 			const small = size * share(0.5, 0.72);
@@ -127,7 +123,6 @@ export const ridgelinesLook = <T extends TPatternSettings>(
 	const isDarkOf = (colors: string[]) => lightnessOf(colors[0]) < 0.45;
 	const wantsDark = look === "planet" || look === "flight";
 	const fitting = sets.filter(({ colors }) => !wantsDark || isDarkOf(colors));
-	// Any other set goes on its darkest color, where each of the rest can be read.
 	const [ground] = [...thrown.colors].sort((a, b) => lightnessOf(a) - lightnessOf(b));
 	const other = [ground, ...thrown.colors.filter((color) => color !== ground)];
 	const colors = often(0.85) && fitting.length > 0 ? pick(fitting).colors : other;
@@ -152,7 +147,6 @@ export const ridgelinesLook = <T extends TPatternSettings>(
 	const sun = (chance: number, styles: TOrb["style"][], shine: number) => {
 		const [has, style] = [often(chance), pick(styles)];
 		const size = share(0.18, 0.42);
-		// Over the horizon, or setting behind it.
 		const y = Math.max(land.roomAbove - share(-0.03, 0.2), size * 0.35);
 		const x = often(0.4) ? 0.5 : share(0.22, 0.78);
 		const tone = often(0.75) ? 1 : 0.5;
@@ -267,14 +261,12 @@ export const ridgelinesLook = <T extends TPatternSettings>(
 	if (land.orbs.length > 0 && often(0.2)) {
 		land.orbs = skyOfSeveral({ colors, ridgelines: land }, { share, often, pick }, isDark);
 
-		// Its light falls on the land from where each of them is.
 		if (land.landFill !== "mist" && isDark && often(0.6)) {
 			litFromBeside(0);
 			land.orbs = land.orbs.map((one) => ({ ...one, slopeLight: share(0.4, 0.8) }));
 		}
 	}
 
-	// Now and then a planet's lines are tilted, or it fades to a side.
 	if (often(0.3)) {
 		const tilt = Math.round(either(whole(12, 32)));
 		const side = Math.round(either(whole(55, 110)));

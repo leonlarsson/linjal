@@ -17,7 +17,6 @@ const ROUND = (215 * Math.PI) / 180;
 /** and how unlike a circle it may be, as a share of its radius. */
 const MOST_UNROUND = 0.32;
 
-/** Places as far from each other as the next, along a stroke. */
 const evenly = (spots: TVec[]): TVec[] => {
 	const fars = [0];
 
@@ -42,7 +41,6 @@ const evenly = (spots: TVec[]): TVec[] => {
 	});
 };
 
-/** The circle nearest to all of some places (Kåsa's fit). */
 const circleThrough = (spots: TVec[]): { middle: TVec; radius: number; off: number } | null => {
 	const count = spots.length;
 	const [mx, my] = [0, 1].map((way) => spots.reduce((sum, at) => sum + at[way], 0) / count);

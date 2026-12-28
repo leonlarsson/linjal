@@ -18,11 +18,9 @@ import { BetweenField } from "#/ui/kit";
 import { useHeld } from "./PatternHolds";
 import { TrackPicture } from "./TrackPicture";
 
-/** The pattern a mood was moved from, and where it stands now. */
 interface IMoved {
 	from: TPatternSettings;
 	motion: TPatternMotion;
-	/** The settings it gave, and where the slider was for them. */
 	to: TPatternSettings;
 	value: number;
 }
@@ -38,7 +36,6 @@ interface IPatternMoodsProps {
 	/** The settings at rest: a moving pattern's without its motion. */
 	settings: TPatternSettings;
 	motion?: TPatternMotion;
-	/** The picture it fills, which says how fine it can get. */
 	picture?: { width: number; height: number };
 	onChange: (settings: TPatternSettings, motion: TPatternMotion) => void;
 }
@@ -57,7 +54,6 @@ export const PatternMoods = ({
 	const held = useHeld();
 	const moved = useRef(new Map<TPatternMood, IMoved>());
 
-	/** What a mood is worked from: the pattern as this slider found it, or as it is. */
 	const startOf = ({ id, changes }: IPatternMood) => {
 		const last = moved.current.get(id);
 
@@ -74,7 +70,6 @@ export const PatternMoods = ({
 
 		return null;
 	};
-	/** A pattern with a mood of it moved, and what's held as it was. */
 	const movedTo = (from: TPatternSettings, { id }: IPatternMood, value: number) =>
 		withSkyKeptInSight(from, withHeld(from, withMood(from, id, value, picture), held), picture);
 

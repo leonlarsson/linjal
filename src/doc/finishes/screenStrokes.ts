@@ -16,7 +16,6 @@ import { type IScreenView, newRowReader, type TScreenLight } from "./screenLight
 
 /** One of the strokes each cell has. */
 export interface ICellStroke {
-	/** Which channel of the light it shows. */
 	channel: number;
 	color: string;
 	/** Where in the cell it stands, and how wide it is at its brightest, as shares of the cell. */
@@ -24,25 +23,19 @@ export interface ICellStroke {
 	width: number;
 	/** How much lower than its row it hangs, in rows. */
 	drop: number;
-	/** How much of the light it shows. */
 	strength: number;
 	/** It takes no part in the glow of a screen with nothing on it. */
 	isDarkUnlit?: boolean;
 }
 
 export interface IStrokeLook {
-	/** How wide a cell is, in rows. */
 	cell: number;
-	/** How much lower every other cell sits, in rows. */
 	stagger: number;
-	/** How long the brightest stroke is and the dimmest, in rows. */
 	longest: number;
 	shortest: number;
 	/** How wide the dimmest is, as a share of the brightest. */
 	thinnest: number;
-	/** How soft the light is along a row, in cells. */
 	softness: number;
-	/** How many steps of brightness strokes are sorted into. */
 	steps: number;
 	/** How much light every stroke gives with nothing on the screen. */
 	glow: number;
@@ -55,7 +48,6 @@ export interface IRowWay {
 	/** How much brighter each stroke of a cell is there, 1 as it was, and what they all gain. */
 	gains: number[];
 	lift: number;
-	/** How far to the right it's slid, in rows. */
 	slide: number;
 }
 
@@ -164,7 +156,6 @@ export interface IStrokeLayer {
 	color: string;
 }
 
-/** What has to be laid over a color, by adding light or by taking some away, to make another. */
 const laidOver = (under: string, wanted: string, isAdded: boolean) => {
 	const [a, b] = [parseColor(under), parseColor(wanted)];
 	const between = (from: number, to: number) => {
@@ -194,9 +185,7 @@ export const layersOfStep = (
 		fade,
 	}: {
 		ground: string;
-		/** How layers are laid: over each other, or adding light to what's under or taking it away. */
 		laid: "over" | "added" | "taken";
-		/** Whether the ground is a light one, on which the brightest are the darkest. */
 		isLight: boolean;
 		light: number;
 		count: number;
@@ -249,7 +238,6 @@ export const isDarkGround = (color: string) => {
 
 /** How many layers a stroke has at the most, and how wide it is before it has each, in px. */
 const LAYER_WIDTHS = [0, 4, 9];
-/** How many steps of light halos come in, and how bright a stroke is from which it has one. */
 const HALO_STEPS = 3;
 const HALO_FROM = 0.3;
 

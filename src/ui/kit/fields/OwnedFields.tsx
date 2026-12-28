@@ -5,9 +5,7 @@ import { FieldOwnerContext, FoldedFieldsContext, usePanelFilter } from "../Panel
 import styles from "./Fields.module.css";
 
 interface IOwnedFieldsProps {
-	/** What the owner is called ("Margin fill"): names the group, and finds its fields in a search. */
 	name: string;
-	/** The field, or the row, whose settings the others are. */
 	owner: ReactNode;
 	/** Its settings. Without any (a paint that's None) the owner stands alone. */
 	children?: ReactNode;

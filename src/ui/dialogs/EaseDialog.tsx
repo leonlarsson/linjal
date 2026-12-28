@@ -11,7 +11,6 @@ import { Dialog, FieldRow, NumberField } from "../kit";
 
 import styles from "./EaseDialog.module.css";
 
-/** The graph's box, in its own units: time runs across, progress up, with room above and below for overshoot. */
 const SIZE = 200;
 const ROOM = 60;
 const LOW = -0.5;
@@ -20,7 +19,6 @@ const HIGH = 1.5;
 const xOf = (time: number) => time * SIZE;
 const yOf = (progress: number) => ROOM + (1 - progress) * SIZE;
 
-/** The curve the selected keyframes have now, or the one nearest their named ease. */
 const curveInHand = (): TEaseCurve => {
 	const state = useEditor.getState();
 	const ids = new Set(state.selectedKeyIds);
@@ -36,7 +34,6 @@ const curveInHand = (): TEaseCurve => {
 	return DEFAULT_EASE_CURVE;
 };
 
-/** The curve a selected rider's laps have now, or the one nearest their named ease. */
 const lapCurveInHand = (): TEaseCurve => {
 	const follow = followOfRiders(ridersOf(useEditor.getState()));
 
@@ -44,7 +41,6 @@ const lapCurveInHand = (): TEaseCurve => {
 };
 
 interface IEaseFormProps {
-	/** What the graph shows, for screen readers. */
 	label: string;
 	initial: () => TEaseCurve;
 	onApply: (curve: TEaseCurve) => void;
@@ -168,7 +164,6 @@ export const EaseDialog = () => {
 		);
 	}
 
-	// The same graph for a lap along a motion path: time across, how far along the line up.
 	if (dialog === "lapEase") {
 		return (
 			<EaseForm

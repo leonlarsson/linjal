@@ -152,7 +152,6 @@ const KEPT: Record<TShareKind, (text: string) => IKept> = {
 /** What sharing gives: where it is, until when (null: permanent), and the key that deletes it (shown once). */
 export interface IShared {
 	id: string;
-	/** Where it opens: /d/<id> in the editor, /p/<id> on the patterns page. */
 	url: string;
 	/** What's kept, for programs: /api/user-docs/<id> or /api/user-patterns/<id>. */
 	jsonUrl: string;
@@ -160,7 +159,6 @@ export interface IShared {
 	deleteKey: string;
 }
 
-/** The expiries offered for a kind, in words, for a refusal. */
 const expiriesInWords = (kind: TShareKind) =>
 	SHARE_KINDS[kind].expiries
 		.map((each) => (each.seconds === PERMANENT ? "0 (permanent)" : String(each.seconds)))

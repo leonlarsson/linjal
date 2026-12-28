@@ -24,7 +24,6 @@ export const growthKind: IPatternKind = {
 	picture: { size: 2 },
 	ground: "covered",
 	simpleOwn: ["growth.rodAmount"],
-	// In the order it grows through them.
 	colorSets: [
 		{
 			name: "Night to shore",

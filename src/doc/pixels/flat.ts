@@ -4,14 +4,8 @@ import type { IPixelsPaint } from "../look/paint";
 
 import { hexOf, type IPixelPicture, NOTHING } from "./draw";
 
-/**
- * Pixel pictures as plain lines, for what draws from paths (SVG, a PDF's inks, what's worked out of a
- * drawing's colors): a color at a time, each the rows it fills as level lines one pixel wide.
- */
-
 interface IRowsOfColor {
 	color: string;
-	/** In the picture's own pixels: from, to, and how far down their middle is. */
 	rows: Float32Array;
 }
 

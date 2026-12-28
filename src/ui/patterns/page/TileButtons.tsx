@@ -25,7 +25,6 @@ interface ITileButtonsProps {
 
 /** How the keyboard picks a grid's tile; the pointer does on the picture itself. */
 export const TileButtons = ({ tiles, columns, whole, pickedTile, onPick }: ITileButtonsProps) => {
-	// One stop for the whole grid, and the arrow keys from tile to tile: there can be a hundred.
 	const tileButtons = useRef<HTMLDivElement>(null);
 	const [tileReached, setTileReached] = useState(0);
 	useArrows(tileButtons, {

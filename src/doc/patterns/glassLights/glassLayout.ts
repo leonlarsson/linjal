@@ -103,7 +103,6 @@ export const glassLightsIn = ({
 					small,
 				);
 			}
-			// One that glows through and through, and its moons.
 			case "planet":
 				return strewn(
 					[
@@ -114,7 +113,6 @@ export const glassLightsIn = ({
 					],
 					(i, roll) => 0.05 + 0.16 * roll ** 2 * 0.94 ** i,
 				);
-			// Each inside the last, their rims together at one side.
 			case "nested": {
 				let [size, x, y] = [0.92, 0, 0];
 

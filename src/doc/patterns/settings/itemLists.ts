@@ -229,7 +229,6 @@ export const placedListsOf = (settings: TPatternSettings, picture = FULL_HD): IP
 export const pickedIn = <T extends { id: string }>(items: T[], id: string | null) =>
 	items.find((one) => one.id === id) ?? items.at(-1);
 
-/** The lists whose items are shown one by one, by where they are: what one is called, and its settings. */
 const ITEM_LISTS: Record<
 	string,
 	{
@@ -389,7 +388,6 @@ export const ownItemName = (settings: Partial<TPatternSettings>, path: string): 
 	const place = (items as { id: string }[]).findIndex((one) => one.id === id) + 1;
 	const one = items[place - 1];
 	const named = listed.settings.filter((own) => own.path === key);
-	// What one thing's ground is another's bark.
 	const name = (named.find((own) => !own.isLeftOut?.(one as never)) ?? named[0])?.name ?? key;
 	const item = one ? listed.itemOf?.(one) : undefined;
 

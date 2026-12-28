@@ -24,7 +24,6 @@ export const NO_FINISH_ON_TILES =
 	"A tile that repeats takes no finish: light and folds would end where its copies meet.";
 
 interface IFinishLooksProps {
-	/** The pattern at rest, which each look is shown on. */
 	settings: TPatternSettings;
 	pictureSize: { width: number; height: number };
 	onChange: (finishes: TFinish[]) => void;

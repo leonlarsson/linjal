@@ -15,17 +15,12 @@ import { copiesWithTracks } from "./clipboard";
 import { groupOfSelection } from "./groups";
 
 export interface IRepeatOptions {
-	/** Round a point, each copy a step further round; or in a row, each a step further along. */
 	arrangement: "around" | "row";
-	/** How many there are in the end, what's selected included. */
 	totalCount: number;
-	/** The point copies go round. */
 	center: TVec;
 	/** Copies are turned as they go round, so each faces the center as the first does. */
 	turnsCopies: boolean;
-	/** From one to the next, in a row. */
 	step: TVec;
-	/** The copies stay linked to what they're copied from: change one, change all. */
 	linksCopies: boolean;
 }
 
@@ -44,7 +39,6 @@ export const repeatLive = (options: Omit<IRepeatOptions, "linksCopies">) => {
 		return;
 	}
 
-	// One thing to stamp: the shape, the group selected whole, or a new group of what's selected.
 	const sourceId =
 		picked.length === 1
 			? picked[0].id
@@ -75,7 +69,6 @@ export const repeatLive = (options: Omit<IRepeatOptions, "linksCopies">) => {
 		const [cx, cy] = options.center;
 		const radius = Math.max(Math.hypot(ax - cx, ay - cy), 0.5);
 		const angle = Math.atan2(ay - cy, ax - cx);
-		// A circle that starts where the original is, going round as the repeat does.
 		line = ellipseShape(cx, cy, radius, radius, { name: "Repeat" });
 		line.transform.rotation = radToDeg(angle);
 		line.stamps = { ...stamps, turnsWithLine: options.turnsCopies };
@@ -193,7 +186,6 @@ export const repeatPreview = (options: IRepeatOptions): [TVec, TVec][] => {
 		}
 	}
 
-	// As the sides of each box, which is what the overlay draws.
 	return outlines.flatMap((outline) =>
 		outline.map((corner, i): [TVec, TVec] => [corner, outline[(i + 1) % outline.length]]),
 	);

@@ -10,8 +10,6 @@ import type { TKeyValue, TTrack } from "#/doc/schema/animation";
 import { PaintSchema, type TPaint } from "#/doc/schema/paint";
 import { applyMatrix, boundsOf, distance, type IBounds, type TVec } from "#/lib/math";
 
-/** For tests alone: what a picture should be once it's scaled or moved, and where two differ. */
-
 /** A picture moved across the page, its size and background left as they are. */
 export const shifted = (list: IDisplayList, [dx, dy]: TVec): IDisplayList => ({
 	...list,
@@ -89,11 +87,6 @@ export const enlarged = (list: IDisplayList, by: number): IDisplayList => {
 	};
 };
 
-/**
- * Whether two values are colors too close to tell apart: one worked out from places (a facet's,
- * by how far its light is) can round to the next step when those places are a hair off, and by a
- * few when one of the places a spotlight's cone is asked at lies right on its edge.
- */
 const isSameColor = (a: unknown, b: unknown) => {
 	const channelsOf = (value: unknown) =>
 		typeof value === "string" && /^#([0-9a-f]{2}){3,4}$/i.test(value)
@@ -114,7 +107,6 @@ export const difference = (
 	b: unknown,
 	within: number,
 	at = "",
-	/** Where outlines can be seen; past a mask, how much of them is drawn goes by the size. */
 	seen: IBounds | null = null,
 ): string | null => {
 	if (typeof a === "number" && typeof b === "number") {
@@ -153,7 +145,6 @@ export const difference = (
 
 const isPath = (value: unknown[]): value is TPath => Array.isArray(value[0]) && value[0][0] === "M";
 
-/** A path's straight pieces, its curves cut finely. */
 const piecesOf = (path: TPath): [TVec, TVec][] => {
 	const pieces: [TVec, TVec][] = [];
 	let from: TVec = [0, 0];
@@ -183,10 +174,8 @@ const piecesOf = (path: TPath): [TVec, TVec][] => {
 	return pieces;
 };
 
-/** How far one outline can leave another by a finer cut alone. */
 const MOST_STRAY = 0.6;
 
-/** How far the outline whose pieces these are is from each of some spots, at the most. */
 const farthestFrom = (pieces: [TVec, TVec][], spots: TVec[]) => {
 	// Looked up by squares of the page, each piece in every one it's near, since a picture made
 	// of lines has outlines of many thousand pieces.
@@ -223,7 +212,6 @@ const farthestFrom = (pieces: [TVec, TVec][], spots: TVec[]) => {
 		const here = near.get(`${Math.floor(spot[0] / side)},${Math.floor(spot[1] / side)}`) ?? [];
 		const away = awayFrom(here, spot);
 
-		// None in its square is close enough: how far it is, is asked of them all.
 		return Math.max(most, away < MOST_STRAY ? away : awayFrom(pieces, spot));
 	}, 0);
 };
@@ -287,7 +275,6 @@ export const pictureDifference = (
 	b: IDisplayList,
 	within: number,
 	at: string,
-	/** How far apart the boxes round what's drawn in pieces may be. */
 	piecesWithin = 2,
 ) => {
 	if (Math.abs(a.width - b.width) > 0.5 || Math.abs(a.height - b.height) > 0.5) {

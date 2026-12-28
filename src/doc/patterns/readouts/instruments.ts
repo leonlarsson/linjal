@@ -17,14 +17,12 @@ export interface IInks {
 	mid: string;
 	faint: string;
 	accent: string;
-	/** The accent as a tint of the ground, for areas. */
 	tint: string;
 }
 
 export interface IFact {
 	label: string;
 	value: string;
-	/** Whether it changes as the instrument moves. */
 	isLive?: boolean;
 }
 
@@ -37,18 +35,14 @@ export interface ISheet {
 	inks: IInks;
 	detail: number;
 	accentShare: number;
-	/** The width of a thin line, and how tall small type is. */
 	thin: number;
 	type: number;
-	/** Whether words may be written in it. */
 	hasWords: boolean;
 }
 
 interface IInstrument {
-	/** What it's called, in capitals. */
 	title: string;
 	code: string;
-	/** Whether it's as tall as wide, and sits in the middle of a wide box. */
 	isRound: boolean;
 	draw: (sheet: ISheet) => IFact[];
 }
@@ -62,7 +56,6 @@ const padded = (value: number, length = 3) => String(Math.round(value)).padStart
 
 const middleIn = ({ x, y, width, height }: IRect): TVec => [x + width / 2, y + height / 2];
 
-/** How far a round instrument reaches in its box. */
 const reachIn = ({ width, height }: IRect) => Math.min(width, height) / 2;
 
 const spanOf = (from: number, to: number, pieces: number, at: (share: number) => TVec) =>
@@ -707,7 +700,6 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 
 			for (let i = 0; i < blades; i++) {
 				const [a, b] = [corner(i), corner(i + 1)];
-				// On from the opening's side to where it meets the ring.
 				const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
 				const long = Math.hypot(dx, dy);
 				const [ux, uy] = [dx / long, dy / long];
@@ -832,7 +824,6 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					],
 					{ color: isBest ? inks.accent : inks.ink, width: wide * 0.52 },
 				);
-				// The highest it's been this last while hangs over it.
 				const held = Math.max(...Array.from({ length: 6 }, (_, j) => valueAt(i, time - j * 0.02)));
 				const y = base - held * box.height * 0.92 - thin * 3;
 				pen.line(
@@ -889,7 +880,6 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 
 				return { at: [at[0] + x * radius, at[1] + y * radius] as TVec, z };
 			};
-			/** The part of a line on the near side is drawn full, the far side faint. */
 			const round = (
 				where: (share: number) => { at: TVec; z: number },
 				color: string,
@@ -929,7 +919,6 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				round((share) => place(north, share * TAU), inks.mid, thin, inks.faint);
 			}
 
-			// A way from one place to another, the shortest there is.
 			const [a, b] = Array.from({ length: 2 }, (_, i) => ({
 				north: (random() - 0.5) * 1.6,
 				east: random() * 1.4 + i * 1.5,
@@ -1118,7 +1107,6 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 			);
 			const moons = spots.map((at, i) => {
 				const phase = (i + 0.5) / all;
-				// The lit side: half the rim, and the edge between light and dark back.
 				const side = phase < 0.5 ? 1 : -1;
 				const edge = Math.cos(phase * TAU) * side;
 				const rim = arcOf(
@@ -1309,7 +1297,6 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 
 			for (let i = 0; i < rays; i++) {
 				const y = (i / Math.max(rays - 1, 1) - 0.5) * 2 * high * 0.9;
-				// Rays by the rim meet a little sooner, as they do in a real one.
 				const meets = focal * (1 - 0.16 * (y / high) ** 2);
 				const isLit = Math.abs(y / high) <= accentShare * 0.95;
 				const right = box.x + box.width;
@@ -1400,7 +1387,6 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 			const [inner, outer] = [radius * 0.4, radius * 0.97];
 			const season = swaying(random, 2, 1);
 			const day = swaying(random, 6, 3);
-			// Round and back to where it began: what's read is a circle in a field of chance.
 			const valueAt = (i: number) => {
 				const angle = (i / days) * TAU;
 
@@ -1590,7 +1576,6 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				}
 			}
 
-			// What's marked is a cap: what lies nearest the middle of one side, and under it.
 			const middle = (side - 1) / 2;
 			const isMarked = ([x, y, z]: number[]) =>
 				Math.max(Math.abs(x - middle), Math.abs(z - middle)) + (side - 1 - y) * 0.5 <=

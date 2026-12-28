@@ -10,7 +10,6 @@ declare module "@tanstack/react-router" {
 	interface HistoryState {
 		/** Explore: the wall this place in the browser's history is at (`wallKeyOf()`). */
 		exploreAt?: string;
-		/** The first wall on the trail there's a place in the history for: further out is replaced. */
 		exploreFrom?: number;
 	}
 }
@@ -23,10 +22,8 @@ declare module "@tanstack/react-router" {
 export const useExploreHistory = (view: TExploreView, { trail, isResting }: IExploreShown) => {
 	const { history } = useRouter();
 	const key = useLocation({ select: ({ state }) => state.exploreAt });
-	/** Which wall on the trail the browser is at, and the first it has a place for. */
 	const known = useRef({ at: trail.at, base: trail.at });
 	const hasStarted = useRef(false);
-	/** What's left to do once the browser has gone back as far as it has places for. */
 	const afterwards = useRef<(() => void) | null>(null);
 
 	useEffect(() => {
@@ -41,7 +38,6 @@ export const useExploreHistory = (view: TExploreView, { trail, isResting }: IExp
 		keepTrail(now);
 		const { pathname, state } = history.location;
 		const from = known.current;
-		// One at a time: the router puts pushes made together into the browser's history as one.
 		const write = (way: "push" | "replace", exploreAt: string) => {
 			history[way](pathname, { exploreAt, exploreFrom: from.base });
 			history.flush();
@@ -49,7 +45,6 @@ export const useExploreHistory = (view: TExploreView, { trail, isResting }: IExp
 		const here = keyOfTrail(now);
 
 		if (!hasStarted.current || !state.exploreAt) {
-			// Just opened, or on a place of its own that a pasted link made.
 			hasStarted.current = true;
 			from.at = now.at;
 			from.base = state.exploreAt === here ? (state.exploreFrom ?? now.at) : now.at;

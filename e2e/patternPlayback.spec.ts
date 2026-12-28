@@ -52,7 +52,6 @@ test("a busy pattern plays by pictures, and is its own shapes again once it's pr
 		(canvas?.y ?? 0) + (canvas?.height ?? 0) / 2,
 	);
 	expect(await read(page, (s) => s.isPlaying)).toBe(false);
-	// The whole pattern, as a click on one selects it.
 	expect(await read(page, (s) => s.selection.shapeIds.length)).toBe(before.length);
 	// Drawn from its shapes: nothing on the canvas is a picture of a frame any more.
 	await page.waitForTimeout(600);

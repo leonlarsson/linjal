@@ -37,7 +37,6 @@ test("the start page and the open document each have an address", async ({ page 
 	await expect(home(page)).toBeVisible();
 	await startNamed(page, "Mine");
 
-	// The mark, Back and Forward go between them, and the document stays as it was, undo and all.
 	await page.getByRole("link", { name: "Linjal", exact: true }).click();
 	await isAt(page, "/");
 	await expect(home(page)).toBeVisible();
@@ -52,7 +51,6 @@ test("the start page and the open document each have an address", async ({ page 
 	await page.goForward();
 	await expect(home(page)).toBeHidden();
 
-	// A reload stays where it was, in either place.
 	await page.reload();
 	await expect(page.getByRole("menuitem", { name: "File" })).toBeVisible();
 	await expect.poll(() => read(page, (s) => [s.isHome, s.doc.name])).toEqual([false, "Mine"]);
@@ -81,7 +79,6 @@ test("Editor on the patterns pages leads to the open document, or to the start p
 	await isAt(page, "/editor");
 	await expect.poll(() => read(page, (s) => s.doc.name)).toBe("Mine");
 	await expect(page.getByRole("menuitem", { name: "File" })).toBeVisible();
-	// And back.
 	await goToPage(page, "Slice");
 	await isAt(page, "/patterns/slice");
 });

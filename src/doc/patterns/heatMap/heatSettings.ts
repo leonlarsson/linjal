@@ -22,7 +22,6 @@ const noCells = ({ heat }: TPatternSettings) =>
 const noSpecks = ({ heat }: TPatternSettings) =>
 	(heat.specks[0]?.count ?? 0) === 0 ? "There are no specks." : null;
 
-/** The styles of Heat map each of whose paths goes from one hotspot to another. */
 const goesBetween = ({ variant }: TPatternSettings) =>
 	variant === "orbits" ? "Orbits go round a hotspot, never from one to another." : null;
 
@@ -273,7 +272,6 @@ export const MOST_HOTSPOTS = 24;
  * none lands on another.
  */
 export const newHotspot = (points: THotspot[], at?: { x: number; y: number }): THotspot => {
-	// Each turned on from the last by the golden angle, and a little further out.
 	const turn = points.length * 2.4;
 	const out = points.length === 0 ? 0 : 0.3 + 0.15 * (points.length / MOST_HOTSPOTS);
 	const round = (share: number) => Math.round((0.5 + share * out) * 100) / 100;

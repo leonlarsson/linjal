@@ -8,7 +8,6 @@ import { NotWantedError } from "../workers/workerPool";
 
 import { openVariationStudio } from "./variationStudio";
 
-/** How wide each picture is drawn: twice what its tile shows it at, for a fine screen. */
 const PICTURE_WIDTH = 240;
 
 /** The part of a picture that's shown, so its cells are large enough to be told apart. */
@@ -51,7 +50,6 @@ const keepFor = (key: string) => {
 const NONE: ReadonlyMap<string, ImageBitmap> = new Map();
 
 export interface ITilePicture {
-	/** What's in it, told apart from every other of the same pattern. */
 	id: string;
 	/** What the page asks for it by, where that isn't its id. */
 	shownAs?: string;

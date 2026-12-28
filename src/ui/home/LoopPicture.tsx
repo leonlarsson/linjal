@@ -89,7 +89,6 @@ export const LoopPicture = ({ picture, loop, ground }: ILoopPictureProps) => {
 			return;
 		}
 
-		// In a tab behind others it waits.
 		const playInSight = () => {
 			if (document.hidden) {
 				video.current?.pause();

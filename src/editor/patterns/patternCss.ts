@@ -12,9 +12,7 @@ import { docOfPicture, type IPatternPicture } from "./patternLink";
 export interface IPatternCss {
 	/** `background: …;`, ready to paste into a rule, the picture in it. */
 	css: string;
-	/** Its length, which is its size in the stylesheet: it's plain letters throughout. */
 	bytes: number;
-	/** The same picture as a file of its own, and the rule that points to one of this name. */
 	svg: string;
 	cssFor: (fileName: string) => string;
 	/** The part that's laid side by side, in px; the picture's own size when it doesn't repeat. */
@@ -65,7 +63,6 @@ export const patternCss = (
 				throw error;
 			}
 
-			// A glow, a blend or a conic gradient: written as an SVG file has it.
 			const svg = displayListToSvg(list, { drawGlass }).replace(/>\s+</g, "><").trim();
 
 			return { svg, backgroundColor: null, width: list.width, height: list.height };

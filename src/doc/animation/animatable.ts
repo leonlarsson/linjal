@@ -55,7 +55,6 @@ const LEFT_OUT = [
 	"follow.lapCount",
 	"stamps.flowLaps",
 	"stamps.seed",
-	// A pattern's finishes are moved by its settings, as the rest of it is.
 	"finish",
 	"pattern.finishes.*.seed",
 	"pattern.finishes.*.columns",
@@ -70,13 +69,11 @@ const LEFT_OUT = [
 	"pattern.colorShares",
 	"pattern.heat.connections.*.pulseSpeed",
 	"pattern.pixelLand.things.*.count",
-	// Nor a Spectrogram's counts, and what every cell's place hangs on.
 	"pattern.spectrogram.laneCount",
 	"pattern.spectrogram.colorSteps",
 	"pattern.spectrogram.cellStretch",
 	"pattern.spectrogram.voices.*.echoes",
 	"pattern.spectrogram.voices.*.repeats",
-	// Nor whole times round a loop, what's counted, and what every stroke's place hangs on.
 	"pattern.split.figureCount",
 	"pattern.lightBars.rowCount",
 	"pattern.lightBars.cutCount",
@@ -174,7 +171,6 @@ const settingOf = (schema: z.ZodType): ISetting | null => {
 	return null;
 };
 
-/** A number two kinds of one thing have by the same name takes what either of them does. */
 const widest = (known: ISetting | undefined, setting: ISetting): ISetting =>
 	known?.type === "number" && setting.type === "number"
 		? {
@@ -214,13 +210,10 @@ const settingsUnder = (root: z.ZodType) => {
 				walk(field, path ? `${path}.${key}` : key);
 			}
 		} else if (def.type === "union" && def.options) {
-			// One of several kinds (a pattern's finishes): what any of them has.
 			for (const option of def.options) {
 				walk(option, path);
 			}
 		} else if (def.type === "array" && def.element) {
-			// A list's item is named by its id; a list of plain values (a pattern's colours), by
-			// its place.
 			const item = defOf(innerOf(def.element));
 			const [first] = item.type === "union" ? (item.options ?? []).map(defOf) : [item];
 
@@ -241,7 +234,6 @@ const settingsUnder = (root: z.ZodType) => {
 const isGroup = (owner: unknown): owner is TGroup =>
 	typeof owner === "object" && owner !== null && "parentId" in owner;
 
-/** The document is told by the name its tracks use. */
 const isDocOwner = (owner: unknown): owner is IDocOwner =>
 	typeof owner === "object" && owner !== null && "id" in owner && owner.id === DOCUMENT_ID;
 
@@ -275,7 +267,6 @@ export const settingPathOf = (owner: unknown, property: string) => {
 	return pattern.join(".");
 };
 
-/** Where a step lands in a list: the item with that id, or, in a list of plain values, that place. */
 const placeIn = (list: unknown[], segment: string) => {
 	const byId = list.findIndex((item) => (item as { id?: string } | null)?.id === segment);
 
@@ -288,7 +279,6 @@ const placeIn = (list: unknown[], segment: string) => {
 	return place < list.length && typeof list[place] !== "object" ? place : -1;
 };
 
-/** One step along a path: a field of an object, or the item of a list with that id (or at that place). */
 const stepInto = (at: unknown, segment: string): unknown => {
 	if (Array.isArray(at)) {
 		const place = placeIn(at, segment);
@@ -437,7 +427,6 @@ const pathLabel = (owner: unknown, property: string) => {
 
 	for (const segment of segments) {
 		if (Array.isArray(at)) {
-			// A list's item goes by what it is: an effect by its kind's name.
 			const item = stepInto(at, segment) as { kind?: string } | undefined;
 			const effect = EFFECTS.find((info) => info.kind === item?.kind);
 			words.pop();

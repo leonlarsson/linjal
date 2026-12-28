@@ -32,7 +32,6 @@ export const BLEND_CSS: Record<TBlend, string> = {
 	overlay: "overlay",
 };
 
-/** Gathers the gradients, clips and filters the drawing refers to, each written once. */
 class Definitions {
 	private readonly byText = new Map<string, string>();
 	private readonly prefix: string;
@@ -72,7 +71,6 @@ const paintAttribute = (
 	}
 
 	if (paint.kind === "grain") {
-		// The same tile the canvas repeats, at the same size, smoothed between specks alike.
 		const side = n(GRAIN_TILE * paint.size);
 		const id = definitions.add(
 			"pattern",
@@ -151,7 +149,6 @@ const conicToSvg = (
 ) => {
 	const rule = item.fill?.isNonzero ? "nonzero" : "evenodd";
 	const { stroke } = item;
-	// The paint reaches as far as the path, and a line of it further, by its width.
 	const paint = stroke ? { ...given, far: given.far + stroke.width } : given;
 	const dash = stroke?.dash
 		? ` stroke-dasharray="${n(stroke.dash[0])} ${n(stroke.dash[1])}" stroke-dashoffset="${n(stroke.dashOffset)}"`
@@ -252,7 +249,6 @@ const itemToSvg = (item: IDrawItem, definitions: Definitions) => {
 const groupToSvg = (group: IDrawGroup, list: IDisplayList, definitions: Definitions) => {
 	const attributes: string[] = [];
 
-	// A shape that glows fades in its filter, below.
 	if (group.opacity < 1 && !group.glow) {
 		attributes.push(`opacity="${n(group.opacity)}"`);
 	}
@@ -321,13 +317,11 @@ const blurFilter = (blur: number, list: IDisplayList, definitions: Definitions) 
 	);
 };
 
-/** What brings a print's colors out: a curve each for red, green and blue. */
 const curvesFilter = ({ curves }: IPrint, list: IDisplayList, definitions: Definitions) => {
 	const funcs = curves.map(
 		(values, i) => `<feFunc${"RGB"[i]} type="table" tableValues="${values.map(n).join(" ")}"/>`,
 	);
 
-	// A tenth of the picture past its edges, for what's printed out of place.
 	return definitions.add(
 		"filter",
 		`filterUnits="userSpaceOnUse" x="${n(-list.width * 0.1)}" y="${n(-list.height * 0.1)}" width="${n(list.width * 1.2)}" height="${n(list.height * 1.2)}" color-interpolation-filters="sRGB"`,
@@ -424,7 +418,6 @@ const partsOf = (
 			cuts.slice(1).reduce((within, by) => `<g${by}>${within}</g>`, drawn);
 
 		if (layer.prints) {
-			// The picture is written once, and each print of it refers to that.
 			const picture = definitions.add("g", "", inside);
 
 			for (const print of layer.prints) {
@@ -455,9 +448,7 @@ export interface ISvgWidth {
 }
 
 export interface ISvgOptions {
-	/** The picture's size in pixels is the document's times this. */
 	scale?: number;
-	/** A real width, in place of a size in pixels. */
 	width?: ISvgWidth;
 	title?: string;
 	/** Draws what's behind glass; without it the glass is left out. */
@@ -477,7 +468,6 @@ const wrap = (
 		`<svg xmlns="http://www.w3.org/2000/svg" width="${n(list.width * times)}${unit}" height="${n(list.height * times)}${unit}" viewBox="0 0 ${n(list.width)} ${n(list.height)}">`,
 		title ? `<title>${escapeText(title)}</title>` : "",
 		definitions.written.length > 0 ? `<defs>${definitions.written.join("")}</defs>` : "",
-		// What reaches past the artboard is cut off, as in every other export.
 		`<svg width="${n(list.width)}" height="${n(list.height)}" overflow="hidden">${body}</svg>`,
 		"</svg>",
 	].join("");

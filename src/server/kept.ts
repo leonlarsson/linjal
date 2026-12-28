@@ -18,7 +18,6 @@ const KEPT_FOR = 30 * 24 * 60 * 60;
 /** Where an answer's own Cache-Control waits while it's kept. */
 const TOLD = "X-Kept-Cache-Control";
 
-/** The data center's cache; none in development. */
 const cacheHere = () =>
 	PLACE === null
 		? undefined
@@ -32,7 +31,6 @@ const nameOf = async (key: string) => {
 
 const addressOf = async (key: string) => `${PLACE}/${await nameOf(key)}`;
 
-/** What the build left under a name: its headers in JSON on the first line, then the rest. */
 const readDrawn = async (name: string) => {
 	const file = import.meta.env.DEV
 		? undefined

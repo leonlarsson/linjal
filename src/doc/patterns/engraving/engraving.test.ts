@@ -91,7 +91,6 @@ const inkIn = (settings: TPatternSettings) => {
 
 describe("an engraved line", () => {
 	const hatch = { spacing: 8, weight: 0.5, startsAt: 0, breaksOver: 0.01 };
-	/** What's printed of a line cut through places: the knots of each stretch of it. */
 	const printed = (line: ILine, stops: IStops, longest: number) => {
 		const ink = newInk();
 		cutAlong(line, (cut) => printCut(ink, cut, stops, { spacing: 8, longest }));
@@ -188,8 +187,6 @@ describe("Engraving", () => {
 	it.each(STYLES)("flows, and comes back to where it was without a jump: %s", (variant) => {
 		const settings = inStyle(variant);
 		expect(drawn({ ...settings, flowShift: 0.4 })).not.toBe(drawn(settings));
-		// Other lines may have taken the places of those there were, as on a knot turned by a lobe:
-		// what's the same is how much ink there is everywhere.
 		expect(drawn({ ...settings, flowShift: 1 })).toBe(drawn(settings));
 		const [before, after] = [inkIn(settings), inkIn({ ...settings, flowShift: 0.9999 })];
 		let [all, off] = [0, 0];

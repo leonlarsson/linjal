@@ -21,7 +21,6 @@ import styles from "./StatusBar.module.css";
 
 const ZOOMS = [0.25, 0.5, 1, 2, 4, 8, 16];
 
-/** What's selected, in a few words. */
 const SelectionSummary = () => {
 	const doc = useEditor((s) => s.doc);
 	const selection = useEditor((s) => s.selection);
@@ -51,7 +50,6 @@ const SelectionSummary = () => {
 
 	const count = selection.shapeIds.length;
 	const whole = count > 0 ? wholeGroupOf(doc, selectedShapes({ doc, selection })) : undefined;
-	// One thing goes by its name, the one the inspector and the layers have for it.
 	const only =
 		whole?.name ??
 		(count === 1 ? doc.shapes.find(({ id }) => id === selection.shapeIds[0])?.name : undefined);

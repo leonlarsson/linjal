@@ -69,7 +69,6 @@ export const bumpsField = (seed: number) => {
 };
 
 export interface ISpriteLook {
-	/** How tall, in pixels. */
 	tall: number;
 	seed: number;
 	/** Which side the light comes from: -1 the left, 1 the right. */
@@ -111,7 +110,6 @@ export const drawPine = (put: TPut, { tall, seed, light, snow }: ISpriteLook) =>
 			const lit = light < 0 ? x - left : right - x;
 			const far = light < 0 ? right - x : x - left;
 			const span = right - left;
-			// Snow lies on each tier's shoulders; the light on the tips that face it.
 			const isShoulder = u < 0.34 + 0.2 * chanceOf(seed, x, tier + 40) || i < 2;
 			let ink: TInk = "base";
 
@@ -132,7 +130,6 @@ export const drawPine = (put: TPut, { tall, seed, light, snow }: ISpriteLook) =>
 	}
 };
 
-/** Balls of leaves, lit on the side the light comes from: what broad trees, bushes and clouds are. */
 const drawBalls = (
 	put: TPut,
 	balls: { x: number; y: number; r: number }[],
@@ -152,7 +149,6 @@ const drawBalls = (
 				continue;
 			}
 
-			// Each ball is lit on its own, from above on the light's side, those in front last.
 			let ink = inks[1];
 
 			for (const one of balls) {
@@ -236,12 +232,10 @@ export const drawPalm = (put: TPut, { tall, seed, light }: ISpriteLook) => {
 		for (let k = 0; k <= steps; k++) {
 			const t = k / steps;
 			const x = Math.round(cx + ox * long * t);
-			// Up and out, then down under its own weight.
 			const y = Math.round(cy + (oy * 0.75 + 0.35) * long * t - long * 0.95 * t * t);
 			const ink: TInk = ox * light > 0.2 || oy > 0.8 ? "lit" : "base";
 			put(x, y, h > 10 ? ink : "base");
 
-			// Leaves hang from its rib.
 			if (h > 13 && k % 2 === 0 && t > 0.15) {
 				const hang = Math.max(Math.round(h * 0.05 * (1.2 - t)), 1);
 
@@ -262,7 +256,6 @@ export const drawPalm = (put: TPut, { tall, seed, light }: ISpriteLook) => {
 export const drawCactus = (put: TPut, { tall, seed, light }: ISpriteLook) => {
 	const h = Math.max(Math.round(tall), 3);
 	const wide = Math.max(Math.round(h * 0.15), h > 8 ? 2 : 1);
-	/** Round at its top, and at its elbow where it's an arm; ribbed where there's room for that. */
 	const column = (x0: number, from: number, to: number, w: number, elbow = 0) => {
 		for (let y = from; y < to; y++) {
 			const fromTop = to - 1 - y;
@@ -271,7 +264,6 @@ export const drawCactus = (put: TPut, { tall, seed, light }: ISpriteLook) => {
 			const [left, right] = [cut + (elbow < 0 ? bend : 0), w - 1 - cut - (elbow > 0 ? bend : 0)];
 
 			for (let x = left; x <= right; x++) {
-				// From its light side to its dark one.
 				const across = light < 0 ? x : w - 1 - x;
 				const isRib = w > 4 && across % 3 === 2 && fromTop > w * 0.3;
 				const ink =
@@ -296,7 +288,6 @@ export const drawCactus = (put: TPut, { tall, seed, light }: ISpriteLook) => {
 	const first = chanceOf(seed, 12) < 0.5 ? -1 : 1;
 
 	for (const side of [-1, 1]) {
-		// A young one has a single arm, or none yet.
 		if (side !== first && chanceOf(seed, 11) < 0.35) {
 			continue;
 		}
@@ -315,7 +306,6 @@ export const drawCactus = (put: TPut, { tall, seed, light }: ISpriteLook) => {
 		column(x0, y, Math.min(y + arm + up, h - 1), arm, side);
 	}
 
-	// Flowers on the crowns of a large one.
 	if (h > 30 && chanceOf(seed, 13) < 0.6) {
 		for (let x = left + 1; x < left + wide - 1; x += 2) {
 			put(x, h, "pale");
@@ -415,7 +405,6 @@ export const drawCabin = (put: TPut, { tall, seed, light, snow }: ISpriteLook) =
 		}
 	}
 
-	// A door in the gable, and windows with the light on.
 	const pane = Math.max(Math.round(h * 0.13), 1);
 
 	if (h >= 7) {
@@ -576,7 +565,6 @@ export const drawPuffy = (
 	{ wide, seed, light }: { wide: number; seed: number; light: number },
 ) => {
 	const half = Math.max(wide / 2, 2);
-	// Some lie low, and some tower.
 	const tall = half * (0.34 + chanceOf(seed, 1) ** 1.5 * 0.56);
 	const heaps = clamp(Math.round(3 + half / 9), 3, 9);
 	const peak = (chanceOf(seed, 2) - 0.5) * 0.7;
@@ -605,7 +593,6 @@ export const drawPuffy = (
 		light,
 		["lit", "base", "dark"],
 	);
-	// Its level base runs on a little to either side.
 	const [from, to] = rowEnds[0] ?? [0, 0];
 	const on = Math.round(half * 0.14);
 
@@ -634,7 +621,6 @@ export const drawFlat = (
 
 	for (let y = 0; y < rows; y++) {
 		const t = y / Math.max(rows - 1, 1);
-		// Widest a little over its base, and drawn in towards its thick end at the top.
 		const long = half * (1 - Math.abs(t - 0.22) ** 1.3 * 1.05);
 		const middle = lean * half * t * 0.9;
 		const loose = half * 0.16;
@@ -645,14 +631,12 @@ export const drawFlat = (
 		const isTop = y >= rows - Math.max(Math.round(rows * 0.3), 1);
 		streak(y, ...ends, isTop ? "lit" : y < rows * 0.25 ? "dark" : "base");
 
-		// Its lit side runs down over the thick end.
 		if (!isTop && y >= rows * 0.25) {
 			const [from, to] = [middle - long * 0.45, middle + long * 0.45];
 			streak(y, from + lean * half * 0.5, to + lean * half * 0.5, "lit");
 		}
 	}
 
-	// What the wind took off it, a row clear of the rest.
 	const away = -Math.sign(lean);
 	const off = away * half * (0.7 + chanceOf(seed, 6) * 0.3);
 	const long = half * (0.16 + chanceOf(seed, 7) * 0.2);

@@ -21,29 +21,23 @@ import { clamp, degToRad, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/
 
 export type TScanlinesPicture = TPattern["scanlines"]["pictures"][number];
 
-/** A picture in the middle of being laid: where its own places are on the screen, in rows. */
 interface IPlaced {
 	view: IScreenView;
 	picture: TScanlinesPicture;
 	/** How far it's turned or gone by, in whole turns. */
 	turn: number;
-	/** Its own throw, for what's strewn in it. */
 	seed: number;
 	channels: number;
 	middle: TVec;
-	/** How wide and how tall it is, in rows. */
 	wide: number;
 	tall: number;
 	/** From a place in it, a share of its size from its middle, to where that is on the screen. */
 	at: (u: number, v: number) => TVec;
-	/** And back. */
 	from: (x: number, y: number) => TVec;
-	/** Adds an area, or a line as thick as the picture's lines are. */
 	area: (loops: TVec[][], light?: ILightLayer["lightAt"], shares?: number[]) => void;
 	line: (a: TVec, b: TVec, light?: number) => void;
 	field: (light: NonNullable<ILightLayer["lightAt"]>, from?: number, to?: number) => void;
 	bands: (stretches: (y: number) => TVec[], from: number, to: number) => void;
-	/** Hides what's behind an area, as a solid thing does. */
 	hide: (loops: TVec[][]) => void;
 }
 
@@ -54,7 +48,6 @@ const circle = (count = 72): TVec[] =>
 		return [Math.cos(angle) / 2, Math.sin(angle) / 2];
 	});
 
-/** A shape of corners round a middle, every other one of them pulled in where it's a star. */
 const cornered = (count: number, inner: number): TVec[] => {
 	const isStar = inner < 1;
 	const corners = isStar ? count * 2 : count;
@@ -116,7 +109,6 @@ const facingOf = (turn: number) => {
 
 const flat = (placed: IPlaced, loops: TVec[][]) => {
 	const facing = facingOf(placed.turn);
-	// It catches the light as it faces us.
 	const lit = lerp(0.62, 1, Math.abs(facing));
 	placed.area(
 		loops.map((loop) => loop.map(([u, v]) => placed.at(u * facing, v))),
@@ -124,7 +116,6 @@ const flat = (placed: IPlaced, loops: TVec[][]) => {
 	);
 };
 
-/** Lines from corner to corner, on round to the first where it's closed. */
 const outlined = (placed: IPlaced, spots: TVec[], isClosed: boolean, light = 1) => {
 	for (let i = isClosed ? 0 : 1; i < spots.length; i++) {
 		placed.line(spots[(i + spots.length - 1) % spots.length], spots[i], light);
@@ -142,7 +133,6 @@ const CORNERS: TVec[] = [
 	[-1, 1],
 ];
 
-/** A box on the ground: its middle and half its side in plots, and how tall it is. */
 interface IBox {
 	x: number;
 	z: number;
@@ -153,7 +143,6 @@ interface IBox {
 
 const ONE_BOX: IBox = { x: 0, z: 0, half: 0.36, height: 1, isFull: false };
 
-/** How many plots across the ground it stands on is, corner to corner. */
 const sideOfTown = (count: number) => Math.ceil(Math.sqrt(count)) * 1.42;
 
 /** So many boxes on the plots of a square, the tallest of them towards its middle. */
@@ -190,7 +179,6 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 		const { count, thickness } = picture;
 		placed.area([circle().map(([u, v]) => placed.at(u, v))], (x, y) => {
 			const [, v] = placed.from(x, y);
-			// The bars start under its middle, close and thin, and come wider apart and thicker.
 			const down = (v + 0.06) / 0.56;
 
 			if (down <= 0) {
@@ -292,7 +280,6 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 	polygon: (placed) => {
 		const corners = cornered(clamp(placed.picture.count, 3, 12), 1);
 		const inner = 1 - placed.picture.thickness;
-		// All of it at the most, and a frame below that.
 		flat(
 			placed,
 			inner < 0.02 ? [corners] : [corners, corners.map(([u, v]): TVec => [u * inner, v * inner])],
@@ -333,7 +320,6 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 				[0.5, 0.5],
 				[-0.5, 0.5],
 			];
-			// Far off they come out of the dark, and at the front they go by.
 			const light = smoothStep(near, 0, 0.3) * (1 - smoothStep(near, 0.9, 1));
 
 			if (reach * placed.tall > 1.5) {
@@ -413,7 +399,6 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 			placed.area(lettered(digit).map((loop) => loop.map(([u, v]) => placed.at(u + out, v))));
 		});
 
-		// Its colon goes on and off as time passes.
 		if (mod(turn * COLON_BLINKS, 1) < 0.5) {
 			for (const down of [-0.17, 0.17]) {
 				const [u, v] = [0.065, 0.075];
@@ -455,7 +440,6 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 		}
 
 		const lines = Math.max(picture.count, 2);
-		// What has sunk below the horizon is behind it.
 		placed.hide([
 			[
 				[0, horizon],
@@ -493,9 +477,7 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 				phase: random() * TAU,
 				height: 1 / (i + 1.3),
 			}));
-			// Nearer ranges go by more often, each a whole number of times.
 			const shift = turn * (range + 1) * TAU;
-			// Moved across, it's another stretch of the same land.
 			const along = (0.5 - picture.x) * TAU;
 			const base = middle[1] + tall * (0.36 * near - 0.05);
 			const steps = Math.min(Math.ceil(view.width * 1.5), 240);
@@ -573,7 +555,6 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 
 		for (let i = 0; i < count; i++) {
 			const from = mod(i / count + turn, 1) - 0.5;
-			// White first and dark last, as they stand on a screen that's being set up.
 			const bits = 7 - Math.floor((i * 8) / count);
 			const shares =
 				placed.channels === 3
@@ -699,7 +680,6 @@ export const layPicture = (
 	};
 	const isOver = isSolid(picture.picture) && !picture.addsLight;
 	const full = picture.strength * strength;
-	/** How much light is left at a height in it, for one that fades. */
 	const fadeAt = (y: number) => {
 		const down = clamp((y - middle[1]) / tall + 0.5, 0, 1);
 

@@ -57,7 +57,6 @@ export const withKind = <T extends TPatternSettingsLike>(settings: T, id: TPatte
 		...Object.fromEntries(left),
 		kind: id,
 		...ownScaleOf(id),
-		// It was one pattern that was cropped: another is seen whole first.
 		...("crop" in settings && { crop: WHOLE_PATTERN }),
 	};
 	const { colors: held } = settings;
@@ -70,7 +69,6 @@ export const withKind = <T extends TPatternSettingsLike>(settings: T, id: TPatte
 		next.colors = colorsFor(id, PATTERN_COLOR_SETS[set]?.colors ?? held);
 	}
 
-	// Another kind can have had a style by the same name.
 	return id === "ridgelines"
 		? withLandStyle(next, next.variant)
 		: id === "guilloche"

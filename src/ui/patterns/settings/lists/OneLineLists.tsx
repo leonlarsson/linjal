@@ -16,7 +16,6 @@ import type { IOrbsProps } from "./RidgelineLists";
 
 import styles from "../PatternSettings.module.css";
 
-/** What each shape in a line looks like, small. */
 const LINE_SHAPE_PATHS: Record<TLineShape["shape"], string> = {
 	heart: "M14 14L8.6 8.4A3.2 3.2 0 0 1 14 4.6A3.2 3.2 0 0 1 19.4 8.4Z",
 	star: "M14 1.5L15.6 6H20.4L16.5 8.8L18 13.4L14 10.6L10 13.4L11.5 8.8L7.6 6H12.4Z",
@@ -28,7 +27,6 @@ const LINE_SHAPE_PATHS: Record<TLineShape["shape"], string> = {
 	hills: "M0 10C4 10 5 4 9.5 4S15 10 18 10S23 6 28 6",
 };
 
-/** The lines beside a line, small: the first one's middle, sides, shadow, or its way ahead. */
 const COMPANION_PATHS: Record<TLineCompanion["style"], string> = {
 	inline: "M0 3H28M0 8H28M0 13H28",
 	casing: "M0 2H28M0 5H28M0 11H28M0 14H28",

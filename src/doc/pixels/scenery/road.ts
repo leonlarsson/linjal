@@ -36,7 +36,6 @@ export const road = ({ area, seed, scale, of, shade, grass, verge }: IRoad): IBl
 	const [across, up] = [Math.round(width * scale), Math.round(height * scale)];
 	const sheet = newSheet(across, up);
 	const isRoad = roughened(area, seed + 50, 2.4);
-	/** How far it is to an edge, up and down, where a road seen from the side is narrow. */
 	const roomAt = (x: number, y: number, way: number) => {
 		let room = 0;
 
@@ -58,7 +57,6 @@ export const road = ({ area, seed, scale, of, shade, grass, verge }: IRoad): IBl
 			const [X, Y] = [Math.round(x + left), Math.round(y + top)];
 			const [above, below] = [roomAt(x, y, -1), roomAt(x, y, 1)];
 			const share = above / Math.max(above + below, 1);
-			// Two wheels have worn it deeper, and what lies along it is drawn out along it.
 			const rut = Math.min(Math.abs(share - 0.3), Math.abs(share - 0.7)) < 0.1 ? -0.7 : 0;
 			const worn = layeredNoise(X / 19, Y / 5, seed + 3, 3) - 0.5;
 			const own =
@@ -68,7 +66,6 @@ export const road = ({ area, seed, scale, of, shade, grass, verge }: IRoad): IBl
 		}
 	}
 
-	// Tufts along both edges, those nearer to us over the road.
 	for (let j = 0; j < up; j++) {
 		for (let i = 0; i < across; i++) {
 			const [x, y] = [i / scale, j / scale];

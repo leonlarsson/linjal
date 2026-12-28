@@ -31,11 +31,9 @@ import type { IReadyMotion } from "./types";
 
 const hasLine = (shape: TShape) => shape.stroke.enabled && shape.stroke.width > 0;
 
-/** How many whole times round fit the loop, at about the length asked for. */
 const cyclesOf = (stage: TStage) =>
 	Math.min(Math.max(Math.round(stage.duration / stage.length), 1), 64);
 
-/** A length of time for something that happens once, inside the stretch that's at rest. */
 const momentOf = (stage: TStage) => {
 	const [from, to] = stage.calm;
 	const span = Math.min(stage.length, (to - from) * 0.96);
@@ -120,7 +118,6 @@ const turnsAlike = (shape: TShape): number => {
 	return 0;
 };
 
-/** Parts that stand in a ring, all as far from one middle: words set round a badge. */
 const ringOf = (stage: TStage) => {
 	const { middle } = stage;
 	const away = stage.parts
@@ -160,7 +157,6 @@ const roundThingsOf = (stage: TStage) => ({
 	}),
 });
 
-/** What most of a shape is painted with: its fill, or the first of its surfaces' own. */
 const mainPaintOf = (shape: TShape): TPaint =>
 	shape.fill ?? paintsOf(shape)[0]?.paint ?? { kind: "solid", color: "#808080" };
 
@@ -313,7 +309,6 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 			const far = stage.size * 0.026 * stage.amount;
 
 			if (ground.length > 0) {
-				// It all hangs in the air together, and what lies on it drifts a little by itself.
 				for (const body of stage.bodies) {
 					drift(body, far * 0.8, { id: "ground" }, 0);
 				}
@@ -356,7 +351,6 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 
 				for (const part of body.parts) {
 					stage.effect(part, { kind: "float", amount: lift, angle: 90, cycleCount, phase });
-					// Steepest halfway up: it tips with the slope of the wave under it.
 					swayAround(stage, part, body.middle, {
 						degrees: 4 * stage.amount * (1 - Math.min(body.bulk * 2.5, 0.9)),
 						cycleCount,

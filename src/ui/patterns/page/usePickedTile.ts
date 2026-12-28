@@ -17,13 +17,11 @@ export const usePickedTile = (
 		tile,
 		tileSettings: tile === null ? null : tileSettingsOf(grid, tile),
 		setPickedTile,
-		/** Gives a tile a pattern of its own, or takes that back. */
 		setTile: (index: number, own: TPatternSettings | null) => {
 			const { [index]: _dropped, ...others } = grid.ownTiles;
 			const ownTiles = own ? { ...others, [index]: own } : others;
 			setPicture({ ...picture, grid: { ...grid, ownTiles } });
 		},
-		/** Makes a tile's pattern the one pattern, across the whole picture. */
 		putAlone: (index: number) => {
 			setPickedTile(null);
 			setPicture({

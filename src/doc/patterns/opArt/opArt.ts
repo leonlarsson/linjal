@@ -67,7 +67,6 @@ const held = (value: number, limit: number) => limit * Math.tanh(value / limit);
 /** How wide a tunnel's twist is when it's alone, as a share of the picture's shorter side. */
 const TWIST_SIZE = 2;
 
-/** What bends the page: the warps, and round each tunnel the twirl that winds it. */
 const warpsOf = ({ variant, opArt }: TPattern): TWarp[] => {
 	const { warps, tunnels } = opArt;
 
@@ -190,7 +189,6 @@ const inkedShape = (name: string, loops: ILoop[], fill: TPaint, box: IBounds) =>
 
 interface IFigure {
 	inkedIn: TFigure;
-	/** Whether each part takes one color as a whole. */
 	isInCells: boolean;
 	/** What of it lies over the rest, if anything does: in its own color, or between that and the ground. */
 	over?: "own" | "between";
@@ -249,7 +247,6 @@ export const opArtIn = (options: TPattern): IPatternMade => {
 			return;
 		}
 
-		/** Its cells by which accent they lean to and how far, each color one shape. */
 		const byStep = new Map<number, IInked[]>();
 
 		for (const one of own) {
@@ -316,7 +313,6 @@ export const opArtIn = (options: TPattern): IPatternMade => {
 	};
 };
 
-/** The figure's bands again, in a color that's all there in a warp's middle and gone at its rim. */
 const accentOver = (
 	loops: ILoop[],
 	bend: IBend,
@@ -377,7 +373,6 @@ const accentOver = (
 	return { ...shape, fill };
 };
 
-/** The box round a shape's curves, as a paint is laid across it. */
 const boundsOfPoints = ({ points }: TShape): IBounds =>
 	points.reduce(
 		(box, { x, y }) => ({
@@ -394,7 +389,6 @@ const boundsOfPoints = ({ points }: TShape): IBounds =>
 		},
 	);
 
-/** The shade each light leaves on each bulge and roll: a disk or a strip that darkens away from it. */
 const shadesOf = (
 	{ box, colors, opArt }: TPattern,
 	all: { bend: IBend; warp: TWarp }[],
@@ -411,7 +405,6 @@ const shadesOf = (
 			}
 
 			const isHollow = bend.strength < 0;
-			// Towards the light; a hollow is dark on that side, and dark down in its middle.
 			const way = wayOf(angle - 90 + (isHollow ? 180 : 0));
 			const depth = strength * Math.min(Math.abs(bend.strength) / 1.1, 1) * lerp(0.35, 1, warp.rim);
 			const { at, reach } = bend;
@@ -458,7 +451,6 @@ const shadesOf = (
 				];
 			}
 
-			// A strip across the whole picture, dark on one side.
 			const long = Math.hypot(box.maxX - box.minX, box.maxY - box.minY) * 2;
 			const [ax, ay] = bend.along;
 			const corners: TVec[] = [

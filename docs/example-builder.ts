@@ -109,7 +109,6 @@ export const build = (): TDoc => {
 		}),
 	);
 
-	// The lighthouse is a group: its parts move, hide and fold together in the layer list.
 	const tower = makeGroup("Lighthouse");
 	const inTower = { groupId: tower.id };
 	shapes.push(
@@ -194,7 +193,6 @@ export const build = (): TDoc => {
 		glow: glow("#ffd76a", 26, 2),
 	});
 	shapes.push(lamp);
-	// Keyframes: the lamp's glow swells and comes back to where it began.
 	tracks.push(loopTrack(lamp.id, "glow.radius", [26, 44, 26, 44]));
 
 	// Something that travels rides a line (`follow`): no keyframes, and the line can be

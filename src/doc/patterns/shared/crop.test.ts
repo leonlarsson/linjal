@@ -56,7 +56,6 @@ describe("a pattern cropped in its picture", () => {
 	});
 
 	it("fills the picture with the part a corner was pulled to, the corner across held still", () => {
-		// Whole, the bottom right corner pulled in to half: the top left quarter.
 		const quarter = pulledCrop(WHOLE_PATTERN, size, [1, 1], 0.5);
 		expect(quarter).toEqual({ zoom: 2, x: 0, y: 0, rotation: 0 });
 		// On its way there it's where it was on the screen, and the corner never moves.
@@ -104,7 +103,6 @@ describe("a pattern cropped in its picture", () => {
 		const drawn = ({ shapes }: ReturnType<typeof makePattern>) =>
 			shapes.map(({ points, edges }) => ({ points, edges }));
 		const cropped = makePattern({ ...whole, crop });
-		// The mask is the first of them.
 		expect(drawn(cropped).slice(1)).toEqual(drawn(makePattern(whole)));
 		expect(cropped.shapes.at(-1)?.transform).toMatchObject({ scaleX: 2, scaleY: 2 });
 		expect(cropOf({ ...whole, crop, repeats: true })).toBeNull();

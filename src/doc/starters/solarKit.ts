@@ -108,7 +108,6 @@ export const cutOut = (from: TShape, cutter: TShape): TShape => {
  * slant. A planet's is a circle (`stretch` 0); a comet's is long and thin.
  */
 export interface IOrbit {
-	/** Half its length. */
 	reach: number;
 	/** How far from a circle: 0 is one, towards 1 it's ever longer and thinner. */
 	stretch?: number;
@@ -156,7 +155,6 @@ export const orbitPath = (
 	const { x, y } = partsOf(orbit);
 	const spots = angles.map((angle, i) => {
 		const next = angles[(i + 1) % angles.length];
-		// How far round the next point is, the short way in the direction the path runs.
 		const first = angles[1] - angles[0];
 		let sweep = next - angle;
 
@@ -198,7 +196,6 @@ export const orbitPath = (
 /** When something that started at `start` is at `angle`, going around `turnCount` times a loop. */
 const timeAt = (orbit: IOrbit, start: number, angle: number, turnCount: number) => {
 	const stretch = orbit.stretch ?? 0;
-	// It sweeps equal areas in equal times: fast near the sun, slow far from it.
 	const swept = (at: number) => at - stretch * Math.sin(at);
 
 	return ((swept(start) - swept(angle)) / (TAU * turnCount)) * LOOP;
@@ -229,7 +226,6 @@ export const paceOnOrbit = (orbit: IOrbit, start: number) => {
 	});
 	const missOf = (curve: [number, number, number, number]) =>
 		wanted.reduce((sum, share, i) => sum + (easeAlongCurve(curve, i / SAMPLES) - share) ** 2, 0);
-	// The nearest of a coarse spread of curves to begin from.
 	let curve: [number, number, number, number] = [0.2, 0.5, 0.8, 0.5];
 	let miss = missOf(curve);
 	const SPREAD = [0.02, 0.15, 0.3, 0.45, 0.55, 0.7, 0.85, 0.98];
@@ -295,7 +291,6 @@ export const evenTimeAngles = (orbit: IOrbit, start: number, count: number) => {
 	return Array.from({ length: count }, (_, i) => {
 		const wanted = swept(start) - (TAU * i) / count;
 
-		// Newton's way to the angle that has swept that much.
 		for (let step = 0; step < 12; step++) {
 			angle -= (swept(angle) - wanted) / (1 - stretch * Math.cos(angle));
 		}

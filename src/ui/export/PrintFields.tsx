@@ -30,7 +30,6 @@ import {
 
 type TBleedChoice = "none" | "3mm" | "eighth" | "custom";
 
-/** The bleeds print shops ask for, in millimetres, and any other. */
 const BLEEDS: { id: TBleedChoice; label: string; bleed?: number }[] = [
 	{ id: "none", label: "None", bleed: 0 },
 	{ id: "3mm", label: "3 mm", bleed: 3 },
@@ -64,7 +63,6 @@ const POSTER_MARKS: { kind: TPosterMarkKind; label: string; hint: string }[] = [
 	},
 ];
 
-/** A list of marks with one of a kind put in or taken out. */
 const withMark = <TKind extends string>(
 	marks: { id: string; kind: TKind }[],
 	kind: TKind,
@@ -91,14 +89,12 @@ export const PrintFields = ({ doc, settings, onChange }: IPrintFieldsProps) => {
 		label: suffix,
 	} = PRINT_UNITS.find(({ id }) => id === unit) ?? PRINT_UNITS[0];
 	const inMm = mmOf(unit, pixelsPerInch);
-	/** A length as it's shown in the unit picked, and the props of a field that sets it. */
 	const shown = (mm: number) => {
 		const times = 10 ** decimals;
 
 		return Math.round((mm / inMm) * times) / times;
 	};
 	const isPicture = paper === PICTURE_PAPER;
-	// Whether the finished print, one sheet or many, is as large as the picture is.
 	const isPictureSize = hasSheets ? poster.size === PICTURE_PAPER : isPicture;
 	const canRepeat = isRepeatingDoc(doc);
 	const isActual = isPictureSize || placement === "actual" || placement === "repeat";

@@ -22,13 +22,10 @@ import styles from "./PatternSettings.module.css";
 
 interface IPickRowProps {
 	name: string;
-	/** A small drawing of it. */
 	sample: ReactNode;
 	text: string;
 	isPicked: boolean;
-	/** Tall enough for a sample that's a picture. */
 	isTall?: boolean;
-	/** The handle that reorders it, where the order means something, or a button of its own. */
 	grip?: ReactNode;
 	onPick: () => void;
 	/** Its settings are shown elsewhere, so there's nothing to unfold under it. */
@@ -62,7 +59,6 @@ export const PickRow = ({
 }: IPickRowProps) => {
 	const fold = useContext(PickFoldContext);
 	const setIsFolded = fold?.setIsFolded;
-	// One picked elsewhere (on the picture, or just added) opens too.
 	useEffect(() => {
 		if (isPicked) {
 			setIsFolded?.(false);
@@ -127,7 +123,6 @@ interface IPickListProps {
 	keywords?: string;
 	/** The button that adds one: at the right of the label, or a row above a list without one. */
 	add: ReactNode;
-	/** The panel stays where it's scrolled to while another is picked elsewhere, on the picture. */
 	holdsStill?: boolean;
 	/** A row each, with the settings of the one picked under it: `OwnedFields` owned by a `PickRow`. */
 	children: ReactNode;
@@ -156,7 +151,6 @@ export const PickList = ({
 			data-filtering={query !== "" || undefined}
 			data-holds-still={holdsStill || undefined}
 		>
-			{/* Found by its name, it's shown whole; by one of its fields, with that field. */}
 			<PanelFilter query={isFound ? "" : query}>
 				<div data-filter-match={isFound || undefined}>
 					<PanelFilter query="">
@@ -195,7 +189,6 @@ interface IItemFieldsProps<T extends { id: string }> {
 	settings: TOwnSetting<T>[];
 	/** Why one of them changes nothing because of the rest of the pattern, by its path. */
 	whyOff?: (path: string) => string | null;
-	/** The pattern it's in, which its settings' own reasons may go by. */
 	whole?: TPatternSettings;
 	keyOf: (path: string, name: string) => ReactNode;
 	onChange: (item: T) => void;

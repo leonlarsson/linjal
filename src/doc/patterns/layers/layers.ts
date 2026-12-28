@@ -27,7 +27,6 @@ import { type IWrap, nearestCopy, roomShown, roundsShown } from "../shared/wrap"
 
 import { LEAST_WASH, MOST_BENDS, washPatchesOf } from "./layerKinds";
 
-/** One line of Waves, Peaks or Steps, and how far through the colors it is. */
 type TLayer = Pick<ILayerAcross, "line" | "before" | "after" | "share"> &
 	Partial<Pick<ILayerAcross, "turn">>;
 
@@ -72,7 +71,6 @@ export const layersIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 	const lineLengths = new Map<string, number>();
 	const shapes = (wrap ? layersAcross(options, wrap) : thrown).map((made, layer) => {
 		const { line, before: first, after: last, share, turn } = made;
-		// Lines are the top of each band alone; bands go down round the box's bottom corners.
 		const points = isLines
 			? line.map((at) => makePoint(at))
 			: [
@@ -87,8 +85,6 @@ export const layersIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 				return makeEdge(point.id, next.id);
 			}
 
-			// A smooth line through the bends: each handle a third of the way along the line
-			// between the bend's neighbours.
 			const lean = (at: number): TVec => {
 				const before = line[at - 1] ?? first;
 				const after = line[at + 1] ?? last;

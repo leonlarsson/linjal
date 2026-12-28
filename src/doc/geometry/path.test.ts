@@ -17,7 +17,6 @@ describe("many marks as one entry", () => {
 			expect(pathToSvg(marks(outline))).toBe(pathToSvg(plain(outline)));
 		}
 
-		// A square in one stroke of the pen, from the corner the plain one starts at.
 		expect(pathToSvg(marks("square"))).toBe("M6 16h8v8h-8ZM26 36h8v8h-8Z");
 	});
 

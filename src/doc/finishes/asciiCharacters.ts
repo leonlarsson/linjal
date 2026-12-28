@@ -11,7 +11,6 @@ import type { ASCII_SETS } from "./finishSchema";
 
 type TCharacterSet = (typeof ASCII_SETS)[number];
 
-/** How a page is set: its characters and how far apart they are. */
 interface ISetting {
 	characters: TCharacterSet;
 	letterSpacing: number;

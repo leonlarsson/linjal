@@ -36,7 +36,6 @@ const WAY_NAMES = { Left: "on the left", Right: "on the right", Up: "above", Dow
 export const ExploreStage = ({ view, shown, studio, version }: IExploreStageProps) => {
 	const stage = useRef<HTMLElement>(null);
 	const { tiles, isResting, isFilled } = shown;
-	/** How large a wall's pictures are is by its middle one's shape. */
 	const shapeOn = (on: ITile["on"]) => {
 		const middles = tiles.filter(({ spot }) => spot === "middle");
 		const { step } = middles.find((tile) => tile.on === on) ?? middles[0];
@@ -148,7 +147,6 @@ export const ExploreStage = ({ view, shown, studio, version }: IExploreStageProp
 		},
 	]);
 
-	/** Every finger down, where it is now, and what's being done with them. */
 	const fingers = useRef(new Map<number, TVec>());
 	const hand = useRef<{ from: TVec; at: number; doing: "press" | "drag" | "pinch"; isIn: boolean }>(
 		null,

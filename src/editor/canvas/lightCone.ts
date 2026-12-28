@@ -7,7 +7,6 @@ import { angleOf, applyMatrix, sub, type TVec } from "#/lib/math";
  * line, which turns it, and one on each edge, which open and close it.
  */
 export interface IConeHandles {
-	/** Where the cone opens from, on the page. */
 	from: TVec;
 	/** Which way it points on the page, in radians, and half its width. */
 	turn: number;
@@ -16,7 +15,6 @@ export interface IConeHandles {
 	edges: [TVec, TVec];
 }
 
-/** How far from where the cone opens its handles sit, in screen pixels. */
 const AWAY = 96;
 
 export const coneHandlesOf = (posed: IPosedShape, zoom: number): IConeHandles | null => {

@@ -55,7 +55,6 @@ describe("smallestRepeat", () => {
 	});
 
 	it("takes rows that lie over one another, as long as they lie the same way", () => {
-		// Each row reaches down into the next, which is drawn over it.
 		const rows = [-1, 0, 1, 2, 3].map((row) => areas([square(3, row * 20, 30)]));
 		expect(smallestRepeat(rows, 40, 80)).toEqual([40, 20]);
 		const inTurn = rows.map((part, i) => ({ ...part, look: i % 2 === 0 ? "red" : "blue" }));

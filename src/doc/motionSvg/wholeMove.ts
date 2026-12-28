@@ -23,7 +23,6 @@ const MANY = 24;
 export const FEWEST_STRIPES = 3;
 const MOST_STRIPES = 400;
 
-/** Things that are tried as the one that went somewhere, and things a guess is tried on. */
 const TRIED = 6;
 const ASKED = 80;
 
@@ -31,7 +30,6 @@ const ASKED = 80;
 const AGREED = 0.4;
 const THERE = 0.3;
 
-/** How much larger or smaller they may all get in a moment. */
 const MOST_GROWTH = 1.25;
 
 /** Moments in a row without an answer before it's no longer asked: it's something else that goes on. */
@@ -55,7 +53,6 @@ const spread = (count: number, most: number) =>
 		Math.floor(((i + 0.5) * count) / Math.min(count, most)),
 	);
 
-/** Things found by what they're made of and where their middle is. */
 class Middles {
 	private readonly cells = new Map<string, number[]>();
 	private readonly all: { make: string; x: number; y: number }[];
@@ -128,7 +125,6 @@ const nearestMove = (from: ArrayLike<number>, to: ArrayLike<number>): TMatrix | 
 	return [a, b, -b, a, toX - a * fromX + b * fromY, toY - b * fromX - a * fromY];
 };
 
-/** Whether a move takes each point to another's place. */
 const takes = (move: TMatrix, from: ArrayLike<number>, to: ArrayLike<number>) => {
 	for (let i = 0; i < from.length; i += 2) {
 		const [x, y] = applyMatrix(move, [from[i], from[i + 1]]);
@@ -207,7 +203,6 @@ export class WholeMove {
 
 			return there / asked.length;
 		};
-		/** How far they go by a move, taken over all that are asked. */
 		const goneBy = (move: TMatrix) =>
 			asked.reduce((sum, { place }) => sum + distance(applyMatrix(move, place), place) ** 2, 0);
 		// It goes on as it did, or a tiling would be taken for itself a cell along.
@@ -252,7 +247,6 @@ export class WholeMove {
 				}
 			}
 		});
-		// By all that are whole it's exact, where one alone is a hair off far from itself.
 		this.last = nearestMove(from, to) ?? best;
 
 		return { move: this.last, pairs };

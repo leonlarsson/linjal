@@ -18,11 +18,8 @@ import type { TFacets } from "../schema/look";
  * own space (a place is a line of no length), how far it reaches there, and its colour.
  */
 export interface IFacetLightSpot {
-	/** The lines it shines from. */
 	lines: [TVec, TVec][];
-	/** What it shines from all over: each an outline, then the holes in it. */
 	areas: TVec[][][];
-	/** The box around all of that. */
 	box: IBounds;
 	reach: number;
 	color: string | null;
@@ -32,7 +29,6 @@ export interface IFacetLightSpot {
 	cone?: { from: TVec; towards: TVec; halfWidth: number; softness: number };
 }
 
-/** How much of a spotlight's light reaches a place: all of it well inside the cone, none outside. */
 const shareInCone = ([x, y]: TVec, cone: NonNullable<IFacetLightSpot["cone"]>) => {
 	const [dx, dy] = [x - cone.from[0], y - cone.from[1]];
 	const length = Math.hypot(dx, dy);
@@ -93,7 +89,6 @@ const isInside = ([x, y]: TVec, polygon: TVec[]) => {
 /** How far a place is from a light: nothing when it's on one of its areas. */
 const distanceToLight = (at: TVec, spot: IFacetLightSpot) => {
 	const [x, y] = at;
-	// Out of reach of the box is out of reach of everything in it.
 	const { box, reach } = spot;
 	const outside = Math.hypot(
 		Math.max(box.minX - x, 0, x - box.maxX),
@@ -212,7 +207,6 @@ export const facetColorsOf = (
 	return colors;
 };
 
-/** Twice the area of a triangle, positive when its corners go one way round, negative the other. */
 const turnOf = (a: TVec, b: TVec, c: TVec) =>
 	(b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
 
@@ -276,7 +270,6 @@ const trianglesOf = (outline: TVec[]): TVec[][] => {
 	return triangles;
 };
 
-/** A triangle as four: one at each corner and one between the middles of its sides. */
 const quartersOf = ([a, b, c]: TVec[]): TVec[][] => {
 	const ab: TVec = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 	const bc: TVec = [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2];

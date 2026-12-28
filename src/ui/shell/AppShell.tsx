@@ -128,7 +128,6 @@ import { sharedByLinkWords, ViewNote } from "./ViewNote";
 
 import styles from "./AppShell.module.css";
 
-/** The commands for what's under the pointer, on a right click on the canvas. */
 const CanvasMenu = ({
 	at,
 	onClose,
@@ -202,7 +201,6 @@ const CanvasMenu = ({
 									setOverlay({ hover: null });
 									select({ ...NO_SELECTION, shapeIds: [shape.id] });
 								}}
-								// Outlined on the canvas while its name is under the pointer.
 								onHighlight={(isOn) => setOverlay({ hover: isOn ? { shapeId: shape.id } : null })}
 							/>
 						))}
@@ -437,8 +435,6 @@ const EditorBar = () => {
 	const redo = useEditor((s) => s.redo);
 	const setDialog = useEditor((s) => s.setDialog);
 	const isNarrow = useNarrowLayout();
-	// Folded as far as it takes to fit: the menus into one, then the switch and the words of
-	// the buttons at the end.
 	const bar = useRef<HTMLElement>(null);
 	const folds = useFoldsToFit(bar, 2);
 	const isTight = isNarrow || folds >= 2;
@@ -529,13 +525,8 @@ const SHEET_TABS = [
 ] as const;
 type TSheet = (typeof SHEET_TABS)[number]["value"];
 
-/**
- * The panels on a narrow window: a strip of tabs under the canvas, and the one that's open in
- * a sheet above it. Tapping the open tab closes the sheet and gives the canvas its room back.
- */
 const PanelSheet = () => {
 	const [open, setOpen] = useState<TSheet | null>(null);
-	// A search of the settings from elsewhere (the command palette) opens the inspector to show it.
 	const inspectorQuery = useEditor((s) => s.inspectorQuery);
 	useEffect(() => {
 		if (inspectorQuery !== "") {
@@ -745,7 +736,6 @@ export const AppShell = () => {
 	const showsBrowser = usePixelBrowser((s) => s.isOpen) && isInPixels;
 	const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
 	const setPreferences = useEditor((s) => s.setPreferences);
-	// A file held over the canvas: it says it can be let go there.
 	const { isDropping, dropHandlers } = useFileDrop(importFiles);
 	// Whether the document to show is known. Until it is, nothing of the editor is drawn: the
 	// store begins with a starter in it, and showing that for a moment before the document
@@ -827,7 +817,6 @@ export const AppShell = () => {
 			return <DocumentLinkScreen />;
 		}
 
-		// The app's own background, for the few milliseconds the read takes.
 		return <div className={styles.shell} aria-busy="true" />;
 	}
 

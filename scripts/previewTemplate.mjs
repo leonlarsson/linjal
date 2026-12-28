@@ -15,7 +15,6 @@ export const CARD_SIZE = { width: 1200, height: 630 };
 /** Where the art starts: the words keep to the left of it. */
 export const ART_LEFT = 590;
 
-/** How far in the words are, and how wide a name may be. */
 const INSET = 56;
 const WIDEST_NAME = ART_LEFT - INSET - 28;
 const NAME_SIZE = 108;
@@ -23,7 +22,6 @@ const NAME_SIZE = 108;
 /** The app's own pictures' colors: the ground they lie on, and the words on it. */
 export const CARD_COLORS = { ground: "#1a2660", ink: "#ffe9c7" };
 
-/** How strongly words stand out from their ground, at the least. */
 const LEAST_CONTRAST = 6;
 
 /** The interface's font, as CSS takes it. */

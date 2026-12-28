@@ -96,7 +96,6 @@ const LightFields = ({ shape, light }: { shape: TPixelShape; light: TPixelLight 
 	);
 };
 
-/** The blocks that shine, a row each: a click takes the block in hand, whose own settings have its light. */
 const BlockLights = ({
 	shape,
 	kit,

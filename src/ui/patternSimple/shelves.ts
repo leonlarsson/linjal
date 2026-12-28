@@ -7,7 +7,6 @@ interface IShelfButton<TId extends TShelf> {
 	id: TId;
 	name: string;
 	icon: TIconName;
-	/** What's there, as its tooltip says it. */
 	hint: string;
 }
 

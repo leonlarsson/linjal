@@ -2,7 +2,6 @@ import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { PATTERN_FAMILIES, type TPatternKind } from "#/doc/patterns/kinds/kindTypes";
 import { PATTERN_KIND_PAGES } from "#/doc/patterns/pages";
 
-/** What a kind is called, and everything said of it: its family, its styles and its own page's words. */
 const wordsOf = (kind: TPatternKind) => {
 	const { name, family, variants = [] } = patternKindOf(kind);
 	const { slug, word, paragraphs } = PATTERN_KIND_PAGES[kind];

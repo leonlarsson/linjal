@@ -12,7 +12,6 @@ import styles from "./PatternSettings.module.css";
 interface IColumnHeadProps {
 	/** Undo and Redo are in it as well, so the throws give up some of their width. */
 	hasUndo?: boolean;
-	/** Under its row and pinned with it: what the throws leave alone. */
 	under?: ReactNode;
 	children: ReactNode;
 }
@@ -32,7 +31,6 @@ export const ColumnHead = ({ hasUndo = false, under, children }: IColumnHeadProp
 );
 
 interface IThrowsProps {
-	/** For a grid's tiles all at once: "Randomize all" and the like. */
 	isForAll?: boolean;
 	onRandomize: () => void;
 	onRemix: () => void;
@@ -41,21 +39,16 @@ interface IThrowsProps {
 	onReset?: () => void;
 	/** Undo and Redo, where there's no bar for them (the dialog, or the page on a phone). */
 	undo?: IUndoButtonsProps;
-	/** The seed Shuffle steps, typed in a popup a right-click on Shuffle opens (one pattern's). */
 	seed?: ISeedProps;
-	/** A search over every setting, its magnifier at the end of the row (one pattern's). */
 	search?: ISettingsSearch;
-	/** The pattern the holds under the row are of (one pattern's: a grid has none). */
 	settings?: TPatternSettings;
 }
 
-/** What's typed into the settings' search, and where it goes. */
 interface ISettingsSearch {
 	query: string;
 	onQuery: (query: string) => void;
 }
 
-/** A seed to type, as the Seed field takes it. */
 interface ISeedProps {
 	value: number;
 	onChange: (seed: number) => void;
@@ -136,13 +129,11 @@ export const Throws = ({
 	search,
 	settings,
 }: IThrowsProps) => {
-	// What's held goes for one pattern's throws, and shows in what each says it does.
 	const held = useHeld();
 	const kept = isForAll ? null : heldWords(held);
 	const keptByRemix = isForAll ? null : heldWords({ ...held, kind: false });
 	const [isSearching, setSearching] = useState(false);
 	const box = useRef<HTMLInputElement>(null);
-	// The box takes the keyboard as soon as it's drawn in the row's place.
 	useEffect(() => {
 		if (isSearching) {
 			box.current?.focus();

@@ -18,14 +18,11 @@ interface IDraftInputProps {
 	ariaLabel?: string;
 	placeholder?: string;
 	disabled?: boolean;
-	/** Shown in the monospaced font, and selected whole on focus: a code such as a hex colour. */
 	isCode?: boolean;
 	maxLength?: number;
-	/** Takes the keyboard as soon as it shows, with its text selected. */
 	startsFocused?: boolean;
 	/** Called when the box is left, whether or not anything changed. */
 	onDone?: () => void;
-	/** Called with the text at every keystroke, for what's cheap to show as it's typed. */
 	onType?: (text: string) => void;
 }
 
@@ -50,7 +47,6 @@ export const DraftInput = ({
 }: IDraftInputProps) => {
 	const input = useRef<HTMLInputElement>(null);
 	const description = useDescription();
-	// The text being typed, with the value it started from: a new value from outside replaces it.
 	const [draft, setDraft] = useState({ text: value, from: value });
 	let text = draft.text;
 

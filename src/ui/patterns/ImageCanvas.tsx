@@ -5,7 +5,6 @@ import styles from "./ImageCanvas.module.css";
 interface IImageCanvasProps {
 	image: ImageBitmap | undefined;
 	className: string;
-	/** Shows that it's on its way while there is none. */
 	showsWaiting?: boolean;
 }
 

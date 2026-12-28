@@ -140,7 +140,6 @@ export const film: IFilm = {
 			speed: 1.6,
 			changeSeconds: 0.9,
 			finishes: (share, seconds) => {
-				// A little past where it stays, and back.
 				const parted = 1 + 2.2 * (share - 1) ** 3 + 1.2 * (share - 1) ** 2;
 
 				return [

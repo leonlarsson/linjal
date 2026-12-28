@@ -71,7 +71,6 @@ const KEEP_AFTER = 400;
 /** How wide the picture kept of it is, in pixels. */
 const KEPT_WIDTH = 480;
 
-/** The print as it lies on the table, any frame it's saved in round it. */
 const pictureToKeep = (print: TOverprint) => {
 	const canvas = document.createElement("canvas");
 	const saved = savedSizeOf(print);
@@ -162,7 +161,6 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 	useLayoutEffect(() => {
 		patternBrought.picture = null;
 
-		// The address stays the page's own; Copy link is where a print's link is made.
 		if (window.location.hash) {
 			window.history.replaceState(window.history.state, "", window.location.pathname);
 		}
@@ -190,7 +188,6 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 			window.removeEventListener("pagehide", keep);
 		};
 	}, [past, picture, future, linked]);
-	// The editor is a click away: what it opens on is read in the meantime.
 	useEffect(() => {
 		readKeptSoon();
 	}, []);
@@ -226,7 +223,6 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 		return () => window.removeEventListener("hashchange", arrive);
 	}, [setPicture]);
 
-	// What hangs on the wall is done: anything that changes the print is back at the table.
 	const atTable = (change: () => void) => () => {
 		setStage("table");
 		change();
@@ -271,7 +267,6 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 			},
 			options: { enabled: hasKeys && isOnTable, meta: { name: `Pick ink ${hotkey}` } },
 		})),
-		// The ink that's outlined beside the sheet, wherever it was picked.
 		...(["Delete", "Backspace"] as const).map((hotkey) => ({
 			hotkey,
 			callback: removePicked,

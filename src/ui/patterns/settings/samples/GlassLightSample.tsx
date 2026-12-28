@@ -10,7 +10,6 @@ interface IGlassLightSampleProps {
 	colors: string[];
 }
 
-/** How many points an outline this small needs. */
 const POINTS = 60;
 
 const pathOf = (shape: TGlassShape, turn: number, radius: number) => {

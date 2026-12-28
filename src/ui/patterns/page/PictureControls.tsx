@@ -15,7 +15,6 @@ type TLayout = (typeof LAYOUTS)[number]["value"];
 
 interface IPictureControlsProps {
 	size: TImageSize;
-	/** The size it comes out at, a grid's tiles added up. */
 	whole: { width: number; height: number };
 	sizesEachTile: boolean;
 	onSizesEachTile: (sizesEachTile: boolean) => void;
@@ -28,7 +27,6 @@ interface IPictureControlsProps {
 		button: Ref<HTMLButtonElement>;
 		onStart: () => void;
 	};
-	/** How many of a tile's copies show, for a pattern that repeats. */
 	tiles: ReactNode;
 	isMoving: boolean;
 }

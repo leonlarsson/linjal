@@ -35,7 +35,6 @@ const NEUTRAL = ["black", "gray", "white"];
 
 const familyOf = ({ family }: IListedExample) => family;
 
-/** What color it is at a glance: what marks and lines lie on, or the first real color of the rest. */
 const mainColorOf = (example: IListedExample) => {
 	const words = colorWordsOf(example.colors);
 	const isOnGround = ["strewn", "lines"].includes(familyOf(example));
@@ -105,7 +104,6 @@ export const nextExamples = (
 	return { picked: filled, shownNow: [...last, ...filled] };
 };
 
-/** The ids of those shown, the last ones at the end, for as long as the tab is open. */
 const SHOWN_KEY = `${APP_NAME.toLowerCase()}:shownExamples`;
 
 const listedAs = (ids: unknown[]) =>
@@ -126,9 +124,7 @@ const keepShown = (examples: IListedExample[]) => {
 
 	try {
 		window.sessionStorage.setItem(SHOWN_KEY, JSON.stringify(examples.map(({ id }) => id)));
-	} catch {
-		// Then coming back from another page may find others.
-	}
+	} catch {}
 };
 
 /** Told of those the page was loaded with, which the server picked: they're shown now. */

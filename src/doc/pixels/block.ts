@@ -12,7 +12,6 @@ import { photograph, sizeOfPhotograph } from "./solid/photograph";
 export interface IBlockImage {
 	width: number;
 	height: number;
-	/** Where its foot's middle is, from its top left. */
 	footX: number;
 	footY: number;
 	/** The material's place in `MATERIALS` (what's painted on it by hand, in the picture's colors), or -1 for nothing. */
@@ -25,7 +24,6 @@ export interface IBlockImage {
 	darkens?: Float32Array;
 	/** How much light its own lamps throw on it, in shades at night: then they light only what's round it. */
 	lit?: Float32Array;
-	/** The lights it gives, from its top left. */
 	lamps: { x: number; y: number; reach: number }[];
 }
 
@@ -86,10 +84,8 @@ const flipped = (image: IBlockImage): IBlockImage => {
 	return made;
 };
 
-/** The models built lately, which any angle and tilt of them is seen from. */
 const models = keepLately<string, Model>(40_000);
 
-/** What a recipe is built of, and where it's seen from. */
 const builtOf = (recipe: IBlockRecipe, { seed = 1, version, sets = {} }: IDrawOptions) => {
 	const shown = inVersion(recipe, version);
 	const values = valuesOf(shown, sets, seededRandom(stirred(seed)), seed);
@@ -169,7 +165,6 @@ export const drawBlock = (
 		glows: new Uint8Array(width * height),
 		lamps: sheet.lamps.map(({ x, y, reach }) => ({ x: x - left + room, y: y - top, reach })),
 	};
-	// Its top leans with the wind, its foot stays; or all of it rises and falls.
 	const wave = Math.sin(time * Math.PI * 2 + seed);
 	const leanAt = (y: number) =>
 		look.sways

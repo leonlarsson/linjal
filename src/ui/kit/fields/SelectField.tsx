@@ -20,7 +20,6 @@ interface ISelectFieldProps<TValue extends string> {
 }
 
 interface ISelectBoxProps<TValue extends string> {
-	/** The id its label points at. */
 	id: string;
 	value: TValue;
 	options: { value: TValue; label: string; disabled?: boolean }[];

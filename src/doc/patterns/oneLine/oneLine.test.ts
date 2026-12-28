@@ -274,7 +274,6 @@ describe("One line", () => {
 		const line = walked(lineOf(madeWith({ variant: "folded" })));
 		const found = line?.way.map(({ edge }) => edge.color) ?? [];
 		expect([found[0], found.at(-1)].sort()).toEqual([colors[1], colors.at(-1)].sort());
-		// A line that closes comes back to the color it began in.
 		const ring = walked(lineOf(madeWith({ variant: "wander" })));
 		expect(ring?.isClosed).toBe(true);
 	});
@@ -327,13 +326,11 @@ describe("One line", () => {
 						const at = new Map(points.map((point) => [point.id, point]));
 						const reached = new Set(edges.map(({ b }) => b));
 						const left = new Set(edges.map(({ a }) => a));
-						// Each dash or dot from where it begins to where it ends, in order along the line.
 						const starts = points.filter(({ id }) => left.has(id) && !reached.has(id));
 						const ends = points.filter(({ id }) => reached.has(id) && !left.has(id));
 						expect(starts.length, name).toBeGreaterThan(3);
 						expect(ends.length, name).toBe(starts.length);
 						const reach = stroke.cap === "butt" ? 0 : stroke.width;
-						// The bare room between it and the row beside it.
 						const beside = stroke.width / thickness - stroke.width;
 
 						for (let i = 1; i < starts.length; i++) {
@@ -349,7 +346,6 @@ describe("One line", () => {
 
 	it("comes back to where it started as each of its motions goes round once", () => {
 		const settings = { variant: "folded", size: 40, lineStyle: "dashed" as const };
-		// Two of each, every one at a pace of its own.
 		const oneLine = OneLineSchema.parse({
 			pulses: [
 				{ id: "p1", strength: 1 },
@@ -533,7 +529,6 @@ describe("One line", () => {
 			...patch,
 		});
 		let settings: TPatternSettings = START;
-		// There's none to begin with.
 		expect(placedListsOf(settings)[0].items).toEqual([]);
 
 		for (const [i, [x, y]] of [
@@ -549,7 +544,6 @@ describe("One line", () => {
 		}
 
 		expect(walked(lineOf(madeWith(settings, settings.oneLine)))).not.toBeNull();
-		// Its other handle is as far from its middle as it reaches, whichever side it's shown on.
 		const list = placedListsOf(settings)[0];
 
 		for (const [id, tip] of [
@@ -572,7 +566,6 @@ describe("One line", () => {
 			...[true, false, false, false],
 		]);
 
-		// With all of them gone it's a plain line again, and the next one is the first.
 		for (const { id } of list.items) {
 			settings = withPatch(settings, placedListsOf(settings)[0].without(id));
 		}
@@ -581,8 +574,6 @@ describe("One line", () => {
 		expect(placedListsOf(settings)[0].withAdded().id).toBe("f1");
 	});
 });
-
-/* ------------------------------ every setting, everywhere ------------------------------ */
 
 const { oneLine: PLAIN } = START;
 
@@ -687,7 +678,6 @@ const faultOf = (settings: TPatternSettings, shapes: TShape[]): string | null =>
 	return leastGap(line, settings.size, further) > 0 ? null : "touches itself";
 };
 
-/** The values a setting's field can give it: both ends, and some between. */
 const valuesOf = <T>(one: TOwnSetting<T>, now: unknown): unknown[] => {
 	if (one.type === "switch") {
 		return [!now];
@@ -709,7 +699,6 @@ const valuesOf = <T>(one: TOwnSetting<T>, now: unknown): unknown[] => {
 };
 
 describe("every setting of One line", () => {
-	// Between them these reach every reason to leave a setting out, and each style once.
 	it.each([
 		["keys", "as it starts"],
 		["folded", "with everything on"],
@@ -724,7 +713,6 @@ describe("every setting of One line", () => {
 			const drawn = (settings: TPatternSettings) => makePattern({ ...settings, box: SMALL }).shapes;
 			const now = lookOf(drawn(base));
 			const bad: string[] = [];
-			// Most settings leave the line where it was, and once is enough to look at each.
 			const looked = new Map<string, string | null>();
 			const faultIn = (settings: TPatternSettings, shapes: TShape[]) => {
 				const { points, stroke } = lineOf(shapes);
@@ -856,7 +844,6 @@ describe("a shape in a line that sways", () => {
 				colors: ["#0a0f1e", "#f6efc6"],
 				oneLine: { sways: [{ id: "s1", strength }], focuses: [{ id: "f1", shape: "heart" }] },
 			});
-			// What's in it on the page, found through where the line there comes from.
 			const [{ amountAt }] = amountsOf(settings, BOX);
 			const found = wholeLineOf(settings).pieces.flatMap(({ curve, places }) =>
 				amountAt(places[0]) >= 0.5 ? [curve[0]] : [],

@@ -32,7 +32,6 @@ interface ISimpleBarProps
 		ComponentProps<typeof BasicSettings>,
 		"pictureSize" | "swatches" | "sizeFields" | "onGoToEditor"
 	> {
-	/** The pattern as it shows. */
 	settings: TPatternSettings;
 	onChange: (settings: TPatternSettings) => void;
 	onRandomize: () => void;
@@ -40,7 +39,6 @@ interface ISimpleBarProps
 	onShuffle: () => void;
 	/** Undo and Redo, where the bar across the top has no room for them. */
 	undo?: IUndoButtonsProps;
-	/** What's out to pick from. */
 	shelf: TShelf | null;
 	onShelfChange: (shelf: TShelf | null) => void;
 	/** The example in hand just as it came, if it's one. */
@@ -97,7 +95,6 @@ export const SimpleBar = ({
 		motion: moves.motion.tracks.length > 0 ? motionSummaryOf(moves) : null,
 	};
 	const size = isStacked ? "xl" : "lg";
-	// The smallest phones have room for the words alone.
 	const iconOf = (icon: TIconName) => (isTiny ? undefined : icon);
 	const takeKind = (kind: TPatternKind) => onChange(withKind(settings, kind));
 	const takeColors = (set: Pick<IColorSet, "colors" | "landColors">) =>
@@ -142,7 +139,6 @@ export const SimpleBar = ({
 							hint={hint}
 							aria-expanded={shelf === id}
 							aria-controls={shelf === id ? SHELF_ID : undefined}
-							// The one that's out is put away by Done, as a tab is by none.
 							onClick={() => (isTabbed ? setShelf(id) : toggle(id))}
 						>
 							{name}

@@ -25,7 +25,6 @@ const isInDoc = (doc: TDoc, id: string) =>
 	id !== "" &&
 	(doc.shapes.some((shape) => shape.id === id) || doc.groups.some((group) => group.id === id));
 
-/** The shapes a group or a shape stands for, by id: what's pointed out while choosing it. */
 const shapeIdsOf = (doc: TDoc, id: string) =>
 	doc.groups.some((group) => group.id === id) ? membersOf(doc, id).map((shape) => shape.id) : [id];
 
@@ -44,7 +43,6 @@ export const StampsSection = ({ target }: { target: ILookTarget }) => {
 	const refuses = (id: string, shapeIds: string[]) =>
 		target.shapeIds.includes(id) || shapeIds.some((shapeId) => target.shapeIds.includes(shapeId));
 	const choose = (sourceId: string) => {
-		// Each choice is a step of its own.
 		useEditor.getState().endCoalescing();
 		target.change((look) => {
 			const isFirst = !isInDoc(useEditor.getState().doc, look.stamps.sourceId);
@@ -279,7 +277,6 @@ export const StampsSection = ({ target }: { target: ILookTarget }) => {
 							label="New throw"
 							disabled={!isReady}
 							onClick={() => {
-								// Each throw is a step of its own.
 								useEditor.getState().endCoalescing();
 								change((draft) => {
 									draft.seed = Math.floor(Math.random() * 1_000_000);

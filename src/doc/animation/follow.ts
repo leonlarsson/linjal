@@ -36,7 +36,6 @@ export const shareAlong = (follow: TFollow, time: number, duration: number) => {
 	const share = follow.startShare + (follow.isReversed ? -lap : lap);
 	const along = share - Math.floor(share);
 
-	// Reversed, the trip runs from the line's end to its start, and is eased in that order.
 	return follow.isReversed ? 1 - eased(follow, 1 - along) : eased(follow, along);
 };
 
@@ -72,7 +71,6 @@ export const startFor = (
 
 		return isClosed ? Math.min(gap, 1 - gap) : gap;
 	};
-	// Coarsely over every start: the best of them, and any other about as good that's nearer now.
 	const COARSE = 400;
 	const tries = Array.from({ length: COARSE + 1 }, (_, i) => i / COARSE);
 	const least = Math.min(...tries.map(missBy));
@@ -86,7 +84,6 @@ export const startFor = (
 		}
 	}
 
-	// Then finely around that one.
 	let miss = missBy(best);
 	const around = best;
 
@@ -142,12 +139,10 @@ export const shareOfDistance = (path: TMeasuredPath, distance: number, pace: TFo
 	return (i - 1 + (along - path.lengths[i - 1]) / span) / (path.lengths.length - 1);
 };
 
-/** A trail is this many times its set length at least and at most, as its rider slows and speeds up. */
 const STRETCH_RANGE = [0.3, 2.5] as const;
 
 /** One unbroken stretch of a trail along its line. */
 export interface ITrailRun {
-	/** Distances along the measured line, from the end of the run further back in time to the nearer. */
 	from: number;
 	to: number;
 	/** How far along the whole trail those are: 0 is its far end, 1 is at the rider. */
@@ -155,7 +150,6 @@ export interface ITrailRun {
 	toShare: number;
 }
 
-/** A trail is traced back through at most this many moments. */
 const TRAIL_MOMENT_COUNT = 600;
 
 /**
@@ -183,10 +177,8 @@ export const trailRuns = (
 	const at = (moment: number) =>
 		distanceOfShare(path, shareAlong(follow, moment, duration), follow.pace);
 	const wraps = path.isClosed && !follow.goesBackAndForth;
-	/** How far it went from an older place to a newer one, the short way round a closed line. */
 	const moved = (older: number, newer: number) =>
 		wraps ? newer - older - Math.round((newer - older) / total) * total : newer - older;
-	/** Started over: off one end of an open line and back on at the other. */
 	const isJump = (by: number) => !wraps && Math.abs(by) > total / 2;
 	const head = at(time);
 	const average = (total * follow.lapCount * (follow.goesBackAndForth ? 2 : 1)) / duration;
@@ -207,7 +199,6 @@ export const trailRuns = (
 		return [];
 	}
 
-	// Newest first: each run with how much of the trail lies between the rider and its two ends.
 	const runs: { from: number; to: number; way: number; nearGone: number; farGone: number }[] = [
 		{ from: head, to: head, way: 0, nearGone: 0, farGone: 0 },
 	];
@@ -229,7 +220,6 @@ export const trailRuns = (
 		let run = runs[runs.length - 1];
 
 		if (run.way !== 0 && run.way !== way) {
-			// It turned round here.
 			startRun(run.from);
 			run = runs[runs.length - 1];
 		}
@@ -246,7 +236,6 @@ export const trailRuns = (
 		const older = at(time - i * step);
 
 		if (isJump(moved(older, last))) {
-			// Back to the end it came on at, then on from the end it had left by.
 			const cameOnAt = older > total / 2 ? 0 : total;
 			reach(cameOnAt);
 

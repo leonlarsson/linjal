@@ -11,7 +11,6 @@ import styles from "./ColorRow.module.css";
 
 interface IColorRowProps {
 	settings: TPatternSettings;
-	/** A set taken, or colors made up on the spot. */
 	onPick: (set: Pick<IColorSet, "colors" | "landColors">) => void;
 }
 
@@ -36,7 +35,6 @@ export const ColorRow = ({ settings, onPick }: IColorRowProps) => {
 		own?.kind === kind && !isIn(sets, own.colors)
 			? [{ name: "Its own colors", colors: own.colors }, ...sets]
 			: sets;
-	// The set in use is in sight, wherever in the row a throw found it.
 	const inUse = colors.join();
 	useEffect(() => {
 		const box = row.current;
@@ -59,11 +57,7 @@ export const ColorRow = ({ settings, onPick }: IColorRowProps) => {
 
 	return (
 		<div ref={row} className={styles.row} data-tour="colors">
-			<div
-				className={styles.sets}
-				// The die at its end is one more.
-				style={{ "--set-columns": shown.length + 1 } as CSSProperties}
-			>
+			<div className={styles.sets} style={{ "--set-columns": shown.length + 1 } as CSSProperties}>
 				<ColorSets
 					sets={shown}
 					colors={colors}

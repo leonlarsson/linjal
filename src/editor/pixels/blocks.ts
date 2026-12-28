@@ -88,7 +88,6 @@ export const posingIn = (pixels: TPixels): IPosing => ({
 	isAll: pixelOptions().changesAllFrames,
 });
 
-/** An empty picture to place on, the same one for as long as the document is. */
 let empty: { doc: TDoc; key: string; shape: TPixelShape } | null = null;
 
 export const pictureToPlaceOn = (): IFound => {
@@ -116,8 +115,6 @@ export const withBlocks = (pixels: TPixels, layerId: string, blocks: TPlacedBloc
 	),
 });
 
-// Placing.
-
 const placedOf = (inHand: IBlockInHand, [x, y]: TSpot, seed = inHand.seed): TPlacedBlock => ({
 	id: newId(),
 	block: inHand.block,
@@ -134,7 +131,6 @@ const placedOf = (inHand: IBlockInHand, [x, y]: TSpot, seed = inHand.seed): TPla
 	...(blocksHere()?.onlySways(inHand) && { isStill: true }),
 });
 
-/** The run of blocks being put down while the button's held. */
 let placing: { found: IFound; layer: TBlockLayer; pixels: TPixels; placed: TPlacedBlock[] } | null =
 	null;
 /** Where one was just put down: the next isn't shown on top of it until the pointer has left. */
@@ -355,7 +351,6 @@ export const dragBlockOut = (from: TVec, take: () => void) => {
 	window.addEventListener("pointercancel", onCancel, { signal });
 };
 
-/** What a block was made smaller from, and to: the next one taken is the size asked for again. */
 let fitted: { from: number; to: number } | null = null;
 
 /** A building larger than the picture starts as large as fits, or its towers would be out of sight. */
@@ -422,9 +417,6 @@ export const takeBlock = (block: string, version = "plain") => {
 	}
 };
 
-// The blocks that stand in the picture.
-
-/** Every block that can be picked in a picture, as it is in a frame, the front one first. */
 const pickable = ({ pixels }: TPixelShape, frameId = frameInHand(pixels)) =>
 	pixels.layers
 		.filter((layer) => isBlockLayer(layer) && !layer.isHidden && !layer.isLocked)
@@ -465,7 +457,6 @@ export const blockUnder = (shape: TPixelShape, at: TVec): TPlacedBlock | null =>
 
 export const pickBlocks = (ids: string[]) => {
 	pixelOptions().set({ pickedBlockIds: ids });
-	// The outline round them is drawn over the artwork.
 	requestRedraw();
 };
 
@@ -543,7 +534,6 @@ export const pickBlocksIn = (shape: TPixelShape, from: TVec, to: TVec) => {
 	);
 };
 
-/** Changes blocks from how they are in the frame that shows: from there on, or in every frame. */
 const changeSome = (
 	shape: TPixelShape,
 	blocks: readonly TPlacedBlock[],
@@ -641,7 +631,6 @@ export const nudgeBlocks = (dx: number, dy: number) =>
 		placed.y += dy;
 	}, "nudge");
 
-/** Changes the picked blocks as they're stored, with all their frames, as one step of undo. */
 const changeStored = (change: (placed: TPlacedBlock) => TPlacedBlock) => {
 	const { shape, blocks } = pickedBlocks();
 	const ids = new Set(blocks.map(({ id }) => id));
@@ -683,7 +672,6 @@ export const numbersOf = (kit: TBlockKit, placed: TPlacedBlock): INumberSet[] =>
 			? [
 					{
 						id: setting.id,
-						// An angle is shown by its fives, and can be any.
 						step: setting.id === "turn" ? 1 : (setting.step ?? 1),
 						valueIn: (one: TPlacedBlock) =>
 							Number(kit.valuesOfPlaced(recipe, { ...one, sets: one.sets as TSets })[setting.id]),
@@ -843,7 +831,6 @@ export const paintBlocks = () => {
 	const stored = pixels.layers.flatMap((one) =>
 		isBlockLayer(one) ? one.blocks.filter(({ id }) => picked.has(id)) : [],
 	);
-	/** A drawing with the blocks painted on it, from the back, as they stand. */
 	const painted = (frameId: string) => {
 		const paint = copyOfPaint(paintOf(pixels, layer, frameId));
 		const there = blocksInFrame(stored, pixels.frames, frameId);
@@ -872,8 +859,6 @@ export const paintBlocks = () => {
 	commitPixels({ shape, isNew: false }, next);
 	pixelOptions().set({ layerId: layer.id, pickedBlockIds: [] });
 };
-
-// Moving them.
 
 let moving: { shape: TPixelShape; from: TSpot; blocks: TPlacedBlock[]; copies: boolean } | null =
 	null;

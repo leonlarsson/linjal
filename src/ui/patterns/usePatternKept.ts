@@ -6,7 +6,6 @@ import { type IPatternPicture, patternToLink } from "#/editor/patterns/patternLi
 import { type IPictureHistory, pageHistory } from "#/editor/patterns/pictureHistory";
 
 interface IPatternKeptOptions extends Pick<IPictureHistory, "past" | "picture" | "future"> {
-	/** The pattern as the link opened here had it, for Back to link. */
 	linked: IPatternPicture | null;
 	/** False while what's shown is no one's yet, so nothing of theirs is written over by it. */
 	isKept?: boolean;

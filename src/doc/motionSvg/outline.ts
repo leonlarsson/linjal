@@ -36,7 +36,6 @@ export const slidesAlong = (make: string, { size, data }: IRows, allowed: number
 			start = -1;
 			last = -1;
 		} else if (letter === "C") {
-			// Beside a curve a point says which way the curve goes too.
 			start = -1;
 			last = -1;
 			at += 6;

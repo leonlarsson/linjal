@@ -9,12 +9,9 @@ import { editor } from "../store/store";
 import { reachScale } from "./pointer";
 
 export interface ISnap {
-	/** Where to put the thing, in document space. */
 	at: TVec;
 	kind: "point" | "edge" | "guide" | "grid" | null;
-	/** The point snapped to. */
 	pointId?: string;
-	/** The edge snapped onto, and how far along it. */
 	edge?: { edgeId: string; t: number };
 	/** Where a line that repeats meets its copies: it's put exactly there, so they join. */
 	symmetry?: ISymmetrySpot;

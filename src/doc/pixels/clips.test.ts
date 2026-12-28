@@ -26,10 +26,8 @@ const runsOf = ({ clips }: TPixels) => clips.map(({ frameIds }) => frameIds.join
 describe("a picture's clips", () => {
 	it("stay runs of frames, whatever happens to those", () => {
 		const pixels = picture();
-		// Deleted, and a clip with none left goes.
 		expect(runsOf(withClipsKept(inOrder(pixels, "bce")))).toEqual(["b", "ce"]);
 		expect(runsOf(withClipsKept(inOrder(pixels, "cde")))).toEqual(["cde"]);
-		// Moved out of one and into another, and within its own.
 		expect(runsOf(withClipsKept(inOrder(pixels, "acbde"), { movedId: "b" }))).toEqual([
 			"a",
 			"cbde",
@@ -42,7 +40,6 @@ describe("a picture's clips", () => {
 			"ab",
 			"ced",
 		]);
-		// A copy of the last one.
 		const copy = { id: "f", of: "b" };
 		expect(runsOf(withClipsKept(inOrder(pixels, "abfcde"), { copy }))).toEqual(["abf", "cde"]);
 	});

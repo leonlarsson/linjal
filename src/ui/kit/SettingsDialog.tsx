@@ -12,9 +12,7 @@ import styles from "./SettingsDialog.module.css";
 
 interface ISettingsRowBase {
 	label: string;
-	/** One or two plain sentences under the label: what it does, and what off means. */
 	description?: string;
-	/** More words that find it. */
 	keywords?: string;
 }
 
@@ -65,7 +63,6 @@ interface ISettingsDialogProps {
 	pages: ISettingsPage[];
 	/** A line under the page list, e.g. where these settings are kept. */
 	note?: string;
-	/** Puts every setting back to its default. */
 	resetAll?: { label: string; onReset: () => void; isChanged: boolean };
 	/** Under everything in the side column: what deletes more than settings. */
 	danger?: { label: string; onClick: () => void };

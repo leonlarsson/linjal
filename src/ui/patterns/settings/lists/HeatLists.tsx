@@ -20,7 +20,6 @@ import type { TUnplacedProps } from "./placedLists";
 
 import styles from "../PatternSettings.module.css";
 
-/** The most lines there can be between hotspots, as many as a heat map has. */
 const MOST_CONNECTIONS = 48;
 
 /**

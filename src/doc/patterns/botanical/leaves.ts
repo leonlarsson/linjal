@@ -2,16 +2,9 @@ import { clamp, lerp, TAU, type TVec } from "#/lib/math";
 
 import type { ILoop } from "../opArt/opArtFigures";
 
-/**
- * The outlines Botanical draws its plants with: leaves of four builds, petals, and what's seen
- * inside them. Each is worked out along a rib that bends, as a few curves that are true at any
- * size, and comes out as closed outlines or open lines on the page.
- */
-
 /** An open line on the page: where it goes, and its curves' handles. */
 export type TLine = ILoop;
 
-/** A place on an outline, with the handles of the curves that come in and go out there. */
 interface ISpot {
 	at: TVec;
 	into?: TVec;
@@ -66,11 +59,9 @@ export interface ILeafCut {
 	form: "blade" | "lobed" | "palm" | "frond";
 	/** Half its width at its widest, as a share of its length. */
 	half: number;
-	/** Where along it it's widest. */
 	belly: number;
 	/** From a round end at 0 to a drawn-out one at 1. */
 	tip: number;
-	/** Pairs of lobes or leaflets, or a palm's fingers. */
 	parts: number;
 	depth: number;
 	sharpness: number;
@@ -137,15 +128,10 @@ const bladeEdge = (rib: IRib, cut: ILeafCut, count: number): TEdgeOf => {
 		}, count);
 };
 
-/** Where along a leaf each of its notches is, and the top of each lobe between them. */
 const notchAt = (i: number, lobes: number) => lerp(0.04, 0.95, (i / lobes) ** 0.92);
 const lobeTopAt = (i: number, lobes: number, sharp: number) =>
 	Math.min(lerp(notchAt(i, lobes), notchAt(i + 1, lobes), lerp(0.62, 0.95, sharp)), 0.985);
 
-/**
- * An edge cut into lobes that point forward, each from one notch to the next. Teeth are the
- * same thing, small, sharp and many.
- */
 const lobedEdge = (
 	rib: IRib,
 	cut: ILeafCut,
@@ -163,7 +149,6 @@ const lobedEdge = (
 		for (let i = 0; i < lobes; i++) {
 			const [a, b] = [notchAt(i, lobes), notchAt(i + 1, lobes)];
 			const isLast = i === lobes - 1;
-			// It leans forward, more the nearer the tip.
 			const peak = lobeTopAt(i, lobes, sharp);
 			const top = isLast ? ribAt(rib, 1) : off(peak, 1);
 			const inner = off(b, 1 - depth);
@@ -204,9 +189,7 @@ export interface ILeafDrawn {
 	/** The rib as a thin wedge, from the stem to all but the tip. */
 	ribs: ILoop[];
 	veins: TLine[];
-	/** Where an edge folds over and shows its back. */
 	folds: ILoop[];
-	/** The half nearer to us of a leaf seen edge on, over all of it. */
 	near: ILoop[];
 }
 
@@ -239,11 +222,9 @@ export const lineBetween = (from: TVec, bow: TVec, to: TVec): TLine => ({
 export interface ILeafLie {
 	/** From -1 to 1: seen from one side, that half is narrower. */
 	turn: number;
-	/** Which half is in shade. */
 	shadeSide: 1 | -1;
 	/** How much of an edge folds over, from 0. */
 	fold: number;
-	/** Seen edge on, its two halves folded up along the rib, both to the light's side. */
 	isEdgeOn?: boolean;
 	/** How many veins there are to a side; 0 for the rib alone, below 0 for not even that. */
 	veins: number;
@@ -256,7 +237,6 @@ export interface ILeafLie {
 /** How narrow half a leaf may be, as if at its usual size, and still show the veins in it. */
 const VEINED_FROM = 15;
 
-/** A leaf with a single surface, plain, toothed or cut into lobes. */
 const bladeDrawn = (rib: IRib, cut: ILeafCut, lie: ILeafLie): ILeafDrawn => {
 	const { shadeSide, turn, fold } = lie;
 	const wide = rib.length * cut.half;
@@ -291,7 +271,6 @@ const bladeDrawn = (rib: IRib, cut: ILeafCut, lie: ILeafLie): ILeafDrawn => {
 		drawn.halves.push(runsJoined(middle, shadeSide === 1 ? right : left));
 
 		if (fold > 0 && isPlain) {
-			// The edge away from the shade lies over the leaf for a stretch, back to front.
 			const widths = widthsOf(cut.belly, cut.tip);
 			const [from, to] = [0.2, 0.93];
 			const over = (u: number, share: number) => {
@@ -311,12 +290,10 @@ const bladeDrawn = (rib: IRib, cut: ILeafCut, lie: ILeafLie): ILeafDrawn => {
 
 	if (lie.veins > 0) {
 		const widths = widthsOf(cut.belly, isLobed ? Math.min(cut.tip, 0.6) : cut.tip);
-		// A lobed leaf's veins run out into its lobes, one to each.
 		const lobes = Math.max(Math.round(cut.parts), 2);
 		const count = isLobed ? lobes - 1 : lie.veins;
 
 		for (const side of [1, -1] as const) {
-			// A half that's slim or turned away has none: they'd stand out past its edge.
 			if (lie.roomIn(widthOn(side)) < VEINED_FROM) {
 				continue;
 			}
@@ -352,7 +329,6 @@ const bladeDrawn = (rib: IRib, cut: ILeafCut, lie: ILeafLie): ILeafDrawn => {
 	return drawn;
 };
 
-/** A leaf of leaflets in pairs along a rib, with one at its end. */
 const frondDrawn = (rib: IRib, cut: ILeafCut, lie: ILeafLie): ILeafDrawn => {
 	const pairs = Math.max(Math.round(cut.parts), 2);
 	const widths = widthsOf(clamp(cut.belly, 0.15, 0.6), 0.5);
@@ -409,7 +385,6 @@ const frondDrawn = (rib: IRib, cut: ILeafCut, lie: ILeafLie): ILeafDrawn => {
 	return whole;
 };
 
-/** A leaf whose fingers spread from where its stalk meets it. */
 const palmDrawn = (rib: IRib, cut: ILeafCut, lie: ILeafLie): ILeafDrawn => {
 	const fingers = Math.max(Math.round(cut.parts), 3) | 1;
 	const spread = lerp(1.5, 2.5, clamp(cut.half * 1.6, 0, 1));
@@ -585,7 +560,6 @@ export const roundLoop = (at: TVec, radius: number, squash = 1, way = 0): ILoop 
 /** How a ring's petals are cut. */
 export interface IPetalCut {
 	form: "round" | "pointed" | "notched" | "frilled" | "narrow";
-	/** How much of the room between its neighbours each takes. */
 	width: number;
 }
 
@@ -648,7 +622,6 @@ export const petalLoop = (
 	form: IPetalCut["form"],
 ): ILoop => {
 	const end = PETAL_ENDS[form];
-	// Out along one side, over the end and back along the other, as one smooth way round.
 	const side = (u: number, sign: number): TVec => {
 		const far = lerp(foot, reach * end(1) * 0.98, u);
 		const swell = form === "narrow" ? u ** 0.35 : Math.sin((Math.PI / 2) * u) ** 0.62;
@@ -657,7 +630,6 @@ export const petalLoop = (
 	};
 	const over = (u: number): TVec => {
 		const v = lerp(-1, 1, u);
-		// Rounded over at the corners, where the sides come in.
 		const round = form === "narrow" || form === "round" ? 0.02 : 0;
 
 		return facingAt(facing, angle + half * v * (1 - round * v * v), reach * end(v));
@@ -671,7 +643,6 @@ export const petalLoop = (
 			return { at: b.at, into: a.into, out: b.out };
 		}
 
-		// One way on through the corner, between the side's and the end's.
 		const [into, out] = [a.into ?? NONE, b.out ?? NONE];
 		const [inLength, outLength] = [Math.hypot(...into) || 1, Math.hypot(...out) || 1];
 		const way: TVec = [

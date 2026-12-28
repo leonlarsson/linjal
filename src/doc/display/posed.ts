@@ -22,25 +22,17 @@ import type { IDrawLayer } from "./drawList";
 
 /** A shape at one moment, with what's needed to draw it and to find things in it. */
 export interface IPosedShape {
-	/** The shape as stored. */
 	base: TShape;
-	/** The shape at this moment: keyframes and effects applied. */
 	shape: TShape;
-	/** From the shape's own space to the document's, and back. */
 	matrix: TMatrix;
 	inverse: TMatrix;
-	/** The same for each copy its symmetry draws, the shape itself first. */
 	copies: TMatrix[];
 	topology: ITopology;
-	/** The posed points and edges by id. */
 	index: IShapeIndex;
 	/** The shapes that mask it: it shows only inside the areas each of them encloses. */
 	masks: IPosedShape[];
-	/** The groups it's in that fade or blend as one, the outermost first. */
 	layers: IDrawLayer[];
-	/** Which of its pixel picture's frames shows. */
 	pixelFrameId?: string;
-	/** Where the lights of its facets are, when they're other shapes: in its own space, with how far each reaches there. */
 	facetLights?: IFacetLightSpot[];
 }
 
@@ -49,17 +41,13 @@ export interface IScene {
 	time: number;
 	shapes: IPosedShape[];
 	byId: Map<string, IPosedShape>;
-	/** What the riders with a trail draw behind themselves at this moment. */
 	trails: IPosedTrail[];
 }
 
 /** A rider's trail at one moment: an outline to fill in bands, each with its own colour. */
 export interface IPosedTrail {
-	/** The shape or group that leaves it. */
 	riderId: string;
-	/** It's drawn just under this shape: the rider, or the lowest shape of a group that rides. */
 	underShapeId: string;
-	/** Outlines on the page. */
 	bands: { path: TPath; color: string }[];
 	opacity: number;
 	glowRadius: number;
@@ -100,7 +88,6 @@ export const symmetryMatrices = (shape: Pick<TShape, "symmetry" | "origin">): TM
 
 			for (let i = 0; i < copyCount; i++) {
 				const turn = around(shape.origin, rotation((i * TAU) / copyCount));
-				// A kaleidoscope: every other copy is the mirror image of its neighbour.
 				copies.push(isMirrored && i % 2 === 1 ? multiply(turn, flipY) : turn);
 			}
 

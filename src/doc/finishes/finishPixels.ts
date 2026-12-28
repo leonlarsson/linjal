@@ -24,20 +24,16 @@ import { lightOfPicture } from "./pictureLight";
 
 type TPixelsFinish = Extract<TFinish, { kind: "pixels" }>;
 
-/** How many places of the picture are read for each pixel, across and down. */
 const LOOKS = 2;
 /** The most pixels there are: they're no finer than that has room for. */
 const MOST_PIXELS = 90_000;
-/** How many places across and down the colors are picked from. */
 const MOST_PLACES = 24_000;
 /** A color this near one of the palette's is that one, with no dots of another in it. */
 const IS_THAT = 0.012;
-/** How far apart two colors may be for dots of both to read as the one between them. */
 const FURTHEST_MIX = 0.42;
 
 /** How far apart two places are, of 255, for an edge to run between them. */
 const AN_EDGE = 14;
-/** How far apart, in lightness and hue, the colors left lie where the dots are boldest. */
 const BOLDEST = 0.2;
 /** How much more hues count there than light: shades can be made of dots, a hue that's gone can't. */
 const HUES_COUNT = 2;
@@ -170,7 +166,6 @@ export const readForPixels = (
 	]);
 };
 
-/** A color as bright, as far from middle gray and as vivid as the finish has it. */
 const toned = (color: TColor, { brightness, contrast, saturation }: TPixelsFinish): TColor => {
 	if (brightness === 0 && contrast === 1 && saturation === 1) {
 		return color;
@@ -189,7 +184,6 @@ const toned = (color: TColor, { brightness, contrast, saturation }: TPixelsFinis
 	) as unknown as TColor;
 };
 
-/** What the picture is printed in, where one ink has done that: its paper, the ink, and coats between. */
 const coatsOf = ({ paper, ink }: IPrintedIn, count: number) => {
 	const [from, to] = [rgbOf(paper), rgbOf(ink)];
 
@@ -204,7 +198,6 @@ export interface IPrintedIn {
 	ink: string;
 }
 
-/** The colors the pixels can be. */
 const paletteOf = (
 	finish: TPixelsFinish,
 	sheet: IFinishSheet,
@@ -368,7 +361,6 @@ const placesInside = (from: number, to: number, long: number) => {
 	return [first, Math.max(Math.floor(to / long + 1e-6) - 1, first)];
 };
 
-/** Which color of the palette every pixel is. */
 const colorsIn = (
 	seen: Float32Array,
 	{ columns, rows, cellWide, cellTall, left, top }: TPixelGrid,
@@ -391,7 +383,6 @@ const colorsIn = (
 	const nears = new Int32Array(LOOKS * LOOKS);
 
 	for (let y = 0; y < rows; y++) {
-		// A row that's half a pixel along is read there: half a pixel is one place.
 		const along = isStaggered && y % 2 === 1 ? 1 : 0;
 
 		for (let x = 0; x < columns; x++) {
@@ -470,7 +461,6 @@ const colorsIn = (
 	return at;
 };
 
-/** Where an edge runs, the lighter side of it takes the line's color. */
 const outlined = (
 	at: Uint16Array,
 	{ columns, rows }: TPixelGrid,
@@ -504,7 +494,6 @@ const outlined = (
 	return made;
 };
 
-/** The pixels as one picture; twice as many across where every other row lies half of one along. */
 const pictureOf = (
 	at: Uint16Array,
 	{ columns, rows }: TPixelGrid,
@@ -528,10 +517,8 @@ const pictureOf = (
 	return { width, height: rows, at: halves, table };
 };
 
-/** A browser takes many times as long over thousands of slanted sides at once as over a few hundred. */
 const DIAMONDS_AT_ONCE = 256;
 
-/** The pixels as marks by themselves, a color at a time, on their paper. */
 const marksOf = (
 	at: Uint16Array,
 	{ columns, cellWide, cellTall, left, top }: TPixelGrid,

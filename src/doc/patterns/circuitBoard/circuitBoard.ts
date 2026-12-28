@@ -38,16 +38,12 @@ import {
 	type TLatticeName,
 } from "./circuitRoutes";
 
-/** What a style is made of. Settings of the same name go on from there. */
 interface ICircuitLook {
 	label: string;
 	corners?: TLatticeName;
-	/** How its chips are laid out: anywhere, one large in the middle, or side by side. */
 	chips: "scattered" | "middle" | "rows" | "none";
 	isRound?: boolean;
-	/** Where its traces are drawn. */
 	pull?: "out" | "along" | "round";
-	/** Traces that set off side by side from one end of the board. */
 	setsOff?: "side" | "middle";
 	fullness?: number;
 	length?: number;
@@ -106,16 +102,13 @@ export const CIRCUIT_NAMES = CIRCUIT_STYLES.map((value) => ({
 	}),
 }));
 
-/** The most places a board has: past that its traces are laid out wider. */
 const MOST_PLACES = 26_000;
 
-/** A part on the board, in places. */
 interface IPlaced {
 	kind: TCircuitPart["kind"];
 	/** Its middle and half its size, in px of the board as it lies unturned. */
 	at: TVec;
 	half: TVec;
-	/** The first and last place it covers, each way. */
 	from: TVec;
 	to: TVec;
 	share: number;
@@ -155,7 +148,6 @@ const boardOf = (options: TPattern) => {
 			middle[1] + (u * lattice.across[1] + v * lattice.down[1]) * pitch,
 		];
 	};
-	/** The place nearest a spot, unrounded. */
 	const placeOf = ([x, y]: TVec): TVec => {
 		const v = (y - middle[1]) / (pitch * lattice.down[1]);
 
@@ -196,7 +188,6 @@ const boardOf = (options: TPattern) => {
 	};
 
 	for (const { kind, x, y, size, stretch } of own.parts) {
-		// Where it was put is on the picture, and the board may be turned.
 		const at = turnedAbout([box.minX + x * width, box.minY + y * height], middle, -turn);
 		const half = (size * unit) / 2;
 		put(kind, at, [half * (kind === "round" || kind === "hole" ? 1 : stretch), half], true);
@@ -241,7 +232,6 @@ const boardOf = (options: TPattern) => {
 							: [half * 0.28, half * 1.7]
 						: [half * Math.sqrt(stretch), half / Math.sqrt(stretch)];
 
-			// Tried in a few places; where the board is full it's left out.
 			for (let k = 0; k < 14; k++) {
 				const at: TVec = [
 					lerp(cover.minX + shape[0] * 0.4, cover.maxX - shape[0] * 0.4, random()),
@@ -271,7 +261,6 @@ const boardOf = (options: TPattern) => {
 		return parts.every((part) => farFrom(part, spot) > pitch * 0.45);
 	};
 
-	// Every chip's legs, going round it: each a place just outside, heading straight away from it.
 	const starts: IStart[] = [];
 	const legs: { from: TVec; to: TVec; owner: number }[] = [];
 	const pinned = new Set<number>();
@@ -436,7 +425,6 @@ export const circuitInks = (colors: string[]) => {
 	const [ground, trace = "#ffffff", accent = trace, chip, light] = colors;
 	const isLight = lightnessOf(ground) > 0.5;
 	const body = chip ?? mixColors(ground, "#000000", isLight ? 0.82 : 0.6);
-	/** The first of these that shows on the chips. */
 	const onChip =
 		[accent, trace, ground, "#ffffff"].find(
 			(ink) => Math.abs(lightnessOf(ink) - lightnessOf(body)) > 0.3,
@@ -469,7 +457,6 @@ const circuitDrawn = (options: TPattern): IPatternMade => {
 	});
 	const whole: IRect = { x: box.minX, y: box.minY, width, height };
 
-	// Turned, melted and swollen, in that order.
 	const [meltX, meltY] = [31, 32].map((by) => noiseField(seed + by, unit * 0.55, 0.15));
 	const reach = Math.hypot(width, height) / 2;
 	const isBent = own.melt > 0 || own.bulge !== 0;
@@ -496,7 +483,6 @@ const circuitDrawn = (options: TPattern): IPatternMade => {
 	};
 	const onPage = (at: TVec) => turnedAbout(at, middle, turn);
 
-	// Folded over, each part of the picture is drawn through a window of its own.
 	const [isSides, isEnds] = [
 		own.mirror === "sides" || own.mirror === "four",
 		own.mirror === "ends" || own.mirror === "four",
@@ -559,7 +545,6 @@ const circuitDrawn = (options: TPattern): IPatternMade => {
 			own.cornerRounding * pitch * 1.6,
 		);
 		const length = lengthOfLine(spots);
-		// Those drawn first are done first, and the last just as everything is drawn.
 		const late = route.isFromChip ? route.share * 0.35 : 0.2 + route.share * 0.4;
 		const done = own.drawn >= 1 ? 1 : clamp((own.drawn - late) / (1 - late - 0.1), 0, 1);
 		const color = colorOfTrace(route, spots);
@@ -587,7 +572,6 @@ const circuitDrawn = (options: TPattern): IPatternMade => {
 
 		return mod(time * own.lightRounds + from, 1) * (length + long);
 	};
-	// Round ends take a width off each gap.
 	const dashes = {
 		solid: {},
 		hollow: {},
@@ -614,7 +598,6 @@ const circuitDrawn = (options: TPattern): IPatternMade => {
 			pen.lift();
 		}
 
-		// Free places as holes in the board, in a copper of its own.
 		if (own.viaShare > 0) {
 			const vias: { at: TVec; share: number }[] = [];
 
@@ -645,7 +628,6 @@ const circuitDrawn = (options: TPattern): IPatternMade => {
 			}
 		}
 
-		// Light runs along, its tail fading behind it.
 		pen.lift();
 		const long = own.lightLength * pitch;
 		const tail = 4;
@@ -669,7 +651,6 @@ const circuitDrawn = (options: TPattern): IPatternMade => {
 			}
 		}
 
-		// Small parts sit on their traces.
 		for (const { spots, length, part, done } of traces) {
 			if (!part || done < 1) {
 				continue;
@@ -703,7 +684,6 @@ const circuitDrawn = (options: TPattern): IPatternMade => {
 			}
 		}
 
-		// Pads at both ends of every trace.
 		pen.lift();
 		const pads: TVec[] = [];
 
@@ -727,7 +707,6 @@ const circuitDrawn = (options: TPattern): IPatternMade => {
 			}
 		}
 
-		// Chips lie over everything that runs under them.
 		for (const { kind, at, half, share } of parts) {
 			if (kind === "bare") {
 				continue;
@@ -775,7 +754,6 @@ const circuitDrawn = (options: TPattern): IPatternMade => {
 			}
 
 			if (own.chipDetail >= 0.35 && least > pitch * 2) {
-				// The dot that says which way round it goes.
 				const mark: TVec = isRound
 					? [x, y - hy + pitch * 1.5]
 					: [x - hx + pitch * 1.5, y - hy + pitch * 1.5];

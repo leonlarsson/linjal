@@ -49,7 +49,6 @@ import { holdsPlace, placeFor, placeKeyOf, seenOf, wholeAt } from "./patternPlac
  * or fourth, with those between made each time the playhead comes near them.
  */
 
-/** The furthest apart the frames made the first time round are. */
 const WIDEST_STEP = 8;
 /** How far back from the playhead a frame already made may stand in for the one not made yet. */
 const STAND_IN_FRAMES = WIDEST_STEP * 2;
@@ -69,7 +68,6 @@ const LATE_LOOKS = 2;
 const FAR_TOO_SLOW = 3;
 /** What workers make and draw in less than this altogether, in ms, the page can do by itself. */
 const QUICK_MS = 5;
-/** How much of the room there is for packed frames a loop is made to fit, as they differ in size. */
 const ROOM_TAKEN = 0.9;
 /** How far ahead the pictures are looked at to say how smoothly they'd play, in seconds. */
 const LOOKED_AHEAD = 8;
@@ -91,13 +89,11 @@ const TIME_TO_TELL = 1000;
  * never nothing: one goes on where the page shows most of the frames, else two.
  */
 const HELD_BACK = 1.15;
-/** What the page did at its best counts for this much less with each time it's looked at again. */
 const FORGOTTEN = 1.01;
 /** One that takes longer than this is no way to follow a playhead that's dragged, in ms. */
 const SLOW_TO_DRAG = 80;
 /** While nothing newer comes, the page draws one itself, and then leaves so many times as long free. */
 const LEFT_FREE = 1;
-/** How many of the picture's pixels there are to the canvas's, along a side, where room is short. */
 const COARSER = 0.7;
 
 /** How many patterns' settings are told apart, so an undo finds what was made of them. */
@@ -106,18 +102,14 @@ const MOST_SOURCES = 32;
 /** Frames can't be made away from the page here. */
 export class CannotMakeError extends Error {}
 
-/** What's known of one pattern while it plays. */
 interface IPart<TImage> {
 	of: IStandingPattern;
-	/** Its settings' keyframes, among all there are, and the loop they're in. */
 	tracks: TTrack[];
 	animation: TDoc["animation"];
 	duration: number;
 	framesPerSecond: number;
-	/** How many frames the loop has, and what each is made from, by its place, once asked. */
 	count: number;
 	keys: (string | undefined)[];
-	/** The frame at the playhead. */
 	head: number;
 	/** The scale and the part it's made at, for which scale on the canvas, and since when that is. */
 	place: IFramePlace | null;
@@ -125,10 +117,8 @@ interface IPart<TImage> {
 	placedFor: number;
 	scale: number;
 	scaledAt: number;
-	/** Where it was on the page last. */
 	matrix: TMatrix | null;
 	shown: IKeptFrame<TImage> | null;
-	/** The box around the pattern, as it was made last. */
 	bounds: IBounds | null;
 	/** Since when it's shown, and how long the page took to draw one itself, in ms. */
 	shownAt: number;
@@ -157,16 +147,11 @@ export interface IFrameMade<TImage> extends IPatternFrame<TImage> {
 interface IPlayerOptions<TImage> {
 	/** Makes a frame, away from the page; refused where that can't be done at all. */
 	make: (work: IFrameWork, isWanted: () => boolean) => Promise<IFrameMade<TImage>>;
-	/** Opens a packed picture. */
 	open: (file: IPackedFrame) => Promise<TImage>;
 	close: (image: TImage) => void;
-	/** A canvas for the page to draw the first picture on. */
 	canvasFor: (width: number, height: number) => HTMLCanvasElement;
-	/** How many frames are made at a time. */
 	workers: number;
-	/** There's something newer to show. */
 	onReady: () => void;
-	/** The most memory open pictures take, and packed ones, in bytes. */
 	mostOpen?: number;
 	mostPacked?: number;
 	now?: () => number;
@@ -176,18 +161,14 @@ export interface IPlayAsked {
 	doc: TDoc;
 	time: number;
 	isPlaying: boolean;
-	/** From the document to the canvas's pixels, and how large the canvas is. */
 	view: TMatrix;
 	width: number;
 	height: number;
 }
 
 export interface IPlayed {
-	/** The document with a rectangle in place of each pattern that's shown by a picture. */
 	doc: TDoc;
-	/** The pictures, by the shape each is drawn for. */
 	pictures: Map<string, IFramePicture>;
-	/** Which pictures they are: the same while they're the same. */
 	key: string;
 }
 
@@ -201,14 +182,12 @@ export interface IPatternPlayer {
 	/** Lets go of every picture, for memory's sake: they're made again if it plays on. */
 	letGo: () => void;
 	close: () => void;
-	/** How much memory the pictures take, in bytes. */
 	size: { open: number; packed: number };
 }
 
 const isSameMatrix = (one: TMatrix, other: TMatrix) =>
 	one.every((value, i) => Math.abs(value - other[i]) < 1e-6);
 
-/** The average of what's been, the latest counting for a quarter. */
 const averaged = (before: number, latest: number) =>
 	before === 0 ? latest : before * 0.75 + latest * 0.25;
 
@@ -225,16 +204,13 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 }: IPlayerOptions<TImage>): IPatternPlayer => {
 	type TImages = TImage | HTMLCanvasElement;
 	const parts = new Map<string, IPart<TImages>>();
-	/** Patterns' settings as they're at rest, each as a number, the latest last. */
 	const sources = new Map<string, number>();
 	const numbered = new WeakMap<TPattern, number>();
-	/** What's being made, and what couldn't be, by key and place. */
 	const inHand = new Set<string>();
 	const failed = new Set<string>();
 	let nextId = 1;
 	let docId = "";
 	let isPlayingNow = false;
-	/** Pictures are made; and they're what's on the canvas. */
 	let isOn = false;
 	let isShowing = false;
 	/**
@@ -244,15 +220,12 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 	let ownGaps: number[] = [];
 	let ownGap = 0;
 	let ownTook = 0;
-	/** How many are made at a time then: as many as leave the page the time it takes. */
 	let atOnce = 1;
-	/** The settings that was found for. */
 	let ownFor = "";
 	/** Workers can't make them here. */
 	let cannot = false;
 	/** The page does better without pictures, for the settings in hand when that was found. */
 	let betterWithout = "";
-	/** How many times running the page was found to be late. */
 	let lateLooks = 0;
 	let drawnAt = 0;
 	/** Where the playhead was when the page last drew the patterns itself, or null once that's long ago. */
@@ -287,7 +260,6 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 		}
 
 		const { group } = part.of;
-		// Of the settings as they're made: frames between two steps of a kind that goes by steps are one.
 		const pattern = posePatternOf(part, group, frame / part.framesPerSecond);
 		const values = part.tracks.map(({ property }) => [property, readPath({ pattern }, property)]);
 		const key = `${sourceOf(part.of.group.pattern as TPattern)}|${JSON.stringify(values)}`;
@@ -329,7 +301,6 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 		mostPacked,
 	});
 
-	/** A pattern's part, its loop begun again where its settings or their keyframes are others. */
 	const partOf = (doc: TDoc, of: IStandingPattern): IPart<TImages> => {
 		const { id, pattern } = of.group;
 		const { animation } = doc;
@@ -405,7 +376,6 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 		return part.shown?.image ? part.shown : null;
 	};
 
-	/** One the page draws, of the pattern as it stood when the page last made it. */
 	const drawnHere = (doc: TDoc, part: IPart<TImages>, view: TMatrix, time: number) => {
 		const { list, bounds } = patternAlone(patternMadeAt(withPatternsAt(doc, time), part.of));
 		const place = wholeAt(view, bounds);
@@ -425,7 +395,6 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 		});
 	};
 
-	/** Follows where a pattern is on the canvas; false when none of it is in view. */
 	const follow = (
 		part: IPart<TImages>,
 		matrix: TMatrix,
@@ -472,10 +441,6 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 	/** Whether a frame is one of those kept for the next time round. */
 	const isKept = (part: IPart<TImages>, at: number) => at % part.keptStep === 0;
 
-	/**
-	 * Makes a loop fit the room there is, once it's known how large its frames are: packed smaller,
-	 * then coarser too, and then fewer of them, evenly spaced.
-	 */
 	const fitLoop = (part: IPart<TImages>, fileSize: number) => {
 		part.fileSize = averaged(part.fileSize, fileSize);
 		const room = mostPacked / parts.size / part.fileSize;
@@ -493,7 +458,6 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 
 		if (part.fineness === 1) {
 			part.fineness = COARSER;
-			// Placed anew at the next frame.
 			part.place = null;
 
 			return;
@@ -637,7 +601,6 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 		);
 	};
 
-	/** What a doc's patterns are made from, all of it, in one word. */
 	const sourcesIn = (patterns: IStandingPattern[]) =>
 		patterns.map(({ group }) => sourceOf(group.pattern as TPattern)).join();
 
@@ -648,7 +611,6 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 		betterWithout = sourcesIn(patterns);
 	};
 
-	/** Begins again to find out how the page does by itself, for other settings. */
 	const timeAnew = (sources: string) => {
 		ownFor = sources;
 		ownGaps = [];
@@ -658,7 +620,6 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 		lateLooks = 0;
 	};
 
-	/** Notes how long the page took from one frame to the next. */
 	const timeOwn = (gap: number, framesPerSecond: number) => {
 		ownGaps.push(gap);
 		const isLong = ownGaps.reduce((sum, one) => sum + one, 0) >= TIME_TO_TELL;
@@ -726,7 +687,6 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 		part.trip > 0 &&
 		part.framesPerSecond / part.keptStep + madePerSecond(part) < 1000 / ownGap;
 
-	/** Makes what's needed next, and opens what's shown next. */
 	const prepare = (doc: TDoc, inView: IPart<TImages>[]) => {
 		for (const part of inView) {
 			for (let ahead = 0; ahead < Math.min(OPENED_AHEAD, part.count); ahead++) {
@@ -756,7 +716,6 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 		}
 	};
 
-	/** Picks what's shown of a pattern now. */
 	const show = (doc: TDoc, part: IPart<TImages>, view: TMatrix) => {
 		const before = part.shown;
 		part.shown = nearest(part);
@@ -779,7 +738,6 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 		}
 	};
 
-	/** Whether it's pictures that the canvas shows from now on. */
 	const takesOver = (playing: IPart<TImages>[]) => {
 		if (!isPlayingNow) {
 			return isShowing || ownTook > SLOW_TO_DRAG;

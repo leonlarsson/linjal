@@ -32,7 +32,6 @@ interface ITabsProps<TValue extends string> {
 	isSpread?: boolean;
 	/** No tab is shown as the open one: what's under the strip is from all of them (a search). */
 	showsNoneOpen?: boolean;
-	/** One TabPanel per tab; or whatever is shown under the strip. */
 	children?: ReactNode;
 }
 
@@ -48,7 +47,6 @@ export const Tabs = <TValue extends string>({
 	showsNoneOpen = false,
 	children,
 }: ITabsProps<TValue>) => {
-	// Whether the words fit: each tab needs room for the longest of them.
 	const list = useRef<HTMLDivElement>(null);
 	const [isCompact, setCompact] = useState(false);
 	const longest = Math.max(...tabs.map((tab) => tab.label.length));
@@ -101,7 +99,6 @@ export const Tabs = <TValue extends string>({
 							</span>
 						</BaseTabs.Tab>
 					);
-					// A greyed tab says why; a tab shown as an icon says its name.
 					const said = tab.disabled && tab.hint ? tab.hint : showsIcons ? tab.label : null;
 
 					return said ? (
@@ -122,7 +119,6 @@ export const Tabs = <TValue extends string>({
 };
 
 interface ITabPanelProps {
-	/** The tab it belongs to. */
 	value: string;
 	children: ReactNode;
 }

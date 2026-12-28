@@ -10,7 +10,6 @@ import { makePattern } from "./makePattern";
 import { randomPattern } from "./random";
 import { withPatternRemade } from "./remake";
 
-/** Shapes by a letter each for their name and color, as in "L red". */
 const shapesOf = (...kinds: string[]) =>
 	kinds.map((kind) => {
 		const [name, color] = kind.split(" ");
@@ -74,7 +73,6 @@ describe("which shape is which when a pattern is made again", () => {
 		expect(placesAsMade([a, mine, c, d], made)).toEqual([0, 1, 2, 3]);
 		expect(placesAsMade([a, c, d], made)).toEqual([0, 2, 3]);
 		expect(placesAsMade([c, a, mine, d], made)).toEqual([2, 0, 1, 3]);
-		// Its points edited, it's the one between those beside it; another's shape is none of them.
 		expect(placesAsMade([a, outlined(99), c, d, outlined(7)], made)).toEqual([0, 1, 2, 3, null]);
 	});
 

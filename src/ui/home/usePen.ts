@@ -42,9 +42,7 @@ export const usePen = (place: RefObject<HTMLElement | null>, pen: IPen) => {
 			line: TVec[];
 			at: number;
 			isTouch: boolean;
-			/** It draws, */
 			isSet: boolean;
-			/** or it's a scroll, which the browser takes over. */
 			isScroll: boolean;
 		} | null = null;
 		let box = { left: 0, top: 0 };

@@ -36,7 +36,6 @@ export const mmOf = (unit: TPrintUnit, pixelsPerInch: number) =>
 interface IPaper {
 	id: string;
 	name: string;
-	/** Its sides standing up, in its own unit. */
 	size: [number, number];
 	unit: "mm" | "cm" | "in";
 }

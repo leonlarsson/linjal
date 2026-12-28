@@ -23,7 +23,6 @@ import { usePictureDrawing } from "./usePictureDrawing";
 
 import styles from "../PatternPage.module.css";
 
-/** The zooms offered by name, and how far the picture can be zoomed at all. */
 const ZOOMS = [0.25, 0.5, 1, 2, 4, 8];
 
 const ZOOM_RANGE = { min: 0.05, max: 32 };
@@ -33,11 +32,9 @@ const VIEW_STEP = 24;
 
 export interface IPreviewProps {
 	picture: IPatternPicture;
-	/** The tile of a grid being worked on, which is outlined. */
 	pickedTile: number | null;
 	/** A click on a grid: the tile under it, or null between tiles. */
 	onPickTile?: (index: number | null) => void;
-	/** What's said and set about the picture itself, at the left of the line under it. */
 	controls: ReactNode;
 	/** Play and the playhead, after them, for a pattern that moves. */
 	player?: ReactNode;
@@ -46,27 +43,19 @@ export interface IPreviewProps {
 	isPlaying: boolean;
 	/** Something is open over it, as the export dialog: no more of its loop is made meanwhile. */
 	isHeld: boolean;
-	/** Hotspots or orbs are placed on it: a click adds one, and each has a handle. */
 	placing?: IPlacingOnPicture;
-	/** The pattern (or a grid's picked tile) can be taken hold of on it, and what a drag there changes. */
 	grips?: Pick<IPatternGripsProps, "settings" | "onChange" | "onHold" | "onPick">;
-	/** The pattern (or a grid's picked tile) is being cropped, which is all that's done meanwhile. */
 	cropping?: ICropping;
-	/** Where the pattern has handles: whether they show, which is set in the zoom's menu. */
 	handles?: { areShown: boolean; onChange: (areShown: boolean) => void };
-	/** It's a tile that repeats: how many of its copies are looked at. */
 	tiles?: ITilesLook;
 	/** It has all of its room: no margin round it, and under it only what plays it. */
 	isBare?: boolean;
-	/** It fills its room, whatever falls outside: a peek at it while there's little of that. */
 	isPeek?: boolean;
 	/** A finger swept over it while it's seen whole: on to the next (1) or the one before. */
 	onSwipe?: (by: -1 | 1) => void;
-	/** What's over the picture at its sides. */
 	beside?: ReactNode;
 }
 
-/** How much of a picture has to show for it to fill its room: a little may fall outside. */
 const LEAST_SHOWN = 0.8;
 
 /**
@@ -162,7 +151,6 @@ export const Preview = ({
 		name: "Move view",
 		onMove: (dx, dy) => moveTo(view.x - dx * VIEW_STEP, view.y - dy * VIEW_STEP),
 	});
-	// Another number of tiles is another picture: seen whole first.
 	const tilesShown = tilesLook?.shown;
 	useEffect(fit, [tilesShown]);
 	const { frame, setIsGripped } = usePictureDrawing({
@@ -176,8 +164,6 @@ export const Preview = ({
 		isCropping: !!cropping,
 		seen: { zoom, left, top, room, middle: [view.x, view.y] },
 	});
-	// The pattern that's taken hold of: the one there is, a grid's picked tile, or the tile in the
-	// middle of its copies.
 	const gripSize = picked
 		? { width: picked.maxX - picked.minX, height: picked.maxY - picked.minY }
 		: own;

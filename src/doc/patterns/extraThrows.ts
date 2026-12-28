@@ -9,13 +9,11 @@ type TOwnSetting = IOwnGroup["settings"][number];
 interface IExtraThrow {
 	/** The least and the most it's given, as the document keeps it: 0.5 is 50%. */
 	between?: [number, number];
-	/** Or one of these; every one it has, where neither is said. */
 	values?: (string | boolean)[];
 	/** Says how it's colored, so holding the colors holds it. */
 	isOfColors?: boolean;
 }
 
-/** How often a throw changes one of these too. */
 const EXTRA_OFTEN = 0.25;
 
 export const EXTRA_THROWS: Record<string, IExtraThrow> = {

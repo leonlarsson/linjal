@@ -23,9 +23,7 @@ export interface IExploreStep {
 	picture: IPatternPicture;
 	/** What it is beside the one it was round, in a word or two: "Busier", "Ember colors". Nothing for one that's on no wall. */
 	change: string;
-	/** The step of a mood it's a step of, which one of its own six goes on from. */
 	mood?: IMoodStep;
-	/** Raised for another six round it. */
 	turn: number;
 	/** What its six all differ in, where that was asked for; a bit of all without it. */
 	differsIn?: TVariationWay;

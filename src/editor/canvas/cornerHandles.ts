@@ -9,12 +9,9 @@ import { applyMatrix, length, sub, type TVec } from "#/lib/math";
  */
 export interface ICornerHandle {
 	pointId: string;
-	/** Where the handle is, and where its corner is, on the page. */
 	at: TVec;
 	corner: TVec;
-	/** The way into the corner on the page, one unit long. */
 	inward: TVec;
-	/** How far the handle moves on the page for each unit of radius. */
 	travel: number;
 	radius: number;
 }

@@ -130,7 +130,6 @@ export const placedFigureCardsOf = (settings: TPatternSettings, picture = FULL_H
 		withAdded: (at, _what, pickedId) => {
 			const id = freeIdIn(cards, "c");
 			const like = cards.find((one) => one.id === pickedId);
-			// The next reading of the picked one, or a card half the picture's size over the others.
 			const added: TFigureCard = like
 				? { ...like, id, reading: (like.reading + 1) % 1000 }
 				: { ...newFigureCard(id), width: 0.4, height: 0.5 };

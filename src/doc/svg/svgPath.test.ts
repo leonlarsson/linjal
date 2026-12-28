@@ -69,7 +69,6 @@ describe("reading SVG paths", () => {
 		}
 
 		near(subpath.pieces.at(-1)?.to[0] ?? 0, 10);
-		// Flags may be run together with what follows.
 		const [packed] = parsePathData("M10 0a10 10 0 11-20 0");
 		expect(packed.pieces.at(-1)?.to).toEqual([-10, 0]);
 	});
@@ -123,7 +122,6 @@ describe("reading SVG paths", () => {
 	});
 
 	it("tells a hole from the inside by how the outlines wind", () => {
-		// A square with a smaller square inside, drawn the other way round: a frame.
 		const frame = parsePathData("M0 0H30V30H0Z M10 10V20H20V10Z").map((subpath) =>
 			flattenSubpath(subpath),
 		);

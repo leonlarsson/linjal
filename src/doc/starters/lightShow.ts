@@ -6,7 +6,6 @@ import { FacetsSchema } from "../schema/look";
 import { FollowSchema, type TEdge, type TPoint, TrailSchema } from "../schema/shape";
 
 const MIDDLE: TVec = [256, 256];
-/** How many rings of triangles the crystal has, and how long a triangle's side is. */
 const RINGS = 5;
 const SIDE = 36;
 
@@ -52,7 +51,6 @@ export const createLightShowDoc = (): TDoc => {
 	for (const [key, point] of points) {
 		const [q, r] = key.split(",").map(Number);
 
-		// Each point to the three beside it one way round: every side once.
 		for (const [dq, dr] of [
 			[1, 0],
 			[0, 1],
@@ -66,7 +64,6 @@ export const createLightShowDoc = (): TDoc => {
 		}
 	}
 
-	// In the layers: the lights together, and the orbits they ride together.
 	const lights = makeGroup("Lights");
 	const paths = makeGroup("Orbits");
 	const orbits = LAMPS.map((lamp) =>

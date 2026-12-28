@@ -56,12 +56,10 @@ export const freeIdIn = (items: { id: string }[], letter: string) => {
 
 /** What a pattern has a list of that someone makes, one by one. */
 export interface IItemList {
-	/** What one of them is called, and several. */
 	name: string;
 	names: string;
 	items: { id: string }[];
 	most: number;
-	/** How many count towards that, where one has several places: a ribbon. */
 	count?: number;
 	/** How many there are at the least, where that's more than none. */
 	least?: number;
@@ -73,10 +71,6 @@ export interface IItemList {
 	withAdded: (
 		at?: { x: number; y: number },
 		what?: string,
-		/**
-		 * The one in hand: another of the same is made like it, and what's added to one, as a bend
-		 * is to a ribbon, goes to it.
-		 */
 		pickedId?: string | null,
 	) => { patch: Partial<TPatternSettings>; id: string };
 	without: (id: string) => Partial<TPatternSettings>;
@@ -126,14 +120,10 @@ export interface IPlacedList extends IItemList {
 		| "figureCards"
 		| "readoutCards";
 	items: IPlacedItem[];
-	/** They have their places on the whole picture, whatever margin or crop its pattern has. */
 	isOnWhole?: boolean;
 	withMoved: (id: string, x: number, y: number) => Partial<TPatternSettings>;
-	/** What of one its tip shows, for those that have one: its height, or its size. */
 	tipName?: string;
-	/** The change that brings one's tip to a height in a picture of a size, for those that have one. */
 	withTip?: (id: string, size: ISize, tip: number) => Partial<TPatternSettings>;
-	/** The change that brings one's far end to a place, for those that go from one to another. */
 	withEndAt?: (id: string, x: number, y: number) => Partial<TPatternSettings>;
 }
 
@@ -147,13 +137,11 @@ export interface IPlacedItem {
 	addedAs?: string;
 	/** Lies all over the picture, so it has no handle there, but keeps its number. */
 	isEverywhere?: boolean;
-	/** Where its tip is in a picture of a size, over its place or under it. */
 	tipIn?: (size: ISize) => number;
 	/** Where it really is down a picture of a size, where that isn't its `y`: a tree is on the ground. */
 	standIn?: (size: ISize) => number;
 	/** What its own tip shows, where they aren't all alike (the list's `tipName`). */
 	tipName?: string;
-	/** Where its far end is, across and down, for one that goes from one place to another. */
 	end?: TVec;
 }
 

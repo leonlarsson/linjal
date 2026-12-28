@@ -56,7 +56,6 @@ export const matcherOf = (colors: readonly TColor[]) => {
 };
 export type TMatcher = ReturnType<typeof matcherOf>;
 
-/** How far the grid of dots moves a color at its strongest: about the way from one shade to the next. */
 const DITHER_REACH = 0.13;
 
 /**
@@ -116,7 +115,6 @@ export const paintFromPicture = (
 			}
 
 			if (dither > 0) {
-				// What the ones that won really are, on average, and from there up or down by the grid.
 				let [r, g, b, alike] = [0, 0, 0, 0];
 
 				for (let i = 0; i < inPixel.length; i++) {
@@ -136,7 +134,6 @@ export const paintFromPicture = (
 				const [l, a, u] = labOfColor([r / alike, g / alike, b / alike]);
 				const moved = l + (ditherAt(x, y) - 0.5) * DITHER_REACH * dither;
 
-				// One that's there to the digit is meant: a flat color stays flat.
 				if (gapOf([l, a, u], matcher.labs[color]) > 0.00002) {
 					color = nearestTo([moved, a, u], matcher.labs);
 				}
@@ -266,7 +263,6 @@ export const ownColorsOf = (colors: readonly TColor[], idOf: () => string): TOwn
 	return rows.map((row, i) => ({
 		id: idOf(),
 		name: `Color ${i + 1}`,
-		// As many as a color has: the lightest again where there are too few.
 		shades: Array.from({ length: SHADES }, (_, at) =>
 			hexOf((row[at] ?? row.at(-1) ?? { color: [0, 0, 0] }).color as TColor),
 		),

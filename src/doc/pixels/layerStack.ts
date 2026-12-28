@@ -11,8 +11,6 @@ import {
 	type TPixels,
 } from "./schema";
 
-/** The layers of a picture as a stack: what one is clipped to, copying one, and making two into one. */
-
 /** The layer that one is clipped to: the first below that isn't clipped itself; null for one that's not. */
 export const baseOf = (layers: readonly TPixelLayer[], layer: TPixelLayer): TPixelLayer | null => {
 	if (!layer.clipsToBelow) {

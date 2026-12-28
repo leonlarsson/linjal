@@ -85,7 +85,6 @@ interface IShortcut {
 	/** With the key press, unless it's picked in the command palette. */
 	callback: (event?: KeyboardEvent) => void;
 	options: { preventDefault?: boolean; meta: { name: string; group: string } };
-	/** Its name for what's selected now, where that differs: what the palette lists it as. */
 	nameNow?: () => string;
 	/** Still works beside a dialog that shows its settings on the artwork, as undoing and zooming do. */
 	worksBesideDialog?: boolean;
@@ -144,7 +143,6 @@ const IN_PIXELS = new Map<string, { name: string; callback: () => void }>([
 	["]", { name: "Larger", callback: () => stepSize(1) }],
 ]);
 
-/** Every shortcut that is a command: a key, what it does, and its name and group for people. */
 const shortcuts = (): IShortcut[] => {
 	const taken = new Set<string>();
 	const all = EDITOR_SHORTCUTS.map((shortcut) => {
@@ -325,8 +323,6 @@ const EDITOR_SHORTCUTS: IShortcut[] = [
 	},
 	{
 		hotkey: "Escape",
-		// One step back per press: a popover first (it closes itself), then what the tool is doing,
-		// then the selection.
 		callback: (event) => {
 			if (isForPopover(event)) {
 				return;
@@ -342,8 +338,6 @@ const EDITOR_SHORTCUTS: IShortcut[] = [
 				} else if (state.selectedKeyIds.length > 0) {
 					state.setSelectedKeyIds([]);
 				} else if (state.selection.editingId !== null || !exitGroup()) {
-					// Out of point editing first; then out of the group being worked in, which leaves
-					// that group selected; then the selection.
 					deselect();
 				}
 			}
@@ -661,7 +655,6 @@ export interface ICommand {
 	/** The key that does the same, if it has one. */
 	hotkey?: string;
 	run: () => void;
-	/** Another name a search finds it by. */
 	alsoCalled?: string;
 }
 

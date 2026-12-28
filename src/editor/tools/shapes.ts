@@ -23,7 +23,6 @@ type TBuild = (box: IBounds, options: IToolOptions) => TShape;
 
 let from: TVec | null = null;
 
-/** Where the pointer is for a box's corner: snapped, to the center and mirror lines too when it repeats. */
 const cornerAt = (pointer: IPointer) =>
 	snap(pointer.doc, { isOff: pointer.mod, symmetry: symmetryInHand() });
 
@@ -33,13 +32,11 @@ const boxOf = (start: TVec, pointer: IPointer): IBounds => {
 	let height = to[1] - start[1];
 
 	if (pointer.shift) {
-		// As wide as it is tall.
 		const side = Math.max(Math.abs(width), Math.abs(height));
 		width = Math.sign(width || 1) * side;
 		height = Math.sign(height || 1) * side;
 	}
 
-	// Alt draws it out from its middle.
 	const x1 = pointer.alt ? start[0] - width : start[0];
 	const y1 = pointer.alt ? start[1] - height : start[1];
 	const x2 = start[0] + width;
@@ -64,13 +61,11 @@ const curvesOf = (shape: TShape): TCurve[] => {
 	});
 };
 
-/** What was dragged out as a shape that repeats, with the brush's look. */
 const repeatedFrom = (made: TShape, { frame }: ISymmetryInHand) => ({
 	...repeatedShape(frame, { ...lookOfBrush(), name: made.name }),
 	...networkThrough(made, intoFrame(frame)),
 });
 
-/** A tool that drags out a box and puts a shape in it. */
 const shapeTool = (id: TToolId, name: string, key: string, what: string, build: TBuild): ITool => ({
 	id,
 	name,
@@ -145,7 +140,6 @@ const shapeTool = (id: TToolId, name: string, key: string, what: string, build: 
 		const posed = editing && !editing.isLocked ? posedNow(editing.id) : null;
 
 		if (editing && posed) {
-			// Into the shape being edited, in its own space: its lines can then be joined to the rest.
 			editShape(
 				editing.id,
 				(shape) => {

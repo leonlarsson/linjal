@@ -14,10 +14,8 @@ export interface IPixels {
 	data: Uint8ClampedArray;
 }
 
-/** Lets the page do other things, and stops the export when it's been told to. */
 type TBreathe = () => Promise<void>;
 
-/** How many ways there are to guess a byte. */
 const GUESS_COUNT = 5;
 
 /**
@@ -78,7 +76,6 @@ export const guessedRows = async (
 	return out;
 };
 
-/** How see-through each pixel of a picture is, as a picture of its own for others to be masked by. */
 const addMask = async (
 	file: PdfFile,
 	bytes: Uint8Array,
@@ -93,7 +90,6 @@ const addMask = async (
 		isNoise ? bytes : await guessedRows(bytes, width, 1, breathe),
 	);
 
-/** A picture that's one color, as strong at each place as its mask says. */
 const addTinted = (file: PdfFile, color: string, mask: TPdfRef) => {
 	const { r, g, b } = parseColor(color);
 
@@ -172,7 +168,6 @@ export const addPicture = async (
 	);
 };
 
-/** How many dots across a pixel picture is written with: more, and its pixels stay square in readers that smooth. */
 const PIXEL_PICTURE_DOTS = 3000;
 
 /** A pixel picture, each of its pixels several dots of one color. */

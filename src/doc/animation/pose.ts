@@ -68,7 +68,6 @@ export const sampleTrack = (track: TTrack, time: number): TKeyValue | undefined 
 	return last.value;
 };
 
-/** A document's tracks by the shape they move. Remembered per track list. */
 const tracksByShape = new WeakMap<TTrack[], Map<string, TTrack[]>>();
 
 export const tracksOfShape = (doc: Pick<TDoc, "animation">, shapeId: string): TTrack[] => {
@@ -204,11 +203,9 @@ export const poseShape = (
 	doc: Pick<TDoc, "animation"> & Partial<Pick<TDoc, "groups">>,
 	shape: TShape,
 	time: number,
-	/** False leaves the effects out: the shape as its keyframes alone have it, which is what editing works on. */
 	withEffects = true,
 ): TShape => {
 	const tracks = tracksOfShape(doc, shape.id).filter((track) => track.keys.length > 0);
-	// What its groups' effects do to each shape by itself (the rest is done to the group as one).
 	const inherited =
 		withEffects && doc.groups ? inheritedEffects({ groups: doc.groups }, shape) : NO_INHERITED;
 	const hasEffects =

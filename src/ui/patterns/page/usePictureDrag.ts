@@ -37,7 +37,6 @@ export const usePictureDrag = ({
 		x: number;
 		y: number;
 		moved: boolean;
-		/** A finger on a picture that's seen whole, which goes on to another. */
 		isSwipe: boolean;
 	} | null>(null);
 

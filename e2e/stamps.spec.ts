@@ -80,7 +80,6 @@ test("a line takes copies of a shape along it, set in the panel, clicked, and ex
 	await offset.press("Enter");
 	expect((await line(page))?.stamps).toMatchObject({ spread: "byCount", count: 3, offset: 40 });
 
-	// A click on a stamp, away from the line, takes the line.
 	await act(page, (s) => s.select({ ...s.selection, shapeIds: [] }));
 	const onStamp = await onCanvas(page, [250, 340]);
 	await page.mouse.click(onStamp.x, onStamp.y);
@@ -140,7 +139,6 @@ test("stamps take the stroke's place, and a shape is picked on the canvas", asyn
 		stamps: { enabled: true, sourceId: await starId(page) },
 	});
 	expect(await read(page, (s) => s.selection.shapeIds)).toEqual([pathId]);
-	// Switched off, the stroke comes back.
 	await panel.getByRole("switch", { name: "Stamps" }).click();
 	expect(await line(page)).toMatchObject({ isStroked: true, stamps: { enabled: false } });
 });
@@ -162,7 +160,6 @@ test("the brush paints with a shape", async ({ page }) => {
 	).toEqual({ stamps: await starId(page), isStroked: false });
 	// Once the list has closed, so the tool's key reaches the editor.
 	await expect(page.getByRole("listbox")).toHaveCount(0);
-	// A line drawn now is stamped with the star.
 	await page.locator("canvas").first().hover();
 	await page.keyboard.press("b");
 	const from = await onCanvas(page, [100, 420]);

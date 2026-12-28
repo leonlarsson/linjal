@@ -2,7 +2,6 @@ import type { Page } from "@playwright/test";
 
 import { expect, goToPage, kindInHand, openMore, patternKind, test } from "./editor";
 
-/** The kind in hand, as its picture in the column says. */
 const undo = (page: Page) => page.getByRole("button", { name: "Undo", exact: true });
 
 const linkTo = (kind: string, more: object = {}) =>
@@ -64,7 +63,6 @@ test("a kind's page says what it is, links to the others, and an unknown one is 
 /** The page is in hand: its large picture is drawn, which only the browser does. */
 const isDrawn = (page: Page) => expect(page.locator("main canvas[data-drawn]")).toBeVisible();
 
-/** Which of the pictures under the large one play. */
 const playingTiles = (page: Page) =>
 	page.evaluate(() =>
 		[...document.querySelectorAll<HTMLElement>("[data-example]")]
@@ -135,7 +133,6 @@ test("Make your own opens the page's picture in the generator, what was in hand 
 	await expect(kindInHand(page)).toHaveText("Triangles");
 	await expect(undo(page)).toBeDisabled();
 
-	// Back is the page again.
 	await page.goBack();
 	await page.goBack();
 	await isAt(page, "/patterns/weave");
@@ -162,11 +159,9 @@ test("a picture leads to its own page, the kind's others beside it, and its link
 	await page.getByRole("link", { name: "Weave", exact: true }).click();
 	await isAt(page, "/patterns/weave");
 	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrolled);
-	// Come to by its link, it leads there all the same.
 	await page.goto("/patterns/weave/fireflies");
 	const back = page.getByRole("complementary").getByRole("link");
 	await expect(back).toHaveText("Weave");
-	// Past the kind's own the arrows go on to the others, each naming its own kind, and back again.
 	await expect(async () => {
 		await page.keyboard.press("ArrowRight");
 		await expect(back).not.toHaveText("Weave", { timeout: 200 });

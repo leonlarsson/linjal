@@ -25,7 +25,6 @@ const EVEN_GIVE = 6;
 interface IStop {
 	offset: number;
 	color: string;
-	/** Its channels, how much shows as one more of them. */
 	channels: number[];
 }
 

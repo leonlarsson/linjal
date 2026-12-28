@@ -23,7 +23,6 @@ interface IBreath {
 	seconds: number;
 	/** How much it grows by to begin with, in percent. */
 	amount: number;
-	/** What it's rounded to, and the most the setting takes. */
 	step: number;
 	most: number;
 	/** It rises by so much of the whole instead of by a share of what it is, which may be nothing. */

@@ -54,10 +54,8 @@ import { clothOf, cutRays, DISK, skyOf } from "./engravingSheets";
  * before in `patternEngravingSheets.ts`. What's behind something is cut, not covered.
  */
 
-/** Halves go up, also those a last digit short of one. */
 const hundredths = (value: number) => Math.round(value * 100 + HAIR) / 100 + 0;
 
-/** The ids an ink's points and edges are numbered by: the same from picture to picture. */
 const ids: string[] = [];
 
 const idAt = (number: number) => {
@@ -90,7 +88,6 @@ const inkedLines = (inks: IInk[], box: IBounds): TInked => {
 	return lines;
 };
 
-/** As wide as a stroke can be: past it, a line of a very large picture is as wide as that. */
 const WIDEST_STROKE = 200;
 
 /** The lines of inks laid over each other, each point with its share of the widest line's width. */
@@ -147,7 +144,6 @@ const linesOf = (inks: IInk[], box: IBounds): TInked => {
 	return { points, edges, widest };
 };
 
-/** Every line of one color as one shape. */
 const inkShape = (name: string, inks: IInk[], color: string, box: IBounds) => {
 	const { points, edges, widest } = inkedLines(inks, box);
 
@@ -167,7 +163,6 @@ const inkShape = (name: string, inks: IInk[], color: string, box: IBounds) => {
 	} as Partial<TShape>);
 };
 
-/** How far each link of a chain is turned from the last, on the line they hang along. */
 const CROSSED = Math.PI / 4;
 
 /** One ring, or several each through the next, `radius` from the middle to the far end of all. */
@@ -187,7 +182,6 @@ const chainOf = (
 	},
 ): IForm => {
 	const isOne = links === 1;
-	// A link's thickness, its length and how far on the next one is, against its half width.
 	const thick = isOne ? 3 / 7 : 0.25;
 	const long = isOne ? 1 : 1.16;
 	const pitch = 2 * long - 2.5 * thick;
@@ -215,7 +209,6 @@ const chainOf = (
 			const [rc, rs] = [Math.cos(roll), Math.sin(roll)];
 			const leant = Math.sin(tilt + roll);
 			const lift = isOne ? Math.sqrt(leant * leant + 0.01) : 0.75;
-			/** A way of the link's own: rolled over on its length, then turned to hang with the rest. */
 			const turned = (px: number, py: number): TPlace3 => [
 				px * ac - py * rc * as,
 				px * as + py * rc * ac,
@@ -239,7 +232,6 @@ const chainOf = (
 	);
 };
 
-/** A thing as the balls it's made of, where it stands in the picture. */
 const formOf = (
 	one: TEngravingForm,
 	{ box, seed, size, variant, engraving, flowShift }: TPattern,
@@ -248,7 +240,6 @@ const formOf = (
 	const [x, y] = atShareOf(box, [one.x, one.y]);
 	const radius = (one.size * unit) / 2;
 	const [turn, tilt] = [degToRad(one.turn), degToRad(one.tilt)];
-	/** A way of its own as it lies in the page: leant back by its tilt, then turned. */
 	const laid = ([px, py, pz]: TPlace3): TPlace3 => {
 		const ty = py * Math.cos(tilt) - pz * Math.sin(tilt);
 		const tz = py * Math.sin(tilt) + pz * Math.cos(tilt);
@@ -319,10 +310,8 @@ const formOf = (
 			const random = seededRandom(seed * 131 + throwOfId(one.id) * 977 + 5);
 			const balls: number[] = [];
 			const heads: number[] = [];
-			// In front of those that hang higher.
 			const z = variant === "clouds" || variant === "sea" ? one.y * unit * 2 : radius * 0.4;
 			const count = 5;
-			// Laid flat, its billows are lower and lie farther to the sides, all on one foot.
 			const low = 1 - 0.62 * one.flatness;
 			const foot = y + radius * 0.3 * low;
 			const settled = (at: number, own: number) => lerp(at, Math.min(at, foot - own), one.flatness);
@@ -334,7 +323,6 @@ const formOf = (
 				const [hx, hy] = [x + t * radius * 2.1, y + radius * 0.22 * low - r * 0.5];
 				heads.push(hx, settled(hy, r), z + r * 0.5, r);
 
-				// Some in front of it, for its face.
 				for (let k = 0; k < 4; k++) {
 					const [a, out] = [random() * TAU, r * (0.2 + random() * 0.45)];
 					const near = r * (0.95 + random() * 0.25);
@@ -363,7 +351,6 @@ const formOf = (
 				}
 			}
 
-			// As far to the sides as it's near its foot.
 			const ends = [0, 1, 2, 3, 4].map((i) => [heads[i * 4], heads[i * 4]]);
 
 			for (let i = 0; i < balls.length; i += 4) {
@@ -394,7 +381,6 @@ const formOf = (
 	}
 };
 
-/** A cloud's shade: the lower and longer it lies, the softer, gathering towards its foot. */
 const softened = (darkAt: TDarkAt, { minY, maxY }: IForm["reach"], flatness: number): TDarkAt =>
 	flatness === 0
 		? darkAt
@@ -422,7 +408,6 @@ const diskOf = (x: number, y: number, radius: number, size: number): ILine[] => 
 	});
 };
 
-/** What a part of the picture is printed with: one hatch of it. */
 interface IPress {
 	cutWith: IHatch;
 	/** The way its lines run (radians). */
@@ -452,13 +437,11 @@ const shadeOn = (lights: ILit[], x: number, y: number, z: number, [nx, ny, nz]: 
 	return clamp(0.55 - lit * 0.9, 0, 1);
 };
 
-/** How wide an outline is, in line spacings: a hair in the light, and it swells into the dark. */
 const outlineAt = (shade: number) => 0.07 + 0.42 * shade * shade * (3 - 2 * shade);
 
 /** How fine lines go: so many across a square as large as the picture, however large that is. */
 const MOST_LINES = 440;
 
-/** The lines of one ink that a part of the picture was printed in, by how dark that ink is. */
 interface IPrint {
 	name: string;
 	tone: number;
@@ -605,7 +588,6 @@ export const engravingIn = (asked: TPattern): IPatternMade => {
 				);
 			}
 
-			// On a dark ground the light itself is what there's most ink on: rings close together.
 			for (const { x, y } of isPale ? lights : []) {
 				const ringed = onto(hides, 0);
 
@@ -616,7 +598,6 @@ export const engravingIn = (asked: TPattern): IPatternMade => {
 		});
 	};
 	const printThings = () => {
-		/** How much ink each thing takes, the same for every hatch laid over it. */
 		const darkAts = items.map((one, k): TDarkAt => {
 			const form = forms[k];
 			// In a sky the light is as far before each thing as before the next.

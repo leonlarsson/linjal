@@ -5,9 +5,7 @@ import type { IPatternExample } from "#/editor/examples/patternExamples";
 import { MenuItem } from "#/ui/kit";
 
 interface IShareItemsProps {
-	/** The kind in hand; none for a grid of several. */
 	kind: TPatternSettings["kind"] | null;
-	/** The example in hand, while it's just as it came. */
 	example: IPatternExample | null;
 	onShare: () => void;
 	copyAddress: (address: string, about: string) => void;

@@ -32,7 +32,6 @@ import { drawVariation, type IVariationPicture } from "./variationPicture";
 export interface IVariationWork {
 	kind: "variation";
 	picture: IPatternPicture;
-	/** How wide to draw it, in pixels. */
 	width: number;
 }
 
@@ -47,9 +46,7 @@ export interface IFileWork {
 export interface IWholeWork {
 	kind: "whole";
 	picture: IPatternPicture;
-	/** How wide to draw it, in pixels. */
 	width: number;
-	/** See-through where the pattern leaves its ground bare, for one that's laid on something. */
 	isSeeThrough?: boolean;
 }
 
@@ -71,7 +68,6 @@ export interface ISwatchWork {
 export interface IPlateWork {
 	kind: "plate";
 	plate: TPlate;
-	/** How wide to draw its sheet, in pixels. */
 	width: number;
 }
 

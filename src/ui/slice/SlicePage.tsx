@@ -80,7 +80,6 @@ const pictureToKeep = async (slice: TSlice, shownWide: number) => {
 	}
 
 	drawSlice(context, slice, { x: 0, y: 0, scale });
-	// Made beside the page's own work: the hand may be on to the next cut.
 	const made = await new Promise<Blob | null>((done) => {
 		canvas.toBlob(done, "image/webp", 0.85);
 	});
@@ -230,7 +229,6 @@ const SliceInHand = ({
 			: null;
 	/** What the next cut opens goes by the first, and by the other what the one after does. */
 	const [[seed, seedAfter], setSeeds] = useState(() => [newSeed(), newSeed()]);
-	/** What the next cut opens, where someone took it from the shelf. */
 	const [chosen, setChosen] = useState<ISliceWorld | null>(null);
 	/** A picked piece's pattern has the wheel before the picture's view does. */
 	const wheel = useRef<(event: WheelEvent) => boolean>(() => false);
@@ -272,7 +270,6 @@ const SliceInHand = ({
 
 	useLayoutEffect(() => {
 		patternBrought.picture = null;
-		// The address stays the page's own; Copy link is where a picture's link is made.
 		forgetHash();
 	}, []);
 	useEffect(() => {
@@ -299,7 +296,6 @@ const SliceInHand = ({
 			window.removeEventListener("pagehide", keep);
 		};
 	}, [past, slice, future, linked]);
-	// The editor and the generator are a click away: what they open on is read in the meantime.
 	useEffect(() => {
 		readKeptSoon();
 	}, []);
@@ -351,7 +347,6 @@ const SliceInHand = ({
 	);
 
 	const isTouch = useMediaQuery("(hover: none)");
-	// A phone's bar has room for some of its words, and none held sideways.
 	const isTiny = useTinyLayout();
 	const isPhone = useMediaQuery("(max-width: 539px)");
 	const isLow = useMediaQuery("(min-width: 540px) and (max-height: 500px)");

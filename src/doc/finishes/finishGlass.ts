@@ -38,14 +38,12 @@ type TGlass = Extract<TFinish, { kind: "glass" }>;
 export interface IGlassPane {
 	/** From the glass's own space, in which `x` runs across the ribs, to the document's. */
 	matrix: TMatrix;
-	/** All that lies behind it, in that space, and from where to where across there's glass. */
 	bounds: IBounds;
 	start: number;
 	end: number;
 	/** Where the ribs meet, across all of `bounds`. */
 	edges: number[];
 	shape: TGlass["shape"];
-	/** How far red, green and blue are bent. */
 	bends: [number, number, number];
 	shine: number;
 	shade: number;
@@ -53,10 +51,8 @@ export interface IGlassPane {
 	blur: number;
 	/** How far from its own place anything is seen, at most, in the document's px. */
 	reach: number;
-	/** The picture's own box and what takes it to the document: past its edges it's seen mirrored. */
 	box: IBounds;
 	boxMatrix: TMatrix;
-	/** Whether the picture hides all that's behind it. */
 	isSolid: boolean;
 }
 
@@ -71,13 +67,10 @@ export interface IGlassStrip {
 
 export type TGlassLight = "all" | "red" | "green" | "blue";
 
-/** How far a rib shows the picture from, to each side of its middle, in rib widths. */
 const RIB_SEES = 2.4;
-/** How far away from where it is a rib shows anything, at most, in rib widths and bent as usual. */
 const SEEN_AWAY: Record<TGlass["shape"], number> = { round: 1.95, wave: 0.8, flat: 1.2 };
 /** How much further one color is bent than the next where they're parted as far as they go. */
 const MOST_PARTED = 0.2;
-/** Ribs whose widths differ go by as many widths as this, and then by the same again. */
 const UNEVEN_RIBS = 13;
 
 /** Where on the picture a place in a rib shows, from its middle in rib widths; `u` runs from -1 to 1. */
@@ -232,11 +225,9 @@ export const mirrorsOf = ({ box, boxMatrix }: IGlassPane): TMatrix[] => {
 		.map((mirror) => multiply(boxMatrix, multiply(mirror, back)));
 };
 
-/** What light does on a rib: bright down one side of it, dark where two meet. */
 const SHINE_AT = -0.35;
 const shineAt = (u: number) => Math.exp(-(((u - SHINE_AT) / 0.24) ** 2));
 const shadeAt = (u: number) => Math.abs(u) ** 7;
-/** Where in a rib a gradient says its color: closer where that changes most. */
 const SHINE_STOPS = [-1, -0.8, -0.65, -0.52, -0.42, -0.35, -0.28, -0.18, -0.05, 0.12, 1];
 const SHADE_STOPS = [-1, -0.94, -0.86, -0.76, -0.62, -0.4, 0.4, 0.62, 0.76, 0.86, 0.94, 1];
 
@@ -351,7 +342,6 @@ export const behindGlass = (
 			isSolid: !!sheet.ground,
 		},
 	};
-	// Colors parted are put together by adding them, which takes something solid behind the picture.
 	const ground = sheet.ground
 		? [
 				laid(sheet, `${finish.id}-ground`, [filled(boxPath(box), sheet.ground)], {

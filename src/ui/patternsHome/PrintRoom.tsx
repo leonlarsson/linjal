@@ -48,7 +48,6 @@ const useNextFetched = ({ picture }: TInHand, sheet: TSheet, isWanted: boolean) 
 			wait = window.setTimeout(() => fetchPrint(hang(next), sheet), NEXT_AFTER);
 		};
 
-		// While the page itself is loading, what's on it comes first.
 		if (document.readyState === "complete") {
 			begin();
 		} else {
@@ -69,7 +68,6 @@ interface IWallPictureProps {
 	onGone?: () => void;
 }
 
-/** A ready-made picture, on the sheet the window has room for, or a small copy of one drawn here. */
 const WallPicture = ({ sheets, copy, className, onGone }: IWallPictureProps) => (
 	<picture>
 		<source
@@ -138,7 +136,6 @@ const useHungPictures = (
 
 interface IPrintRoomProps {
 	hand: TInHand;
-	/** What the window has room for. */
 	sheet: TSheet;
 	/** The ready-made print that's in hand, or null for any other pattern. */
 	hung: IHung | null;
@@ -151,7 +148,6 @@ interface IPrintRoomProps {
 	onShow: (image: ImageBitmap, picture: IPatternPicture) => void;
 	/** Told what's in hand as it's drawn, and null while it isn't. */
 	onDrawn: (image: ImageBitmap | null) => void;
-	/** The last thing in it, which finds its way from there. */
 	children?: ReactNode;
 }
 
@@ -181,7 +177,6 @@ export const PrintRoom = ({
 	useNextFetched(hand, sheet, isKnown && !isWaiting);
 	const follow = (event: PointerEvent<HTMLElement>) => {
 		const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
-		// The sheet covers its place, going a little over its sides or its top and foot.
 		const wide = Math.max(width, height * shape);
 		const tall = wide / shape;
 		moveTo({
@@ -271,7 +266,6 @@ export const PrintRoom = ({
 						{isCalledOwn ? goOnWords : "Open pattern generator"}
 					</Link>
 
-					{/* The page as sent has both ways on: its first paint shows the visitor's own. */}
 					{!isKnown && (
 						<Link {...goOn} className={`${styles.main} ${styles.forOwn}`} draggable={false}>
 							{goOnWords}

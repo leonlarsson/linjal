@@ -31,10 +31,8 @@ const readable = ([ground, ...marks]: string[], least: number) => {
 interface IThrow {
 	/** The settings as thrown for any kind, whose seed, twistiness and so on stay. */
 	settings: TPatternSettings;
-	/** A number in a range, to the hundredth. */
 	between: (low: number, high: number) => number;
 	pick: <T>(from: readonly T[]) => T;
-	/** Colors of its own sets that suit, or those thrown for any kind when they do. */
 	colorsOf: (suits: (colors: string[]) => boolean, least?: number) => string[];
 }
 
@@ -46,11 +44,9 @@ const isDark = ([ground]: string[]) => lightnessOf(ground) < 0.35;
 const hasRun = (colors: string[]) => colors.length > 3;
 const EVERY_STYLE = ["folded", "wander", "switchback", "keys", "spiral"] as const;
 
-/** What a thrown shape and a thrown line beside it start from. */
 const FOCUS = OneLineFocusSchema.parse({ id: "f1" });
 const COMPANION = OneLineCompanionSchema.parse({ id: "c1" });
 
-/** Colors from one end to the other, or in bands. */
 const run: TLook = ({ settings, between, pick, colorsOf }) => {
 	const colors = colorsOf(hasRun);
 	const isLit = isDark(colors) && between(0, 1) < 0.45;
@@ -130,7 +126,6 @@ const lens: TLook = ({ between, pick, colorsOf }) => {
 	};
 };
 
-/** Light running along it in the dark. */
 const pulses: TLook = ({ settings, between, pick, colorsOf }) => ({
 	size: Math.round(between(28, 60)),
 	variant: pick(EVERY_STYLE),
@@ -173,7 +168,6 @@ const paired: TLook = ({ between, pick, colorsOf }) => {
 	};
 };
 
-/** A ball as an engraver cuts one, in a line that thickens where it's dark. */
 const engraved: TLook = ({ between, pick, colorsOf }) => {
 	return {
 		size: Math.round(between(13, 18)),
@@ -190,7 +184,6 @@ const engraved: TLook = ({ between, pick, colorsOf }) => {
 	};
 };
 
-/** A line that thins and thickens like one drawn with a brush. */
 const brushed: TLook = ({ settings, between, pick, colorsOf }) => ({
 	size: Math.round(between(26, 56)),
 	variant: pick(["folded", "wander", "switchback", "spiral"] as const),
@@ -224,7 +217,6 @@ const penned: TLook = ({ between, pick, colorsOf }) => {
 	};
 };
 
-/** The whole of it swaying like cloth. */
 const cloth: TLook = ({ settings, between, pick, colorsOf }) => ({
 	size: Math.round(between(22, 44)),
 	variant: pick(["folded", "switchback", "switchback", "keys", "spiral"] as const),
@@ -239,7 +231,6 @@ const cloth: TLook = ({ settings, between, pick, colorsOf }) => ({
 	},
 });
 
-/** Each look as often as it comes: what's surest to please, oftener. */
 const LOOKS: TLook[] = [
 	...[run, run, run, run, run],
 	...[shape, shape, shape, shape],
@@ -271,7 +262,6 @@ export const withOneLineLook = <T extends TPatternSettings>(
 		lineStyle: "solid",
 		center: [0.5, 0.5],
 		...rest,
-		// To the edge and its ends left plain: the bare edge and the dots are for the one it starts as.
 		oneLine: {
 			...settings.oneLine,
 			inset: 0,

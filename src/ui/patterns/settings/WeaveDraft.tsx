@@ -18,18 +18,15 @@ import { Field, Hint, IconButton, SelectField, VectorField } from "#/ui/kit";
 import styles from "./WeaveDraft.module.css";
 
 interface IWeaveDraftProps {
-	/** The style in hand, and what it's called. */
 	style: { id: string; name: string };
 	settings: TDraftSettings;
 	/** Why no draft says how it's woven, when none does. */
 	disabledReason?: string;
-	/** Given the rows as they are now, for Own draft to weave by. */
 	onChange: (rows: string[]) => void;
 }
 
 /** What the list says for a style that isn't a draft of one's own. */
 const AS_IT_IS = "asItIs";
-/** A draft drawn by hand. */
 const CUSTOM = "custom";
 
 /**
@@ -221,7 +218,6 @@ export const WeaveDraft = ({ style, settings, disabledReason, onChange }: IWeave
 									key={`${i}-${j}`}
 									type="button"
 									className={styles.crossing}
-									// One stop for the Tab key; the arrow keys go on from there.
 									tabIndex={i === at.i && j === at.j ? 0 : -1}
 									data-crossing={`${i}-${j}`}
 									aria-pressed={isWarp}

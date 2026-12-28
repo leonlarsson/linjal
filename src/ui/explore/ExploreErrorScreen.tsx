@@ -10,7 +10,6 @@ import { StartAnewScreen } from "../shell/StartAnewScreen";
 
 import { FIRST_TRAIL } from "./readyMade";
 
-/** The link of the wall that was open; none for the first, which is where the page starts. */
 const addressInHand = () => {
 	const trail = trailWhereLeft(FIRST_TRAIL.steps[0]);
 	const link = trail && trail.at > 0 ? linkIfAny(hereOf(trail).picture, patternToLink) : null;

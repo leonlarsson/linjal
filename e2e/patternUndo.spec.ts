@@ -32,7 +32,6 @@ test("the patterns page undoes and redoes throws, drags and typing, a step each"
 	await expect(redo(page)).toBeDisabled();
 	const start = await kept(page);
 
-	// Two throws are two steps.
 	await page.getByRole("button", { name: "Randomize" }).click();
 	await expect.poll(() => kept(page)).not.toBe(start);
 	const first = await kept(page);
@@ -77,7 +76,6 @@ test("the patterns page undoes and redoes throws, drags and typing, a step each"
 	await page.keyboard.press("Control+y");
 	await expect.poll(() => kept(page)).toBe(dragged);
 
-	// While a field is typed in, Ctrl+Z is the field's own.
 	const field = page.getByRole("textbox", { name: "Size" }).first();
 	await field.click();
 	await field.fill("77");
@@ -158,7 +156,6 @@ test("in the editor's pattern dialog Ctrl+Z is for the pattern, not the drawing 
 	await expect(dialog.getByRole("button", { name: "Undo", exact: true })).toBeEnabled();
 	await dialog.getByRole("button", { name: "Undo", exact: true }).click();
 	await expect.poll(value).toBe(at);
-	// Closed, the drawing's undo is the editor's again.
 	await dialog.getByRole("button", { name: "Cancel" }).click();
 	await page.keyboard.press("Control+z");
 	await expect.poll(() => read(page, (s) => s.past.length)).toBe(steps - 1);

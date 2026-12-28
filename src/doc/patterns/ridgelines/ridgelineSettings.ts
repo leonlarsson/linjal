@@ -473,7 +473,6 @@ export const LANDFORM_SETTINGS: TOwnSetting<TLandform>[] = [
 /** Another orb's size beside those there: a smaller one and a larger one in turn, none like the last. */
 const NEXT_SIZES = [0.13, 0.08, 0.18, 0.05, 0.1];
 
-/** How finely the sky is searched for a place for it. */
 const PLACES_ASKED = 24;
 
 /**
@@ -488,7 +487,6 @@ export const newOrb = (
 	const made = RidgelinesOrbSchema.parse({ id: freeIdIn(orbs, "o"), isPlaced: true });
 
 	if (orbs.length === 0) {
-		// The first stands on the horizon, a little of it behind the land.
 		const y = Math.max(roomAbove - 0.14, 0.12);
 
 		return { ...made, x: thousandths(at?.x ?? 0.5), y: thousandths(at?.y ?? y) };
@@ -496,7 +494,6 @@ export const newOrb = (
 
 	const largest = orbs.reduce((best, orb) => (orb.size > best.size ? orb : best));
 	const wanted = largest.size < 0.2 ? 0.34 : NEXT_SIZES[(orbs.length - 1) % NEXT_SIZES.length];
-	// The colors there are to draw with, the clearest on the ground first, and the least used of them.
 	const last = Math.max(colors.length - 2, 1);
 	const marks = markColorsOf(colors);
 	const tones = colors
@@ -509,12 +506,9 @@ export const newOrb = (
 		.sort((a, b) => b.clear - a.clear);
 	const usedBy = (tone: number) =>
 		orbs.filter((orb) => Math.abs(orb.tone - tone) < 0.5 / last).length;
-	/** The best place in the sky for one of this size, and how much room there is round it. */
 	const placeFor = (size: number) => {
-		// As in a square picture, which has the least room there can be.
 		const roomAt = (x: number, y: number) =>
 			Math.min(
-				// The land's peaks stand up into the lower part of the sky.
 				(Math.max(roomAbove, 0.16) * 0.8 - y) * 1.2,
 				(y - size / 2) * 1.6,
 				(x - size / 2) * 1.2,
@@ -534,7 +528,6 @@ export const newOrb = (
 
 		return best;
 	};
-	// In a full sky, a smaller one.
 	const places = [1, 0.7, 0.5].map((by) => placeFor(Math.round(wanted * by * 100) / 100));
 	const best = places.find(({ room }) => room > 0.02) ?? places[places.length - 1];
 	const size = at ? wanted : best.size;
@@ -665,7 +658,6 @@ export const rimListOf = ({ ridgelines }: TPatternSettings): IItemList => {
 		items: rims,
 		most: MOST_RIMS,
 		withAdded: () => {
-			// Another goes round the last, like it.
 			const last = rims.at(-1);
 			const added = RidgelinesRimSchema.parse({
 				...(last && { ...last, offset: Math.min(last.offset + 0.02, 0.3), drop: 0 }),

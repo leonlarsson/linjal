@@ -35,20 +35,17 @@ export interface ITrack {
 
 /** How a city is seen: what a plot measures on the page. */
 export interface ICityView {
-	/** Half a plot's width and height on the page, and how far up one of its heights goes. */
 	halfWidth: number;
 	halfHeight: number;
 	rise: number;
 	middle: TVec;
 	at: (i: number, j: number, z?: number) => TVec;
-	/** Where on the plan a place on the page is, at the ground. */
 	planAt: (x: number, y: number) => TVec;
 }
 
 export const cityViewOf = ({ box, size, city }: Pick<TPattern, "box" | "size" | "city">) => {
 	const halfWidth = size / 2;
 	const halfHeight = halfWidth * city.tilt;
-	// As high as a cube is that's a plot wide, seen from as far over it as the plots say.
 	const rise = halfWidth * Math.sqrt(2 * (1 - city.tilt * city.tilt));
 	const middle: TVec = [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2];
 	const view: ICityView = {
@@ -71,7 +68,6 @@ export const cityViewOf = ({ box, size, city }: Pick<TPattern, "box" | "size" | 
 	return view;
 };
 
-/** How many plots high the highest tower someone can put down is. */
 const TOWER = 13;
 
 export interface ICitySize {
@@ -80,12 +76,9 @@ export interface ICitySize {
 }
 
 export interface ICityHeights {
-	/** How far up the page one plot of height goes. */
 	rise: number;
-	/** How high the tallest houses stand and the highest thing of all, in plots. */
 	tallest: number;
 	highest: number;
-	/** How high a tower someone put down stands. */
 	towerHeight: (place: Pick<TCityPlace, "height" | "y">) => number;
 	/** How high houses usually stand where the city has grown so far. */
 	usualHeight: (growth: number) => number;
@@ -129,7 +122,6 @@ export const ownRandom = (seed: number, a: number, b: number, salt: number) => {
 	return seededRandom((hash ^ (hash >>> 16)) >>> 0);
 };
 
-/** How many blocks it is from one avenue to the next. */
 const AVENUE_EVERY = 3;
 
 /** The blocks and streets along one way of the plan, as far as they reach between two places. */
@@ -199,14 +191,12 @@ const quartersOf = (seed: number, salt: number) => {
 export interface ILaidPlace extends TCityPlace {
 	i: number;
 	j: number;
-	/** How far it reaches, in plots. */
 	plots: number;
 }
 
 export interface ICityPlan {
 	view: ICityView;
 	places: ILaidPlace[];
-	/** The blocks and streets each way, as far as anything in them can be seen. */
 	alongI: ITrack[];
 	alongJ: ITrack[];
 	/** How far the city has grown at a place, from 0, its edge, to about 1, the middle of a center. */
@@ -215,7 +205,6 @@ export interface ICityPlan {
 	quarterAt: (i: number, j: number) => number;
 	/** The style a block is built in where that's a center's own, or null where it's the city's. */
 	styleOf: (across: ITrack, down: ITrack) => TCityStyle | null;
-	/** The centers a block is round, near enough to have colors of theirs. */
 	centersOf: (across: ITrack, down: ITrack) => ILaidPlace[];
 	/** Which park or lake a block is part of, if it's of one. */
 	greenOf: (across: ITrack, down: ITrack) => ILaidPlace | null;
@@ -228,7 +217,6 @@ const OWN_REACH = 0.62;
 const reachIn = ({ box }: Pick<TPattern, "box">) =>
 	Math.min(box.maxX - box.minX, box.maxY - box.minY);
 
-/** The block a place on the plan is in, or the nearest to it where it's on a street. */
 const blockAt = (tracks: ITrack[], at: number) =>
 	tracks
 		.filter((track) => !track.isStreet)
@@ -252,7 +240,6 @@ export const cityPlanOf = (options: TPattern, tallest: number): ICityPlan => {
 			...place,
 			i,
 			j,
-			// A step along the plan goes farthest across the page from corner to corner of a plot.
 			plots: (place.reach * reachIn(options)) / (view.halfWidth * Math.SQRT2),
 		};
 	});
@@ -260,7 +247,6 @@ export const cityPlanOf = (options: TPattern, tallest: number): ICityPlan => {
 	const greens = places.filter((place) => place.kind === "park" || place.kind === "lake");
 	const lowAt = quartersOf(seed, 1);
 	const below = box.maxY + tallest * view.rise;
-	// A block more on either side, where cars come from and go to.
 	const beyond = city.blockSize * 1.3 + city.streetWidth * 1.15;
 	const alongI = tracksOf(
 		options,
@@ -279,7 +265,6 @@ export const cityPlanOf = (options: TPattern, tallest: number): ICityPlan => {
 		i: blockAt(alongI, place.i),
 		j: blockAt(alongJ, place.j),
 	}));
-	/** How far a stretch of the plan is from a place, against how far that reaches. */
 	const offOf = (place: ILaidPlace, { i0, i1, j0, j1 }: IPlot) =>
 		Math.hypot(Math.max(i0 - place.i, place.i - i1, 0), Math.max(j0 - place.j, place.j - j1, 0)) /
 		Math.max(place.plots, 0.5);
@@ -325,7 +310,6 @@ export const cityPlanOf = (options: TPattern, tallest: number): ICityPlan => {
 			let best: { place: ILaidPlace; off: number } | null = null;
 
 			for (const { place, i, j } of homes) {
-				// The block it's put on, and those whose middle it reaches.
 				const isHome = across.index === i && down.index === j;
 				const far = Math.max(Math.abs(place.i - ci), Math.abs(place.j - cj)) / place.plots;
 				const off = isHome ? far * 0.01 : far;

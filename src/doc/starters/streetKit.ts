@@ -27,11 +27,8 @@ export const PAGE_HEIGHT = 720;
 
 /** How far down the page the horizon is: low, so the signs get most of the picture. */
 export const HORIZON = 430;
-/** Where the street runs off to: straight ahead, at the height of the eye. */
 const VANISHING: TVec = [640, HORIZON];
-/** How many page units a metre is at the very front of the picture. */
 const METRE = 200;
-/** The eye's height above the road. */
 const EYE_HEIGHT = 1.6;
 
 /** How much smaller things are drawn at a depth: 1 at the front, a half at depth 1. */
@@ -118,8 +115,6 @@ export const glow = (color: string | null, radius: number, strength = 1.6): TGlo
 	radius,
 	strength,
 });
-
-// ---------------------------------------------------------------- shapes
 
 type TLook = Partial<Omit<TShape, "id" | "points" | "edges">>;
 
@@ -252,8 +247,6 @@ export const onRoad = (
 	spot(left, 0, nearDepth),
 ];
 
-// ---------------------------------------------------------------- lettering
-
 type TFontName = keyof typeof LETTERING;
 
 const glyphCache = new Map<string, ISubpath[]>();
@@ -272,7 +265,6 @@ const glyphOf = (font: TFontName, character: string) => {
 
 interface ILetteringOptions {
 	font?: TFontName;
-	/** One letter under the other, as on a sign that hangs down a wall. */
 	isVertical?: boolean;
 	/** Extra room between letters, as a share of their height. */
 	tracking?: number;
@@ -555,7 +547,6 @@ const VOICED: TVec[][] = [
 	],
 ];
 
-/** The long-vowel mark: a bar, upright on a sign that reads downwards. */
 const longMark = (isVertical: boolean): TVec[][] =>
 	isVertical
 		? [
@@ -598,8 +589,6 @@ export const kanaStrokes = (
 		);
 	});
 };
-
-// ---------------------------------------------------------------- animation
 
 type TKey = [time: number, value: number | string, ease?: TEase];
 

@@ -98,7 +98,6 @@ export const readouts = (options: TPattern): IPatternMade => {
 	const shorter = Math.min(width, height);
 	const cards = readoutCardsIn(options);
 
-	// Type is one size over the whole picture, and small enough for its smallest card.
 	const narrowest = Math.min(
 		...cards.map((card) => Math.min(card.width * width, card.height * height * 1.35)),
 		shorter * 2,
@@ -166,7 +165,6 @@ export const readouts = (options: TPattern): IPatternMade => {
 		const instrument = INSTRUMENTS[card.instrument] ?? INSTRUMENTS.trace;
 		const cardSeed = card.reading * 911 + throwOfId(card.id) * 7 + 13;
 		const letters = (room: number, size = type) => Math.floor(room / (size * CHARACTER_WIDTH));
-		// A card too low or too narrow for words has none, and is all instrument.
 		const hasNames = own.captions >= 0.25 && inner.height > type * 7 && letters(inner.width) >= 8;
 		const hasFacts = hasNames && own.captions >= 0.75;
 		const line = type * 1.7;
@@ -178,10 +176,8 @@ export const readouts = (options: TPattern): IPatternMade => {
 			height: inner.height - top,
 		};
 		const number = `${String(i + 1).padStart(2, "0")}`;
-		// In a wide card a round instrument leaves half the room for a table of what it reads.
 		const isBeside =
 			hasFacts && instrument.isRound && room.width > room.height * 1.55 && letters(room.width) > 40;
-		// Elsewhere what it reads stands in a line under it.
 		room.height -= hasFacts && !isBeside ? line * 1.5 : 0;
 		const large = own.numberSize * Math.min(room.height * 0.42, room.width * 0.3);
 		const hasNumber = large > type * 1.6 && hasNames;
@@ -306,7 +302,6 @@ export const readouts = (options: TPattern): IPatternMade => {
 		const main = facts[facts.length - 1];
 
 		if (isBeside) {
-			// The table: what each thing is, and what it reads.
 			const wide = plot.x - room.x - type * 3;
 			facts.forEach((fact, row) => {
 				const y = inner.y + inner.height - type * 0.5 - (facts.length - 1 - row) * line * 1.35;

@@ -49,7 +49,6 @@ const oneThread = (settings: TPatternSettings) => {
 		: "Needs a second thread color that shows on the cloth: add a color.";
 };
 
-/** The motifs whose every line is one stitch long. */
 const ONE_STITCH: TMotifId[] = ["persimmon", "steps", "rice"];
 
 /** Why a stitch has no length of its own: every motif there is has lines of one, and no edge is sewn. */

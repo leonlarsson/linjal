@@ -23,14 +23,12 @@ describe("rounded corners", () => {
 		// A square of 100 with corners of 20: 10000 − (4 − π) · 20².
 		// (Measured along short straight pieces, so a little under.)
 		expect(Math.abs(areaOf(square) - (10000 - (4 - Math.PI) * 400))).toBeLessThan(20);
-		// The path goes line, arc, line, arc …
 		const path = pathOfSurface(freshTopologyOf(square).surfaces[0], indexShape(square));
 		expect(path.filter((segment) => segment[0] === "C")).toHaveLength(4);
 	});
 
 	it("shares an edge out between its two ends when the radius is too large", () => {
 		const square = rectShape(0, 0, 100, 100, { cornerRadius: 500 });
-		// As round as it gets: a circle.
 		expect(Math.abs(areaOf(square) - Math.PI * 2500)).toBeLessThan(100);
 	});
 

@@ -66,7 +66,6 @@ describe("stamps", () => {
 		const almost = stampSpots(flowing, [square], 3.999, 4);
 		const last = almost.at(-1);
 		expect(last?.slot).toBe(start[0].slot);
-		// On an open line they travel end to end, as on a belt: what leaves the end comes in at the start.
 		const open = settings({ spacing: 40, flowLaps: 1 });
 		expect(xs(stampSpots(open, [line], 1, 4))).toEqual([0, 40, 80]);
 		expect(stampSpots(open, [line], 4, 4)).toEqual(stampSpots(open, [line], 0, 4));
@@ -119,7 +118,6 @@ describe("stamps", () => {
 			expect(groups[at].drawnWithId).toBe("vine");
 			const stamped = groups[at].items;
 			expect(stamped).toHaveLength(3);
-			// The leaf's middle goes onto the line: at its start, middle and end.
 			const middles = stamped.map((item) => applyMatrix(item.matrix, [0, 0]));
 			expect(middles.map(([x]) => Math.round(x))).toEqual([0, 150, 300]);
 			expect(middles.every(([, y]) => Math.round(y) === 100)).toBe(true);

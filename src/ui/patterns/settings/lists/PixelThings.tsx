@@ -12,7 +12,6 @@ import type { IOrbsProps } from "./RidgelineLists";
 
 import styles from "../PatternSettings.module.css";
 
-/** A thing in a Pixel land, small, by the recipe it's drawn by. */
 const PixelThingSample = ({
 	thing,
 	settings,

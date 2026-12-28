@@ -7,7 +7,6 @@ import { newCanvas, OWN_BRUSH_ID, strokeWith, toolOf } from "./tools";
 
 const IDS = ["leaf", "mine"];
 
-/** Two pixels side by side, leaf then a color of one's own, in the middle of a larger piece. */
 const made = () => {
 	const paint = newPaint(6, 5);
 	paint.of[2 * 6 + 2] = 0;

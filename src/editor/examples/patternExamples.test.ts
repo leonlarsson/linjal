@@ -54,7 +54,6 @@ const lineOf = (example: IPatternExample) => {
 	return `- **[${name}](${APP_URL}${addressOfExample(example)})** (${details})${note && `: ${note}`}`;
 };
 
-/** The README, written from the files: every example with its link, by its kind's family. */
 const readmeOf = (examples: IPatternExample[]) =>
 	[
 		"# Pattern examples",
@@ -231,7 +230,6 @@ describe("the moving pattern examples", () => {
 				}
 			}
 
-			// Another time, and in a worker, they're made anew.
 			expect(idsAt(0.31, structuredClone(doc))).toEqual(moments[2]);
 		},
 	);

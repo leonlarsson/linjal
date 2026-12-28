@@ -25,9 +25,7 @@ const lastUsed = (moves: boolean) => {
 export const rememberExportFormat = (doc: TDoc, format: TExportFormat) => {
 	try {
 		localStorage.setItem(keyOf(docMoves(doc)), format);
-	} catch {
-		// The next one starts on the usual format.
-	}
+	} catch {}
 };
 
 /** A long or large loop is far smaller, and sooner made, as a video than as a GIF. */

@@ -31,9 +31,6 @@ export const SALT = {
 	finish: 91,
 };
 
-/* Dealt. */
-
-/** Bands of colors that mirror themselves, as a tartan's do: how many strands each, from the middle out. */
 const settOf = (seed: number, colorCount: number, run: number) => {
 	const random = seededRandom(seed * 7919 + 5);
 	const wide = () => Math.max(Math.round(run * (0.8 + random() * 1.4)), 1);
@@ -116,8 +113,6 @@ export const marksDealt = (splitsColors: boolean, count: number, sort: number, s
 	return share.length > 0 ? share : [sort % count];
 };
 
-/* Written down. */
-
 /** The stripes a lay's strands lie in, or null while they're dealt. */
 export const stripesFor = (weave: TWeave, sort: number) => {
 	const { warpStripes, weftStripes, weftOrder, splitsColors } = weave;
@@ -134,13 +129,10 @@ export const stripesFor = (weave: TWeave, sort: number) => {
 };
 
 export interface ISett {
-	/** The stripe a strand is of, by its place from the middle. */
 	stripeOf: (index: number) => TWeaveStripe;
 	/** How far its middle is from the middle strand's, where a usual strand takes up 1. */
 	placeOf: (index: number) => number;
-	/** Whether every strand is as wide as usual. */
 	isEven: boolean;
-	/** How wide a strand is on average. */
 	meanWidth: number;
 }
 
@@ -157,7 +149,6 @@ export const settOfStripes = ({
 	const strands = Array.from({ length: repeat }, (_, n) =>
 		isMirrored ? once[mirrored(n, once.length)] : once[n],
 	);
-	// From the middle of the first strand to that of each other, and to that of the next repeat's first.
 	const places = [0];
 
 	for (let n = 1; n <= repeat; n++) {

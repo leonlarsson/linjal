@@ -50,7 +50,6 @@ const VIOLET = "#9d7bff";
 const INK = "#dfe6ff";
 const SHADE = "#04030fe0";
 
-/** What a builder hands back: shapes in drawing order, with the groups and tracks they need. */
 interface IMade {
 	shapes: TShape[];
 	groups?: TGroup[];
@@ -64,9 +63,6 @@ const scatter = (i: number, salt: number) => {
 	return value - Math.floor(value);
 };
 
-// ---------------------------------------------------------------- parts of a planet
-
-/** Bands of cloud across a globe: strokes that swell and thin, drifting sideways. */
 const bands = (
 	center: TVec,
 	radius: number,
@@ -78,7 +74,6 @@ const bands = (
 
 		for (let step = 0; step <= 6; step++) {
 			const x = -1.4 + (2.8 * step) / 6;
-			// Bowed like a line of latitude, with a little weather in it.
 			const bow = 0.14 * (1 - (x / 1.4) ** 2) + Math.sin(step * 1.7 + i) * 0.03;
 			spots.push([center[0] + x * radius, center[1] + (y + bow) * radius]);
 		}
@@ -94,7 +89,6 @@ const bands = (
 		});
 	});
 
-/** Round marks on a globe: craters, storms, spots. Each is where on the globe (in radii), how large, its colour. */
 const marks = (
 	name: string,
 	[cx, cy]: TVec,
@@ -114,7 +108,6 @@ const marks = (
 		}),
 	);
 
-/** A moon system: a dotted path and the moons on it, turned around the planet by keyframes. */
 const moonsOf = (
 	name: string,
 	parent: TGroup,
@@ -202,7 +195,6 @@ const caption = (
 
 interface IWorld {
 	name: string;
-	/** What's said under its name: how long its year is. */
 	note: string;
 	orbit: IOrbit;
 	radius: number;
@@ -211,16 +203,13 @@ interface IWorld {
 	turnCount: number;
 	fill: TPaint;
 	glowColor: string;
-	/** How far under it its name is, past its own edge. */
 	nameDrop?: number;
 	/** What's on the globe, drawn only inside it, around a middle. */
 	surface?: (center: TVec, radius: number) => TShape[];
-	/** What's behind and in front of the globe: rings, moons, air. */
 	behind?: (center: TVec, group: TGroup) => IMade;
 	inFront?: (center: TVec, group: TGroup) => IMade;
 }
 
-/** Saturn's rings: three bands with a gap between the outer two, each as a far half and a near half. */
 const saturnRings = (center: TVec, isNear: boolean): TShape[] =>
 	[
 		{ name: "C ring", size: [41, 10.5] as TVec, width: 4, color: "#b98a4c", opacity: 0.55 },
@@ -342,7 +331,6 @@ const WORLDS: IWorld[] = [
 		],
 		behind: ([x, y]) => ({
 			shapes: [
-				// Its air: a thin bright rim just outside the globe.
 				ellipseShape(x, y, 17.5, 17.5, {
 					name: "Air",
 					stroke: stroke("#7fd4ff88", 2),
@@ -422,7 +410,6 @@ const WORLDS: IWorld[] = [
 				],
 				0.2,
 			),
-			// The storm.
 			ellipseShape(x + r * 0.3, y + r * 0.27, r * 0.23, r * 0.13, {
 				name: "Great storm",
 				stroke: stroke("#ffd9c088", 1),
@@ -466,7 +453,6 @@ const WORLDS: IWorld[] = [
 				],
 				-18,
 			),
-			// The rings' shadow across the globe.
 			halfRing("Ring shadow", [center[0], center[1] - 5], [34, 7], -18, false, {
 				stroke: stroke("#3a240ea0", 4, { widthProfile: profile("lens") }),
 			}),
@@ -500,7 +486,6 @@ const WORLDS: IWorld[] = [
 		nameDrop: 14,
 		surface: (center, radius) =>
 			bands(center, radius, [{ y: 0.1, width: 0.3, color: "#ffffff33" }], 76),
-		// It lies on its side: its rings stand nearly upright.
 		behind: (center) => ({
 			shapes: [
 				halfRing("Outer ring, far half", center, [35, 8], 76, false, {
@@ -555,7 +540,6 @@ const WORLDS: IWorld[] = [
 			...marks("Dark spot", center, radius, [[-0.25, 0.22, 0.24, "#0d1560aa", "#8fa8ff66"]], 0.25),
 			...marks("Bright cloud", center, radius, [[-0.05, 0.4, 0.1, "#ffffffcc"]], 0.25),
 		],
-		// Its large moon goes around the wrong way.
 		inFront: (center, group) => {
 			const made = moonsOf(
 				"Triton",
@@ -575,11 +559,9 @@ const WORLDS: IWorld[] = [
 	},
 ];
 
-/** The comet's orbit: long and thin, in close to the sun and far back out. And where on it it starts. */
 const COMET: IOrbit = { reach: 520, stretch: 0.8, turn: 3.6 };
 const COMET_START = 1.9;
 
-/** The ones too small to count: a rock in the belt, and one far out on a long, leaning orbit. */
 const DWARFS: IWorld[] = [
 	{
 		name: "Ceres",
@@ -607,7 +589,6 @@ const DWARFS: IWorld[] = [
 	},
 ];
 
-/** The angles an orbit's path has its points at: quarters, from nearest the sun when it's stretched. */
 const pathAngles = (orbit: IOrbit) => (orbit.stretch ? FROM_NEAREST : undefined);
 
 /**
@@ -636,8 +617,6 @@ const alongOrbit = (
 	return FollowSchema.parse({
 		lineId: "",
 		lapCount: turnCount,
-		// A stretched orbit's path runs the way its rider goes; a round one's starts at the right
-		// and runs the other way.
 		...(orbit.stretch
 			? { pace: "byPoints", ease: "custom", ...paceOnOrbit(orbit, start), isReversed: false }
 			: { pace: "byPoints", startShare: turns - Math.floor(turns), isReversed: true }),
@@ -648,7 +627,6 @@ const alongOrbit = (
 	});
 };
 
-/** Gives each group that rides an orbit the path of that name: "Earth" rides "Earth's orbit". */
 const rideOrbits = (made: IMade) => {
 	for (const group of made.groups ?? []) {
 		if (group.follow) {
@@ -657,7 +635,6 @@ const rideOrbits = (made: IMade) => {
 		}
 	}
 
-	// And each shape that rides by itself: "Comet's dust" rides "Comet's orbit".
 	for (const shape of made.shapes) {
 		if (shape.follow && shape.follow.lineId === "") {
 			const owner = shape.name.split("'s ")[0];
@@ -669,7 +646,6 @@ const rideOrbits = (made: IMade) => {
 	return made;
 };
 
-/** A world as a group that rides its orbit's path, with everything that goes with it. */
 const worldOf = (world: IWorld): IMade => {
 	const center = onOrbit(world.orbit, world.start);
 	const group = makeGroup(world.name);
@@ -719,7 +695,6 @@ const worldOf = (world: IWorld): IMade => {
 	shapes.push(disc, ...surface, night);
 	take(world.inFront?.(center, group));
 
-	// Its name and its year under it, set along lines of their own in the group.
 	const top = center[1] + world.radius + (world.nameDrop ?? 6) + 16;
 	const isSmall = world.radius < 7;
 	shapes.push(
@@ -731,13 +706,10 @@ const worldOf = (world: IWorld): IMade => {
 	return { shapes, groups, tracks };
 };
 
-// ---------------------------------------------------------------- the sky
-
 const sky = (): IMade => {
 	const groups: TGroup[] = [];
 	const shapes: TShape[] = [];
 
-	// Clouds of gas in the corners, mixed in as light.
 	const nebula = makeGroup("Nebula");
 	groups.push(nebula);
 	const clouds: [x: number, y: number, rx: number, ry: number, turn: number, color: string][] = [
@@ -760,7 +732,6 @@ const sky = (): IMade => {
 			}),
 		);
 	});
-	// A halftone veil over the brightest cloud.
 	shapes.push(
 		ellipseShape(260, 930, 420, 190, {
 			name: "Veil",
@@ -781,7 +752,6 @@ const sky = (): IMade => {
 		}),
 	);
 
-	// The galaxy's own band across the sky, and the stars thick along it.
 	const band = makeGroup("Galaxy");
 	groups.push(band);
 	const lean = (-24 * TAU) / 360;
@@ -797,7 +767,6 @@ const sky = (): IMade => {
 	const dust: TVec[] = [];
 
 	for (let i = 0; i < 260; i++) {
-		// Thick near the band's middle line, thinning to its edges.
 		const far = (scatter(i, 1) - 0.5) * 2300;
 		const off = (scatter(i, 2) + scatter(i, 3) + scatter(i, 4) - 1.5) * 150;
 		const x = WIDTH / 2 + far * Math.cos(lean) - off * Math.sin(lean);
@@ -824,7 +793,6 @@ const sky = (): IMade => {
 		}),
 	);
 
-	// The stars: a few shapes of many points, each twinkling in its own time.
 	const stars = makeGroup("Stars");
 	groups.push(stars);
 	// Most keep still: a shape that fades is drawn apart from the rest, at the size of all it
@@ -886,7 +854,6 @@ const sky = (): IMade => {
 		);
 	}
 
-	// A few bright ones with points of light.
 	const bright: [x: number, y: number, size: number, color: string][] = [
 		[168, 232, 11, CREAM],
 		[1722, 318, 9, CYAN],
@@ -1073,8 +1040,6 @@ const plane = (): IMade => {
 		),
 	);
 
-	// Rocks between Mars and Jupiter, and ice past Neptune: dashes short enough to be dots,
-	// moved along their lines.
 	const belt = makeGroup("Asteroid belt");
 	const far = makeGroup("Kuiper belt");
 	groups.push(belt, far);
@@ -1116,7 +1081,6 @@ const plane = (): IMade => {
 			),
 		);
 	});
-	// Their names, set along their own curve.
 	const arcs: [words: string, reach: number, group: TGroup][] = [
 		["ASTEROID BELT", 450, belt],
 		["KUIPER BELT", 992, far],
@@ -1149,8 +1113,6 @@ const plane = (): IMade => {
 
 	return { shapes, groups, tracks };
 };
-
-// ---------------------------------------------------------------- the sun
 
 const sun = (): IMade => {
 	const groups: TGroup[] = [];
@@ -1241,7 +1203,6 @@ const sun = (): IMade => {
 		}),
 	);
 
-	// Loops of fire leaving the edge and falling back.
 	const flares = makeGroup("Flares", { blend: "add" });
 	groups.push(flares);
 	[0.5, 2.4, 4.3, 5.6].forEach((angle, i) => {
@@ -1264,7 +1225,6 @@ const sun = (): IMade => {
 			),
 		);
 	});
-	// The whole group dims and flares up again by keyframes.
 	tracks.push({
 		id: newId(),
 		shapeId: flares.id,
@@ -1279,8 +1239,6 @@ const sun = (): IMade => {
 
 	return { shapes, groups, tracks };
 };
-
-// ---------------------------------------------------------------- the comet
 
 const comet = (): IMade => {
 	const start = COMET_START;
@@ -1337,10 +1295,7 @@ const comet = (): IMade => {
 	return { shapes: [...specks, ...shapes], groups: [group], tracks };
 };
 
-// ---------------------------------------------------------------- shooting stars and the title
-
 const meteors = (): IMade => {
-	// Tapered lines, each run along its path.
 	const group = makeGroup("Shooting stars");
 	const streaks: [
 		from: TVec,

@@ -19,7 +19,6 @@ export const LAND = 1;
 export type TRamp = number;
 
 export interface IRamps {
-	/** Where each ramp's colors are among the pattern's, dark to light. */
 	ramps: [number[], number[]];
 }
 
@@ -42,7 +41,6 @@ export const rampsOf = (colors: string[]): IRamps => {
 
 export type TDitherGrid = TPattern["pixelLand"]["ditherGrid"];
 
-/** When a pixel takes the next color as the tone at its place rises, for each grid. */
 const thresholdsOf = (grid: TDitherGrid): ((x: number, y: number) => number) => {
 	if (grid === "none") {
 		return () => 0.5;
@@ -66,12 +64,10 @@ export interface IScreen {
 	/** How light each pixel is, in steps of its ramp: 1.5 is half of the second and half of the third. */
 	level: Float32Array;
 	ramp: Uint8Array;
-	/** How many steps each ramp has over its darkest. */
 	steps: number[];
 	set: (x: number, y: number, ramp: TRamp, level: number) => void;
 	/** The threshold at a pixel, for what's mixed of two things and not of two tones. */
 	threshold: (x: number, y: number) => number;
-	/** Which of the pattern's colors each pixel is in the end. */
 	resolved: () => Uint16Array;
 }
 
@@ -119,11 +115,9 @@ export const makeScreen = (
 
 /** Where a screen's pixels lie on the page: whole px, from the bottom up. */
 export interface IScreenPlace {
-	/** A pixel's side. */
 	cell: number;
 	columns: number;
 	rows: number;
-	/** The left edge of the first column and the top edge of the first row. */
 	left: number;
 	top: number;
 }
@@ -154,7 +148,6 @@ export const screenPlaceOf = (box: TPattern["box"], size: number): IScreenPlace 
 	};
 };
 
-/** A color's rows as a shape's points and edges, and the runs they're made of. */
 interface IMadeRows extends Pick<TShape, "points" | "edges"> {
 	runs: number[];
 }
@@ -193,8 +186,6 @@ export const shapesOfPixels = (
 		rankOf[color] = rank;
 	});
 	const ranks = pixels.map((color) => rankOf[color]);
-	// Each color's runs: a row, where it begins and where it ends. All are found in one go over the
-	// pixels, each color's last run held open for as long as the next pixel goes on with it.
 	const runs = order.map(() => [] as number[]);
 	const [openRow, openFrom, openTo] = [0, 1, 2].map(() => new Int32Array(order.length).fill(-1));
 	const lay = (rank: number, y: number, x: number) => {
@@ -222,7 +213,6 @@ export const shapesOfPixels = (
 				lay(own - under, y, x);
 			}
 
-			// It lies under those of a later color right beside, over or under it too.
 			const l = x > 0 ? ranks[at - 1] : own;
 			const r = x < columns - 1 ? ranks[at + 1] : own;
 			const u = y > 0 ? ranks[at - columns] : own;

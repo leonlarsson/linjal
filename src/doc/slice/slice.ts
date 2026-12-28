@@ -50,16 +50,13 @@ export const SLICE_GAPS = { none: 0, thin: 0.008, wide: 0.032 };
 
 const PlaceSchema = z.tuple([z.number().min(-4).max(5), z.number().min(-4).max(5)]);
 
-/** What a cut runs along. */
 const CutShapeSchema = z.discriminatedUnion("kind", [
-	/** A line, on past its two places. */
 	z.object({ kind: z.literal("straight") }),
 	/** An arc from one to the other, and on straight: how far it bows to its right, as a share of the way. */
 	z.object({
 		kind: z.literal("bent"),
 		bulge: z.number().min(-MOST_BULGE).max(MOST_BULGE).default(0.2),
 	}),
-	/** A round window over all there is, as wide as from one place to the other. */
 	z.object({ kind: z.literal("round") }),
 ]);
 export type TCutShape = z.output<typeof CutShapeSchema>;
@@ -99,7 +96,6 @@ export const SlicePieceSchema = z.object({
 	id: ItemIdSchema,
 	/** Null for a plain piece, in `color`. */
 	pattern: PatternSchema.omit({ box: true }).nullable().default(null),
-	/** The size its pattern is made at. */
 	patternSize: z
 		.object({ width: SideSchema.default(1600), height: SideSchema.default(1000) })
 		.prefault({}),
@@ -171,7 +167,6 @@ export const areaOf = (outline: TVec[]) =>
 		outline.reduce((sum, at, index) => sum + cross(at, outline[(index + 1) % outline.length]), 0),
 	) / 2;
 
-/** How wide an outline is where it's narrowest across: between two lines it just fits between. */
 const widthOf = (outline: TVec[]) =>
 	Math.min(
 		...outline.map((from, index) => {
@@ -255,7 +250,6 @@ export interface IPlacedPiece {
 	outline: TVec[];
 	/** With no gap, how it's drawn: on past its outline where the next pieces cover that. */
 	seated: TVec[];
-	/** For a window that lies over others, where the ground is seen round it. */
 	ring: TVec[] | null;
 	/** Where its pattern lies behind it, which a gap that opens doesn't move. */
 	laid: ILaidPattern;
@@ -265,22 +259,16 @@ export interface IPlacedCut {
 	cut: TSliceCut;
 	/** Its two ends, in px. */
 	ends: [TVec, TVec];
-	/** What it runs along between them. */
 	shape: TCutShape;
-	/** All of it that's in the picture, from one end to the other, or once round. */
 	path: TVec[];
 }
 
 export interface IPlacedSlice {
-	/** In the order they're drawn: what came off a piece goes right over it. */
 	pieces: IPlacedPiece[];
-	/** Those that go through something. */
 	cuts: IPlacedCut[];
-	/** How many times a cut goes in and out of one piece again, which leaves a side of it in two. */
 	broken: number;
 }
 
-/** What there is of a picture once some of its cuts are made. */
 interface IMadeSoFar {
 	of: Pick<TSlice, "width" | "height" | "gap" | "cuts">;
 	seated: Map<string, TVec[]>;
@@ -323,7 +311,6 @@ export const placedSlice = (
 	gapOf: (cut: TSliceCut) => number = () => slice.gap * Math.min(slice.width, slice.height),
 	/** How far an arc's sides may be off it, in px, where it's only tried. */
 	off?: number,
-	/** What's known of pictures with the same gaps, to go on from and to add to. */
 	before?: TMadeBefore,
 ): IPlacedSlice => {
 	const { width, height } = slice;
@@ -491,10 +478,8 @@ export const changedPieces = (from: IPlacedSlice, to: IPlacedSlice): Set<string>
 export const pieceAt = ({ pieces }: IPlacedSlice, at: TVec) =>
 	[...pieces].reverse().find(({ outline }) => isInOutline(outline, at))?.piece ?? null;
 
-/** How many places are looked at each way for how much of a piece is seen. */
 const LOOKED = 24;
 
-/** Where an outline goes in and out of itself along a row, from left to right. */
 const turnsAt = (outline: TVec[], y: number) => {
 	const turns: number[] = [];
 	let [fromX, fromY] = outline[outline.length - 1] ?? [0, 0];
@@ -511,7 +496,6 @@ const turnsAt = (outline: TVec[], y: number) => {
 	return turns.sort((one, other) => one - other);
 };
 
-/** Whether enough is seen of every piece, where a window lies over some of them. */
 const isAllSeen = (slice: TSlice) => {
 	if (slice.cuts.every(({ shape }) => shape.kind !== "round")) {
 		return true;
@@ -519,7 +503,6 @@ const isAllSeen = (slice: TSlice) => {
 
 	const { pieces } = placedTight(slice);
 	const seen = pieces.map(() => 0);
-	/** Which piece is on top at each place across a row, by its number in that order. */
 	const top = new Array<number>(LOOKED);
 
 	for (let row = 0; row < LOOKED; row++) {
@@ -558,7 +541,6 @@ export interface ICutPlan {
 	of: string[];
 }
 
-/** How much of the way through a piece a stroke has to go to cut it, when it goes through others. */
 const ENOUGH_THROUGH = 0.35;
 /** How far a line is moved off its place, at the most: a share of the shorter side, and in radians. */
 const FARTHEST_MOVED = 0.16;
@@ -584,7 +566,6 @@ const moved = ([from, to]: [TVec, TVec], by: number, turn: number): [TVec, TVec]
 const LEAST_WINDOW = 1.12;
 const LARGEST_WINDOW = 0.47;
 
-/** What a stroke that closes cuts: a round window in the picture, as large as it leaves the rest seen. */
 const planWindow = (slice: TSlice, middle: TVec, radius: number): ICutPlan | null => {
 	const { width, height } = slice;
 	const smallest = Math.sqrt((LEAST_PIECE * width * height) / Math.PI) * LEAST_WINDOW;
@@ -751,7 +732,6 @@ export const planningCut = function* (
 						left: sideOf(outline, course, -1),
 					}))
 					.filter(({ right, left }) => isSound(right) && isSound(left));
-			// An arc is tried in few sides first, and then as it'll be.
 			const isLikely = bulge === 0 || cutBy(courseOf(line, bulge, TRIED), true).length >= count;
 			const cut = isLikely ? cutBy(courseOf(line, bulge)) : [];
 
@@ -810,7 +790,6 @@ export const withCut = (
 	return placed ? withCutAt(next, id, placed.ends, placed.shape) : next;
 };
 
-/** A picture with a cut more, with what it cut on both sides of it. */
 const planned = (slice: TSlice, plan: ICutPlan) =>
 	withCut(
 		slice,
@@ -933,7 +912,6 @@ export const frameOfLaid = (
 	scale: shareOf(scale * FRAME_SIDE, Math.min(width, height)),
 });
 
-/** Whether a shape is a plain rectangle over all of a pattern's box, as a backdrop is. */
 const isBackdrop = ({ points, edges, transform }: TShape, { width, height }: TSliceSize) => {
 	const { left, top, right, foot } = boxOf(
 		points.map(({ x, y }): TVec => [x + transform.x, y + transform.y]),
@@ -962,7 +940,6 @@ const isGrounded = (
 			first.fill?.kind === "solid" &&
 			parseColor(first.fill.color).a === 1));
 
-/** A piece as shapes: its pattern in a group cut off by its outline, or that outline filled. */
 const pieceInDoc = (
 	{ piece, laid: { x, y, scale: by } }: IPlacedPiece,
 	outline: TVec[],
@@ -987,7 +964,6 @@ const pieceInDoc = (
 		repeats: false,
 		box: { minX: 0, minY: 0, maxX: patternSize.width, maxY: patternSize.height },
 	});
-	// The same pattern is often in two pieces, and its shapes are named by its settings alone.
 	const own = (name: string) => `${id}-${name}`;
 	const [top] = made.groups;
 
@@ -1021,7 +997,6 @@ const pieceInDoc = (
 	};
 };
 
-/** The gap round a window, which lies over what's behind it. */
 const ringInDoc = ({ piece, ring }: IPlacedPiece, color: string, hasGap: boolean): TShape[] => {
 	if (!ring || !hasGap) {
 		return [];

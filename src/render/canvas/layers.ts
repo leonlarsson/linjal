@@ -120,7 +120,6 @@ export const layerOf = (use: number, width: number, height: number): ILayer | nu
 	let layer = layers.get(key);
 
 	if (layer) {
-		// Asked for again: it goes to the back of the queue to be let go.
 		layers.delete(key);
 	} else {
 		const canvas = spareCanvas();
@@ -183,7 +182,6 @@ export const makeLayers = (
 	const tinted = group.glow.color ? tintedOf(rect.width, rect.height) : null;
 
 	if (tinted && group.glow.color) {
-		// The group's silhouette in the glow's colour.
 		tinted.ctx.setTransform(1, 0, 0, 1, 0, 0);
 		tinted.ctx.globalCompositeOperation = "source-over";
 		tinted.ctx.clearRect(0, 0, rect.width, rect.height);
@@ -364,7 +362,6 @@ export const blurredOf = (source: HTMLCanvasElement, at: IRect, blur: number) =>
 	return { canvas, shrink };
 };
 
-/** How much of a group's reach its masks let show, with its glow's reach round them, which shows inside. */
 const reachInMasks = (group: IDrawGroup, view: TMatrix): IRect | null => {
 	const whole = reachOf(group, view, 0, 0, true);
 	const glow = group.glow ? group.glow.radius * 2 * scaleOf(view) + 2 : 0;
@@ -457,7 +454,6 @@ export const glowPixelsOf = (
 		return right > x && bottom > y ? { x, y, width: right - x, height: bottom - y } : null;
 	};
 	const shown = partIn(0);
-	// What's just outside glows into the box too.
 	const source = partIn(Math.ceil(group.glow.radius * 2 * scale));
 	const layer = source && canvasOf(source.width, source.height);
 	const picture = shown && canvasOf(shown.width, shown.height);

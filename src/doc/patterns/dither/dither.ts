@@ -23,7 +23,6 @@ import { LARGE_MARKS, largeMarksIn } from "./ditherMarks";
  * point drawn as a dot, one shape to a colour, so thousands of them stay light and crisp.
  */
 
-/** The most specks across the whole picture; smaller ones are drawn as small as this allows. */
 const MOST_SPECKS = 36_000;
 
 /** An ordered grid of thresholds twice as fine as the last, from the smallest up. */
@@ -138,7 +137,6 @@ const pictureOf = (options: TPattern): ((x: number, y: number) => number) => {
 	const { variant, seed, count, stray, flowShift, fieldShiftReach } = options;
 	const drift = options.fieldShift - Math.round(options.fieldShift);
 	const land = noiseField(seed + 47, 100, stray * 0.8, drift, fieldShiftReach);
-	/** The land with its hills this far apart. */
 	const hills = (x: number, y: number, apart: number) =>
 		land((x / apart) * 100 + 5000, (y / apart) * 100 + 5000);
 	const random = seededRandom(seed * 1543 + 9);
@@ -147,7 +145,6 @@ const pictureOf = (options: TPattern): ((x: number, y: number) => number) => {
 
 	switch (variant) {
 		case "orbs": {
-			// Soft lights that run together where they meet, each on a little round of its own.
 			const orbs = Array.from({ length: many }, (_, i) => {
 				const [x, y, size, turn] = [random(), random(), random(), random()];
 				const pace = i % 2 === 0 ? 1 : -1;
@@ -171,7 +168,6 @@ const pictureOf = (options: TPattern): ((x: number, y: number) => number) => {
 			};
 		}
 		case "balls": {
-			// Balls lit from a side, the light going round them as it flows.
 			const balls: { x: number; y: number; radius: number }[] = [];
 
 			for (let tries = 0; balls.length < many && tries < many * 60; tries++) {
@@ -194,7 +190,6 @@ const pictureOf = (options: TPattern): ((x: number, y: number) => number) => {
 						const lit = u * light[0] + v * light[1] + Math.sqrt(1 - flat) * light[2];
 						const rough = (hills(x, y, ball.radius * 0.5) - 0.5) * stray * 0.7;
 
-						// A little light comes back round the dark side.
 						return clamp(lit, 0, 1) * 0.95 + 0.12 * flat ** 3 + 0.05 + rough;
 					}
 				}
@@ -231,7 +226,6 @@ const pictureOf = (options: TPattern): ((x: number, y: number) => number) => {
 			};
 		case "ridges":
 			return (x, y) => {
-				// Peaks where the land crosses its middle height, as mountains seen from above.
 				const high = 1 - Math.abs(hills(x, y, 0.5) - 0.5) * 5.2;
 
 				return Math.max(high, 0) ** 1.4 * (0.45 + hills(x + 3, y - 6, 0.8));
@@ -257,7 +251,6 @@ const pictureOf = (options: TPattern): ((x: number, y: number) => number) => {
 	}
 };
 
-/** The dots specks can be drawn as. */
 const DOT_SHAPES: TDotShape[] = ["square", "circle", "diamond", "cross", "ring"];
 
 export const ditherIn = (options: TPattern): IPatternMade => {

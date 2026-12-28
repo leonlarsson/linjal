@@ -30,12 +30,9 @@ import {
  * picture moves with it and nothing jumps.
  */
 
-/** How many steps of heat the paths and the specks are coloured in. */
 const PATH_STEPS = 16;
 const SPECK_STEPS = 8;
-/** The most stretches all the paths together are drawn in. */
 const MOST_STRETCHES = 13_000;
-/** The most dashes or dots. */
 const MOST_DASHES = 14_000;
 
 interface ITrail {
@@ -159,7 +156,6 @@ const placedOf = ({ box, count, heat }: TPattern, thrownWeight: number) => {
 			return (isLast ? 1 : isPast(edge)) - (i > 0 ? isPast(edges[i - 1]) : 0);
 		});
 	};
-	/** A path's end: its own, moved to the hotspots it's drawn to. */
 	const endOf = (own: TVec, drawn: number[]): TVec =>
 		spots.reduce<TVec>(
 			(at, spot, i) => [
@@ -201,7 +197,6 @@ const placedOf = ({ box, count, heat }: TPattern, thrownWeight: number) => {
 	return { spots, drawnTo, endOf, bent };
 };
 
-/** The paths, each as places close along it. */
 const trailsOf = (options: TPattern): ITrail[] => {
 	const { box, size, stray, variant, seed, heat } = options;
 	const [width, tall] = [box.maxX - box.minX, box.maxY - box.minY];
@@ -223,7 +218,6 @@ const trailsOf = (options: TPattern): ITrail[] => {
 	};
 	const drift = options.fieldShift - Math.round(options.fieldShift);
 	const land = noiseField(seed + 31, longest / 4, 0.12, drift, options.fieldShiftReach);
-	// Two readings of the same land far apart are a push across and one down.
 	const pushAt = (px: number, py: number): TVec => {
 		// From the box's corner, so the same settings draw the same wherever the pattern is.
 		const [x, y] = [px - box.minX, py - box.minY];
@@ -268,7 +262,6 @@ const trailsOf = (options: TPattern): ITrail[] => {
 		const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
 
 		if (variant === "orbits") {
-			// Round and round one hotspot, a little further out each time.
 			const turns = 1 + Math.floor(r1 * 3);
 			const inner = size * (0.4 + r2 * 2.6);
 			const flat = 0.45 + random() * 0.55;
@@ -364,7 +357,6 @@ const trailsOf = (options: TPattern): ITrail[] => {
 
 		const milling = heat.linger > 0 ? Math.round(steps * 0.42) : 0;
 		const going = steps - milling;
-		// Milling about: smooth loops round the hotspot that come off where the path sets out.
 		const [f1, f2] = [0.5 + random() * 1.1, 0.5 + random() * 1.1];
 		const [p1, p2, wide] = [random(), random(), size * heat.linger * (0.9 + random() * 3.4)];
 		const milledAt = (at: TVec, t: number): TVec => {
@@ -400,11 +392,9 @@ const trailsOf = (options: TPattern): ITrail[] => {
 		: trails.map(({ spots, phase }) => ({ spots: spots.map(placed.bent), phase }));
 };
 
-/** The most paths all the connections have together, and how many pieces each is drawn in. */
 const MOST_CONNECTED = 500;
 const CONNECTION_STEPS = [28, 72];
 
-/** The lines drawn from one placed hotspot on to the next, each a bundle of paths. */
 const connectionsOf = ({
 	box,
 	size,
@@ -509,7 +499,6 @@ interface IHeat {
 	at: (x: number, y: number) => number;
 }
 
-/** How much passes near every place: the paths' lengths laid on a grid, spread out and levelled. */
 const heatOf = ({ box, heat }: TPattern, trails: ITrail[]): IHeat => {
 	const [width, tall] = [box.maxX - box.minX, box.maxY - box.minY];
 	const step = Math.max(width, tall) / 220;
@@ -607,7 +596,6 @@ const spreadOut = (values: Float64Array, columns: number, rows: number, reach: n
 	return along(along(values, rows, columns, 1, columns), columns, rows, columns, 1);
 };
 
-/** What lies under the paths: their heat in bands, squares or hexagons, each step a shape. */
 const groundOf = (
 	options: TPattern,
 	ground: TPattern["heat"]["grounds"][number],
@@ -749,7 +737,6 @@ const groundOf = (
 	});
 };
 
-/** Points and lines gathered for one shape, each line with its own colour and width. */
 const gatherer = (prefix: string) => {
 	const idOf = numberedIds(prefix);
 	const points: TPoint[] = [];
@@ -798,7 +785,6 @@ export const heatmapIn = (options: TPattern): IPatternMade => {
 			: lineStyle === "dashed"
 				? [lineScale * 5 * options.lineDashScale, lineScale * 4 * options.lineGapScale]
 				: [0.01, lineScale * 3 * options.lineGapScale];
-	// All the paths together are miles long: dashes too fine to count are drawn further apart.
 	const length = trails.reduce(
 		(sum, { spots }) =>
 			sum +
@@ -825,7 +811,6 @@ export const heatmapIn = (options: TPattern): IPatternMade => {
 
 			const share = i / (spots.length - 1);
 			const along = (pulse.speed < 0 ? 1 - share : share) * Math.round(pulse.count);
-			// A comet: brightest at its head, its tail trailing off behind.
 			const behind = (((phase - along + flowShift * Math.abs(pulse.speed)) % 1) + 1) % 1;
 			const beat = Math.exp(-behind * 7) * Math.min((1 - behind) * 12, 1);
 
@@ -891,7 +876,6 @@ export const heatmapIn = (options: TPattern): IPatternMade => {
 		for (let speck = 0; speck < Math.round(lot.count) && places.length > 0; speck++) {
 			const random = seededRandom(options.seed * 9973 + place * 7349 + speck * 17 + 3);
 			const from = places[Math.floor(random() * places.length)];
-			// Most lie close by, a few far off.
 			const [turn, far] = [random() * TAU, random() ** 2.2 * spread];
 			const at: TVec = [from[0] + Math.cos(turn) * far, from[1] + Math.sin(turn) * far];
 			const varies = 1 + near(random) * lot.variation;
@@ -913,7 +897,6 @@ export const heatmapIn = (options: TPattern): IPatternMade => {
 			}
 
 			const step = Math.round(share * (SPECK_STEPS - 1));
-			// A streak lies along the way out from its path; a dot is a line too short to see.
 			const long = isStreak ? shown * 2.5 : 0.01;
 			const end: TVec = [at[0] + Math.cos(turn) * long, at[1] + Math.sin(turn) * long];
 			specks.join(
@@ -967,7 +950,6 @@ export const heatmapIn = (options: TPattern): IPatternMade => {
 							trimEnd: 1,
 							widthProfile: [],
 						},
-						// The specks are too small for a glow of their own to show, and it costs as much as the paths'.
 						...(name === "Paths" && { glow }),
 						opacity,
 					} as Partial<TShape>),

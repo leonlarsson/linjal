@@ -88,7 +88,6 @@ export const plantColorsOf = (colors: string[]): string[] => {
 		.sort((a, b) => showy(b) - showy(a));
 	const palest = rest.reduce((a, b) => (lightnessOf(b) > lightnessOf(a) ? b : a));
 	const leaf = asLeaf(leaves[0], ground);
-	// Two alike can both go to the leaves: the flowers then take the one that stands out most as well.
 	const [flower = nearest[nearest.length - 1]] = flowers;
 
 	return [
@@ -120,7 +119,6 @@ export const newPlant = (
 	const x = at?.x ?? NEXT_ROOTS[plants.length % NEXT_ROOTS.length];
 	const y = at?.y ?? 0.95;
 
-	// It leans in towards the middle, as far as it's from there.
 	return BotanicalPlantSchema.parse({
 		id,
 		speciesId: speciesId ?? species[0].id,
@@ -144,7 +142,6 @@ export const withRootAt = (plant: TPlant, x: number, y: number): TPlant => ({
 	isPlaced: true,
 });
 
-/** A picture that goes well together: a style, what grows in it, and how large. */
 interface ILook {
 	variant: string;
 	plants: TPlantName[];

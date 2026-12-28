@@ -39,7 +39,6 @@ export const useExamplesWall = (search: IExamplesSearch | undefined) => {
 	const [wasOpen, setWasOpen] = useState(isOpen);
 
 	if (isOpen !== wasOpen) {
-		// Opened, or come back to: as the address has it.
 		setWasOpen(isOpen);
 		setLookedFor(lookedForIn(search ?? {}));
 	}

@@ -34,20 +34,16 @@ const ZOOM_STEP = 1.25;
 const KEPT_IN_VIEW = 48;
 
 interface IPictureViewOptions {
-	/** How large the picture is, in its own units. */
 	size: ISize;
 	/** How many px to a unit show all of it in a room. */
 	fitIn: (room: ISize) => number;
 	range: { min: number; max: number };
-	/** What it's called where the keys are listed: "Fit print". */
 	name: string;
 	/** Keeps a view in place at a zoom, for a picture without edges. */
 	keepsIn?: (view: IPictureView, zoom: number) => IPictureView;
-	/** Something of the picture's is in someone's hand: the wheel waits. */
 	isBusy?: () => boolean;
 	/** It's only looked at as it is: neither the wheel, the keys nor fingers zoom or move it. */
 	isStill?: boolean;
-	/** Hears of the wheel first: true when what's under the pointer has taken it. */
 	takesWheel?: (event: WheelEvent) => boolean;
 	/**
 	 * Draws the picture where a pinch has it, once a frame, so nothing else on the page is worked out
@@ -123,7 +119,6 @@ export const usePictureView = (
 	const zoomIn = () => zoomTo((now) => now * ZOOM_STEP);
 	const zoomOut = () => zoomTo((now) => now / ZOOM_STEP);
 
-	/** Where in the room the pointer is. */
 	const placeOf = ({ clientX, clientY }: { clientX: number; clientY: number }): TVec => {
 		const box = stage.current?.getBoundingClientRect();
 
@@ -185,7 +180,6 @@ export const usePictureView = (
 		{ enabled: useDialogInFront() === null && !isStill },
 	);
 
-	/** The fingers on the picture, where each is in the room. */
 	const fingers = useRef(new Map<number, TVec>());
 	/** Two fingers: as they were, and where the picture was, when the second landed. */
 	const pinch = useRef<IPinchStart | null>(null);
@@ -207,7 +201,6 @@ export const usePictureView = (
 
 		return pinch.current !== null;
 	};
-	/** Where the picture's corner is in a view of it. */
 	const placeIn = ({ zoom: near, x, y }: IPictureView): IPicturePlace => {
 		const at = near ?? fitted;
 
@@ -242,21 +235,18 @@ export const usePictureView = (
 		onPointerUpCapture: ({ pointerId }: ReactPointerEvent) => fingers.current.delete(pointerId),
 		onPointerCancelCapture: ({ pointerId }: ReactPointerEvent) => fingers.current.delete(pointerId),
 	};
-	/** Hears of the pointer moving: true while it's a pinch, which zooms and moves the picture. */
 	const pinched = (event: ReactPointerEvent) => {
 		if (fingers.current.has(event.pointerId)) {
 			fingers.current.set(event.pointerId, placeOf(event));
 		}
 
 		if (pinch.current && fingers.current.size >= 2) {
-			// Placed by the picture's middle, which is what the view's x and y move.
 			const { zoom: next, offset } = pinchedTo(pinch.current, fingers.current, range);
 			pinchedNow.current = held({
 				zoom: next,
 				x: offset[0] - room.width / 2,
 				y: offset[1] - room.height / 2,
 			});
-			// Both fingers tell of themselves in every frame.
 			cancelAnimationFrame(pinchFrame.current);
 			pinchFrame.current = requestAnimationFrame(() => drawPinch.current());
 		}
@@ -284,9 +274,7 @@ export const usePictureView = (
 	return {
 		room,
 		view,
-		/** Where the picture's corner is in the room, and how near it's looked at. */
 		...placeIn(view),
-		/** How near it's looked at when all of it is seen. */
 		fittedZoom: fitted,
 		isFitted: view.zoom === null && view.x === 0 && view.y === 0,
 		/** Moves it to so far off the middle, as near as looked at now. */

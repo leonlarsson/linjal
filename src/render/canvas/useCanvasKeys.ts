@@ -34,7 +34,6 @@ const stepOf = (repeats: number) => Math.min(1 + Math.floor(repeats / 4) * 2, 16
 interface ICanvasKeysOptions {
 	canvas: RefObject<HTMLCanvasElement | null>;
 	isViewOnly: boolean;
-	/** What the pointer's press, move and letting go do, for a crosshair in its place. */
 	press: (pointer: IPointer) => void;
 	move: (pointer: IPointer) => void;
 	letGo: (pointer: IPointer) => void;
@@ -186,7 +185,6 @@ export const useCanvasKeys = ({
 		setIsHolding(false);
 		cancel();
 	};
-	// The keyboard went elsewhere in the middle of a drag.
 	useEffect(() => {
 		if (isHolding && !isReached) {
 			drop();

@@ -83,7 +83,6 @@ export const cutBoxLoop = (
 /** How far a curve's handles reach for an arc this long, as a share of its radius. */
 const handleOf = (sweep: number) => (4 / 3) * Math.tan(sweep / 4);
 
-/** The corners of an arc round a place, from one angle to another (either way round). */
 const arcNodes = ([x, y]: TVec, radius: number, from: number, to: number): INode[] => {
 	const steps = Math.max(Math.ceil(Math.abs(to - from) / (Math.PI / 2) - 1e-6), 1);
 	const sweep = (to - from) / steps;
@@ -178,7 +177,6 @@ export const roundBoxLoop = (
 export interface IPlace {
 	x: number;
 	y: number;
-	/** How large, across and down when they differ. */
 	scale: number | TVec;
 	/** In radians. */
 	turn?: number;
@@ -225,7 +223,6 @@ export const cellLoops = (
 ): ILoop[] => {
 	const at = (column: number, row: number) =>
 		column >= 0 && row >= 0 && column < columns && row < rows && isFilled(column, row);
-	// Every side between a filled cell and an empty one, going round the filled one clockwise.
 	const from = new Map<string, TVec[]>();
 	const add = (a: TVec, b: TVec) => {
 		const key = `${a[0]},${a[1]}`;
@@ -311,13 +308,11 @@ export const cellLoops = (
 	return loops;
 };
 
-/** How wide the cuts between an icon's parts are. */
 const CUT = 0.13;
 
 const pick = <T>(random: TRandom, list: readonly T[]) =>
 	list[Math.min(Math.floor(random() * list.length), list.length - 1)];
 
-/** An arrow pointing up. */
 const arrowLoop = (width: number, head: number, isHole = false) =>
 	loopOf(
 		[
@@ -337,7 +332,6 @@ const arrowLoop = (width: number, head: number, isHole = false) =>
  * (`flow`, a whole turn at 1, where it's as at 0) to loops.
  */
 const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
-	/** Blades round a hub. */
 	rotor: (random, flow) => {
 		const blades = pick(random, [3, 3, 4, 5, 6]);
 		const [wide, lean] = [0.45 + random() * 0.25, pick(random, [0, 0, 0.35, -0.35])];
@@ -368,7 +362,6 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 
 		return turnedBy([...loops, ...hub], flow * TAU);
 	},
-	/** Rings round a dot, broken here and there. */
 	target: (random, flow) => {
 		const rings = pick(random, [1, 2, 2]);
 		const loops: ILoop[] = [circleLoop([0, 0], rings === 1 ? 0.38 : 0.2)];
@@ -396,7 +389,6 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 
 		return loops;
 	},
-	/** An arrow, sometimes with its shaft cut off or a bar it comes to. */
 	arrow: (random) => {
 		const [width, head] = [0.24 + random() * 0.12, 0.75 + random() * 0.25];
 		const turn = pick(random, [0, 1, 2, 3, 4, 5, 6, 7]) * (TAU / 8);
@@ -437,7 +429,6 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 
 		return cellLoops(isFilled, side, side, -0.95, -0.95, 1.9 / side);
 	},
-	/** Slabs with slanted ends, mirrored: an insignia, or a hull seen from the front. */
 	plates: (random) => {
 		const rows = pick(random, [2, 3, 3, 4]);
 		const talls = Array.from({ length: rows }, () => 0.5 + random());
@@ -454,7 +445,6 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 			];
 			const [top, bottom] = [y, y + tall];
 			y = bottom + CUT;
-			// How far out each corner is; a slab that reaches the middle is one with its mirror.
 			const [a, b] = [wide + Math.min(out, 0), wide - Math.max(out, 0)];
 
 			if (inner === 0) {
@@ -480,7 +470,6 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 			);
 		});
 	},
-	/** Grooves one inside the next, bent at a corner, as a plate is milled. */
 	grooves: (random) => {
 		const count = pick(random, [3, 4]);
 		const step = 1.9 / count;
@@ -510,7 +499,6 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 
 		return turnedBy(loops, turn);
 	},
-	/** Quarter circles, halves and squares in a small grid. */
 	modules: (random) => {
 		const side = pick(random, [2, 2, 3]);
 		const room = 1.96 / side;
@@ -545,7 +533,6 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 			return what < 0.88 ? [boxLoop(x, y, cell, cell)] : [];
 		}).flat();
 	},
-	/** A toothed wheel. */
 	gear: (random, flow) => {
 		const teeth = pick(random, [6, 8, 8, 10, 12]);
 		const step = TAU / teeth;
@@ -569,7 +556,6 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 
 		return turnedBy([loopOf(corners), ...middle], flow * TAU);
 	},
-	/** A hexagonal nut or a bolt's head with its slot. */
 	nut: (random, flow) => {
 		const six = Array.from({ length: 6 }, (_, i): TVec => {
 			const angle = (TAU * i) / 6;
@@ -591,7 +577,6 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 
 		return turnedBy([loopOf(six), ...middle], flow * TAU);
 	},
-	/** A sensor: a lens with its pupil. */
 	eye: (random) => {
 		const iris = 0.42;
 		const loops: ILoop[] = [
@@ -615,7 +600,6 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 
 		return loops;
 	},
-	/** A sign with three corners and what it warns of. */
 	warning: (random) => {
 		const outer: TVec[] = [
 			[-0.12, -0.92],
@@ -647,7 +631,6 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 
 		return [loopOf(outer), ...inside];
 	},
-	/** A drop, whole or half full. */
 	drop: (random) => {
 		const drop = (scale: number, isHole = false): ILoop => ({
 			isHole,
@@ -676,7 +659,6 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 				]
 			: [drop(1), drop(0.7, true), drop(0.38)];
 	},
-	/** A cell and how full it is. */
 	battery: (random, flow) => {
 		const bars = 4;
 		const full = Math.round(random() * (bars - 1)) + 1;
@@ -689,7 +671,6 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 			...Array.from({ length: lit }, (_, i) => boxLoop(-0.33, 0.43 - i * 0.31, 0.66, 0.22)),
 		];
 	},
-	/** A lock, open or shut. */
 	lock: (random) => {
 		const lift = random() < 0.4 ? 0.2 : 0;
 
@@ -711,7 +692,6 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 			},
 		];
 	},
-	/** Waves going out from a corner or a mast. */
 	signal: (random, flow) => {
 		const waves = 3;
 		const lit = ((waves - 1 + Math.floor(flow * waves * 2)) % waves) + 1;
@@ -725,7 +705,6 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 			),
 		];
 	},
-	/** A chip with its legs. */
 	chip: (random) => {
 		const legs = pick(random, [3, 4]);
 		const step = 1.3 / legs;
@@ -746,7 +725,6 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 
 		return loops;
 	},
-	/** The front of a machine's head: a visor, vents. */
 	unit: (random) => {
 		const cut = 0.2 + random() * 0.25;
 		const loops: ILoop[] = [
@@ -770,7 +748,6 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 
 		return loops;
 	},
-	/** A cross, whole, hollow or in four arms. */
 	cross: (random) => {
 		const w = 0.3 + random() * 0.08;
 		const what = random();
@@ -804,7 +781,6 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 
 		return what < 0.7 ? arms : turnedBy(arms, TAU / 8);
 	},
-	/** Bars of different heights. */
 	levels: (random, flow) => {
 		const bars = pick(random, [3, 4, 5]);
 		const step = 1.9 / bars;
@@ -819,7 +795,6 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 			return boxLoop(-0.95 + i * step, y, step - CUT, tall);
 		});
 	},
-	/** Two halves of a ring, or of a plate, slid past each other. */
 	split: (random) => {
 		const slide = 0.14 + random() * 0.2;
 		const [inner, turn] = [random() < 0.6 ? 0.36 : 0, pick(random, [0, 1, 2, 3]) * (TAU / 8)];
@@ -833,7 +808,6 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 			turn,
 		);
 	},
-	/** A plate seen from its corner, in layers. */
 	layers: (random) => {
 		const count = pick(random, [2, 3]);
 		const loops: ILoop[] = [
@@ -861,14 +835,12 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 
 		return loops;
 	},
-	/** Someone at work here. */
 	operator: (random) => [
 		random() < 0.5 ? circleLoop([0, -0.5], 0.4) : cutBoxLoop(-0.38, -0.9, 0.76, 0.78, 0.18),
 		random() < 0.5
 			? bandLoop([0, 0.92], 0.88, 0, TAU / 2, TAU)
 			: cutBoxLoop(-0.85, 0.04, 1.7, 0.88, 0.35, [true, true, false, false]),
 	],
-	/** A capsule, one half hollow. */
 	capsule: (random) => {
 		const half = 0.42;
 		const turn = pick(random, [0, 1, 2, 3]) * (TAU / 8);
@@ -886,7 +858,6 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 			turn,
 		);
 	},
-	/** A valve in its pipe. */
 	valve: (random) => [
 		loopOf([
 			[-0.95, -0.42],
@@ -905,7 +876,6 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 			? [boxLoop(-0.45, -0.86, 0.9, 0.2)]
 			: [bandLoop([0, -0.62 - 0.02], 0.34, 0, TAU / 2, TAU)]),
 	],
-	/** Round and round. */
 	cycle: (random, flow) => {
 		const parts = pick(random, [2, 3]);
 		const step = TAU / parts;
@@ -951,7 +921,6 @@ const OFTEN: Record<string, number> = {
 
 export type TIconSet = "all" | "parts" | "marks" | "signs";
 
-/** The families of each set. */
 const SETS: Record<Exclude<TIconSet, "all">, string[]> = {
 	parts: ["rotor", "gear", "nut", "eye", "chip", "unit", "valve", "layers", "battery", "capsule"],
 	marks: ["punched", "plates", "grooves", "modules", "split", "cross", "target", "levels"],
@@ -1014,7 +983,6 @@ const glyphOf = (font: TLetteringFont, letter: string): ILoop[] => {
 			nodes.push({ at: to, ...(c2 && { into: [c2[0] - to[0], c2[1] - to[1]] as TVec }) });
 		}
 
-		// The way back to the start is the first corner's own.
 		const [first, last] = [nodes[0], nodes[nodes.length - 1]];
 
 		if (Math.hypot(first.at[0] - last.at[0], first.at[1] - last.at[1]) < 0.05) {
@@ -1024,7 +992,6 @@ const glyphOf = (font: TLetteringFont, letter: string): ILoop[] => {
 
 		return { nodes, area: areaOfNodes(nodes) };
 	});
-	// A letter's largest outline is its outside; those that run the other way are its holes.
 	const outside = outlines.reduce(
 		(largest, { area }) => (Math.abs(area) > Math.abs(largest) ? area : largest),
 		0,

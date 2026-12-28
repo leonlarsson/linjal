@@ -15,7 +15,6 @@ import { withFlatPixels } from "../pixels/flat";
 const [ACROSS, DOWN] = [36, 20];
 const CELL_COUNT = ACROSS * DOWN;
 
-/** A curve is looked at as this many straight pieces. */
 const PIECES = 5;
 
 /** Goes along an outline piece by piece; the side that would close an open one is `isAdded`. */
@@ -82,7 +81,6 @@ const isNear = ([x, y]: TVec, from: TVec, to: TVec, far: number) => {
 	return (x - from[0] - dx * t) ** 2 + (y - from[1] - dy * t) ** 2 <= far * far;
 };
 
-/** How far along a gradient a place is, in the paint's own space. */
 const alongOf = (paint: TResolvedPaint, [x, y]: TVec): number => {
 	if (paint.kind === "linear") {
 		const [dx, dy] = [paint.x2 - paint.x1, paint.y2 - paint.y1];
@@ -99,7 +97,6 @@ export interface ICounted {
 	alpha: number;
 }
 
-/** The color in a place, as the two it's between and how far from the first to the other. */
 type TBetween = [from: string, to: string, share: number];
 
 const countedAt = (
@@ -201,7 +198,6 @@ const lookOver = (
 		take(value, left[i] * alpha * opacity, between);
 		left[i] *= 1 - alpha * opacity;
 	};
-	/** The marks of an item, a circle or many at a time. */
 	const seeMarks = (item: IDrawItem, paint: TResolvedPaint, opacity: number) => {
 		for (const segment of item.path) {
 			if (segment[0] !== "D" && segment[0] !== "O") {
@@ -224,8 +220,6 @@ const lookOver = (
 			}
 		}
 	};
-	// Which places the item in hand has: on its line, and inside it, which is where a way straight
-	// to the right crosses its outline an odd number of times.
 	const onLine = new Uint8Array(CELL_COUNT);
 	const inside = new Uint8Array(CELL_COUNT);
 

@@ -95,8 +95,6 @@ export const boxWithSideAt = (
 	return boxAtSize(from, size, anchorOfSide(side, isFromCenter));
 };
 
-// ---------------------------------------------------------------- patterns that fill the artboard
-
 /** How far a pattern's box may be off the artboard's and still fill it, in px. */
 const NEARLY = 1;
 
@@ -112,7 +110,6 @@ const isPlain = (doc: TDoc, group: TGroup) =>
 		(track) => track.shapeId === group.id && track.property.startsWith("transform."),
 	);
 
-/** Two values alike, numbers within a hundredth: what's been moved and saved is a hair off. */
 const isAlike = (a: unknown, b: unknown): boolean => {
 	if (typeof a === "number" && typeof b === "number") {
 		return Math.abs(a - b) <= 0.01;
@@ -177,7 +174,6 @@ const lookOf = (shape: TShape) => {
 	};
 };
 
-/** The shapes and groups other things name: what a text runs along, what's stamped, what lights. */
 const namedIn = (doc: TDoc, exceptIds: Set<string>) => {
 	const named = new Set<string>();
 
@@ -245,7 +241,6 @@ const isAsMade = (doc: TDoc, group: TGroup, pattern: TPattern) => {
 };
 
 interface IFillingPatterns {
-	/** Made again for a new artboard. */
 	remadeIds: string[];
 	/** Changed by hand since, so left as they are. */
 	keptIds: string[];
@@ -288,7 +283,6 @@ export const patternsFillingArtboard = (doc: TDoc): IFillingPatterns => {
 	return found;
 };
 
-/** A pattern made again for the whole artboard, its names, locks and hidden shapes as they were. */
 const withPatternFilling = (doc: TDoc, groupId: string): TDoc => {
 	const group = doc.groups.find((one) => one.id === groupId);
 
@@ -329,9 +323,6 @@ const withPatternFilling = (doc: TDoc, groupId: string): TDoc => {
 	};
 };
 
-// ---------------------------------------------------------------- changing it
-
-/** Everything in the document moved, its keyframes, guides and patterns too. */
 const movedBy = (doc: TDoc, [dx, dy]: TVec): TDoc => {
 	if (dx === 0 && dy === 0) {
 		return doc;
@@ -383,7 +374,6 @@ const movedBy = (doc: TDoc, [dx, dy]: TVec): TDoc => {
 export interface IArtboardOptions {
 	/** The artwork is made larger or smaller with the artboard, instead of staying as it is. */
 	scalesArtwork?: boolean;
-	/** Which side of a scaled artwork the room left over goes to, when the proportions differ. */
 	anchor?: TAnchor;
 }
 
@@ -395,7 +385,6 @@ export interface IArtboardChange {
 	keptPatternIds: string[];
 }
 
-/** How much to scale the artwork by to fit a new size, and where in it the artwork then starts. */
 const fitInto = (from: ISize, to: ISize, [across, down]: TAnchor) => {
 	const byWidth = to.width / from.width;
 	const byHeight = to.height / from.height;
@@ -454,8 +443,6 @@ export const withArtboard = (
 	};
 };
 
-// ---------------------------------------------------------------- fitting it to what's drawn
-
 /** How many moments of the loop are looked at first, before looking closer around the farthest. */
 const LOOKS = 48;
 
@@ -513,7 +500,6 @@ export const artworkBox = (doc: TDoc, shapeIds: string[] | null = null): IBounds
 		}
 
 		if (step > 1) {
-			// The farthest it gets each way is between two looks: every frame there is looked at.
 			for (const reachOf of [
 				(box: IBounds) => -box.minX,
 				(box: IBounds) => -box.minY,

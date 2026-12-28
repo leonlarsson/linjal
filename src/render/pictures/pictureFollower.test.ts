@@ -135,7 +135,6 @@ describe("a slow pattern dragged larger", () => {
 	const placing = { x: 0, y: 0, scale: 1 };
 	const pictureAt = (size: number): IPatternPicture =>
 		pictureAcross({ ...start, margin, size }, whole);
-	/** A disk twice as wide as its size, inside a white margin with a border drawn in it. */
 	const drawnAt =
 		(size: number) =>
 		(x: number, y: number): number => {
@@ -156,7 +155,6 @@ describe("a slow pattern dragged larger", () => {
 		shown.paint(drawnAt(from));
 
 		return asked.map((picture, i) => {
-			// One at a time, as they're drawn: the next is begun when the last has come.
 			const come = asked[Math.max(Math.floor((i - 1) / 12) * 12, 0)];
 
 			if (come !== drawn) {

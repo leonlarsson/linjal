@@ -4,7 +4,6 @@ test("shapes group, fold, hide and ungroup, and undo takes it back", async ({ pa
 	await openEditor(page);
 	const total = await read(page, (s) => s.doc.shapes.length);
 	expect(total).toBeGreaterThan(2);
-	// The bottom shape and the top one: grouping brings them together under the top.
 	await act(page, (s) => {
 		const shapes = s.doc.shapes;
 		s.select({ ...s.selection, shapeIds: [shapes[0].id, shapes[shapes.length - 1].id] });
@@ -31,7 +30,6 @@ test("shapes group, fold, hide and ungroup, and undo takes it back", async ({ pa
 	expect(await read(page, (s) => s.doc.shapes.filter((shape) => shape.isHidden).length)).toBe(2);
 	await page.getByRole("button", { name: "Show Group 1" }).click();
 
-	// Its row picks every shape in it.
 	await act(page, (s) => s.select({ ...s.selection, shapeIds: [] }));
 	await group.getByRole("button", { name: "Group 1", exact: true }).click();
 	expect(await read(page, (s) => s.selection.shapeIds.length)).toBe(2);
@@ -112,7 +110,6 @@ test("a click on the canvas takes the whole group, and Ctrl takes one shape", as
 	await page.mouse.click(first.x, first.y);
 	await page.keyboard.up("Control");
 	expect(await read(page, (s) => s.selection.shapeIds)).toEqual(["box0"]);
-	// Picked alone, its group opens in the list to show it.
 	await expect(page.locator("[data-layer-row][data-selected]")).toContainText("Box 0");
 });
 
@@ -120,7 +117,6 @@ test("what's under another shape is reached by Alt+click, keys and the right-cli
 	page,
 }) => {
 	await openEditor(page);
-	// Three squares on top of each other.
 	await act(page, (s) =>
 		s.openDoc({
 			...s.doc,
@@ -247,7 +243,6 @@ test("a clipping mask hides what's outside the bottom shape, and groups go insid
 	await page.mouse.click(kept.x, kept.y);
 	expect(await read(page, (s) => s.selection.shapeIds.length)).toBe(3);
 
-	// The two rectangles as a group of their own, inside the clipped one.
 	await act(page, (s) => s.select({ shapeIds: s.doc.shapes.slice(1).map((shape) => shape.id) }));
 	await page.locator("canvas").first().hover();
 	await page.keyboard.press("Control+g");
@@ -264,7 +259,6 @@ test("a clipping mask hides what's outside the bottom shape, and groups go insid
 	]);
 	await expect(page.locator("[data-group-row]")).toHaveCount(2);
 
-	// A copy of the whole brings its inner group and its mask along.
 	await page.keyboard.press("Escape");
 	await page.waitForTimeout(700);
 	await page.mouse.click(kept.x, kept.y);
@@ -333,7 +327,6 @@ test("a double click steps into a group, where only its shapes are picked and ne
 				}),
 			count,
 		);
-	// A and B in a group, that group and C in another; D is loose.
 	await pick(2);
 	await page.keyboard.press("Control+g");
 	await pick(3);
@@ -352,7 +345,6 @@ test("a double click steps into a group, where only its shapes are picked and ne
 	const d = await onCanvas(page, [340, 340]);
 	const nothing = await onCanvas(page, [450, 60]);
 
-	// A click takes the outer group; a double click steps into it and takes the inner one.
 	await page.mouse.click(a.x, a.y);
 	expect(await now()).toEqual({ inside: null, selected: ["A", "B", "C"], isEditing: false });
 	await page.waitForTimeout(700);
@@ -360,19 +352,16 @@ test("a double click steps into a group, where only its shapes are picked and ne
 	expect(await now()).toEqual({ inside: "Group 2", selected: ["A", "B"], isEditing: false });
 	await expect(page.getByRole("button", { name: "Exit group" })).toBeVisible();
 
-	// A click on what's outside steps out and takes it.
 	await page.waitForTimeout(700);
 	await page.mouse.click(d.x, d.y);
 	expect(await now()).toEqual({ inside: null, selected: ["D"], isEditing: false });
 	await page.waitForTimeout(700);
 	await page.mouse.dblclick(a.x, a.y);
 	expect((await now()).inside).toBe("Group 2");
-	// What's inside is picked by itself.
 	await page.waitForTimeout(700);
 	await page.mouse.click(c.x, c.y);
 	expect(await now()).toEqual({ inside: "Group 2", selected: ["C"], isEditing: false });
 
-	// One more double click goes into the inner group, and another into the shape's points.
 	await page.waitForTimeout(700);
 	await page.mouse.dblclick(a.x, a.y);
 	expect(await now()).toEqual({ inside: "Group 1", selected: ["A"], isEditing: false });
@@ -382,7 +371,6 @@ test("a double click steps into a group, where only its shapes are picked and ne
 	await page.keyboard.press("Escape");
 	expect(await now()).toEqual({ inside: "Group 1", selected: ["A"], isEditing: false });
 
-	// A shape drawn in here is in this group.
 	await draw("r", 380, 100);
 	await page.keyboard.press("v");
 	expect(
@@ -393,7 +381,6 @@ test("a double click steps into a group, where only its shapes are picked and ne
 		}),
 	).toBe("Group 1");
 
-	// Escape: one group out at a time, leaving the group just left selected.
 	await page.keyboard.press("Escape");
 	expect(await now()).toEqual({
 		inside: "Group 2",
@@ -405,7 +392,6 @@ test("a double click steps into a group, where only its shapes are picked and ne
 	await page.mouse.click(nothing.x, nothing.y);
 	expect((await now()).inside).toBeNull();
 
-	// Picking a layer outside the group steps out of it.
 	await page.waitForTimeout(700);
 	await page.mouse.dblclick(a.x, a.y);
 	expect((await now()).inside).toBe("Group 2");
@@ -421,7 +407,6 @@ test("a whole group has an opacity, a blend and effects of its own", async ({ pa
 	});
 	await page.locator("canvas").first().hover();
 	await page.keyboard.press("Control+g");
-	// The whole group is selected: the inspector is about the group.
 	await openTab(page, "Style");
 	const opacity = page.getByRole("textbox", { name: "Opacity" }).first();
 	await opacity.fill("40");
@@ -433,7 +418,6 @@ test("a whole group has an opacity, a blend and effects of its own", async ({ pa
 	const [group] = await read(page, (s) => s.doc.groups);
 	expect(group.opacity).toBeCloseTo(0.4);
 	expect(group.effects.map((effect) => effect.kind)).toEqual(["spin"]);
-	// The shapes themselves are untouched.
 	expect(await read(page, (s) => s.doc.shapes.slice(-2).map((shape) => shape.opacity))).toEqual([
 		1, 1,
 	]);
@@ -441,7 +425,6 @@ test("a whole group has an opacity, a blend and effects of its own", async ({ pa
 		await read(page, (s) => s.doc.shapes.slice(-2).map((shape) => shape.effects.length)),
 	).toEqual([0, 0]);
 
-	// A group's panel is the group's alone; its button steps in with every shape in it selected.
 	const panel = page.locator("aside");
 	await expect(panel.getByText("Symmetry", { exact: true })).toBeHidden();
 	await openTab(page, "Style");
@@ -508,7 +491,6 @@ test("outline view, solo, hiding and locking by key, and selecting what shapes s
 	await page.mouse.click(beside.x, beside.y);
 	expect(await names()).toEqual(["Halftone"]);
 
-	// Hide others and show all, each one undo step.
 	const total = await read(page, (s) => s.doc.shapes.length);
 	const steps = await read(page, (s) => s.past.length);
 	await page.keyboard.press("Alt+Shift+h");
@@ -557,7 +539,6 @@ test("a shape in a group that an effect has turned still follows the pointer", a
 	await rectangle(100, 100);
 	await rectangle(300, 100);
 	await page.keyboard.press("v");
-	// Grouped, with a spin a quarter of the way round at the playhead.
 	await act(page, (s) =>
 		s.commit((doc) => {
 			doc.groups.push({
@@ -651,10 +632,8 @@ test("a group's settings take keyframes, show in the timeline, and go with the g
 		],
 	]);
 	expect(await read(page, (s) => s.doc.groups[0].opacity)).toBe(1);
-	// Halfway between them the field shows the value in between.
 	await act(page, (s) => s.setTime(0.75));
 	await expect(opacity).toHaveValue("60");
-	// The group has a row of its own in the timeline.
 	const timeline = page.getByRole("region", { name: "Timeline" });
 	await expect(timeline.getByRole("button", { name: "Group 1" })).toBeVisible();
 	await expect(timeline.getByText("Opacity")).toBeVisible();
@@ -680,7 +659,6 @@ test("a group's settings take keyframes, show in the timeline, and go with the g
 	expect(
 		await read(page, (s) => [s.doc.groups[0].transform.rotation, s.doc.groups[0].transform.x]),
 	).toEqual([0, 24]);
-	// Ungrouped, its keyframes go with it; undo brings both back.
 	await page.locator("canvas").first().hover();
 	await page.keyboard.press("Control+Shift+g");
 	expect(await keys()).toEqual([]);

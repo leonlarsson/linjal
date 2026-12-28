@@ -77,7 +77,6 @@ describe("moving between two of Explore's walls", () => {
 
 	it("keeps one point still as it zooms, as a camera going closer does", () => {
 		const [from, to] = [PLACES.six[0], PLACES.middle];
-		// Where the two pictures' own places agree.
 		const still = (from.x * to.width - to.x * from.width) / (to.width - from.width);
 
 		for (const t of [0.1, 0.4, 0.8]) {

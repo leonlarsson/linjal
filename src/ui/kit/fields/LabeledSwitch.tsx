@@ -11,7 +11,6 @@ interface ILabeledSwitchProps {
 	checked: boolean;
 	onChange: (checked: boolean) => void;
 	disabled?: boolean;
-	/** What it does, in a tooltip on the switch and its words alike. */
 	about?: string;
 }
 

@@ -55,7 +55,6 @@ const floorDress = (n: number, up: number): TPart[] => [
 		repeat: { times: 3, by: [9, 0] },
 	},
 ];
-/** The roof's foot: right above the top floor. */
 const TOP = "$floors*12+";
 
 export const TOWN_HOUSE: IBlockRecipe = {

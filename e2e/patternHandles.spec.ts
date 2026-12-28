@@ -8,7 +8,6 @@ const openOn = async (page: Page, pattern: object) => {
 	await expect(page.getByLabel("The pattern", { exact: true })).toBeVisible();
 };
 
-/** Moves the pointer onto a handle on the picture, which that brings out, and says where it is. */
 const reach = async (page: Page, name: string) => {
 	const picture = await page.getByLabel("The pattern", { exact: true }).boundingBox();
 	const box = await page.getByLabel(name).boundingBox();

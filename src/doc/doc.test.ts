@@ -51,7 +51,6 @@ describe("surfaces", () => {
 		const from = addPoint(shape, [-5, 5]);
 		const to = addPoint(shape, [15, 5]);
 		const made = connectWithLine(shape, from, to);
-		// Three edges: up to the left side, across, and on from the right side.
 		expect(made).toHaveLength(3);
 		expect(shape.points).toHaveLength(8);
 		carryOverSurfaces(before, shape);
@@ -140,7 +139,6 @@ describe("starters", () => {
 					!shape.isHidden && drawsSomething(shape) && poseShape(doc, { ...shape }, 0.4).opacity > 0,
 			);
 			const trails = [...doc.shapes, ...doc.groups].filter((rider) => rider.follow?.trail.enabled);
-			// A spotlight's beam in the air is a draw group of its own, under the light.
 			const beams = shown.filter((shape) => shape.light.cone.enabled && shape.light.cone.beam > 0);
 			expect(list.groups.length).toBe(shown.length + trails.length + beams.length);
 			const svg = displayListToSvg(list);
@@ -218,7 +216,6 @@ describe("smoothing a point", () => {
 			false,
 		);
 		const middle = shape.points[1].id;
-		// Two curves that meet at a right angle in the middle.
 		const [first, second] = shape.edges.map((candidate) => candidate.id);
 		const edge = (id: string) => shape.edges.find((candidate) => candidate.id === id);
 
@@ -299,7 +296,6 @@ describe("the document's own keyframes", () => {
 		expect(poseBackground(doc, 1).patternSize).toBe(30);
 		expect(doc.background.patternSize).toBe(20);
 		expect(isDocAnimated(doc)).toBe(true);
-		// Fewer, larger cells later in the loop: the backdrop is drawn from the posed background.
 		const dotsAt = (time: number) =>
 			buildDisplayList(doc, time).backdrop.reduce((count, item) => count + item.path.length, 0);
 		expect(dotsAt(2)).toBeLessThan(dotsAt(0));

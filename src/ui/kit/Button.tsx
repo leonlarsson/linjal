@@ -37,7 +37,6 @@ interface IButtonProps extends TPassedDownProps {
 	size?: "sm" | "md" | "lg" | "xl";
 	icon?: TIconName;
 	disabled?: boolean;
-	/** Stretch to the container's width. */
 	block?: boolean;
 	type?: "button" | "submit";
 	/**
@@ -204,7 +203,6 @@ const ICON_SIZES = { sm: 14, md: 16, lg: 16, xl: 18 } as const;
 
 interface IIconButtonProps extends TPassedDownProps {
 	icon: TIconName;
-	/** The accessible name, also shown as the tooltip. */
 	label: string;
 	onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
 	/** For on/off buttons and the chosen tool: pressed in, and `aria-pressed`. */
@@ -217,12 +215,9 @@ interface IIconButtonProps extends TPassedDownProps {
 	/** Squares of 24 and 28px: `sm` in panels and dialogs, `md` in bars, `lg` (the same as `md`) in the tool rail, `xl` (44px) for a thumb. */
 	size?: "sm" | "md" | "lg" | "xl";
 	disabled?: boolean;
-	/** The key that does the same, shown in the tooltip, e.g. "V". */
 	shortcut?: string;
-	/** One more line in the tooltip saying what it does. */
 	about?: string;
 	tooltipSide?: "top" | "bottom" | "left" | "right";
-	/** Its glyph's colour while active: the text's, or red (recording) or amber (a keyframe). */
 	tone?: "default" | "hot" | "amber";
 	/** Active shows by the icon's colour alone, with no tint or outline: a mark beside a field. */
 	isBare?: boolean;
@@ -277,16 +272,12 @@ export const IconButton = ({
 
 interface IIconPageButtonProps {
 	icon: TIconName;
-	/** The accessible name, also shown as the tooltip. */
 	label: string;
-	/** The page of this site it goes to, and what fills the places in its address. */
 	to: LinkProps["to"];
 	params: LinkProps["params"];
-	/** What the page that's come to is told of how, and whether it takes this one's place in the history. */
 	state?: LinkProps["state"];
 	replace?: boolean;
 	size?: "sm" | "md" | "xl";
-	/** The key that does the same, shown in the tooltip. */
 	shortcut?: string;
 }
 

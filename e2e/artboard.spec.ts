@@ -2,7 +2,6 @@ import type { Page } from "@playwright/test";
 
 import { act, expect, onCanvas, openEditor, read, test } from "./editor";
 
-/** Drags from one place on the page to another, in document space as it is when the drag begins. */
 const dragOnPage = async (
 	page: Page,
 	from: [number, number],
@@ -149,7 +148,6 @@ test("Scale artwork makes the drawing larger with the artboard, both sides toget
 	expect(await sizeOf(page)).toEqual([1024, 1024]);
 	expect(await widthOf()).toBeCloseTo(width * 2, 6);
 
-	// Changing how it's resized leaves what was done as it is, and the next size goes from there.
 	await panel.getByRole("switch", { name: "Scale artwork" }).click();
 	await box.click();
 	await box.pressSequentially("1200");

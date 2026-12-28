@@ -13,7 +13,6 @@ export interface IOwner {
 	kind: string;
 	name: string;
 	icon: TIconName;
-	/** The group it's in, when it's everything in one that was stepped into. */
 	inside?: string;
 	/** Renames it; without it the name is only said. */
 	onRename?: (name: string) => void;
@@ -23,7 +22,6 @@ export interface IOwner {
 
 interface IPanelHeaderProps {
 	owner: IOwner;
-	/** The open tab. */
 	tab: string;
 	query: string;
 	onQuery: (query: string) => void;
@@ -37,7 +35,6 @@ export const PanelHeader = ({ owner, tab, query, onQuery }: IPanelHeaderProps) =
 
 	if (isSearching || query !== "") {
 		return (
-			// Left empty, the search gives the row back to the name.
 			<header
 				className={styles.header}
 				data-searching=""
@@ -102,7 +99,6 @@ export const PanelHeader = ({ owner, tab, query, onQuery }: IPanelHeaderProps) =
 					isBare
 					onClick={() => {
 						setSearching(true);
-						// The box is drawn in place of the name; it takes the keyboard once it's there.
 						setTimeout(() => box.current?.focus(), 0);
 					}}
 				/>

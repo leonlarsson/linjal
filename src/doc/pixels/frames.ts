@@ -106,7 +106,6 @@ export const withFrames = (pixels: TPixels, frames: TPixelFrame[]): TPixels => (
 	frames,
 });
 
-/** What a layer has in a frame that's its own to draw on, from here on. */
 const withSheet = (
 	pixels: TPixels,
 	layerId: string | undefined,

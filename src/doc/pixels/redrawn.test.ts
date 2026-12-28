@@ -20,7 +20,6 @@ const placedAs = (id: string, block: string, x: number, rest = {}): TPlacedBlock
 	...rest,
 });
 
-/** Each list of blocks on a layer of its own. */
 const withBlocks = (pixels: TPixels, ...lists: TPlacedBlock[][]): TPixels => ({
 	...pixels,
 	layers: lists.map((blocks, i) => ({

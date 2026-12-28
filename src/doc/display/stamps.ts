@@ -18,9 +18,7 @@ import { localBoundsOf } from "./reach";
 
 /** A shape's stamps at one moment: the shapes stamped, and where each stamp puts them on the page. */
 export interface IStamped {
-	/** The stamped shape, or every shape of the stamped group, as posed at this moment. */
 	members: IPosedShape[];
-	/** For each stamp: from where the stamped shapes are on the page to where that stamp is. */
 	placements: TMatrix[];
 }
 

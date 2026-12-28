@@ -29,10 +29,8 @@ interface IRound {
 	isSettled: boolean;
 }
 
-/** Where the choosing stands for a pattern: which throw of six, and what led to it. */
 interface ITurn {
 	seed: number;
-	/** The step it was reached by, which one of its six goes on from. */
 	last?: IMoodStep;
 	/** What the sixes thrown for it before this one offered, passed over. */
 	passed: string[];
@@ -74,7 +72,6 @@ const closeImages = ({ six }: IRound) => {
 };
 
 const BEFORES_KEPT = 24;
-/** What those are drawn for, and how wide. */
 const BEFORE = "before";
 const BEFORE_WIDTH = 240;
 const keyOfBefore = (picture: IPatternPicture) => JSON.stringify({ ...picture, motion: undefined });
@@ -90,7 +87,6 @@ interface IWanted {
 	width: number;
 	height: number;
 	held: THeld;
-	/** How wide each is shown, in the screen's own pixels. */
 	shownWidth: number;
 	/** What was in hand before, or gone back from, to be drawn too once the six are. */
 	befores: IPatternPicture[];
@@ -216,7 +212,6 @@ export const usePatternVariations = ({
 		const begin = () => {
 			studio.current?.keepOnly([key, BEFORE]);
 			start(settings);
-			// The one in hand is the last to go.
 			const round = memory.rounds.get(key);
 
 			if (round) {
@@ -289,7 +284,6 @@ export const usePatternVariations = ({
 		isSettled,
 		/** The pictures of `befores`, those drawn so far. */
 		drawnBefores: wantedBefore.map((wanted) => memory.befores.get(wanted)),
-		/** To be called as one of them becomes the pattern in hand, for its own six to follow at once. */
 		take: (place: number, taken: IShownVariation) => {
 			isChosen.current = true;
 			const taking = patternKey(taken.settings);
@@ -298,10 +292,8 @@ export const usePatternVariations = ({
 				memory.turns.set(taking, { ...FIRST_TURN, last: taken.step });
 			}
 
-			// Its place is empty now: it's in the middle.
 			before.current = before.current.map((was, other) => (other === place ? null : was));
 		},
-		/** Six others for the same pattern. */
 		throwAgain: () => {
 			isChosen.current = true;
 			const { seed, last, passed } = turnOf(settings);
@@ -313,7 +305,6 @@ export const usePatternVariations = ({
 			});
 			redraw();
 		},
-		/** Starts on the six of one that looks like being taken, once these are done. */
 		prepare: (likely: IShownVariation) => {
 			if (!isSettled) {
 				return;

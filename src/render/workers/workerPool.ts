@@ -31,9 +31,7 @@ interface IPoolOptions<TJob, TWork, TMade> {
 	workOf: (job: TJob) => TWork;
 	/** Which parts of that are handed to the worker, and gone from the page, instead of copied. */
 	handedOver?: (work: TWork) => Transferable[];
-	/** Makes one on the page. */
 	makeHere: (work: TWork) => Promise<TMade>;
-	/** How many workers at the most; a few, left out. */
 	workers?: number;
 	/** How long the workers are kept once nothing's left to make, in ms; until it's closed, left out. */
 	restMs?: number;
@@ -76,7 +74,6 @@ export const openWorkerPool = <TJob, TWork, TMade>({
 	const waiting: IAsked<TJob, TMade>[] = [];
 	/** What each worker is on, null when it's free. */
 	const workers = new Map<Worker, IAsked<TJob, TMade> | null>();
-	/** How many each has made. */
 	const madeBy = new WeakMap<Worker, number>();
 	/** How many there may be: one fewer for each that couldn't, until the page makes them itself. */
 	let most = mostWorkers;
@@ -87,7 +84,6 @@ export const openWorkerPool = <TJob, TWork, TMade>({
 	let isClosed = false;
 	let rest: ReturnType<typeof setTimeout> | undefined;
 
-	/** The page makes one itself, once it has answered what it's in the middle of. */
 	const makeOneHere = async (asked: IAsked<TJob, TMade>) => {
 		await new Promise((resolve) => setTimeout(resolve, 0));
 

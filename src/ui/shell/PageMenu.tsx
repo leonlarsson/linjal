@@ -9,16 +9,11 @@ import { MAKING_PAGES, PLAY_PAGES, type TPlayAddress } from "../patterns/playPag
 
 import styles from "./PageMenu.module.css";
 
-/** The pages patterns are worked on. */
 const WORK_PAGES = [...MAKING_PAGES, ...PLAY_PAGES];
 
 type TWorkAddress = (typeof WORK_PAGES)[number]["address"];
 
 interface IPageMenuProps {
-	/**
-	 * The page this is: the app's start page, the open document, the patterns' start page, one of
-	 * the pages patterns are worked on, or one kind's own page.
-	 */
 	at: "/" | "document" | "/patterns" | "kind" | TWorkAddress;
 	/** With `at="kind"`: the kind's name. */
 	kindName?: string;
@@ -29,12 +24,10 @@ interface IPageMenuProps {
 	onGoToPatterns?: (address: TPatternsAddress) => void;
 	/** On the start page with nothing open: what Editor does there, since it would lead nowhere. */
 	onStartDrawing?: () => void;
-	/** Goes to one of the pages to play on, for a page that hands it the pattern in hand. */
 	onPlay?: (address: TPlayAddress) => void;
 }
 
 interface IPatternPageItemsProps {
-	/** The one that's open, ticked. */
 	at?: IPageMenuProps["at"];
 	onGoTo: (address: TPatternsAddress) => void;
 }

@@ -6,7 +6,6 @@ import { TextField } from "#/ui/kit";
 interface ISeedFieldProps {
 	label?: string;
 	hint: string;
-	/** The seed in use. */
 	value: number;
 	onChange: (seed: number) => void;
 	/** The most the seed's schema allows (`MOST_SEED` unless less). */

@@ -47,7 +47,6 @@ export const drawMilitary = (sheet: TMapSheet) => {
 	const towns = sheet.places().towns;
 	const [hostile, friendly] = [inks.accent, mixColors(inks.water, inks.ink, 0.1)];
 	const pale = (color: string) => mixColors(color, "#ffffff", 0.55);
-	// Ground that's held, combed on the side it looks to.
 	const zones = Math.round(3 * amount);
 	const [first] = towns;
 
@@ -74,7 +73,6 @@ export const drawMilitary = (sheet: TMapSheet) => {
 		}
 	}
 
-	// Units: a box for one's own, a diamond for the others, with what they are and how many.
 	const units = sheet.strewn(11, 120, 14);
 	const lines: TVec[][] = [];
 	units.slice(0, Math.round(units.length * amount)).forEach((at, i) => {
@@ -102,7 +100,6 @@ export const drawMilitary = (sheet: TMapSheet) => {
 				];
 
 		if (!isHostile && first) {
-			// Where it's bound: a broad arrow that bends as it goes.
 			const goal = towns[(i * 2) % towns.length]?.at ?? first.at;
 			const [dx, dy] = [goal[0] - at[0], goal[1] - at[1]];
 			const long = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -178,7 +175,6 @@ export const drawMilitary = (sheet: TMapSheet) => {
 			face: "plain",
 		});
 	});
-	// Lines everyone knows by a name.
 	["OAK", "ELM", "ASH"].slice(0, Math.round(3 * amount)).forEach((name, i) => {
 		const x = (-0.22 + i * 0.27) * sheet.width;
 		const line = rounder(

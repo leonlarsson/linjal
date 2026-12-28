@@ -11,7 +11,6 @@ import {
 	withStep,
 } from "#/editor/patterns/pictureHistory";
 
-/** Somewhere a history outlives the page that shows it. */
 interface IKeptHistory<TPicture> {
 	history: IPictureHistory<TPicture> | null;
 }
@@ -79,7 +78,6 @@ export const useHistoryOf = <TPicture>(
 	};
 
 	return {
-		/** All of it as it is. */
 		now: history,
 		picture: history.picture,
 		setPicture,

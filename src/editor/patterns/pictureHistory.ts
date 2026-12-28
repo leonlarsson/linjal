@@ -21,9 +21,7 @@ export interface IHand {
 	press: number;
 	/** Whether the pointer is still down, so this is part of a drag. */
 	isDown: boolean;
-	/** Whether a field has the keyboard: what's typed or stepped in it is one step. */
 	isInField: boolean;
-	/** Whether what's held changes several settings at once: whichever they are, it's one drag. */
 	isOneStep?: boolean;
 }
 
@@ -94,7 +92,6 @@ export const withStep = <TPicture>(
 export const withPicture = (history: IPictureHistory, picture: IPatternPicture, hand: IHand) =>
 	withStep(history, picture, hand, changedBetween);
 
-/** What a crop on the picture changes: a pattern's own, its keyframes, or a tile's. */
 const CROP_CHANGES = ["settings.crop", "motion", "grid.ownTiles"];
 
 /**
@@ -212,7 +209,6 @@ export const nearStepsOf = (
  */
 export const pageHistory = keepOnHotReload("patternPageHistory", () => ({
 	history: null as IPictureHistory | null,
-	/** The pattern as the link opened here had it, for Back to link. */
 	linked: null as IPatternPicture | null,
 }));
 

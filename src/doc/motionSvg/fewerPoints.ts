@@ -10,7 +10,6 @@ export interface IMade {
 	rows: ArrayLike<number>[];
 }
 
-/** How many places along a curve are looked at to see whether another says the same. */
 const PLACES = [0.25, 0.5, 0.75, 1];
 
 /** The farthest piece one after `from` that `fits` from there, tried in steps that double. */
@@ -85,7 +84,6 @@ const isOneLine = (
 	return true;
 };
 
-/** Places along a stretch of a path, and how far along it each is. */
 interface IPlaces {
 	xs: number[];
 	ys: number[];
@@ -203,7 +201,6 @@ const oneCurve = (
 			const offX = a * x + b * x1 + c * x2 + d * endX - xs[i];
 			const offY = a * y + b * y1 + c * y2 + d * endY - ys[i];
 			most = Math.max(most, Math.hypot(offX, offY));
-			// Each place's own spot on it, by a step of Newton's.
 			const dx = 3 * u * u * (x1 - x) + 6 * u * t * (x2 - x1) + 3 * t * t * (endX - x2);
 			const dy = 3 * u * u * (y1 - y) + 6 * u * t * (y2 - y1) + 3 * t * t * (endY - y2);
 			const speed = dx * dx + dy * dy;
@@ -217,7 +214,6 @@ const oneCurve = (
 			return handles;
 		}
 
-		// This far off, more goes won't bring it near.
 		if (most > allowed * [30, 6, 3, 1][go]) {
 			return null;
 		}
@@ -236,7 +232,6 @@ export const withFewerPoints = (made: IMade, allowed: number): IMade => {
 
 	let less = "";
 	const kept: number[][] = rows.map(() => []);
-	// Where each row's pen is.
 	const pens = rows.map(() => [0, 0]);
 	/** One curve in each row, or null when one of them has none. */
 	const curvesOver = (

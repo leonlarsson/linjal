@@ -45,7 +45,6 @@ const exampleNamed = (id: string, kind: TPatternKind): IPatternExample => {
 	return example;
 };
 
-/** The examples a kind's page names, in their order. */
 const namedExamplesOf = (kind: TPatternKind): IShownExample[] =>
 	PATTERN_KIND_PAGES[kind].examples.map(({ id, ...shown }) => ({
 		example: exampleNamed(id, kind),
@@ -89,7 +88,6 @@ export interface IShownPattern {
 	shownExample?: IShownExample;
 }
 
-/** How many there are at least: two rows of three. */
 const LEAST_SHOWN = 6;
 
 const throwOf = (

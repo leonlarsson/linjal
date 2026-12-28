@@ -76,7 +76,6 @@ import {
 import { turing as turingDrawn } from "./turing/turing";
 import { weaveIn } from "./weave/weave";
 
-/** What each mesh kind is made of. */
 const MESHES: Partial<Record<TPatternKind, (options: TPattern, wrap?: IWrap) => IMesh>> = {
 	triangles: trianglesIn,
 	shards: (options, wrap) => ({
@@ -96,7 +95,6 @@ const MESHES: Partial<Record<TPatternKind, (options: TPattern, wrap?: IWrap) => 
 	rays: raysIn,
 };
 
-/** What each of the other kinds is made of. */
 const OTHERS: Partial<Record<TPatternKind, (options: TPattern, wrap?: IWrap) => IPatternMade>> = {
 	bubbles: bubblesIn,
 	rings: ringsIn,
@@ -192,7 +190,6 @@ const unfinishedPattern = (options: TPattern, shown?: TBox): IPatternMade => {
 						return [shape];
 					}
 
-					// Joined shapes' dashes start over at each corner, on lines of their own.
 					const isInDashes = !!wrap && !!made.startsDashesAtCorners && within.lineStyle !== "solid";
 
 					if (within.linePosition === "center" && !isInDashes) {
@@ -215,7 +212,6 @@ const unfinishedPattern = (options: TPattern, shown?: TBox): IPatternMade => {
 					return [...placed.under, shape, ...placed.over];
 				})
 			: made.shapes;
-	// The frame goes in the group the pattern's shapes are in, over them.
 	const groups = [
 		// The settings are the outermost group's; a group inside it is only part of what's drawn.
 		...made.groups.map((group) =>
@@ -228,7 +224,6 @@ const unfinishedPattern = (options: TPattern, shown?: TBox): IPatternMade => {
 	const inGroup = (shape: TShape) => ({ ...shape, groupId });
 	const top = groups.find((group) => group.id === groupId);
 	const own = top ? clippedToBox(clip, top, shapes) : { shapes, groups: [] };
-	// Groups of the pattern's own go inside the clip, when there's one.
 	const [inner] = own.groups;
 	const inside = (group: TGroup) =>
 		inner && top && group.parentId === top.id ? { ...group, parentId: inner.id } : group;
@@ -239,7 +234,6 @@ const unfinishedPattern = (options: TPattern, shown?: TBox): IPatternMade => {
 	};
 };
 
-/** The pattern that was cropped last as it is whole, in the group that cuts it off, by its settings. */
 let lastWhole: { key: string; made: IPatternMade } | null = null;
 
 /**
@@ -263,7 +257,6 @@ const croppedPattern = (options: TPattern, crop: TPattern["crop"]): IPatternMade
 	}
 
 	const { box, margin } = boxInsideMargin(options.box, options.margin);
-	// Its own ids each time: two of them can be in one document.
 	const ids = new Map(groups.map(({ id }) => [id, newId()]));
 	const own = (id: string | null) => (id === null ? null : (ids.get(id) ?? id));
 	const [edge, ...rest] = shapes;

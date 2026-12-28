@@ -33,12 +33,10 @@ import { PrintPicture } from "./PrintPicture";
 
 import styles from "./Settings.module.css";
 
-/** Black, white, oak and walnut, and one in brass. */
 const FRAME_COLORS = [FIRST_FRAME.color, "#ffffff", "#c9a26b", "#5b3a26", "#b08d3c"];
 
 interface IPrintSettingsProps {
 	print: TOverprint;
-	/** The print the page was opened on by a link, first among those to start from. */
 	linked: TOverprint | null;
 	onChange: (print: TOverprint) => void;
 	/** Its button's icon alone, where there's no room for the word. */
@@ -163,7 +161,6 @@ const SheetFields = ({ print, onChange }: TPrintFieldsProps) => {
 	);
 };
 
-/** Whether it's saved in a frame, and what that one looks like. */
 const FrameFields = ({ print, onChange }: TPrintFieldsProps) => {
 	const [frame] = print.frames;
 	const change = (next: Partial<TOverprintFrame>) =>

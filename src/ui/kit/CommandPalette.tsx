@@ -12,7 +12,6 @@ import styles from "./CommandPalette.module.css";
 export interface IPaletteItem {
 	id: string;
 	label: string;
-	/** What kind of thing it is, shown small beside it: "View", "Layer". */
 	group?: string;
 	icon?: TIconName;
 	/** The key that does the same, already written for people: "Ctrl+E". */
@@ -25,7 +24,6 @@ interface ICommandPaletteProps {
 	/** What's typed. The caller filters `items` by it. */
 	query: string;
 	onQueryChange: (query: string) => void;
-	/** What to offer for the query, best first. */
 	items: IPaletteItem[];
 	onPick: (item: IPaletteItem) => void;
 	placeholder: string;

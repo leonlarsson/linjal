@@ -31,21 +31,17 @@ export interface IDrawn {
 /** What's kept from one drawing to the next of a picture that holds still while parts of it change. */
 export interface ISteadyDrawing {
 	keep: ILayerKeep;
-	/** What was drawn last, and where the picture was then. */
 	list: IDisplayList | null;
 	placing: IPlacing;
 	size: string;
-	/** How many groups from the first on were the same in the last two lists. */
 	alike: number;
 	/** The canvas with only that many groups on it, where they've been the same twice. */
 	base: (IDrawn & { count: number }) | null;
 }
 
 export interface IRestedDrawing extends ISteadyDrawing {
-	/** The canvas as it was when the view began to move, and the last that held the whole picture. */
 	window: IDrawn | null;
 	whole: IDrawn | null;
-	/** How long drawing it sharp held the page up last. */
 	took: number;
 	/** When the last list came, and how long after the one before. */
 	since: number;
@@ -135,7 +131,6 @@ const clear = (ctx: CanvasRenderingContext2D) => {
 	ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 };
 
-/** How many groups from the first on are as they were drawn last. */
 const alikeNow = (steady: ISteadyDrawing, list: IDisplayList) =>
 	steady.list === list ? steady.alike : steady.list ? alikeIn(steady.list, list) : 0;
 

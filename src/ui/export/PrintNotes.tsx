@@ -16,7 +16,6 @@ interface IPrintNotesProps {
 	settings: TPrintSettings;
 }
 
-/** A size in the unit that's picked, as finely as anyone measures paper. */
 const sizeText = (
 	{ width, height }: { width: number; height: number },
 	{ unit, pixelsPerInch }: TPrintSettings,
@@ -31,7 +30,6 @@ const sizeText = (
 
 const POINTS_PER_INCH = 72;
 
-/** From how many tiles on a pattern takes a while. */
 const MANY_TILES = 300;
 
 /** What the settings come to: how large each part is, and what a print shop asks about. */
@@ -91,7 +89,6 @@ export const PrintFacts = ({ printable: { list, layout }, settings }: IPrintNote
 	);
 };
 
-/** Whether a poster asked for in sheets has fewer of them, which a picture of another shape does. */
 const leavesSheetsOut = ({ columnCount, rowCount }: IPosterLayout, { poster }: TPrintSettings) =>
 	poster.size === SHEETS_SIZE && (columnCount < poster.columnCount || rowCount < poster.rowCount);
 

@@ -30,7 +30,6 @@ const scope = self as unknown as {
 	postMessage: (reply: TDrawingReply | IReady, moved?: Transferable[]) => void;
 };
 
-/** In a worker a canvas the drawing code makes is an OffscreenCanvas. */
 const bitmapOf = async (
 	draw: () => HTMLCanvasElement | Promise<HTMLCanvasElement>,
 ): Promise<ImageBitmap | null> => {

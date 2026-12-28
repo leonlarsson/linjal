@@ -27,7 +27,6 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 
 	const things: TPixelThing[] = [];
 	const isMoon = isMoonUp(hour);
-	// The light off the middle, to one side or the other.
 	const side = sideOfLight(seed);
 	const sunX = 0.5 + side * (0.08 + at(2) * 0.2);
 	const isLow = !isMoon && (hour < 8 || hour > 17);
@@ -43,7 +42,6 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 	const clouds = 2 + Math.floor(at(5) * 4);
 
 	for (let i = 0; i < clouds; i++) {
-		// Each has a stretch of the sky to itself, the large ones higher up.
 		const y = 0.18 + at(i, 11) * 0.5;
 		things.push(
 			newThing({
@@ -57,7 +55,6 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 	}
 
 	if (style === "lake") {
-		// One mountain that it's about, across from the light, and a lower one beside it.
 		const x = 0.5 - side * (0.1 + at(20) * 0.16);
 		const high = horizon * (0.42 + height * 0.42);
 		things.push(
@@ -120,7 +117,6 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 		}
 
 		const down = (share: number) => thousandths(horizon + (1 - horizon) * share);
-		// Boulders that came down long ago: some lie far out, and a few large ones by the way.
 		things.push(
 			newThing({
 				id: "k1",
@@ -143,7 +139,6 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 		);
 
 		if (growth > 0) {
-			// One great cactus close by, and the rest smaller the farther out they stand.
 			for (let i = 0; i < Math.ceil(growth * 6); i++) {
 				const y = i === 0 ? 0.8 + at(52) * 0.1 : 0.12 + at(i, 44) ** 1.4 * 0.5;
 				things.push(

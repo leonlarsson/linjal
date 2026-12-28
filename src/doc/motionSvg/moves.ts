@@ -9,7 +9,6 @@ import { eachRow, type IPathRun, Rows } from "./follow";
 
 /** From how a thing is written to where it is at each moment. */
 export interface IMove {
-	/** The first moment it says anything of. */
 	from: number;
 	matrices: Rows;
 }
@@ -19,14 +18,12 @@ const matrixAt = (rows: Rows, at: number) => rows.row(at) as unknown as TMatrix;
 /** How much a matrix grows what it's grown most by. */
 export const mostScaleOf = (matrix: ArrayLike<number>) => {
 	const [a, b, c, d] = [matrix[0], matrix[1], matrix[2], matrix[3]];
-	// The larger of its two stretches.
 	const sum = a * a + b * b + c * c + d * d;
 	const turned = a * d - b * c;
 
 	return Math.sqrt((sum + Math.sqrt(Math.max(sum * sum - 4 * turned * turned, 0))) / 2);
 };
 
-/** The points a path's numbers hold, and how large each piece is that has a size of its own. */
 const pointsOf = (make: string, row: ArrayLike<number>) => {
 	const points: number[] = [];
 	const sizes: number[] = [];
@@ -223,7 +220,6 @@ export const isSameMove = (
 /** A move taken apart: how far its pivot goes, how far round it things turn, and how they grow. */
 export interface ITurn {
 	pivot: TVec;
-	/** Each a row a moment. */
 	places: Rows;
 	angles: Rows;
 	sizes: Rows;
@@ -260,7 +256,6 @@ const pivotOf = (matrices: Rows, isUnseen: (at: number) => boolean): TVec => {
 		return [0, 0];
 	}
 
-	// Grown one way alone, there's a line of such points: the nearest to the corner will do.
 	if (whole < most * most * 1e-6) {
 		return xx >= yy ? [x / xx, 0] : [0, y / yy];
 	}

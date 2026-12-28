@@ -7,7 +7,6 @@ export interface IPlaceOnStage extends ISize {
 
 export interface IVariationLayout {
 	inHand: IPlaceOnStage;
-	/** The close three, then the three further off. */
 	six: IPlaceOnStage[];
 	/**
 	 * Where what was in hand before goes, small, at the left of all of it, and what was gone back
@@ -20,24 +19,20 @@ export interface IVariationLayout {
 
 /** The words over a run of what was in hand before. */
 export const RUN_LABEL_HEIGHT = 18;
-/** How long their longer side is, at least and at most, and how many are at a side. */
 const RUN_SIDES = { least: 56, kept: 84, most: 104 };
 export const MOST_IN_RUN = 4;
 const RUN_GAP = 8;
 
-/** How many times as wide as the others the one in hand is, at least and at most. */
 const LEAST_LARGER = 1.5;
 const MOST_LARGER = 2.4;
 /** A room narrower than this is a phone's. */
 const NARROW = 600;
 /** A room narrower than this is too narrow to keep any of it for what was in hand before. */
 const LEAST_FOR_RUNS = 660;
-/** The room between two, and for the words under each. */
 const GAPS = { roomy: 16, tight: 8 };
 export const CAPTION_HEIGHT = 20;
 
 interface IPlan {
-	/** How many are side by side, and one over the other, beside or over and under the one in hand. */
 	across: number;
 	down: number;
 	/** `over`: rows over and under it. `sides`: a column at each side. `under`: all under it. */
@@ -61,7 +56,6 @@ const runsBeside = (
 	{ edge, tallest, gap, margin }: { edge: number; tallest: number; gap: number; margin: number },
 ): Pick<IVariationLayout, "earlier" | "later"> => {
 	const shape = inHand.width / inHand.height;
-	/** How tall each is with this many in a run. */
 	const heightOf = (count: number) =>
 		Math.min(
 			(tallest - RUN_LABEL_HEIGHT + RUN_GAP) / count - RUN_GAP,
@@ -69,7 +63,6 @@ const runsBeside = (
 			RUN_SIDES.most / Math.max(shape, 1),
 		);
 	const isLargeEnough = (count: number) => heightOf(count) * Math.max(shape, 1) >= RUN_SIDES.least;
-	// As many as can be made out, in a low window.
 	let count = room.width < LEAST_FOR_RUNS ? 0 : MOST_IN_RUN;
 
 	while (count > 0 && !isLargeEnough(count)) {
@@ -83,7 +76,6 @@ const runsBeside = (
 	const height = heightOf(count);
 	const size = { width: Math.floor(height * shape), height: Math.floor(height) };
 	const whole = count * (size.height + RUN_GAP) - RUN_GAP;
-	// Its words level with the top of the one in hand, or round its middle when it's the taller.
 	const spare = inHand.height - whole - RUN_LABEL_HEIGHT;
 	const top = Math.round(inHand.top + RUN_LABEL_HEIGHT + Math.min(spare / 2, 0));
 	const runAt = (left: number) =>
@@ -129,7 +121,6 @@ export const variationLayout = (room: ISize, picture: ISize): IVariationLayout =
 					between / larger,
 					((height - down * gap - (down + 1) * CAPTION_HEIGHT) / (down + larger)) * shape,
 				);
-	/** The widest the one in hand can be with small ones this wide. */
 	const largeIn = ({ kind, across, down }: IPlan, small: number) =>
 		kind === "sides"
 			? Math.min(between - 2 * gap - across * small, (height - CAPTION_HEIGHT) * shape)

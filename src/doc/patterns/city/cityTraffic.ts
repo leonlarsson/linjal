@@ -17,10 +17,8 @@ import { type IPlot, type ITrack, ownRandom } from "./cityPlan";
 /** How often the lights change in one turn of the flow, and how many cars wait at one at most. */
 const LIGHTS = 3;
 const MOST_WAITING = 3;
-/** How much of a light's round a car takes to go on to the next, and how much later the one behind sets off. */
 const DRIVE = 0.41;
 const BEHIND = 0.03;
-/** How far apart cars wait and how far from the crossing the first one does, in plots. */
 const APART = 0.52;
 const STOP = 0.32;
 /** How long, wide and high what drives is, in plots, and where its cabin starts and ends. */
@@ -31,7 +29,6 @@ export const BODIES = {
 
 export type TBody = keyof typeof BODIES;
 
-/** A stretch of a street between two crossings, and how wide those are. */
 interface IStretch {
 	index: number;
 	from: number;
@@ -43,7 +40,6 @@ interface IStretch {
 /** A street as far as cars can go on it without turning round. */
 export interface IRoad {
 	isAlongI: boolean;
-	/** Which street it is, counted as its track is, and where it lies across. */
 	index: number;
 	near: number;
 	wide: number;
@@ -130,7 +126,6 @@ export interface ICar {
 	deal: number;
 }
 
-/** What one is like wherever it is: its shade and its sort. */
 type TLook = Pick<ICar, "shade" | "deal">;
 
 /** When the lights of a crossing change, as a share of their round: near ones change nearly together. */
@@ -145,7 +140,6 @@ interface ITraffic {
 	blockSize: number;
 }
 
-/** A stretch gone along one way: on, or back. */
 interface ILane {
 	stretch: IStretch;
 	goesOn: boolean;
@@ -160,7 +154,6 @@ export const carsOn = (road: IRoad, { seed, flow, share, blockSize }: ITraffic):
 	const waiting = Math.min(MOST_WAITING, Math.floor((shortest - 0.55) / APART));
 	/** Cars keep to the right: the lane that goes on is the nearer one along `i`, the farther along `j`. */
 	const overAt = (goesOn: boolean) => road.near + road.wide * (goesOn === isAlongI ? 0.76 : 0.24);
-	// The way there and the way back are one way round where they're joined at an end.
 	const isJoined = endsAfter || endsBefore;
 	const round = endsAfter && endsBefore ? 2 * stretches.length : 0;
 	const stepOf = ({ stretch: { index }, goesOn }: ILane) =>
@@ -172,7 +165,6 @@ export const carsOn = (road: IRoad, { seed, flow, share, blockSize }: ITraffic):
 	const keyOf = (step: number, goesOn: boolean) =>
 		`${round ? mod(step, round) : step}|${isJoined || goesOn}`;
 	const byStep = new Map(lanes.map((lane) => [keyOf(stepOf(lane), lane.goesOn), lane]));
-	/** How many cars on it's the same one again: all the places, or as many as a short way round allows. */
 	const comesBackAfter = round % LIGHTS === 0 ? LIGHTS : 1;
 	const passed = mod(flow, 1) * LIGHTS;
 	/** When the lights let it out of a stretch, as a share of their round. */
@@ -208,7 +200,6 @@ export const carsOn = (road: IRoad, { seed, flow, share, blockSize }: ITraffic):
 			return;
 		}
 
-		// Round at the end of the street: on into the crossing, half a circle, and back.
 		const radius = Math.abs(end - start) / 2;
 		const { stretch } = here;
 		const [edge, crossing] = before.goesOn

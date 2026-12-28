@@ -87,7 +87,6 @@ export const slabOf = (options: TPattern, out: number) => {
 	return { corners, middle, half, bow: land.horizonCurve * height * 0.25, floor: box.maxY };
 };
 
-/** How much of the way the sides run together going back, the front's edges do going down. */
 const FRONT_LEAN = 0.78;
 
 /** How far in the front's foot is on either side, so far down: seen from above it's a little narrower. */
@@ -117,7 +116,6 @@ export const frontOf = (options: TPattern) => {
 		[left[0] + inward, left[1] + down],
 		[right[0] - inward, right[1] + down],
 	];
-	/** An edge of it from right to left, bowed as the lines are. */
 	const bowedOver = (wide: number): Partial<TEdge> =>
 		bow > 0 ? { handleA: [-wide / 3, -bow * (4 / 3)], handleB: [wide / 3, -bow * (4 / 3)] } : {};
 

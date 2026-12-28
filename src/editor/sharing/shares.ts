@@ -64,9 +64,7 @@ const saveLinks = (links: ISharedLink[]) => {
 
 	try {
 		localStorage.setItem(KEY, JSON.stringify(links));
-	} catch {
-		// Storage unavailable: listed for as long as the page is open.
-	}
+	} catch {}
 };
 
 /** The links this browser shared that haven't expired, newest first. */
@@ -204,7 +202,6 @@ export const stopSharing = async (link: ISharedLink) => {
 	saveLinks(useSharedLinks.getState().links.filter((each) => each.id !== link.id));
 };
 
-/** How long a new link may take to reach every part of the world (KV's eventual consistency). */
 const ARRIVING_SECONDS = 60;
 
 /** How often a link that isn't here yet is asked again, in milliseconds. */
@@ -290,9 +287,7 @@ export const fetchSharedDoc = async (
 
 	try {
 		doc = repairDoc(JSON.parse(text));
-	} catch {
-		// Read below as unreadable.
-	}
+	} catch {}
 
 	if (!doc) {
 		throw new ShareError("What the link holds isn't a document this app can read.");

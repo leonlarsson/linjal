@@ -64,7 +64,6 @@ describe("a loop's frames", () => {
 		const made = madeInTurn(frames, {});
 		expect(made.length).toBeLessThan(50);
 		expect(frames.next({ now: 0, lag: 2, stride: 1, inHand: NONE })).toBeNull();
-		// The playhead moves on: what it passed makes room for what it comes to.
 		const later = madeInTurn(frames, { now: 20 });
 		expect(later[0]).toBe(Math.max(...made) + 1);
 		expect(frames.nearest(0, 0)).toBeNull();
@@ -90,7 +89,6 @@ describe("a loop's frames", () => {
 		expect(frames.next({ ...held, inHand: NONE, isOne: true })).toEqual(first);
 		expect(frames.next({ ...held, inHand: new Set([5]), isOne: true })).toBeNull();
 		expect(frames.next({ ...held, inHand: new Set([5]) })?.isFirst).toBe(false);
-		// While it plays, the one the playhead gets to first.
 		expect(frames.next({ ...held, now: 3, lag: 2, inHand: NONE })).toEqual(first);
 	});
 

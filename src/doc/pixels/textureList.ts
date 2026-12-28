@@ -2,7 +2,6 @@ import type { ITexture } from "./textures";
 
 const RUNNING = [0, 0.5];
 
-/** Brick: walls and floors laid of one or two sizes. */
 const BRICK: readonly ITexture[] = [
 	{ id: "brick", name: "Brick", of: "brick", layout: { kind: "rows", heights: [4], widths: [8] } },
 	{
@@ -144,7 +143,6 @@ const BRICK: readonly ITexture[] = [
 	},
 ];
 
-/** Stone: walls, floors, cliffs and what they're cut from. */
 const STONE: readonly ITexture[] = [
 	{
 		id: "stone-blocks",
@@ -511,7 +509,6 @@ const STONE: readonly ITexture[] = [
 	},
 ];
 
-/** Wood: boards, floors, roofs of it, and the tree itself. */
 const WOOD: readonly ITexture[] = [
 	{
 		id: "planks",
@@ -621,7 +618,6 @@ const WOOD: readonly ITexture[] = [
 	},
 ];
 
-/** What roofs are laid with. */
 const ROOF: readonly ITexture[] = [
 	{
 		id: "roof-tiles",
@@ -671,7 +667,6 @@ const ROOF: readonly ITexture[] = [
 	},
 ];
 
-/** Metal, cloth, and what's woven or worn. */
 const MADE: readonly ITexture[] = [
 	{
 		id: "plates",
@@ -806,7 +801,6 @@ const MADE: readonly ITexture[] = [
 	},
 ];
 
-/** Ground, and what grows or lies on it. */
 const GROUND: readonly ITexture[] = [
 	{
 		id: "grass",

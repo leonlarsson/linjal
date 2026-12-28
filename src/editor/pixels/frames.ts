@@ -45,7 +45,6 @@ export const useOnionSkin = keepOnHotReload("onion-skin", () =>
 	})),
 );
 
-/** The shortest loop that's made for a picture's own frames. */
 const SHORTEST_LOOP = 0.25;
 
 /** Whether anything but this picture's frames moves in a document. */
@@ -68,7 +67,6 @@ export const goToFrame = ({ pixels }: Pick<TPixelShape, "pixels">, frameId: stri
 	}
 
 	state.setPlaying(false);
-	// On one of the document's frames where one falls inside it.
 	const whole = Math.ceil(span.from * framesPerSecond - 1e-4) / framesPerSecond;
 
 	if (whole < span.to) {

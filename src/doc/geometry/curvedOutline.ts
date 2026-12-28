@@ -12,7 +12,6 @@ import type { TPath } from "./path";
  * large it's drawn. To fill by the nonzero rule, as that one.
  */
 
-/** How long the handles of a quarter of a circle are, beside its radius. */
 const QUARTER = 0.5523;
 
 /** Which way a curve runs where it starts and where it ends, as lengths of 1. */
@@ -72,7 +71,6 @@ export const curvedOutline = (chains: IChain[], width: number, cap: string): TPa
 				const [h0, h1] = [halves[i], halves[i + 1]];
 				const start: TVec = [p0[0] + ay * side * h0, p0[1] - ax * side * h0];
 				const end: TVec = [p3[0] + by * side * h1, p3[1] - bx * side * h1];
-				// On the outside of a bend the way is longer, and shorter on its inside.
 				const first = Math.max(1 + side * bendAtStart(p0, p1, p2) * h0, 0.05);
 				const second = Math.max(1 - side * bendAtStart(p3, p2, p1) * h1, 0.05);
 				const [m0, m1] = [(side * slopes[i]) / 3, (side * slopes[i + 1]) / 3];

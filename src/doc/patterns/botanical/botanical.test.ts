@@ -130,7 +130,6 @@ describe("a Botanical pattern", () => {
 		const night = { ...optionsOf({ size: 180, count: 6, angle: -30, cellGap: 0.08 }), box: WIDE };
 		const drooping = { ...randomPattern(13, "botanical"), size: 110, box: BOX };
 
-		// One leaf swings past upright between the first two, and a flower nods over its stem in the last.
 		for (const [options, before, after] of [
 			[night, 0.536, 0.54],
 			[drooping, 0.5, 0.505],
@@ -157,7 +156,6 @@ describe("a Botanical pattern", () => {
 	});
 
 	it("keeps the middle of a wreath empty, right to its center", () => {
-		// The barest place there is, which a flower on a long stalk once took.
 		const { things } = gardenOf({ ...randomPattern(286), box: WIDE }, undefined);
 		const nearest = Math.min(
 			...things.flatMap(({ rounds }) =>
@@ -243,7 +241,6 @@ describe("a Botanical pattern", () => {
 		const both = drawn(optionsOf({}, { plants }));
 		const last = drawn(optionsOf({}, { plants: plants.slice(1) }));
 		expect(last).not.toBe(both);
-		// A plant of a species that's gone is one of those that are left.
 		expect(() => drawn(optionsOf({}, { plants, species: [two] }))).not.toThrow();
 		expect(placedListsOf(optionsOf({}, { plants }))[0].items).toHaveLength(2);
 	});

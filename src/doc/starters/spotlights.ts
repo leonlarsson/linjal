@@ -25,17 +25,14 @@ const DURATION = 8;
 const BEATS = 16;
 const BEAT = DURATION / BEATS;
 
-/** Where the back wall meets the stage floor, and where the floor ends at the stage's front. */
 const FLOOR_TOP = 318;
 const FLOOR_BOTTOM = 372;
 const STAGE_BOTTOM = 398;
-/** The truss the lamps hang from: its two rails. */
 const TRUSS_TOP = 10;
 const TRUSS_BOTTOM = 30;
 /** The height a lamp's head turns at, and how far below that its lens is. */
 const PIVOT_Y = 56;
 const LENS_DROP = 19;
-/** How far a lamp's light reaches, and its beam with it. */
 const REACH = 520;
 
 const ROSE = "#ff3d81";
@@ -94,7 +91,6 @@ const LAMPS = [
 	},
 ];
 
-/** The lights on the floor, which shine up the wall and flash on the beat. */
 const FLOOR_LIGHTS = [
 	{ name: "Left", x: 226, lean: 14, colors: [VIOLET, AMBER, MINT, ROSE] },
 	{ name: "Right", x: 574, lean: -14, colors: [MINT, ROSE, VIOLET, AMBER] },
@@ -191,10 +187,6 @@ const meshOf = (
 	return { points: grid.flat(), edges };
 };
 
-/**
- * A row of a crowd as one outline: people side by side, each a pair of shoulders, a neck
- * and a head, some with an arm up. It runs off the bottom of the page.
- */
 const crowdRow = (baseline: number, size: number, random: () => number): TVec[] => {
 	const outline: TVec[] = [[-20, HEIGHT + 30]];
 	let x = -20 - random() * size;
@@ -235,7 +227,6 @@ const crowdRow = (baseline: number, size: number, random: () => number): TVec[] 
 
 		outline.push([middle - neck, shoulder - head * 0.1]);
 
-		// The head, round from one side of the neck to the other.
 		for (let step = 0; step <= 10; step++) {
 			const angle = Math.PI * (0.72 + (1.56 * step) / 10);
 			outline.push([middle + Math.cos(angle) * head, top + head - Math.sin(angle) * head * -1.08]);
@@ -353,7 +344,6 @@ export const createSpotlightsDoc = (): TDoc => {
 			light: LightSchema.parse({
 				source: "middle",
 				reach: REACH,
-				// Down out of the barrel, on top of the head's own rotation.
 				cone: { enabled: true, angle: 90, width: lamp.widths[0], beam: 0.5 },
 			}),
 		});
@@ -382,8 +372,6 @@ export const createSpotlightsDoc = (): TDoc => {
 		return [clamp, barrel, mouth, lens, yoke, ...bolts];
 	});
 
-	// The floor lights: a can on a foot at the back of the stage, shining up the wall. Their
-	// colour steps on, and they flash with the beat.
 	const floorLightParts = FLOOR_LIGHTS.flatMap((light, index) => {
 		const groupId = groupOf(`${light.name} floor light`);
 		const y = FLOOR_TOP + 4;
@@ -423,7 +411,6 @@ export const createSpotlightsDoc = (): TDoc => {
 			light: LightSchema.parse({
 				source: "middle",
 				reach: 330,
-				// Up out of the can, which leans in towards the middle of the stage.
 				cone: { enabled: true, angle: -90, width: 54, softness: 0.8, beam: 0.3 },
 			}),
 		});
@@ -455,7 +442,6 @@ export const createSpotlightsDoc = (): TDoc => {
 			focus: 0.05,
 		}),
 	});
-	// The floor: wider facets, seen from low down, which the lamps pool on.
 	const floor = newShape({
 		name: "Floor",
 		...meshOf(
@@ -492,7 +478,6 @@ export const createSpotlightsDoc = (): TDoc => {
 		},
 		stroke: noStroke,
 	});
-	// A strip of light along the stage's edge, which changes colour with the lamps.
 	const strip = rectShape(-8, FLOOR_BOTTOM, WIDTH + 16, 2.5, {
 		name: "Edge light",
 		groupId: groups.stageFront.id,
@@ -504,7 +489,6 @@ export const createSpotlightsDoc = (): TDoc => {
 	track(strip, "glow.color", keysOf([ROSE, ICE, AMBER, VIOLET]));
 	track(strip, "opacity", onTheBeat(0.55, 1));
 
-	// The truss: two rails and the bracing between them.
 	const braces: TVec[] = [];
 
 	for (let x = -10, i = 0; x <= WIDTH + 10; x += 20, i++) {
@@ -527,7 +511,6 @@ export const createSpotlightsDoc = (): TDoc => {
 		),
 	];
 
-	// The speakers: a stack at each side of the stage, their cones pushing out on the beat.
 	const speakerParts = [
 		{ name: "Left stack", x: 22 },
 		{ name: "Right stack", x: WIDTH - 22 - 76 },
@@ -578,7 +561,6 @@ export const createSpotlightsDoc = (): TDoc => {
 		return [...cabinets, ...cones];
 	});
 
-	// The booth in the middle of the stage, and who's playing behind it, one arm in the air.
 	const middle = WIDTH / 2;
 	const deckTop = FLOOR_TOP - 34;
 	const player = polylineShape(
@@ -648,8 +630,6 @@ export const createSpotlightsDoc = (): TDoc => {
 		}),
 	);
 
-	// The crowd: three rows as outlines against the stage, the nearest largest and darkest,
-	// each bobbing on the beat a little out of step with the others.
 	const crowd = [
 		{ name: "Back row", baseline: 404, size: 30, color: "#131729", lift: -2.5, offset: 0 },
 		{ name: "Middle row", baseline: 426, size: 40, color: "#0a0c17", lift: -3.5, offset: 1 },
@@ -661,7 +641,6 @@ export const createSpotlightsDoc = (): TDoc => {
 			fill: solid(row.color),
 			stroke: noStroke,
 			cornerRadius: row.size * 0.08,
-			// Locked: they lie over the stage, and a click is meant for what's on it.
 			isLocked: true,
 		});
 		track(shape, "transform.y", onTheBeat(0, row.lift, row.offset));
@@ -669,7 +648,6 @@ export const createSpotlightsDoc = (): TDoc => {
 		return shape;
 	});
 
-	// The edges of the picture fall away into the dark.
 	const vignette = rectShape(0, 0, WIDTH, HEIGHT, {
 		name: "Dark at the edges",
 		fill: {
@@ -684,7 +662,6 @@ export const createSpotlightsDoc = (): TDoc => {
 			span: "shape",
 		},
 		stroke: noStroke,
-		// Locked: it lies over the whole picture, and a click is meant for what's under it.
 		isLocked: true,
 	});
 

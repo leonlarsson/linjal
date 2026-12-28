@@ -64,31 +64,25 @@ const DODGE_GREY = 0.502;
 /** How far past what it doubles the black round the dodging grey reaches, in the document's px. */
 const DODGE_MARGIN = 4;
 
-/** Marks and circles are drawn one by one from here on, sharing the outline that's the same each time. */
 const FEWEST_SHARED = 8;
 
-/** For a drawing used in several places: each cuts it to its own part of the page. */
 const EVERYWHERE: IBounds = { minX: -1e6, minY: -1e6, maxX: 1e6, maxY: 1e6 };
 
 /** How many items are written before the page gets a turn. */
 const ITEMS_PER_TURN = 64;
 
-/** Pixels, and the box of the document they fill. */
 interface IPlacedPixels {
 	box: IBounds;
 	pixels: IPixels;
 }
 
 export interface IPdfArtworkOptions {
-	/** How far past the artboard, each way, it's drawn: what a printer's knife may cut into. */
 	bleed: number;
 	/** A group's glow by itself, blurred but no stronger than it comes, as pixels that fill `box`. */
 	drawGlow: (group: IDrawGroup) => IPlacedPixels | null;
-	/** Shapes drawn as one that a layer then blurs or puts behind glass, likewise. */
 	drawAsPicture: (groups: IDrawGroup[], layer: IDrawLayer) => IPlacedPixels | null;
 	/** How many of the printer's dots, or of a screen's, one of the document's px is across. */
 	pixelsPerUnit: number;
-	/** Lets the page do other things, and stops the export when it's been told to. */
 	breathe: () => Promise<void>;
 	/** Told how much of the drawing is written, from 0 to 1. */
 	onProgress?: (share: number) => void;
@@ -97,13 +91,10 @@ export interface IPdfArtworkOptions {
 export interface IWrittenArtwork {
 	/** The drawing, in the document's own px from the artboard's corner, down the page. */
 	ref: TPdfRef;
-	/** Whether anything in it is see-through or blends, which a page then has to say. */
 	isSeeThrough: boolean;
-	/** How many parts of it had to be pictures. */
 	pictureCount: number;
 }
 
-/** How something is mixed in with what's under it. */
 interface IMix {
 	opacity: number;
 	blend: TBlend;
@@ -120,12 +111,9 @@ interface ICoat {
 	alpha: number;
 }
 
-/** How a path is painted. */
 interface IBrush {
 	operator: TPaintOperator;
-	/** How far its line reaches from the path. */
 	reach: number;
-	/** The circles the path is made of, where each can be drawn by itself. */
 	circles?: ICircle[] | null;
 }
 
@@ -154,7 +142,6 @@ export const drawsAddAsScreen = (list: IDisplayList) => {
 		return [...layers, group].some(({ blend }, depth) => {
 			const isShape = depth === layers.length;
 
-			// A layer is asked about once, by the first of what's in it.
 			if (blend !== "add" || (!isShape && before[depth]?.id === layers[depth].id)) {
 				return false;
 			}
@@ -170,7 +157,6 @@ export const drawsAddAsScreen = (list: IDisplayList) => {
 	});
 };
 
-/** Whether what's drawn as one is a picture in a PDF: blurred, or behind glass. */
 const isPicture = ({ blur, glass }: IDrawLayer) => !!blur || !!glass;
 
 /** How many parts of a drawing are pictures in a PDF: each glow, and each layer that has to be one. */
@@ -201,11 +187,9 @@ const isOpaque = (paint: TResolvedPaint) => {
 	}
 };
 
-/** Whether a hairline of an item's own paint goes under it and its neighbors, as on the canvas. */
 const hasSeam = (item: IDrawItem) =>
 	!!item.fill?.hasSeam && !item.stroke && !item.clip && isOpaque(item.fill.paint);
 
-/** Whether two items are one thing drawn in two places. */
 const isSameDrawing = (one: IDrawItem, other: IDrawItem) =>
 	one.path === other.path &&
 	one.fill === other.fill &&
@@ -287,7 +271,6 @@ const printedGroups = (groups: IDrawGroup[], { matrix, curves }: IPrint, isInk: 
 
 		return toHex({ r: red * 255, g: green * 255, b: blue * 255, a });
 	});
-	// One matrix stays one: that's how a drawing repeated in several places is known.
 	const moved = new Map<TMatrix, TMatrix>();
 	const move = (from: TMatrix) => {
 		const known = moved.get(from) ?? multiply(matrix, from);
@@ -339,18 +322,15 @@ const doOverlap = (circles: ICircle[], extra: number) => {
 	return false;
 };
 
-/** Takes a pattern up as the paint for what's drawn next. */
 const patternText = (content: PdfContent, pattern: TPdfRef, { operator }: IBrush) =>
 	`/Pattern ${operator === "S" ? "CS" : "cs"} ${content.nameOf("Pattern", pattern)} ${operator === "S" ? "SCN" : "scn"}`;
 
-/** The box round a path as it's told, with room for its line. */
 const boxAround = (path: TPath, { reach }: IBrush): IBounds => {
 	const [minX, minY, maxX, maxY] = reachOfPath(path, IDENTITY, reach + 1);
 
 	return { minX, minY, maxX, maxY };
 };
 
-/** A gradient with none of its colors see-through. */
 const withoutAlpha = (paint: TPdfGradient): TPdfGradient => ({
 	...paint,
 	stops: paint.stops.map((stop) => ({ ...stop, color: splitAlpha(stop.color).color })),
@@ -367,7 +347,6 @@ class ArtworkWriter {
 	private readonly colorSpace: TPdfRef;
 	private readonly grain: GrainPictures;
 	private readonly specks = new Map<string, Promise<TPdfRef>>();
-	/** Everything it draws on: the artboard and the bleed round it. */
 	private readonly room: IBounds;
 	private readonly decimals: number;
 	/** The page is covered from edge to edge before anything's drawn on it, so Add can be made. */
@@ -402,8 +381,6 @@ class ArtworkWriter {
 
 		return this.finish(content, this.room);
 	}
-
-	// ------------------------------------------------------------ drawings of their own
 
 	/** What's been drawn, as an object others can show; `isApart` when it's mixed before it is. */
 	private finish(content: PdfContent, box: IBounds, isApart = false) {
@@ -474,9 +451,6 @@ class ArtworkWriter {
 		}
 	}
 
-	// ------------------------------------------------------------ mixing
-
-	/** Draws something faded and blended as one thing, inside its masks. */
 	private async mix(
 		content: PdfContent,
 		mix: IMix,
@@ -703,7 +677,6 @@ class ArtworkWriter {
 		}
 	}
 
-	/** A glow, under what glows: a picture, laid as many times over as it's strong. */
 	private async glow(
 		content: PdfContent,
 		group: IDrawGroup,
@@ -733,7 +706,6 @@ class ArtworkWriter {
 		this.pictureCount += 1;
 	}
 
-	/** Groups drawn as one that's blurred or behind glass: a picture too, mixed in as their layer says. */
 	private async asPicture(
 		content: PdfContent,
 		groups: IDrawGroup[],
@@ -761,7 +733,6 @@ class ArtworkWriter {
 		this.pictureCount += 1;
 	}
 
-	/** Lays a picture across a box. */
 	private picture(content: PdfContent, picture: TPdfRef, box: IBounds, alpha: number) {
 		const { minX, minY, maxX, maxY } = box;
 		this.isSeeThrough = true;
@@ -772,8 +743,6 @@ class ArtworkWriter {
 		content.write(`${content.nameOf("XObject", picture)} Do`);
 		content.restore();
 	}
-
-	// ------------------------------------------------------------ items
 
 	/**
 	 * Items in order, with hairlines of their own paint under a run of surfaces that share edges,
@@ -863,7 +832,6 @@ class ArtworkWriter {
 		leave();
 	}
 
-	/** An item's outline as a hairline of its own paint. */
 	private async seam(content: PdfContent, item: IDrawItem) {
 		if (item.fill) {
 			const scale = scaleOf(item.matrix) || 1;
@@ -941,7 +909,6 @@ class ArtworkWriter {
 		return canOverlap || !doOverlap(circles, extra) ? circles : null;
 	}
 
-	/** Paints a path, in as many coats as its paint takes. */
 	private async coat(
 		content: PdfContent,
 		path: TPath,
@@ -1051,7 +1018,6 @@ class ArtworkWriter {
 		}
 	}
 
-	/** One coat of paint, filling the path or along its line. */
 	private layOn(
 		content: PdfContent,
 		path: TPath,
@@ -1095,7 +1061,6 @@ class ArtworkWriter {
 		return { say: `${parts.join(" ")} ${operator === "S" ? "RG" : "rg"}`, alpha };
 	}
 
-	/** What a gradient's see-through stops let show, from where the content is drawing now. */
 	private async maskBy(content: PdfContent, paint: TPdfGradient, path: TPath, brush: IBrush) {
 		const { minX, minY, maxX, maxY } = boxAround(path, brush);
 		const n = (value: number) => pdfNumber(value, 2);
@@ -1137,7 +1102,6 @@ class ArtworkWriter {
 		return made;
 	}
 
-	/** Specks of grain, as the canvas repeats the same tile. */
 	private grainPattern(paint: Extract<TResolvedPaint, { kind: "grain" }>, matrix: TMatrix) {
 		return this.tilePattern(
 			`${paint.color.slice(0, 7)}|${paint.seed}`,
@@ -1147,7 +1111,6 @@ class ArtworkWriter {
 		);
 	}
 
-	/** The specks of a finish, finer where a place of their tile is several dots across. */
 	private speckPattern(paint: ISpecksPaint, matrix: TMatrix) {
 		const { size, x, y } = paint;
 		const detail = size * scaleOf(matrix) * this.options.pixelsPerUnit > 2 ? 2 : 1;

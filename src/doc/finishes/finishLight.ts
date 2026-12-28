@@ -17,12 +17,6 @@ import {
 } from "./finishParts";
 import type { TFinish } from "./finishSchema";
 
-/**
- * Light on a picture: lamps that fall on it, and the shade where none of them reach. The shade is
- * one sheet with the lamps cut out of it, softly, laid over the picture as a shadow is; or it's
- * strewn in specks or set in dots, closer the darker it is.
- */
-
 type TLight = Extract<TFinish, { kind: "light" }>;
 type TLamp = TLight["lamps"][number];
 
@@ -54,7 +48,6 @@ const lightAt = (sheet: IFinishSheet, lamp: TLamp) => {
 	return (x: number, y: number) => falloff(Math.abs((y - cy) * cos - (x - cx) * sin) / (reach / 2));
 };
 
-/** A lamp as a paint in one color, as strong as its light is in each place. */
 const paintOfLamp = (
 	sheet: IFinishSheet,
 	lamp: TLamp,
@@ -90,7 +83,6 @@ const paintOfLamp = (
 	};
 };
 
-/** A window's light: its panes, as they fall slantwise. */
 const PANES = { columns: 2, rows: 3, bar: 0.09 };
 const panesOf = (sheet: IFinishSheet, lamp: TLamp): TPath => {
 	const [cx, cy] = placeOf(sheet, lamp);
@@ -98,7 +90,6 @@ const panesOf = (sheet: IFinishSheet, lamp: TLamp): TPath => {
 	const way = degToRad(lamp.turn);
 	const [width, height] = [size * 0.62, size];
 	const at = (u: number, v: number): TVec => {
-		// Slanted, and wider the further it has fallen.
 		const x = (u - 0.5) * width * (0.86 + v * 0.28) + (v - 0.5) * height * 0.34;
 		const y = (v - 0.5) * height + (u - 0.5) * width * 0.22;
 

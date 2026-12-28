@@ -12,7 +12,6 @@ const addressInHand = () => {
 	return link && `/patterns/slice#${link}`;
 };
 
-/** One made by hand, as someone new gets, in the window's shape. */
 const startAnew = () => {
 	const size = sizeFor(window.innerWidth, window.innerHeight);
 	startSliceAnew([composedSlice(0, size), composedSlice(1, size)]);

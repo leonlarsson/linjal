@@ -103,7 +103,6 @@ const DITHER = share(
 	},
 );
 
-/** Whether a place in a box is within its rounded corners. */
 const isInRounded = (u: number, v: number, w: number, h: number, radius: number) => {
 	const r = Math.min(radius, w / 2, h / 2);
 	const across = Math.max(r - (u + 0.5), u + 0.5 - (w - r), 0);
@@ -287,7 +286,6 @@ export const DRAW_TOOLS: readonly IPixelTool[] = [
 				c.put(left + u, top + v, of, clamp(shade + by * contrast, 0, SHADES - 1), 0, 0, !isLit);
 
 			for (let u = 0; u < w; u++) {
-				// Two along for every one down, as clean as a slanted line gets in pixels.
 				const reach = Math.floor((half - Math.abs(u + 0.5 - half) + 1) / 2 + 0.25);
 				const first = Math.max(Math.round(topHeight / 2) - reach, 0);
 				const last = Math.min(Math.round(topHeight / 2) + reach, topHeight);
@@ -398,7 +396,6 @@ export const DRAW_TOOLS: readonly IPixelTool[] = [
 				from[1],
 				(x, y) => {
 					const [u, v] = [x - from[0], y - from[1]];
-					// Round, it's lightest where it was pressed.
 					const gone = isRound ? 1 - Math.sqrt((u * u + v * v) / far) : (u * dx + v * dy) / far;
 					const dots = 0.5 + (ditherAt(x, y) - 0.5) * dither;
 					c.put(x, y, c.options.of, Math.floor(clamp(gone, 0, 1) * 6 + dots), 0, 0, true);

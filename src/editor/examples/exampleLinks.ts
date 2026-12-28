@@ -51,7 +51,6 @@ export const examplesBeside = (
 	};
 };
 
-/** How many of its colors a sentence names. */
 const MOST_COLORS_SAID = 4;
 
 /** What an example's page says of itself where a link to it is shown: what it is and what to do with it. */

@@ -43,8 +43,6 @@ import { PaintField } from "../PaintField";
 
 import styles from "../Inspector.module.css";
 
-// ---------------------------------------------------------------- points, edges and surfaces
-
 interface ISelectionSectionProps {
 	shape: TShape;
 	shown: TShape;

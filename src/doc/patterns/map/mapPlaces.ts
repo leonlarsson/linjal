@@ -15,7 +15,6 @@ export interface IMapTown {
 
 export interface IMapRoad {
 	spots: TVec[];
-	/** The town it was built for, by its place in the list. */
 	town: number;
 	isMain: boolean;
 }
@@ -78,7 +77,6 @@ const makePlaces = (
 		return (Math.sqrt(dx * dx + dy * dy) / step) * 50;
 	};
 
-	// Far enough from water to stay dry, near enough to fetch it.
 	const near = new Float64Array(count).fill(99);
 	const queue: number[] = [];
 

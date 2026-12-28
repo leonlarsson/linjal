@@ -55,7 +55,6 @@ import { type IPress, layerToWorkOn, seenUnder, whyNothingAt } from "./under";
  */
 interface IStep {
 	spot: TSpot;
-	/** The tip there, when a pen draws. */
 	pen?: TPenTip;
 }
 
@@ -70,12 +69,10 @@ interface IStroke {
 	onBlock: (IOnBlock & { whole: TPixels }) | null;
 	tool: IPixelTool;
 	options: IToolOptions;
-	/** From the page to the shape's own space, as the shape lay when it was pressed. */
 	inverse: TMatrix;
 	box: IBounds;
 	paint: IPaint;
 	colorIds: readonly string[];
-	/** What the tool sees: the picture as it was. */
 	before: IDrawnPixels;
 	canvas: ICanvas;
 	/** What it keeps to: the pixels selected. */
@@ -84,11 +81,9 @@ interface IStroke {
 	changed: IPixelBox | null;
 	from: TSpot;
 	last: TSpot;
-	/** For what's drawn as one goes. */
 	goTo: ReturnType<typeof strokeWith> | null;
 	/** For what's drawn as one goes: every place it came to, but for the end of a straight part. */
 	path: IStep[];
-	/** With Shift: where the straight part from the last of the path ends for now. */
 	straightTo: IStep | null;
 	/** With Shift pressed first: the end of the stroke before, which a click draws a line from. */
 	joinsFrom: TSpot | null;
@@ -100,7 +95,6 @@ interface IStroke {
 
 let stroke: IStroke | null = null;
 
-/** Where the last stroke drawn as one goes ended. */
 let lastEnd: { shapeId: string; spot: TSpot } | null = null;
 
 /** Which pixel of a picture a place on the page is; it can be off the picture. */
@@ -209,7 +203,6 @@ export const blockStruckAt = (at: TVec): TPlacedBlock | null => {
 	return null;
 };
 
-/** What a stroke goes by of the pointer. */
 type TPlace = Pick<IPointer, "doc" | "shift" | "pressure" | "passed" | "isEraser">;
 
 export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: TPlace) => {
@@ -251,7 +244,6 @@ export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: 
 	const { shade, texture, isLit, mirror, wraps, isFilled, letters, stamp } = options;
 	const tip = tipOf(options, tool);
 	const toolOptions: IToolOptions = {
-		// One of another picture's own colors, say.
 		of: colorIds.includes(options.of) ? options.of : "leaf",
 		shade,
 		texture,
@@ -341,7 +333,6 @@ const straightened = ([ax, ay]: TSpot, [bx, by]: TSpot, isLine: boolean): TSpot 
 		ay + (down < 0 ? -y : y),
 	];
 
-	// Halfway between one of those and the next.
 	if (isLine && slope < 0.236) {
 		return isFlat ? to(long, 0) : to(0, long);
 	}
@@ -356,7 +347,6 @@ const straightened = ([ax, ay]: TSpot, [bx, by]: TSpot, isLine: boolean): TSpot 
 	return to(long, long);
 };
 
-/** Draws the whole stroke again from the paint as it was. */
 const drawAgain = (now: IStroke, draw: (canvas: ICanvas) => void) => {
 	// Where the one before was has to be drawn again too, though this one may not reach it.
 	const undone = now.changed;
@@ -373,7 +363,6 @@ const drawAgain = (now: IStroke, draw: (canvas: ICanvas) => void) => {
 	now.changed = drawn;
 };
 
-/** Draws what's drawn as one goes along other places, and can go on from the last of them. */
 const goAlong = (now: IStroke, path: readonly IStep[]) =>
 	drawAgain(now, (canvas) => {
 		const goTo = strokeWith(now.tool, canvas);
@@ -397,7 +386,6 @@ export const goOnWithStroke = ({ doc, shift: isStraight, pressure, passed = [] }
 	const penAt = (hard: number | undefined) => penTip(pixelOptions(), now.options, hard);
 	const under = spotAt(doc);
 	const pen = penAt(pressure);
-	// A straight part of a stroke starts where Shift was pressed, and one goes on by hand from its end.
 	const start = (tool.dab && path.at(-1)?.spot) || from;
 	const spot = isStraight ? straightened(start, under, !tool.isBoxed) : under;
 	const isStraightStill = isStraight === (now.straightTo !== null);
@@ -431,7 +419,6 @@ export const goOnWithStroke = ({ doc, shift: isStraight, pressure, passed = [] }
 	}
 };
 
-/** Draws all of a stroke that's done, for a frame it wasn't drawn in. */
 const drawWhole = ({ tool, from, last, path, straightTo }: IStroke, canvas: ICanvas) => {
 	tool.press?.(canvas, ...from);
 	tool.drag?.(canvas, from, last);
@@ -468,7 +455,6 @@ export const endStroke = () => {
 
 	if (now.tool.dab) {
 		if (now.joinsFrom && !now.straightTo && now.path.length === 1) {
-			// Shift and a click: a line from where the last stroke ended.
 			now.path = [{ spot: now.joinsFrom }, { spot: now.from }];
 			goAlong(now, now.path);
 		}

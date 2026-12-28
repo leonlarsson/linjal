@@ -33,7 +33,6 @@ const isStyle = (variant: string): variant is TMapStyle =>
 export const mapStyleOf = (variant: string): TMapStyle =>
 	isStyle(variant) ? variant : MAP_STYLES[0];
 
-/** What a style starts with, besides its inks. */
 const startOf = (style: TMapStyle) => {
 	const { count, lineWidth, heavyLineEvery, hasLines = true } = MAP_LOOKS[style];
 
@@ -45,7 +44,6 @@ export const MAP_START = {
 	heavyLineEvery: MAP_LOOKS.hiking.heavyLineEvery,
 };
 
-/** The most land one map shows, in hundreds of its own units each way. */
 const MOST_LAND = 460;
 /** The smallest size a map is drawn at: any smaller, and there'd be too much land to make. */
 export const finestMap = ({ box }: Pick<TPattern, "box">) =>

@@ -64,7 +64,6 @@ const HEADER = Uint8Array.from([
 ]);
 
 interface IStream {
-	/** What its dictionary says besides its length. */
 	entries: string;
 	bytes: Uint8Array;
 }
@@ -91,7 +90,6 @@ export class PdfFile {
 		this.objects[ref - 1] = text;
 	}
 
-	/** A small object; one that says the same as an earlier one is that one. */
 	add(text: string): TPdfRef {
 		const known = this.byText.get(text);
 
@@ -119,7 +117,6 @@ export class PdfFile {
 		const infoRef = this.add(
 			`<</Title${pdfText(info.title)}/Creator${pdfText(info.creator)}/Producer${pdfText(info.creator)}/CreationDate${pdfDate(info.madeAt)}>>`,
 		);
-		// The small ones go together into streams, which says each one's number and where it starts.
 		const small = this.objects.flatMap((object, i) =>
 			typeof object === "string" ? [{ ref: i + 1, text: object }] : [],
 		);
@@ -163,7 +160,6 @@ export class PdfFile {
 				writeStream(i + 1, object);
 			}
 		});
-		// Where everything is: a kind, then a place (in the file, or a stream and a place in it).
 		const listRef = this.reserve();
 		starts.set(listRef, length);
 		const rows = new Uint8Array((listRef + 1) * 7);
@@ -204,7 +200,6 @@ const fingerprintOf = (parts: Uint8Array[]) => {
 	const state = Uint32Array.from([2166136261, 3335557567, 1540483477, 374761393]);
 
 	for (const part of parts) {
-		// Every byte of a small piece, some of a large one: enough to tell two drawings apart.
 		const step = Math.max(Math.floor(part.length / 4096), 1);
 
 		for (let i = 0; i < part.length; i += step) {

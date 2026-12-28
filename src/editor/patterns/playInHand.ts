@@ -28,7 +28,6 @@ export const playInHand = <T extends object>({
 	toLink,
 	fromLink,
 }: IPlayInHandOptions<T>) => {
-	/** The page's while the app is open: the editor or the generator is a click away and back. */
 	const page = keepOnHotReload(name, () => ({
 		history: null as IPictureHistory<T> | null,
 		linked: null as T | null,
@@ -86,7 +85,6 @@ export const playInHand = <T extends object>({
 
 		keepStepsIn(stepsKey, inHand, toLink);
 	};
-	/** The link of the picture the page has, or had when it broke. */
 	const linkInHand = () => {
 		const inHand = now();
 

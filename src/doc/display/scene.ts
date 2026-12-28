@@ -28,12 +28,10 @@ import { lightColorOf, lightConeOf, lightSourceOf } from "./lights";
 import { outlineOf } from "./outlines";
 import { type IPosedShape, type IScene, isAtRest, matrixOfShape, symmetryMatrices } from "./posed";
 
-/** The scenes asked for last, the latest first: the document's, and a shape's being drawn on it. */
 let lastScenes: IScene[] = [];
 
 /** Every shape of the document at `time`. The last two answers are remembered. */
 export const sceneOf = (given: TDoc, time: number): IScene => {
-	// Patterns that move are made as they are at this time first (the same document when none do).
 	const doc = withPatternsAt(given, time);
 	const known = lastScenes.find((scene) => scene.doc === doc && scene.time === time);
 
@@ -70,7 +68,6 @@ export const sceneOf = (given: TDoc, time: number): IScene => {
 	poseTextsOnLines(shapes, byId);
 
 	for (const posed of shapes) {
-		// A light that is a shape shines from where that shape is now, in its colour.
 		const { enabled, lightIds, lightReach } = posed.shape.facets;
 
 		if (!enabled || lightIds.length === 0) {
@@ -86,7 +83,6 @@ export const sceneOf = (given: TDoc, time: number): IScene => {
 				return [];
 			}
 
-			// From the light's own space to the lit shape's.
 			const place = (at: TVec) => applyMatrix(posed.inverse, applyMatrix(light.matrix, at));
 			const lines = from.lines.map(([a, b]): [TVec, TVec] => [place(a), place(b)]);
 			const { opacity } = light.shape;
@@ -113,7 +109,6 @@ export const sceneOf = (given: TDoc, time: number): IScene => {
 					areas: from.areas.map((area) => area.map((outline) => outline.map(place))),
 					box: boundsOf(lines.flat()),
 					reach: ownReach === null ? reach : ownReach / Math.max(scaleOf(posed.matrix), 1e-6),
-					// A light that's faded shines that much less.
 					strength: light.shape.light.isOff ? 0 : light.shape.light.strength * opacity,
 					color: lightColorOf(light.shape),
 				},
@@ -174,14 +169,12 @@ const poseGroups = (doc: TDoc, time: number, shapes: IPosedShape[]) => {
 	const looks = new Map<string, { matrix: TMatrix | null; layer: IDrawLayer | null }>();
 
 	for (const group of lively) {
-		// As its keyframes have it now.
 		const now = poseGroup(doc, group, time);
 		const asOne = now.effects.filter((effect) => effect.enabled && worksOnGroupAsOne(effect.kind));
 		// The middle of everything in it, where its shapes are before any group moves them.
 		let middle: TVec = [0, 0];
 		const isMoved =
 			!isAtRest(group.transform) ||
-			// A pattern's own settings make its shapes again, and move the group nowhere.
 			tracksOfShape(doc, group.id).some(
 				({ property }) => property !== "opacity" && !property.startsWith("pattern."),
 			);
@@ -201,7 +194,6 @@ const poseGroups = (doc: TDoc, time: number, shapes: IPosedShape[]) => {
 			middle = isEmptyBounds(box) ? [0, 0] : [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2];
 		}
 
-		// The effects are worked on a stand-in: a shape at rest around that middle.
 		const standIn = { transform: { ...now.transform }, origin: middle, opacity: now.opacity };
 		applyEffects(standIn as TShape, time, doc.animation.duration, asOne);
 		const matrix = matrixOfShape(standIn);
@@ -221,7 +213,6 @@ const poseGroups = (doc: TDoc, time: number, shapes: IPosedShape[]) => {
 			continue;
 		}
 
-		// The innermost group moves its shapes first, then the one around it moves the result.
 		let outer: TMatrix | null = null;
 		const layers: IDrawLayer[] = [];
 

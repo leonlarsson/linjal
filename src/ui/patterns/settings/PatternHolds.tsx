@@ -34,7 +34,6 @@ const NOT_FOR_GRIDS =
 	"Holds are for one pattern: a grid's are all thrown. Click one to change it alone.";
 
 interface IHoldButtonsProps {
-	/** The pattern the holds are of; none for a grid, which has none. */
 	settings?: TPatternSettings;
 }
 

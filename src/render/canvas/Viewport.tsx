@@ -56,7 +56,6 @@ import styles from "./Viewport.module.css";
 interface IViewportProps {
 	/** There's room for rulers: on a narrow screen the canvas keeps it all. */
 	hasRulers: boolean;
-	/** Asked for where the pointer is, on a right click. */
 	onContextMenu: (at: { x: number; y: number }) => void;
 	/**
 	 * Looking, not editing (a template or a shared link, previewed): no tool is told of
@@ -66,10 +65,8 @@ interface IViewportProps {
 	isViewOnly?: boolean;
 }
 
-/** A canvas the size of the artboard, for showing it pixel for pixel. */
 let pixelCanvas: HTMLCanvasElement | null = null;
 
-/** How much of itself a shape outside the group being worked in shows. */
 const FAINT = 0.25;
 /** How long the playhead has stood still before patterns are drawn from their shapes again, in ms. */
 const SETTLE_MS = 300;
@@ -189,7 +186,6 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 	const showsRulers = useEditor((s) => s.preferences.showsRulers) && hasRulers;
 	const isSpaceHeld = useKeyHold("Space");
 	const spaceHeld = useRef(false);
-	/** Has everything on the canvas be what the document has, for a press that may change it. */
 	const settle = useRef(() => {});
 	useEffect(() => {
 		spaceHeld.current = isSpaceHeld;
@@ -198,7 +194,6 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		isDown: boolean;
 		pan: { from: TVec; view: IView } | null;
 		lastDown: { time: number; at: TVec; count: number } | null;
-		/** Fingers on the canvas, by pointer id, where each is now. */
 		touches: Map<number, TVec>;
 		/** Two fingers: how far apart and where they were when the second landed. */
 		pinch: IPinchStart | null;
@@ -206,7 +201,6 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		pending: { pointer: IPointer; timer: number } | null;
 		/** After a pinch, until every finger is off: what's left of it isn't a tool's drag. */
 		isAfterPinch: boolean;
-		/** A pen has been used: among pixels it draws from then on, and a finger moves the view. */
 		hasPen: boolean;
 	}>({
 		isDown: false,
@@ -352,9 +346,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			}
 
 			lastBuilt = { doc: drawn, time: state.time, pictures, list: built };
-			// What marks over the artwork are drawn by: what the canvas shows under them.
 			const marked = played ? { ...state, doc: played.doc } : state;
-			// While working inside a group, everything outside it is drawn faint.
 			const inside = state.isPlaying ? null : enteredGroupOf(state);
 			let list = built;
 
@@ -376,7 +368,6 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			}
 
 			if (showsPixels) {
-				// The artboard at its own size, then enlarged with hard edges: what a sprite will look like.
 				pixelCanvas ??= document.createElement("canvas");
 
 				if (pixelCanvas.width !== list.width || pixelCanvas.height !== list.height) {
@@ -510,8 +501,6 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 				hasFitted = true;
 				fitArtboard();
 			} else if (hasFitted && (before.width !== width || before.height !== height)) {
-				// What was in the middle of the canvas stays in its middle as a panel opens,
-				// closes or is dragged wider.
 				const { view } = state;
 				state.setView({
 					zoom: view.zoom,
@@ -528,7 +517,6 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		observer.observe(holder);
 		resize();
 
-		// The wheel zooms towards the pointer; a trackpad's two fingers pan, its pinch zooms.
 		const onWheel = (event: WheelEvent) => {
 			event.preventDefault();
 			const box = element.getBoundingClientRect();
@@ -551,7 +539,6 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 
 		const unsubscribe = useEditor.subscribe(schedule);
 		const unsubscribeLook = useLook.subscribe(schedule);
-		// What the overlay shows of pixels goes by these: the frames beside this one, edges, what's picked.
 		const unsubscribeOnion = useOnionSkin.subscribe(schedule);
 		const unsubscribePixels = usePixelOptions.subscribe(schedule);
 		const stopListening = onRedrawRequest(schedule);
@@ -623,7 +610,6 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		}));
 	};
 
-	/** Tells the tool of a finger's press that was held back. */
 	const pressNow = () => {
 		const now = gesture.current;
 		const held = now.pending;
@@ -786,7 +772,6 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			}
 
 			if (now.pinch && now.touches.size >= 2) {
-				// The spot between the fingers stays under them as they spread and move.
 				const { zoom, offset } = pinchedTo(now.pinch, now.touches, {
 					min: MIN_ZOOM,
 					max: MAX_ZOOM,
@@ -807,7 +792,6 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 					return;
 				}
 
-				// The finger is dragging: the tool gets the press where it landed, then the move.
 				pressNow();
 			}
 		}
@@ -912,7 +896,6 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 							: "The arrow keys move a crosshair, or what's selected. Enter clicks, Shift+Enter starts a drag and Enter ends it. F6 goes to the next panel."
 					}
 					tabIndex={0}
-					// A press works the tool and leaves the keyboard to the shortcuts.
 					onMouseDown={(event) => event.preventDefault()}
 					onPointerDown={onPointerDown}
 					onPointerLeave={() => {

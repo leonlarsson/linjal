@@ -113,7 +113,6 @@ export const sharpnessOf = (density = 1) => Math.min(density || 1, SHARPEST);
 const RESTED_MS = 180;
 /** How long a line is looked for in one frame, in ms: what's left of it waits for the next. */
 const PLANNING_MS = 4;
-/** And as the hand lets go. */
 const LAST_PLANNING_MS = 12;
 /** How wide a window the keys make is at the least, as a share of the picture's shorter side. */
 const LEAST_WIDE = 0.12;
@@ -131,7 +130,6 @@ type TGesture =
 	/** Where it's been, in the picture's px. */
 	| { kind: "stroke"; from: TVec; spots: TVec[] }
 	| { kind: "end"; from: TVec; cutId: string; end: 0 | 1; line: TLine }
-	/** The middle of a cut, which bends it. */
 	| { kind: "bend"; from: TVec; cutId: string; line: TLine; bulge: number }
 	| { kind: "line"; from: TVec; cutId: string; line: TLine }
 	| { kind: "slide"; from: TVec; one: IPlacedPiece }
@@ -140,12 +138,9 @@ type TGesture =
 
 interface ISliceStageProps {
 	slice: TSlice;
-	/** The picture's view, and the element it's shown in. */
 	view: ReturnType<typeof usePictureView>;
 	stage: RefObject<HTMLDivElement | null>;
-	/** Asked by the view to draw the picture where a pinch has it. */
 	drawsPinch: RefObject<(place: IPicturePlace) => void>;
-	/** What the next cut opens goes by this, or is the one that's chosen. */
 	seed: number;
 	/** And what the one after that opens by this. */
 	seedAfter: number;
@@ -174,7 +169,6 @@ const turnedTo = ([from, to]: TLine, degrees: number): TLine => {
 	];
 };
 
-/** A line caught by the nearest straight one, or with Shift by the nearest of a few. */
 const caught = (line: TLine, isHeldStraight: boolean): TLine => {
 	const [across, down] = sub(line[1], line[0]);
 	const turn = (Math.atan2(down, across) * 180) / Math.PI;
@@ -199,7 +193,6 @@ const distanceToPath = (at: TVec, path: TVec[]) =>
 		}),
 	);
 
-/** The place in the middle of a cut, by which it's bent. */
 const middleOf = ({ ends, shape }: Pick<IPlacedCut, "ends" | "shape">) =>
 	courseOf(ends, bulgeOf(shape)).at(distance(...ends) / 2);
 
@@ -212,13 +205,9 @@ interface IInHand {
 	/** The line that's being drawn, in the picture's px, and what it was last found to cut. */
 	stroke: IStroke | null;
 	found: IFound | null;
-	/** The search for what it cuts now, which goes on from frame to frame. */
 	search: { draft: IStroke; steps: ReturnType<typeof planningCut> } | null;
-	/** The picture as a cut or a pattern that's moved has it. */
 	slice: TSlice | null;
-	/** Where a pinch has the picture. */
 	place: IPicturePlace | null;
-	/** Where the pointer last was, for the frame to come. */
 	moved: { at: TVec; shiftKey: boolean } | null;
 	/** Whether it has gone far enough to be more than a press. */
 	isUnderWay: boolean;
@@ -272,7 +261,6 @@ export const SliceStage = ({
 	const take = (more: Partial<IInHand>) => {
 		hand.current = { ...hand.current, ...more };
 	};
-	/** The line the arrow keys move. */
 	const [keyLine, setKeyLine] = useState<(IStroke & { cutId: string | null }) | null>(null);
 	const [hovered, setHovered] = useState<string | null>(null);
 	const [pieceUnder, setPieceUnder] = useState<string | null>(null);
@@ -335,7 +323,6 @@ export const SliceStage = ({
 
 	/** The piece a stroke began in, whose other side is what opens however far it goes on. */
 	const beganIn = useRef<string | null>(null);
-	/** The piece it last opened from, which it stays for as long as the line goes through that. */
 	const openedFrom = useRef<string | null>(null);
 	const nextFor = ({ of, shape }: ICutPlan) => {
 		const from =
@@ -495,10 +482,8 @@ export const SliceStage = ({
 			stays.current = { slice, place: placeNow, isStale: false };
 		}
 	};
-	/** The picture as it rests, as fine as it's looked at. */
 	const rest = () => {
 		if (isThere() && stays.current.isStale && moving.current?.hidden && still.current) {
-			// Finer pictures of what's there come up through it.
 			startMoving(sharpness)?.drawImage(still.current, 0, 0);
 		}
 
@@ -626,7 +611,6 @@ export const SliceStage = ({
 		paint.current(performance.now());
 	};
 	useLayoutEffect(() => {
-		// What was let go is the page's now.
 		if (!gesture.current && !wheeled.current && !keyLine) {
 			take({ slice: null });
 		}
@@ -661,7 +645,6 @@ export const SliceStage = ({
 	const isOnPicked = (at: TVec) =>
 		pickedNow && pieceAt(placed, onPicture(at))?.id === pickedNow.piece.id;
 
-	/** The lines and outlines over the picture. */
 	const drawOverIt = (
 		at: IPicturePlace,
 		shown: TSlice,
@@ -749,7 +732,6 @@ export const SliceStage = ({
 		});
 	};
 
-	// The wheel over a picked piece is for its pattern; a run of it is one step to undo.
 	const wheeled = useRef<{ slice: TSlice; rests: number } | null>(null);
 	const settle = () => {
 		if (wheeled.current) {
@@ -797,7 +779,6 @@ export const SliceStage = ({
 	};
 
 	const reachOf = (event: ReactPointerEvent) => (event.pointerType === "touch" ? 2 : 1);
-	/** Whether the place that bends the picked cut is there. */
 	const middleUnder = (at: TVec, reach: number) => {
 		const cut = placed.cuts.find((one) => one.cut.id === picked?.id);
 
@@ -805,14 +786,12 @@ export const SliceStage = ({
 			? distance(inRoom(middleOf(cut)), at) <= END_REACH * reach && cut
 			: undefined;
 	};
-	/** Whether its middle is far enough from its ends, on the screen, for a handle of its own. */
 	const isRoomy = ({ ends }: IPlacedCut) => distance(...ends) * zoom > END_REACH * 6;
 	const endUnder = (at: TVec, reach: number) => {
 		const near = placed.cuts.flatMap(({ cut, ends }) =>
 			([0, 1] as const).map((end) => ({ cut, ends, end, far: distance(inRoom(ends[end]), at) })),
 		);
 
-		// Where several meet, the one that's picked.
 		return near
 			.filter(({ far }) => far <= END_REACH * reach)
 			.sort(
@@ -827,7 +806,6 @@ export const SliceStage = ({
 			.filter(({ far }) => far <= REACH * reach)
 			.sort((one, other) => one.far - other.far)[0]?.one;
 
-	/** The fingers there are, for two on a picked piece. */
 	const touches = useRef(new Map<number, TVec>());
 	const press = (event: ReactPointerEvent) => {
 		if (event.button > 1) {
@@ -836,7 +814,6 @@ export const SliceStage = ({
 
 		stage.current?.setPointerCapture(event.pointerId);
 		const at = inStage(event);
-		// With what the wheel made of it a moment ago, which the page hasn't taken over yet.
 		const inHand = pickedPiece();
 		settle();
 		const isTouch = event.pointerType === "touch";
@@ -848,7 +825,6 @@ export const SliceStage = ({
 		const held = gesture.current;
 
 		if (isTouch && held?.kind === "slide" && touches.current.size === 2) {
-			// Two fingers on the pattern size it.
 			const { laid } = held.one;
 			gesture.current = {
 				kind: "size",
@@ -1015,7 +991,6 @@ export const SliceStage = ({
 		ask();
 	};
 
-	/** Brings what's in hand to where the pointer is: once a frame, whatever it told of in between. */
 	const follow = () => {
 		const now = gesture.current;
 		const { moved } = hand.current;
@@ -1150,7 +1125,6 @@ export const SliceStage = ({
 		...slice.pieces.map(({ id }) => ({ kind: "piece" as const, id })),
 		...slice.cuts.map(({ id }) => ({ kind: "cut" as const, id })),
 	];
-	/** What's said of a line in hand, or of a window. */
 	const noteOf = (shape?: TCutShape) => (shape?.kind === "round" ? "window" : "keyboard");
 	const takeLine = (cutId: string | null) => {
 		const known = placed.cuts.find(({ cut }) => cut.id === cutId);
@@ -1245,7 +1219,6 @@ export const SliceStage = ({
 			hold(sizedBy(now, by, middle));
 		}
 	};
-	/** A line in hand bent one way, then the other, then round. */
 	const bend = () => {
 		if (!keyLine) {
 			return;

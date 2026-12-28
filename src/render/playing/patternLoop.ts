@@ -61,7 +61,6 @@ export const frameNowOf = ({ count, clock }: IPatternLoop) => {
 	return clock.isRunning() ? frame % count : Math.min(frame, count);
 };
 
-/** How many frames ahead of the playhead are enough for a loop that's made as fast as it plays. */
 const WELL_AHEAD = 90;
 
 /**
@@ -79,7 +78,6 @@ export const strideFor = (perSecond: number) => {
 };
 
 interface INextFrame {
-	/** The frame at the playhead, and how many it moves on while one is made; none while it's held. */
 	now: number;
 	lag: number;
 	stride: number;
@@ -95,7 +93,6 @@ export interface IFrameToMake {
 	 * whole at 30. Making it mustn't hold up what plays.
 	 */
 	canWait: boolean;
-	/** It's the one the playhead is on, or gets to first. */
 	isFirst: boolean;
 }
 

@@ -23,7 +23,6 @@ export const guillocheKind: IPatternKind = {
 	picture: { size: 4, lineWidth: 0.6 },
 	// Whole hairlines: dots or a heavy line carried over from another kind would clog the weave.
 	startsWith: { size: 7, lineWidth: 0.9, lineStyle: "solid" },
-	// The paper or the metal first, then the inks.
 	colorSets: [
 		{ name: "Treasury", colors: ["#f1efe3", "#1d5b4c", "#b4532f", "#2c4f86"] },
 		{ name: "Night gold", colors: ["#0c1322", "#8fb0c9", "#e9d9a6", "#c08a3a"] },

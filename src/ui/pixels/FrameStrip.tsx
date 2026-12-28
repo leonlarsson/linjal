@@ -36,7 +36,6 @@ import styles from "./FrameStrip.module.css";
 
 const THUMB_HEIGHT = 44;
 
-/** One frame as it looks, small. */
 const FramePicture = ({ pixels, frameId }: { pixels: TPixels; frameId: string }) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const isNear = useIsNear(canvas);
@@ -250,7 +249,6 @@ export const FrameStrip = () => {
 
 			<div ref={row} className={styles.row}>
 				{ordered.map(({ id }, i) => {
-					// By where it'd be, while one is dragged.
 					const number = i + 1;
 
 					return (
@@ -268,7 +266,6 @@ export const FrameStrip = () => {
 							aria-pressed={id === shown}
 							onPointerDown={drag(id)}
 							onClick={(event) => {
-								// The pointer's press has done it; this is the keyboard's.
 								if (event.detail === 0) {
 									pickFrame(pixels, shown, id);
 									goToFrame(shape, id);

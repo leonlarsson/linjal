@@ -35,7 +35,6 @@ describe("gradient stops", () => {
 	});
 
 	it("simplifies away the stops that change nothing, and keeps those that do", () => {
-		// A straight blend sampled at twenty stops is two stops.
 		const sampled = Array.from({ length: 21 }, (_, i) => ({
 			offset: i / 20,
 			color: colorAtOffset(
@@ -47,7 +46,6 @@ describe("gradient stops", () => {
 			),
 		}));
 		expect(simplifyStops(sampled, 1.5).map((stop) => stop.offset)).toEqual([0, 1]);
-		// A bump in the middle stays.
 		const bumped = sampled.map((stop, i) => (i === 10 ? { ...stop, color: "#ff0000" } : stop));
 		const kept = simplifyStops(bumped, 1.5).map((stop) => stop.offset);
 		expect(kept).toContain(0.5);
@@ -98,11 +96,8 @@ describe("gradient stops", () => {
 			{ offset: 1, color: "#ffffff" },
 		];
 		const blue = recolorStops(band, [1, 2], 2, "#0040ff");
-		// The main stop is the colour asked for; the darker one is the same blue, as dark as it was.
 		expect(blue.map((stop) => stop.color)).toEqual(["#000000", "#002080", "#0040ff", "#ffffff"]);
-		// Alone, a stop just takes the colour.
 		expect(recolorStops(band, [0], 0, "#123456")[0].color).toBe("#123456");
-		// See-through follows too.
 		expect(recolorStops(band, [1, 2], 2, "#ffc00080")[1].color).toBe("#80600080");
 	});
 });

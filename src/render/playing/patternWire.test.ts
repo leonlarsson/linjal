@@ -22,7 +22,6 @@ const listOf = (kind: TPatternKind, flowShift = 0, hour = 9) => {
 	);
 };
 
-/** A worker and its place on the page: what's sent is copied as it is between the two. */
 const newLine = (pool?: TOutlinePool) => {
 	const send = newListSender();
 	const receive = newListReceiver(pool);
@@ -81,7 +80,6 @@ describe("handing lists from a worker to the page", () => {
 		const list = listOf("contours");
 		const [group] = list.groups;
 		const [item] = group.items;
-		// The same outline twice, and another just like it.
 		const twice = { ...list, groups: [{ ...group, items: [item, item, structuredClone(item)] }] };
 		const pathsThrough = (pool?: TOutlinePool | null) =>
 			pathsOf(openedList(newListReceiver(pool)(structuredClone(newListSender()(twice)))));

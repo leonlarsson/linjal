@@ -8,7 +8,6 @@ import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 
 import { type ITilePicture, useTilePictures } from "./useTilePictures";
 
-/** How far into its loop a motion's picture is: well away from the pattern at rest. */
 const SHOWN_AT = 0.4;
 
 /** How a motion is played on its tile: few pictures, since each is drawn first. */

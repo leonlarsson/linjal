@@ -58,7 +58,6 @@ export const openPatternPlayer = (onReady: () => void): IPatternPlayer | null =>
 		onReady,
 		...(isSmall ? MOST_KEPT_SMALL : MOST_KEPT),
 	});
-	/** A page out of sight is the first a browser closes when memory runs short. */
 	const onHide = () => {
 		if (document.visibilityState === "hidden") {
 			window.clearTimeout(resting);

@@ -14,7 +14,6 @@ interface ISliceTopProps {
 	/** The picture as a link, which is what follows a `#`. */
 	linkNow: () => string;
 	steps: IUndoButtonsProps;
-	/** The way back to the picture as a link had it, and whether it's that now. */
 	back: { isThere: boolean; onBack: () => void } | null;
 	onOpen: () => void;
 	onAbout: () => void;

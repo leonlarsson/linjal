@@ -47,11 +47,9 @@ export interface IPictureReader {
 
 const CHANNELS = [0, 1, 2];
 
-/** How much better a part has to be to be taken from farther off the middle, or off a place asked for. */
 const MIDDLE_PULL = 0.02;
 const NEAR_PULL = 0.25;
 
-/** How far a list of values spreads: its variance. */
 const spreadOf = (values: ArrayLike<number>) => {
 	let [sum, squares] = [0, 0];
 
@@ -63,7 +61,6 @@ const spreadOf = (values: ArrayLike<number>) => {
 	return squares / values.length - (sum / values.length) ** 2;
 };
 
-/** Each pixel's sum with all that's above and left of it, in one channel, and how far it spreads. */
 const sumsOf = ({ data, width, height }: IPixels, channel: number) => {
 	const sums = new Float64Array((width + 1) * (height + 1));
 	const values = new Uint8Array(width * height);
@@ -82,18 +79,13 @@ const sumsOf = ({ data, width, height }: IPixels, channel: number) => {
 	return { sums, spread: spreadOf(values) };
 };
 
-/** How coarsely colors are told apart: three bits a channel. */
 const BITS = 3;
-/** How many pixels across a render is read at for its colors: enough for any window. */
 const READ_ACROSS = 120;
-/** How many places a window is tried at, each way. */
 const PLACES = 9;
 /** How far in from a window's edges its inside begins, as a share of its size. */
 const INSET = 0.15;
-/** A window with this much of its inside covered is full enough. */
 const FULL = 0.05;
 
-/** Each pixel's color in coarse steps, a pixel now and then, and how much there is of each. */
 const colorsOf = ({ data, width, height }: IPixels) => {
 	const step = Math.max(Math.floor(width / READ_ACROSS), 1);
 	const [across, down] = [Math.floor(width / step), Math.floor(height / step)];
@@ -207,7 +199,6 @@ export const readPicture = (pixels: IPixels): IPictureReader => {
 	return { keptWhenSmaller, partLike };
 };
 
-/** How far a picture's pixels are from its own average color, all in all: how much there is in it. */
 const strengthOf = ({ data }: IPixels) => {
 	let away = 0;
 
@@ -251,7 +242,6 @@ export const changeBetween = (one: IPixels, other: IPixels) => {
 	return change / one.data.length / strength;
 };
 
-/** How much has to be different for someone to see it. */
 const LEAST_CHANGE = 0.14;
 
 /**
@@ -309,7 +299,6 @@ export const changedShareOf = (one: IPixels, other: IPixels) => {
 /** Two pictures' light and dark go together this much where they lie in the same places, of 1. */
 const LAID_ALIKE = 0.8;
 
-/** How far each pixel's brightness is from the picture's own middle. */
 const lightIn = ({ data }: IPixels) => {
 	const light = Array.from(
 		{ length: data.length / 4 },
@@ -378,7 +367,6 @@ const neverFalls = (values: number[]) =>
  */
 export const looksLikeMore = (seen: IPixels[], of: "size" | "count") => {
 	const edges = seen.map(edgesIn);
-	// Marks as strong with fewer edges to them are larger ones.
 	const sizes = seen.map((one, i) => strengthOf(one) / Math.max(edges[i], 0.1));
 
 	return (

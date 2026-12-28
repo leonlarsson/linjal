@@ -78,7 +78,6 @@ const SCALES = ["0.5", "1", "2", "3", "4", "8", "16"] as const;
 /** A frame rate as it's shown: a GIF's 33⅓ is "33.3". */
 const rateLabel = (rate: number) => String(Math.round(rate * 10) / 10);
 
-/** Whether two moments are one: they come from sums of frames' lengths. */
 const isSoon = (a: number, b: number) => Math.abs(a - b) < 1e-3;
 
 /** The longest side of the preview, in px. */
@@ -97,7 +96,6 @@ interface IPreviewProps {
 	span: ISpan;
 }
 
-/** What will be exported, small: the frame, or the loop playing. */
 const Preview = ({ doc, isAnimated, isHeld, time, framesPerSecond, span }: IPreviewProps) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const scale = Math.min(PREVIEW_SIZE / doc.width, PREVIEW_SIZE / doc.height);
@@ -129,9 +127,7 @@ const Preview = ({ doc, isAnimated, isHeld, time, framesPerSecond, span }: IPrev
 		const started = performance.now() - played.current;
 		let request = 0;
 		const tick = () => {
-			// Frame by frame, as the export will be.
 			const count = frameCountOf(doc, framesPerSecond, span);
-			// What plays once stops on its last frame for a while, and is then shown again.
 			const held = span.playback === "once" ? Math.round(framesPerSecond * HELD_SECONDS) : 0;
 			played.current = performance.now() - started;
 			const frame = Math.floor((played.current / 1000) * framesPerSecond);
@@ -175,14 +171,12 @@ const FRAME_RATE_HINTS: Partial<Record<TExportFormat, string>> = {
 	spriteSheet: "Uses the document's frame rate.",
 };
 
-/** What a file does at the end of its part. */
 const PLAYBACKS: { value: TPlayback; label: string }[] = [
 	{ value: "loop", label: "Loop" },
 	{ value: "backAndForth", label: "Back and forth" },
 	{ value: "once", label: "Once" },
 ];
 
-/** What each choice does to a file that plays by itself: a GIF, an animated SVG. */
 const PLAYBACK_ABOUT: Record<TPlayback, string> = {
 	loop: "Starts over at the end, for as long as it's shown, even when Loops is 1.",
 	backAndForth:
@@ -223,7 +217,6 @@ interface IExportDocDialogProps {
 	doc: TDoc;
 	/** Where the playhead is, which a still export starts on. */
 	time: number;
-	/** What it was asked for as: an animation opens on a format that moves, a print on PDF. */
 	wants?: TWantedExport;
 	onClose: () => void;
 }
@@ -262,7 +255,6 @@ export const ExportDocDialog = ({
 	// The rate picked for each format; a format not picked for yet starts on its own best.
 	const [pickedRates, setPickedRates] = useState<Partial<Record<TExportFormat, number>>>({});
 	const [quality, setQuality] = useState<TVideoQuality>("best");
-	// How fast an animated export plays: slower makes the file longer.
 	const [speedText, setSpeedText] = useState("1");
 	// The part of the loop an animated export holds, in the document's own seconds.
 	const { duration } = whole.animation;
@@ -272,7 +264,6 @@ export const ExportDocDialog = ({
 		last: "end",
 	});
 	const [pickedPlayback, setPickedPlayback] = useState<TPlayback>();
-	// How long the file is, as whole loops: a number of them, or a length to come nearest to.
 	const [wantedLoops, setWantedLoops] = useState<TWantedLoops>({ loops: 1 });
 	const [print, setPrint] = useState(() => startingPrintSettings(whole));
 	// How large a PNG or an SVG says it is: as many px as it has, until a unit is picked.
@@ -315,7 +306,6 @@ export const ExportDocDialog = ({
 	const doc = format.isAnimated ? retimed : whole;
 	const rates = frameRatesOf(format.id, doc);
 	const rate = pickedRates[format.id] ?? defaultFrameRateOf(format.id, doc);
-	// The same part in the slowed or sped-up loop.
 	const [from, to] = [range.start / speed, range.end / speed];
 	const span = useMemo(
 		() => spanOf(doc, { start: from, end: to, playback }),
@@ -470,7 +460,6 @@ export const ExportDocDialog = ({
 					return;
 				}
 
-				// Cancel and Esc stop an export first, and leave its settings to be changed.
 				if (isBusy) {
 					stopper.current?.abort();
 				} else {
@@ -877,7 +866,6 @@ export const ExportDocDialog = ({
 
 /** File → Export: the picture or the loop, as a file. */
 export const ExportDialog = () => {
-	// Print is the same dialog, opened on PDF.
 	const isPrint = useEditor((s) => s.dialog === "print");
 	const isOpen = useEditor((s) => s.dialog === "export") || isPrint;
 	const setDialog = useEditor((s) => s.setDialog);

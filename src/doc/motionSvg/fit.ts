@@ -10,7 +10,6 @@ import type { TEaseCurve } from "../schema/animation";
 
 /** Rows of numbers, one a moment, end to end in one array. */
 export interface IRows {
-	/** How many numbers a row has. */
 	size: number;
 	count: number;
 	data: ArrayLike<number>;
@@ -26,9 +25,7 @@ export interface IKey {
 interface IFitOptions {
 	/** When each row is, from 0 to 1. Two at the same time are a jump. */
 	times: ArrayLike<number>;
-	/** How far off a number may be: one for them all, or one for each of a row's. */
 	tolerance: number | ArrayLike<number>;
-	/** Rows nobody sees (what they say is out of sight just then), which may come out as anything. */
 	isUnseen?: (at: number) => boolean;
 	/** Whether a pair of a row's numbers, from the `i`th on, may be this far off all the same. */
 	slides?: (at: number, i: number, offX: number, offY: number) => boolean;
@@ -37,7 +34,6 @@ interface IFitOptions {
 /** The order rows are looked at in: far apart first, so a stretch that isn't even is found out soon. */
 const STRIDES = [16, 4, 1];
 
-/** Whether the rows between two lie on the straight way from one to the other. */
 const isEven = (rows: IRows, from: number, to: number, options: IFitOptions) => {
 	const { size, data } = rows;
 	const { times, tolerance, isUnseen, slides } = options;
@@ -124,7 +120,6 @@ const missOf = (curve: TEaseCurve, shares: number[], values: number[]) => {
 	return most;
 };
 
-/** As it's written: three decimals say where a handle is well enough. */
 const written = (curve: TEaseCurve) =>
 	curve.map((value) => Math.round(clamp01(value) * 1000) / 1000) as TEaseCurve;
 
@@ -143,7 +138,6 @@ const curveThroughAll = (
 	let least = tolerance;
 
 	for (let go = 0; go < 14; go++) {
-		// Two unknown handles, the same sums for across and up.
 		let aa = 0;
 		let ab = 0;
 		let bb = 0;
@@ -188,7 +182,6 @@ const curveThroughAll = (
 			}
 		}
 
-		// Each place's nearest spot on the curve just found, by a step of Newton's.
 		for (let i = 0; i < steps.length; i++) {
 			const t = steps[i];
 			const u = 1 - t;
@@ -240,7 +233,6 @@ const alongOneWay = (rows: IRows, from: number, to: number, options: IFitOptions
 	const [a, b] = [from * size, to * size];
 	const allowed = (i: number) => (typeof tolerance === "number" ? tolerance : tolerance[i]);
 	let whole = 0;
-	// How far the farthest number goes, in tolerances: what the curve itself may be off by.
 	let reach = 0;
 
 	for (let i = 0; i < size; i++) {
@@ -311,7 +303,6 @@ const easedCurve = (rows: IRows, from: number, to: number, options: IFitOptions)
 	);
 };
 
-/** One of the samples, as a key. */
 const sampled = (
 	{ size, data }: IRows,
 	{ times }: IFitOptions,
@@ -340,7 +331,6 @@ const evenPlaces = (rows: IRows, options: IFitOptions) => {
 export const evenKeys = (rows: IRows, options: IFitOptions): IKey[] =>
 	evenPlaces(rows, options).map((at) => sampled(rows, options, at));
 
-/** A row at any time, between two samples where it's between them. */
 const rowAt = ({ size, count, data }: IRows, { times }: IFitOptions, time: number) => {
 	let low = 0;
 	let high = count - 1;
@@ -368,7 +358,6 @@ const rowAt = ({ size, count, data }: IRows, { times }: IFitOptions, time: numbe
 	return row;
 };
 
-/** How much of the way from the sample to the nearest fit a key goes: half the miss on each side. */
 const LEANING = 0.75;
 
 /**
@@ -393,7 +382,6 @@ const fittedAt = (
 				? Float64Array.from({ length: size }, (_, j) => data[lastRow * size + j])
 				: rowAt(rows, options, time),
 	);
-	// Least squares over the keys' values: each sample has a say in the two keys around it.
 	const LOOSELY = 1e-3;
 	const main = new Float64Array(n).fill(LOOSELY);
 	const side = new Float64Array(n);
@@ -596,7 +584,6 @@ export const easedKeys = (rows: IRows, options: IFitOptions): IKey[] => {
 
 	for (let at = 0; at < last; ) {
 		const even = farthest(at, last, (to) => isEven(rows, at, to, options));
-		// As far as everything goes one way, and back from there to where a curve follows it.
 		let to = farthest(at, last, (end) => alongOneWay(rows, at, end, options) !== null);
 		let curve: TEaseCurve | null = null;
 		const least = even + Math.max(Math.round((even - at) / 2), 1);

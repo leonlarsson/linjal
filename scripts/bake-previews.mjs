@@ -59,7 +59,6 @@ const OUT = `${ROOT}public/og-patterns/`;
 const ART = `${ROOT}scripts/preview-art/`;
 const OVERPRINT_STILL_OUT = `${ROOT}src/ui/overprint/offered.webp`;
 const SLICE_STILLS_OUT = `${ROOT}src/ui/slice/pictures/`;
-/** The rooms the slice page's first picture is made for, and how wide its files are, in pixels. */
 const SLICE_STILLS = [
 	{ name: "widest", width: 2700, height: 1000, widths: [1500, 2600] },
 	{ name: "broad", width: 2400, height: 1000, widths: [1500, 2600] },
@@ -71,10 +70,8 @@ const SLICE_STILLS = [
 ];
 const EXAMPLES_OUT = `${ROOT}public/og-examples/`;
 const TILES_OUT = `${ROOT}public/example-tiles/`;
-/** An example's small picture: what's of its preview above the name, as sharp as a phone shows it. */
 const TILE = { width: 560, height: 315, left: 120, across: 960, quality: 0.6 };
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
-/** What examples are made at. */
 const EXAMPLE = { width: 1920, height: 1080 };
 /** A kind's is as large as a page's own, and there are many: smaller files, but for the finest. */
 const TRIES_OF_KIND = [
@@ -174,7 +171,6 @@ const asked = process.argv.slice(2);
 /** The mark without the dark tile it stands on as an icon, which would show over a picture. */
 const mark = readFileSync(`${ROOT}public/favicon.svg`, "utf8").replace(/<rect[^>]*\/>/, "");
 
-/** Run in the app's page: one of the slice page's pictures made by hand, in a size of its own. */
 const sliceIn = (app, { which = 0, width, height, across, type = "image/png", quality = 0.72 }) =>
 	app.evaluate(
 		async (of) => {
@@ -227,7 +223,6 @@ const printIn = (app, id, width, type) =>
 		{ id, width, type },
 	);
 
-/** An example's card: the picture across all of it, and its name on a label in the corner. */
 const exampleCardOf = ({ app, name, picture, top }) => `<!doctype html>
 <style>
 	@font-face { font-family: Inter; font-weight: 100 900; src: url(data:font/woff2;base64,${font}); }
@@ -281,7 +276,6 @@ const drawnIn = (app, id, { scale, height, at }) =>
 		{ id, scale, height, at },
 	);
 
-/** An example's small picture, made of its preview. */
 const saveTile = async (card, id) => {
 	const preview = readFileSync(`${EXAMPLES_OUT}${id}.jpg`).toString("base64");
 	const small = await card.evaluate(
@@ -300,7 +294,6 @@ const saveTile = async (card, id) => {
 	writeFileSync(`${TILES_OUT}${id}.webp`, Buffer.from(small.split(",")[1], "base64"));
 };
 
-/** The card as a file, at the first of these that's small enough, or the last. */
 const savedAt = async (card, tries, file) => {
 	let bytes;
 
@@ -463,8 +456,6 @@ try {
 			continue;
 		}
 
-		// As wide as the card, twice as fine and made smaller by the browser, and a little cut above
-		// and below, its focus as near the middle as it gets.
 		const height = (SIZE.width * EXAMPLE.height) / EXAMPLE.width;
 		const picture = await drawnIn(app, id, { height: height * 2, at });
 		const top = Math.min(Math.max(SIZE.height / 2 - focus[1] * height, SIZE.height - height), 0);

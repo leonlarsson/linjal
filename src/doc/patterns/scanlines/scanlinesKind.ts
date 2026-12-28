@@ -23,7 +23,6 @@ export const scanlinesKind: IPatternKind = {
 	sizeRange: [6, 300],
 	picture: { size: 11, scanlines: PICTURED_SCANLINES },
 	simpleOwn: ["scanlines.strokeLayout"],
-	// The dark of the glass, then a color for each stroke of a cell.
 	colorSets: [
 		{ name: "Color tube", colors: ["#040406", "#ff2a1c", "#34f56e", "#2430ff"] },
 		{ name: "White tube", colors: ["#050508", "#dfe7ff", "#1a20e0", "#ff4130"] },

@@ -2,7 +2,6 @@ import type { TMapPiece } from "#/doc/patterns/map/mapSchema";
 
 import styles from "../PatternSettings.module.css";
 
-/** Each thing put on a map, as a line drawing. */
 const LINES: Record<TMapPiece["kind"], string> = {
 	hill: "M-0.7 0.35C-0.4 0.3-0.3-0.35 0-0.35C0.3-0.35 0.4 0.3 0.7 0.35",
 	volcano: "M-0.7 0.38L-0.2-0.32H0.2L0.7 0.38M-0.2-0.32L0-0.14L0.2-0.32",

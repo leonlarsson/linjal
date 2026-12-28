@@ -9,7 +9,5 @@ export const pictureReady = async (
 
 	try {
 		await image.decode();
-	} catch {
-		// It's fetched again where it's shown.
-	}
+	} catch {}
 };

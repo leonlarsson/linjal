@@ -8,7 +8,6 @@ import { FinishesSchema, type TFinish } from "./finishSchema";
 export interface IFinishLook {
 	id: string;
 	name: string;
-	/** What it makes of a picture, in a sentence. */
 	hint: string;
 	finishes: TFinish[];
 }
@@ -141,7 +140,6 @@ export const lookOfFinishes = (finishes: TFinish[]) => {
 	return FINISH_LOOKS.find((one) => JSON.stringify(one.finishes) === given) ?? null;
 };
 
-/** How many times as coarse each is drawn in a picture a finger wide, where it'd be lost as it is. */
 const COARSER = {
 	grain: 5,
 	misprint: 4,

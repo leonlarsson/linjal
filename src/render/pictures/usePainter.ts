@@ -10,19 +10,15 @@ import { type IDrawn, type IPlacing, isSamePlace, isWholeIn, REST_MS } from "./r
 /** What the page shows of a picture drawn elsewhere. */
 export interface IPainted {
 	picture: IPatternPicture;
-	/** How large the picture is, in its own pixels. */
 	width: number;
 	height: number;
-	/** Drawn last, for where the picture was then. */
 	window: IDrawn;
-	/** The last that had all of the picture in it, coarse as it may be from here. */
 	whole: IDrawn | null;
 }
 
 interface IAsked {
 	id: number;
 	picture: IPatternPicture;
-	/** How large the picture is, and the canvas it's for. */
 	whole: { width: number; height: number };
 	width: number;
 	height: number;

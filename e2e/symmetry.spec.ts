@@ -42,7 +42,6 @@ const openBlank = async (page: Page) => {
 	await fitView(page);
 };
 
-/** A curve out from near a center, in many small steps, as a hand draws it. */
 const curveFrom = ([x, y]: TSpot, size = 1) =>
 	Array.from({ length: 41 }, (_, i): TSpot => {
 		const share = i / 40;
@@ -102,7 +101,6 @@ const isDrawnAt = async (page: Page, [x, y]: TSpot) => {
 	);
 };
 
-/** Where a place shows in each copy of an upright kaleidoscope. */
 const copiesOf = ([x, y]: TSpot, copyCount: number, center = CENTER): TSpot[] => {
 	const [dx, dy] = [x - center[0], y - center[1]];
 	const reach = Math.hypot(dx, dy);
@@ -110,7 +108,6 @@ const copiesOf = ([x, y]: TSpot, copyCount: number, center = CENTER): TSpot[] =>
 	const step = (Math.PI * 4) / copyCount;
 
 	return Array.from({ length: copyCount }, (_, i) => {
-		// Every other one is its mirror image across the upright line.
 		const at = Math.floor(i / 2) * step + (i % 2 === 0 ? angle : -angle);
 
 		return [center[0] + reach * Math.sin(at), center[1] - reach * Math.cos(at)];
@@ -179,7 +176,6 @@ test("Escape gives up a line, and the pen, shapes and dots repeat too", async ({
 	]);
 
 	await page.keyboard.press("p");
-	// The first point is pulled onto the upright mirror line.
 	const corners: TSpot[] = [
 		[453, 200],
 		[540, 180],
@@ -215,7 +211,6 @@ test("Escape gives up a line, and the pen, shapes and dots repeat too", async ({
 		{ ...repeated, name: "Ellipse", hasEdges: true },
 		{ ...repeated, name: "Dots", hasEdges: false },
 	]);
-	// Where the pen's first point is on the page: its shape is turned round the center.
 	const startX = await read(page, (s) => {
 		const { origin, points, transform } = s.doc.shapes[0];
 		const angle = (transform.rotation * Math.PI) / 180;
@@ -299,7 +294,6 @@ test("lines take the colors of a set in turn, glow, and turn against each other"
 	await act(page, (s) => s.setPlaying(false));
 });
 
-/** Opens a drawing made elsewhere with the mode on, as a page that hands one over does. */
 const handOver = (page: Page) =>
 	page.evaluate(async () => {
 		const { openWithSymmetry } = (await import(

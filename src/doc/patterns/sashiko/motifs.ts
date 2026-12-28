@@ -14,15 +14,12 @@ import { distance, seededRandom, TAU, type TVec } from "#/lib/math";
 /** A line of a motif from one place to the next: straight, or along a curve given closely. */
 export interface IMotifLine {
 	spots: TVec[];
-	/** Which of the motif's sorts of line it is, for threads that change by it. */
 	part: number;
 }
 
 export interface IMotif {
-	/** The two steps from one repeat to the next. */
 	repeat: [TVec, TVec];
 	lines: IMotifLine[];
-	/** Every line is one stitch, as in one-stitch sashiko, where rows of running stitch make steps. */
 	isOneStitch?: boolean;
 }
 
@@ -33,7 +30,6 @@ const line = (from: TVec, to: TVec, part = 0): IMotifLine => ({ spots: [from, to
 /** How many straight pieces a curve is kept in for each quarter turn: finer than any stitch. */
 const PIECES_PER_QUARTER = 12;
 
-/** An arc round a middle, from one angle to another. */
 const arc = (middle: TVec, radius: number, from: number, to: number, part = 0): IMotifLine => {
 	const pieces = Math.max(
 		Math.ceil((Math.abs(to - from) / (TAU / 4)) * PIECES_PER_QUARTER),
@@ -52,7 +48,6 @@ const arc = (middle: TVec, radius: number, from: number, to: number, part = 0): 
 
 const SQRT3 = Math.sqrt(3);
 
-/** Triangles with a line from each one's middle to its corners: stars of six leaves, side by side. */
 const hemp = (): IMotif => {
 	const up: TVec = [0, 1];
 	const right: TVec = [SQRT3 / 2, 0.5];
@@ -76,7 +71,6 @@ const hemp = (): IMotif => {
 	};
 };
 
-/** Circles that each lie half over the next, a quarter of one between any two crossings. */
 const circles = (): IMotif => ({
 	repeat: [
 		[0.5, 0.5],
@@ -114,7 +108,6 @@ const shownHalfOf = (radius: number, reach: number) => {
 	return low;
 };
 
-/** Rows of rings, each row over the one behind it and half a wave along. */
 const waves = (): IMotif => {
 	const reach = 0.56;
 
@@ -149,7 +142,6 @@ const hexagons = (width: number, inside: number[]): IMotif => {
 			[width / 2, (width * SQRT3) / 2],
 		],
 		lines: [
-			// Three sides of each: the other three are its neighbours'.
 			line(corners[5], corners[0]),
 			line(corners[0], corners[1]),
 			line(corners[1], corners[2]),
@@ -162,7 +154,6 @@ const hexagons = (width: number, inside: number[]): IMotif => {
 	};
 };
 
-/** Feathers side by side, each a shaft with slanted barbs, close in one half and open in the next. */
 const feathers = (): IMotif => {
 	const half = 0.26;
 	const rise = 0.24;
@@ -226,7 +217,6 @@ const oneStitch = (starts: number[], step: number): IMotif => {
 	};
 };
 
-/** Rows that start as the seed deals them, the same there and back and the same across as down. */
 const steps = (seed: number): IMotif => {
 	const random = seededRandom(seed * 6151 + 41);
 	const half = Array.from({ length: 5 + Math.floor(random() * 4) }, () => Math.floor(random() * 2));
@@ -240,14 +230,12 @@ const steps = (seed: number): IMotif => {
 	return oneStitch([...kept, ...[...kept].reverse()], 0.13);
 };
 
-/** Peaks and valleys side by side, three lines to a range. */
 const mountains = (): IMotif => {
 	const [wide, tall, apart, ranges] = [0.8, 0.34, 0.13, 3];
 
 	return {
 		repeat: [
 			[wide, 0],
-			// The valleys of the last range stand on the peaks of the next.
 			[wide / 2, tall + apart * (ranges - 1)],
 		],
 		lines: Array.from({ length: ranges }, (_, i) => i).flatMap((i) => [
@@ -257,7 +245,6 @@ const mountains = (): IMotif => {
 	};
 };
 
-/** Rows of ripples, the tops of each just under the hollows of the one above: a net's meshes. */
 const net = (): IMotif => {
 	const [wide, tall, apart] = [0.96, 0.36, 0.05];
 	const pieces = PIECES_PER_QUARTER * 2;
@@ -282,7 +269,6 @@ const net = (): IMotif => {
 	};
 };
 
-/** Squares whose corners lie over the next ones', and a small one inside each. */
 const squares = (): IMotif => {
 	const [apart, half, inner] = [0.56, 0.35, 0.18];
 	const cut = apart - half;
@@ -309,7 +295,6 @@ const squares = (): IMotif => {
 	};
 };
 
-/** Outlined crosses, corner to corner, with a small square between them. */
 const crosses = (): IMotif => {
 	const cell = 0.27;
 	const [near, far] = [cell / 2, cell * 1.5];
@@ -333,7 +318,6 @@ const crosses = (): IMotif => {
 	};
 };
 
-/** Strips woven aslant, each ending on the side of one that goes the other way. */
 const fence = (): IMotif => {
 	const wide = 0.27;
 	// Laid square, then turned an eighth and pressed flat, so the strips rise by 30°.
@@ -341,7 +325,6 @@ const fence = (): IMotif => {
 		((x - y) / Math.SQRT2) * wide,
 		(((x + y) / Math.SQRT2) * wide) / SQRT3,
 	];
-	// One line each way per pair of strips, four strips' widths long, two others ending on it.
 	const stops = [0, 1, 3, 4];
 
 	return {
@@ -353,7 +336,6 @@ const fence = (): IMotif => {
 	};
 };
 
-/** A star of eight single stitches round every point of a grid. */
 const rice = (): IMotif => {
 	const step = 0.34;
 

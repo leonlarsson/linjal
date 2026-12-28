@@ -22,14 +22,12 @@ import { type IWrap, spotNames } from "../shared/wrap";
 import { finestShard } from "./tilingKinds";
 import { type IMesh, twistedRaysIn } from "./tilings";
 
-/** Triangles between two rows of points that each run from left to right. */
 const stripOf = (upper: TVec[], lower: TVec[]) => {
 	const triangles: TVec[][] = [];
 	let i = 0;
 	let j = 0;
 
 	while (i < upper.length - 1 || j < lower.length - 1) {
-		// On along whichever row's next point comes first.
 		const takesUpper =
 			j >= lower.length - 1 || (i < upper.length - 1 && upper[i + 1][0] <= lower[j + 1][0]);
 
@@ -56,7 +54,6 @@ export const trianglesIn = ({ box, size, stray, seed }: TPattern): IMesh => {
 	const grid: TVec[][] = [];
 
 	for (let row = 0; row <= rows; row++) {
-		// Every other row is half a cell along, with a point at each end of the box as well.
 		const xs =
 			row % 2 === 0
 				? Array.from({ length: columns + 1 }, (_, c) => (c * width) / columns)
@@ -66,7 +63,6 @@ export const trianglesIn = ({ box, size, stray, seed }: TPattern): IMesh => {
 			xs.map((x, c): TVec => {
 				const isEnd = c === 0 || c === xs.length - 1;
 
-				// Points on the box's own edge stay on it.
 				return [
 					box.minX + x + (isEnd ? 0 : (random() - 0.5) * 2 * reach),
 					box.minY + (row * height) / rows + (isEdgeRow ? 0 : (random() - 0.5) * 2 * reach),
@@ -76,7 +72,6 @@ export const trianglesIn = ({ box, size, stray, seed }: TPattern): IMesh => {
 	}
 
 	const cells: TVec[][] = [];
-	// Those with two corners on the row above point down.
 	const pointsDown: boolean[] = [];
 
 	for (let row = 0; row < rows; row++) {
@@ -183,7 +178,6 @@ export const stripesIn = (options: TPattern, wrap?: IWrap): IMesh => {
 	const random = seededRandom(seed);
 	const shares = sharesOf(options);
 	const turn = degToRad(angle);
-	// Stripes run along the angle; they follow one another across it.
 	const across: TVec = [-Math.sin(turn), Math.cos(turn)];
 	const spans = cornersOf(box).map((corner) => corner[0] * across[0] + corner[1] * across[1]);
 	const [low, high] = [Math.min(...spans), Math.max(...spans)];
@@ -230,7 +224,6 @@ export const raysIn = (options: TPattern): IMesh => {
 	const kept: number[] = [];
 	turns.forEach((from, i) => {
 		const to = i === rays - 1 ? turns[0] + TAU : turns[i + 1];
-		// Between two lines through the middle: the box cut by each.
 		const wedge = cutBy(cutBy(cornersOf(box), middle, [Math.sin(from), -Math.cos(from)]), middle, [
 			-Math.sin(to),
 			Math.cos(to),
@@ -253,7 +246,6 @@ export const shardsIn = ({ box, size, stray, seed }: TPattern) => {
 	const columns = Math.max(Math.round(width / side), 1);
 	const rows = Math.max(Math.round(height / side), 1);
 	const spots: TVec[] = [];
-	/** Whether each point is on the box's edge, where it stays. */
 	const fixed: boolean[] = [];
 	// Never quite even: points in a row all on one circle can't be joined one right way.
 	const reach = 0.12 + stray * 0.42;
@@ -331,7 +323,6 @@ export const shardsIn = ({ box, size, stray, seed }: TPattern) => {
 	return triangles.filter((triangle) => areaOf(triangle) > 0.01);
 };
 
-/** How many shards a splinter is made of, at the fewest and the most. */
 const SPLINTER_SHARDS = { fewest: 2, most: 7 };
 
 /**
@@ -343,12 +334,9 @@ export const splintersIn = (options: TPattern, wrap?: IWrap): TVec[][] => {
 	const smaller = { ...options, size: options.size * 0.5 };
 	const sheet = wrap && shardsAcross(smaller, wrap);
 	const shards = sheet ? sheet.around.map(({ shard }) => shard) : shardsIn(smaller);
-	/** Which shard of the tile one is: where it repeats, its copies are the same one. */
 	const numberOf = (index: number) => sheet?.around[index].number ?? index;
 	const random = seededRandom(options.seed * 31 + 7);
 	const nameOf = spotNames();
-	// Each shard's corners and the sides from each to the next, as numbers: what's one corner or
-	// one side of several shards has one number.
 	const numbered = new Map<string, number>();
 	const cornersOf = shards.map((shard) =>
 		shard.map((spot) => {
@@ -364,7 +352,6 @@ export const splintersIn = (options: TPattern, wrap?: IWrap): TVec[][] => {
 		}),
 	);
 	const sideNumbers = pairTable();
-	// Which shards lie on each side: two for a side inside the box, one for a side on its edge.
 	const across: number[][] = [];
 	const sidesOf = cornersOf.map((corners, index) =>
 		corners.map((from, at) => {
@@ -392,8 +379,6 @@ export const splintersIn = (options: TPattern, wrap?: IWrap): TVec[][] => {
 			}
 		}
 
-		// The sides on the outside, each as its shard walks it, by the corner it starts from: the
-		// corner it goes to, as a number and as that shard has it.
 		const next = new Map<number, { corner: number; spot: TVec }>();
 
 		for (const index of members) {
@@ -431,7 +416,6 @@ export const splintersIn = (options: TPattern, wrap?: IWrap): TVec[][] => {
 	};
 	const taken = new Set<number>();
 	const splinters: TVec[][] = [];
-	// Fisher-Yates: sorting by a random comparison comes out differently from browser to browser.
 	const order = sheet
 		? sheet.around.flatMap(({ isOwn }, index) => (isOwn ? [index] : []))
 		: shards.map((_, index) => index);

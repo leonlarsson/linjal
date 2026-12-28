@@ -32,12 +32,9 @@ import { add, type T3 } from "./vector";
  * each place sees of the sky are worked out once, and another angle costs two looks at it.
  */
 
-/** Where a model is looked at from. */
 interface ICamera {
 	toward: T3;
-	/** How many pixels a unit is, across the way it's looked. */
 	scale: number;
-	/** Where the shadows fall from: high up on the right, as blocks are lit in the browser. */
 	sun: T3;
 }
 
@@ -48,15 +45,10 @@ export const CAMERAS = {
 		scale: Math.SQRT2,
 		sun: unit3([0.62, -0.42, 0.9]),
 	},
-	/**
-	 * From the ground some way off, a little to the right: x runs to the right and what faces "-y" is in
-	 * front. The sun is low, for a building in a landscape.
-	 */
 	front: { toward: unit3([0.42, -1, 0.17]), scale: 1.09, sun: unit3([0.8, -0.42, 0.5]) },
 } satisfies Record<string, ICamera>;
 export type TCameraId = keyof typeof CAMERAS;
 
-/** What's seen, how large and from where. */
 interface IShot {
 	scale?: number;
 	camera?: TCameraId;
@@ -64,7 +56,6 @@ interface IShot {
 	tilt?: number;
 	/** How far the model is turned round, in degrees. */
 	turn?: number;
-	/** Drawn roughly, in a fraction of the time. */
 	isQuick?: boolean;
 }
 
@@ -83,7 +74,6 @@ const tilted = (id: TCameraId, tilt?: number): ICamera => {
 	return { ...camera, toward: [x * out, y * out, Math.max(Math.sin(up), 0.02)] };
 };
 
-/** A way in the picture as it is on a model that's turned. */
 const onTurned = ([x, y, z]: T3, turn: number): T3 => {
 	const [cos, sin] = wayOf(turn);
 
@@ -117,9 +107,7 @@ const SKY = Array.from({ length: SKY_LIGHTS }, (_, i): T3 => {
 
 	return [Math.cos(angle) * out, Math.sin(angle) * out, Math.max(z, 0.2)];
 }).map(unit3);
-/** How far a shade strays to dither into the next one. */
 const DOTS = 0.85;
-/** How much darker a place is that sees none of the sky. */
 const HOLLOW = 3.6;
 /** So little shadow on the ground is none, so it ends without an edge. */
 const FAINT = 0.55;
@@ -135,7 +123,6 @@ const faceOf = (solid: TSolid, face: number): { plane?: IPlane; finish: IFinish 
 	};
 };
 
-/** Which way the last place that was asked of faces. */
 const facing: [number, number, number] = [0, 0, 1];
 
 const faces = (x: number, y: number, z: number, way: 1 | -1) => {
@@ -148,7 +135,6 @@ const faces = (x: number, y: number, z: number, way: 1 | -1) => {
 const findFacing = (solid: TSolid, face: number, x: number, y: number, z: number) => {
 	const cut = face >= CUT ? solid.cuts?.[Math.floor(face / CUT) - 1] : undefined;
 	const one = cut ?? solid;
-	// The inside of a hole faces into it.
 	const way = cut ? -1 : 1;
 
 	if (one.kind === "ball") {
@@ -187,7 +173,6 @@ const texels = keepLately<string, (ITexel | undefined)[]>(400 * PIECE * PIECE);
 const textureNames = new WeakMap<ITexture, number>();
 let named = 0;
 
-/** What gives the pixels of a texture that's of something, remembering the piece it was last asked in. */
 const readerOf = (texture: ITexture, of: TMaterial) => {
 	const name = textureNames.get(texture) ?? ++named;
 	textureNames.set(texture, name);
@@ -217,10 +202,8 @@ const readerOf = (texture: ITexture, of: TMaterial) => {
 	};
 };
 
-/** What a model is seen by from anywhere: its solids, and what each of the sky's lights sees of it. */
 interface IReady {
 	solids: IPacked;
-	/** By how fine, and by how many of the lights. */
 	skies: Map<string, readonly ISeen[]>;
 }
 const readied = new WeakMap<Model, IReady>();
@@ -271,20 +254,17 @@ const depthOf = (skies: readonly ISeen[], [x, y, z]: T3, [a, b, c]: T3) => {
 		}
 	}
 
-	// A face that looks down sees none of the sky.
 	return asked > 0 ? hidden / asked : 1;
 };
 
 interface IPlaceOnFace {
 	point: T3;
 	n: T3;
-	/** Where it is on its face, along it and up it. */
 	u: number;
 	v: number;
 	depth: number;
 }
 
-/** Whether snow lies there: on what faces up, in patches, less where something stands over it. */
 const isSnowedOn = (much: number, { point, n, u, v, depth }: IPlaceOnFace) =>
 	n[2] > 0.42 &&
 	noiseAt(point[0] * 0.09, point[1] * 0.09, 91) * 0.6 + noiseAt(u * 0.4, v * 0.4, 92) * 0.4 >
@@ -307,7 +287,6 @@ const lampsOn = (lamps: readonly IModelLamp[], point: T3, n: T3) => {
 	return Math.min(sum, 5);
 };
 
-/** The pixels of the ground that lie in the model's shadow: how many shades darker, by the sun and the sky. */
 const groundShadow = (sun: ISeen, skies: readonly ISeen[], point: T3) => {
 	const lit = isHidden(sun, point, 0.5) ? SHADOW : 0;
 	let hidden = 0;
@@ -319,7 +298,6 @@ const groundShadow = (sun: ISeen, skies: readonly ISeen[], point: T3) => {
 	return Math.max(lit + (hidden / skies.length) * 2 - FAINT, 0);
 };
 
-/** A box on the picture, in its pixels from the model's foot. */
 interface IRoom {
 	left: number;
 	top: number;
@@ -327,7 +305,6 @@ interface IRoom {
 	bottom: number;
 }
 
-/** What the model itself takes of the picture. */
 const roomOfModel = ({ left, top, width, height }: IView, fine: number): IRoom => ({
 	left: Math.floor(left / fine) - 1,
 	top: Math.floor(top / fine) - 1,
@@ -335,7 +312,6 @@ const roomOfModel = ({ left, top, width, height }: IView, fine: number): IRoom =
 	bottom: Math.ceil((top + height) / fine) + 1,
 });
 
-/** That and the ground its shadow falls on. */
 const roomWithShadow = (
 	view: IView,
 	solids: readonly TSolid[],
@@ -348,7 +324,6 @@ const roomWithShadow = (
 
 	for (const { points } of solids) {
 		for (const point of points) {
-			// The shadow of it on the ground.
 			const by = point[2] / camera.sun[2];
 			const [a, b] = [point[0] - camera.sun[0] * by, point[1] - camera.sun[1] * by];
 			const x = (a * view.right[0] + b * view.right[1]) * camera.scale * scale;
@@ -422,7 +397,6 @@ const trimmed = (image: IBlockImage): IBlockImage => {
 	};
 };
 
-/** What each pixel of an image has that its lines go by: how near it is, and how much it faces up. */
 interface IRelief {
 	near: Float32Array;
 	upward: Float32Array;
@@ -464,7 +438,6 @@ const drawLines = (image: IBlockImage, { near, upward }: IRelief) => {
 				}
 			}
 
-			// Between two shades it's dots of both, wherever the light then takes it.
 			const dots = (ditherAt(x, y) - 0.5) * DOTS;
 			image.shade[to] = clamp((shade[to] ?? 0) + line, -2, 9) + dots;
 		}
@@ -544,7 +517,6 @@ export const photograph = (
 
 		return reader;
 	};
-	/** Which look of a pixel is its middle one, each way. */
 	const middle = Math.floor(fine / 2);
 	const near = new Float32Array(size).fill(-1e9);
 	const upward = new Float32Array(size);
@@ -599,7 +571,6 @@ export const photograph = (
 
 			if (count < least) {
 				if (image.darkens && count === 0) {
-					// Where the look through this pixel meets the ground.
 					const p = placeSeen(
 						(left + x) * fine + middle - view.left,
 						(top + y) * fine + middle - view.top,

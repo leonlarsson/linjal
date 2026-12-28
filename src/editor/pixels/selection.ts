@@ -53,7 +53,6 @@ interface IHeld {
 	shapeId: string;
 	layerId: string;
 	frameId: string;
-	/** The picture as the document has it with this put down. */
 	after: TPixels;
 	/** The layer without it. */
 	under: IPaint;
@@ -61,7 +60,6 @@ interface IHeld {
 	at: TSpot;
 	/** Where the layer differs from how it was when this was taken up, but for the piece itself. */
 	hole: IPixelBox | null;
-	/** The same taken up in the other picked frames, which it's put down in as well. */
 	others: IHeldInFrame[];
 }
 
@@ -182,8 +180,6 @@ const putDown = (
 	selectMask(shape, mask);
 };
 
-// With the pointer.
-
 type TDrag =
 	| {
 			kind: "select";
@@ -291,7 +287,6 @@ export const beginSelecting = (
 	if (pixelOptions().selectKind === "color" || how !== "alone") {
 		showSelecting(drag, false);
 	} else {
-		// A click lets go of what's selected; a drag selects from its first pixel.
 		selectMask(shape, null);
 	}
 };
@@ -381,7 +376,6 @@ export const endSelecting = () => {
 	}
 
 	if (now.by[0] === 0 && now.by[1] === 0) {
-		// Back where it was.
 		hideLive();
 
 		return;
@@ -406,9 +400,6 @@ export const dropSelecting = () => {
 	return true;
 };
 
-// Commands. Each says whether it was meant for the pixels: false when none are selected.
-
-/** Whether pixels are what's in hand: some are selected, and the pixel tools are out. */
 const selectedHere = () => {
 	const state = editor();
 	const shape = state.isInPixels && state.tool === "pixels" ? pictureInHand(state) : null;
@@ -507,7 +498,6 @@ export const turnPixels = (how: TPieceTurn) => {
 	return found !== null;
 };
 
-/** What was copied last, and where from. */
 let copied: { piece: IPiece; at: TSpot } | null = null;
 
 /** Copies what's selected; gives it as an SVG that any other app can paste, or null when nothing is. */
@@ -534,7 +524,6 @@ export const copyPixels = () => {
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><image width="${width}" height="${height}" style="image-rendering:pixelated" href="${pictureUrl(picture)}"/></svg>`;
 };
 
-/** What's selected as it looks, all layers together. */
 const seenIn = (pixels: TPixels, mask: IMask) => {
 	const { at, width } = pictureOf(pixels, frameInHand(pixels));
 	const { left, top, right, bottom } = mask.box;
@@ -581,7 +570,6 @@ export const pastePixels = () => {
 		colors.length > 0 ? { ...layered, colors: [...layered.colors, ...colors] } : layered;
 	const shape = { ...found, pixels };
 	const { width, height } = piece.paint;
-	// Where it was, or as near as a smaller picture has room for.
 	const to: TSpot = [
 		Math.max(Math.min(at[0], pixels.width - width), 0),
 		Math.max(Math.min(at[1], pixels.height - height), 0),

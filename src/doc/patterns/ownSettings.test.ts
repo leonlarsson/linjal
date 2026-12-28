@@ -70,7 +70,6 @@ const KINDS = [
 ] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
-/** What settings draw, as one text: the same for two that draw alike. */
 const drawn = (settings: TPatternSettings) =>
 	JSON.stringify(makePattern({ ...settings, box: BOX }).shapes, (key, value) =>
 		key === "id" || key === "groupId" || key === "a" || key === "b" ? undefined : value,
@@ -98,7 +97,6 @@ const otherValue = (settings: TPatternSettings, one: TOwnSetting) => {
 	return (middle === (now as number) * by ? one.max : middle) / by;
 };
 
-/** What a kind's own settings are a list of, whose fields work the first. */
 const LISTS = [
 	...["grounds", "specks", "heroes", "grids", "seams", "hems", "mends", "stripes"],
 	...["lights", "peakBands", "streaks", "shines", "finishes"],
@@ -107,16 +105,13 @@ const LISTS = [
 
 /** The numbers that take no keyframes. */
 const NEVER_MOVING = [
-	// How fast pulses and waves go is a whole number a loop, all the way through it.
 	"oneLine.pulses.*.speed",
 	"ridgelines.waveDrift",
 	// At every other value of these a Botanical grows another way, with nothing between.
 	...["fullness", "overlap", "shadows.*.sizeScale", "shadows.*.fullness"].map(
 		(path) => `botanical.${path}`,
 	),
-	// Counts, and what every cell's place hangs on.
 	...["laneCount", "colorSteps", "cellStretch"].map((path) => `spectrogram.${path}`),
-	// Counts.
 	"scanlines.lightSteps",
 	"scanlines.pixelWidth",
 	"growth.rodWidth",
@@ -153,7 +148,6 @@ describe("the settings only one kind goes by", () => {
 		const listed = KINDS.flatMap((kind) => ownSettingsOf(kind).map((one) => one.path)).sort();
 		const held = OWN_KEYS.flatMap((key) =>
 			Object.entries(startingSettingsOf("heatmap")[key]).flatMap(([name, value]) =>
-				// A city's and an Engraving's lights are shown one by one, as all they have several of are.
 				LISTS.includes(name) && key !== "city" && key !== "engraving"
 					? Object.keys((value as object[])[0])
 							.filter((part) => part !== "id")
@@ -161,7 +155,6 @@ describe("the settings only one kind goes by", () => {
 					: [`${key}.${name}`],
 			),
 		)
-			// Lists, whose items have settings of their own, and a draft, which has a field of its own.
 			.filter(
 				(path) =>
 					![
@@ -182,7 +175,6 @@ describe("the settings only one kind goes by", () => {
 						"oneLine.companions",
 						"opArt.warps",
 						"opArt.tunnels",
-						// And whether those are the seed's, which goes with them.
 						"pixelLand.things",
 						"pixelLand.dealsThings",
 						"guilloche.rosettes",
@@ -296,7 +288,6 @@ describe("the settings only one kind goes by", () => {
 		},
 	);
 
-	// Sashiko's go by how many pieces of cloth there are, and whether a motif's lines are one stitch each.
 	it.each([
 		["hemp", "cloth"],
 		["hemp", "mended"],
@@ -413,7 +404,6 @@ describe("the settings only one kind goes by", () => {
 					cellGap: 0,
 					hasLines: true,
 				},
-				// Strands in stripes: the weft's the warp's, or dealt, or its own, each spun its own way.
 				{ weave: { ...weave, warpStripes, splitsColors: false } },
 				{ weave: { ...weave, warpStripes, warpOrder: "single", splitsColors: true } },
 				{ weave: { ...weave, warpStripes, weftStripes: warpStripes.slice(1), areas } },
@@ -456,7 +446,6 @@ describe("the settings only one kind goes by", () => {
 	it.each(["heatmap", "dither"] as const)(
 		"each change what's drawn, or say why they don't: %s",
 		(kind) => {
-			// Something for every setting to work on.
 			const start = startingSettingsOf(kind);
 			const full: TPatternSettings = {
 				...start,
@@ -541,7 +530,6 @@ describe("motifs chosen for a Sashiko", () => {
 		const [first, , third] = dealt;
 		const listed = { ...settings, sashiko: { ...settings.sashiko, motifs: [first, third] } };
 		expect(newMotif(listed)).toMatchObject({ id: "m2", motif: dealt[1].motif });
-		// With every one there, another is the style's own again, to have at another size.
 		const all = { ...settings, sashiko: { ...settings.sashiko, motifCount: 14 } };
 		const full = { ...all, sashiko: { ...all.sashiko, motifs: dealtAsChosen(all) } };
 		expect(newMotif(full)).toMatchObject({ id: "m15", motif: variantOf(settings) });
@@ -553,7 +541,6 @@ describe("motifs chosen for a Sashiko", () => {
 		expect(withVariant(settings, "rice").sashiko.motifs).toEqual([]);
 		expect(count?.whyOff?.(settings)).toBeTruthy();
 
-		// Colored by motif, its threads go by the list too.
 		for (const threadColoring of ["patch", "motif"] as const) {
 			const own = { ...settings, sashiko: { ...settings.sashiko, threadColoring } };
 			expect(drawn({ ...own, variant: "rice" })).toBe(drawn(own));
@@ -631,7 +618,6 @@ describe("hotspots placed by hand", () => {
 			points: points.map(([x, y, pull], i) => ({ id: `p${i + 1}`, x, y, pull })),
 		},
 	});
-	/** Every point of the paths, in order. */
 	const pathsOf = (settings: TPatternSettings) =>
 		makePattern({ ...settings, box: BOX }).shapes.flatMap((shape) => shape.points);
 	/** The share of the paths' points near a place. */
@@ -668,7 +654,6 @@ describe("hotspots placed by hand", () => {
 			(t: number) => placed([0.3 + t * 0.4, 0.5, 0.7]),
 			(t: number) => placed([0.5, 0.5, t]),
 		]) {
-			// How far the hot part of the picture moves from step to step.
 			const middle = (t: number) => {
 				const points = pathsOf({ ...at(t), heat: { ...at(t).heat, grounds: [] } });
 
@@ -708,7 +693,6 @@ describe("lines drawn between placed hotspots", () => {
 		{ id: "p3", x: 0.5, y: 0.1, pull: 0.5 },
 	];
 	const start = startingSettingsOf("heatmap");
-	/** A heat map of these connections alone. */
 	const joined = (...connections: Partial<TConnection>[]): TPatternSettings => ({
 		...start,
 		size: 10,
@@ -830,7 +814,6 @@ describe("the kinds with settings of their own", () => {
 				const seen = made.shapes
 					.filter((shape) => !clipped.has(shape.groupId ?? ""))
 					.flatMap((shape) => shape.points);
-				// A streak at the edge can end just past it.
 				const past = seen.filter(
 					({ x, y }) => x < -20 || y < -20 || x > BOX.maxX + 20 || y > BOX.maxY + 20,
 				);
@@ -857,8 +840,6 @@ describe("the kinds with settings of their own", () => {
 		expect(at(640, 320)).toEqual(at(0, 0));
 	});
 
-	// What drifts and what flows goes by the style for the first two; the rest have a test of their own
-	// that goes through their styles.
 	const looped = KINDS.flatMap((kind) =>
 		variantsOf(kind)
 			.slice(0, ["heatmap", "dither"].includes(kind) ? undefined : 1)
@@ -1006,7 +987,6 @@ describe("placed hotspots", () => {
 				heat: { ...start.heat, points, strayShare: 0, grounds: [], specks: [] },
 				box: BOX,
 			});
-			// Where paths begin and end: the ends of what's drawn round the first of them.
 			const at = [BOX.minX + 0.35 * (BOX.maxX - BOX.minX), (BOX.minY + BOX.maxY) / 2];
 			const wide = (BOX.maxX - BOX.minX) * 0.08;
 			const round = shapes

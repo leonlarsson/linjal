@@ -122,7 +122,6 @@ import { MenuBar, MenuBarMenu, MenuCheckboxItem, MenuItem, MenuSeparator, SubMen
 
 import { PatternPageItems } from "./PageMenu";
 
-/** A shortcut as this machine writes it: Ctrl+Z here, ⌘Z on a Mac. */
 const keys = (hotkey: Parameters<typeof formatForDisplay>[0]) => formatForDisplay(hotkey);
 
 const FileMenu = () => {
@@ -952,7 +951,6 @@ const HelpMenu = () => {
 	);
 };
 
-/** The menus across the top: every command the editor has, the unavailable ones greyed out. */
 interface IAppMenuBarProps {
 	/** As one button whose menu holds the others: the bar has no room for a row of them. */
 	isFolded: boolean;

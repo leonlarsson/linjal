@@ -42,7 +42,6 @@ import { startingSettingsOf } from "./settings/simple";
 
 const BOX = { minX: 0, minY: 0, maxX: 400, maxY: 300 };
 
-/** A document holding one pattern, and its group's id. */
 const docWith = (patch: Partial<TPattern>) => {
 	const options = { ...DEFAULT_PATTERN, box: BOX, kind: "squares", ...patch } as TPattern;
 	const added = withPatternAdded(newDoc(), options, false);
@@ -79,7 +78,6 @@ describe("patterns that move", () => {
 			const { doc, groupId } = docWith({ kind, margin: 12, borders: [] });
 			const moved = keyed(doc, groupId, "pattern.size", [40, 90]);
 			const still = keyed(doc, groupId, "pattern.size", [40, 90]);
-			// As the Select tool leaves a pattern turned and resized around a place on the page.
 			const matrix = multiply(
 				translation(60, -25),
 				multiply(rotation(degToRad(30)), scaling(1.5, 0.5)),
@@ -184,7 +182,6 @@ describe("patterns that move", () => {
 			expect(whole.shapes.every((shape) => shape.isHidden)).toBe(true);
 		}
 
-		// One put on together with other changes is locked, as one put on by itself is.
 		const plain = docWith({ kind: "squares" });
 		const settings = { ...(plain.doc.groups[0].pattern as TPattern), size: 90, finishes: [grain] };
 		const added = withPatternRemade(plain.doc, plain.groupId, settings);
@@ -267,7 +264,6 @@ describe("patterns that move", () => {
 		expect(hasMovingPatterns(moving)).toBe(true);
 		const atStart = withPatternsAt(moving, 0);
 		const atEnd = withPatternsAt(moving, 2);
-		// At its first keyframe it's the pattern as stored; at the last, the larger one.
 		expect(atStart.groups.find((one) => one.id === groupId)?.pattern?.size).toBe(40);
 		expect(atEnd.groups.find((one) => one.id === groupId)?.pattern?.size).toBe(80);
 		const larger = docWith({ size: 80 }).doc;
@@ -318,7 +314,6 @@ describe("patterns that move", () => {
 		expect(turned("bubbles", 1)).toEqual(colors);
 		// A tiling has no backdrop: all four turn.
 		expect(turned("squares", 1 / 4)).toEqual(["#ff0000", "#00ff00", "#0000ff", "#000000"]);
-		// Half-way between two, a colour is a blend of both.
 		expect(turned("bubbles", 1 / 6)[1]).not.toBe("#ff0000");
 	});
 
@@ -415,7 +410,6 @@ describe("patterns that move", () => {
 				makePattern({ ...settingsAt(settings, motion, time), box: BOX }).shapes.map(
 					({ points, fill, stroke }) => {
 						const { dashOffset, dashLength, dashGap, ...line } = stroke;
-						// Dashes that have marched on by whole ones look as they did.
 						const marched = Math.round((dashOffset % (dashLength + dashGap)) * 1000) + 0;
 						const places = points.map(({ x, y }) => [Math.round(x * 100), Math.round(y * 100)]);
 
@@ -438,7 +432,6 @@ describe("patterns that move", () => {
 		const colors = ["#ffffff", "#000000"];
 		expect(cycle?.whyOff({ ...industrial, colors })).toBeNull();
 		expect(cycle?.whyOff({ ...industrial, colors, kind: "bubbles" })).toMatch(/more colors/);
-		// Weave's strands each take their next color, over a ground that stays.
 		const weave = startingSettingsOf("weave");
 		expect(cycle?.whyOff(weave)).toBeNull();
 		expect(cycle?.whyOff({ ...weave, colors: colors.slice(0, 2) })).toMatch(/more colors/);
@@ -518,7 +511,6 @@ describe("patterns that move", () => {
 					const settings = {
 						...start,
 						...(variant ? { variant } : {}),
-						// Enough of a heat map to tell by, and quick to draw.
 						heat: {
 							...start.heat,
 							pathCount: 12,
@@ -571,16 +563,13 @@ describe("patterns that move", () => {
 		expect(on.get("cycle")?.speed).toBe(1);
 		expect(on.get("pulse")).toEqual({ speed: 2, amount: 2 });
 		expect(hasOwnKeys(settings, motion)).toBe(false);
-		// Out and back twice: five keyframes, the middle one back at the start.
 		const pulse = motion.tracks.find((track) => track.property === "lineWidth");
 		expect(pulse?.keys.map((key) => key.value)).toEqual([2, 4, 2, 4, 2]);
-		// Off again, the others stay.
 		motion = withPreset(motion, settings, byId("march"), null);
 		expect([...presetsOn(settings, motion).keys()].sort()).toEqual(["cycle", "pulse"]);
 		// A keyframe of someone's own isn't a preset's.
 		const own = { ...motion, tracks: [...motion.tracks, { property: "size", keys: [] }] };
 		expect(hasOwnKeys(settings, own)).toBe(true);
-		// Drift's reach is a setting of the pattern, read as its amount.
 		expect(
 			presetsOn(
 				{ ...settings, fieldShiftReach: 0.4 },
@@ -647,7 +636,6 @@ describe("stopping a setting", () => {
 		const second = withKeyClicked(settings, first.motion, later, "size", 2);
 		expect(second.motion.tracks[0].keys.map((key) => key.value)).toEqual([40, 90]);
 		expect(settingsAt(settings, second.motion, 1).size).toBeGreaterThan(40);
-		// Edited on its keyframe, then that one taken away: it stays as it was seen.
 		const track = {
 			...first.motion.tracks[0],
 			keys: [{ ...first.motion.tracks[0].keys[0], value: 70 }],
@@ -675,7 +663,6 @@ describe("a throw keeps the presets", () => {
 			{ id: `${property}-b`, time: 2, value: to, ease: "linear" as const },
 		],
 	});
-	// March and Breathe on, and keyframes of one's own on the count and the line width.
 	const motion = [presetOf("march"), presetOf("breathe")].reduce<TPatternMotion>(
 		(next, preset) =>
 			withPreset(next, before, preset, { ...startingTune(preset, before), speed: 2 }),

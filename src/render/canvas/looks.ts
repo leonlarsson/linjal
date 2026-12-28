@@ -8,7 +8,6 @@ const numberWords = new Uint32Array(numberBits.buffer);
 
 const glassNumbers = new WeakMap<object, number>();
 
-/** The same for two panes that are alike. */
 const numberOfGlass = (glass: object) => {
 	let known = glassNumbers.get(glass);
 
@@ -82,7 +81,6 @@ const hashInto = (state: Uint32Array, value: unknown) => {
 	}
 };
 
-/** By group, what it draws onto its pieces: the same for two groups that make the same pieces. */
 const looks = new WeakMap<IDrawGroup, string>();
 
 export const lookOf = (group: IDrawGroup) => {

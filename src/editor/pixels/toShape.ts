@@ -16,7 +16,6 @@ const picturesSelected = () => {
 		.filter(({ id, isLocked }) => !isLocked && selection.shapeIds.includes(id));
 };
 
-/** Makes the selected pixel pictures drawings of points and lines, each patch of a color a surface to fill. */
 const convertPixelsToShapes = () => {
 	const pictures = picturesSelected();
 	const made = new Map(

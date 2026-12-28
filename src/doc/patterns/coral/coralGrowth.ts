@@ -11,11 +11,8 @@ import { clamp, type IBounds, lerp, seededRandom, type TVec } from "#/lib/math";
  */
 
 export interface ICoralLoop {
-	/** Where its points start out, going round. */
 	spots: TVec[];
-	/** What it's part of. */
 	owner: number;
-	/** Whether it's the edge of a hole in what it's part of. */
 	isHole: boolean;
 }
 
@@ -29,16 +26,13 @@ export interface ICoralWants {
 	stones: ICoralStone[];
 	/** How far lines keep apart, in px. */
 	apart: number;
-	/** The most points there can be. */
 	most: number;
-	/** Where lines stay. */
 	walls: IBounds;
 	/**
 	 * How likely new points are at a place, next to anywhere else: by where it is, how far it
 	 * sticks out of its line, and how far out in its coral it is, from 0 to 1.
 	 */
 	growthAt: (x: number, y: number, bend: number, out: number) => number;
-	/** Where each coral started. */
 	middles: TVec[];
 	/** How close together folds are let, from 0 to 1. */
 	crowding: number;
@@ -50,7 +44,6 @@ export interface ICoralWants {
 	twist: number;
 	/** What carries every point along at a place, in shares of `apart` a step. */
 	currentAt: ((x: number, y: number) => TVec) | null;
-	/** How many times the one coral repeats itself on its way round, and round what. */
 	symmetry: number;
 	middle: TVec;
 	seed: number;
@@ -60,7 +53,6 @@ export interface ICoralWants {
 export interface ICoralStage {
 	xs: Float64Array;
 	ys: Float64Array;
-	/** The first point of each line, and past the last. */
 	starts: number[];
 }
 
@@ -105,8 +97,6 @@ const stepOn = (stage: ICoralStage, step: number, share: number, wants: ICoralWa
 		from[i + 1] += from[i];
 	}
 
-	// Side by side in memory as they lie on the page, and each pair of them asked once: what one
-	// feels, the other feels the other way.
 	const next = from.slice();
 	const placeOf = new Int32Array(count);
 	const [sx, sy] = [new Float64Array(count), new Float64Array(count)];
@@ -194,7 +184,6 @@ const stepOn = (stage: ICoralStage, step: number, share: number, wants: ICoralWa
 			const [bx, by] = [xs[after], ys[after]];
 			fx += ((ax + bx) / 2 - x) * straightens;
 			fy += ((ay + by) / 2 - y) * straightens;
-			// How far it sticks out of the line, next to how far its neighbors are from each other.
 			const [lx, ly] = [bx - ax, by - ay];
 			bends[i] = ((x - ax) * ly - (y - ay) * lx) / (lx * lx + ly * ly || 1);
 
@@ -230,7 +219,6 @@ const stepOn = (stage: ICoralStage, step: number, share: number, wants: ICoralWa
 	const isSame = symmetry > 1 && starts.every((start) => start % symmetry === 0);
 
 	if (isSame) {
-		// The first part of the way round is every part of it.
 		for (let loop = 0; loop < starts.length - 1; loop++) {
 			const long = (starts[loop + 1] - starts[loop]) / symmetry;
 
@@ -345,7 +333,6 @@ export const coralLife = (wants: ICoralWants): ICoralLife => {
 			starts,
 		},
 	];
-	// How long it takes to have them all, at the pace new ones come.
 	const doublings = Math.log2(Math.max(wants.most / Math.max(all.length, 1), 1));
 	const steps = Math.round((doublings * 0.8) / GROWTH) + SETTLING;
 

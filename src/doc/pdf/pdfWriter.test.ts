@@ -116,7 +116,6 @@ describe("writePdf", () => {
 	it("says how large the paper is, where it's cut and what it's called", async () => {
 		const { inside } = await written({});
 		expect(inside).toContain("/MediaBox[0 0 170 95]");
-		// A PDF counts from the bottom up.
 		expect(inside).toContain("/TrimBox[10 10 160 85]");
 		expect(inside).toContain("/BleedBox[5 4 165 91]");
 		expect(inside).toContain("/OutputIntents");
@@ -279,7 +278,6 @@ describe("writePdf", () => {
 			],
 		});
 		expect(pictureCount).toBe(1);
-		// Upright, in its box: a picture's bottom row is at the foot of the square it's drawn in.
 		expect(timesIn(inside, "40 0 0 -40 10 60 cm")).toBe(2);
 		expect(inside.indexOf("40 0 0 -40 10 60 cm")).toBeLessThan(inside.indexOf("1 1 1 rg"));
 	});

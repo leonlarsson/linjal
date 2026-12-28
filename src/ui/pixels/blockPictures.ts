@@ -10,8 +10,6 @@ import {
 	tableOf,
 } from "#/doc/pixels/schema";
 
-/** Pictures of blocks, each the block itself in a picture of its own size, in the palette in use. */
-
 interface IBlockPicture {
 	url: string;
 	width: number;

@@ -1,27 +1,18 @@
 import type { PathTrack } from "./follow";
 
-/**
- * Dots that stay where they are and come and go: a dither's, which are each one color for a
- * while. As one path every change of any of them says them all again. Here they're put in
- * bunches that come and go together, each said once.
- */
-
 /** Dots that are there over the same moments. */
 export interface IMarkBunch {
-	/** Where they are, two numbers each. */
 	places: number[];
 	/** The moments they come and go at, in turn. */
 	turns: number[];
 }
 
-/** One dot, and when it comes and goes. */
 interface IMark {
 	x: number;
 	y: number;
 	turns: number[];
 }
 
-/** About how many characters a dot takes, and a path of its own round some. */
 const MARK_LENGTH = 8;
 const BUNCH_LENGTH = 170;
 
@@ -31,7 +22,6 @@ const LEAST_STAY = 3;
 /** Squares this near each other are edge to edge, in px. */
 const GAP = 0.3;
 
-/** Whole coordinates and two decimals in one number, to look a place up by. */
 const keyOf = (x: number, y: number) =>
 	Math.round((x + 10_000) * 100) * 100_000_000 + Math.round((y + 10_000) * 100);
 

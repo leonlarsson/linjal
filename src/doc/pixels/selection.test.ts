@@ -64,7 +64,6 @@ describe("selecting pixels", () => {
 		expect([turned.paint.of[1], turned.paint.ny[1], turned.paint.of[3]]).toEqual([3, 5, 4]);
 		const back = ["turned", "turned", "turned"].reduce((one) => turnedPiece(one, "turned"), turned);
 		expect(back).toEqual(piece);
-		// In a picture whose colors come in another order, and partly off it.
 		putPiece(paint, piece, [-1, 6], ["d", "e"]);
 		expect([paint.of[6 * 8], paint.of[6 * 8 + 1]]).toEqual([1, -1]);
 	});

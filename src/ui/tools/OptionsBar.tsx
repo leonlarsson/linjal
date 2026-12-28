@@ -45,7 +45,6 @@ import { SymmetryOptions } from "./SymmetryOptions";
 
 import styles from "./OptionsBar.module.css";
 
-/** The Gradient tool's bar: the gradient in hand's kind, its picked stop's color, and reversing it. */
 const GradientSettings = () => {
 	// Read so the bar follows the document, the playhead and the selection.
 	useEditor((s) => s.doc);
@@ -132,7 +131,6 @@ const SelectOptions = () => {
 	// One text selected: its words are what there is to edit, not its points.
 	const only =
 		selectedIds.length === 1 ? shapes.find((shape) => shape.id === selectedIds[0]) : null;
-	// The letters a ready-made motion took a text apart into are that text, too.
 	const wordId = useEditor((s) => textOfLetters(s)?.id ?? null);
 	const textId = only?.text && !only.isLocked ? only.id : wordId;
 	const groups = useEditor((s) => s.doc.groups);

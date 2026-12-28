@@ -45,7 +45,6 @@ const roofOf = (roof: unknown, roofing: unknown): IMade => ({
 	texture: roofing === "straw" ? STRAW : roofing === "tiles" ? "roof-tiles" : SLATES,
 });
 
-/** A chimney of stones with a pot on it, and smoke when someone's in. */
 const chimney = (m: Model, at: T3, tall: number, stone: IMade, isLit: boolean) =>
 	m.within(at, 0, () => {
 		m.box({ size: [9, 9, tall], ...stone });
@@ -65,7 +64,6 @@ const chimney = (m: Model, at: T3, tall: number, stone: IMade, isLit: boolean) =
 		}
 	});
 
-/** Beams on a wall that faces x: posts, rails and a brace in each outer bay. */
 const timbers = (
 	m: Model,
 	out: number,
@@ -153,7 +151,6 @@ export const TIMBER_HOUSE: IBlockRecipe = {
 			look: (u) => ({ shade: Math.floor(u) % 3 === 0 ? 1.6 : 3.4 }),
 		};
 		letItSnow(m, values);
-		// Upstairs stands out over the stones a little.
 		const long = Math.max(Math.round(length / 22), 2);
 		const upstairs = Array.from(
 			{ length: storeys * long },
@@ -227,7 +224,6 @@ export const TIMBER_HOUSE: IBlockRecipe = {
 				});
 			}
 		});
-		// The door is in the gable that faces the front.
 		const way: IOpening = { at: [length / 2, 0, 0], size: [10, 16], isPointed: false };
 		m.slab({
 			at: [length / 2 + 0.4, 0, 0],
@@ -292,7 +288,6 @@ export const TIMBER_HOUSE: IBlockRecipe = {
 		}
 
 		if (length > 80) {
-			// A board on an arm over the way.
 			m.beam({ from: [length / 2, -12, 24], to: [length / 2 + 14, -12, 24], thick: 1.6, ...beam });
 			m.box({
 				at: [length / 2 + 9, -12, 14],

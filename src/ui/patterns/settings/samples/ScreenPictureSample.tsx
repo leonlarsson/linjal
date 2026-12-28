@@ -4,7 +4,6 @@ import styles from "../PatternSettings.module.css";
 
 const DISC = "M14 2A6 6 0 1 1 14 14A6 6 0 1 1 14 2Z";
 
-/** What each picture on a screen looks like, small: areas filled, or lines. */
 const PATHS: Record<TScanlinesPicture["picture"], { path: string; isLine?: boolean }> = {
 	sun: { path: "M8.1 7A6 6 0 0 1 19.9 7ZM8 8.5H20L19.6 10H8.4ZM9.4 12H18.6A6 6 0 0 1 9.4 12Z" },
 	moon: { path: "M16 2A6 6 0 1 0 19.5 11A5 5 0 0 1 16 2Z" },

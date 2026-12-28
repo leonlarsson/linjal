@@ -100,7 +100,6 @@ describe("compactSvg", () => {
 		const fading = withStops("#ff000000");
 		expect(fading.match(/<radialGradient id='a'>/g)).toHaveLength(1);
 		expect(fading.match(/<path/g)).toHaveLength(2);
-		// Opaque ones could be one path, whose box is another: each says where it is.
 		expect(withStops("#0000ff").match(/<radialGradient [^>]*cx=/g)).toHaveLength(2);
 	});
 

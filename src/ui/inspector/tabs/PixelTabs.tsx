@@ -14,7 +14,6 @@ interface IInHand {
 	kit: ReturnType<typeof useBlocks>;
 }
 
-/** The settings of the blocks in hand: those picked, or the one about to be placed. */
 const blockScopeOf = (blocks: NonNullable<IInHand["blocks"]>, kit: IInHand["kit"]): IScopeTabs => ({
 	id: "selection",
 	owner: {

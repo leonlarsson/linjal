@@ -48,7 +48,6 @@ const changed = (doc: TDoc, change: (shape: TShape) => void): TDoc => {
 	return keepSurfaces(doc, { ...doc, shapes: [shape] });
 };
 
-/** The point first at the middle, moved. */
 const withMiddleAt = (doc: TDoc, middleId: string, [x, y]: TVec) =>
 	changed(doc, (shape) => {
 		const middle = shape.points.find((point) => point.id === middleId);
@@ -120,7 +119,6 @@ describe("surfaces while edges cross", () => {
 		expect(keys).toHaveLength(6);
 		const middle = middleOf(start);
 		let doc = start;
-		// Out past a side a little at a time, exactly onto it on the way, far off, round and back.
 		const side = 50 * Math.sqrt(3);
 		const path: TVec[] = [
 			...[40, 80, side, 90, 150, 5000].map(
@@ -160,7 +158,6 @@ describe("surfaces while edges cross", () => {
 			expect(keysOf(cut.shapes[0]), `${id} cut in two`).toHaveLength(6);
 			expect(Object.keys(cut.shapes[0].surfaces).sort()).toEqual(keysOf(cut.shapes[0]));
 			const without = changed(crossed, (shape) => removeEdges(shape, [id]));
-			// Two triangles become one, or one at the rim opens.
 			expect(keysOf(without.shapes[0]), `${id} taken out`).toHaveLength(5);
 		}
 	});
@@ -216,7 +213,6 @@ describe("a pattern's folded cells", () => {
 });
 
 describe("pieces of one shape that touch", () => {
-	/** A square of its own points and edges. */
 	const square = (id: string, x: number, y: number, side: number) => {
 		const corners: TVec[] = [
 			[x, y],
@@ -257,8 +253,6 @@ describe("pieces of one shape that touch", () => {
 });
 
 describe("a shape that's nothing but loops", () => {
-	// Such a shape's loops are walked a quicker way, which has to find what the other way does. A
-	// loose edge beside them is what sends the same loops the other way.
 	it("has the very surfaces it has beside a loose line, its sides straight or curved", () => {
 		const circles = circlesOf(
 			Array.from({ length: 40 }, (_, i) => ({
@@ -275,7 +269,6 @@ describe("a shape that's nothing but loops", () => {
 			]),
 			numberedIds("t"),
 		);
-		// One side of each triangle is bent too.
 		const bent = corners.edges.map((edge, i): TShape["edges"][number] =>
 			i % 3 === 0 ? { ...edge, handleA: [5, -20], handleB: null } : edge,
 		);

@@ -13,7 +13,6 @@ import { pdfNumber, refText, type TPdfRef } from "./pdfFile";
 /** How far out a circle's handles are for four curves to go round it: off by a 4,000th at most. */
 const ROUND = 0.55228475;
 
-/** The four curves round a circle, by its middle and radius, from its right side. */
 const circleWith = (pen: Pick<IPen, "move" | "curve" | "close">) => {
 	return (x: number, y: number, r: number) => {
 		const h = r * ROUND;
@@ -26,7 +25,6 @@ const circleWith = (pen: Pick<IPen, "move" | "curve" | "close">) => {
 	};
 };
 
-/** The kinds of object a drawing can name, and the letter each one's name starts with. */
 const NAMES = {
 	ExtGState: "G",
 	Pattern: "P",
@@ -62,7 +60,6 @@ export class PdfContent {
 		this.said = { matrix: IDENTITY, decimals, operators: {} };
 	}
 
-	/** From where it's drawing now to where the drawing began. */
 	get matrix() {
 		return this.said.matrix;
 	}
@@ -75,7 +72,6 @@ export class PdfContent {
 		return this.parts.join("");
 	}
 
-	/** A length or a place, as finely as shows at the size things are drawn at here. */
 	readonly n = (value: number) => pdfNumber(value, this.said.decimals);
 
 	write(text: string) {
@@ -94,7 +90,6 @@ export class PdfContent {
 		return kind in this.said.operators;
 	}
 
-	/** The name of another object, which is then one of those this drawing uses. */
 	nameOf(kind: TNamed, ref: TPdfRef) {
 		this.named[kind].add(ref);
 
@@ -185,7 +180,6 @@ export class PdfContent {
 		walkPath(path, this.pen);
 	}
 
-	/** A circle round where it's drawing, told finely enough to be drawn far larger. */
 	circle(r: number) {
 		let text = this.circles.get(r);
 

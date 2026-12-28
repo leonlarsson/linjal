@@ -38,11 +38,9 @@ export interface IMesh {
 	 * top catches the light, one side is in shade.
 	 */
 	shades?: number[];
-	/** Its cells all go round the same way, and irregular enough, one can fold over the next. */
 	canFold?: boolean;
 	/** On a tile that repeats, each cell's number in the tile: copies of one cell share it. */
 	cellOf?: number[];
-	/** The middle of each numbered cell, for cells that run on past what's shown. */
 	middles?: TVec[];
 	/** How long the lines along its cells are before they're the same again, where they never end. */
 	lineLength?: number;
@@ -58,7 +56,6 @@ const isHairFromEdge = ([x, y]: TVec, { minX, minY, maxX, maxY }: IBounds) =>
 	y > minY - 1 &&
 	y < maxY + 1;
 
-/** The cells of rectangles, whole or cut by the box, with each one's tile. */
 const rectanglesIn = (
 	rects: { x: number; y: number; width: number; height: number; tile: number }[],
 	box: IBounds,
@@ -124,7 +121,6 @@ export const cellsIn = ({ box, size, stray, seed }: TPattern, wrap?: IWrap): IMe
 			],
 		),
 	);
-	/** A site by its place in the grid, which goes on over the edges of a tile that repeats. */
 	const siteAt = (column: number, row: number): TVec | undefined => {
 		if (!wrap) {
 			return sites[row]?.[column];
@@ -182,7 +178,6 @@ const cubeTiles = (colorCount: number) => [
 	Math.max(colorCount - 3, 0),
 ];
 
-/** A cube's faces drawn lighter and darker: the top, the left side, the right. */
 const CUBE_SHADES = [0.14, 0, -0.16];
 
 /** Cubes seen from a corner, stacked without gaps: each hexagon a top and two sides. */
@@ -329,7 +324,6 @@ export const herringboneIn = ({ box, size, angle }: TPattern): IMesh => {
 	};
 };
 
-/** Zigzag bands, one under the next, each cut into the slanted pieces of its zigzag. */
 /**
  * Chevrons as they were first drawn (the Classic style, which older links are given): the
  * zigzag turns every band and a quarter along, rises by `height` of that, and the colours are
@@ -438,7 +432,6 @@ export const quiltIn = ({ box, size, stray, seed }: TPattern): IMesh => {
 				[x1, y1],
 				[x0, y1],
 			];
-			// The corner its dark half holds.
 			const dark = random() < stray ? Math.floor(random() * 4) : PINWHEEL[row % 2][column % 2];
 			const at = (k: number) => corners[mod(k, 4)];
 			const block = Math.floor(row / 2) + Math.floor(column / 2);
@@ -461,7 +454,6 @@ export const quiltIn = ({ box, size, stray, seed }: TPattern): IMesh => {
 
 const GOLDEN = (1 + Math.sqrt(5)) / 2;
 
-/** How far out from its middle a Penrose tiling begins, and how often that's halved for its size. */
 const halvingOf = ({ box, size, center }: Pick<TPattern, "box" | "size" | "center">) => {
 	const middle = atShareOf(box, center);
 	const far =
@@ -537,7 +529,6 @@ export const penroseIn = (options: TPattern): IMesh => {
 		triangles = next.filter(reaches);
 	}
 
-	// Two triangles on the same long side are one rhomb.
 	const keyOf = (from: TVec, to: TVec) => {
 		const [p, q] = [from, to].map((at) => `${Math.round(at[0] * 20)},${Math.round(at[1] * 20)}`);
 
@@ -619,7 +610,6 @@ const mergedOutlines = (groups: TVec[][][]): { outline: TVec[]; group: number }[
 			});
 		}
 
-		// A side whose way back is also a side is inside the group.
 		const next = new Map<string, string>();
 
 		for (const side of sides) {

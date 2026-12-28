@@ -7,7 +7,6 @@ import {
 	useState,
 } from "react";
 
-/** When the pointer was last pressed or let go. */
 let lastPressAt = Number.NEGATIVE_INFINITY;
 
 if (typeof window !== "undefined") {

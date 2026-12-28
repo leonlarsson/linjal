@@ -39,7 +39,6 @@ export const nuIndustrialKind: IPatternKind = {
 	picture: { size: 17 },
 	simpleOwn: ["nuIndustrial.fullness"],
 	turnsOwnColors: true,
-	// Flat, loud and clean: the ground, what's read on it, then what's spent sparingly.
 	colorSets: [
 		{ name: "Caution", colors: ["#ffd60a", "#0d0d0c", "#f7f7f3"] },
 		{ name: "Clean Room", colors: ["#eceeea", "#0d0e11", "#2437ff", "#c6f432"] },

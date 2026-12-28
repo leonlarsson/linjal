@@ -17,20 +17,16 @@ export type TLayout =
 			shift?: readonly number[];
 			jitter?: number;
 	  }
-	/** Rectangles of many sizes fitted together. */
 	| { kind: "fitted"; size: readonly [number, number]; smallest: readonly [number, number] }
 	| { kind: "herringbone" | "basket" | "pinwheel"; unit: number }
 	/** Stones grown round scattered middles: `jitter` 0 lays them in a honeycomb. */
 	| { kind: "cells"; size: readonly [number, number]; jitter: number; roundness?: number }
-	/** Rows of round ends that lap the row under. */
 	| { kind: "scales"; size: readonly [number, number] }
-	/** Layers of uneven thickness that wave. */
 	| { kind: "layers"; thickness: readonly [number, number]; wave: number }
 	/** One surface with no joints. */
 	| { kind: "plain" };
 
 export interface IFinish {
-	/** How much darker the joints are, in shades, and how wide they are, in pixels. */
 	joint?: number;
 	gap?: number;
 	/** What the joints are of, when it isn't what the stones are of. */
@@ -38,15 +34,11 @@ export interface IFinish {
 	jointGlows?: boolean;
 	/** How much lighter all of it is than what it's of. */
 	lift?: number;
-	/** How much the stones differ from each other, in shades. */
 	vary?: number;
-	/** How far they stand out, which is how much their edges take the light. */
 	relief?: number;
-	/** Streaks: how long across, how long down, how strong. */
 	grain?: readonly [number, number, number];
 	/** The share of pixels that are a little darker or lighter. */
 	specks?: number;
-	/** Pale or dark veins, by how strong they are. */
 	veins?: number;
 	/** The share of stones with a crack across, and the share of edges chipped away. */
 	cracks?: number;
@@ -55,7 +47,6 @@ export interface IFinish {
 	grown?: readonly [of: TMaterial, share: number, lift?: number];
 	/** Some stones of another material or shade: which, how often (a share, or every other as -1), how much lighter. */
 	second?: readonly [TMaterial | null, number, number];
-	/** A bright pixel where each catches the light. */
 	shine?: number;
 }
 
@@ -65,17 +56,13 @@ export interface ITexture extends IFinish {
 	/** What it's of unless told otherwise. */
 	of: TMaterial;
 	layout: TLayout;
-	/** Laid on its side. */
 	isTurned?: boolean;
-	/** Words to find it by. */
 	tags?: string;
 }
 
 interface IUnit {
 	id: number;
-	/** The unit's place in its rows, for textures that take every other. */
 	parity: number;
-	/** Pixels from each side: how far in from the left, the right, the top, the bottom. */
 	left: number;
 	right: number;
 	top: number;
@@ -152,7 +139,6 @@ const inRows = (
 		const end = x0 + w;
 
 		if (x < end + cut(index + 1) || w === bricks.at(-1)) {
-			// With a jitter every joint is moved, the ones at a round's ends alike.
 			if (x >= end + cut(index + 1)) {
 				return inRect(
 					x,
@@ -543,7 +529,6 @@ export const texelAt = (
 	}
 
 	if (grown) {
-		// It settles first in the joints and on what faces up.
 		const need = 1 - grown[1] * 0.95 + (unit.isJoint ? -0.16 : unit.top < 1.5 ? -0.12 : 0.03);
 
 		if (noiseAt(px * 0.13, py * 0.13, 79) * 0.7 + noiseAt(px * 0.33, py * 0.33, 80) * 0.3 > need) {

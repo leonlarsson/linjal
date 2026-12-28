@@ -52,7 +52,6 @@ export interface IPatternFrame<TImage = ImageBitmap> {
 
 /** A picture packed: whole, or its rim alone, with what's inside that apart. */
 export interface IPackedFrame {
-	/** In bytes, all of it. */
 	size: number;
 	whole: Blob;
 	solid: { file: Blob; x: number; y: number } | null;
@@ -132,7 +131,6 @@ export const drawFrame = <TCanvas extends HTMLCanvasElement | OffscreenCanvas>(
 	};
 };
 
-/** A hair's breadth of a pixel, for sides that lie on one. */
 const HAIR = 0.01;
 
 /** The whole pixels inside a pattern's box, where nothing shows through any of them; else null. */
@@ -241,7 +239,6 @@ export const makeFrame = async ({ pattern, place, packing }: IFrameWork): Promis
 		place,
 		(width, height) => new OffscreenCanvas(width, height),
 	);
-	// A canvas draws when it's first read from.
 	canvas.getContext("2d")?.getImageData(0, 0, 1, 1);
 	const took = performance.now() - started;
 	let file: IPackedFrame | null = null;

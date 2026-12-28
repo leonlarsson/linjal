@@ -5,11 +5,9 @@ import type { TPath, TSegment } from "../geometry/path";
 
 /** A number for every place in a box, looked at once, a step apart. */
 export interface IField {
-	/** Where the first value is, and how far apart they are. */
 	x: number;
 	y: number;
 	step: number;
-	/** The values row by row, with a ring round them that's under any level. */
 	values: Float64Array;
 	across: number;
 }
@@ -95,7 +93,6 @@ export const areaOver = ({ x, y, step, values, across }: IField, level: number):
 		const n = side >> 1;
 		const isUpright = side % 2 === 1;
 		const [first, last] = [values[n], values[isUpright ? n + across : n + 1]];
-		// Against the ring, the edge is the box's own.
 		const share = first === OUTSIDE ? 1 : last === OUTSIDE ? 0 : (level - first) / (last - first);
 
 		return [

@@ -6,9 +6,7 @@ import { IconButton } from "../kit";
 
 interface IKeyButtonProps {
 	shapeIds: string[];
-	/** The animatable property it sets keyframes for, or several that are keyframed together. */
 	property: string | string[];
-	/** What the property is called, for the tooltip. */
 	name: string;
 }
 
@@ -17,7 +15,6 @@ export type TKeyToggleState = "none" | "animated" | "onKey";
 
 interface IKeyToggleProps {
 	state: TKeyToggleState;
-	/** What the property is called, for the tooltip. */
 	name: string;
 	onToggle: () => void;
 }

@@ -18,7 +18,6 @@ import { Throws } from "../settings/Throws";
 
 import styles from "../PatternPage.module.css";
 
-/** What the grid's Reset puts back; its tiles' patterns are left as they are. */
 const GRID_LAYOUT = ["columns", "rows", "gap", "backgroundColor"] as const;
 
 interface IGridSettingsProps {
@@ -115,7 +114,6 @@ export const GridSettings = ({ picture, onChange, swatches, undo }: IGridSetting
 				</Section>
 			</div>
 
-			{/* The finishes are the whole picture's, shown on its first tile. */}
 			<Finishes
 				isAll
 				settings={{ ...tileSettingsOf(grid, 0), finishes: settings.finishes }}

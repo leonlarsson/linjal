@@ -7,7 +7,6 @@ import { signedArea } from "./bezier";
 import { combineShapes, type ICombined, type TBooleanKind } from "./boolean";
 import { freshTopologyOf, indexShape, polygonsOfSurface } from "./topology";
 
-/** The area the result covers: its filled surfaces, holes taken out. */
 const areaOf = (result: ICombined | null) => {
 	if (!result) {
 		return 0;
@@ -59,7 +58,6 @@ describe("combining shapes", () => {
 		const sideBySide = combined([rectShape(0, 0, 100, 100), rectShape(100, 0, 100, 100)], "unite");
 		expect(areaOf(sideBySide)).toBeCloseTo(20000, 3);
 		expect(sideBySide?.filledKeys).toHaveLength(1);
-		// One overlaps the other along the same lines: sides lying on sides.
 		const aligned = combined([rectShape(0, 0, 100, 100), rectShape(50, 0, 100, 100)], "unite");
 		expect(areaOf(aligned)).toBeCloseTo(15000, 3);
 		expect(aligned?.filledKeys).toHaveLength(1);
@@ -83,7 +81,6 @@ describe("combining shapes", () => {
 		expect(united?.edges.every((edge) => edge.handleA !== null && edge.handleB !== null)).toBe(
 			true,
 		);
-		// Four quarter arcs each, two cut in two, less the parts inside the other circle.
 		expect(united?.edges).toHaveLength(8);
 	});
 

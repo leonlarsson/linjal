@@ -57,7 +57,6 @@ const hair: TPart = { part: "pixels", of: "$hair", shade: [1.2, 3], at: [0, 17],
 const HAIRS = "wood|light|metal|brick|wood";
 const CLOTHES = "cloth|brick|leaf|bloom|water|light|sand";
 
-/** A bear on all fours: what it is of, and how light its coat is. */
 const bear = (coat: string, light: number): TPart[] => [
 	{ part: "tube", of: coat, shade: light - 1.6, at: [-6, 0], size: [6, 9] },
 	{ part: "tube", of: coat, shade: light - 1.6, at: [11, 0], size: [6, 9] },

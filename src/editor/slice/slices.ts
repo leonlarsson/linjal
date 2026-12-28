@@ -59,7 +59,6 @@ export interface ISliceColors {
 	id: string;
 	name: string;
 	colors: [dark: string, deep: string, strong: string, light: string];
-	/** What each is called. */
 	called: [string, string, string, string];
 }
 
@@ -178,7 +177,6 @@ export const nameOfColors = (colors: string[]) => {
 const DARKEST = 0.35;
 const LIGHTEST = 0.85;
 
-/** What a picture's colors are picked from: its set, or four from dark to light made of its own. */
 const paletteOf = (slice: Pick<TSlice, "pieces">): string[] => {
 	const set = colorSetIn(slice);
 
@@ -197,7 +195,6 @@ const paletteOf = (slice: Pick<TSlice, "pieces">): string[] => {
 	];
 };
 
-/** A pattern with colors in the places of others. */
 const recolored = (pattern: TPatternSettings, from: string[], to: string[]): TPatternSettings => {
 	const inPlace = (color: string) => to[from.indexOf(color)] ?? color;
 
@@ -245,7 +242,6 @@ export const worldIn = (pattern: TPatternSettings | null): ISliceWorld | null =>
 	}
 
 	const like = SLICE_WORLDS.filter((one) => isLike(settingsOfWorld(one), pattern));
-	// Several of the examples are one seed with other settings.
 	const own = like.length > 1 ? shapeOf(pattern) : "";
 
 	return like.find((one) => like.length === 1 || shapeOf(settingsOfWorld(one)) === own) ?? null;
@@ -279,7 +275,6 @@ const TEXTURES: Partial<Record<TPatternKind, TSliceTexture>> = {
 const textureOf = ({ pattern }: Pick<TSlicePiece, "pattern">): TSliceTexture =>
 	pattern ? (worldIn(pattern)?.texture ?? TEXTURES[pattern.kind] ?? "tiles") : "bands";
 
-/** What each looks its best beside: something made of other marks, and of another size. */
 const GOES_WITH: Record<TSliceTexture, TSliceTexture[]> = {
 	land: ["city", "illusion", "winding", "engraving", "sign"],
 	// Never flowers: both are small and busy all over.
@@ -294,7 +289,6 @@ const GOES_WITH: Record<TSliceTexture, TSliceTexture[]> = {
 	tiles: ["engraving", "land", "flowers", "city"],
 };
 
-/** How often each is thrown: lands and cities are what make a cut a sight. */
 const WEIGHTS: Record<TSliceTexture, number> = {
 	land: 3,
 	city: 2.6,
@@ -333,7 +327,6 @@ export const inColorSet = (slice: TSlice, { colors }: ISliceColors): TSlice => {
 
 const throwerOf = (seed: number) => {
 	const random = seededRandom(seed * 2654435761 + 41);
-	// The first numbers of seeds beside each other are much alike.
 	random();
 
 	return {
@@ -344,7 +337,6 @@ const throwerOf = (seed: number) => {
 };
 type TThrower = ReturnType<typeof throwerOf>;
 
-/** Those of some worlds that weren't seen lately, or where that's none, all of them. */
 const orAll = (worlds: ISliceWorld[], seen: Set<ISliceWorld>) => {
 	const others = worlds.filter((one) => !seen.has(one));
 
@@ -365,7 +357,6 @@ const pickWorld = ({ random, pick }: TThrower, from: ISliceWorld[]): ISliceWorld
 	return pick(from.filter((one) => one.texture === texture));
 };
 
-/** How many places are looked at each way for the roomiest in an outline. */
 const LOOKED = 28;
 const MOST_SIDES = 32;
 
@@ -376,16 +367,13 @@ const farFromSide = (at: TVec, from: TVec, to: TVec) => {
 	return distance(at, [from[0] + way[0] * share, from[1] + way[1] * share]);
 };
 
-/** Where there's most room in an outline, and how far it is from there to its nearest side. */
 const roomiestIn = (outline: TVec[]): { at: TVec; room: number } => {
 	const xs = outline.map(([x]) => x);
 	const ys = outline.map(([, y]) => y);
 	const [left, top] = [Math.min(...xs), Math.min(...ys)];
 	const [wide, high] = [Math.max(...xs) - left, Math.max(...ys) - top];
-	// An arc has many sides, and a few of them say as well where it is.
 	const every = Math.ceil(outline.length / MOST_SIDES);
 	const spots = outline.filter((_, index) => index % every === 0);
-	// In plain numbers: it's asked for as a cut is drawn, at every move of the hand.
 	const sides = spots.map(([ax, ay], index) => {
 		const [bx, by] = spots[(index + 1) % spots.length];
 		const [wayX, wayY] = [bx - ax, by - ay];
@@ -423,7 +411,6 @@ const roomiestIn = (outline: TVec[]): { at: TVec; room: number } => {
 				second = far;
 			}
 
-			// Along a band it's as roomy anywhere: the middle of it is where every side is far.
 			sum = first * 3 + second + third * 0.5;
 
 			if (sum <= mostSum) {
@@ -440,7 +427,6 @@ const roomiestIn = (outline: TVec[]): { at: TVec; room: number } => {
 	return best;
 };
 
-/** How much of the room in a piece its subject takes, and how much larger or smaller that makes it. */
 const SUBJECT_SHARE = 0.86;
 const SUBJECT_SCALES = { min: 0.62, max: 1.7 };
 
@@ -467,7 +453,6 @@ export const framedIn = (
 	const reach = (subject?.reach ?? 0) * Math.min(width, height) * unit;
 	const { min, max } = SUBJECT_SCALES;
 	const scale = (reach > 0 ? clamp((room * SUBJECT_SHARE) / reach, min, max) : world.scale) * by;
-	/** With the subject there at that size, or as near to it as the pattern reaches. */
 	const laidAt = (large: number) => {
 		const [x, y] = subject?.at ?? [0.5, 0.5];
 		const wanted = {
@@ -482,7 +467,6 @@ export const framedIn = (
 
 		return { laid, off };
 	};
-	// Where the pattern ends too near its subject a little larger brings that into the piece.
 	const sizes = subject ? [1, 1.12, 1.25, 1.4] : [1];
 	const tried = sizes.map((larger) => laidAt(scale * larger));
 	const best =
@@ -628,7 +612,6 @@ export const nextIn = (
 	pieceId: string,
 	seed: number,
 	chosen: ISliceWorld | null = null,
-	/** Those it passes over while there are others. */
 	seen = new Set<ISliceWorld>(),
 ): Omit<TSlicePiece, "id"> => {
 	const thrower = throwerOf(seed);
@@ -646,7 +629,6 @@ export const nextIn = (
 	const ground = across(groundOf(piece));
 	const others = slice.pieces.filter(({ id }) => id !== piece.id);
 	const beside = [piece, ...others.slice(-1)];
-	// Of three together, one at least is quiet.
 	const isCrowded = beside.length > 1 && beside.every(({ pattern }) => worldIn(pattern)?.isHero);
 	const world =
 		chosen ??
@@ -679,7 +661,6 @@ export const cutThrough = (
 	const largest = opened.reduce((one, other) =>
 		areaOf(other.outline) > areaOf(one.outline) ? other : one,
 	);
-	// What goes on over the cut lies as it did.
 	const frame = next.frame ?? framedIn(largest.piece, largest.outline, slice);
 
 	return withGround({
@@ -688,7 +669,6 @@ export const cutThrough = (
 	});
 };
 
-/** How often one made by hand comes up among the random. */
 const COMPOSED_SHARE = 0.1;
 
 /** How a random picture is cut: each line from one place to another, in shares, for one that's wide. */
@@ -712,7 +692,6 @@ const LAYOUTS: {
 		},
 	},
 	{
-		// Along it, which leaves two long strips of a tall one.
 		share: 0.12,
 		isForWide: true,
 		linesOf: ({ between }) => {
@@ -727,7 +706,6 @@ const LAYOUTS: {
 		},
 	},
 	{
-		// One up against another.
 		share: 0.26,
 		linesOf: ({ between }) => {
 			const [top, foot] = [between(0.55, 0.66), between(0.38, 0.48)];
@@ -746,7 +724,6 @@ const LAYOUTS: {
 		},
 	},
 	{
-		// One long bow from side to side.
 		share: 0.2,
 		linesOf: ({ between, random }) => {
 			const [middle, lean] = [between(0.44, 0.56), between(0.02, 0.16)];
@@ -762,7 +739,6 @@ const LAYOUTS: {
 		},
 	},
 	{
-		// A round window in the middle of it, or nearly.
 		share: 0.18,
 		hasWindow: true,
 		linesOf: ({ between }) => {
@@ -772,7 +748,6 @@ const LAYOUTS: {
 		},
 	},
 	{
-		// A band across it.
 		share: 0.12,
 		linesOf: ({ between }) => {
 			const lean = between(0.07, 0.13);
@@ -792,7 +767,6 @@ const LAYOUTS: {
 	},
 ];
 
-/** A place given for a wide picture, in one of any shape: a tall one is the same lying down. */
 const placeIn =
 	({ width, height }: TSliceSize, [flipsX, flipsY] = [false, false]) =>
 	([x, y]: TVec): TVec => {
@@ -804,7 +778,6 @@ const placeIn =
 const idFrom = (slice: TSlice) => (at: number) =>
 	at < 0 ? `cut-${slice.cuts.length + 1}` : `piece-${slice.pieces.length + at + 1}`;
 
-/** The pieces framed anew, each for the outline it has now. */
 const framedAll = (slice: TSlice): TSlice => {
 	const outlines = new Map(
 		placedTight(slice).pieces.map(({ piece, outline }) => [piece.id, outline]),
@@ -822,7 +795,6 @@ const framedAll = (slice: TSlice): TSlice => {
 /** Whether nothing's lost where a window lies over the middle of a world. */
 const isAlikeAllOver = ({ subject, texture }: ISliceWorld) => !subject || texture === "flowers";
 
-/** What's seen through a window in the middle of a picture: a world with something in the middle of it. */
 const inWindow = (slice: TSlice, seed: number, lately: Set<ISliceWorld>) => {
 	const [round] = slice.pieces;
 	const ground = across(groundOf(round));
@@ -872,7 +844,6 @@ const thrownSlice = (
 
 	for (const [one, other, shape] of layout.linesOf(thrower)) {
 		const [from, to] = [placeOf(one), placeOf(other)];
-		// A window is given by its middle and how far it reaches.
 		const start = shape?.kind === "round" ? sub(scale(from, 2), to) : from;
 		const plan = planCut(slice, start, to, { isStrict: true, shape });
 		const seed = Math.floor(random() * 1e6);
@@ -890,10 +861,8 @@ const thrownSlice = (
 	return framedAll(slice);
 };
 
-/** Enough that one of them comes out right for any seed. */
 const MOST_THROWS = 60;
 
-/** Each two worlds that are in a picture together. */
 const pairsIn = ({ pieces }: TSlice) => {
 	const ids = pieces.map(({ pattern }) => worldIn(pattern)?.id ?? "").sort();
 
@@ -981,11 +950,9 @@ export const randomSlice = (
 	return best?.slice ?? composedSlice(0, size, { gap });
 };
 
-/** A picture made by hand: what's in its pieces, each on which ground, and its cuts as a wide picture has them. */
 interface IComposed {
 	set: string;
 	pieces: [world: string, ground: TSliceGround][];
-	/** Each through one piece, whose right becomes the next. */
 	cuts: { of: number; line: [number, number, number, number]; shape: TCutShape }[];
 }
 
@@ -1181,7 +1148,6 @@ export const composedSlice = (
 		})),
 		cuts: cuts.map(({ of, line: [a, b, c, d], shape }, at) => {
 			const line = [placeOf([a, b]), placeOf([c, d])];
-			// Lying down or in a mirror, a line's right is its left.
 			const [from, to] = isTurned ? [line[1], line[0]] : line;
 
 			return {
@@ -1246,7 +1212,6 @@ const cutInSize = (
 	};
 };
 
-/** How much of what an arc's bow loses it's moved by, first the least. */
 const MOVED_ARCS = [0, 1, 0.5];
 /** How much of the arcs' bow and of the windows' size is kept in another shape, where all of it loses a piece. */
 const BOWS = [1, 0.75, 0.5, 0.25, 0];
@@ -1259,12 +1224,10 @@ const ASIDE: TVec[] = [0.08, 0.16, 0.26].flatMap((far) =>
 		return [Math.cos(angle) * far, Math.sin(angle) * far];
 	}),
 );
-/** What's large enough of a piece in a picture of another shape, beside the least one that's cut. */
 const ENOUGH_IN_SIZE = 0.5;
 /** Less than this of one and it's as good as gone. */
 const GONE = 0.05;
 
-/** The cuts in a picture of another shape, as they were, or as near to it as leaves every piece there. */
 const cutsInSize = (slice: TSlice, size: TSliceSize): TSliceCut[] => {
 	const enough = Math.min(ENOUGH_IN_SIZE, leastOf(slice));
 	const has = (kind: TCutShape["kind"]) => slice.cuts.some(({ shape }) => shape.kind === kind);
@@ -1333,7 +1296,6 @@ export const sizeFor = (width: number, height: number): TSliceSize => {
 		: { width: LOOK_SIDE, height: Math.round(LOOK_SIDE / ratio) };
 };
 
-/** The orders four colors can be given to any pattern in, by their places from dark to light. */
 const ORDERS = [
 	[0, 1, 2, 3],
 	[3, 2, 1, 0],

@@ -47,7 +47,6 @@ describe("Nu Industrial", () => {
 		},
 	);
 
-	/** The colours anything is drawn in. */
 	const colorsIn = (settings: TPatternSettings) => {
 		const paints = makePattern({ ...settings, box: BOX }).shapes.flatMap(
 			({ fill, stroke, dots }) => [
@@ -81,7 +80,6 @@ describe("Nu Industrial", () => {
 			}
 
 			expect(drawn({ ...settings, colorOffset: 1 }), variant).toBe(drawn(settings));
-			// A third of the way round, the next color is the ground.
 			const [backdrop] = makePattern({ ...settings, box: BOX, colorOffset: 1 / 3 }).shapes;
 			expect(backdrop.fill, variant).toMatchObject({ color: colors[1] });
 		}
@@ -121,7 +119,6 @@ describe("Nu Industrial", () => {
 		}
 	});
 
-	/** Every place anything has a point, as text. */
 	const placesIn = (settings: TPatternSettings) =>
 		new Set(
 			makePattern({ ...settings, box: BOX }).shapes.flatMap(({ points }) =>
@@ -231,7 +228,6 @@ describe("Nu Industrial", () => {
 	});
 
 	it("has no icon that a quarter turn leaves as it was but a flip doesn't", () => {
-		// Such a mark is a pinwheel of four, which could be read as a symbol nobody wants.
 		const STEPS = 24;
 
 		for (let seed = 0; seed < 1500; seed++) {

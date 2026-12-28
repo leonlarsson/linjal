@@ -8,7 +8,6 @@ import { swaying } from "./pixelTime";
  */
 
 interface ISeat {
-	/** The column they sit at, the row the seat is, and how high they are from there. */
 	x: number;
 	foot: number;
 	high: number;
@@ -21,7 +20,6 @@ const POSES: TPose[] = ["talk", "wave", "point", "rest"];
 
 type TMark = (x: number, up: number) => void;
 
-/** A line as wide as it's told, from one place to another. */
 const lineTo = (mark: TMark, [ax, ay]: [number, number], [bx, by]: [number, number], thick = 1) => {
 	const steps = Math.max(Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay))), 1);
 
@@ -37,7 +35,6 @@ const lineTo = (mark: TMark, [ax, ay]: [number, number], [bx, by]: [number, numb
 
 interface ICrew {
 	seats: ISeat[];
-	/** The row of the hull's rim, and what throws who does what. */
 	rim: number;
 	seed: number;
 	/** How far into a stroke the paddles are, from 0 to 1, and how much of it they're in the water. */
@@ -60,7 +57,6 @@ export const drawCrew = (put: TCanoePut, { seats, rim, seed, stroke, pull, flow 
 	for (const { x, foot, high, who } of seats) {
 		const isPaddling = who === 0 || who === seats.length - 1;
 		const pose = isPaddling ? "paddle" : POSES[(first + who) % POSES.length];
-		// Whoever talks has turned round to those behind.
 		const way = pose === "talk" ? -1 : 1;
 		const lean = isPaddling ? Math.round(high * 0.12) : 0;
 		const shoulder = foot + high * 0.5;
@@ -73,7 +69,6 @@ export const drawCrew = (put: TCanoePut, { seats, rim, seed, stroke, pull, flow 
 			const at = x + Math.round(lean * t);
 
 			for (let dx = -wide; dx <= wide; dx++) {
-				// The light comes from over them, and their fronts are in their own shade.
 				put(at + dx, up, coat(dx * way > wide * 0.3 ? 2 : t > 0.72 || dx === -wide * way ? 4 : 3));
 			}
 		}
@@ -94,7 +89,6 @@ export const drawCrew = (put: TCanoePut, { seats, rim, seed, stroke, pull, flow 
 		}
 
 		if (hat < 0.6) {
-			// A straw hat, or a cap of the coat's color, down over the brow.
 			const ink = hat < 0.35 ? { ink: "rim" as const, tone: 4 } : coat(4);
 			const brim = Math.round(r) + (hat < 0.35 && r > 1.2 ? 1 : 0);
 			const brow = hy + Math.max(Math.round(r * 0.45), 1);
@@ -155,7 +149,6 @@ export const drawCrew = (put: TCanoePut, { seats, rim, seed, stroke, pull, flow 
 		} else if (pose === "point") {
 			reachTo([Math.round(neck + high * 0.48), Math.round(shoulder + high * 0.16)]);
 		} else {
-			// A hand on the rim beside them.
 			reachTo([Math.round(neck + high * 0.3 * way), rim + 1]);
 		}
 	}
@@ -195,7 +188,6 @@ export const drawDog = (
 	}
 
 	put(hx + Math.round(r * 2.1), hy, { ink: "hair", tone: 0 });
-	// One ear hangs, and its tail goes.
 	lineTo((px, up) => put(px, up, fur(1)), [hx - r * 0.6, hy + r], [hx - r * 1.1, hy - r * 0.4]);
 	lineTo(
 		(px, up) => put(px, up, fur(2)),

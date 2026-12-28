@@ -26,17 +26,12 @@ import { lightOfPicture } from "./pictureLight";
 
 type TAsciiFinish = Extract<TFinish, { kind: "ascii" }>;
 
-/** How many places of the picture are read for each character, across and down. */
 const [ACROSS, DOWN] = [2, 2];
-/** How many levels of red, green and blue the characters come in. */
 const LEVELS = 11;
-/** How many steps of strength what's behind them comes in. */
 const BACK_STEPS = 8;
-/** How many sizes they come in where strong ones are larger. */
 const SWELLS = 4;
 /** How many times they're typed over in a turn. */
 const BEATS = 24;
-/** Below this a place is left empty. */
 const LEAST = 0.035;
 /** A picture whose colors all lie close to its ground is typed as if one were at least this far. */
 const LEAST_REACH = 0.3;
@@ -77,7 +72,6 @@ export const finestAsciiSize = (
 /** How a sheet is parted into characters. */
 export const typingGrid = (finish: TAsciiFinish, { box, unit }: IFinishSheet) => {
 	const [width, height] = [Math.max(box.maxX - box.minX, 1), Math.max(box.maxY - box.minY, 1)];
-	// Whole characters across and down, sharing the box out between them.
 	const [wide, tall] = characterCell(finish);
 	const wanted = Math.max(finish.size * unit, finestTyped(box, finish));
 	const columns = Math.max(Math.round(width / (wanted * wide)), 1);
@@ -136,7 +130,6 @@ export const typed = (
 		return Math.max(far, apart(r, g, b, ground));
 	}, LEAST_REACH);
 	const tones = new Float32Array(columns * rows);
-	/** Each place's color, in levels: one number for the three. */
 	const colors = new Int32Array(columns * rows);
 
 	for (let i = 0; i < tones.length; i++) {

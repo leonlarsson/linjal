@@ -83,7 +83,6 @@ const isLastApart = (colors: string[]) => {
 	);
 };
 
-/** How many steps the colors go through from the first to the last. */
 const COLOR_STEPS = 9;
 
 export const newAsciiScene = (id: string): TAsciiScene => AsciiSceneSchema.parse({ id });
@@ -122,7 +121,6 @@ export const ascii = (options: TPattern): IPatternMade => {
 	const shorter = Math.min(width, height);
 	const isPictures = own.characters === "blocks";
 
-	// Whole characters across and down, sharing the box out between them.
 	const [wide, tall] = characterCell(own);
 	const wanted = Math.max(options.size, finestCharacter(options), 2);
 	const columns = Math.max(Math.round(width / (wanted * wide)), 1);
@@ -216,7 +214,6 @@ export const ascii = (options: TPattern): IPatternMade => {
 			const [dx, dy] = [(px - x) / half, (py - y) / half];
 			const seen = see(dx * cos + dy * sin, dy * cos - dx * sin, grid);
 			const tone = isShaded(one.scene) && seen.tone > 0 ? 1.04 - seen.tone * 0.98 : seen.tone;
-			// A thing hides what's behind it; light, rain and the like are seen through.
 			const isSolid = LIT_THINGS.includes(one.scene) && seen.tone > 0;
 
 			if (isSolid || tone * one.strength > best) {
@@ -253,7 +250,6 @@ export const ascii = (options: TPattern): IPatternMade => {
 
 		return ramp.length === 1 ? ramp[0] : mixColors(ramp[at], ramp[at + 1], along - at);
 	};
-	/** A step's color, sunk into the ground by as much as it's dim. */
 	const colorAt = (step: number, isSecond: boolean) => {
 		const share = step / (COLOR_STEPS - 1);
 		const color = isSecond ? marks[marks.length - 1] : rampAt(share);
@@ -273,7 +269,6 @@ export const ascii = (options: TPattern): IPatternMade => {
 	const cells = Array.from({ length: COLOR_STEPS * 2 }, () => [] as TPoint[]);
 	const lookOf = (inColor: number, glyph: number, swell: number) =>
 		(inColor * all.length + glyph) * swells + swell;
-	/** How far a place's own character can be from the one its tone asks for. */
 	const strays = own.unrest * 1.2;
 	/**
 	 * The looks that can ever come up. Each is a shape whether or not it has a character in it just
@@ -474,7 +469,6 @@ export const ascii = (options: TPattern): IPatternMade => {
 
 type TLook = z.output<typeof AsciiSchema>;
 
-/** Sets of characters each scene is good in, over and over the better ones. */
 const GOOD_SETS: TLook["characters"][] = [
 	"classic",
 	"classic",
@@ -493,7 +487,6 @@ const GOOD_SETS: TLook["characters"][] = [
 	"stars",
 ];
 
-/** The scenes that fill the picture. */
 const IS_WHOLE = ["fire", "sea", "clouds", "ripples", "galaxy", "mountains"];
 
 /** A random look: a scene, a set of characters and at most one thing out of the ordinary. */
@@ -520,7 +513,6 @@ export const asciiLook = <T extends Omit<TPattern, "box">>(
 		{ loss: thousandths(0.15 + much * 0.35) },
 		{ colorBy: other < 0.4 ? "down" : other < 0.7 ? "across" : "round" },
 	];
-	// A fire is a fire's colors, and rain a screen's, most of the time.
 	const wanted = { fire: ["Hearth", "Amber screen"], rain: ["Green phosphor", "Blue hour"] }[
 		variant as "fire" | "rain"
 	];

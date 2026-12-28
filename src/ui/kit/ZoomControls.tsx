@@ -16,7 +16,6 @@ interface IZoomControlsProps {
 	onFit: () => void;
 	/** Already fitted: Fit is greyed. Left out, it's always offered. */
 	isFitted?: boolean;
-	/** What fitting fits, in the menu: "Fit picture", "Fit artboard". */
 	fitLabel: string;
 	/** What else there is to how it's looked at, at the end of the menu: what shows over it. */
 	more?: ReactNode;

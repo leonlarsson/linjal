@@ -13,7 +13,6 @@ import {
 } from "../pixelBlocks";
 import { wholeNumberIn } from "../wholeNumberIn";
 
-/** A block as the list shows it. */
 const plainLook = (block: string) => ({
 	block,
 	version: "plain",
@@ -101,7 +100,6 @@ const notThere = (name: string) =>
 		404,
 	);
 
-/** Several blocks in one picture: a group's, or those named. */
 const sheetOf = async (kit: TBlockKit, params: URLSearchParams, paletteId?: string) => {
 	const group = params.get("group");
 	const named = (params.get("blocks") ?? "").split(",").filter((name) => name !== "");

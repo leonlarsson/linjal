@@ -11,13 +11,10 @@ import styles from "./Dialog.module.css";
 interface IConfirmDialogProps {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	/** The question, e.g. "Replace this drawing?". */
 	title: string;
-	/** What saying yes does, in a line or two. */
 	description?: ReactNode;
 	confirmLabel: string;
 	onConfirm: () => void;
-	/** The confirm button warns in red: the action deletes or replaces something. */
 	danger?: boolean;
 	/** What the button that closes it without acting says; "Cancel" by default. */
 	cancelLabel?: string;
@@ -46,7 +43,6 @@ export const ConfirmDialog = ({
 	const dragHandle = useDialogDrag();
 	useCountsAsOpen(open);
 	const [secondsLeft, setSecondsLeft] = useState(confirmDelaySeconds);
-	// The count starts over each time a question is asked: the title tells one from the next.
 	useEffect(() => {
 		setSecondsLeft(open ? confirmDelaySeconds : 0);
 

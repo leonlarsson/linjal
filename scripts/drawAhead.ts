@@ -7,7 +7,6 @@ import { createServer, type Plugin } from "vite";
 
 type TGet = (asked: { request: Request; params: { _splat?: string } }) => Promise<Response>;
 
-/** The routes' folder of each kind of address: the list, and one of what's in it. */
 const API = "/src/routes/api";
 
 /** A stand-in for the data center's cache, which holds what the routes keep. */
@@ -25,7 +24,6 @@ const newStore = () => {
 	};
 };
 
-/** What the server's code asks of Cloudflare, here. */
 const cloudflareHere = (work: Promise<unknown>[]): Plugin => {
 	Object.assign(globalThis, { __finishAhead: (done: Promise<unknown>) => work.push(done) });
 
@@ -106,7 +104,6 @@ export const drawAhead = async (root: string, folder: string) => {
 		mkdirSync(folder, { recursive: true });
 
 		for (const [address, response] of kept) {
-			// Its headers on the first line, then what it says.
 			const headers = `${JSON.stringify([...response.headers])}\n`;
 			const body = Buffer.from(await response.arrayBuffer());
 			const name = address.slice(address.lastIndexOf("/") + 1);

@@ -14,7 +14,6 @@ const PRIMARIES = {
 	bXYZ: [0.14307, 0.06061, 0.7141],
 };
 
-/** How many places of the tone curve are written down. */
 const CURVE_STEPS = 1024;
 
 /** How much light a value from 0 to 1 stands for. */
@@ -23,7 +22,6 @@ const lightOf = (value: number) =>
 
 /** A tag's bytes: its kind's four letters, four empty bytes, then what `write` puts after them. */
 const tag = (kind: string, length: number, write: (view: DataView) => void) => {
-	// Every tag starts on a multiple of four bytes.
 	const bytes = new Uint8Array(Math.ceil((8 + length) / 4) * 4);
 	putText(bytes, 0, kind);
 	write(new DataView(bytes.buffer, 8));
@@ -58,7 +56,6 @@ export const srgbProfile = (): Uint8Array => {
 	const tags: [string, Uint8Array][] = [
 		[
 			"desc",
-			// The name in plain letters, then the same in two more ways, both left empty.
 			tag("desc", 4 + PROFILE_NAME.length + 1 + 78, (view) => {
 				view.setUint32(0, PROFILE_NAME.length + 1);
 				letters(view, 4, PROFILE_NAME);
@@ -88,7 +85,6 @@ export const srgbProfile = (): Uint8Array => {
 	view.setUint32(0, length);
 	view.setUint32(8, 0x02100000);
 	putText(profile, 12, "mntrRGB XYZ ");
-	// The date it's from, which has to be one: the year the standard was published.
 	[1999, 1, 1].forEach((part, i) => {
 		view.setUint16(24 + i * 2, part);
 	});

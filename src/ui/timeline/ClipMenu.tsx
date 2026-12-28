@@ -20,13 +20,10 @@ interface IClipMenuProps {
 	onPick: (clipId: string | null) => void;
 	onRename: (clipId: string, name: string) => void;
 	onRemove: (clipId: string) => void;
-	/** What it's all called while none is in hand, and what they're parts of. */
 	wholeName: string;
 	partsOf: string;
-	/** How a new one is made, and what stays when a name is removed. */
 	add: { label: string; description: string; onClick: () => void };
 	stays: string;
-	/** More that can be done with the one in hand. */
 	children?: ReactNode;
 }
 

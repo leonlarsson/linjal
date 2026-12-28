@@ -18,7 +18,6 @@ import {
 } from "./shares";
 import { MOST_METADATA_BYTES } from "./sharingControls";
 
-/** An in-memory KV namespace, keeping what was put and how long for. */
 const memoryStore = () => {
 	const kept = new Map<string, { value: string; metadata: IShareMeta; ttl?: number }>();
 	const store: IShareStore = {
@@ -158,7 +157,6 @@ describe("a new share's id", () => {
 		const { store, kept } = memoryStore();
 		const asked: string[] = [];
 		const read = store.getWithMetadata;
-		// The first id tried is taken.
 		store.getWithMetadata = async (key, type) => {
 			asked.push(key);
 

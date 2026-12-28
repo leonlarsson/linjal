@@ -20,7 +20,6 @@ const DEEP = { light: 0.325, most: 0.098, least: 0.035, kept: 0.6 };
 const QUIET = { light: 0.78, most: 0.07, least: 0.03, kept: 0.5 };
 /** Under this there's no hue to speak of: such a wall is a charcoal or a stone. */
 const GRAY = 0.025;
-/** Behind a light print in yellow: yellow made deep is a muddy olive. */
 const WARM_BLACK: TLab = [0.255, 0.006, 0.016];
 
 const isYellow = ([, a, b]: TLab) => b > 0 && a < b * 0.5 && a > -b * 0.45;
@@ -76,7 +75,6 @@ const isAtEdge = (_: TLab, at: number) => {
 const meanOf = (values: number[]) =>
 	values.reduce((sum, value) => sum + value, 0) / Math.max(values.length, 1);
 
-/** How far apart two colors are that count as two, and how much of a print one is that counts. */
 const TWO = 0.09;
 const LEAST_SHARE = 0.015;
 

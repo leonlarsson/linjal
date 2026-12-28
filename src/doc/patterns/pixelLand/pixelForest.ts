@@ -13,12 +13,10 @@ import { paintTuft } from "./pixelStones";
 export type TBark = (x: number, y: number, tone: number) => void;
 
 export interface INearPlant {
-	/** Its foot and how tall it is, in pixels; a trunk's or a branch's own measure is how wide. */
 	x: number;
 	y: number;
 	tall: number;
 	seed: number;
-	/** The side the light comes from. */
 	light: number;
 }
 
@@ -37,7 +35,6 @@ const leafOf = (rows: string[]) => {
 	return pixels;
 };
 
-/** Leaves by how large they are: a speck, a small one, one with lobes, and one close by. */
 const LEAVES = [
 	[leafOf(["o"]), leafOf(["ox"]), leafOf(["o", "x"])],
 	[
@@ -76,7 +73,6 @@ const paintLeaf = (
 	}
 };
 
-/** A limb from one place to another, thinner towards its end and lit along the one side. */
 const paintLimb = (
 	bark: TBark,
 	[x0, y0]: TSpot,
@@ -103,18 +99,13 @@ const paintLimb = (
 };
 
 interface IStem extends INearPlant {
-	/** How far up it goes, and how thick it is at its foot. */
 	high: number;
 	thick: number;
-	/** How far it leans, in pixels to one up. */
 	lean: number;
-	/** How much moss grows on it. */
 	moss: number;
-	/** How thin it is at its upper end, of what it is at its foot. */
 	taper: number;
 }
 
-/** The middle of a stem at a height, which wanders a little on the way up. */
 const stemAt = ({ x, high, lean, thick, seed }: IStem, up: number) =>
 	x +
 	lean * up +
@@ -123,7 +114,6 @@ const stemAt = ({ x, high, lean, thick, seed }: IStem, up: number) =>
 		0.4 *
 		Math.min((up / high) * 6, 1);
 
-/** Bark in long plates with dark cracks between, round and lit on one side, with moss over it. */
 const paintStem = (brush: TBrush, bark: TBark, stem: IStem) => {
 	const { y, high, thick, seed, light, moss, taper } = stem;
 	const [plates, chips, mosses, tufts] = [2, 3, 4, 5].map((i) => bumpsField(seed + i));
@@ -233,7 +223,6 @@ const paintHerb = (brush: TBrush, { x, y, tall, seed }: INearPlant, sun: number)
 interface INearTrunk {
 	bark: TBark;
 	moss: number;
-	/** The way it leans. */
 	side: number;
 	/** Whether it stands on land, with grass before its foot. */
 	isRooted: boolean;
@@ -256,7 +245,6 @@ export const paintTrunk = (
 	});
 
 	if (isRooted) {
-		// What grows round it hides where it goes into the ground.
 		for (let i = 0; i < 7; i++) {
 			const at = plant.x + ((i + 0.5) / 7 - 0.5) * thick * 2.4;
 			const tall = thick * (0.45 + chanceOf(plant.seed, i, 62) * 0.5);
@@ -271,7 +259,6 @@ export const paintTrunk = (
 interface ISpray {
 	x: number;
 	y: number;
-	/** How far its leaves reach to either side and up and down. */
 	wide: number;
 	high: number;
 	seed: number;
@@ -280,7 +267,6 @@ interface ISpray {
 	leaf: number;
 }
 
-/** Leaves on a twig's end: the dark ones behind first, and light ones over them. */
 const paintSpray = (brush: TBrush, { x, y, wide, high, seed, sun, leaf }: ISpray) => {
 	const each = [1.2, 3.4, 8.5, 16][clamp(leaf, 0, 3)];
 	const many = Math.max(Math.round((wide * high * 3) / each), 2);
@@ -351,7 +337,6 @@ export const paintBroadleaf = (
 
 		return { x: sx, y: sy, out, isFront, i };
 	});
-	// A few great limbs, and a branch from the nearest of them to every spray.
 	const great = Array.from({ length: 7 }, (_, i) => {
 		const turn = Math.PI * (1.02 + (i / 6) * 0.96) + (chanceOf(seed, i, 21) - 0.5) * 0.3;
 		const up = fork * (1 + (i % 3) * 0.2);
@@ -485,7 +470,6 @@ export const paintSpruce = (brush: TBrush, plant: INearPlant, isRooted: boolean)
 		const t = n / Math.max(count - 1, 1);
 		const reach = h * 0.215 * (1 - t) ** 0.8 * (0.7 + 0.3 * Math.min(t * 7, 1)) + 1;
 
-		// One to each side, and now and then a short one straight at whoever looks.
 		for (const side of n % 2 ? [-1, 0, 1] : [1, 0, -1]) {
 			const luck = chanceOf(seed, n, side + 5);
 			const long = Math.max(Math.round(reach * (side === 0 ? 0.42 : 0.56 + luck * 0.58)), 1);
@@ -496,7 +480,6 @@ export const paintSpruce = (brush: TBrush, plant: INearPlant, isRooted: boolean)
 
 			for (let i = -(side === 0 ? long : 0); i <= long; i++) {
 				const s = Math.abs(i) / long;
-				// Out and down, and up again at its tip.
 				const bend = long * (droop * s ** 1.35 - Math.max(s - 0.72, 0) * 0.55);
 				const cx = x + (side === 0 ? i : side * i);
 				const cy = start + bend / spread;
@@ -514,7 +497,6 @@ export const paintSpruce = (brush: TBrush, plant: INearPlant, isRooted: boolean)
 					const out = (isSunny ? 0.95 : 0.35) * (0.3 + s * 0.8);
 					const own = out * (1 - v * 0.9) + (strand - 0.5) * 0.45 + (side === 0 ? -0.1 : 0);
 					const whole = v > 0.8 ? 0 : own > 0.78 ? 3 : own > 0.42 ? 2 : own > 0.08 ? 1 : 0;
-					// Between two twigs it's dark.
 					const isGap = v > 0.15 && chanceOf(seed + n, i, side + 40) < 0.34;
 					const tone = isGap ? Math.max(whole - 1, 0) : whole;
 					brush(cx, Math.round(cy + dy), "tree", tone);
@@ -544,7 +526,6 @@ export const paintYoungSpruce = (brush: TBrush, plant: INearPlant, isRooted: boo
 	const full = 0.72 + luckOf(2) * 0.5;
 	const lean = (luckOf(3) - 0.5) * 0.13;
 	const isBroken = luckOf(4) < 0.12 && h > 24;
-	/** How far up its lower boughs are bare. */
 	const bareTo = luckOf(5) < 0.3 ? 0.14 + luckOf(6) * 0.22 : 0;
 	const middleAt = (up: number) =>
 		Math.round(x + lean * up + (waveOf(seed + 72, up / (h * 0.4)) - 0.5) * h * 0.03);
@@ -555,7 +536,6 @@ export const paintYoungSpruce = (brush: TBrush, plant: INearPlant, isRooted: boo
 	const count = Math.max(Math.round((lead - from) / apart), 1) + 1;
 	const step = (lead - 1.5 - from) / (count - 1);
 
-	// What's behind, dark: it's thicker low down.
 	for (let up = Math.round(h * bareTo); up < h * 0.66; up++) {
 		const half = h * 0.11 * full * (1 - up / (h * 0.7)) * (0.6 + chanceOf(seed, up, 31) * 0.7);
 
@@ -584,7 +564,6 @@ export const paintYoungSpruce = (brush: TBrush, plant: INearPlant, isRooted: boo
 		for (const side of n % 2 ? [-1, 0, 1] : [1, 0, -1]) {
 			const luck = chanceOf(seed, n, side + 5);
 
-			// Now and then one is missing.
 			if ((isBare && luck < 0.45) || luck > 0.95) {
 				continue;
 			}
@@ -608,7 +587,6 @@ export const paintYoungSpruce = (brush: TBrush, plant: INearPlant, isRooted: boo
 				const isTip = s > 0.72;
 				const lit = side * light > 0 ? 1 : 0;
 				brush(cx, cy, "tree", isTip ? 2 + lit : 1 + lit * (s > 0.35 ? 1 : 0));
-				// Twigs stand off it like the teeth of a comb, longest near the stem.
 				const tooth = i % 2 === 0 ? 1 + Math.round((1 - s) * long * 0.16 * full) : 1;
 
 				for (let k = 1; k <= tooth; k++) {
@@ -627,7 +605,6 @@ export const paintYoungSpruce = (brush: TBrush, plant: INearPlant, isRooted: boo
 	}
 };
 
-/** A flat head of small flowers: how far from its middle each pixel is, and its tone. */
 const BLOOM = [
 	[-2, 0, 3],
 	[-1, -1, 5],
@@ -641,11 +618,9 @@ interface IUndergrowth extends INearPlant {
 	columns: number;
 	rows: number;
 	unit: number;
-	/** The kinds of flower in it, each with how many there are and what puts a pixel of it down. */
 	flowers: { amount: number; bloom: (x: number, y: number, tone: number) => void }[];
 }
 
-/** The first row of undergrowth at a column: highest where it's put, and uneven all along. */
 const growthTop = ({ x, y, tall, seed, columns }: IUndergrowth) => {
 	const slope = tall * 0.9;
 
@@ -659,7 +634,6 @@ const growthTop = ({ x, y, tall, seed, columns }: IUndergrowth) => {
 	};
 };
 
-/** A plant with broad round leaves on stalks, each light on top with a dark edge under it. */
 const paintButterbur = (brush: TBrush, { x, y, tall, seed }: INearPlant) => {
 	const many = 3 + Math.floor(chanceOf(seed, 1) * 3);
 
@@ -703,7 +677,6 @@ export const paintUndergrowth = (brush: TBrush, growth: IUndergrowth) => {
 	const each = Math.max(tall * 0.27, 1.8);
 
 	for (let row = 0, line = first; line < rows + tall; row++, line += step) {
-		// What's nearer is larger.
 		const near = clamp((line - first) / Math.max(rows - first, 1), 0, 1);
 		const size = tall * lerp(0.62, 1.12, near);
 
@@ -749,7 +722,6 @@ export const paintUndergrowth = (brush: TBrush, growth: IUndergrowth) => {
 					continue;
 				}
 
-				// A flat head of small flowers on a stalk over the rest.
 				const high = Math.round(size * (0.75 + chanceOf(seed, id, 8) * 0.35));
 
 				for (let up = 0; up < high; up++) {

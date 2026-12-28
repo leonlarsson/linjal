@@ -27,9 +27,7 @@ const TINTS: Record<Exclude<TGlassLight, "all">, string> = {
 export type TSpareOf = (use: "seen" | "blurred" | "tinted" | "through", at: IRect) => ILayer | null;
 
 interface IBehind {
-	/** The picture, its corner at the corner of this canvas. */
 	source: HTMLCanvasElement;
-	/** Where on the canvas drawn to that is. */
 	rect: IRect;
 	view: TMatrix;
 	spareOf: TSpareOf;
@@ -89,9 +87,7 @@ const copyStrips = (
 		at: IRect;
 		height: number;
 		shrink: number;
-		/** Which pixels across are drawn. */
 		onto: [number, number];
-		/** From across the glass to pixels. */
 		scale: number;
 		offset: number;
 	},
@@ -116,7 +112,6 @@ const copyStrips = (
 		if (other >= one) {
 			ctx.drawImage(seen, low, 0, high - low, at.height / shrink, left, 0, right - left, height);
 		} else {
-			// Turned over: drawn the other way round, about its own middle.
 			ctx.save();
 			ctx.translate(left + right, 0);
 			ctx.scale(-1, 1);
@@ -162,15 +157,12 @@ export const drawByStrips = (
 	const passes = glassPasses(pane);
 	const scale = scaleOf(multiply(view, pane.matrix));
 	const toCanvas = multiply(view, pane.matrix);
-	// Pixels as large as the canvas's, lying the way the glass does.
 	const turned = multiply(toCanvas, [1 / scale, 0, 0, 1 / scale, 0, 0]);
 	const isUpright = Math.abs(turned[1]) < 1e-9 && turned[0] > 0 && turned[3] > 0;
-	/** From the canvas's pixels to those of the glass. */
 	const intoGlass: TMatrix = isUpright ? [1, 0, 0, 1, 0, 0] : invert(turned);
 	const offset = isUpright ? toCanvas[4] : 0;
 	const { width, height } = ctx.canvas;
 	const reach = Math.ceil(pane.reach * scale) + 2;
-	// What of the picture shows at all, then what's drawn of the glass there.
 	const left = Math.max(rect.x, 0);
 	const top = Math.max(rect.y, 0);
 	const shown = boxOf(
@@ -203,7 +195,6 @@ export const drawByStrips = (
 		return;
 	}
 
-	// The picture as the glass lies, and past its edges the picture again, mirrored.
 	const ontoSeen = multiply(
 		[1 / shrink, 0, 0, 1 / shrink, -at.x / shrink, -at.y / shrink],
 		intoGlass,
@@ -256,8 +247,6 @@ export const drawByStrips = (
 		}
 	}
 
-	// Straight onto the canvas where the glass stands upright on it, and the first of its colors hides
-	// what was there.
 	const isDirect = isUpright && (passes.length === 1 || pane.isSolid);
 	const through = isDirect ? null : spareOf("through", { ...shown, x: 0, y: 0 });
 

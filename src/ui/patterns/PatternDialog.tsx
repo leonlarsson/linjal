@@ -37,7 +37,6 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 	const groupId = useEditor((s) => s.patternGroupId);
 	const kept = useEditor((s) => s.doc.groups.find((group) => group.id === groupId)?.pattern);
 	const hasSelection = useEditor((s) => s.selection.shapeIds.length > 0);
-	// Read as the selection changes, which is all that can change it while this is open.
 	const hasOutline = useEditor((s) => s.selection.shapeIds.length === 1) && !!outlineForPattern();
 	const setPreview = useEditor((s) => s.setPreview);
 	const startsFrom = (): TPatternSettings => {
@@ -143,7 +142,6 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 							}
 							value={target}
 							options={TARGETS.map((one) => {
-								// Each greyed place says why in its tooltip.
 								const disabledReason =
 									isChanging && one.value !== target
 										? "A pattern keeps the place it was made for. Generate a new one to fill another."

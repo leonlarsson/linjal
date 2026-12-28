@@ -24,7 +24,6 @@ interface IMoveOf {
 	what: "size" | "angle" | "center" | "crop";
 	/** By what's held still in it: its middle, or the corner it's laid from. */
 	moves: { about: "middle" | "corner"; move: TMatrix }[];
-	/** Far enough that what comes can tell whether it was right. */
 	isTelling: boolean;
 	/** The very same pattern, moved: it's right whatever the kind, and needs no telling. */
 	isSure?: boolean;
@@ -69,7 +68,6 @@ export const moveBetween = (
 	}
 
 	const turned = degToRad(to.angle - from.angle);
-	// Below its finest a pattern is drawn as at that.
 	const sizeOf = (settings: TSettings) =>
 		Math.max(settings.size, finestSizeIn(settings, { width, height }));
 	const larger = sizeOf(to) / sizeOf(from);
@@ -98,7 +96,6 @@ export const apart = (one: Uint8ClampedArray, other: Uint8ClampedArray) =>
 
 interface IWanted {
 	canvas: HTMLCanvasElement;
-	/** The picture as it's to be, and the one the canvas has now. */
 	picture: IPatternPicture;
 	drawn: IPatternPicture;
 	/** How large it is, in its own px, and where it is on the canvas. */
@@ -156,7 +153,6 @@ export const newPictureFollower = () => {
 
 		if (move) {
 			ctx.transform(...move);
-			// Nor does its own margin come in with it.
 			keepInside();
 		}
 

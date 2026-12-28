@@ -44,7 +44,6 @@ export const lightConeOf = ({
 	};
 };
 
-/** How far a light reaches when neither it nor anything it lights says. */
 const DEFAULT_REACH = 200;
 
 /**
@@ -54,7 +53,6 @@ const DEFAULT_REACH = 200;
 export const lightReachOf = (doc: TDoc, shape: TShape) =>
 	shape.light.reach ?? litReachesOf(doc.shapes).get(shape.id) ?? DEFAULT_REACH;
 
-/** By each light's id, the farthest that anything it lights lets it reach. */
 const litReaches = new WeakMap<TShape[], Map<string, number>>();
 
 const litReachesOf = (shapes: TShape[]) => {
@@ -84,7 +82,6 @@ const litReachesOf = (shapes: TShape[]) => {
 export const lightColorOf = ({ fill, stroke }: TShape) =>
 	fill?.kind === "solid" ? fill.color : stroke.enabled ? mainColorOf(stroke.paint) : null;
 
-/** How many wedges a beam's soft edge is drawn in, each inside the last. */
 const BEAM_STEPS = 6;
 
 /**

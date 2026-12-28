@@ -40,20 +40,16 @@ import { type IMotif, motifOf } from "./motifs";
 /** The most stitches laid: past it the motif is made larger, so a tiny one can't stall the page. */
 const MOST_STITCHES = 10_000;
 
-/** The most along edges, over and above those: past it theirs are longer. */
 const MOST_EDGE_STITCHES = 24_000;
 
-/** How much of a stitch an edge has to leave of it for it to be sewn, and to be sewn as it is. */
 const CUT_GONE = 0.5;
 const CUT_WHOLE = 0.54;
 
 /** How much wider threads side by side are apart than one is wide. */
 const STRAND_STEP = 1.12;
 
-/** How many widths a stitch too short to be a line can have, up to its thread's. */
 const WIDTH_STEPS = 6;
 
-/** How long a run of places is up to each of them. */
 const alongOf = (spots: TVec[]) => {
 	const along = [0];
 
@@ -74,8 +70,6 @@ const placeOn = (spots: TVec[], along: number[], at: number): TVec => {
 
 	return lerpVec(spots[i - 1], spots[i], (at - along[i - 1]) / (along[i] - along[i - 1]));
 };
-
-// ---- The stitches that fit a motif's lines
 
 /**
  * How far from each end of a motif's lines the thread has to stop so that no two of those
@@ -141,7 +135,6 @@ const roomAtEnds = (motif: IMotif, apart: number): [number, number][] => {
 	return own.map(([start, end]) => [roomAt(start), roomAt(end)]);
 };
 
-/** A motif as pieces are sewn with it: its recipe, and how large it is against the pattern's size. */
 interface ISizedMotif {
 	motif: IMotif;
 	scale: number;
@@ -168,7 +161,6 @@ const stitchesOn = (sized: ISizedMotif, length: number, sashiko: TPattern["sashi
 /** How a pattern is stitched, in px: worked out once and shared by all its pieces. */
 interface ISewing {
 	size: number;
-	/** How wide one thread is, and all of a stitch's threads together. */
 	thread: number;
 	wide: number;
 	/** How long a stitch is that has all the room it wants, and the gap after it. */
@@ -183,7 +175,6 @@ const threadFor = (stitch: number, { strandCount }: TPattern["sashiko"]) =>
 /** The smallest size that takes no more stitches than there may be. */
 const finestSewn = ({ box, sashiko }: TPattern, motifs: ISizedMotif[]) => {
 	const area = (box.maxX - box.minX) * (box.maxY - box.minY);
-	// How many stitches the closest-sewn motif has to a square of its size.
 	const densest = Math.max(
 		...motifs.map((sized) => {
 			const [u, v] = sized.motif.repeat;
@@ -231,24 +222,19 @@ const finerFor = (sized: ISizedMotif, sewing: ISewing, sashiko: TPattern["sashik
 		: { ...sewing, thread, wide: thread * (1 + (sashiko.strandCount - 1) * STRAND_STEP) };
 };
 
-/** A motif's line at its size on the page, with where its stitches lie along it. */
 interface ILaidLine {
 	spots: TVec[];
 	along: number[];
 	part: number;
-	/** Where its first stitch starts and its last one ends. */
 	from: number;
 	to: number;
-	/** How many it takes, how long one is, and from one to the next. */
 	count: number;
 	stitch: number;
 	pitch: number;
 	middle: TVec;
-	/** How far from its middle any of it is. */
 	reach: number;
 }
 
-/** A motif's lines at their size, each with the whole number of stitches that fits it. */
 const laidLinesOf = (
 	sized: ISizedMotif,
 	{ size: ownSize, thread, wide }: ISewing,
@@ -292,11 +278,7 @@ const laidLinesOf = (
 	});
 };
 
-// ---- What moves: stitches come out and go in again, and take their next color
-
-/** How much of the way across the front takes to pull a stitch out, or sew it. */
 const PULL = 0.05;
-/** How much of the way across a change of color takes, one thread out and the next in. */
 const CHANGE = 0.06;
 
 /** When a change that runs across the picture comes to a place, from 0 to 1, each line a little its own. */
@@ -334,10 +316,8 @@ const sewnIn = ({ flowShift, sashiko: { unpickedShare } }: TPattern) => {
 	};
 };
 
-/** What a stitch is sewn in, and how much of it is there while it changes color. */
 interface IThreadLook {
 	color: string;
-	/** Its color's place among them, between two for one mixed of both. */
 	place: number;
 	left: number;
 }
@@ -363,7 +343,6 @@ const threadLooksIn = (options: TPattern) => {
 					(at[0] - box.minX) / (box.maxX - box.minX),
 					(at[1] - box.minY) / (box.maxY - box.minY),
 				];
-				// In six steps from each to the next, as thread dyed along its length runs.
 				const steps = (piece.threads.length - 1) * 6;
 
 				return Math.round(clamp(across * 0.62 + down * 0.38, 0, 1) * steps) / 6;
@@ -400,8 +379,6 @@ const threadLooksIn = (options: TPattern) => {
 	};
 };
 
-// ---- Sewing
-
 /** One stitch as it's asked for, before what cuts it off. */
 interface IStitch {
 	from: TVec;
@@ -412,15 +389,11 @@ interface IStitch {
 	sides: ISide[];
 	layer: number;
 	look: IThreadLook;
-	/** How thick its thread is. */
 	thread: number;
-	/** The stretch of it that's in the cloth. */
 	sewn: [number, number];
-	/** Its own throws, each by a number of its own. */
 	throwOf: (what: number) => number;
 }
 
-/** The stitches of one color, in one thickness. */
 interface IThread {
 	color: string;
 	place: number;
@@ -428,7 +401,6 @@ interface IThread {
 	lines: ILines;
 }
 
-/** What the pattern is sewn with: takes stitches, and gives what they came to by color. */
 const sewer = (options: TPattern, sewing: ISewing, pieces: IPiece[]) => {
 	const { box, lineEnds, sashiko } = options;
 	const byLook = new Map<string, IThread>();
@@ -447,7 +419,6 @@ const sewer = (options: TPattern, sewing: ISewing, pieces: IPiece[]) => {
 			};
 		});
 
-	/** The mends over each layer of the cloth. */
 	const over = sashiko.mends.map((_, i) => mends.filter((mend) => mend.layer > i));
 
 	/** The stretches of a line on one layer that no mend lies over. */
@@ -488,7 +459,6 @@ const sewer = (options: TPattern, sewing: ISewing, pieces: IPiece[]) => {
 		const width = isDot
 			? (thread * Math.round((length / thread) * WIDTH_STEPS)) / WIDTH_STEPS
 			: null;
-		// Its round ends are part of its length.
 		const end = Math.min(lineEnds === "flat" ? 0 : thread / 2, length / 2 - 0.01);
 		const key = `${color} ${thread}`;
 		const sewn = byLook.get(key) ?? { color, place, thread, lines: gatherLines(idOf) };
@@ -565,7 +535,6 @@ const sewer = (options: TPattern, sewing: ISewing, pieces: IPiece[]) => {
 
 type TSewer = ReturnType<typeof sewer>;
 
-/** What every piece's sewing goes by. */
 interface IWork {
 	options: TPattern;
 	sewing: ISewing;
@@ -595,7 +564,6 @@ const isOpen = (from: TVec, to: TVec, box: TPattern["box"]) => isAlongEdge(from,
 type THem = TPattern["sashiko"]["hems"][number];
 type TSeam = TPattern["sashiko"]["seams"][number];
 
-/** How far in from the picture's edge a hem's rows are, and where what's sewn inside them starts. */
 const hemRowsOf = (
 	{ rowCount, inset, spacing }: THem,
 	{ size, stitch, wide }: ISewing,
@@ -610,11 +578,9 @@ const hemRowsOf = (
 	return { rows, inside: rows.length > 0 ? inside : 0 };
 };
 
-/** Where the motifs start inside every hem there is. */
 const insideHems = ({ sashiko }: TPattern, sewing: ISewing) =>
 	Math.max(0, ...sashiko.hems.map((hem) => hemRowsOf(hem, sewing).inside));
 
-/** Marks a line on the cloth to sew along, as far as it's on the piece and in the picture. */
 const mark = (
 	from: TVec,
 	to: TVec,
@@ -633,7 +599,6 @@ const mark = (
 	}
 };
 
-/** A motif ready to sew: its lines at their size, and the sewing that goes with it. */
 interface ILaidMotif extends ISizedMotif {
 	lines: ILaidLine[];
 	sewing: ISewing;
@@ -659,7 +624,6 @@ const roomInsideSeams = ({ sashiko }: TPattern, { size, stitch, gap, thread }: I
 	return rooms.length > 0 ? Math.max(...rooms) : thread * 0.7 + gap * 0.3;
 };
 
-/** Sews a piece's motif over it, from its middle out. */
 const sewMotif = (
 	piece: IPiece,
 	{ motif, scale, lines, sewing }: ILaidMotif,
@@ -686,7 +650,6 @@ const sewMotif = (
 	const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
 	const step = size * scale;
 	const [u, v] = motif.repeat.map((at): TVec => [at[0] * step, at[1] * step]);
-	// Which repeats can reach the piece, from its corners turned back.
 	const whole = u[0] * v[1] - u[1] * v[0];
 	const corners = piece.outline.map((at): TVec => {
 		const [dx, dy] = [at[0] - middle[0], at[1] - middle[1]];
@@ -773,13 +736,11 @@ const sewMotif = (
 	}
 };
 
-/** A line along an edge to sew along, or over where two pieces meet, by one of the lists of those. */
 interface IEdgeLine {
 	from: TVec;
 	to: TVec;
 	style: TSeam["style"];
 	own: Pick<THem | TSeam, "stitchScale" | "threadOffset">;
-	/** Which it is among its piece's, as its throws go by. */
 	which: number;
 }
 
@@ -814,7 +775,6 @@ const linesInside = (piece: IPiece, by: number, { options, sewing }: IWork) => {
 	return ringOf(inset).filter(([from, to]) => isMend || !isAlongEdge(from, to, box, hem));
 };
 
-/** How far in from a seam it's sewn down in running stitch. */
 const besideSeam = ({ size, stitch, thread }: ISewing, inset = 0) =>
 	stitch * 0.42 + thread * 0.5 + inset * size;
 
@@ -829,7 +789,6 @@ const hemLinesOf = (piece: IPiece, isPieced: boolean, work: IWork): IEdgeLine[] 
 	}
 
 	const sides = sidesOf(piece.outline, () => 0);
-	// Numbered on from the lines a running seam has here, whatever its seams are sewn in.
 	const first = isPieced ? linesInside(piece, besideSeam(sewing), work).length : 0;
 
 	return hems.flatMap((hem) => {
@@ -862,7 +821,6 @@ const hemLinesOf = (piece: IPiece, isPieced: boolean, work: IWork): IEdgeLine[] 
 	});
 };
 
-/** The lines a piece's edges are sewn down along: just inside its own, or right on its seams. */
 const seamLinesOf = (piece: IPiece, place: number, cuts: ISeam[], work: IWork): IEdgeLine[] => {
 	const { options, sewing } = work;
 
@@ -887,7 +845,6 @@ const seamLinesOf = (piece: IPiece, place: number, cuts: ISeam[], work: IWork): 
 	});
 };
 
-/** How long an edge's stitches are, and how far it is from one to the next. */
 const edgeStitchOf = ({ style, own }: IEdgeLine, { stitch, gap, wide }: ISewing, longer = 1) => {
 	const long = stitch * own.stitchScale * longer;
 
@@ -953,7 +910,6 @@ const sewEdges = (piece: IPiece, lines: IEdgeLine[], longer: number, work: IWork
 			const middle = lerpVec(start, finish, 0.5 + ((slot + 0.5) * pitch) / length);
 			const order = orderOf(middle, 0.5);
 			const uneven = 1 + (throwOf(4) - 0.5) * 0.4 * sashiko.lengthVariation;
-			// Along the edge, or over the seam: aslant one way, or both ways for a cross.
 			const ways: TVec[] = !isOverSeam
 				? [[0.5, 0]]
 				: style === "whip"
@@ -986,8 +942,6 @@ const sewEdges = (piece: IPiece, lines: IEdgeLine[], longer: number, work: IWork
 	}
 };
 
-// ---- What it's all drawn as
-
 /** A stitch without its bow, where that's less than would be seen: dashes along a curve take long to draw. */
 const unbent = (edge: TEdge, least: number): TEdge => {
 	const { handleA: a, handleB: b } = edge;
@@ -997,7 +951,6 @@ const unbent = (edge: TEdge, least: number): TEdge => {
 		: edge;
 };
 
-/** The threads as shapes: their shadow on the cloth, themselves by color, and their twist. */
 const threadShapes = (
 	threads: IThread[],
 	{ thread: usual }: ISewing,
@@ -1069,10 +1022,8 @@ const threadShapes = (
 	];
 };
 
-/** How a piece's motif is asked for: one recipe at one size is laid out once for all it's on. */
 const sizedKeyOf = ({ motif, motifScale }: IPiece) => `${motif} ${motifScale}`;
 
-/** Each motif the pieces are sewn with, at each of the sizes it's asked for. */
 const sizedMotifsOf = (pieces: IPiece[], seed: number) =>
 	new Map(
 		pieces.map((piece): [string, ISizedMotif] => [

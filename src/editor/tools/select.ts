@@ -62,7 +62,6 @@ interface IStart {
 	rotation: number;
 	scaleX: number;
 	scaleY: number;
-	/** Where the shape's origin is on the page. */
 	originOnPage: TVec;
 }
 
@@ -102,7 +101,6 @@ type TDrag =
 	| { kind: "textBox"; shapeId: string; grabOffset: number }
 	/** The origin of the one selected shape: what it turns around, and what a mirror reflects across. */
 	| { kind: "origin"; shapeId: string; key: string }
-	/** A handle of the one selected spotlight's cone: the one that aims it, or one that opens it. */
 	| { kind: "cone"; shapeId: string; handle: TConeHandle };
 
 let drag: TDrag | null = null;
@@ -119,7 +117,6 @@ const moveThroughGroups = (
 ): [number, number, number, number] | null => {
 	const { doc, time } = editor();
 	const [probeId] = starts.keys();
-	// A group moves its shapes by an effect, by its own motion, or by keyframes of that.
 	const groupIds = new Set(doc.groups.map((group) => group.id));
 	const hasGroupMotion =
 		doc.groups.some(
@@ -206,7 +203,6 @@ const startsOf = (shapeIds: string[]) => {
 /** Makes what's being resized so many times as wide and as tall as it was, around the anchor. */
 const resizeStarts = (doc: TDoc, starts: Map<string, IStart>, anchor: TVec, [fx, fy]: TVec) => {
 	for (const [id, start] of starts) {
-		// A shape lying on its side is stretched along its own other axis.
 		const onItsSide = Math.abs(Math.sin(degToRad(start.rotation))) > Math.SQRT1_2;
 		writeAnimated(doc, id, "transform.scaleX", start.scaleX * (onItsSide ? fy : fx));
 		writeAnimated(doc, id, "transform.scaleY", start.scaleY * (onItsSide ? fx : fy));
@@ -257,7 +253,6 @@ const followingSides = (
 				span: isHeld ? span * Math.sign(factors[index] || 1) : span,
 				at: (now) => {
 					const box = boxAt(now);
-					// Dragged past its other side, it's the other side of the box that follows.
 					const isFar = span > 0 === now[index] >= 0;
 
 					if (!box) {
@@ -275,7 +270,6 @@ const followingSides = (
 
 const TEXT_BOX_HINT = "Drag: set the width the text wraps at · Double-click: no wrapping";
 
-/** The bar beside the selected text, when the pointer is on it. */
 const textBoxAt = (pointer: IPointer) => {
 	const state = editor();
 	const handle = textBoxHandleOf(state);
@@ -311,7 +305,6 @@ const originAt = (pointer: IPointer) => {
 
 type TConeHandle = "aim" | "width";
 
-/** The one selected spotlight whose cone has a handle under the pointer, and which handle. */
 const coneHandleAt = (pointer: IPointer): { posed: IPosedShape; handle: TConeHandle } | null => {
 	const state = editor();
 
@@ -404,8 +397,6 @@ export const pickShape = (
 			const inside = enteredGroupOf(state);
 
 			for (const posed of pickableAt(at, undefined, true)) {
-				// What a click there selects; where that's refused (a group the line is in), the
-				// next thing in, down to the shape itself.
 				const path = pathOfGroup(state.doc, posed.base.groupId);
 				const from = inside === null ? 0 : path.findIndex((group) => group.id === inside) + 1;
 				const candidates = [
@@ -435,7 +426,6 @@ const stopPickingLine = () => {
 	editor().setStatus(null);
 };
 
-/** Whether the pointer is inside the box around what's selected. */
 const isInSelectionBox = (pointer: IPointer) => {
 	const box = gizmoOf(editor())?.bounds;
 	const [x, y] = pointer.doc;
@@ -558,7 +548,6 @@ const onDown = (pointer: IPointer) => {
 	let [hit] = pickableAt(pointer.doc);
 
 	if (!hit && inside !== null && !pointer.shift && pointer.clickCount < 2) {
-		// A press on a shape outside the group being worked in steps out and takes that shape.
 		const [outside] = pickableAt(pointer.doc, undefined, true);
 
 		if (outside) {
@@ -589,7 +578,6 @@ const onDown = (pointer: IPointer) => {
 
 	if (!hit) {
 		if (pointer.clickCount >= 2 && inside !== null) {
-			// Double click outside the group being worked in: one step back out.
 			exitGroup();
 			drag = null;
 
@@ -612,13 +600,11 @@ const onDown = (pointer: IPointer) => {
 	}
 
 	const id = hit.base.id;
-	// What a click takes: the group one step in around the shape, or the shape; with Ctrl, the shape.
 	const unit = unitOf(state.doc, hit.base, inside) ?? { groupId: null, shapeIds: [id] };
 	const letters =
 		pointer.clickCount >= 2 && !pointer.alt ? wordOfLetters(state.doc, [hit.base]) : null;
 
 	if (letters?.word.text && (unit.groupId === null || unit.groupId === letters.groupId)) {
-		// Double click on a letter a motion cut from a text: the text's words.
 		drag = null;
 		setTimeout(() => editText(letters.word.id), 0);
 
@@ -626,7 +612,6 @@ const onDown = (pointer: IPointer) => {
 	}
 
 	if (pointer.clickCount >= 2 && !pointer.alt && unit.groupId !== null) {
-		// Double click on a group: into it, with what's under the pointer in there selected.
 		state.enterGroup(unit.groupId);
 		const within = unitOf(state.doc, hit.base, unit.groupId);
 		state.select({ ...NO_SELECTION, shapeIds: (within?.shapeIds ?? [id]).filter(isInDoc) });
@@ -644,7 +629,6 @@ const onDown = (pointer: IPointer) => {
 	}
 
 	if (pointer.clickCount >= 2 && !pointer.alt && hit.base.pixels) {
-		// Double click on a pixel picture: to the pixel tools, on it.
 		drag = null;
 		setTimeout(() => enterPixels(id), 0);
 
@@ -698,12 +682,10 @@ const onDown = (pointer: IPointer) => {
 	};
 };
 
-/** Alt + drag leaves the shapes where they are and moves copies of them. */
 const copyToMove = () => {
 	const state = editor();
 	const moving = state.selection.shapeIds;
 	const originals = state.doc.shapes.filter((shape) => moving.includes(shape.id));
-	// With their keyframes, as Duplicate and Paste copy them.
 	const { copies, copiedTracks } = copiesWithTracks(originals, state.doc.animation.tracks, 0);
 	const groups = groupsForCopies(state.doc, originals, copies);
 	const groupTracks = tracksForCopiedGroups(state.doc.animation.tracks, copies, groups);
@@ -728,7 +710,6 @@ const hover = (pointer: IPointer) => {
 			setOverlay({
 				cursor: "crosshair",
 				hover: first ? { shapeId: first, isTarget: true } : null,
-				// The rest of a group stands out too.
 				pointedIds: rest,
 			});
 		}
@@ -748,7 +729,6 @@ const hover = (pointer: IPointer) => {
 			? null
 			: (pickableAt(pointer.doc)[0] ?? null);
 	const movesSelection = !handle && !textBox && !hit && isInSelectionBox(pointer);
-	// Over the bar beside a text, the status bar says what it does.
 	const state = editor();
 
 	if (textBox && state.status !== TEXT_BOX_HINT) {
@@ -800,7 +780,6 @@ const onMove = (pointer: IPointer, isDown: boolean) => {
 				return;
 			}
 
-			// How far round from the middle line the pointer is, to either side.
 			const off = angleOf(sub(pointer.doc, cone.from)) - cone.turn;
 			const half = Math.abs(Math.atan2(Math.sin(off), Math.cos(off)));
 			const width = Math.min(Math.max(radToDeg(half) * 2, 1), 360);
@@ -884,7 +863,6 @@ const onMove = (pointer: IPointer, isDown: boolean) => {
 					return;
 				}
 
-				// With Ctrl it comes off its line where it is, and moves freely from there.
 				releaseFollow(drag.key);
 				drag.starts = startsOf(editor().selection.shapeIds);
 				drag.from = pointer.doc;
@@ -905,8 +883,6 @@ const onMove = (pointer: IPointer, isDown: boolean) => {
 				dy = snapTo(dy, state.preferences.gridSize);
 			}
 
-			// The box around what's dragged, as it was when the drag began: its sides and middle
-			// land on guides.
 			drag.box ??= gizmoOf(state)?.bounds ?? null;
 
 			if (drag.box && !pointer.mod) {
@@ -937,7 +913,6 @@ const onMove = (pointer: IPointer, isDown: boolean) => {
 			let fy = handle === "e" || handle === "w" || Math.abs(span[1]) < 1e-6 ? 1 : now[1] / span[1];
 
 			if (pointer.shift) {
-				// The same in both directions.
 				const both =
 					handle.length === 2
 						? Math.max(Math.abs(fx), Math.abs(fy))
@@ -1037,7 +1012,6 @@ const onUp = () => {
 		!drag.hasMoved &&
 		!drag.hasPicked
 	) {
-		// Alt + click where something is selected: the next shape below it.
 		selectUnderPointer(1);
 		drag = null;
 		clearOverlay();

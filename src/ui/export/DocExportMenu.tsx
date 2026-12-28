@@ -24,7 +24,6 @@ import { ExportDocDialog } from "./ExportDialog";
 const PNG_SCALES = [1, 2, 4];
 
 interface IDocExportMenuProps {
-	/** Makes what's exported, as a document with its name. */
 	docNow: () => TDoc;
 	size: { width: number; height: number };
 	isCompact?: boolean;

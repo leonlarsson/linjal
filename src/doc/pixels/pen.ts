@@ -26,15 +26,12 @@ export interface IPen {
 	time: number;
 	/** How large the block is: places and sizes are multiplied by it, a texture's bricks never. */
 	scale: number;
-	/** Where a block inside a block stands, and whether it's turned round. */
 	x: number;
 	y: number;
 	isFlipped: boolean;
 	recipeOf: (id: string) => IBlockRecipe | undefined;
 	depth: number;
-	/** Which throw this is, for what throws for itself. */
 	salt: number;
-	/** What this block's settings came to. */
 	values: TValues;
 }
 

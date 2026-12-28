@@ -5,21 +5,12 @@ import type { IEditorState } from "../store/store";
 
 import { sceneShown } from "./shown";
 
-/**
- * The edge a text wraps at, as a handle on the canvas: with one text selected, a bar beside
- * its box that's dragged to set the box's width (and with it where lines break).
- */
-
-/** How far outside the text's edge the bar stands, in screen pixels: clear of the frame's own handles. */
 const GAP = 14;
 
 export interface ITextBoxHandle {
 	shapeId: string;
-	/** Which way the edge is from the text's anchor: right for text set left or centered, left for text set right. */
 	side: 1 | -1;
-	/** The edge, in the text's own space. */
 	edgeX: number;
-	/** The bar's middle and the edge's two ends, on the page. */
 	at: TVec;
 	line: [TVec, TVec];
 	/** Whether the text wraps now; without it the edge is where its longest line ends. */

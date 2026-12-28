@@ -82,7 +82,6 @@ export const fitKeysToLoop = () => {
 			for (const key of track.keys) {
 				key.time = Math.round((key.time / last) * duration * framesPerSecond) / framesPerSecond;
 
-				// Two squeezed onto one frame: the later one stays.
 				if (kept.length > 0 && Math.abs(kept[kept.length - 1].time - key.time) < SAME_TIME) {
 					kept.pop();
 				}
@@ -93,7 +92,6 @@ export const fitKeysToLoop = () => {
 			track.keys = kept;
 		}
 
-		// What they're around goes with them.
 		Object.assign(doc.animation, retimedClips(doc.animation, duration / last));
 	});
 };

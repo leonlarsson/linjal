@@ -13,9 +13,7 @@ import type { IPicturePlaces } from "../settings/Placing";
 
 interface IPlacingProps {
 	picture: IPatternPicture;
-	/** The settings as they are at the playhead. */
 	shownSettings: TPatternSettings;
-	/** Whether the picture is one pattern, large enough to place things on. */
 	isAlone: boolean;
 	isSimple: boolean;
 	onStart: () => void;
@@ -53,7 +51,6 @@ export const usePlacing = ({
 		placedList && isAlone
 			? {
 					list: placedList,
-					// A finish is on all of the picture, its margin too where it's filled.
 					margin: placedList.isOnWhole ? unfinishedMarginOf(shownSettings) : shownSettings.margin,
 					crop: placedList.isOnWhole ? null : cropOf(shownSettings),
 					pickedId: pickedPlaceIds[placedList.id] ?? null,
@@ -86,7 +83,6 @@ export const usePlacing = ({
 		placingIn: placing ? placing.list.id : null,
 		onPlacingIn: (list) => {
 			setPlacingIn(list);
-			// In a land it starts with another like the one picked.
 			setAddingToPicture((what) => (list === "things" ? null : what));
 
 			if (list) {

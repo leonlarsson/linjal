@@ -86,7 +86,6 @@ export const rememberSettingsMode = (mode: TPatternSettingsMode) => {
 	}
 };
 
-/** What the dialog is asked to fill when it's next opened. */
 const asked = keepOnHotReload("pattern-asked", () => ({
 	target: "artboard" as TPatternTarget,
 	startsFrom: null as TPatternSettings | null,
@@ -248,7 +247,6 @@ export const patternPreview = (
 
 	return {
 		apply: (doc) => made(doc, options, place, outline, motion),
-		// Counted when it's asked for: that makes the pattern once more.
 		get shapeCount() {
 			return makePattern(options).shapes.length;
 		},
@@ -259,10 +257,6 @@ export const patternPreview = (
 const addedGroupId = (before: Pick<TDoc, "groups">, after: Pick<TDoc, "groups">) =>
 	after.groups[before.groups.length]?.id ?? null;
 
-/**
- * The document's shapes and groups with the pattern made (a new one, or its group again), and,
- * given a motion, its animation with the pattern's settings keyframed by it.
- */
 const made = (
 	doc: TDoc,
 	options: TPattern,
@@ -282,7 +276,6 @@ const made = (
 export const applyPattern = (
 	settings: TPatternSettings,
 	place: IPatternPlace,
-	/** How its settings are keyframed, in place of how they were; left out, they stay as they are. */
 	motion?: TPatternMotion,
 ) => {
 	const state = editor();

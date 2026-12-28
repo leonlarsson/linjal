@@ -30,7 +30,6 @@ export const scatterAlong = (
 
 	for (let i = 0; i < count; i++) {
 		const here = at(random() * total);
-		// Two throws averaged: most land near the line.
 		const aside = (random() + random() - 1) * spread;
 		spots.push([
 			here.spot[0] - Math.sin(here.angle) * aside,

@@ -10,7 +10,6 @@ const PICTURE = newPixels(96, 64);
 const placed = (more: Partial<TPlacedBlock> = {}) =>
 	PlacedBlockSchema.parse({ id: "b", block: "village-well", x: 40, y: 50, ...more });
 
-/** A block with one pixel painted on it, at a place in the picture. */
 const paintedAt = (block: TPlacedBlock, x: number, y: number) => {
 	const paint = ownPaintIn(PICTURE, block);
 	paint.of[y * paint.width + x] = 2;
@@ -34,7 +33,6 @@ describe("paint on a block", () => {
 		const block = paintedAt(placed(), 44, 40);
 		expect(placesOf({ ...block, x: 50, y: 52 })).toEqual([[54, 42]]);
 		expect(placesOf({ ...block, isFlipped: true })).toEqual([[35, 40]]);
-		// Painted on while part of it is off the picture, that part stays.
 		const away = paintedAt({ ...block, x: 94 }, 90, 40);
 		expect(placesOf(away)).toEqual([[90, 40]]);
 		expect(placesOf({ ...away, x: 40 })).toEqual([

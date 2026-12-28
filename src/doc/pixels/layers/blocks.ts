@@ -57,7 +57,6 @@ export const bodyOf = ({ of, width, height }: IBlockImage): IPixelBox => {
 export const areDrawable = (blocks: readonly TPlacedBlock[]) =>
 	blocks.every((placed) => blocksHere()?.isReady(placed) === true);
 
-/** Draws a block over what's there, or what of it is in a box. */
 const drawBlockInto = (
 	into: IDrawnPixels,
 	placed: TPlacedBlock,
@@ -85,7 +84,6 @@ const drawBlockInto = (
 				const darker = image.darkens?.[i] ?? 0;
 
 				if (darker > 0 && into.at[to] !== NOTHING) {
-					// Down its own ramp, in dots where the shadow is soft.
 					into.at[to] -= Math.min(Math.round(darker + ditherAt(x, y) - 0.5), into.at[to] % SHADES);
 				}
 
@@ -210,7 +208,6 @@ export const BLOCK_LAYER: ILayerKind<TBlockLayer> = {
 				return { id, look: image, light, box: { left, top, right, bottom }, lit };
 			}),
 	},
-	// A flame flickers.
 	movesByTime: true,
 	lampsOf: ({ blocks }, { frames }, frameId) =>
 		blocksInFrame(blocks, frames, frameId).flatMap((placed) => {

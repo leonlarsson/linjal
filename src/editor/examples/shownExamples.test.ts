@@ -16,7 +16,6 @@ import {
 
 const LISTED = listedFrom(listExamples());
 
-/** Numbers that look random and are the same each time. */
 const dealtFrom = (seed: number) => {
 	let at = seed;
 
@@ -37,7 +36,6 @@ describe("the examples on the patterns' start page", () => {
 
 	it("are unlike each other, and two at most move", () => {
 		const seen = new Set<string>();
-		// One run of numbers for all of them: runs from seeds close together begin alike.
 		const random = dealtFrom(20261224);
 
 		for (let visit = 0; visit < 2000; visit++) {

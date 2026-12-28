@@ -99,7 +99,6 @@ export const withoutReadyMotions = (
 	const isOurs = isMadeBy(motions.map((motion) => motion.id));
 	const made = new Set(motions.flatMap((motion) => motion.madeIds));
 	const parents = new Map(doc.groups.map((group) => [group.id, group.parentId]));
-	/** The nearest group round something that stays. */
 	const staying = (id: string | null): string | null => {
 		let at = id;
 
@@ -174,7 +173,6 @@ const fingerprintOf = (doc: TDoc, motionId: string): string => {
 	const isAnyones = isMadeBy(readyMotionsOf(doc).map((motion) => motion.id));
 	const told = [
 		...doc.animation.tracks
-			// Its own keyframes, and any made by hand on what it made.
 			.filter(
 				(track) =>
 					track.keys.some((key) => isOurs(key.id)) ||
@@ -211,7 +209,6 @@ const fingerprintOf = (doc: TDoc, motionId: string): string => {
 	return (seedOfText(told.sort().join("|")) ?? 0).toString(36);
 };
 
-/** The document with each ready-made motion's fingerprint as it is now. */
 const withFingerprints = (doc: TDoc, motionIds: string[]): TDoc => ({
 	...doc,
 	animation: {
@@ -265,7 +262,6 @@ export const withReadyMotions = (
 		const info = readyMotionOf(motion.motionId);
 
 		if (!stage || !info || stage.parts.length === 0 || info.whyOff?.(stage)) {
-			// One that was there waits for a drawing it suits: a name being typed is one letter first.
 			if (known.has(motion.id)) {
 				done.push({ ...motion, madeIds: [], changes: [] });
 			}

@@ -39,7 +39,6 @@ export type TExploreMade = { what: TPictureSize; id: string } | { what: "six"; w
 /** What's there ready-made: a picture's address, and the six round a pattern. */
 export interface IReadyMade {
 	addressOf: (step: IExploreStep, size: TPictureSize) => string | undefined;
-	/** The six there are from the start, by their wall. */
 	sixes: ReadonlyMap<string, TSix>;
 	/** Null where they're to be picked. */
 	sixOf: (step: IExploreStep) => Promise<TSix> | null;
@@ -48,9 +47,7 @@ export interface IReadyMade {
 type TWork = IVariationWork | IWholeWork;
 type TMade = IVariationPicture | ImageBitmap;
 
-/** A drawing that's to be made once it's wanted and a worker is free. */
 interface IDrawing {
-	/** What it's for: a wish's key. */
 	purpose: string;
 	work: TWork;
 	resolve: (made: TMade) => void;
@@ -79,7 +76,6 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: (made: TExplore
 		start: startPatternWorker,
 		workOf: (work) => work,
 		makeHere: (work) => (work.kind === "variation" ? makeVariation(work) : makeWhole(work)),
-		// Each holds a hundred megabytes or more, and is back in a moment.
 		restMs: 6_000,
 		workers,
 		mostEach: MOST_EACH,
@@ -208,7 +204,6 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: (made: TExplore
 		}
 
 		const { picture, mood, turn, differsIn } = step;
-		/** How the settings look with the motion this pattern has. */
 		const shownAs = (settings: IPatternPicture["settings"]) =>
 			stillOf(stepOfVariation(step, { settings, change: "" }, 0).picture);
 		const images = new Map<IPatternPicture["settings"], ImageBitmap>();
@@ -280,7 +275,6 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: (made: TExplore
 	return {
 		pictureOf: ({ id }: IExploreStep, size: TPictureSize) => pictures[size].get(id),
 		sixOf: (step: IExploreStep) => sixes.get(wallKeyOf(step)) ?? NO_SIX,
-		/** How wide the pictures are drawn, in the screen's own pixels. */
 		setWidths: (next: { small: number; large: number }) => {
 			widths = next;
 		},

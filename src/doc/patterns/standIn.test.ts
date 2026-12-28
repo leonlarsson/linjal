@@ -18,7 +18,6 @@ import { standInIdOf, standingPatternsOf, withStandIns } from "./standIn";
 
 const BOX = { minX: 0, minY: 0, maxX: 400, maxY: 300 };
 
-/** A document with a pattern that grows, over a shape of its own. */
 const movingDoc = (kind: TPattern["kind"] = "squares", rest: Partial<TPattern> = {}) => {
 	const settings = { ...DEFAULT_PATTERN, box: BOX, kind, ...rest } as TPattern;
 	const added = withPatternAdded(

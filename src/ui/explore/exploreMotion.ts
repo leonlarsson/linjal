@@ -23,7 +23,6 @@ export interface IPose extends IPlace {
 /** A wall's places, as the page lays them out. */
 export interface IWallPlaces {
 	room: ISize;
-	/** How wide a picture is beside its height. */
 	shape: number;
 	middle: IPlace;
 	six: IPlace[];
@@ -38,7 +37,6 @@ export type TAim = { kind: "six"; place: number } | { kind: "fill" } | { kind: "
 export interface IWallPoses {
 	middle: IPose;
 	six: IPose[];
-	/** The six of the wall it's coming to; none on the way to a closer look. */
 	next: IPose[];
 	/** The middle of that wall, where it isn't one of these pictures. */
 	swapped: IPose | null;
@@ -83,7 +81,6 @@ const PASSING = 0.45;
  * the one they're round. Large ones would lie over each other there, so they close in from outside.
  */
 const STARTS_OUT = { small: 0.5, large: 1.16 };
-/** How much larger a wall that's swapped for another gets as it goes. */
 const SWAP_ZOOM = 2;
 
 /** How nearly as large as the middle one the six are: 1 for as large, 0 for half that or less. */
@@ -123,7 +120,6 @@ export const posesAt = (
 	const passed = 1 + PASSING * between(t, 0, 1);
 	const isFilling = aim.kind === "fill";
 	const gone = isFilling ? between(t, 0.35, 0.95) : between(t, 0.12, 0.58);
-	/** One left behind: as far from the one gone to as the zoom puts it, and further. */
 	const leftBehind = (one: IPlace): IPose => ({
 		x: now.x + (one.x - from.x) * scale * passed,
 		y: now.y + (one.y - from.y) * scale * passed,
@@ -131,7 +127,6 @@ export const posesAt = (
 		opacity: 1 - gone,
 	});
 	const isSwap = aim.kind === "swap";
-	/** What the wall it's coming to is round, and how large that is beside what it'll be. */
 	const { middle: nextMiddle, six: nextSix } = isSwap ? other : places;
 	const round = isSwap ? nextMiddle : now;
 	const share = isSwap ? 0.7 + 0.3 * between(t, 0, 1) : now.width / middle.width;
@@ -140,7 +135,6 @@ export const posesAt = (
 	const out = start + (1 - start) * between(t, 0.35, 1);
 
 	return {
-		// The very picture that's going into stays whole all the way.
 		middle: isFilling
 			? { ...now, opacity: 1 }
 			: isSwap

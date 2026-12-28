@@ -7,7 +7,6 @@ import { rateLimitKeyOf } from "#/server/rateLimitKey";
 
 import { env } from "cloudflare:workers";
 
-/** The most that's read, in bytes. */
 const MOST_BYTES = 2_000_000;
 
 // Draws a pixel picture for whoever wrote one without a browser to see it in. Nothing sent is kept.

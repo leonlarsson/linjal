@@ -38,10 +38,8 @@ export interface IFlowerLook {
 	held?: number;
 }
 
-/** How far a flower is turned from us where the green leaves that hold it begin to show. */
 const SHOWS_CALYX = 0.95;
 
-/** How far a flower's own bowl goes from lying flat to closed. */
 const riseOf = (cup: number) => 0.12 + cup * 0.42;
 const curlOf = (cup: number) => (cup <= 1 ? cup * 1.5 : lerp(1.5, 0.95, cup - 1));
 
@@ -81,7 +79,6 @@ export const flowerLookOf = (
 	return { view, cup: Math.max(cup, held * lerp(0.46, 0.62, throws[6])), isBud: false };
 };
 
-/** How far one is turned from us as a bud: seen from the side, as it stands on its stem. */
 const BUD_VIEW = 1.2;
 
 /** A look part of the way to it from a bud's: closed, then opening and turning to where it looks. */
@@ -119,7 +116,6 @@ export const roomOfLook = ({ view, cup, isBud }: IFlowerLook) => {
 	return { on: (low + high) / 2, r: Math.max(wide, (high - low) / 2) * 0.97 };
 };
 
-/** Levels for one stage of a flower: petals side by side lie on each other in three rows at most. */
 const [EACH_ROW, EACH_STAGE] = [6, 18];
 
 interface IPetal {
@@ -130,7 +126,6 @@ interface IPetal {
 	row: number;
 }
 
-/** Where the stem comes in to a flower from as both grew, as an angle on the page. */
 const cameFrom = ({ stem, spot, radius }: IFlowerGrown) => {
 	const [at, tail] = [stem.spots[spot], stem.spots.slice(0, spot + 1)];
 	const from =
@@ -143,7 +138,6 @@ const cameFrom = ({ stem, spot, radius }: IFlowerGrown) => {
 const turnBetween = (a: number, b: number) =>
 	Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
-/** The green leaves that hold a flower, and what they sit on. */
 const drawCalyx = (
 	{ inks, body, rim }: IDrawing,
 	thing: IFlowerGrown,
@@ -224,7 +218,6 @@ const drawRings = (drawing: IDrawing, thing: IFlowerGrown, { at, turn, grew, tai
 		turned += ring.turn * room * 2 + room + (random() - 0.5) * room * 0.6;
 
 		if (isCup) {
-			// One petal in front, and the next ring's between them.
 			turned = Math.PI + index * room + (throws[4] - 0.5) * 0.9;
 		}
 
@@ -259,7 +252,6 @@ const drawRings = (drawing: IDrawing, thing: IFlowerGrown, { at, turn, grew, tai
 		};
 
 		if (index === 0 && !isLine && !isOverlapped && count < 7 && view < 1) {
-			// The green leaves under it, seen between its petals.
 			const between = petals.map((petal, i) => {
 				const next = petals[(i + 1) % count].angle + (i === count - 1 ? TAU : 0);
 
@@ -377,7 +369,6 @@ const drawRings = (drawing: IDrawing, thing: IFlowerGrown, { at, turn, grew, tai
 	}
 };
 
-/** The heart of a flower and the threads that stand round it, each with its grain. */
 const drawHeart = (
 	{ options, inks, put, body, fine, rim, roomIn }: IDrawing,
 	{ flower, radius }: IFlowerGrown,
@@ -433,7 +424,6 @@ const drawHeart = (
 	}
 
 	if (options.botanical.drawing !== "flat" && roomIn(heart) > 8) {
-		// Its crown: strokes that run out from its middle.
 		const [cos, sin] = [Math.cos(facing.heading), Math.sin(facing.heading)];
 		const spot = (angle: number, far: number): TVec => {
 			const [x, y] = [Math.cos(angle) * heart * far * squash, Math.sin(angle) * heart * far];
@@ -502,7 +492,6 @@ const drawBud = (drawing: IDrawing, thing: IFlowerGrown, { at, turn }: ISeat) =>
 	);
 };
 
-/** Small flowers up the end of a stem, or on spokes from it. */
 const drawHead = (drawing: IDrawing, thing: IFlowerGrown, { at, turn }: ISeat) => {
 	const { inks, put, body, fine, rim, roomIn } = drawing;
 	const { flower, throws, stem, radius } = thing;
@@ -510,7 +499,6 @@ const drawHead = (drawing: IDrawing, thing: IFlowerGrown, { at, turn }: ISeat) =
 	const green = inks.of(stem.species.stemColorNumber);
 	const [ring] = flower.petals;
 	const color = inks.of(ring?.colorNumber ?? flower.heartColorNumber);
-	// Heads side by side lie in two rows, on levels of their own: in one they'd cut each other out.
 	const rows: [ILoop[], ILoop[]] = [[], []];
 	const hearts: [ILoop[], ILoop[]] = [[], []];
 

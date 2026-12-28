@@ -13,14 +13,12 @@ const [{ colors }] = DRAWING_COLOR_SETS;
 const waveFrom = (y: number): TVec[] =>
 	Array.from({ length: 80 }, (_, i) => [100 + i * 8, y + 90 * Math.sin(i / 7)]);
 
-/** The least the pen takes for a line. */
 const SPECK: TVec[] = [
 	[5, 5],
 	[8, 5],
 	[12, 6],
 	[16, 5],
 ];
-/** As the patterns page reads it off the address. */
 const openedAgain = (picture: IPatternPicture) =>
 	patternFromLink(patternToLink(picture), pictureAcross(startingSettingsOf("squares"), SIZE));
 

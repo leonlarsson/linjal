@@ -79,7 +79,6 @@ try {
 	const step = isSheet ? Math.round(framesPerSecond / 2) : 1;
 	const wanted = Array.from({ length: Math.ceil(frameCount / step) }, (_, i) => i * step);
 	let drawnCount = 0;
-	/** Each page draws a stretch of the film, in order. */
 	const inStretches = (use) =>
 		Promise.all(
 			pages.map(({ draw }, k) => {

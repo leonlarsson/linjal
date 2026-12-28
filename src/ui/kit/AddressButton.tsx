@@ -7,7 +7,6 @@ import { releaseFocusAfterPointerClick } from "./focus";
 
 interface IAddressButtonProps
 	extends Omit<ComponentPropsWithRef<"button">, "onClick" | "type" | "disabled"> {
-	/** The address of what it picks. */
 	href: string;
 	onPick: () => void;
 }

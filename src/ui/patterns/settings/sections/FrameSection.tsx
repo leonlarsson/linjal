@@ -24,7 +24,6 @@ type TBorder = TPatternSettings["borders"][number];
 
 const MOST_BORDERS = 6;
 
-/** What a border's line looks like, small. */
 const BorderSample = ({ border }: { border: TBorder }) => (
 	<span className={styles.borderChip}>
 		<span
@@ -41,7 +40,6 @@ interface IBorderFieldsProps {
 	onChange: (patch: Partial<TBorder>) => void;
 }
 
-/** The settings of the border picked in the list. */
 const BorderFields = ({ border, onChange }: IBorderFieldsProps) => {
 	const { settings, swatches } = useSettingsPanel();
 
@@ -86,21 +84,17 @@ const BorderFields = ({ border, onChange }: IBorderFieldsProps) => {
 	);
 };
 
-/** The lines round the pattern, listed from its edge outward, and the settings of the one picked. */
 const Borders = ({ frameOff }: { frameOff: string | null }) => {
 	const { settings, change } = useSettingsPanel();
 	const changeBorder = (index: number, patch: Partial<TPatternSettings["borders"][number]>) =>
 		change({
 			borders: settings.borders.map((one, other) => (other === index ? { ...one, ...patch } : one)),
 		});
-	// The border whose settings show under the list: the one picked there, or the last added.
 	const [pickedBorder, setPickedBorder] = useState(0);
 	const picked = settings.borders[Math.min(pickedBorder, settings.borders.length - 1)];
-	// The list runs from the pattern's edge outward, as they lie, whatever order they were added in.
 	const bordersByOffset = settings.borders
 		.map((border, index) => ({ border, index }))
 		.sort((one, other) => one.border.offset - other.border.offset);
-	// A new border is like the last one, a little further out: stacked, they make a frame.
 	const addBorder = () => {
 		const last = settings.borders.at(-1);
 		const next = last

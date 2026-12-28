@@ -8,7 +8,6 @@ import { type IWorkerPool, NotWantedError, openWorkerPool } from "../workers/wor
 
 import { type IFileWork, makeFile } from "./smallPictures";
 
-/** How wide a picture is made: twice what a tile of the gallery shows it at, for a fine screen. */
 const PICTURE_WIDTH = 640;
 
 /** How long the workers are kept once there's nothing left to make. */

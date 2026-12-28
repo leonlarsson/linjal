@@ -29,7 +29,6 @@ export const FacetsSection = ({ shown, shapeIds, doc }: IShapeSectionsProps) => 
 			draft.facets.lightIds = recipe(draft.facets.lightIds);
 		});
 	const addLight = (id: string) => setLights((ids) => (ids.includes(id) ? ids : [...ids, id]));
-	// Any other shape can be a light, the top of the layer list first.
 	const others = doc.shapes
 		.filter((shape) => !shapeIds.includes(shape.id) && !facets.lightIds.includes(shape.id))
 		.map((shape) => ({ value: shape.id, label: shape.name }))

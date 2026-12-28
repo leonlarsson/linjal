@@ -26,7 +26,6 @@ export const usePixelLook = (isWorn: boolean) => {
 				useLook.setState({ look: "pixels", pixelIcons });
 			}
 		};
-		// Offline, say: the usual look does as well.
 		wear().catch(() => undefined);
 
 		return () => {

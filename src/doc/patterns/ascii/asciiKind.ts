@@ -17,7 +17,6 @@ export const asciiKind: IPatternKind = {
 	picture: { size: 4.5, count: 1, lineWidth: 1 },
 	startsWith: { angle: 0 },
 	simpleOwn: ["ascii.characters", "ascii.contrast"],
-	// The ground, then the dimmest characters to the brightest; the last is also a ring's or a moon's.
 	colorSets: [
 		{ name: "Ringed", colors: ["#07070d", "#6b3fd4", "#f0683c", "#ffd9a0", "#59d6e6"] },
 		{ name: "Hearth", colors: ["#080403", "#7a1408", "#e8420c", "#ffa31a", "#fff3c4"] },

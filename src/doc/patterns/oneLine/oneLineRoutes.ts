@@ -29,7 +29,6 @@ interface IAsked {
 	seed: number;
 	/** How far it strays from even, from 0 to 1: what that means is each style's own. */
 	stray: number;
-	/** How many keys lie side by side, for the style made of them. */
 	count: number;
 }
 
@@ -114,7 +113,6 @@ const switchbackRoute = ({ columns, rows, seed, stray }: IAsked): IRoute => {
 	const longest = Math.max(columns, rows);
 	// From the whole picture down to a fold, by even steps of how many times smaller.
 	const largest = stray <= 0 ? longest : 3 * (longest / 3) ** ((1 - stray) ** 1.35 * 0.8);
-	/** Three odd parts of an odd side, near a third each. */
 	const partsOf = (side: number): number[] => {
 		const oddNear = (value: number, most: number) =>
 			clamp(Math.round((value - 1) / 2) * 2 + 1, 1, most);
@@ -136,7 +134,6 @@ const switchbackRoute = ({ columns, rows, seed, stray }: IAsked): IRoute => {
 			const ends = [0, first, first + second, side];
 
 			for (let part = 0; part < 3; part++) {
-				// Up one part and down the next: each starts beside where the last one ended.
 				const isBack = part === 1;
 				const [low, high] = [ends[part], ends[part + 1] - 1];
 				const [a, b] = isBack ? [1, 0] : [0, 1];
@@ -173,7 +170,6 @@ const switchbackRoute = ({ columns, rows, seed, stray }: IAsked): IRoute => {
 	return { stops: stopsOf(squares), isClosed: false };
 };
 
-/** Round and round from a corner in to the middle. */
 const spiralRoute = ({ columns, rows }: IAsked): IRoute => {
 	const squares: TSquare[] = [];
 	let [left, top, right, bottom] = [0, 0, columns - 1, rows - 1];
@@ -208,7 +204,6 @@ const spiralRoute = ({ columns, rows }: IAsked): IRoute => {
 	return { stops: stopsOf(squares), isClosed: false };
 };
 
-/** Which squares of a coarse grid are joined to the one on their right, and to the one below. */
 interface ITree {
 	columns: number;
 	rows: number;
@@ -281,7 +276,6 @@ const wanderRoute = ({ columns, rows, seed, stray }: IAsked): IRoute => {
 	const straightness = 14 ** (1 - stray * 1.6);
 
 	while (open.length > 0) {
-		// Now and then it leaves the way it's on for a place it has been.
 		const [leaves, which, turns] = [random(), random(), random()];
 		const index = leaves < 0.03 ? Math.floor(which * open.length) : open.length - 1;
 		const { at, way } = open[index];
@@ -370,7 +364,6 @@ const keysRoute = ({ columns, rows, seed, stray, count }: IAsked): IRoute => {
 		}
 	}
 
-	// The blocks joined into one tree of their own: a random one, those in step going first.
 	const links: { a: TSquare; b: TSquare; order: number }[] = [];
 
 	for (let by = 0; by < blocksDown; by++) {
@@ -428,9 +421,7 @@ const keysRoute = ({ columns, rows, seed, stray, count }: IAsked): IRoute => {
 
 export interface IRouteStyle {
 	sides: TSides;
-	/** How many parts alike a side should come apart into, where the style is made of those. */
 	partsFor?: (columns: number, rows: number, count: number) => [number, number];
-	/** The fewest squares each way it can be drawn with. */
 	fewest: number;
 	routeFor: (asked: IAsked) => IRoute;
 }
@@ -449,7 +440,6 @@ export const ROUTES: Record<string, IRouteStyle> = {
 	spiral: { sides: "any", fewest: 2, routeFor: spiralRoute },
 };
 
-/** The numbers of squares near a side's own that a style can take, the nearest among them. */
 const sidesNear = (wanted: number, sides: TSides, fewest: number) => {
 	const middle = Math.round(wanted);
 	const found = Array.from({ length: 7 }, (_, i) => middle - 3 + i).filter(
@@ -552,7 +542,6 @@ const splitStops = (given: IStop[], split: boolean[], isClosed: boolean, seed: n
 	const at = (i: number) => mod(i + turned, given.length);
 	const next: IStop[] = [];
 	const count = given.length;
-	/** The color a run's squares are entered on. */
 	let color = mod(seed, 2);
 
 	for (let i = 0; i < count; i++) {
@@ -572,7 +561,6 @@ const splitStops = (given: IStop[], split: boolean[], isClosed: boolean, seed: n
 
 			return mod(Math.round(x + y), 2);
 		};
-		/** Which side of the square a neighbour is on: the way there, one of the four. */
 		const sideTo = (other: IStop | null): TSquare | null => {
 			if (!other) {
 				return null;
@@ -593,7 +581,6 @@ const splitStops = (given: IStop[], split: boolean[], isClosed: boolean, seed: n
 		const [into, out] = [sideTo(before), sideTo(after)];
 
 		if (isFirst && before) {
-			// The place nearer to where the line comes from; both alike, the seed's.
 			const places = quarters.filter((one) => isOn(one, into));
 			const farOf = ([qx, qy]: TSquare) =>
 				Math.hypot(stop.x + (qx - 0.5) * half - before.x, stop.y + (qy - 0.5) * half - before.y);
@@ -606,7 +593,6 @@ const splitStops = (given: IStop[], split: boolean[], isClosed: boolean, seed: n
 
 		const start = quarters.findIndex((one) => isOn(one, into) && colorOf(...one) === color);
 		const end = quarters.findIndex((one) => isOn(one, out) && colorOf(...one) !== color);
-		// Round the four from the one to the other, the long way.
 		const step = mod(end - start, 4) === 1 ? -1 : 1;
 
 		for (let k = 0; k < 4; k++) {

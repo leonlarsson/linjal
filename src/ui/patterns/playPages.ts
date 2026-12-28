@@ -7,9 +7,7 @@ interface IPlayPage {
 	name: string;
 	address: TPlayAddress;
 	icon: TIconName;
-	/** What one does there, in a few words: the menu is as wide as the longest. */
 	line: string;
-	/** What it does with a pattern the generator hands it. */
 	takesIn: string;
 }
 

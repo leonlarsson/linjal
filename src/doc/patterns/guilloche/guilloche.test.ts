@@ -46,7 +46,6 @@ const drawn = (settings: TPatternSettings) =>
 
 type TStep = [x: number, y: number, toX: number, toY: number];
 
-/** A shape's lines as short straight steps. */
 const walked = ({ points, edges }: TShape): TStep[] => {
 	const byId = new Map(points.map((one) => [one.id, one]));
 
@@ -72,7 +71,6 @@ const walked = ({ points, edges }: TShape): TStep[] => {
 	});
 };
 
-/** How far a place is from the nearest of some steps. */
 const farFrom = (steps: TStep[], x: number, y: number) =>
 	steps.reduce((least, [ax, ay, bx, by]) => {
 		const [dx, dy] = [bx - ax, by - ay];
@@ -81,7 +79,6 @@ const farFrom = (steps: TStep[], x: number, y: number) =>
 		return Math.min(least, Math.hypot(ax + dx * t - x, ay + dy * t - y));
 	}, Number.POSITIVE_INFINITY);
 
-/** Settings with one part more, added as the panel adds it. */
 const withOneMore = (settings: TPatternSettings, list: "rosettes" | "ribbons", what?: string) => {
 	const placed = placedListsOf(settings).find(({ id }) => id === list);
 
@@ -233,7 +230,6 @@ describe("Guilloche", () => {
 			for (const { value: chosen } of designs) {
 				it(`${list}: ${chosen}`, { timeout: 30_000 }, () => {
 					for (const one of settings as unknown as TOwnSetting<{ design: string }>[]) {
-						// The first part, a border wide enough for more lines or fewer to tell.
 						const [first] = start.guilloche[list];
 						const part = { ...first, design: chosen, ...(list === "borders" && { width: 0.2 }) };
 

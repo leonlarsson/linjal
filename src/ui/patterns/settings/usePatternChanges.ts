@@ -35,12 +35,10 @@ export const usePatternChanges = ({
 }: IPatternChangesProps) => {
 	const held = useHeld();
 	const base = moves?.base ?? settings;
-	// Changes are counted from the last throw, or from settings that came from elsewhere.
 	const since = useRef(settings);
 	const sent = useRef(settings);
 
 	if (settings !== sent.current) {
-		// What's placed on the picture is a change like any made here.
 		if (!places?.placingIn) {
 			since.current = settings;
 		}
@@ -75,7 +73,6 @@ export const usePatternChanges = ({
 
 	return {
 		change: (patch: Partial<TPatternSettings>) => send({ ...settings, ...patch }),
-		// Where Op art's warps go is the seed's to say, as every other kind's own dealing is.
 		changeSeed: (seed: number) => send(withPlacesDealt({ ...settings, seed })),
 		randomize: () => throwSettings(thrownApart(base, pictureSize)),
 		remix: () => throwSettings(thrownFrom(base, newSeed(), held, true, pictureSize), true),
@@ -93,7 +90,6 @@ export const usePatternChanges = ({
 			const next = { ...base, finishes };
 			send(next, moves && motionAfterThrow(moves.motion, base, next, true));
 		},
-		/** A whole pattern with its motion, fitted to the loop where that's the document's. */
 		pickExample: ({ settings: next, motion }: IPatternExample) => {
 			if (!moves) {
 				throwSettings(next);

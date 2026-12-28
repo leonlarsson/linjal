@@ -38,12 +38,6 @@ import { drawPixelLights } from "./pixelLights";
 import { changedSince, pixelCanvasOf } from "./pixelPictures";
 import { canvasTokens } from "./tokens";
 
-/**
- * The editor's own marks over the artwork: the artboard's frame, the grid, selections,
- * points and handles, and whatever the tool in hand is previewing. Drawn straight to the
- * canvas in screen pixels; none of it is part of the document or of any export.
- */
-
 type TContext = CanvasRenderingContext2D;
 
 type TState = Pick<
@@ -103,7 +97,6 @@ const edgePath = (
 	traceEdges(ctx, state, posed, edgeIds, isAsDrawn);
 };
 
-/** The most stamps outlined on the overlay; past that, the line alone shows what's selected. */
 const MAX_OUTLINED_STAMPS = 400;
 
 /** A shape's lines as drawn, and the outlines of its stamps, so what it draws shows as it. */
@@ -133,7 +126,6 @@ const MAX_OUTLINED_LINES = 60;
 const isRows = ({ shape }: IPosedShape) =>
 	shape.edges.length > MAX_OUTLINED_LINES && shape.points.length === shape.edges.length * 2;
 
-/** Outlines shapes in the accent, each as it's drawn, and those that are rows by one box round them all. */
 const outlineShapes = (
 	ctx: TContext,
 	state: TState,
@@ -158,7 +150,6 @@ const outlineShapes = (
 	}
 };
 
-/** How what's pointed at is outlined, on the canvas and from its row in the layers list. */
 const POINTED = { alpha: 0.6, width: 1.5 };
 
 const surfacePath = (ctx: TContext, state: TState, posed: IPosedShape, key: string) => {
@@ -231,7 +222,6 @@ const drawOrigin = (ctx: TContext, state: TState, posed: IPosedShape) => {
 	const [x, y] = toScreen(state.view, applyMatrix(posed.matrix, origin));
 	ctx.strokeStyle = tokens.amber;
 	ctx.lineWidth = 1;
-	// The lines a mirror reflects across, dashed through the origin and a little past the shape.
 	const box = localBoundsOf(posed.shape);
 	const past = 24 / state.view.zoom;
 	ctx.setLineDash([5, 4]);
@@ -264,7 +254,6 @@ const drawOrigin = (ctx: TContext, state: TState, posed: IPosedShape) => {
 	ctx.stroke();
 };
 
-/** A spotlight's cone: its two edges and an arc between them, as far as its light reaches. */
 const drawLightCone = (ctx: TContext, state: TState, posed: IPosedShape) => {
 	const cone = coneHandlesOf(posed, state.view.zoom);
 
@@ -296,7 +285,6 @@ const drawLightCone = (ctx: TContext, state: TState, posed: IPosedShape) => {
 
 	ctx.stroke();
 	ctx.setLineDash([]);
-	// Its handles: a ring on the middle line that aims it, a dot on each edge that opens it.
 	const tokens = canvasTokens();
 	const aim = toScreen(state.view, cone.aim);
 	ctx.strokeStyle = withAlpha(tokens.accent, 0.5);
@@ -329,7 +317,6 @@ const drawSelection = (ctx: TContext, state: TState) => {
 	const selected = state.selection.shapeIds.flatMap((id) => scene.byId.get(id) ?? []);
 	outlineShapes(ctx, state, scene, selected, { alpha: 0.9, width: 1 });
 	const own = gizmoOf(state);
-	// Blocks picked in a picture have handles of their own in place of the picture's.
 	const gizmo = own ?? blockGizmoOf(state);
 
 	if (!gizmo) {
@@ -389,7 +376,6 @@ const drawSelection = (ctx: TContext, state: TState) => {
 	const textBox = textBoxHandleOf(state);
 
 	if (textBox) {
-		// Where the text wraps, and the bar that moves it: solid once the text has a box.
 		const from = toScreen(state.view, textBox.line[0]);
 		const to = toScreen(state.view, textBox.line[1]);
 		const [x, y] = toScreen(state.view, textBox.at);
@@ -436,7 +422,6 @@ const drawEditing = (ctx: TContext, state: TState, overlay: IToolOverlay) => {
 	const { shape, index, matrix } = posed;
 	const onScreen = (p: TVec) => toScreen(state.view, applyMatrix(matrix, p));
 
-	// Selected surfaces, tinted.
 	for (const key of selection.surfaceKeys) {
 		surfacePath(ctx, state, posed, key);
 		ctx.fillStyle = withAlpha(tokens.accent, 0.22);
@@ -471,7 +456,6 @@ const drawEditing = (ctx: TContext, state: TState, overlay: IToolOverlay) => {
 		ctx.stroke();
 	}
 
-	// Curve handles of whatever is selected.
 	const taken = pointsOfSelection(shape, selection);
 	ctx.lineWidth = 1;
 
@@ -500,7 +484,6 @@ const drawEditing = (ctx: TContext, state: TState, overlay: IToolOverlay) => {
 		}
 	}
 
-	// Points: hollow squares, filled when selected. Too many to tell apart are left out.
 	if (shape.points.length <= 4000) {
 		const picked = new Set(selection.pointIds);
 
@@ -516,7 +499,6 @@ const drawEditing = (ctx: TContext, state: TState, overlay: IToolOverlay) => {
 		}
 	}
 
-	// A ring inside each selected corner, to drag its round larger or smaller.
 	ctx.lineWidth = 1.5;
 
 	for (const handle of cornerHandlesOf(posed, selection.pointIds, state.view.zoom)) {
@@ -667,7 +649,6 @@ const drawBrush = (
 	ctx.restore();
 };
 
-/** The last ghosts drawn: the same pixels are drawn into again. */
 const ghosts = new Map<string, { of: IPixelPicture; under: IPixelPicture; ghost: IPixelPicture }>();
 
 /** A picture in one color, where another has nothing: it never covers what's being drawn. */
@@ -706,7 +687,6 @@ const ghostOf = (key: string, of: IPixelPicture, under: IPixelPicture, color: st
 
 const NO_SETS: TToolSets = {};
 
-/** Puts a picture as large as a shape's own right over it. */
 const putOver = (
 	ctx: TContext,
 	state: TState,
@@ -736,7 +716,6 @@ const drawOnionSkin = (ctx: TContext, state: TState) => {
 
 	const posed = sceneShown(state).byId.get(inHand.id);
 	const pixels = posed?.shape.pixels;
-	// As the document has them: the picture that's shown is another one at every move of a stroke.
 	const kept = pictureInHand(editor())?.pixels;
 
 	if (!posed || !pixels || !kept) {
@@ -773,7 +752,6 @@ const drawPixelEdges = (ctx: TContext, state: TState) => {
 		return;
 	}
 
-	// As the document has it: a stroke goes by what was there when it began.
 	const edges = edgesFor(inHand.pixels, {
 		tool,
 		sets: options.toolSets[tool.id] ?? NO_SETS,
@@ -850,7 +828,6 @@ const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) =>
 		ctx.restore();
 	}
 
-	// With a brush in hand it's the block its stroke stays with; one that's picked shows fainter then.
 	const onBlock = overlay.brush?.onBlock;
 
 	for (const [outline, color] of [
@@ -935,7 +912,6 @@ const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) =>
 	}
 
 	if (overlay.snap) {
-		// What the pointer has caught on: a ring for a point, a diamond for an edge, a cross for the grid.
 		const [x, y] = onScreen(overlay.snap.at);
 		ctx.strokeStyle = tokens.amber;
 		ctx.lineWidth = 1.5;
@@ -960,10 +936,6 @@ const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) =>
 	}
 };
 
-/**
- * The gradient in hand, with the Gradient tool: its line from the first colour to the last, a
- * ring at its start, a square at its end, and each stop as a dot of its own colour.
- */
 const drawGradient = (ctx: TContext, state: IEditorState) => {
 	const geometry = gradientGeometryOf(state);
 
@@ -989,7 +961,6 @@ const drawGradient = (ctx: TContext, state: IEditorState) => {
 	}
 
 	if (geometry.paint.kind === "radial" || geometry.paint.kind === "conic") {
-		// How far a radial gradient reaches, on the page.
 		const { box, posed, paint } = geometry;
 		const longer = Math.max(box.maxX - box.minX, box.maxY - box.minY);
 		const middle: TVec = [
@@ -1053,7 +1024,6 @@ const drawGradient = (ctx: TContext, state: IEditorState) => {
 };
 
 /** Draws everything of the editor's own. `ctx` is in screen pixels. */
-/** The guides, each a hairline across the whole canvas; the one in hand is solid. */
 const drawGuides = (ctx: TContext, state: TState) => {
 	const guides = shownGuides();
 
@@ -1103,7 +1073,6 @@ const drawSample = (
 	const edge = 4;
 	ctx.save();
 	ctx.lineJoin = "miter";
-	// The chrome's edge, then the stroke's color, then the fill.
 	ctx.fillStyle = tokens.bg;
 	ctx.fillRect(left - 2, top - 2, size + 4, size + 4);
 	ctx.fillStyle = tokens.text;
@@ -1128,11 +1097,6 @@ const drawSample = (
 /** What a size in px reads as beside the artboard being resized. */
 const SIZE_LABEL_HEIGHT = 18;
 
-/**
- * The Artboard tool's frame: a handle at each corner and the middle of each side. While one is
- * dragged it's the artboard to be, with what falls outside it dimmed, its size under it, and the
- * line it has snapped to across the canvas.
- */
 const drawArtboardFrame = (ctx: TContext, state: TState) => {
 	const { doc, view, viewportSize } = state;
 	const tokens = canvasTokens();
@@ -1203,7 +1167,6 @@ const drawArtboardFrame = (ctx: TContext, state: TState) => {
 		const label = `${box.maxX - box.minX} × ${box.maxY - box.minY}`;
 		ctx.font = chromeFont(11);
 		const labelWidth = Math.ceil(ctx.measureText(label).width) + 12;
-		// Under the frame, or at the window's foot when the frame runs past it.
 		const left = Math.round(
 			clamp(middle[0] - labelWidth / 2, 4, Math.max(viewportSize.width - labelWidth - 4, 4)),
 		);
@@ -1225,7 +1188,6 @@ export const drawOverlay = (ctx: TContext, state: IEditorState, overlay: IToolOv
 	drawArtboard(ctx, state);
 	drawGuides(ctx, state);
 
-	// What the pointer is over, when it's a whole shape or another shape's surface.
 	const hover = overlay.hover;
 	const hovered = hover ? scene.byId.get(hover.shapeId) : undefined;
 
@@ -1238,7 +1200,6 @@ export const drawOverlay = (ctx: TContext, state: IEditorState, overlay: IToolOv
 			ctx.lineWidth = 1;
 			ctx.stroke();
 		} else if (hover.isTarget) {
-			// Over any line, whatever its color or width: a dark edge under a solid accent line.
 			edgePath(ctx, state, hovered, undefined, true);
 			ctx.lineCap = "round";
 			ctx.strokeStyle = tokens.bg;
@@ -1258,7 +1219,6 @@ export const drawOverlay = (ctx: TContext, state: IEditorState, overlay: IToolOv
 
 	for (const id of state.selection.editingId ? [] : state.selection.shapeIds) {
 		const base = scene.byId.get(id)?.base;
-		// Its own line, or the line a group it's in rides.
 		const lineId =
 			base?.text?.onPath?.lineId ??
 			base?.follow?.lineId ??
@@ -1276,7 +1236,6 @@ export const drawOverlay = (ctx: TContext, state: IEditorState, overlay: IToolOv
 		}
 	}
 
-	// What's pointed at in the layers list: the same outline, on every shape of a group's row.
 	const pointed = overlay.pointedIds
 		.filter((id) => !state.selection.shapeIds.includes(id))
 		.flatMap((id) => scene.byId.get(id) ?? []);

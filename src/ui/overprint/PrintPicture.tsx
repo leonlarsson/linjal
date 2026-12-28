@@ -6,12 +6,10 @@ import { drawInks, drawPaper } from "#/render/overprint/printPicture";
 
 import styles from "./PrintPicture.module.css";
 
-/** How wide a small print is drawn, in pixels: about twice what it's shown at. */
 const DRAWN = 150;
 
 interface IPrintPictureProps {
 	print: TOverprint;
-	/** Whether its plates are drawn yet; off for one that's out of sight. */
 	isNear?: boolean;
 }
 

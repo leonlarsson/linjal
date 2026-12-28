@@ -73,7 +73,6 @@ const underAll = (
 		],
 		// Shuffle steps it, so it's never marked; a right-click on Shuffle types it too.
 		[true, false, "Seed"],
-		// The colours one by one; Simple shows them as a set, or as Your colors.
 		[true, false, "Colors"],
 		[isMesh, !same(settings.colorShares, start.colorShares), "Shares"],
 		[switchName !== null, settings.hasLines !== start.hasLines, switchName ?? "Lines"],
@@ -168,7 +167,6 @@ const underAll = (
 		).map(([key, name]): [boolean, boolean, string] => [
 			settings.kind === "opArt" && settings.opArt.warps.length > 0,
 			settings.opArt.warps.some((warp) => {
-				// Another style may have brought warps of its own.
 				const { warps } = withVariant(start, settings.variant).opArt;
 				const before = warps.find(({ id }) => id === warp.id);
 

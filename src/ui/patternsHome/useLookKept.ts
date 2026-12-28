@@ -29,7 +29,6 @@ const MOST_LETTERS = 110_000;
 /** Once it has been as it is this long, so it's written once and not after each press. */
 const REST_MS = 700;
 
-/** A small copy of a picture as an address that holds all of it, or "" where it takes too much. */
 const copyOf = async (image: ImageBitmap): Promise<string> => {
 	for (const { width, quality } of COPIES) {
 		const canvas = document.createElement("canvas");

@@ -43,7 +43,6 @@ describe("the patterns' start page", () => {
 		const sets = homeColorSets({ ...settings, colors: own }, own);
 		expect(sets[0].colors).toEqual(own);
 		expect(new Set(sets.map(({ colors }) => colors.join())).size).toBe(sets.length);
-		// Colors that are a set's are called by its name.
 		const [, set] = PATTERN_COLOR_SETS;
 		expect(homeColorSets(settings, set.colors)[0].name).toBe(set.name);
 	});
@@ -57,7 +56,6 @@ describe("the patterns' start page", () => {
 		// A set pressed says it's still, where nothing was said of motion: it's the same pattern.
 		expect(keyApartFromColors(inForest)).toBe(keyApartFromColors(byHand));
 		expect(ownColorsOf(inForest, [byHand, inEmber])).toEqual(own);
-		// One that came in a set's colors goes back to those.
 		expect(ownColorsOf(inForest, [inEmber])).toEqual(ember.colors);
 		// What was in hand before it is another pattern, with colors of its own.
 		const other = { ...inEmber, settings: { ...inEmber.settings, seed: 1 } };

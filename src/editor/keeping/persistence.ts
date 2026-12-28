@@ -198,7 +198,6 @@ export interface IKeptDoc extends IDocCard {
 	isOpen: boolean;
 }
 
-/** The ones found to be unreadable this visit: they stay in their slots, and out of the lists. */
 const unreadable = new Set<string>();
 
 export const leaveOutUnreadable = (id: string) => unreadable.add(id);
@@ -233,7 +232,6 @@ export const openKeptDoc = async (id: string) => {
 	await saveNow();
 
 	if (hasOpenDoc() && editor().doc.id === id && editor().viewing === null) {
-		// Behind the start page, with its undo steps and its view.
 		editor().setHome(false);
 
 		return;
@@ -329,7 +327,6 @@ export const openPatternPage = async (place: IPatternsPlace = { to: patternsAddr
 	patternPage.go(place);
 };
 
-/** A document a link asked for, waiting for the editor to start, and whether it's to be looked at. */
 const arrival: { doc: TDoc | null; viewing: IViewing | null; options: IStartOptions } = {
 	doc: null,
 	viewing: null,
@@ -355,7 +352,6 @@ export const openOnArrival = (
 /** The document kept here that was open before one came in to be looked at, to go back to. */
 const beforeViewing: { id: string | null } = { id: null };
 
-/** Opens what a link asked for: to be looked at, or straight into editing. */
 const openArrived = async (doc: TDoc, viewing: IViewing | null, isStarting: boolean) => {
 	const { options } = arrival;
 	beforeViewing.id = read(OPEN_DOC_KEY);
@@ -478,9 +474,7 @@ const moveOldDoc = async () => {
 		await writeStored(doc);
 		write(OPEN_DOC_KEY, doc.id);
 		write(OLD_DOC_KEY, null);
-	} catch {
-		// Left where it is: the next visit tries again.
-	}
+	} catch {}
 };
 
 /**
@@ -546,7 +540,6 @@ const readStoredOnce = async () => {
 	await moveOldDoc();
 
 	if (!arrival.doc) {
-		// The page's address is a link (a template's, a shared document's): that, to be looked at.
 		const linked = await docOfLinkInAddress();
 
 		if (linked) {
@@ -615,7 +608,6 @@ export const deleteEverything = async () => {
 	try {
 		await Promise.all([clearStored(), clearHandles()]);
 
-		// Every key of the app's own, whichever part of it wrote it.
 		for (const storage of [localStorage, sessionStorage]) {
 			const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index));
 
@@ -638,7 +630,6 @@ export const deleteEverything = async () => {
 export const startAutosave = () => {
 	const unsubscribe = useEditor.subscribe((state, before) => {
 		if (state.preferences.savesToSameFile !== before.preferences.savesToSameFile) {
-			// Which file Save writes to, or none now that it downloads.
 			void showFileOf(state.doc.id);
 		}
 
@@ -768,7 +759,6 @@ export const openDocFile = async (file: File, handle: IFileHandle | null = null)
 	const id = await startDoc(opened, { then: () => notify(`Opened ${opened.name}`) });
 
 	if (handle) {
-		// Save goes back to this file.
 		keepHandle(id, handle);
 		editor().setSaved({ fileName: handle.name });
 	}

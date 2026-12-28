@@ -18,7 +18,6 @@ void main() {
 	gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
-/** One way of a blur; the other way goes over what this leaves. */
 const BLUR = `#version 300 es
 precision highp float;
 uniform sampler2D picture;
@@ -155,7 +154,6 @@ interface IBench {
 	gl: WebGL2RenderingContext;
 	glass: IProgram;
 	blur: IProgram;
-	/** The picture as it is, what of it is seen, one way of its blur, and where the ribs meet. */
 	textures: Record<"sharp" | "small" | "half" | "seen" | "edges", WebGLTexture>;
 	frame: WebGLFramebuffer;
 	largest: number;
@@ -269,12 +267,9 @@ const benchNow = (canvasOf: () => HTMLCanvasElement) => {
 const asMat3 = ([a, b, c, d, e, f]: TMatrix) => new Float32Array([a, b, 0, c, d, 0, e, f, 1]);
 
 export interface ISeenBehind {
-	/** The picture, its corner at the corner of this canvas, and that many times smaller. */
 	source: HTMLCanvasElement;
 	shrink: number;
-	/** Whether that holds just what it did when glass was last drawn in front of it. */
 	isSame: boolean;
-	/** Where on the canvas drawn to that is. */
 	rect: IRect;
 	view: TMatrix;
 }

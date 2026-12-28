@@ -15,7 +15,6 @@ export const movedIn = <T,>(list: T[], from: number, to: number) => {
 interface IRowGripProps {
 	index: number;
 	count: number;
-	/** What a row holds, for the grip's name: "color", "border". */
 	itemName: string;
 	/** The number a row's item goes by, where that isn't its place in the rows. */
 	itemNumber?: number;
@@ -23,7 +22,6 @@ interface IRowGripProps {
 	onMove: (from: number, to: number) => void;
 }
 
-/** Whether a list's rows show their settings, which its rows and their grips change. */
 interface IPickFold {
 	isFolded: boolean;
 	setIsFolded: (isFolded: boolean) => void;
@@ -123,7 +121,6 @@ export const RowGrip = ({
 				hold(true);
 				// A column that can't scroll far enough leaves the row somewhere else than the pointer.
 				const shift = topOf() - before;
-				// The colour goes to the row the pointer is over, as the rows are now.
 				const follow = (move: PointerEvent) => {
 					const rows = rowsOf();
 					const y = move.clientY + shift;

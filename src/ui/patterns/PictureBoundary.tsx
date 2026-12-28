@@ -11,9 +11,7 @@ import { MessageInPlace } from "../shell/ScreenMessage";
 import styles from "./PictureBoundary.module.css";
 
 interface IPictureBoundaryProps {
-	/** What's drawn inside: another one is tried afresh. */
 	picture: IPatternPicture;
-	/** What the line under the picture holds, which stays there. */
 	controls: ReactNode;
 	player?: ReactNode;
 	/** Lets go of the pattern for a new one; left out where it isn't this browser's own. */

@@ -40,10 +40,8 @@ import {
 
 export type TBooleanKind = "unite" | "subtract" | "intersect" | "exclude";
 
-/** How close counts as the same spot, in document units. */
 const NEAR = 1e-3;
 
-/** Straight pieces a curve is searched in for crossings; the crossing itself is then found exactly. */
 const PIECES = 32;
 
 type TNetwork = Pick<TShape, "points" | "edges" | "surfaces">;
@@ -104,7 +102,6 @@ export const curveCrossings = (first: TCurve, second: TCurve) => {
 			let t = (i + rough.t) / firstCount;
 			let u = (j + rough.u) / secondCount;
 
-			// From the crossing of the straight pieces to the crossing of the curves themselves.
 			for (let step = 0; step < 12; step++) {
 				const gap = sub(pointOnCurve(first, t), pointOnCurve(second, u));
 
@@ -175,7 +172,6 @@ interface ICut {
 	crossingId?: string;
 }
 
-/** The areas a shape encloses, as outlines: its filled surfaces, or all of them when none is filled. */
 const areasOf = (shape: Pick<TShape, "points" | "edges" | "surfaces" | "fill">) => {
 	const { surfaces } = freshTopologyOf(shape);
 	const index = indexShape(shape);
@@ -208,7 +204,6 @@ const curveIn = (edge: TEdge, pointById: Map<string, TPoint>) => {
 	return a && b ? curveOfEdge(edge, [a.x, a.y], [b.x, b.y]) : null;
 };
 
-/** Makes points that sit on one spot one point. */
 const mergeTwins = (network: TNetwork) => {
 	let again = true;
 
@@ -232,7 +227,6 @@ const mergeTwins = (network: TNetwork) => {
 export interface ICombined {
 	points: TPoint[];
 	edges: TEdge[];
-	/** The surfaces of the outline that are part of the result (the others are holes in it). */
 	filledKeys: string[];
 	/** Every surface is part of the result: there are no holes. */
 	isWhole: boolean;
@@ -256,7 +250,6 @@ export const combineShapes = (
 	const isInside = (p: TVec) =>
 		areas.map((area) => area.some((polygons) => isInsidePolygons(polygons, p)));
 
-	// One network of everything, with ids of its own; each edge remembers whose it was.
 	const network: TNetwork = { points: [], edges: [], surfaces: {} };
 	const owner = new Map<string, number>();
 	shapes.forEach((shape, at) => {
@@ -317,7 +310,6 @@ export const resolveNetwork = (
 		return distance(spot, curve[0]) < NEAR || distance(spot, curve[3]) < NEAR;
 	};
 
-	// A point lying on another edge: that edge is cut there.
 	for (const edge of network.edges) {
 		const curve = curves.get(edge.id);
 
@@ -347,7 +339,6 @@ export const resolveNetwork = (
 		}
 	}
 
-	// Two edges of different shapes crossing: both are cut there.
 	const boxes = network.edges.map((edge) => {
 		const curve = curves.get(edge.id);
 
@@ -364,7 +355,6 @@ export const resolveNetwork = (
 		for (let j = i + 1; j < network.edges.length; j++) {
 			const b = boxes[j];
 
-			// Most pairs are nowhere near each other.
 			if (
 				!b ||
 				a[2] < b[0] - NEAR ||
@@ -385,7 +375,6 @@ export const resolveNetwork = (
 			}
 
 			for (const crossing of curveCrossings(first, second)) {
-				// At an end, the point there lies on the other edge: found above.
 				if (isAtEnd(first, crossing.t) || isAtEnd(second, crossing.u)) {
 					continue;
 				}
@@ -437,7 +426,6 @@ export const resolveNetwork = (
 	mergeTwins(network);
 	dropDoubledEdges(network);
 
-	// The pieces the plane now falls into, and on which side of each edge the result lies.
 	const hasResult = new Set<string>();
 	const sideOf = (half: IHalfEdge) => `${half.edgeId}>${half.from}`;
 	const index = indexShape(network);
@@ -493,7 +481,6 @@ export const resolveNetwork = (
 			const run = Math.hypot(after.x - before.x, after.y - before.y);
 			const off =
 				(after.x - before.x) * (point.y - before.y) - (after.y - before.y) * (point.x - before.x);
-			// On the line between its neighbours, and between them.
 			const along =
 				(point.x - before.x) * (after.x - before.x) + (point.y - before.y) * (after.y - before.y);
 

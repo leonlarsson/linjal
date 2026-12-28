@@ -66,7 +66,6 @@ export const landViewOf = ({ box, ridgelines: land }: Pick<TPattern, "box" | "ri
 	const right = box.maxX - land.roomBeside * width;
 	const top = box.minY + land.roomAbove * height;
 	const bottom = Math.max(box.maxY - land.roomBelow * height, top + height * 0.05);
-	// How many times as far off the back is as the front.
 	const far = 4 ** land.depth;
 	const distanceAt = (along: number) => far - (far - 1) * along;
 	const middleDistance = distanceAt(0.55);
@@ -87,21 +86,18 @@ export const landViewOf = ({ box, ridgelines: land }: Pick<TPattern, "box" | "ri
 		widthAt: (down: number) => lerp(land.backWidth, 1, down),
 		/** How far down the land it's seen, from its horizon at 0 to its nearest line at 1. */
 		downAt: (along: number) => along / distanceAt(along),
-		/** How far to the front a place down the land is. */
 		alongAt: (down: number) => (down * far) / (1 + down * (far - 1)),
 	};
 };
 
 type TLandView = ReturnType<typeof landViewOf>;
 
-/** How far down the land a landform stands: one put in the sky stands on the horizon. */
 const standsAt = ({ y }: TLandform, { height, top, bottom }: TLandView, minY: number) =>
 	clamp((minY + y * height - top) / (bottom - top), 0, 1);
 
 /** How a landform's shape is thrown: the lower summits round its highest. */
 interface IOwnShape {
 	summits: { turn: number; out: number; high: number; wide: number }[];
-	/** How far off in the land's roughness it takes its own. */
 	apart: number;
 }
 
@@ -163,7 +159,6 @@ const reachDownOf = (shape: TLandform["shape"], width: number) =>
 const met = (one: number, other: number) =>
 	one === 0 ? other : other === 0 ? one : Math.cbrt(one ** 3 + other ** 3);
 
-/** A landform as it stands at a moment of a flight. */
 interface IStanding {
 	form: TLandform;
 	own: IOwnShape;
@@ -173,7 +168,6 @@ interface IStanding {
 	/** Half its width, in px, and how far it reaches down the land. */
 	half: number;
 	reach: number;
-	/** How much of it has risen: one comes up out of the flat at the horizon. */
 	risen: number;
 }
 
@@ -191,7 +185,6 @@ export interface IAskedLine {
 	swells: Float64Array | null;
 }
 
-/** How tall the tallest thing on the land is at least taken to be, for what goes by its height. */
 const LEAST_TALL = 0.12;
 
 /** How high the highest of a land can be, as a share of what the tallest can: colors go by it. */
@@ -201,7 +194,6 @@ export const tallestOf = ({ variant, height, ridgelines }: TPattern) =>
 		...ridgelines.landforms.map((one) => Math.abs(one.height)),
 	) || LEAST_TALL;
 
-/** How much of a valley's depth the crests of the waves in it fill at the most. */
 const WAVES_IN_VALLEY = 0.7;
 
 /**
@@ -289,7 +281,6 @@ export const landformsOf = (
 			const isValley = form.height < 0;
 			const isCrater = form.shape === "crater" && !isValley;
 
-			// Past here it's flat, whatever is across.
 			if (Math.abs(y) > 3.4 || (isValley && Math.abs(y) > 1.05)) {
 				continue;
 			}
@@ -311,7 +302,6 @@ export const landformsOf = (
 					continue;
 				}
 
-				// Low on its foot, what's fine about it is too small to see, and most of it is foot.
 				const seen = Math.min(Math.abs(high) * share * 9, 1);
 				const rough = roughAt((xs[i] - x) / apart + wind + own.apart, (apart / finest) * seen);
 
@@ -319,7 +309,6 @@ export const landformsOf = (
 					let deep = -high * share * (0.8 + 0.3 * rough);
 
 					if (swells) {
-						// The waves run on through it, or lie down in it.
 						deep *= 1 - form.waveShare * clamp(swells[i], 0, 1) * WAVES_IN_VALLEY;
 						heights[i] *= 1 - (1 - form.waveShare) * Math.min(share * 2, 1);
 					}
@@ -350,7 +339,6 @@ export const landformsOf = (
 /** A place in a picture, as shares of the way across and down. */
 export interface IStand {
 	x: number;
-	/** Where its foot is, and where its top or its bottom shows. */
 	y: number;
 	tip: number;
 }
@@ -371,7 +359,6 @@ export const reachUpOf = (land: TLand, down: number, size: TPictureSize) => {
 	return (0.7 * view.shorter * view.scaleAt(view.alongAt(down))) / view.height;
 };
 
-/** How much of its height a landform shows at its middle, its roughness being what it is on average. */
 const SHOWN = 0.8;
 
 /** Where a landform's foot and its tip are in the picture. */
@@ -450,7 +437,6 @@ export const newLandform = (
 	let best = { x: 0.5, y: 0.5, room: Number.NEGATIVE_INFINITY };
 
 	for (let i = 2; i <= 14; i++) {
-		// Behind the nearest lines and in front of the horizon: a peak too near has its foot cut off.
 		for (const down of [0.2, 0.28, 0.36, 0.44]) {
 			const x = lerp(left, right, i / 16);
 			const y = lerp(land.roomAbove, bottom, down);

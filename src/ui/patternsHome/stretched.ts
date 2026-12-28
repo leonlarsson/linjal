@@ -14,7 +14,6 @@ interface IKeptStretch extends IStretch {
 }
 
 const KEY = `${APP_NAME.toLowerCase()}:stretchedPrints`;
-/** Enough for every step back through a visit's. */
 const MOST_KEPT = 40;
 
 const sizeOf = ({ width, height }: Pick<IPatternPicture, "width" | "height">) =>
@@ -46,7 +45,5 @@ export const keepStretch = (picture: IPatternPicture, stretch: Omit<IKeptStretch
 
 	try {
 		localStorage.setItem(KEY, JSON.stringify(kept));
-	} catch {
-		// It's known for as long as the page is open.
-	}
+	} catch {}
 };

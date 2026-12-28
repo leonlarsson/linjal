@@ -40,7 +40,6 @@ export const usePrint = (sent: string): IPrint => {
 export interface IHung {
 	print: IPrint;
 	sheets: IPrintFiles;
-	/** The words' color on its wall. */
 	ink: string;
 }
 

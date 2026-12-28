@@ -67,7 +67,6 @@ const PARTS: { value: TMotionParts; label: string }[] = [
 	{ value: "whole", label: "All as one" },
 ];
 
-/** A tile's picture in screen pixels: as wide as it's shown, on a fine screen too. */
 const TILE_WIDTH = 108;
 const TILE_HEIGHT = 78;
 
@@ -81,7 +80,6 @@ interface ITileProps {
 	onPick: () => void;
 }
 
-/** One motion as it looks on the drawing itself. */
 const Tile = ({ info, isPicked, whyOff, scroller, canvas, onNear, onPick }: ITileProps) => {
 	const tile = useRef<HTMLButtonElement>(null);
 	const isNear = useIsNear(tile, scroller);
@@ -165,7 +163,6 @@ interface IMotionFieldsProps {
 	onChange: (patch: Partial<TReadyMotion>) => void;
 }
 
-/** The settings every motion has, the same for all. */
 const MotionFields = ({ motion, onChange }: IMotionFieldsProps) => {
 	const info = readyMotionOf(motion.motionId);
 	const isIn = info?.family === "in";
@@ -304,7 +301,6 @@ const ReadyMotionsForm = ({ onClose }: { onClose: () => void }) => {
 		return () => {
 			setPreview(null);
 			editor().setPlaying(wasPlaying);
-			// Put on, everything that comes in is there where the playhead rests.
 			editor().setTime(editor().doc === before ? time : restingTime(editor().doc));
 		};
 	}, []);
@@ -324,7 +320,6 @@ const ReadyMotionsForm = ({ onClose }: { onClose: () => void }) => {
 
 		editor().setTime(0);
 	};
-	/** One more, of the kind there's none of yet: what comes in is joined by what stays alive. */
 	const add = () => {
 		const has = (family: IReadyMotion["family"]) =>
 			motions.some((motion) => readyMotionOf(motion.motionId)?.family === family);

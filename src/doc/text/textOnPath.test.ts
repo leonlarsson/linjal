@@ -100,7 +100,6 @@ describe("text riding a line that moves", () => {
 		const handle = text?.shape.edges[0].handleA;
 		expect(handle?.[0]).toBeCloseTo(10, 3);
 		expect(handle?.[1]).toBeCloseTo(0, 3);
-		// The document's own outline is untouched.
 		expect(doc.shapes[1].points[0]).toMatchObject({ x: 25, y: -5 });
 	});
 
@@ -118,7 +117,6 @@ describe("text riding a line that moves", () => {
 		expect(p.x).toBeCloseTo(35, 3);
 		expect(p.y).toBeCloseTo(-5, 3);
 		expect(q.x).toBeCloseTo(85, 3);
-		// The document's own outline and its start are untouched.
 		expect(doc.shapes[1].points[0]).toMatchObject({ x: 25, y: -5 });
 		expect(doc.shapes[1].text?.onPath?.offset).toBe(0);
 	});
@@ -145,7 +143,6 @@ describe("text riding a line that moves", () => {
 			keys: [{ id: "k", time: 0, value: 2, ease: "linear" }],
 		});
 		const scene = sceneOf(doc, 0);
-		// The line is twice as long; the text on it is at its own size, where it was along it.
 		expect(scene.byId.get("line")?.matrix[0]).toBe(2);
 		const text = scene.byId.get("text");
 		expect(text?.matrix[0]).toBeCloseTo(1, 9);
@@ -171,7 +168,6 @@ it("a template's text on a line is a text that rides it, made without a font", (
 			?.shape.points[0];
 	const moved = Math.hypot((at(22)?.x ?? 0) - (at(0)?.x ?? 0), (at(22)?.y ?? 0) - (at(0)?.y ?? 0));
 	expect(moved).toBeGreaterThan(0.2);
-	// Every letter stays whole: as many points as it was drawn with.
 	expect(
 		sceneOf(structuredClone(doc), 1).shapes.find((posed) => posed.base.name === "KUIPER BELT")
 			?.shape.points.length,

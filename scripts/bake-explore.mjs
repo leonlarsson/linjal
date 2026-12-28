@@ -41,7 +41,6 @@ const RELATIVE_SIZE = { width: 800, quality: 0.72 };
 /** How wide a variation is drawn to be judged: another width would pick others. */
 const LOOK_WIDTH = 480;
 
-/** Run in the app's page: one of the seven, drawn, and the six round it. */
 const wallIn = (app, id) =>
 	app.evaluate(
 		async ({ example: wanted, wallSizes, relativeSize, lookWidth }) => {
@@ -131,7 +130,6 @@ try {
 		console.log(`${id}: ${relatives[id].map(({ change }) => change).join(", ")}`);
 	}
 
-	// All at once and last: the dev server loads its page again when one of them changes.
 	rmSync(PICTURES, { recursive: true, force: true });
 	mkdirSync(`${PICTURES}wall`, { recursive: true });
 	mkdirSync(`${PICTURES}relatives`, { recursive: true });

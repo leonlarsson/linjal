@@ -226,7 +226,6 @@ export const fillSelectedSurfaces = (paint: TPaint | null, coalesce?: string) =>
 	);
 
 	if (paint && animated.length > 0) {
-		// Where the fill has keyframes, the paint goes into one at the playhead.
 		state.commit(
 			(doc) => {
 				for (const key of state.selection.surfaceKeys) {

@@ -10,7 +10,6 @@ import type { IPicturePlaces } from "./Placing";
 
 interface IPanelState {
 	settings: TPatternSettings;
-	/** The settings at rest, for a pattern that moves. */
 	base: TPatternSettings;
 	swatches: string[];
 	pictureSize: { width: number; height: number };
@@ -23,7 +22,6 @@ interface IPanelState {
 	/** Only the few fields that shape the pattern the most. */
 	isBasics: boolean;
 	change: (patch: Partial<TPatternSettings>) => void;
-	/** The diamond that keyframes a number setting, while there's one. */
 	keyOf: (path: string, name: string) => ReactNode;
 }
 
@@ -44,7 +42,6 @@ export const settingsPanelOf = (state: IPanelState) => {
 		leftOut,
 		/** A few kinds leave such a field out instead. */
 		isLeftOut: (setting: TPatternSetting) => !!kind.leavesOutUnused && !!leftOut(setting),
-		/** Whether a slider has the pattern along its track. */
 		isPictured: (path: string) => kind.pictured?.includes(path) ?? false,
 	};
 };

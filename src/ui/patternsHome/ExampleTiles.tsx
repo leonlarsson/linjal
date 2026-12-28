@@ -29,9 +29,7 @@ const smallOf = ({ id }: IListedExample) => `/example-tiles/${id}.webp`;
 
 interface IExampleTileProps {
 	example: IListedExample;
-	/** One of many: its picture is fetched once it's near. */
 	isLazy: boolean;
-	/** Among all of them, which its page then leads back to. */
 	isAmongAll: boolean;
 	tabIndex?: number;
 	onFocus?: () => void;
@@ -76,7 +74,6 @@ const ExampleTile = ({ example, isLazy, isAmongAll, ...ofLink }: IExampleTilePro
 	</li>
 );
 
-/** The ids of those in the row the wall grew from here, which stay where they were. */
 const row: { stays: string[] } = { stays: [] };
 
 /** All those looked for, the ones that were there already still first while nothing is. */

@@ -44,7 +44,6 @@ export const versionWords = ({ commit, committedAt }: IAppVersion) => {
 export interface IBreakage {
 	/** Which page it was, as its route's name: never an address, which may hold someone's link. */
 	page: string;
-	/** What the error said. */
 	message: string;
 }
 

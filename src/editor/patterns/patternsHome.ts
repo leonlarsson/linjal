@@ -50,10 +50,8 @@ export const KINDS_IN_ORDER: TPatternKind[] = [
 	]),
 ];
 
-/** How many sets of colors there are to press: three rows of four, or two of six on a phone. */
 const SETS_SHOWN = 12;
 
-/** Every set a kind can take: those any kind can, and those made for it. */
 const allSetsOf = (kind: TPatternKind) => [
 	...colorSetsFor(kind),
 	...(patternKindOf(kind).colorSets ?? []),

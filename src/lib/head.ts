@@ -6,7 +6,6 @@ const TITLE_SEPARATOR = " — ";
 /** A preview picture in `public/`: 1200 × 630, or twice that for a page that stands for itself. */
 export interface IPreviewImage {
 	path: string;
-	/** What it shows. */
 	alt: string;
 	isLarge?: boolean;
 }
@@ -79,11 +78,9 @@ interface IPageHead {
 	/** A title said whole, where the app's name belongs inside it (a share link's). */
 	wholeTitle?: string;
 	description: string;
-	/** The page's path, from the slash. */
 	path: string;
 	/** The page to know it by in a search, where that's another than its own (`path`). */
 	knownAs?: string;
-	/** A preview picture of the page's own. */
 	image?: IPreviewImage;
 }
 

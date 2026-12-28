@@ -12,12 +12,10 @@ import { renderToCanvas } from "../canvas/drawCanvas";
  * picture that's cut anywhere but between pixels is left to the page.
  */
 
-/** Large enough for a browser to draw it as it does a whole picture. */
 const CARD_SIZE = 512;
 /** What it's drawn in, so everything on it lies between pixels. */
 const CARD_UNITS = 240;
 
-/** A bit of all that's drawn with: a glow, a gradient, a curved line and fading. */
 const cardList = (): IDisplayList => {
 	const path: TPath = [
 		["M", 30.3, 40.7],
@@ -97,7 +95,6 @@ export const runsAlongPixels = (path: TPath, matrix: TMatrix) => {
 				return false;
 			}
 
-			// A loop that's left open is closed by whoever cuts along it.
 			if (!isAlong(last, segment[0] === "M" ? start : at)) {
 				return false;
 			}
@@ -112,7 +109,6 @@ export const runsAlongPixels = (path: TPath, matrix: TMatrix) => {
 	return isAlong(last, start);
 };
 
-/** Whether everything a list is masked by, the artboard too, runs along the pixels at a scale. */
 const cutsAlongPixels = ({ width, height, backdrop, groups }: IDisplayList, scale: number) => {
 	const view: TMatrix = [scale, 0, 0, scale, 0, 0];
 	const known = new Map<TPath, boolean>();

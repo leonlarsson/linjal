@@ -19,13 +19,10 @@ const LOOP_RANGE = { min: 1, max: 30 };
 
 interface IMotionSettingsProps {
 	moves: IPatternMoves;
-	/** As they are at the playhead. */
 	settings: TPatternSettings;
-	/** Whether each preset's speed and amount, the loop's length and the motion settings show. */
 	isAnimate: boolean;
 	keyOf: (path: string, name: string) => ReactNode;
 	onChange: (patch: Partial<TPatternSettings>) => void;
-	/** Shows Animate, where the rest of what moves it is: from Simple and All. */
 	onShowAnimate: () => void;
 }
 
@@ -54,7 +51,6 @@ export const MotionSettings = ({
 				<MotionPresets moves={moves} />
 			</Searchable>
 
-			{/* Each preset that's on, its speed and how far it goes. */}
 			{isAnimate &&
 				PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) => {
 					const tune = on.get(preset.id) ?? startingTune(preset, base);
@@ -182,7 +178,6 @@ export const MotionSettings = ({
 				/>
 			)}
 
-			{/* The way on to the rest, where the presets end: as Simple's own last line. */}
 			{!isAnimate && (
 				<div className={styles.motionMore}>
 					<span>Want more than presets?</span>
@@ -211,6 +206,5 @@ export interface IPatternMoves {
 	onChange: (motion: TPatternMotion, settings?: TPatternSettings, startsOver?: boolean) => void;
 	/** Why the loop's length isn't set here (the editor's is the document's), when it isn't. */
 	loopLengthOff?: string;
-	/** Holds what plays while something covers it (the gallery of examples). */
 	onHold?: (isHeld: boolean) => void;
 }

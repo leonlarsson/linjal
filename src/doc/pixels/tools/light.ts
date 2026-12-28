@@ -55,7 +55,6 @@ const DIAGONALS = [
 	[1, 1],
 ] as const;
 
-/** Whether light from behind catches here: a top, or the side it comes from. */
 const isRim = (sight: ISight, x: number, y: number, sets: TToolSets) =>
 	isTop(sight, x, y) ||
 	(sight.isThing(x, y) && !sight.isThing(x + (isOnIn(sets, IS_FROM_LEFT) ? -1 : 1), y));

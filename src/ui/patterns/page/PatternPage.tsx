@@ -96,7 +96,6 @@ interface IPatternPageProps {
 
 /** The pattern generator as a page of its own: the settings beside a large picture, to save or carry on with. */
 export const PatternPage = ({ sharedId, isGenerator = false }: IPatternPageProps) => {
-	// Each start over is a page of its own, which opens as a visit does.
 	const [start, setStart] = useState(0);
 	const startAnew = () => {
 		startWithNewPattern();
@@ -127,15 +126,12 @@ const OwnPatternPage = ({
 	const { sideWidth, resizeSide } = useSideWidth();
 	const size = useImageSize(picture, setPicture);
 	const { settings, grid, width, height } = picture;
-	// One pattern is looked at alone or among variations of it; one a link brought,
-	// alone.
 	const [keptView, setView] = useState<TPatternView>(opening.fromLink ? "one" : readPatternView);
 	const view = isGenerator ? "one" : keptView;
 	const showView = (next: TPatternView) => {
 		setView(next);
 		rememberPatternView(next);
 	};
-	// The generator is the picture and a bar under it, for one pattern: a grid is the editor's.
 	const [settingsMode, setSettingsMode] = useState<TFullSettingsMode>(() =>
 		readSettingsMode() === "animate" ? "animate" : "all",
 	);
@@ -195,7 +191,6 @@ const OwnPatternPage = ({
 			setTime(0);
 		}
 	};
-	// Asked once: it's gone from the address at the next render.
 	const [hasBrought] = useState(
 		() => opening.fromLink !== null || !!window.history.state?.isNewHere,
 	);
@@ -215,7 +210,6 @@ const OwnPatternPage = ({
 		},
 		onHold: setHeld,
 	};
-	// What's undone or redone is a picture as it was, named by its own size again.
 	const step = (to: IPatternPicture | undefined, take: () => void) => {
 		if (to) {
 			take();
@@ -229,7 +223,6 @@ const OwnPatternPage = ({
 		onUndo: () => step(undoneTo, undo),
 		onRedo: () => step(redoneTo, redo),
 	};
-	// On a phone they're beside the throws, under a thumb.
 	const undoInColumn = isNarrow ? undoButtons : undefined;
 	const hasDialog = useDialogInFront() !== null;
 	const undoKey = unlessTyping(undoButtons.onUndo);
@@ -271,7 +264,6 @@ const OwnPatternPage = ({
 		setPicture({ ...picture, ...size, settings: next, motion: moved });
 		followMotion(moved);
 	};
-	/** The generator's throws fit the phone it's on; a tile that repeats is the size it is. */
 	const sizeToThrow = () =>
 		isRepeating(settings) ? { width, height } : sizeOfThrow({ width, height });
 	const { placingIn, placing, places, pickPlace, endPlacing } = usePlacing({
@@ -283,21 +275,17 @@ const OwnPatternPage = ({
 		onChange: changeSettings,
 	});
 	usePatternKept({ past, picture, future, linked: linkedPicture });
-	// The address stays clean: a link that brought a pattern is taken off once it's applied.
-	// Copy link makes the link to send.
 	useEffect(() => {
 		if (window.location.hash) {
 			window.history.replaceState(window.history.state, "", window.location.pathname);
 		}
 	}, [picture]);
 	const kindInHand = kindOfPicture(picture);
-	// An example just as it came has a page of its own.
 	const example = useMemo(
 		() => (kindInHand ? exampleInHand(PATTERN_EXAMPLES, settings, motion) : null),
 		[kindInHand, settings, motion],
 	);
 	useEffect(() => {
-		// The editor is a click away: what it opens on is read in the meantime.
 		readKeptSoon();
 
 		if (opening.isUnreadable) {
@@ -334,7 +322,6 @@ const OwnPatternPage = ({
 	const { copyAddress, isCopied } = useCopiedAddress();
 	const copyLink = () =>
 		copyAddress(`/patterns#${patternToLink(picture)}`, "Anyone who opens it sees this pattern.");
-	// What a short link is listed as in this browser: the kind of pattern, or a grid.
 	const shareName = nameOfPicture(picture);
 	const isAsLinked =
 		linkedPicture !== null && patternToLink(linkedPicture) === patternToLink(picture);
@@ -355,12 +342,10 @@ const OwnPatternPage = ({
 		grid.enabled ? void navigate({ to }) : openInPlayPage(to);
 	const { look: tilesLook, control: tilesControl } = useTilesLook(picture);
 	const [showsHandles, setShowsHandles] = useState(readShowsHandles);
-	// The picture as it was when something on it was taken hold of, for a drag that's dropped.
 	const heldFrom = useRef<IPatternPicture | null>(null);
 	const grips: IPreviewProps["grips"] = {
 		settings: tileSettings ?? shownSettings,
 		onChange: tile === null ? changeSettings : (next) => setTile(tile, next),
-		// A pattern that moves waits where it is meanwhile, and goes on from there.
 		onHold: (isHeldNow, isDropped) => {
 			setHeld(isHeldNow);
 
@@ -384,7 +369,6 @@ const OwnPatternPage = ({
 		isSimple,
 		onHold: setHeld,
 	});
-	// Each of the variations is shown as one tile.
 	const tilesShown = grid.enabled || view === "one" ? tilesControl : null;
 	const layout = grid.enabled ? "grid" : view;
 	const pictureControls = (
@@ -482,7 +466,6 @@ const OwnPatternPage = ({
 					onAbout={() => setIsAboutOpen(true)}
 				/>
 
-				{/* Beside what it's about, and out of the way of anything done on the picture. */}
 				{tour.welcome && (
 					<PatternWelcome {...tour.welcome} brought={tour.hasBrought ? shownPicture : null} />
 				)}

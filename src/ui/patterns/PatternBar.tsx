@@ -27,11 +27,8 @@ interface IPatternBarProps extends Pick<ComponentProps<typeof PageMenu>, "at" | 
 	/** Undo and Redo, unless the page has them nearer the hand. */
 	undo?: IUndoButtonsProps;
 	copyLink: { isDone: boolean; onClick: () => void };
-	/** The picture as the link the page was opened by had it, for a page opened by one. */
 	back?: { about: string; isThere: boolean; onBack: () => void } | null;
-	/** Where it can be carried on with: the editor, or the generator. */
 	openIn: { label: string; icon: TIconName; onClick: () => void };
-	/** The page's Export, given how it's shown here. */
 	exportMenu: (look: { variant: "soft"; isCompact: boolean }) => ReactNode;
 	/** What else the page can do, as items of the menu at the end. */
 	more?: ReactNode;
@@ -62,7 +59,6 @@ export const PatternBar = ({
 }: IPatternBarProps) => {
 	const isNarrow = useStackedLayout();
 	const bar = useRef<HTMLElement>(null);
-	// Words first, then the app's name, then Copy link and Open in go into the menu.
 	const folds = useFoldsToFit(bar, 4, isNarrow ? "narrow" : "wide");
 	const isCompact = isNarrow || folds >= 1;
 

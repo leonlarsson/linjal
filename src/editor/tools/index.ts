@@ -102,12 +102,10 @@ leaving.leave = (id, next) => {
 	const { doc, selection, select } = useEditor.getState();
 
 	if (next === "select" && selection.editingId) {
-		// The Select tool works on whole shapes: picking it steps out of a shape's points.
 		select({ ...NO_SELECTION, shapeIds: [selection.editingId] });
 	}
 
 	if (next === "edit" && !selection.editingId && selection.shapeIds.length === 1) {
-		// Edit points with one shape selected: straight into its points.
 		const [shapeId] = selection.shapeIds;
 		const shape = doc.shapes.find((candidate) => candidate.id === shapeId);
 

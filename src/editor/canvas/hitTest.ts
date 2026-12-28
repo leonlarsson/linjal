@@ -128,7 +128,6 @@ export const hitInShape = (
 	if (options.surfaces !== "none") {
 		const { surfaces } = posed.topology;
 
-		// Where edges cross, surfaces lie over each other: the one on top is the last drawn.
 		for (const surface of posed.base.crossing ? [...surfaces].reverse() : surfaces) {
 			if (
 				options.surfaces === "filled" &&
@@ -159,7 +158,6 @@ export const pixelAt = (shape: TShape, [x, y]: TVec): TVec | null => {
 		: null;
 };
 
-/** Whether a place is on a painted pixel: through an empty one, what's under it is clicked. */
 const isOnPainted = ({ shape, pixelFrameId }: IPosedShape, local: TVec) => {
 	const at = shape.pixels && pixelAt(shape, local);
 
@@ -172,7 +170,6 @@ export const copiesOfPosed = (posed: IPosedShape): IPosedShape[] =>
 		i === 0 ? posed : { ...posed, matrix: copy, inverse: invert(copy) },
 	);
 
-/** Whether a document point is inside the area a mask lets through. */
 const isInsideMask = (mask: IPosedShape, at: TVec) => {
 	const surfaces = enclosingSurfaces(mask);
 
@@ -185,11 +182,9 @@ const isInsideMask = (mask: IPosedShape, at: TVec) => {
 	});
 };
 
-/** Whether a place in a shape's own space is on one of its dots, or as near one as counts. */
 const isOnDots = ({ shape: { dots, points } }: IPosedShape, [x, y]: TVec, near: number) => {
 	const isPill = dots.shape === "pill";
 	const tall = isPill ? dots.size * (dots.stretch ?? PILL_STRETCH) : dots.size;
-	// As far as its middle line runs each way, and how far from that it reaches.
 	const thin = Math.min(dots.size, tall) / 2;
 	const [across, down] = [dots.size / 2 - thin, tall / 2 - thin];
 
@@ -203,7 +198,6 @@ const isOnDots = ({ shape: { dots, points } }: IPosedShape, [x, y]: TVec, near: 
 	);
 };
 
-/** Whether a document point is on a shape as drawn: any of its symmetry's copies counts. */
 const isOnShape = (posed: IPosedShape, at: TVec, reach: number) => {
 	const { shape } = posed;
 
@@ -234,7 +228,6 @@ const isOnShape = (posed: IPosedShape, at: TVec, reach: number) => {
 				isOnDots(
 					copyPosed,
 					applyMatrix(copyPosed.inverse, at),
-					// As near as a point is taken from.
 					(reach * 1.7) / (scaleOf(copyPosed.matrix) || 1),
 				))
 		);
@@ -258,7 +251,6 @@ export const shapeAt = (scene: IScene, at: TVec, reach: number): IPosedShape | n
 	return null;
 };
 
-/** Whether a document point is on one of a shape's stamps: a click there takes the shape. */
 const isOnStamps = (scene: IScene, posed: IPosedShape, at: TVec, reach: number) => {
 	const stamped = stampsOf(scene, posed);
 
@@ -278,7 +270,6 @@ const isOnStamps = (scene: IScene, posed: IPosedShape, at: TVec, reach: number) 
 		return false;
 	}
 
-	// Lines reach half their width past the box around their points.
 	const pad = Math.max(...stamped.members.map((member) => member.shape.stroke.width / 2));
 
 	return stamped.placements.some((placement) => {

@@ -23,7 +23,6 @@ export const weaveKind: IPatternKind = {
 	keepsBackdrop: true,
 	// The strands lie beside each other all over, with little more than a line of it between them.
 	ground: "covered",
-	// What shows between the strands first, then the warp's colors, then the weft's.
 	colorSets: [
 		{ name: "Loom", colors: ["#17222b", "#f2e4c8", "#1d7874", "#e9a23b", "#cf4a3c"] },
 		{ name: "Rattan", colors: ["#2b1a10", "#e6c58f", "#d3a05a", "#efd9ae"] },

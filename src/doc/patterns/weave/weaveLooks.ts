@@ -61,9 +61,7 @@ export const OWN_DRAFTS: { name: string; rows: string[] }[] = [
 /** Those that show a figure of their own, which the plainer ones don't. */
 const FIGURED = OWN_DRAFTS.filter(({ name }) => ["Waffle", "Rosepath", "Lace"].includes(name));
 
-/** What a recipe draws its numbers from. */
 interface IThrow {
-	/** A whole number between two. */
 	between: (low: number, high: number) => number;
 	/** A share between two, to a hundredth. */
 	share: (low: number, high: number) => number;
@@ -78,20 +76,16 @@ interface ILook {
 	sets?: string[];
 	/** Whether it's in those alone, never the colors any kind takes. */
 	keepsSets?: boolean;
-	/** Whether its colors stay in their order, where it matters which is last. */
 	keepsOrder?: boolean;
 	settings: Pick<TPattern, "variant" | "size"> &
 		Partial<Pick<TPattern, "angle" | "stray" | "cellGap" | "hasLines">>;
 	weave: Partial<TWeave>;
-	/** Whether the structure makes a figure, which shows best in two colors far apart, one each way. */
 	hasFigure?: boolean;
 	/** How strongly light lies across it, where it's more or less than usual. */
 	shine?: number;
 }
 
-/** Each comes as often as it's here. */
 const LOOKS: ((thrown: IThrow) => ILook)[] = [
-	// Broad ribbons, plain: few, and close in color.
 	({ between, share, pick }) => ({
 		sets: ["Linen", "Petticoat", "Graphite", "Lagoon", "Rattan", "Denim", "Shot silk"],
 		settings: { variant: "plain", size: between(70, 190), cellGap: share(0.02, 0.09) },
@@ -106,7 +100,6 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 		},
 		shine: share(0.3, 0.6),
 	}),
-	// A twill in two colors, one each way.
 	({ between, share, pick }) => {
 		const [overCount, underCount] = pick([
 			[2, 2],
@@ -149,7 +142,6 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 			shine: 0,
 		};
 	},
-	// Checks: broad stripes both ways, their colors crossing.
 	({ between, share, pick }) => ({
 		sets: ["Newsprint", "Denim", "Petticoat", "Lagoon", "Meadow", "Market day", "Linen"],
 		settings: { variant: pick(["plain", "twill"]), size: between(8, 20), cellGap: 0, stray: 0 },
@@ -161,7 +153,6 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 			gloss: share(0, 0.1),
 		},
 	}),
-	// Tartans.
 	...Array.from(
 		{ length: 2 },
 		() =>
@@ -178,7 +169,6 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 				shine: share(0, 0.2),
 			}),
 	),
-	// Log cabin.
 	({ between, share, chance }) => ({
 		sets: ["Newsprint", "Denim", "Rattan", "Petticoat", "Graphite", "Shot silk"],
 		settings: {
@@ -195,7 +185,6 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 			gloss: share(0, 0.12),
 		},
 	}),
-	// Herringbone.
 	...Array.from(
 		{ length: 2 },
 		() =>
@@ -212,7 +201,6 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 				},
 			}),
 	),
-	// Diamonds.
 	({ between, share, pick }) => {
 		const count = pick([1, 2, 2, 3]);
 		const weftOrder = pick(["same", "same", "turns", "fade"] as const);
@@ -232,7 +220,6 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 			},
 		};
 	},
-	// Satin, and what light does on it.
 	({ between, share, pick }) => ({
 		sets: ["Shot silk", "Shot silk", "Petticoat", "Lagoon", "Highland", "Loom", "Market day"],
 		keepsSets: true,
@@ -249,7 +236,6 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 		},
 		shine: share(0.45, 0.8),
 	}),
-	// Baskets, and the ribs of an oxford.
 	({ between, share, pick }) => {
 		const [overCount, underCount] = pick([
 			[2, 2],
@@ -299,7 +285,6 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 			fiberCount: between(4, 10),
 		},
 	}),
-	// Chair cane.
 	...Array.from(
 		{ length: 2 },
 		() =>
@@ -316,7 +301,6 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 				},
 			}),
 	),
-	// Strands three ways.
 	({ between, share, pick }) => ({
 		settings: { variant: "hexagonal", size: between(16, 80), cellGap: share(0, 0.25), stray: 0 },
 		weave: {
@@ -389,7 +373,6 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 				},
 			}),
 	),
-	// Dyed along the strands: streaks of another color through one cloth.
 	({ between, share, pick }) => ({
 		sets: ["Denim", "Highland", "Loom", "Lagoon", "Market day", "Shot silk"],
 		keepsSets: true,
@@ -421,10 +404,8 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 	}),
 ];
 
-/** Mostly square to the picture, now and then on the slant, where a cloth reads as a braid. */
 const ANGLES = [0, 0, 0, 0, 0, 0, 45, -45, 45, 30, -30, 15];
 
-/** One of the colors, and of the rest the one least like it in lightness. */
 const twoApart = (marks: string[], share: number) => {
 	const first = marks[Math.floor(share * marks.length)];
 	const apartFrom = (color: string) => Math.abs(lightnessOf(color) - lightnessOf(first));
@@ -457,7 +438,6 @@ export const withWeaveLook = <T extends TPatternLike>(
 	const { colors } = set;
 	const own = isOwn || look.keepsSets ? colors : thrown.colors;
 	const marks = own.slice(1);
-	// The colors go to other strands now and then: the ground stays what shows between them.
 	const isTurned = turned < 0.35 && marks.length > 1 && !look.keepsOrder;
 	const [shine] = thrown.weave.shines;
 

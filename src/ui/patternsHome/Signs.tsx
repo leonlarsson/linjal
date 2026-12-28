@@ -8,7 +8,6 @@ import { distanceOf, inkOn, TOLD_APART, tonesOf } from "./tones";
 
 import styles from "./Signs.module.css";
 
-/** What a mode does, in a few shapes that move when they're pointed at. */
 const SIGNS = {
 	overprint: (
 		<>
@@ -82,7 +81,6 @@ const WORDS_LEAST = 4.5;
 const isApart = (color: string, others: string[]) =>
 	others.every((one) => distanceOf(color, one) > TOLD_APART);
 
-/** A color as it is, or as little darker or lighter as makes it right. */
 const darkOrLight = (color: string, isRight: (color: string) => boolean) => {
 	for (let share = 0; share < 1; share += 0.05) {
 		const found = ["#000000", "#ffffff"]

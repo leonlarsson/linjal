@@ -17,7 +17,6 @@ import { Button, SliderField } from "#/ui/kit";
 
 interface ICropFieldsProps {
 	settings: TPatternSettings;
-	/** The whole picture's size, which the margin comes off. */
 	pictureSize: ISize;
 	keyOf: (path: string, name: string) => ReactNode;
 	onChange: (patch: Pick<TPatternSettings, "crop">) => void;

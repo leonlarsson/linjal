@@ -5,7 +5,6 @@ import { Section, useFieldFilter } from "#/ui/kit";
 import styles from "./PatternSettings.module.css";
 
 interface ISearchableProps {
-	/** What a search finds it by: its name and the names of what's in it. */
 	words: string;
 	children: ReactNode;
 }
@@ -19,7 +18,6 @@ export const Searchable = ({ words, children }: ISearchableProps) => (
 
 interface IGroupProps {
 	title: string;
-	/** Under All: a section that folds, remembered in this browser. Under Simple: its fields alone. */
 	isFolding: boolean;
 	/** Where its fold is remembered, when not by its title alone; `patterns.<id>`. */
 	foldId?: string;

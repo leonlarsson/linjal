@@ -20,18 +20,15 @@ interface IHomeBandProps {
 	name: string;
 	about: ReactNode;
 	tools: ReactNode;
-	/** The one way on. */
 	go: ReactNode;
 }
 
-/** The line under the large place: what's in it, by a name as large as the generator's, and what's done with it. */
 const HomeBand = ({ kind, name, about, tools, go }: IHomeBandProps) => (
 	<div className={styles.band} data-kind={kind}>
 		<h1 className={styles.name}>{name}</h1>
 
 		<p className={styles.about}>{about}</p>
 
-		{/* The keyboard gets to them as they're seen: Continue comes first, opening a drawing last. */}
 		{kind === "last" && <div className={styles.go}>{go}</div>}
 
 		<div className={styles.tools}>{tools}</div>

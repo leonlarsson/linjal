@@ -14,7 +14,6 @@ import type { IEditorState, IPreview } from "../store/store";
 
 type TState = Pick<IEditorState, "doc" | "soloIds" | "preferences" | "view" | "isPlaying">;
 
-/** A shape as a hairline of its paths, whatever its look: for Outline view. */
 const asOutline = (shape: TShape, width: number): TShape => ({
 	...shape,
 	fill: null,

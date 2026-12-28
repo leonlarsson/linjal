@@ -28,7 +28,6 @@ import { type TPath, withRowsDrawnOut } from "./path";
  * boxes (`reachOf()` in the canvas, `boundsOfShape()` for selections) are made elsewhere.
  */
 
-/** How far a glow shows past what glows, in radii: its blur has faded to under a shade there. */
 const GLOW_REACH = 1.5;
 
 /** In how many places a curve's sides are looked at, besides where it turns back. */
@@ -55,13 +54,11 @@ const turnsOf = ([p0, p1, p2, p3]: TCurve, axis: 0 | 1): number[] => {
 	return [(-b + root) / (2 * a), (-b - root) / (2 * a)];
 };
 
-/** A place on a line, and which way the line runs there. */
 interface ISpot {
 	at: TVec;
 	way: TVec;
 }
 
-/** One unbroken line of a path: its pieces, each as places along it from its start to its end. */
 interface ILine {
 	pieces: ISpot[][];
 	isClosed: boolean;
@@ -149,7 +146,6 @@ const linesOf = (path: TPath, matrix: TMatrix): ILine[] => {
 	return lines;
 };
 
-/** The box around a circle, or a pen's round tip, through a matrix. */
 const roundBox = (at: TVec, radius: number, matrix: TMatrix): IBounds => {
 	const [x, y] = applyMatrix(matrix, at);
 	const across = radius * Math.hypot(matrix[0], matrix[2]);
@@ -261,7 +257,6 @@ const boxOfStroke = (
 			if (join === "round") {
 				roundAt(corner.at);
 			} else if (join === "miter") {
-				// Half the sine of half the angle between the two sides says how far out they meet.
 				const sine = length(add(corner.way, next[0].way)) / 2;
 
 				if (sine > 0 && 1 / sine <= MITER_LIMIT) {
@@ -305,7 +300,6 @@ const overlapOf = (a: IBounds, b: IBounds): IBounds => {
 	return isEmptyBounds(both) ? EMPTY_BOUNDS : both;
 };
 
-/** Whether a paint shows at all. */
 const isSeen = (paint: NonNullable<IDrawItem["fill"]>["paint"]) =>
 	paint.kind !== "solid" || splitAlpha(paint.color).alpha > 0;
 

@@ -7,7 +7,6 @@ import { applyMatrix, type TMatrix } from "#/lib/math";
 import { contextOf, type IRect, spareCanvas, type TContext } from "./context";
 import { clipTo } from "./tracePaths";
 
-/** Each pixel picture's canvas, and what was last put on it: by its pixels, which a stroke changes in place. */
 const pixelCanvases = new WeakMap<
 	Uint16Array,
 	{ canvas: HTMLCanvasElement; drawn: IPixelPicture }
@@ -100,7 +99,6 @@ export const drawPixelPicture = (ctx: TContext, paint: IPixelsPaint, path: TPath
 
 /** A picture of a moving pattern's frame (`patternFrame.ts`), as a canvas that plays it draws it. */
 export interface IFramePicture {
-	/** Tells it from every other: what a group that glows or fades looks like is known by it. */
 	id: number;
 	image: CanvasImageSource;
 	/** What it's of, in the pattern's own px. */
@@ -116,7 +114,6 @@ export interface IPicturedItem extends IDrawItem {
 	picture?: IFramePicture;
 }
 
-/** How near a whole pixel counts as on it, and how alike two scales are the same. */
 const ON_A_PIXEL = 0.01;
 
 export const drawPicture = (
@@ -133,7 +130,6 @@ export const drawPicture = (
 	const isOnPixel = Math.hypot(x - Math.round(x), y - Math.round(y)) < ON_A_PIXEL;
 
 	if (isAsLarge && (isOnPixel || !isGliding)) {
-		// Its pixels are the canvas's: each lands on one, as it was drawn.
 		ctx.setTransform(1, 0, 0, 1, Math.round(x), Math.round(y));
 		ctx.drawImage(image, 0, 0);
 

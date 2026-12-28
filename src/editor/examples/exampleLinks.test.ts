@@ -92,7 +92,6 @@ describe("the page of each example", () => {
 			expect(statSync(file).size, file).toBeLessThan(120_000);
 		}
 
-		// And the same one small, for the patterns' start page.
 		expect(readdirSync("public/example-tiles").sort()).toEqual(
 			PATTERN_EXAMPLES.map(({ id }) => `${id}.webp`).sort(),
 		);

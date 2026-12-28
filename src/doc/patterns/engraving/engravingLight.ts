@@ -50,12 +50,10 @@ export const tonedBy = ({ contrast, brightness }: TPattern["engraving"]) => {
 	return (dark: number) => clamp(0.5 + (dark - 0.5) * contrast - brightness * 0.5, 0, 1);
 };
 
-/** How many balls that follow each other are looked at as one first. */
 const RUN = 8;
 /** What's kept of such a run: a ball round all their middles, and the largest radius in it. */
 const PER_RUN = 5;
 
-/** The balls a form throws its shadow by, and the runs of them. */
 interface IBallRuns {
 	balls: Float64Array;
 	runs: Float64Array;
@@ -116,7 +114,6 @@ const shutBy = (
 	}
 
 	const r = balls[i + 3];
-	// Where two things touch, a place may lie a hair inside the other: as shut in as on it.
 	const far = Math.max(dx * dx + dy * dy + dz * dz, r * r);
 
 	// However straight before the place it is, it shuts it in no more than that.
@@ -159,7 +156,6 @@ const stoodBy = (
 	}
 
 	const t = clamp((r + soft - Math.sqrt(Math.max(aside, 0))) / (2 * soft), 0, 1);
-	// It comes into the light's way little by little.
 	const stands = Math.min(past / (r * 0.3), 1);
 
 	return t * t * (3 - 2 * t) * stands;
@@ -239,7 +235,6 @@ export const blockedBy = (forms: IForm[], shadowStrength: number) => {
 			let most =
 				balls.length > 0 ? stoodBy(balls, first.stood, x, y, z, ux, uy, uz, far, isOwn) : 0;
 
-			// Wholly in its way is as much as anything can be.
 			for (let run = 0; run < runs.length && most < 1; run += PER_RUN) {
 				const dx = runs[run] - x;
 				const dy = runs[run + 1] - y;
@@ -307,7 +302,6 @@ export const givenBy = (
 		bright += (facing * seen * 1.75) / (1 + away * away);
 
 		if (gloss > 0) {
-			// Where it sends the light straight at whoever looks, the paper is left bare.
 			const half = Math.sqrt(ux * ux + uy * uy + (uz + 1) * (uz + 1));
 			bright += seen * Math.max((ux * nx + uy * ny + (uz + 1) * nz) / half, 0) ** 40 * gloss;
 		}

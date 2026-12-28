@@ -21,7 +21,6 @@ export type TPdfGradient = Extract<TResolvedPaint, { kind: "linear" | "radial" |
  */
 export type TChannel = "color" | "alpha";
 
-/** A corner of a triangle: a byte that says a new one starts, where it is, and its color. */
 const CORNER_BYTES = 1 + 8 + 3;
 
 /** How many steps a turn of a conic gradient is blended in, besides one at each of its stops. */
@@ -100,7 +99,6 @@ const runsOf = (stops: TGradientStop[]): TGradientStop[][] => {
 	return runs;
 };
 
-/** A run of stops as a function from how far along the run it is to the color there. */
 const functionOf = (run: TGradientStop[], channel: TChannel) => {
 	const from = run[0].offset;
 	const length = run[run.length - 1].offset - from;
@@ -122,7 +120,6 @@ const functionOf = (run: TGradientStop[], channel: TChannel) => {
 	return `<</FunctionType 3/Domain[0 1]/Functions[${said.join("")}]/Bounds[${bounds.join(" ")}]/Encode[${pieces.map(() => "0 1").join(" ")}]>>`;
 };
 
-/** The triangles of a gradient round a middle. */
 const addFan = (
 	file: PdfFile,
 	{ cx, cy, angle, far, stops }: Extract<TPdfGradient, { kind: "conic" }>,

@@ -180,12 +180,10 @@ export const SPECTROGRAM_GROUPS: IOwnGroup[] = [
 
 const isStill = ({ curve }: TSpectrogramVoice) => curve === "level";
 
-/** Leaves a setting out for noises, or for what sings. */
 const ofSung = { isLeftOut: isNoise };
 
 const ofNoises = { isLeftOut: (voice: TSpectrogramVoice) => !isNoise(voice) };
 
-/** For what has lines over it: a beat has a few of its own. */
 const ofLined = {
 	isLeftOut: ({ sound }: TSpectrogramVoice) => sound === "hiss" || sound === "data",
 };
@@ -347,7 +345,6 @@ export const placedVoicesOf = (
 	});
 	const withOne = (id: string, change: (one: TSpectrogramVoice) => TSpectrogramVoice) =>
 		withThem(voices.map((one) => (one.id === id ? change(one) : one)));
-	// Where time and pitch are on the picture, as it is while it goes by, and the way back.
 	const box = { minX: 0, minY: 0, maxX: width, maxY: height };
 	const { middle, outer, inner } = ringOf({ box, spectrogram });
 	const isRound = spectrogram.layout === "round";
@@ -375,7 +372,6 @@ export const placedVoicesOf = (
 
 		return [mod(turnAt(across, down) + flowShift, 1), clamp(out, 0, 1)];
 	};
-	/** How far down the picture a pitch is, in the row a voice is in. */
 	const downOf = (lane: number, pitch: number) =>
 		(lane + 1 - clamp(heightOfPitch(pitch, pitchStretch), 0.002, 1)) / laneCount;
 	const pitchDown = (y: number) => {
@@ -383,7 +379,6 @@ export const placedVoicesOf = (
 
 		return { lane, pitch: Math.max(pitchAtHeight(height, pitchStretch), 0.0005) };
 	};
-	/** How many of its bends one has gone at its middle, and from there to its end. */
 	const waysOf = (one: TSpectrogramVoice) => {
 		if (isNoise(one) || isStill(one)) {
 			return { half: 0, rest: 0 };
@@ -402,7 +397,6 @@ export const placedVoicesOf = (
 
 		return { lane, pitch: now, y: isNoise(one) ? one.y : downOf(lane, now) };
 	};
-	/** The same with its middle there. */
 	const withMiddle = (one: TSpectrogramVoice, x: number, y: number): TSpectrogramVoice => {
 		if (isNoise(one)) {
 			return { ...one, x: thousandths(x), y: thousandths(y) };
@@ -413,7 +407,6 @@ export const placedVoicesOf = (
 
 		return { ...one, x: thousandths(x), y: thousandths(downOf(lane, lowest)) };
 	};
-	/** Where its end is: as far on as it lasts, and as high as its pitch goes or its noise reaches. */
 	const endOf = (one: TSpectrogramVoice): TVec => {
 		const { lane, pitch, y: middleY } = middleOfOne(one);
 		const { height: high } = heightInRow(one.y, laneCount);
@@ -432,7 +425,6 @@ export const placedVoicesOf = (
 		const after = isRound ? mod(at - one.x + 0.25, 1) - 0.25 : x - onPicture(one.x, one.y)[0];
 		const length = thousandths(clamp(after * 2, 0.005, 1));
 		const { lane, pitch } = middleOfOne(one);
-		// Its end stays in the row it's in.
 		const high = clamp(lane + 1 - down * laneCount, 0.002, 1);
 
 		if (isNoise(one)) {

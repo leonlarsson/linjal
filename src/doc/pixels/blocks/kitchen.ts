@@ -1,6 +1,5 @@
 import type { IBlockGroup, IBlockRecipe } from "../recipe";
 
-/** What stands on a worktop. */
 const ON_TOP = [
 	"dish-rack",
 	"soap-bottle",
@@ -105,7 +104,6 @@ const SINK: IBlockRecipe = {
 			at: [0, 15],
 			size: ["$width-2", 13],
 		},
-		// The taps, behind the basin, each with its spout over the middle.
 		{
 			when: "tap=arched",
 			part: "ring",
@@ -231,7 +229,6 @@ const SINK: IBlockRecipe = {
 			size: [2, 5],
 			isFlat: true,
 		},
-		// The cabinet and what closes it.
 		{
 			id: "body",
 			when: "!front=legs",
@@ -365,7 +362,6 @@ const SINK: IBlockRecipe = {
 			size: ["$width-4", 1],
 			isFlat: true,
 		},
-		// The worktop, a little from above, with the basin let into it.
 		{
 			id: "slab",
 			part: "box",
@@ -1035,7 +1031,6 @@ const SMALL_THINGS: readonly IBlockRecipe[] = [
 	},
 ];
 
-/** What stands on a stove. */
 const PANS = ["saucepan", "cooking-pot", "frying-pan", "wok", "kettle", "teapot"];
 
 const STOVE: IBlockRecipe = {
@@ -1490,7 +1485,6 @@ const STOVE: IBlockRecipe = {
 	],
 };
 
-/** What every pan can do. */
 const LID = { id: "lid", name: "Lid", kind: "switch", starts: true } as const;
 const STEAM = { id: "steam", name: "Steam", kind: "switch", starts: false } as const;
 
@@ -2179,7 +2173,6 @@ const FRIDGE: IBlockRecipe = {
 			of: "brick",
 			rows: ["4.4", "444", ".4."],
 		},
-		// Standing open: the light inside, a few shelves of food and the door turned aside.
 		{
 			when: "open",
 			part: "box",

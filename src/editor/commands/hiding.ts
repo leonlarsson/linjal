@@ -3,9 +3,6 @@ import { numberedNames } from "#/doc/names";
 import { editor, selectedShapes } from "../store/store";
 import { editShape } from "../tools/shared";
 
-// ---------------------------------------------------------------- layers
-
-/** Hides or locks several shapes as one undo step. */
 const setFlag = (shapeIds: Iterable<string>, flag: "isHidden" | "isLocked", value: boolean) => {
 	const ids = new Set(shapeIds);
 	editor().commit((doc) => {

@@ -46,7 +46,6 @@ const OPTIONS: IToolOptions = {
 	seed: 1,
 };
 
-/** A picture with a tool dragged across it. */
 const drawn = (pixels: TPixels, toolId: string, options: Partial<IToolOptions>): TPixels => {
 	const [layer] = pixels.layers;
 	const tool = toolOf(toolId);
@@ -340,7 +339,6 @@ describe("a tool's own settings", () => {
 	it("each change what the tool draws, both ways where there are two", () => {
 		const idle = TOOLS.flatMap((tool) =>
 			(tool.settings ?? []).flatMap((setting) => {
-				// What another setting has to be for this one to matter.
 				const options = { isFilled: !setting.whyOff, size: 9 };
 				const others: IToolOptions["sets"] = setting.id === "dash" ? { gap: 3 } : {};
 				const asItStarts = overThing(tool.id, { ...options, sets: others });

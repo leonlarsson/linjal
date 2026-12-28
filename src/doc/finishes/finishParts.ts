@@ -26,21 +26,16 @@ import type { IInkReading } from "./finishInk";
 
 /** The picture a finish is laid over: where it is, and what a finish has to know of it. */
 export interface IFinishSheet {
-	/** Names what's drawn for it, and the shape it's drawn with. */
 	id: string;
 	/** What's finished, in the sheet's own space: nothing of a finish shows outside it. */
 	box: IBounds;
 	/** One finish unit in that space (`unitOf()`). */
 	unit: number;
-	/** From the sheet's own space to the document's. */
 	matrix: TMatrix;
-	/** The picture's own colors, its ground first. */
 	colors: string[];
 	/** What shows where nothing of the picture is: the document's own color, or null for none. */
 	ground: string | null;
-	/** What the picture is judged by for its one ink when it moves: as it is at rest. */
 	atRest?: IInkReading;
-	/** The groups drawn as one that the picture is in, and what masks it. */
 	layers: IDrawLayer[];
 	clips?: TPath[];
 }
@@ -96,7 +91,6 @@ export const filled = (
 interface ILaid {
 	blend?: TBlend;
 	opacity?: number;
-	/** Layers of the finish's own, inside the picture's. */
 	layers?: IDrawLayer[];
 }
 
@@ -129,9 +123,7 @@ interface IStrewn {
 	tile: TSpeckTile;
 	seed: number;
 	color: string;
-	/** How large one place of the tile is, in the sheet's space. */
 	size: number;
-	/** How far apart the picture is looked at, and in how many depths it's drawn. */
 	step: number;
 	depths: number;
 	/** How far apart the edges of its depths wander, where it's a shade and would show them. */
@@ -148,7 +140,6 @@ export const strewn = (
 	{ box }: IFinishSheet,
 	{ tile, seed, color, size, step, depths, wanders, coverAt }: IStrewn,
 ): IDrawItem[] => {
-	// Closer together where it's thin: there one speck more or less is what shows an edge.
 	const shareOf = (depth: number) => (depth / depths) ** 1.6;
 	// Where a shade changes evenly, its depths would show as rings: each edge wanders by a depth.
 	const wander = noiseField(seed + 901, wanders ?? 0, 0.9);

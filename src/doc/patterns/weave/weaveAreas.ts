@@ -24,7 +24,6 @@ export interface IClothPlace {
 const placeIn = (area: TWeaveArea, { pitch, toEdge }: IClothPlace): TPlaceIn => {
 	const { shape, strandCount, spacing, offset } = area;
 	const period = strandCount + spacing;
-	/** How far into its band a strand is, the first of them in the middle; past its width, it's between two. */
 	const into = (n: number) => mod(n - offset + Math.floor(strandCount / 2), period);
 	const isIn = (at: number) => at < strandCount;
 
@@ -55,7 +54,6 @@ const placeIn = (area: TWeaveArea, { pitch, toEdge }: IClothPlace): TPlaceIn => 
 	}
 };
 
-/** A draft as a list of crossings, to look up tens of thousands of them. */
 const lookup = ({ columns, rows, isWarpOver }: IDraft) => {
 	const over = Array.from({ length: columns * rows }, (_, n) =>
 		isWarpOver(n % columns, Math.floor(n / columns)),

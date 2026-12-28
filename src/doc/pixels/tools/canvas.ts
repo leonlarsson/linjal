@@ -21,7 +21,6 @@ export interface IBrushTip {
 
 /** What a tool draws with, and how. Every tool that fills or strokes takes a texture as well as a color. */
 export interface IToolOptions {
-	/** The color's id: a material's, or one of one's own. */
 	of: string;
 	shade: number;
 	/** A texture's id, or null for the plain color. */
@@ -29,10 +28,8 @@ export interface IToolOptions {
 	size: number;
 	tipShape: IBrushTip["shape"];
 	hardness: number;
-	/** Whether a plain color takes the light, or stays the very one that was picked. */
 	isLit: boolean;
 	mirror: "none" | "sideways" | "both";
-	/** What goes off one side comes in at the other, for a tile that repeats. */
 	wraps: boolean;
 	isFilled: boolean;
 	letters: ILettersInHand;
@@ -48,7 +45,6 @@ export interface ICanvas extends ISight {
 	width: number;
 	height: number;
 	random: () => number;
-	/** The color or texture in hand, at a place. */
 	ink: (x: number, y: number) => void;
 	/** A pixel that takes the light, unless it's fixed. */
 	put: (
@@ -65,13 +61,10 @@ export interface ICanvas extends ISight {
 	clear: (x: number, y: number) => void;
 	/** The color `at` tells of. */
 	colorAt: (value: number) => string;
-	/** Whether this stroke comes here for the first time. */
 	isFirst: (x: number, y: number) => boolean;
 	/** The box round everything it has changed since that was last asked for; null for nothing. */
 	takeChanged: () => IPixelBox | null;
-	/** Counts a box as changed too: what was put back to how it was. */
 	touch: (box: IPixelBox | null) => void;
-	/** What a pixel holds now, to put back later. */
 	hold: (x: number, y: number) => () => void;
 }
 
@@ -84,7 +77,6 @@ export const newCanvas = (
 	/** Only what's in it changes. */
 	mask: IMask | null = null,
 ): ICanvas => {
-	// Its own: a pen changes the size as it goes.
 	const options = { ...given };
 	const { width, height } = paint;
 	const seen = new Uint8Array(width * height);
@@ -110,7 +102,6 @@ export const newCanvas = (
 		changed.right = Math.max(changed.right, x + 1);
 		changed.bottom = Math.max(changed.bottom, y + 1);
 	};
-	/** A place, and its likenesses across the middle. */
 	const each = (x: number, y: number, visit: (i: number, flipX: number, flipY: number) => void) => {
 		const X = Math.round(x);
 		const Y = Math.round(y);

@@ -94,7 +94,6 @@ export const newPicture = (doc: TDoc): TPixelShape => {
 /** The small sizes a new picture can have, as a sprite or an icon has: so many pixels a side. */
 export const SQUARE_SIDES = [16, 32, 48, 64, 128];
 
-/** How large on the page, about, a small picture that's all there is on it is made. */
 const SQUARE_ON_PAGE = 640;
 
 /**
@@ -139,7 +138,6 @@ export const freeName = ({ layers }: TPixels, name: string) => {
 	return count === 1 ? name : `${name} ${count}`;
 };
 
-/** A picture with a layer right over another. */
 const withLayerOver = (pixels: TPixels, layer: TPixelLayer, underId: string | undefined) => {
 	const at = pixels.layers.findIndex(({ id }) => id === underId);
 	const layers = [...pixels.layers];
@@ -293,7 +291,6 @@ export const pickPalette = (paletteId: string) => {
 	}
 };
 
-/** The topmost picture that can be drawn on. */
 const topmostPicture = ({ shapes }: TDoc) =>
 	shapes.filter((shape) => hasPixels(shape) && !shape.isHidden && !shape.isLocked).at(-1);
 

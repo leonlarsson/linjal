@@ -12,11 +12,6 @@ import type { ISize } from "#/lib/size";
 
 import type { TPattern } from "../patternSchema";
 
-/**
- * What an Engraving is given: what stands in each style and how it's lit, where one more thing
- * goes, where Shuffle deals what nobody placed, and what a random throw makes.
- */
-
 type TEngraving = TPattern["engraving"];
 export type TEngravingForm = TEngraving["forms"][number];
 export type TEngravingLight = TEngraving["lights"][number];
@@ -177,7 +172,6 @@ const ARRANGEMENTS: Record<string, TPlaced[][]> = {
 	],
 };
 
-/** Where the light in the sky is, by the arrangement it's with. */
 const SKY_LIGHTS: Record<string, TVec[]> = {
 	clouds: [
 		[0.5, 0.38],
@@ -191,7 +185,6 @@ const SKY_LIGHTS: Record<string, TVec[]> = {
 	],
 };
 
-/** Which arrangement a style starts with, and how far a throw may move and size what's in it. */
 const compositionOf = (variant: string, place: number, random: (() => number) | null) => {
 	const arrangements = ARRANGEMENTS[variant] ?? [[]];
 	const at = place % arrangements.length;
@@ -218,7 +211,6 @@ const compositionOf = (variant: string, place: number, random: (() => number) | 
 	const lean = isMirrored ? -1 : 1;
 	const folds = {
 		drapery: [{ angle: 12 + by(26), size: 0.26 + by(0.06) }],
-		// A long swell, one that runs across it, and a little chop over both.
 		sea: [
 			{ angle: lean * (8 + by(8)), size: swell, depth: 1, wander: 0.35 },
 			{ angle: lean * (-26 + by(8)), size: swell * 0.52, depth: 0.38, wander: 0.5 },
@@ -241,7 +233,6 @@ const compositionOf = (variant: string, place: number, random: (() => number) | 
 	} satisfies TComposition;
 };
 
-/** How each kind of thing lies when it's put somewhere: turned to look its best by a light from the left. */
 const turnOf = (kind: TEngravingForm["kind"], by: (most: number) => number) => {
 	const turned = {
 		ball: { turn: -18 + by(20), tilt: -20 },
@@ -346,7 +337,6 @@ export const newLight = (lights: TEngravingLight[], id: string, at?: TVec): TEng
 	});
 };
 
-/** The angles further layings of lines cross at, none like another. */
 const NEXT_ANGLES = [0, 58, -52, 24, -24, 82];
 
 /** One more laying of lines over the rest, into the dark. */
@@ -407,7 +397,6 @@ export const PICTURED_ENGRAVING = EngravingSchema.parse({
 	folds: [],
 });
 
-/** The styles as often as each is thrown. */
 const THROWN_STYLES = [
 	...["drapery", "drapery", "spheres", "spheres", "spheres"],
 	...["shells", "shells", "knots", "rings", "rings", "clouds", "clouds", "clouds", "sea", "sea"],

@@ -8,29 +8,22 @@ import styles from "./RailTabs.module.css";
 
 export interface IRailTab {
 	value: string;
-	/** The tab's name: its tooltip, and what a screen reader says. */
 	label: string;
 	icon: TIconName;
-	/** What's in it, in a few words, for its tooltip: an icon alone can mean two things. */
 	about?: string;
 	/** Greyed out and can't be opened, for this reason. */
 	disabledReason?: string;
-	/** Something in it is set, said in a few words: it carries a dot. */
 	mark?: string;
 }
 
 interface IRailTabsProps {
-	/** What the tabs are of, for screen readers. */
 	label: string;
 	value: string;
 	onChange: (value: string) => void;
-	/** The tabs, with a line between one group and the next, and what each group is about ("Village"). */
 	groups: { id: string; name: string; tabs: IRailTab[] }[];
-	/** The strip lies along the top: the panel is as wide as a phone. */
 	isAcross?: boolean;
 	/** No tab is shown as the open one: what's beside the strip is from all of them (a search). */
 	showsNoneOpen?: boolean;
-	/** Beside the strip, or under it. */
 	children: ReactNode;
 }
 

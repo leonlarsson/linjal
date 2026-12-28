@@ -9,7 +9,6 @@ import type { TPattern } from "../patternSchema";
 import { isKeyframable, settingValue, type TPatternMotion } from "./patternMotion";
 import { PATTERN_PATH } from "./patternsAt";
 
-/** Keyframes as near as this are at the same time. */
 const SAME_TIME = 1e-4;
 
 /** How a setting stands at a time: no keyframes, keyframes elsewhere, or one right there. */
@@ -158,7 +157,6 @@ export const withSettingsEdit = <T extends Omit<TPattern, "box">>(
 	let base = next;
 
 	for (const { property } of motion.tracks) {
-		// What it moved is gone (a hotspot taken away), and its keyframes with it.
 		if (!isKeyframable(next, property)) {
 			moved = { ...moved, tracks: moved.tracks.filter((one) => one.property !== property) };
 			continue;

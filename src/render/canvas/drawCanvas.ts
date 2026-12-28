@@ -44,7 +44,6 @@ import {
 } from "./stillRuns";
 import { clipTo, trace } from "./tracePaths";
 
-/** Draws groups in order, all of them inside the first one's masks. */
 const drawMasked = (ctx: TContext, groups: IDrawGroup[], view: TMatrix) => {
 	const [{ clips }] = groups;
 

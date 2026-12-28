@@ -9,9 +9,7 @@ interface ITextAreaFieldProps {
 	onChange: (value: string) => void;
 	placeholder?: string;
 	rowCount?: number;
-	/** Takes the keyboard as soon as it shows. */
 	startsFocused?: boolean;
-	/** The text is code: set in a fixed-width face. */
 	isCode?: boolean;
 }
 

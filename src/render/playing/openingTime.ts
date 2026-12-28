@@ -17,7 +17,6 @@ const LONGEST_LOOK = 120;
 /** As full as the fullest moment, or near enough: something always goes in and out a little. */
 const NEARLY_FULL = 0.85;
 
-/** The most of a place's three colors that two pictures are apart there. */
 const apartAt = (a: Uint8ClampedArray, b: Uint8ClampedArray, i: number) =>
 	Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2]));
 

@@ -18,7 +18,6 @@ const keptPaths = new WeakMap<TPath, Path2D>();
 
 const keptSmallPaths = new WeakMap<TPath, Path2D>();
 
-/** Marks alike ("D") onto a path or the canvas, each its own outline. */
 const traceMarks = (
 	onto: Path2D | TContext,
 	outline: TMarkOutline,
@@ -30,7 +29,6 @@ const traceMarks = (
 	const r = size / 2;
 
 	if (outline === "pill" && isSmall) {
-		// Eight straight sides, which nobody can tell from its curves at this size.
 		const [across, up, h] = [r * 0.42, height * 0.36, height / 2];
 
 		for (let i = 0; i < spots.length; i += 2) {
@@ -119,7 +117,6 @@ const traceMarks = (
 	}
 };
 
-/** Level lines ("R") onto a path or the canvas. */
 const traceRows = (onto: Path2D | TContext, rows: Float32Array) => {
 	for (let i = 0; i < rows.length; i += 3) {
 		onto.moveTo(rows[i], rows[i + 2]);
@@ -205,10 +202,6 @@ export const keptPathOf = (path: TPath, scale = 1): Path2D | null => {
 	return shape;
 };
 
-/**
- * Level rows drawn turned are slanted lines, and a browser takes several times as long over
- * thousands of those in one path as over a few hundred at a time.
- */
 const ROWS_AT_ONCE = 256;
 
 const rowParts = new WeakMap<TPath, Path2D[]>();

@@ -33,21 +33,17 @@ import {
 } from "./guillocheParts";
 import { placeFrom, placeIn } from "./guillochePlaces";
 
-/** What parts of a guilloche can be added, each by its design. */
 type TGuillochePart = TRosette | TRibbon | TBorder | TGuillocheField;
 
 /** Whether what a part is drawn in makes no difference to how it's laid: it's one ink. */
 const isOneInk = ({ inks }: TGuillochePart, whole?: TPatternSettings) =>
 	inks.length === 1 || (whole ? markColorsOf(whole.colors).length < 2 : false);
 
-/** How a part of a guilloche is inked and how its lines lie, under what each sort has of its own. */
 const partSettings = <T extends TGuillochePart>(kinds: {
 	hasRings: (part: T) => boolean;
 	/** What its rings are called as they share its colors out. */
 	ringName?: string;
-	/** Where colors that run outward start. */
 	middleName: string;
-	/** Which have strands to curl; left out, none has. */
 	canCurl?: (part: T) => boolean;
 	covers: boolean;
 }): TOwnSetting<T>[] => [
@@ -199,7 +195,6 @@ export const ROSETTE_SETTINGS: TOwnSetting<TRosette>[] = [
 	}),
 ];
 
-/** What a border and a ribbon both have. */
 const bandSettings = <T extends TRibbon | TBorder>(): TOwnSetting<T>[] => [
 	{
 		type: "choice",
@@ -227,7 +222,6 @@ const bandSettings = <T extends TRibbon | TBorder>(): TOwnSetting<T>[] => [
 ];
 
 const BAND_PART = {
-	// Loops are one strip alone.
 	hasRings: ({ design }: TRibbon | TBorder) => design !== "loops",
 	ringName: "By strip",
 	middleName: "the picture's middle",
@@ -418,7 +412,6 @@ export const placedRosettesOf = (settings: TPatternSettings, size: ISize): IPlac
 	};
 };
 
-/** One more place for a ribbon to run through, among what a click can add. */
 const BEND = "bend";
 
 /** Which ribbon a handle is of, and which of its places: `a1:p2`. */
@@ -492,7 +485,6 @@ export const placedRibbonsOf = (settings: TPatternSettings, size: ISize): IPlace
 		},
 		withMoved: (id, x, y) =>
 			withOne(id, (one, pointId) => withRibbonPlace(one, pointId, { x, y }, picture)),
-		// A place goes by itself as long as two are left to run between; then, or named whole, the ribbon does.
 		without: (handleId) => {
 			const [id, pointId] = handleId.split(":");
 

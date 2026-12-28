@@ -37,7 +37,6 @@ export const presetsOn = (settings: TPatternSettings, motion: TPatternMotion) =>
 	return on;
 };
 
-/** The settings the presets that are on move. */
 const propertiesOf = (on: Map<string, IPresetTune>, settings: TPatternSettings) =>
 	new Set(
 		PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) =>

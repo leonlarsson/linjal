@@ -7,11 +7,9 @@ interface IExampleKeys {
 	/** What the examples are in, each of them marked with its id (`data-example`). */
 	wall: RefObject<HTMLElement | null>;
 	search: RefObject<HTMLInputElement | null>;
-	/** Those shown, in their order. */
 	shown: Pick<IListable, "id">[];
 	/** The one the Tab key stops at to begin with; else it's the first. */
 	first?: string;
-	/** Off, the arrow keys do what they do on any page. */
 	enabled?: boolean;
 }
 
@@ -31,7 +29,6 @@ export const useExampleKeys = ({ wall, search, shown, first, enabled = true }: I
 		const at = all.indexOf(document.activeElement as HTMLElement);
 		hold(all[at + by]);
 	};
-	/** How many there are across: those as high as the first. */
 	const across = () => {
 		const all = tiles();
 		const topOf = (tile: HTMLElement) => tile.getBoundingClientRect().top;
@@ -50,7 +47,6 @@ export const useExampleKeys = ({ wall, search, shown, first, enabled = true }: I
 		],
 		{ target: wall, enabled },
 	);
-	// Down out of the search, to what it found.
 	useHotkey("ArrowDown", () => hold(tiles()[0]), {
 		target: search,
 		enabled,
@@ -59,9 +55,7 @@ export const useExampleKeys = ({ wall, search, shown, first, enabled = true }: I
 	});
 
 	return {
-		/** The one the Tab key stops at. */
 		stopId: shown.some(({ id }) => id === held) ? held : shown[0]?.id,
-		/** Told of the one that's held. */
 		onStop: setHeld,
 	};
 };

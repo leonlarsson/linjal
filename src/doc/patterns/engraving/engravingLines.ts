@@ -158,7 +158,6 @@ export const spanWithin = (
 
 	for (const [start, pace, low, high] of limits) {
 		if (Math.abs(pace) < HAIR) {
-			// Straight up is a hair aslant in some browsers.
 			if (start < low - HAIR || start > high + HAIR) {
 				return [0, -1];
 			}
@@ -461,7 +460,6 @@ export const cutField = (
 			before[other] = one;
 		}
 	};
-	// Its top, right, bottom and left side.
 	const round = [0, 0, 0, 0];
 	const found = [0, 0, 0, 0];
 
@@ -520,7 +518,6 @@ export const cutField = (
 		}
 	}
 
-	// Walked from their ends first; what's left goes round.
 	const add = (spot: number) => {
 		const [x, y, width] = [xs[spot], ys[spot], widths[spot]];
 		const depth = depthAt && width > 0 ? depthAt(x, y) : 0;
@@ -576,7 +573,6 @@ export interface IInk {
 	/** `PER_KNOT` numbers for each knot, line after line, and how many numbers there are. */
 	knots: Float64Array;
 	used: number;
-	/** By which of those numbers each line ends, and how many lines there are. */
 	ends: Int32Array;
 	lines: number;
 }
@@ -588,7 +584,6 @@ export const newInk = (): IInk => ({
 	lines: 0,
 });
 
-/** How near something in front of it a line begins to thin, in line spacings, and how thin it ends. */
 const THINNED = { over: 0.6, to: 0.3 };
 
 /** How finely a line is walked where it's in flicks or thins before an edge, in line spacings. */
@@ -604,7 +599,6 @@ export type TWaver = (
 
 /** What keeps a line from being drawn everywhere it was cut. */
 export interface IStops {
-	/** What's in front of it: it thins towards the edge of that, and ends under its outline. */
 	hides?: THides | null;
 	/** Where its own surface ends, as `THides` says it: it's cut there as wide as it is. */
 	ends?: THides | null;
@@ -647,11 +641,9 @@ const isEnded = ({ plate, ends }: IStops, x: number, y: number, depth: number) =
 			y + plate.shiftY - plate.height > HAIR)) ||
 	(!!ends && ends(x, y, depth) > 0);
 
-/** The stretch of a line that's on the paper, as far as it has been walked, and what it takes to thin it. */
 let handX: Float64Array = new Float64Array(1024);
 let handY: Float64Array = new Float64Array(1024);
 let handWidth: Float64Array = new Float64Array(1024);
-/** How long each piece of it is, how far along itself each place is, and which places become knots. */
 let handStep = new Float64Array(1024);
 let handOn = new Float64Array(1024);
 let handKept = new Int32Array(1024);
@@ -701,13 +693,10 @@ export const printCut = (ink: IInk, cut: ICut, stops: IStops, lengths: ILengths)
 
 		return under > -zone ? own * (thins.to + (1 - thins.to) * smooth(-under / zone)) : own;
 	};
-	/** How many places there are in hand. */
 	let held = 0;
-	// How far under something the place it's at is, and whether it's out of sight there.
 	const isStarted = widths[0] > HAIR;
 	let nearness = isStarted && hides ? hides(xs[0], ys[0], depths[0]) : CLEAR;
 	let isHidden = isStarted && (nearness > 0 || isEnded(stops, xs[0], ys[0], depths[0]));
-	/** Where it is now, how much of the piece it's on is behind it, and how wide it is there. */
 	let hx = xs[0];
 	let hy = ys[0];
 	let ht = 0;
@@ -860,7 +849,6 @@ const isLongEnough = (count: number, least: number) => {
 	return false;
 };
 
-/** Prints the line in hand, where the plate lies. */
 const printHeld = (
 	ink: IInk,
 	held: number,
@@ -879,7 +867,6 @@ const printHeld = (
 	}
 
 	if (plate) {
-		// One laid a little off takes everything on it along.
 		for (let k = start; k < ink.used; k += PER_KNOT) {
 			ink.knots[k] += plate.shiftX;
 			ink.knots[k + 1] += plate.shiftY;
@@ -985,7 +972,6 @@ const keptApart = (count: number, least: number) => {
 				continue;
 			}
 
-			// The end takes the place of the one it's too close to.
 			last--;
 		}
 
@@ -1092,7 +1078,6 @@ const printThinned = (ink: IInk, held: number, longest: number, spacing: number)
 	const reach = spacing * WAY_OVER;
 	let at = ink.used;
 	let last = -1;
-	// Which way it runs at the last knot laid.
 	let wayX = 0;
 	let wayY = 0;
 
@@ -1122,7 +1107,6 @@ const printThinned = (ink: IInk, held: number, longest: number, spacing: number)
 			const toY = dy / far;
 
 			if (last >= 0 && to - last >= 2 && !isTrue(last, to, wayX, wayY, toX, toY)) {
-				// First to halfway there.
 				const middle = (ons[last] + ons[to]) / 2 - HAIR;
 				let half = last + 1;
 
@@ -1205,8 +1189,6 @@ const eased = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 /** A soft field of hills and hollows from a seed, about -1 to 1, one bump about each `1` apart. */
 export const softNoise = (seed: number) => {
 	const own = seed * 374761393;
-	// Asked for all along a line, most places are in the same square as the last: where that is,
-	// and how high its corners are.
 	const square = Float64Array.of(Number.NaN, Number.NaN, 0, 0, 0, 0);
 
 	return (x: number, y: number) => {

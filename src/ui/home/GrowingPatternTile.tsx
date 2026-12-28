@@ -15,7 +15,6 @@ import { useSizeOf } from "./useSizeOf";
 
 import styles from "./PatternTile.module.css";
 
-/** The most pixels a pattern is drawn with: on a very large screen it's a little softer. */
 const MOST_PIXELS = 3.6e6;
 /** Where the page draws for itself, the whole waits until nobody has touched it this long, in ms. */
 const WAITS_FOR_QUIET = 1600;
@@ -35,7 +34,6 @@ const onPage = ([x, y]: TVec, { width, height }: ISize): TVec => [
 interface IGrowingPatternTileProps {
 	ref?: Ref<ILineEcho>;
 	piece: IStartPattern;
-	/** What lines become in it, once there are any. */
 	look: ILineLook;
 	lines: IDrawnLine[];
 	colors: string[];
@@ -62,7 +60,6 @@ export const GrowingPatternTile = ({
 	const ink = useRef<TInk | null>(null);
 	const size = useSizeOf(place);
 	const [isDrawing, setDrawing] = useState(false);
-	/** The pattern has come onto its canvas. */
 	const [hasGrown, setGrown] = useState(false);
 	/** Until the whole of a pattern is asked for. */
 	const whole = useRef(0);
@@ -137,7 +134,6 @@ export const GrowingPatternTile = ({
 			return;
 		}
 
-		// A small one nobody sees: whoever makes them has the code ready when the first line comes.
 		const timer = window.setTimeout(() => {
 			const small = { width: 90, height: 90 };
 			const across = Array.from({ length: 12 }, (_, i): TVec => [i * 8, 45]);
@@ -152,7 +148,6 @@ export const GrowingPatternTile = ({
 		return () => window.clearTimeout(timer);
 	}, [awaitsLines]);
 
-	/** What the canvas was last asked to show. */
 	const shownAs = useRef<{ lines: IDrawnLine[]; size: ISize; colors: string[] } | null>(null);
 	/** The line the pattern last grew out of, so it grows once and changes at once after. */
 	const grownFrom = useRef(-1);
@@ -205,7 +200,6 @@ export const GrowingPatternTile = ({
 		const wholeToken = nextToken();
 
 		if (quick) {
-			// The whole of it, made meanwhile by the other hand.
 			const askWhole = () =>
 				pictures.ask(
 					{ kind: "still", token: wholeToken, picture, width: size.width * ratio },

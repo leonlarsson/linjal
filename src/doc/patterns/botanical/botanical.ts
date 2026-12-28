@@ -45,7 +45,6 @@ import { BREEZE_REACH, blownBy, drawnIn, grownBy, openedTo, upTo } from "./plant
 /** In hundredths, a hair up, so a place midway between two goes the same way in every browser. */
 const rounded = (value: number) => Math.round(value * 100 + 1e-6) / 100 + 0;
 
-/** A box moved along a way. */
 const movedBy = ({ minX, minY, maxX, maxY }: IBounds, [x, y]: TVec): IBounds => ({
 	minX: minX + x,
 	minY: minY + y,
@@ -60,7 +59,6 @@ const isNear = (one: IBounds, other: IBounds, pad: number) =>
 	one.maxY > other.minY - pad &&
 	one.minY < other.maxY + pad;
 
-/** The box lines stay in, handles and all. */
 const reachOf = (loops: ILoop[]): IBounds => {
 	const box = { minX: 1e9, minY: 1e9, maxX: -1e9, maxY: -1e9 };
 	const reach = (x: number, y: number) => {
@@ -88,7 +86,6 @@ const reachOf = (loops: ILoop[]): IBounds => {
 	return box;
 };
 
-/** Outlines or open lines as one shape's points and edges, each moved by its own way. */
 const partsOf = (drawn: { loop: ILoop; by: TVec }[], isClosed: boolean, [left, top]: TVec) => {
 	const idOf = numberedIds("o");
 	const [points, edges]: [TPoint[], TEdge[]] = [[], []];
@@ -138,10 +135,8 @@ const partsOf = (drawn: { loop: ILoop; by: TVec }[], isClosed: boolean, [left, t
 const oneOfFew = (width: number, size: number) =>
 	width > 0 ? size * Math.exp(Math.round(Math.log(width / size) / 0.24) * 0.24) : 0;
 
-/** How many times half its width a line may reach past a sharp corner, as a leaf's tip is. */
 const MITER = 10;
 
-/** How much wider a side stem is where it grows out of another, and how far along that's gone. */
 const FLARE = 1.5;
 const flaredProfile = (taper: number) => [
 	[0, 1],
@@ -158,25 +153,21 @@ const flares = ({ width, parent }: IStem) =>
 			lerp(1, parent.stem.taper, parent.spot / (parent.stem.spots.length - 1)) *
 			1.05;
 
-/** What's drawn at one level with one pen. */
 interface ISheet {
 	name: string;
 	pen: IPen;
 	/** Drawn as the pattern's own lines are, rather than as the pen is. */
 	stroke?: TStroke;
-	/** Which of its level's sets it's of: what might come to lie on each other is in different ones. */
 	set?: number;
 	drawn: { loop: ILoop; by: TVec }[];
 }
 
-/** A sheet and where it goes. */
 interface IPlace {
 	level: number;
 	key: string;
 	sheet: ISheet;
 }
 
-/** How far open flowers are looked at for the sheets they'll need on the way: each layer comes by one. */
 const STAGES = Array.from({ length: 21 }, (_, i) => 1 - i / 20);
 
 /**
@@ -185,7 +176,6 @@ const STAGES = Array.from({ length: 21 }, (_, i) => 1 - i / 20);
  */
 const placesToGrow = new WeakMap<IGarden, { look: string; places: IPlace[] }>();
 
-/** Everything drawn, gathered by level, the lowest first, and by pen. */
 const sheetsOf = (shown: IBounds, size: number) => {
 	const levels = new Map<number, Map<string, ISheet>>();
 
@@ -265,7 +255,6 @@ const sheetsOf = (shown: IBounds, size: number) => {
 						fill: isArea ? { kind: "solid", color: pen.color } : null,
 						stroke: stroke ?? strokeOf(pen),
 					} as Partial<TShape>);
-					// Its thousands of points are whole as they're made: they needn't be read through.
 					const parts = partsOf(drawn, isArea || !!stroke, [box.minX, box.minY]);
 
 					return Object.assign(shape, parts);
@@ -274,7 +263,6 @@ const sheetsOf = (shown: IBounds, size: number) => {
 	};
 };
 
-/** Every third spot of a stem, and its last: enough for a line as smooth as they are. */
 const fewer = (spots: TVec[]) => spots.filter((_, i) => i % 3 === 0 || i === spots.length - 1);
 
 const NAMES: Record<TGrown["kind"], string> = {
@@ -284,20 +272,16 @@ const NAMES: Record<TGrown["kind"], string> = {
 	tendril: "Tendrils",
 };
 
-/** What it's drawn with in lines alone, where the pattern's own Outlines are off. */
 const PLAIN_LINE = {
 	lineStyle: "solid",
 	lineOpacity: 1,
 	lineEnds: "round",
 } as const;
 
-/** Above all a thing has in it, at each of its levels: the line round it. */
 const ROUND_IT = 0.5;
-/** Room for every layer of a band, and every level of a layer. */
 const [EACH_BAND, EACH_LAYER] = [40000, 400];
 const EACH_SHADOW = EACH_BAND * BAND_COUNT;
 
-/** How much of its rim something has as it grows: a step at a time, each a sheet. */
 const RIM_PARTS = [1, 0.5, 0];
 
 /** How much of a thing there has to be for any of it to show, as a share of its size. */
@@ -332,9 +316,7 @@ export const botanicalIn = (given: TPattern, wrap?: IWrap): IPatternMade => {
 
 	const waysOf = (bounds: IBounds, pad: number): TVec[] =>
 		isRound ? waysToShown(round, bounds, pad) : isNear(bounds, box, pad) ? [[0, 0]] : [];
-	// How far a rim or an outline reaches past what it goes round, at a sharp tip.
 	const aroundIt = Math.max(rim, hasLines ? Math.max(options.lineWidth, lineWidth) / 2 : 0) * MITER;
-	// How far the breeze can take something from where its copies are counted.
 	const isBlown = botanical.breeze > 0 && options.flowShift % 1 !== 0;
 	const sway = isBlown ? size * BREEZE_REACH * botanical.breeze : 0;
 	const isWhole = botanical.growth >= 1;
@@ -393,7 +375,6 @@ export const botanicalIn = (given: TPattern, wrap?: IWrap): IPatternMade => {
 
 			const { spots } = blown.stem(thing.stem);
 			const at = spots[thing.spot];
-			// Fine lines run out from where they start once there's room for them, and rims come with them.
 			const fineShare = clamp((share - 0.3) / 0.5, 0, 1);
 			const rimShare = RIM_PARTS[share < 0.35 ? 2 : share < 0.7 ? 1 : 0];
 			const asGrown = (loop: ILoop, isFine: boolean) =>
@@ -502,7 +483,6 @@ export const botanicalIn = (given: TPattern, wrap?: IWrap): IPatternMade => {
 	const back = backdropOf(given, group.id, wrap);
 
 	if (wrap) {
-		// The tile's own clip cuts it off.
 		return {
 			shapes: [back, ...shapes.map((shape) => ({ ...shape, groupId: group.id }))],
 			groups: [group],

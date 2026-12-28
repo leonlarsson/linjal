@@ -33,10 +33,8 @@ type TPatterned = Pick<TSlicePiece, "patternSize"> & { pattern: TPatternSettings
 /** How wide the coarse one is, in pixels: a little finer than a phone shows it as it moves. */
 const COARSE = 1280;
 const COARSE_ON_SMALL = 900;
-/** How wide the fine one is: the first of these that's enough. */
 const FINE = [1600, 2400, 3200];
 const FINEST_ON_SMALL = 1600;
-/** How much of memory the pictures may take, in pixels of four bytes. */
 const MOST_PIXELS = 48e6;
 const MOST_PIXELS_ON_SMALL = 16e6;
 /** On a phone, pieces past this many have a fine picture, and what a cut in them opens, only where there's room. */
@@ -67,13 +65,10 @@ const kept = keepOnHotReload("slicePictures", () => ({
 	pictures: new Map<string, IPictures>(),
 	thumbs: new Map<string, ImageBitmap>(),
 	wishes: new Map<TSource, IWish[]>(),
-	/** What's being made, and what couldn't be. */
 	making: new Set<string>(),
 	failed: new Set<string>(),
-	/** Tiles waiting for their pictures. */
 	waiting: [] as { key: string; piece: TPatterned }[],
 	isMakingThumb: false,
-	/** Told which pattern has a new picture, or a tile's. */
 	listeners: new Set<(key: string) => void>(),
 	thumbListeners: new Set<(key: string) => void>(),
 }));
@@ -267,7 +262,6 @@ const makeThumb = async ({ key, piece }: { key: string; piece: TPatterned }) => 
 			tell(kept.listeners, key);
 		}
 	} catch {
-		// Asked for again when it's next drawn.
 	} finally {
 		kept.isMakingThumb = false;
 	}
@@ -275,7 +269,6 @@ const makeThumb = async ({ key, piece }: { key: string; piece: TPatterned }) => 
 	pump();
 };
 
-/** Has the workers make what's asked for first: a tile's picture once there's all the next cut needs. */
 const pump = () => {
 	const wishes = [...wishesNow().values()].filter(
 		(wish) => !kept.making.has(wish.key) && !kept.failed.has(wish.key),
@@ -500,7 +493,6 @@ const drawPiece = (
 	traceOutline(context, outline, place);
 	// The pattern is one picture, so what's cut is all of it at once, with no hairline of what's under.
 	context.clip();
-	// Under a pattern that leaves its ground bare too, as in the document.
 	context.fillStyle = one.piece.color;
 	context.fill();
 	layPicture(context, one.piece, one.laid, place, look.isMoving);
@@ -550,7 +542,6 @@ export const drawLine = (
 };
 
 interface IWashLook {
-	/** How much of what's under it the piece's color hides, and over that its pattern. */
 	veil: number;
 	strength: number;
 	/** What it goes round and not over, as outlines in the picture. */
@@ -624,7 +615,6 @@ export const drawSlice = (
 	}
 
 	for (const one of placed.pieces) {
-		// A window lies over what's drawn again.
 		if (!only || only.has(one.piece.id) || one.ring) {
 			drawPiece(context, one, place, look);
 		}

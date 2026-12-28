@@ -14,7 +14,6 @@ export type TLineShape = TPattern["oneLine"]["focuses"][number];
 
 export type TLineCompanion = TPattern["oneLine"]["companions"][number];
 
-/** What each shape in a line is called, and what's said of one that lies all over the picture. */
 const LINE_SHAPES: { value: TLineShape["shape"]; label: string; hint?: string }[] = [
 	{ value: "heart", label: "Heart" },
 	{ value: "star", label: "Star" },
@@ -29,7 +28,6 @@ const LINE_SHAPES: { value: TLineShape["shape"]; label: string; hint?: string }[
 export const lineShapeNameOf = ({ shape }: Pick<TLineShape, "shape">) =>
 	LINE_SHAPES.find(({ value }) => value === shape)?.label ?? "Shape";
 
-/** The lines that can go beside One line's, and what each is for. */
 const LINE_COMPANIONS: { value: TLineCompanion["style"]; label: string; hint: string }[] = [
 	{ value: "inline", label: "Inline", hint: "Down its middle: a tube, or a road" },
 	{ value: "casing", label: "Casing", hint: "Along both its sides" },
@@ -95,7 +93,6 @@ export const ONE_LINE_GROUPS: IOwnGroup[] = [
 				name: "Runs down",
 				hint: "Its long runs go down the picture instead of across.",
 				thrown: 0,
-				// These run as much down as across.
 				isLeftOut: ({ variant }) => ["wander", "spiral"].includes(variant),
 			},
 			percent(
@@ -287,7 +284,6 @@ export const ONE_LINE_GROUPS: IOwnGroup[] = [
 
 /** The settings of each shape in a line, whose colors go by its shapes or don't. */
 export const lineShapeSettings = (isColored: boolean): TOwnSetting<TLineShape>[] => {
-	/** Whether anything goes by its outline: what's pulled goes by its middle alone. */
 	const showsOutline = ({ detail, swell }: TLineShape) => detail > 0 || swell !== 0 || isColored;
 	const isUnused = (one: TLineShape) => one.pull === 0 && !showsOutline(one);
 	/** A band runs right across one way, so its place that way changes nothing. */
@@ -461,7 +457,6 @@ export const placedShapesOf = ({ size: square, oneLine }: TPatternSettings): IPl
 	};
 };
 
-/** How each line beside One line's starts: wide and strong enough to be seen for what it is. */
 const NEW_COMPANIONS: Record<TLineCompanion["style"], Partial<TLineCompanion>> = {
 	inline: { width: 0.3 },
 	casing: { width: 0.5, strength: 0.4 },

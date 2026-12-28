@@ -86,7 +86,6 @@ describe("Figures", () => {
 	it("cuts holes in its letters, and in nothing else of the word", () => {
 		const wordsOf = (word: string) =>
 			makePattern(optionsOf({ word })).shapes.filter(({ name }) => name === "Word");
-		// One in the D; two in the B and one in each O.
 		expect(wordsOf("DUSK").flatMap(({ surfaces }) => Object.values(surfaces))).toEqual([null]);
 		expect(wordsOf("BLOOM").flatMap(({ surfaces }) => Object.values(surfaces))).toHaveLength(4);
 	});
