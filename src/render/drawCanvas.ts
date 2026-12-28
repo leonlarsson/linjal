@@ -7,7 +7,7 @@ import {
 	type IPrint,
 	MITER_LIMIT,
 } from "#/doc/displayList";
-import { lightOnGlass } from "#/doc/finishGlass";
+import { clearOf, type IGlassPane, lightOnGlass } from "#/doc/finishGlass";
 import { GRAIN_TILE, grainPixels, type IGrainLook } from "#/doc/grain";
 import type { IPixelsPaint, TResolvedPaint } from "#/doc/paint";
 import { PILL_HANDLES, type TMarkOutline, type TPath } from "#/doc/path";
@@ -1495,6 +1495,39 @@ const behindGlassOf = (groups: IDrawGroup[], depth: number, rect: IRect, view: T
 	return { layer, isDrawn: false };
 };
 
+const scaledRect = ({ x, y, width, height }: IRect, by: number): IRect => ({
+	x: x * by,
+	y: y * by,
+	width: width * by,
+	height: height * by,
+});
+
+/**
+ * How many times smaller what's behind glass is drawn: as small as its blur hides, and never much
+ * larger than the canvas. Glass shows what's far to the side of it, which is many windows wide
+ * once the view is zoomed far in.
+ */
+const smallerBehind = (ctx: TContext, glass: IGlassPane, rect: IRect, view: TMatrix) => {
+	const drawn = ctx.canvas.width * ctx.canvas.height;
+	const most = keeping ? Math.max(drawn * 1.5, Math.min(drawn * 3, KEPT_PIXELS_EACH)) : drawn * 3;
+	// Beside the glass it shows as it is, and would have to be drawn there again each time.
+	const spread = clearOf(glass).length > 0 ? 0 : (glass.blur / 2) * scaleOf(view);
+	return Math.max(1, Math.sqrt((rect.width * rect.height) / most), spread / 1.8);
+};
+
+/** Keeps what's drawn to where the glass isn't, and a pixel in under its edge. */
+const clipBesideGlass = (ctx: TContext, glass: IGlassPane, view: TMatrix) => {
+	const under = 1 / scaleOf(view);
+	const { minY, maxY } = glass.bounds;
+	ctx.setTransform(...multiply(view, glass.matrix));
+	ctx.beginPath();
+	for (const [from, to] of clearOf(glass)) {
+		ctx.rect(from - under, minY, to - from + under * 2, maxY - minY);
+	}
+	ctx.clip();
+	ctx.setTransform(1, 0, 0, 1, 0, 0);
+};
+
 /** Whether all that's changed since a list was last drawn there is the glass in front of it. */
 export const isOnlyGlassNew = ({ groups }: IDisplayList, view: TMatrix) => {
 	const from = groups.findIndex(({ layers }) => layers?.[0]?.glass);
@@ -1570,10 +1603,13 @@ const drawRun = (ctx: TContext, groups: IDrawGroup[], view: TMatrix, depth: numb
 			keep.seenNow.set(look, view);
 		}
 		let isKeptBehindGlass = false;
+		const smaller = layer.glass ? smallerBehind(ctx, layer.glass, rect, view) : 1;
+		// What a spare canvas holds is `rect`, and behind glass that many times smaller.
+		const small = scaledRect(rect, 1 / smaller);
 		let from = keep && look ? keptBlur(keep, look, view, rect) : null;
 		if (!from) {
-			const behind = layer.glass ? behindGlassOf(together, depth, rect, view) : null;
-			const spare = behind?.layer ?? groupLayerOf(depth, rect.width, rect.height, !!layer.prints);
+			const behind = layer.glass ? behindGlassOf(together, depth, small, view) : null;
+			const spare = behind?.layer ?? groupLayerOf(depth, small.width, small.height, !!layer.prints);
 			if (!spare) {
 				continue;
 			}
@@ -1581,8 +1617,8 @@ const drawRun = (ctx: TContext, groups: IDrawGroup[], view: TMatrix, depth: numb
 			if (!isKeptBehindGlass) {
 				spare.ctx.setTransform(1, 0, 0, 1, 0, 0);
 				// Only what's put back of it: it may be as large as the whole picture, and there may be many.
-				spare.ctx.clearRect(0, 0, Math.ceil(rect.width), Math.ceil(rect.height));
-				const ontoSpare = multiply([1, 0, 0, 1, -rect.x, -rect.y], view);
+				spare.ctx.clearRect(0, 0, Math.ceil(small.width), Math.ceil(small.height));
+				const ontoSpare = multiply([1 / smaller, 0, 0, 1 / smaller, -small.x, -small.y], view);
 				spare.ctx.save();
 				if (layer.glass) {
 					// Glass shows the picture mirrored past its edges, so nothing may lie there already.
@@ -1615,13 +1651,16 @@ const drawRun = (ctx: TContext, groups: IDrawGroup[], view: TMatrix, depth: numb
 		ctx.globalAlpha = layer.opacity;
 		ctx.globalCompositeOperation = BLEND_OPERATION[layer.blend];
 		if (layer.glass) {
-			const behind = { source: from.canvas, rect, view, isSame: isKeptBehindGlass };
+			if (smaller > 1 && clearOf(layer.glass).length > 0) {
+				ctx.save();
+				clipBesideGlass(ctx, layer.glass, view);
+				drawRun(ctx, together, view, depth + 1);
+				ctx.restore();
+			}
+			const source = from.canvas;
+			const behind = { source, shrink: smaller, rect, view, isSame: isKeptBehindGlass };
 			if (!drawByShader(ctx, layer.glass, behind, { canvasOf: spareCanvas, smallOf: glassSmall })) {
-				drawByStrips(ctx, layer.glass, {
-					...behind,
-					spareOf: (use, { width, height }) => layerOf(GLASS_USES[use], width, height),
-				});
-				drawRun(ctx, lightOnGlass(layer.glass), view, 0);
+				drawGlassByStrips(ctx, layer.glass, { source, small, smaller, view });
 			}
 		} else if (layer.prints) {
 			drawPrints(ctx, layer.prints, from.canvas, rect, view);
@@ -1650,7 +1689,38 @@ const glassSmall = () => {
 };
 
 /** Which of the spare canvases glass draws on by the way. */
-const GLASS_USES = { seen: 5, blurred: 6, tinted: 7, through: 8 };
+const GLASS_USES = { seen: 5, blurred: 6, tinted: 7, through: 8, whole: 9 };
+
+/** Glass where no graphics card draws it: as small as what's behind it is, and put on the canvas from there. */
+const drawGlassByStrips = (
+	ctx: TContext,
+	glass: IGlassPane,
+	{
+		source,
+		small,
+		smaller,
+		view,
+	}: { source: HTMLCanvasElement; small: IRect; smaller: number; view: TMatrix },
+) => {
+	const { width, height } = ctx.canvas;
+	const onto = smaller > 1 ? layerOf(GLASS_USES.whole, width / smaller, height / smaller) : null;
+	const drawn = onto?.ctx ?? ctx;
+	const seenFrom = onto ? multiply([1 / smaller, 0, 0, 1 / smaller, 0, 0], view) : view;
+	if (onto) {
+		onto.ctx.setTransform(1, 0, 0, 1, 0, 0);
+		onto.ctx.clearRect(0, 0, onto.canvas.width, onto.canvas.height);
+	}
+	drawByStrips(drawn, glass, {
+		source,
+		rect: small,
+		view: seenFrom,
+		spareOf: (use, at) => layerOf(GLASS_USES[use], at.width, at.height),
+	});
+	drawRun(drawn, lightOnGlass(glass), seenFrom, 0);
+	if (onto) {
+		ctx.drawImage(onto.canvas, 0, 0, width / smaller, height / smaller, 0, 0, width, height);
+	}
+};
 
 /** A run of shapes that were the same in the last frame, as one picture of them. */
 interface IStillRun {

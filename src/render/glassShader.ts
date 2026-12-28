@@ -1,5 +1,5 @@
 import type { IGlassPane } from "#/doc/finishGlass";
-import { SHADE_COLOR } from "#/doc/finishGlass";
+import { clearOf, SHADE_COLOR } from "#/doc/finishGlass";
 import { parseColor } from "#/lib/color";
 import { invert, multiply, scaleOf, type TMatrix } from "#/lib/math";
 
@@ -66,6 +66,7 @@ uniform float shine;
 uniform float shade;
 uniform vec3 shadeColor;
 uniform bool isSolid;
+uniform bool isGlassOnly;
 uniform int taps;
 out vec4 color;
 
@@ -94,6 +95,9 @@ vec4 whole(vec4 one) {
 vec4 through(vec2 pixel) {
 	vec2 spot = (toGlass * vec3(pixel, 1.0)).xy;
 	if (spot.x < pane.x || spot.x > pane.y) {
+		if (isGlassOnly) {
+			return vec4(0.0);
+		}
 		return whole(texture(sharp, (toSharp * vec3((toBox * vec3(spot, 1.0)).xy, 1.0)).xy));
 	}
 	int last = ribCount - 1;
@@ -156,7 +160,7 @@ interface IBench {
 	frame: WebGLFramebuffer;
 	largest: number;
 	/** What of the picture is in the textures now, so the same isn't sent again. */
-	held: { source: HTMLCanvasElement; blur: number } | null;
+	held: { source: HTMLCanvasElement; blur: number; isSharpToo: boolean } | null;
 }
 
 /** Undefined until glass is first drawn, null where it can't be drawn so. */
@@ -249,8 +253,9 @@ const benchNow = (canvasOf: () => HTMLCanvasElement) => {
 const asMat3 = ([a, b, c, d, e, f]: TMatrix) => new Float32Array([a, b, 0, c, d, 0, e, f, 1]);
 
 export interface ISeenBehind {
-	/** The picture, its corner at the corner of this canvas. */
+	/** The picture, its corner at the corner of this canvas, and that many times smaller. */
 	source: HTMLCanvasElement;
+	shrink: number;
 	/** Whether that holds just what it did when glass was last drawn in front of it. */
 	isSame: boolean;
 	/** Where on the canvas drawn to that is. */
@@ -262,7 +267,7 @@ export interface ISeenBehind {
 export const drawByShader = (
 	ctx: TContext,
 	pane: IGlassPane,
-	{ source, isSame, rect, view }: ISeenBehind,
+	{ source, shrink: drawnSmaller, isSame, rect, view }: ISeenBehind,
 	/** A canvas to draw on, and one the picture is made smaller on before it's blurred. */
 	{ canvasOf, smallOf }: { canvasOf: () => HTMLCanvasElement; smallOf: () => HTMLCanvasElement },
 ): boolean => {
@@ -277,11 +282,18 @@ export const drawByShader = (
 		return false;
 	}
 	const { canvas, gl, glass, blur, textures, frame } = has;
-	const spread = (pane.blur / 2) * scaleOf(view);
+	const spread = ((pane.blur / 2) * scaleOf(view)) / drawnSmaller;
 	const isBlurred = spread > 0.1;
+	// What's beside the glass is drawn under it already, where the picture behind it is a small one.
+	const isGlassOnly = drawnSmaller > 1;
+	const isSharpToo = !isBlurred || (!isGlassOnly && clearOf(pane).length > 0);
 	// What's blurred can be drawn smaller without it showing, and quicker for it.
 	const shrink = Math.max(1, spread / 1.8);
-	const isHeld = isSame && has.held?.source === source && has.held.blur === spread;
+	const isHeld =
+		isSame &&
+		has.held?.source === source &&
+		has.held.blur === spread &&
+		(has.held.isSharpToo || !isSharpToo);
 	const send = (texture: WebGLTexture, picture: HTMLCanvasElement) => {
 		gl.bindTexture(gl.TEXTURE_2D, texture);
 		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
@@ -289,7 +301,9 @@ export const drawByShader = (
 	gl.activeTexture(gl.TEXTURE0);
 	gl.disable(gl.BLEND);
 	if (!isHeld) {
-		send(textures.sharp, source);
+		if (isSharpToo) {
+			send(textures.sharp, source);
+		}
 		if (isBlurred) {
 			const small = smallOf();
 			small.width = Math.ceil(source.width / shrink);
@@ -329,7 +343,7 @@ export const drawByShader = (
 			}
 			gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 		}
-		has.held = { source, blur: spread };
+		has.held = { source, blur: spread, isSharpToo };
 	}
 	if (canvas.width !== width || canvas.height !== height) {
 		canvas.width = width;
@@ -342,8 +356,9 @@ export const drawByShader = (
 	const toDoc = multiply(matrix, fromMiddle);
 	const boxed: TMatrix = [box.maxX - box.minX, 0, 0, box.maxY - box.minY, box.minX, box.minY];
 	const boxToDoc = multiply(boxMatrix, boxed);
+	const [seenWide, seenHigh] = [source.width * drawnSmaller, source.height * drawnSmaller];
 	const toTexture = multiply(
-		[1 / source.width, 0, 0, 1 / source.height, -rect.x / source.width, -rect.y / source.height],
+		[1 / seenWide, 0, 0, 1 / seenHigh, -rect.x / seenWide, -rect.y / seenHigh],
 		multiply(view, boxToDoc),
 	);
 	gl.useProgram(glass.program);
@@ -372,6 +387,7 @@ export const drawByShader = (
 	const { r, g, b } = parseColor(SHADE_COLOR);
 	gl.uniform3f(glass.at("shadeColor"), r / 255, g / 255, b / 255);
 	gl.uniform1i(glass.at("isSolid"), pane.isSolid ? 1 : 0);
+	gl.uniform1i(glass.at("isGlassOnly"), isGlassOnly ? 1 : 0);
 	// Sharp pictures are squeezed several pixels into one, which one place alone would leave to chance.
 	gl.uniform1i(glass.at("taps"), spread > 2 ? 2 : 4);
 	gl.uniform1i(glass.at("sharp"), 0);
