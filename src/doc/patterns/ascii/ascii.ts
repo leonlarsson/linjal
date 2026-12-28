@@ -10,13 +10,8 @@ import {
 	throwsAt,
 } from "#/doc/finishes/asciiCharacters";
 import { makeGroup, newShapeOf } from "#/doc/makers";
-import {
-	ASCII_SCENES,
-	AsciiSceneSchema,
-	type AsciiSchema,
-	type TPoint,
-	type TShape,
-} from "#/doc/schema";
+import { ASCII_SCENES, AsciiSceneSchema, type AsciiSchema } from "#/doc/patterns/ascii/asciiSchema";
+import { type TPoint, type TShape } from "#/doc/schema/shape";
 import { lightnessOf, mixColors } from "#/lib/color";
 import { clamp, degToRad, lerp, mod, seededRandom, TAU } from "#/lib/math";
 

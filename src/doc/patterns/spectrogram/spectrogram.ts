@@ -1,5 +1,5 @@
 import { ellipseShape, makeGroup, newShapeOf, rectShape } from "#/doc/makers";
-import type { TShape, TTransform } from "#/doc/schema";
+import { type TShape, type TTransform } from "#/doc/schema/shape";
 import { withAlpha } from "#/lib/color";
 import { clamp, lerp, mod, TAU, type TVec } from "#/lib/math";
 

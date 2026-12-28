@@ -1,5 +1,5 @@
 import type { TCurve } from "#/doc/geometry/bezier";
-import type { TShape } from "#/doc/schema";
+import { type TShape } from "#/doc/schema/shape";
 import type { IBounds, TMatrix, TVec } from "#/lib/math";
 
 import type { TToolId } from "../store/store";

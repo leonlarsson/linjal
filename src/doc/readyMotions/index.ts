@@ -1,7 +1,9 @@
 import type { IBounds } from "#/lib/math";
 import { seedOfText } from "#/lib/seedText";
 
-import type { TDoc, TGroup, TReadyMotion, TShape } from "../schema";
+import { type TDoc, type TGroup } from "../schema";
+import { type TReadyMotion } from "../schema/animation";
+import { type TShape } from "../schema/shape";
 
 import { COMING_IN } from "./comesIn";
 import { findParts } from "./parts";

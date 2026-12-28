@@ -2,16 +2,16 @@ import type { ReactNode } from "react";
 
 import { profileIdOf, type TWidthStop, WIDTH_PROFILES } from "#/doc/geometry/widthProfile";
 import { mainColorOf } from "#/doc/look/paint";
+import { type TKeyValue } from "#/doc/schema/animation";
 import {
 	MOST_PILL_STRETCH,
 	PILL_STRETCH,
 	type TDots,
 	type TGlow,
-	type TKeyValue,
-	type TPaint,
-	type TStamps,
 	type TStroke,
-} from "#/doc/schema";
+} from "#/doc/schema/look";
+import { type TPaint } from "#/doc/schema/paint";
+import { type TStamps } from "#/doc/schema/shape";
 import { hasOutline } from "#/doc/text/characters";
 import { useEditor } from "#/editor/store/store";
 

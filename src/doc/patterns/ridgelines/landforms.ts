@@ -1,4 +1,5 @@
-import { RidgelinesLandformSchema, type TPattern } from "#/doc/schema";
+import { type TPattern } from "#/doc/patterns/patternSchema";
+import { RidgelinesLandformSchema } from "#/doc/patterns/ridgelines/ridgelineSchema";
 import { clamp, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
 import { seedOfText } from "#/lib/seedText";
 

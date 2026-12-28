@@ -1,4 +1,4 @@
-import { FinishesSchema, type TFinish } from "../schema";
+import { FinishesSchema, type TFinish } from "./finishSchema";
 
 /**
  * Looks: a few finishes that go together, one click away, since a picture is wanted to look like

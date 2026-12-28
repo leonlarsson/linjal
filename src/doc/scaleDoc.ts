@@ -5,14 +5,9 @@ import { clamp, round } from "#/lib/math";
 import { pointOfProperty, settingPathOf, surfaceOfProperty } from "./animation/animatable";
 import { EFFECTS } from "./animation/effects";
 import { numbersIn } from "./checking/schemaWalk";
-import {
-	DOCUMENT_ID,
-	DocSchema,
-	PaintSchema,
-	StrokePaintSchema,
-	type TDoc,
-	type TTrack,
-} from "./schema";
+import { DOCUMENT_ID, DocSchema, type TDoc } from "./schema";
+import { type TTrack } from "./schema/animation";
+import { PaintSchema, StrokePaintSchema } from "./schema/paint";
 
 /**
  * The whole drawing made larger or smaller: every length in the document (positions, stroke

@@ -3,7 +3,6 @@ import { clamp, invert, lerp, multiply, type TMatrix } from "#/lib/math";
 
 import type { IDrawGroup, IDrawItem } from "../displayList";
 import type { TMarkOutline } from "../geometry/path";
-import type { TFinish } from "../schema";
 import { characterMark } from "../text/characters";
 
 import {
@@ -16,6 +15,7 @@ import {
 	throwsAt,
 } from "./asciiCharacters";
 import { boxPath, filled, type IFinishSheet, laid, sheetCut, unitOf } from "./finishParts";
+import { type TFinish } from "./finishSchema";
 import { lightOfPicture } from "./pictureLight";
 
 /**

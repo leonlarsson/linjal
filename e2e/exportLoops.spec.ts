@@ -1,7 +1,7 @@
 import { readFile, stat } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 
-import type { TDoc } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
 import type { TPlayback } from "#/render/exports/exportLoops";
 
 import { act, expect, openEditor, test } from "./editor";

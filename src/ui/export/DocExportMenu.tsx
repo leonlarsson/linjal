@@ -1,7 +1,7 @@
 import { formatForDisplay } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 
-import type { TDoc } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
 import { notify } from "#/editor/asking/toasts";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import { exportDoc, fitsInCanvas } from "#/render/exports";

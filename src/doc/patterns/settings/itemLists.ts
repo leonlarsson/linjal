@@ -1,12 +1,9 @@
-import {
-	MOST_TUNNELS,
-	ScanlinesBandSchema,
-	ScanlinesFaultSchema,
-	type TCircuitPart,
-	type TCoralPiece,
-	type TMapPiece,
-	type TTuringPlace,
-} from "#/doc/schema";
+import { type TCircuitPart } from "#/doc/patterns/circuitBoard/circuitSchema";
+import { type TCoralPiece } from "#/doc/patterns/coral/coralSchema";
+import { type TMapPiece } from "#/doc/patterns/map/mapSchema";
+import { MOST_TUNNELS } from "#/doc/patterns/opArt/opArtSchema";
+import { ScanlinesBandSchema, ScanlinesFaultSchema } from "#/doc/patterns/scanlines/scanlineSchema";
+import { type TTuringPlace } from "#/doc/patterns/turing/turingSchema";
 
 import { ASCII_SCENE_SETTINGS, placedAsciiScenesOf } from "../ascii/asciiSettings";
 import { type TSpecies } from "../botanical/botanicalLooks";

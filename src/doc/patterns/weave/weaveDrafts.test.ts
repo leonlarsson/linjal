@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { WeaveSchema } from "#/doc/schema";
+import { WeaveSchema } from "#/doc/patterns/weave/weaveSchema";
 import { mod, seededRandom } from "#/lib/math";
 
 import {

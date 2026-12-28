@@ -1,5 +1,5 @@
 import type { IBrush } from "#/doc/makers";
-import type { TShape } from "#/doc/schema";
+import { type TShape } from "#/doc/schema/shape";
 import { clamp, type TVec } from "#/lib/math";
 
 import { changeAnimated } from "../animating/change";

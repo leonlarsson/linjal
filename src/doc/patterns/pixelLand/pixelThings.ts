@@ -1,4 +1,5 @@
-import { PIXEL_THING_SORTS, type TPattern } from "#/doc/schema";
+import { type TPattern } from "#/doc/patterns/patternSchema";
+import { PIXEL_THING_SORTS } from "#/doc/patterns/pixelLand/pixelLandSchema";
 
 /**
  * The things in a Pixel land: what the seed deals until somebody takes hold of one, and what

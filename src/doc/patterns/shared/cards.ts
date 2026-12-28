@@ -1,6 +1,6 @@
 import type { z } from "zod";
 
-import type { ReadoutCardSchema, ReadoutsSchema } from "#/doc/schema";
+import { type ReadoutCardSchema, type ReadoutsSchema } from "#/doc/patterns/readouts/readoutSchema";
 import { contrastOf, mixColors } from "#/lib/color";
 import type { IBounds } from "#/lib/math";
 import { clamp, seededRandom, TAU, type TVec } from "#/lib/math";

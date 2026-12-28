@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_PATTERN, makePattern, type TPatternOptions } from "#/doc/patterns";
-import { READOUT_INSTRUMENTS, ReadoutsSchema } from "#/doc/schema";
+import { READOUT_INSTRUMENTS, ReadoutsSchema } from "#/doc/patterns/readouts/readoutSchema";
 
 import { INSTRUMENTS } from "./instruments";
 import { readoutCardsIn } from "./readouts";

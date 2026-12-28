@@ -1,4 +1,4 @@
-import type { READOUT_INSTRUMENTS } from "#/doc/schema";
+import { type READOUT_INSTRUMENTS } from "#/doc/patterns/readouts/readoutSchema";
 import { clamp, degToRad, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import { contourLines } from "../shared/marks";

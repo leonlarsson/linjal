@@ -4,7 +4,7 @@ import { type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, use
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { membersOf } from "#/doc/groups";
 import { onBlocks } from "#/doc/pixels/blockLoader";
-import type { TDoc } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
 import { type IPinchStart, pinchedTo, spanOf } from "#/editor/canvas/pinch";
 import { pointerOnCanvas } from "#/editor/canvas/pointer";
 import { setPlayedDoc, shownDocOf, withPreview } from "#/editor/canvas/shown";

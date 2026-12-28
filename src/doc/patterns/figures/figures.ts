@@ -2,7 +2,12 @@ import type { z } from "zod";
 
 import { isInsidePolygons } from "#/doc/geometry/bezier";
 import { makeGroup } from "#/doc/makers";
-import { type FIGURE_WORDS, FIGURES, FigureCardSchema, type FiguresSchema } from "#/doc/schema";
+import {
+	type FIGURE_WORDS,
+	FIGURES,
+	FigureCardSchema,
+	type FiguresSchema,
+} from "#/doc/patterns/figures/figureSchema";
 import { type IBakedFont, LETTERING } from "#/doc/starters/lettering";
 import { flattenSubpath, parsePathData } from "#/doc/svg/svgPath";
 import { CHARACTER_WIDTH } from "#/doc/text/characters";

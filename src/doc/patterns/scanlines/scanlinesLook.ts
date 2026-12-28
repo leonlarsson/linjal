@@ -1,11 +1,11 @@
+import { type TPattern } from "#/doc/patterns/patternSchema";
 import {
 	MOST_SCANLINES_PICTURES,
 	MOST_SCANLINES_STROKES,
 	SCANLINES_PICTURES,
 	ScanlinesPictureSchema,
 	ScanlinesSchema,
-	type TPattern,
-} from "#/doc/schema";
+} from "#/doc/patterns/scanlines/scanlineSchema";
 import { parseColor, toHex } from "#/lib/color";
 import { clamp, seededRandom } from "#/lib/math";
 

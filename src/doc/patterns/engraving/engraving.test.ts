@@ -6,7 +6,7 @@ import {
 	startingSettingsOf,
 	type TPatternOptions,
 } from "#/doc/patterns";
-import { EngravingSchema } from "#/doc/schema";
+import { EngravingSchema } from "#/doc/patterns/engraving/engravingSchema";
 import { patternFromLink, patternToLink } from "#/editor/patterns/patternLink";
 import { TAU } from "#/lib/math";
 

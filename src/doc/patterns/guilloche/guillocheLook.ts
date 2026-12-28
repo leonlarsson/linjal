@@ -1,4 +1,4 @@
-import { GuillocheShineSchema, MOST_GUILLOCHE } from "#/doc/schema";
+import { GuillocheShineSchema, MOST_GUILLOCHE } from "#/doc/patterns/guilloche/guillocheSchema";
 import { lightnessOf } from "#/lib/color";
 
 import type { TPatternOptions } from "../shared/parts";

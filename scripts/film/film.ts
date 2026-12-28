@@ -1,8 +1,8 @@
 import "@fontsource-variable/inter";
 
 import { buildDisplayList } from "#/doc/displayList";
+import { type TFinish } from "#/doc/finishes/finishSchema";
 import { DEFAULT_PATTERN } from "#/doc/patterns";
-import type { TFinish } from "#/doc/schema";
 import { DEFAULT_GRID, docOfPicture, pictureOfHeld } from "#/editor/patterns/patternLink";
 import { APP_URL } from "#/lib/app";
 import { renderToCanvas } from "#/render/canvas/drawCanvas";

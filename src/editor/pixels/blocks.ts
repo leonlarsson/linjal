@@ -26,7 +26,7 @@ import {
 } from "#/doc/pixels/schema";
 import type { TSpot } from "#/doc/pixels/tools";
 import { keptRotation } from "#/doc/pixels/turnedBlock";
-import type { TDoc } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
 import { keepOnHotReload } from "#/lib/hot";
 import { invert, type TVec } from "#/lib/math";
 

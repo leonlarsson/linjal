@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_PATTERN, makePattern, type TPatternOptions } from "#/doc/patterns";
-import { CIRCUIT_STYLES, CircuitBoardSchema } from "#/doc/schema";
+import { CIRCUIT_STYLES, CircuitBoardSchema } from "#/doc/patterns/circuitBoard/circuitSchema";
 import type { TVec } from "#/lib/math";
 
 import { LATTICES, partOfLine, roundedLine, routesOf } from "./circuitRoutes";

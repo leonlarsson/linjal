@@ -4,7 +4,8 @@ import { add, distance, length, scale, sub, type TVec } from "#/lib/math";
 import { chainsOf, type IChain } from "../displayList";
 import { newId } from "../ids";
 import { makeEdge, makePoint } from "../makers";
-import type { TEdge, TPoint, TShape, TStroke } from "../schema";
+import { type TStroke } from "../schema/look";
+import { type TEdge, type TPoint, type TShape } from "../schema/shape";
 
 import { flattenCurve, isInsidePolygons, splitCurve, type TCurve } from "./bezier";
 import { type ICombined, resolveNetwork } from "./boolean";

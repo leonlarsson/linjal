@@ -2,7 +2,8 @@ import { shareOfDistance, startFor } from "#/doc/animation/follow";
 import { poseShape } from "#/doc/animation/pose";
 import { lineOfShape, sceneOf } from "#/doc/displayList";
 import { wholeGroupOf } from "#/doc/groups";
-import { FollowSchema, type TDoc, type TFollow, type TShape } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
+import { FollowSchema, type TFollow, type TShape } from "#/doc/schema/shape";
 import { measurePath } from "#/doc/text/textOnPath";
 import { applyMatrix, type TVec } from "#/lib/math";
 

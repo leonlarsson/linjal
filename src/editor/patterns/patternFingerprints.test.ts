@@ -9,33 +9,51 @@ import {
 	type TPatternOptions,
 	withVariant,
 } from "#/doc/patterns";
+import { AsciiSchema } from "#/doc/patterns/ascii/asciiSchema";
 import { ASCII_SCENE_SETTINGS } from "#/doc/patterns/ascii/asciiSettings";
+import { BotanicalSchema } from "#/doc/patterns/botanical/botanicalSchema";
 import { PLANT_SETTINGS, SPECIES_SETTINGS } from "#/doc/patterns/botanical/botanicalSettings";
 import { PLANT_NAMES, plantNamed } from "#/doc/patterns/botanical/plantsNamed";
+import { CircuitBoardSchema } from "#/doc/patterns/circuitBoard/circuitSchema";
 import { CIRCUIT_PART_SETTINGS } from "#/doc/patterns/circuitBoard/circuitSettings";
+import { CitySchema } from "#/doc/patterns/city/citySchema";
 import { CITY_PLACE_SETTINGS, CITY_THING_SETTINGS } from "#/doc/patterns/city/citySettings";
+import { CoralSchema } from "#/doc/patterns/coral/coralSchema";
 import { CORAL_PIECE_SETTINGS } from "#/doc/patterns/coral/coralSettings";
+import { EngravingSchema } from "#/doc/patterns/engraving/engravingSchema";
 import {
 	ENGRAVING_LIGHT_SETTINGS,
 	FOLD_SETTINGS,
 	FORM_SETTINGS,
 	HATCH_SETTINGS,
 } from "#/doc/patterns/engraving/engravingSettings";
+import { FiguresSchema } from "#/doc/patterns/figures/figureSchema";
 import { FIGURE_CARD_SETTINGS } from "#/doc/patterns/figures/figureSettings";
+import { GlassLightsSchema } from "#/doc/patterns/glassLights/glassLightSchema";
 import { GLASS_LIGHT_SETTINGS } from "#/doc/patterns/glassLights/glassLightSettings";
+import { GuillocheSchema } from "#/doc/patterns/guilloche/guillocheSchema";
 import {
 	BORDER_SETTINGS,
 	FIELD_SETTINGS,
 	RIBBON_SETTINGS,
 	ROSETTE_SETTINGS,
 } from "#/doc/patterns/guilloche/guillocheSettings";
+import { HeatSchema } from "#/doc/patterns/heatMap/heatSchema";
+import { LightBarsSchema } from "#/doc/patterns/lightBars/lightBarSchema";
 import { LIGHT_ROW_SETTINGS } from "#/doc/patterns/lightBars/lightBarSettings";
+import { MapSchema } from "#/doc/patterns/map/mapSchema";
 import { MAP_PIECE_SETTINGS } from "#/doc/patterns/map/mapSettings";
 import { isKeyframable, settingsAt, settingValue } from "#/doc/patterns/motion";
+import { NuIndustrialSchema } from "#/doc/patterns/nuIndustrial/nuIndustrialSchema";
+import { OneLineSchema } from "#/doc/patterns/oneLine/oneLineSchema";
 import { COMPANION_SETTINGS, lineShapeSettingsOf } from "#/doc/patterns/oneLine/oneLineSettings";
+import { OpArtSchema } from "#/doc/patterns/opArt/opArtSchema";
 import { WARP_SETTINGS } from "#/doc/patterns/opArt/opArtSettings";
+import { PixelLandSchema } from "#/doc/patterns/pixelLand/pixelLandSchema";
 import { PIXEL_THING_SETTINGS } from "#/doc/patterns/pixelLand/pixelLandSettings";
+import { ReadoutsSchema } from "#/doc/patterns/readouts/readoutSchema";
 import { READOUT_CARD_SETTINGS } from "#/doc/patterns/readouts/readoutSettings";
+import { RidgelinesSchema } from "#/doc/patterns/ridgelines/ridgelineSchema";
 import {
 	LANDFORM_SETTINGS,
 	LINE_WAVE_SETTINGS,
@@ -43,6 +61,8 @@ import {
 	RIM_SETTINGS,
 	WAVED_LANDFORM_SETTINGS,
 } from "#/doc/patterns/ridgelines/ridgelineSettings";
+import { SashikoSchema } from "#/doc/patterns/sashiko/sashikoSchema";
+import { SCANLINES_PICTURES, ScanlinesSchema } from "#/doc/patterns/scanlines/scanlineSchema";
 import {
 	SCREEN_BAND_SETTINGS,
 	SCREEN_FAULT_SETTINGS,
@@ -59,39 +79,18 @@ import {
 	ownValueOf,
 } from "#/doc/patterns/settings/ownSettings";
 import { whyNoRepeat } from "#/doc/patterns/shared/repeats";
-import { VOICE_SETTINGS } from "#/doc/patterns/spectrogram/spectrogramSettings";
-import { SPLIT_FIGURE_SETTINGS } from "#/doc/patterns/splitColor/splitColorSettings";
-import { TURING_PLACE_SETTINGS } from "#/doc/patterns/turing/turingSettings";
 import {
-	AsciiSchema,
-	BotanicalSchema,
-	CircuitBoardSchema,
-	CitySchema,
-	CoralSchema,
-	EngravingSchema,
-	FiguresSchema,
-	GlassLightsSchema,
-	GuillocheSchema,
-	HeatSchema,
-	LightBarsSchema,
-	MapSchema,
-	NuIndustrialSchema,
-	OneLineSchema,
-	OpArtSchema,
-	PaintSchema,
-	PixelLandSchema,
-	ReadoutsSchema,
-	RidgelinesSchema,
-	SashikoSchema,
-	SCANLINES_PICTURES,
-	ScanlinesSchema,
 	SPECTROGRAM_SOUNDS,
 	SpectrogramSchema,
-	SplitSchema,
-	type TEase,
-	TuringSchema,
-	WeaveSchema,
-} from "#/doc/schema";
+} from "#/doc/patterns/spectrogram/spectrogramSchema";
+import { VOICE_SETTINGS } from "#/doc/patterns/spectrogram/spectrogramSettings";
+import { SplitSchema } from "#/doc/patterns/splitColor/splitColorSchema";
+import { SPLIT_FIGURE_SETTINGS } from "#/doc/patterns/splitColor/splitColorSettings";
+import { TuringSchema } from "#/doc/patterns/turing/turingSchema";
+import { TURING_PLACE_SETTINGS } from "#/doc/patterns/turing/turingSettings";
+import { WeaveSchema } from "#/doc/patterns/weave/weaveSchema";
+import { type TEase } from "#/doc/schema/animation";
+import { PaintSchema } from "#/doc/schema/paint";
 
 import type { TPatternSettings } from "../commands/patterns";
 import { PATTERN_EXAMPLES } from "../examples/patternExamples";

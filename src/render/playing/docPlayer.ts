@@ -1,7 +1,7 @@
 import { docMoves } from "#/doc/animation/pose";
 import { buildDisplayList } from "#/doc/displayList";
 import { blocksFor } from "#/doc/pixels/blockLoader";
-import type { TDoc } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
 import { readDoc } from "#/editor/keeping/library";
 
 import { drawDisplayList, newLayerKeep, nextLayerFrame } from "../canvas/drawCanvas";

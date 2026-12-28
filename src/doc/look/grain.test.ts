@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildDisplayList } from "../displayList";
 import { newDoc, rectShape } from "../makers";
-import { PaintSchema } from "../schema";
+import { PaintSchema } from "../schema/paint";
 import { displayListToSvg } from "../svg/svg";
 
 import { GRAIN_TILE, grainDataUrl, grainPixels, grainStrengths, pngOf } from "./grain";

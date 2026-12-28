@@ -3,7 +3,7 @@ import { TAU } from "#/lib/math";
 
 import { colorAtOffset, stopOrder } from "../look/gradientStops";
 import type { TResolvedPaint } from "../look/paint";
-import type { TGradientStop } from "../schema";
+import { type TGradientStop } from "../schema/paint";
 
 import { type PdfFile, pdfNumber, type TPdfRef } from "./pdfFile";
 

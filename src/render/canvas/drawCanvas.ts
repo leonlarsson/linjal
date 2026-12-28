@@ -12,7 +12,7 @@ import { GRAIN_TILE, grainPixels, type IGrainLook } from "#/doc/look/grain";
 import type { IPixelsPaint, TResolvedPaint } from "#/doc/look/paint";
 import { type ISpeckLook, SPECK_TILE, speckKey, speckPixels } from "#/doc/look/specks";
 import { type IPixelPicture, pictureNumber, rgbaOf } from "#/doc/pixels/draw";
-import type { TBlend } from "#/doc/schema";
+import { type TBlend } from "#/doc/schema/look";
 import { characterPath } from "#/doc/text/characters";
 import { parseColor } from "#/lib/color";
 import { keepOnHotReload } from "#/lib/hot";

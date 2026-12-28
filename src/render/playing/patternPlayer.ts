@@ -2,6 +2,7 @@ import { readPath } from "#/doc/animation/animatable";
 import { tracksOfShape } from "#/doc/animation/pose";
 import { type IDisplayList, sceneOf } from "#/doc/displayList";
 import { isPatternTrack, posePatternOf, withPatternsAt } from "#/doc/patterns/motion";
+import { type TPattern } from "#/doc/patterns/patternSchema";
 import {
 	type IStandingPattern,
 	patternMadeAt,
@@ -9,7 +10,8 @@ import {
 	standingPatternsOf,
 	withStandIns,
 } from "#/doc/patterns/standIn";
-import type { TDoc, TPattern, TTrack } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
+import { type TTrack } from "#/doc/schema/animation";
 import { type IBounds, multiply, scaleOf, type TMatrix } from "#/lib/math";
 
 import type { IFramePicture, IPicturedItem } from "../canvas/drawCanvas";

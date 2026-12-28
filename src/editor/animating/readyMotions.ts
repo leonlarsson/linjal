@@ -13,7 +13,9 @@ import {
 	withReadyMotions,
 } from "#/doc/readyMotions";
 import { wordOfLetters } from "#/doc/readyMotions/keepUp";
-import { ReadyMotionSchema, type TDoc, type TReadyMotion, type TShape } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
+import { ReadyMotionSchema, type TReadyMotion } from "#/doc/schema/animation";
+import { type TShape } from "#/doc/schema/shape";
 
 import { ask } from "../asking/ask";
 import { notify } from "../asking/toasts";

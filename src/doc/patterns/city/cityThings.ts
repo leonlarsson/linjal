@@ -9,7 +9,7 @@ import {
 	MOST_CITY_LIGHTS,
 	MOST_CITY_TREES,
 	MOST_CITY_VEHICLES,
-} from "#/doc/schema";
+} from "#/doc/patterns/city/citySchema";
 
 import { throwOfId } from "../shared/parts";
 

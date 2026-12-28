@@ -1,4 +1,4 @@
-import { MOST_READOUT_CARDS } from "#/doc/schema";
+import { MOST_READOUT_CARDS } from "#/doc/patterns/readouts/readoutSchema";
 
 import {
 	freeIdIn,

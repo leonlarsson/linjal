@@ -9,7 +9,7 @@ import {
 	type TPatternOptions,
 	withVariant,
 } from "#/doc/patterns";
-import { MOST_TUNNELS, OpArtTunnelSchema, OpArtWarpSchema } from "#/doc/schema";
+import { MOST_TUNNELS, OpArtTunnelSchema, OpArtWarpSchema } from "#/doc/patterns/opArt/opArtSchema";
 import { seededRandom } from "#/lib/math";
 
 import { shuffled } from "../holds";

@@ -16,7 +16,7 @@ import {
 	type TPixels,
 	tableOf,
 } from "#/doc/pixels/schema";
-import type { TDoc } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
 import { keepOnHotReload } from "#/lib/hot";
 
 import { editor, useEditor } from "../store/store";

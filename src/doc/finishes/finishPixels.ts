@@ -8,9 +8,9 @@ import { ditherAt, hashAt, modulo } from "../pixels/field";
 import { countColors, mainColors } from "../pixels/fromPicture";
 import type { TColor } from "../pixels/ramps";
 import { colorsOf, newPixels } from "../pixels/schema";
-import type { TFinish } from "../schema";
 
 import { boxPath, filled, type IFinishSheet, laid, sheetCut, unitOf } from "./finishParts";
+import { type TFinish } from "./finishSchema";
 import { lightOfPicture } from "./pictureLight";
 
 /**

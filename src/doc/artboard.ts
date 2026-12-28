@@ -15,7 +15,8 @@ import { makePattern, type TPatternOptions, withPatternRemade } from "./patterns
 import { isPatternTrack } from "./patterns/motion";
 import { withMotionsScaled } from "./readyMotions";
 import { scaleDoc } from "./scaleDoc";
-import type { TDoc, TGroup, TShape, TTransform } from "./schema";
+import { type TDoc, type TGroup } from "./schema";
+import { type TShape, type TTransform } from "./schema/shape";
 
 /**
  * Changing the artboard: every way of doing it (a size typed, an edge dragged, a fit) is a box

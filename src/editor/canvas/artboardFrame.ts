@@ -1,6 +1,6 @@
 import type { TSide } from "#/doc/artboard";
 import { sceneOf } from "#/doc/displayList";
-import type { TDoc } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
 import { type IBounds, isEmptyBounds, snapTo, type TVec } from "#/lib/math";
 
 import { guideSnapReach } from "../commands/guides";

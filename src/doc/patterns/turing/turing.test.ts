@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_PATTERN, makePattern, type TPatternOptions } from "#/doc/patterns";
-import { TURING_DRAWN, TURING_STYLES, TuringSchema } from "#/doc/schema";
+import { TURING_DRAWN, TURING_STYLES, TuringSchema } from "#/doc/patterns/turing/turingSchema";
 
 import { depthIn, levelFor, turingField } from "./turingField";
 

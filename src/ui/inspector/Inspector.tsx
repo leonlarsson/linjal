@@ -20,17 +20,10 @@ import {
 } from "#/doc/operations";
 import { PATTERN_KINDS } from "#/doc/patterns";
 import { readyMotionOf } from "#/doc/readyMotions";
-import {
-	DOCUMENT_ID,
-	type TBlend,
-	type TDoc,
-	type TEase,
-	type TFollow,
-	type TGroup,
-	type TLightSource,
-	type TShape,
-	type TText,
-} from "#/doc/schema";
+import { DOCUMENT_ID, type TDoc, type TGroup } from "#/doc/schema";
+import { type TEase } from "#/doc/schema/animation";
+import { type TBlend, type TLightSource } from "#/doc/schema/look";
+import { type TFollow, type TShape, type TText } from "#/doc/schema/shape";
 import { changeAnimated, changeGroup, changeShapes } from "#/editor/animating/change";
 import {
 	motionsOn,

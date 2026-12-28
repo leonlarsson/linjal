@@ -59,15 +59,10 @@ import {
 	transformPoints,
 } from "#/doc/operations";
 import { paced } from "#/doc/pixels/frames";
-import {
-	DOCUMENT_ID,
-	type TDoc,
-	type TEase,
-	type TEaseCurve,
-	type TPaint,
-	type TShape,
-	type TTrack,
-} from "#/doc/schema";
+import { DOCUMENT_ID, type TDoc } from "#/doc/schema";
+import { type TEase, type TEaseCurve, type TTrack } from "#/doc/schema/animation";
+import { type TPaint } from "#/doc/schema/paint";
+import { type TShape } from "#/doc/schema/shape";
 import { displayListToSvg } from "#/doc/svg/svg";
 import { applyMatrix, centerOf, clamp, isEmptyBounds, scaleOf, type TVec } from "#/lib/math";
 

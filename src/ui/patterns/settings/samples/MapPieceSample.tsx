@@ -1,4 +1,4 @@
-import type { TMapPiece } from "#/doc/schema";
+import { type TMapPiece } from "#/doc/patterns/map/mapSchema";
 
 import styles from "../PatternSettings.module.css";
 

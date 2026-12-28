@@ -6,10 +6,12 @@ import { newEffect } from "../animation/effects";
 import { sceneOf } from "../displayList";
 import { newFinish } from "../finishes/finishSettings";
 import { makeGroup, newDoc, newShape } from "../makers";
-import type { TDoc, TPattern, TShape } from "../schema";
+import { type TDoc } from "../schema";
+import { type TShape } from "../schema/shape";
 
 import { DEFAULT_PATTERN, makePattern, type TPatternOptions, withPatternAdded } from "./index";
 import { withPatternsAt } from "./motion";
+import { type TPattern } from "./patternSchema";
 import { standInIdOf, standingPatternsOf, withStandIns } from "./standIn";
 
 const BOX = { minX: 0, minY: 0, maxX: 400, maxY: 300 };

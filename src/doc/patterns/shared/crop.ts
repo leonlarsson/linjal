@@ -1,4 +1,5 @@
-import type { TPattern, TShape } from "#/doc/schema";
+import { type TPattern } from "#/doc/patterns/patternSchema";
+import { type TShape } from "#/doc/schema/shape";
 import {
 	add,
 	applyMatrix,

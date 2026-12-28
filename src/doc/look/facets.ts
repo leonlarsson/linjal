@@ -2,7 +2,7 @@ import { mixColors, shade } from "#/lib/color";
 import { centerOf, degToRad, hashToUnit, type IBounds, type TVec } from "#/lib/math";
 
 import { type IShapeIndex, type ISurface, polygonsOfSurface } from "../geometry/topology";
-import type { TFacets } from "../schema";
+import { type TFacets } from "../schema/look";
 
 /**
  * Facets: a shape's surfaces shaded as the faces of one lit solid. Nothing is solid here, so

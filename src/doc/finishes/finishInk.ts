@@ -2,12 +2,13 @@ import { labOf, parseColor, type TLab, toHex } from "#/lib/color";
 import { clamp, lerp } from "#/lib/math";
 
 import type { IDrawGroup } from "../displayList";
-import type { TFinish, TPattern } from "../schema";
+import { type TPattern } from "../patterns/patternSchema";
 
 import { boundsOnPage, boxPath, filled, grownBox, type IFinishSheet, laid } from "./finishParts";
 import type { IShade } from "./finishPixels";
 import { recolored } from "./finishPlates";
 import { BARE_GROUND, colorsSeen, type ISeenColor } from "./finishReading";
+import { type TFinish } from "./finishSchema";
 
 /**
  * One ink: a picture of any colors as the plate that would print it in a single ink, every color a

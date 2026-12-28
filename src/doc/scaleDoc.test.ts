@@ -14,7 +14,8 @@ import {
 	pictureDifference,
 } from "./patterns/shared/pictureTesting";
 import { LENGTHS, NOT_LENGTHS, PART_PATHS, scaleDoc } from "./scaleDoc";
-import { DocSchema, PaintSchema, StrokePaintSchema, type TDoc } from "./schema";
+import { DocSchema, type TDoc } from "./schema";
+import { PaintSchema, StrokePaintSchema } from "./schema/paint";
 import { STARTERS } from "./starters";
 
 const expectDrawnLarger = (doc: TDoc, by: number, within = 0.02) => {

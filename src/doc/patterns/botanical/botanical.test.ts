@@ -11,7 +11,10 @@ import {
 	type TPatternOptions,
 	withKind,
 } from "#/doc/patterns";
-import { BotanicalPlantSchema, BotanicalSpeciesSchema } from "#/doc/schema";
+import {
+	BotanicalPlantSchema,
+	BotanicalSpeciesSchema,
+} from "#/doc/patterns/botanical/botanicalSchema";
 import { lightnessOf } from "#/lib/color";
 
 import { NOTHING_HELD, withHeld } from "../holds";

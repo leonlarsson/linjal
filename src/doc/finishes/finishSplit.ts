@@ -14,9 +14,9 @@ import {
 } from "#/lib/math";
 
 import type { IDrawGroup, IDrawLayer, IPrint } from "../displayList";
-import type { TFinish } from "../schema";
 
 import { boxPath, filled, grownBox, type IFinishSheet, laid, sheetCut } from "./finishParts";
+import { type TFinish } from "./finishSchema";
 
 /**
  * A picture whose light has come apart: put down once in each of a few colors that together are all

@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { WeaveSchema } from "../schema";
-
 import { withExtraThrow } from "./extraThrows";
 import {
 	NOTHING_HELD,
@@ -24,6 +22,7 @@ import { placedListsOf } from "./settings/itemLists";
 import { ownPatch, ownSettingsOf, ownValueOf } from "./settings/ownSettings";
 import { hasOwnThings } from "./shared/dealt";
 import { draftOf, hasDraft, showsHookedCross } from "./weave/weaveDrafts";
+import { WeaveSchema } from "./weave/weaveSchema";
 
 const EVERYTHING_HELD = { kind: true, colors: true, layout: true };
 /** Those a hold treats each in a way of its own, and one of each sort of the rest. */

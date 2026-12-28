@@ -1,11 +1,11 @@
 import type { z } from "zod";
 
-import type {
-	BotanicalBerriesSchema,
-	BotanicalFlowerSchema,
-	BotanicalLeafSchema,
-	BotanicalTendrilsSchema,
-} from "#/doc/schema";
+import {
+	type BotanicalBerriesSchema,
+	type BotanicalFlowerSchema,
+	type BotanicalLeafSchema,
+	type BotanicalTendrilsSchema,
+} from "#/doc/patterns/botanical/botanicalSchema";
 
 /**
  * Botanical's plants by name, as plain data: the schema itself starts from two of them, so nothing

@@ -1,5 +1,5 @@
 import { newId } from "#/doc/ids";
-import type { TGuide } from "#/doc/schema";
+import { type TGuide } from "#/doc/schema";
 import { type IBounds, snapTo, type TVec } from "#/lib/math";
 
 import { reachScale } from "../canvas/pointer";

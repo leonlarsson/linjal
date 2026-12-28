@@ -5,7 +5,6 @@ import type { IDrawGroup, IDrawLayer } from "../displayList";
 import { polygonPath, type TPath } from "../geometry/path";
 import type { TResolvedPaint } from "../look/paint";
 import { SPECK_ACROSS } from "../look/specks";
-import type { TFinish } from "../schema";
 
 import {
 	boxPath,
@@ -16,6 +15,7 @@ import {
 	sheetCut,
 	strewn,
 } from "./finishParts";
+import { type TFinish } from "./finishSchema";
 
 /**
  * Light on a picture: lamps that fall on it, and the shade where none of them reach. The shade is

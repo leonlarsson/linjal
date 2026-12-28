@@ -1,4 +1,4 @@
-import { MOST_SPECTROGRAM_VOICES } from "#/doc/schema";
+import { MOST_SPECTROGRAM_VOICES } from "#/doc/patterns/spectrogram/spectrogramSchema";
 import { clamp, lerp, mod, TAU, type TVec } from "#/lib/math";
 
 import {

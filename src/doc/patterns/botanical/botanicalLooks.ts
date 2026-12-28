@@ -1,5 +1,8 @@
 import type { IColorSet } from "#/doc/patterns";
-import { BotanicalPlantSchema, BotanicalSpeciesSchema } from "#/doc/schema";
+import {
+	BotanicalPlantSchema,
+	BotanicalSpeciesSchema,
+} from "#/doc/patterns/botanical/botanicalSchema";
 import { colorOfLab, labOf, lightnessOf, mixColors } from "#/lib/color";
 
 import type { TPatternOptions } from "../shared/parts";

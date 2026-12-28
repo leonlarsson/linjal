@@ -1,7 +1,11 @@
 import type { z } from "zod";
 
 import { makeGroup } from "#/doc/makers";
-import { READOUT_INSTRUMENTS, ReadoutCardSchema, type ReadoutsSchema } from "#/doc/schema";
+import {
+	READOUT_INSTRUMENTS,
+	ReadoutCardSchema,
+	type ReadoutsSchema,
+} from "#/doc/patterns/readouts/readoutSchema";
 import { CHARACTER_WIDTH } from "#/doc/text/characters";
 import { mixColors } from "#/lib/color";
 import { clamp, lerp, seededRandom } from "#/lib/math";

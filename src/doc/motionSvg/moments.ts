@@ -1,6 +1,8 @@
 import { mod } from "#/lib/math";
 
-import type { TDoc, TEffect, TFollow } from "../schema";
+import { type TDoc } from "../schema";
+import { type TEffect } from "../schema/animation";
+import { type TFollow } from "../schema/shape";
 
 /** A moment of an animation to look at: when it is in the document, and how far through its part. */
 export interface IMoment {

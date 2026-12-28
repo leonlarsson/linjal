@@ -3,9 +3,9 @@ import { clamp, type IBounds, invert, lerp, multiply, type TMatrix } from "#/lib
 
 import type { IDrawGroup, IDrawItem } from "../displayList";
 import type { TPath } from "../geometry/path";
-import type { TFinish } from "../schema";
 
 import { boxPath, filled, type IFinishSheet, laid, sheetCut, unitOf } from "./finishParts";
+import { type TFinish } from "./finishSchema";
 import { lightOfPicture } from "./pictureLight";
 import { haloOver, type IScreenCell, rgbOf, screenColorsOf } from "./screenColors";
 import { newScreenView, type TScreenLight } from "./screenLight";

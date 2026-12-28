@@ -1,4 +1,4 @@
-import type { TPattern } from "#/doc/schema";
+import { type TPattern } from "#/doc/patterns/patternSchema";
 import { clamp, lerp, seededRandom, TAU } from "#/lib/math";
 
 import { throwOfId } from "../shared/parts";

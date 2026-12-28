@@ -1,4 +1,8 @@
-import { MOST_TURING_PLACES, type TTuringPlace, TURING_PLACES } from "#/doc/schema";
+import {
+	MOST_TURING_PLACES,
+	type TTuringPlace,
+	TURING_PLACES,
+} from "#/doc/patterns/turing/turingSchema";
 
 import { freeIdIn, type IPlacedList, keptShare, percent, type TSettings } from "../settings/items";
 import { type IOwnGroup, type TOwnSetting } from "../settings/kinds";

@@ -1,4 +1,4 @@
-import { OneLineCompanionSchema, OneLineFocusSchema } from "#/doc/schema";
+import { OneLineCompanionSchema, OneLineFocusSchema } from "#/doc/patterns/oneLine/oneLineSchema";
 import { lightnessOf } from "#/lib/color";
 
 import type { TPatternOptions } from "../shared/parts";

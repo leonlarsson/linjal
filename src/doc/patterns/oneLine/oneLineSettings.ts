@@ -3,8 +3,8 @@ import {
 	MOST_SHAPES,
 	OneLineCompanionSchema,
 	OneLineFocusSchema,
-	type TPattern,
-} from "#/doc/schema";
+} from "#/doc/patterns/oneLine/oneLineSchema";
+import { type TPattern } from "#/doc/patterns/patternSchema";
 import { clamp } from "#/lib/math";
 
 import {

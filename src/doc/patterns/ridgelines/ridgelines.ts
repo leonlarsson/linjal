@@ -2,15 +2,10 @@ import { combineShapes } from "#/doc/geometry/boolean";
 import { edgeIdsOfSurfaceKey, freshTopologyOf, surfaceKeyOf } from "#/doc/geometry/topology";
 import { newId } from "#/doc/ids";
 import { makeGroup, newShapeOf, rectShape } from "#/doc/makers";
-import {
-	RidgelinesSchema,
-	type TEdge,
-	type TGradientStop,
-	type TPaint,
-	type TPoint,
-	type TShape,
-	type TStroke,
-} from "#/doc/schema";
+import { RidgelinesSchema } from "#/doc/patterns/ridgelines/ridgelineSchema";
+import { type TStroke } from "#/doc/schema/look";
+import { type TGradientStop, type TPaint } from "#/doc/schema/paint";
+import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
 import { lightnessOf, mixColors, parseColor, toHex, withAlpha } from "#/lib/color";
 import { clamp, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
 

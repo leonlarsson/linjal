@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildDisplayList } from "../displayList";
 import { newDoc, newShape, rectShape } from "../makers";
-import type { TShape } from "../schema";
+import { type TShape } from "../schema/shape";
 
 import { compactSvg, NotCompactError, shortColor, svgDataUri } from "./compactSvg";
 

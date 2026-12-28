@@ -1,4 +1,5 @@
-import { RidgelinesWaveSchema, type TPattern } from "#/doc/schema";
+import { type TPattern } from "#/doc/patterns/patternSchema";
+import { RidgelinesWaveSchema } from "#/doc/patterns/ridgelines/ridgelineSchema";
 import { clamp, lerp, mod, seededRandom } from "#/lib/math";
 
 import type { TPatternOptions } from "../shared/parts";

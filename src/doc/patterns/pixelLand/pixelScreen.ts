@@ -1,5 +1,5 @@
 import { newShapeOf } from "#/doc/makers";
-import type { TEdge, TPoint, TShape } from "#/doc/schema";
+import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
 import { lightnessOf } from "#/lib/color";
 import { clamp } from "#/lib/math";
 

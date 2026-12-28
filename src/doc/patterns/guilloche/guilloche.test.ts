@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { makePattern, startingSettingsOf, type TPatternOptions, withVariant } from "#/doc/patterns";
-import type { TShape } from "#/doc/schema";
+import { type TShape } from "#/doc/schema/shape";
 import { clamp } from "#/lib/math";
 
 import { placedListsOf } from "../settings/itemLists";

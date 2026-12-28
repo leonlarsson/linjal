@@ -4,14 +4,9 @@ import { localBoundsOf } from "#/doc/displayList";
 import { makeEdge, newShape } from "#/doc/makers";
 import { PATTERN_COLOR_SETS } from "#/doc/patterns";
 import { smoothLineParts } from "#/doc/patterns/shared/parts";
-import {
-	GlowSchema,
-	PaintSchema,
-	StrokeSchema,
-	SymmetrySchema,
-	type TGradientStop,
-	type TShape,
-} from "#/doc/schema";
+import { GlowSchema, StrokeSchema } from "#/doc/schema/look";
+import { PaintSchema, type TGradientStop } from "#/doc/schema/paint";
+import { SymmetrySchema, type TShape } from "#/doc/schema/shape";
 import { withAlpha } from "#/lib/color";
 import { distance, TAU, type TVec } from "#/lib/math";
 

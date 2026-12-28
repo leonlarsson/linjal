@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { allPlacedOf } from "../finishes/finishSettings";
-import { ShapeSchema } from "../schema";
+import { ShapeSchema } from "../schema/shape";
 
 import {
 	centerAt,

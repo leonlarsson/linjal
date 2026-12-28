@@ -4,18 +4,14 @@ import { lightnessOf } from "#/lib/color";
 import { applyToDirection, clamp, degToRad, multiply, rotation, scaling } from "#/lib/math";
 
 import { LARGEST_SIDE } from "../artboard";
+import { FinishesSchema } from "../finishes/finishSchema";
 import { makeGroup, newDocOf, rectShape } from "../makers";
 import { carriedPattern, makePattern } from "../patterns";
+import { PatternSchema } from "../patterns/patternSchema";
 import { cropOf } from "../patterns/shared/crop";
-import {
-	BackgroundSchema,
-	ColorSchema,
-	FinishesSchema,
-	PatternSchema,
-	type TDoc,
-	type TGroup,
-	type TShape,
-} from "../schema";
+import { BackgroundSchema, type TDoc, type TGroup } from "../schema";
+import { type TShape } from "../schema/shape";
+import { ColorSchema } from "../schema/values";
 
 /**
  * An overprint: a few patterns printed over each other on one sheet, each in an ink of its own

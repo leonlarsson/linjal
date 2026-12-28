@@ -15,7 +15,7 @@ import {
 } from "../geometry/topology";
 import { membersOf } from "../groups";
 import { newDoc } from "../makers";
-import { PatternSchema, type TShape } from "../schema";
+import { type TShape } from "../schema/shape";
 
 import {
 	changedUnderAll,
@@ -44,6 +44,7 @@ import {
 	withPatternAdded,
 	withPatternRemade,
 } from "./index";
+import { PatternSchema } from "./patternSchema";
 import { areaOf, bandStartsOf, sharesOf } from "./shared/parts";
 import { chevronsIn } from "./tilings/tilings";
 

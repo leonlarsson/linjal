@@ -4,10 +4,10 @@ import { parseColor } from "#/lib/color";
 import { IDENTITY } from "#/lib/math";
 
 import type { IDrawGroup } from "../displayList";
-import { FinishSchema, type TFinish } from "../schema";
 
 import { finestAsciiSize, readForTyping, typed, typingGrid } from "./finishAscii";
 import { boxPath, filled, type IFinishSheet, laid } from "./finishParts";
+import { FinishSchema, type TFinish } from "./finishSchema";
 
 const sheet: IFinishSheet = {
 	id: "sheet",

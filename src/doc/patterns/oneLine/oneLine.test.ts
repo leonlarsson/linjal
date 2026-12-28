@@ -15,9 +15,9 @@ import {
 	OneLineCompanionSchema,
 	OneLineFocusSchema,
 	OneLineSchema,
-	PatternSchema,
-	type TShape,
-} from "#/doc/schema";
+} from "#/doc/patterns/oneLine/oneLineSchema";
+import { PatternSchema } from "#/doc/patterns/patternSchema";
+import { type TShape } from "#/doc/schema/shape";
 import { displayListToSvg } from "#/doc/svg/svg";
 import { lightnessOf } from "#/lib/color";
 import type { TVec } from "#/lib/math";

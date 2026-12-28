@@ -1,6 +1,6 @@
 import { addEdge, addPoint } from "#/doc/geometry/network";
 import { newShape } from "#/doc/makers";
-import type { TShape } from "#/doc/schema";
+import { type TShape } from "#/doc/schema/shape";
 import { applyMatrix, distance, type TVec } from "#/lib/math";
 
 import { type ISnap, snap } from "../canvas/snapping";

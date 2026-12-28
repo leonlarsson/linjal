@@ -22,19 +22,17 @@ import {
 	type TPatternMotion,
 	tracksOfMotion,
 } from "#/doc/patterns/motion";
+import { PatternSchema } from "#/doc/patterns/patternSchema";
 import { startingLandformsOf } from "#/doc/patterns/ridgelines/landforms";
+import { RidgelinesWaveSchema } from "#/doc/patterns/ridgelines/ridgelineSchema";
 import { USUAL_HEIGHT } from "#/doc/patterns/ridgelines/ridgelineWaves";
 import { roomOfScanlines } from "#/doc/patterns/scanlines/scanlinesLook";
 import { OWN_KEYS, withOwnScaled } from "#/doc/patterns/settings/ownSettings";
 import { roomOfStyle } from "#/doc/patterns/spectrogram/spectrogramLook";
-import {
-	AnimationSchema,
-	BackgroundSchema,
-	ColorSchema,
-	PatternSchema,
-	RidgelinesWaveSchema,
-	type TShape,
-} from "#/doc/schema";
+import { BackgroundSchema } from "#/doc/schema";
+import { AnimationSchema } from "#/doc/schema/animation";
+import { type TShape } from "#/doc/schema/shape";
+import { ColorSchema } from "#/doc/schema/values";
 import { storedColorOf } from "#/lib/cssColor";
 
 import type { TPatternSettings } from "../commands/patterns";

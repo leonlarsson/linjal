@@ -17,7 +17,8 @@ import {
 	toneBy,
 } from "#/doc/finishes/screenStrokes";
 import { makeGroup, newShapeOf, rectShape } from "#/doc/makers";
-import { MOST_PILL_STRETCH, type TShape } from "#/doc/schema";
+import { MOST_PILL_STRETCH } from "#/doc/schema/look";
+import { type TShape } from "#/doc/schema/shape";
 import { mixColors, parseColor } from "#/lib/color";
 import { clamp, hashToUnit, type IBounds, lerp, mod, seededRandom } from "#/lib/math";
 

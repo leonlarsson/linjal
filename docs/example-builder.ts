@@ -1,7 +1,9 @@
 import { newEffect } from "#/doc/animation/effects";
 import { newId } from "#/doc/ids";
 import { ellipseShape, makeGroup, makePoint, newDoc, newShape } from "#/doc/makers";
-import { FollowSchema, type TDoc, type TShape, type TTrack } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
+import { type TTrack } from "#/doc/schema/animation";
+import { FollowSchema, type TShape } from "#/doc/schema/shape";
 import {
 	box,
 	curves,

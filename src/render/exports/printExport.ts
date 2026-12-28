@@ -8,7 +8,7 @@ import { isRepeating } from "#/doc/patterns/shared/repeats";
 import { writePdf } from "#/doc/pdf/pdfWriter";
 import { POINTS_PER_MM, type TPrintSettings } from "#/doc/print/paper";
 import { floorOf, type IPrintLayout, layOutPrint } from "#/doc/print/printLayout";
-import type { TDoc } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
 import type { IBounds, TMatrix } from "#/lib/math";
 
 import { drawDisplayList, glowPixelsOf } from "../canvas/drawCanvas";

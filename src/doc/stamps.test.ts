@@ -5,7 +5,9 @@ import { applyMatrix, type TVec } from "#/lib/math";
 import { buildDisplayList, sceneOf, stampsOf } from "./displayList";
 import type { TCurve } from "./geometry/bezier";
 import { makeGroup, newDoc, polylineShape, rectShape } from "./makers";
-import { StampsSchema, type TDoc, TrackSchema } from "./schema";
+import { type TDoc } from "./schema";
+import { TrackSchema } from "./schema/animation";
+import { StampsSchema } from "./schema/shape";
 import { stampMatrix, stampSpots } from "./stamps";
 
 const straight = (from: TVec, to: TVec): TCurve => [

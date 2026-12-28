@@ -1,5 +1,5 @@
 import { anchorOfSide, boxWithSideAt, type TSide } from "#/doc/artboard";
-import type { TDoc } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
 import type { IBounds, TVec } from "#/lib/math";
 
 import {

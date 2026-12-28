@@ -1,4 +1,5 @@
-import type { TPaint, TShape } from "../schema";
+import { type TPaint } from "../schema/paint";
+import { type TShape } from "../schema/shape";
 
 /**
  * Which shape is which when a pattern is made again: one keeps the id of the shape it takes the

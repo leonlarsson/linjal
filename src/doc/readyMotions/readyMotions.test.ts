@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { buildDisplayList } from "../displayList";
 import { tidyGroups } from "../groups";
 import { ellipseShape, makeGroup, newDoc, polylineShape, rectShape } from "../makers";
-import { FollowSchema, ReadyMotionSchema, type TDoc, TextSchema, type TShape } from "../schema";
+import { type TDoc } from "../schema";
+import { ReadyMotionSchema } from "../schema/animation";
+import { FollowSchema, TextSchema, type TShape } from "../schema/shape";
 import { displayListToSvg } from "../svg/svg";
 
 import { withWordsInStep } from "./keepUp";

@@ -15,10 +15,11 @@ import {
 import type { IDrawGroup, IDrawItem, IDrawLayer, IPrint } from "../displayList";
 import type { TResolvedPaint } from "../look/paint";
 import { withFlatPixels } from "../pixels/flat";
-import type { TFinish, TGradientStop } from "../schema";
+import { type TGradientStop } from "../schema/paint";
 
 import { boxPath, filled, grownBox, type IFinishSheet, laid, sheetCut } from "./finishParts";
 import { BARE_GROUND } from "./finishReading";
+import { type TFinish } from "./finishSchema";
 
 /**
  * A misprint: the picture taken apart into the plates it would be printed from, each laid down a

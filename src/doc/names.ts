@@ -1,4 +1,4 @@
-import type { TShape } from "./schema";
+import { type TShape } from "./schema/shape";
 
 /** The names shapes are given as they're drawn: a second one of a kind gets a number. */
 const DRAWN_NAMES = new Set([

@@ -7,14 +7,10 @@ import { LARGEST_SIDE } from "../artboard";
 import { isStraightEdge } from "../geometry/bezier";
 import { newDocOf, polylineShape } from "../makers";
 import { makePattern, patternKindOf } from "../patterns";
-import {
-	BackgroundSchema,
-	ColorSchema,
-	PatternSchema,
-	type TDoc,
-	type TGroup,
-	type TShape,
-} from "../schema";
+import { PatternSchema } from "../patterns/patternSchema";
+import { BackgroundSchema, type TDoc, type TGroup } from "../schema";
+import { type TShape } from "../schema/shape";
+import { ColorSchema } from "../schema/values";
 
 import {
 	circleOf,

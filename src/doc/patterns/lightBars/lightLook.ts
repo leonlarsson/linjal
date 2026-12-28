@@ -1,6 +1,10 @@
 import type { z } from "zod";
 
-import { LIGHT_LAYOUTS, LIGHT_SHAPES, LightRowSchema } from "#/doc/schema";
+import {
+	LIGHT_LAYOUTS,
+	LIGHT_SHAPES,
+	LightRowSchema,
+} from "#/doc/patterns/lightBars/lightBarSchema";
 import { clamp, seededRandom, type TVec } from "#/lib/math";
 
 import type { TPatternOptions } from "../shared/parts";

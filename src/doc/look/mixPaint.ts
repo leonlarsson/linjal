@@ -1,7 +1,7 @@
 import { mixColors } from "#/lib/color";
 import { lerp } from "#/lib/math";
 
-import type { TGradientStop, TPaint } from "../schema";
+import { type TGradientStop, type TPaint } from "../schema/paint";
 
 import { hasStops, type TStopsPaint } from "./paint";
 

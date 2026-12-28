@@ -1,4 +1,4 @@
-import type { TDoc } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
 
 import { isOpenAlready, openOnArrival, startDoc } from "../keeping/persistence";
 

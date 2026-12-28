@@ -1,5 +1,5 @@
 import type { ISize } from "#/doc/artboard";
-import type { TDoc } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
 import { STARTERS } from "#/doc/starters";
 
 /**

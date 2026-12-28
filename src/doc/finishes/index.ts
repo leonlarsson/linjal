@@ -4,7 +4,6 @@ import { clamp, degToRad, mod, seededRandom, type TVec } from "#/lib/math";
 import type { IDrawGroup, IDrawItem, IDrawLayer } from "../displayList";
 import { SPECK_ACROSS, SPECK_TILE } from "../look/specks";
 import { noiseField } from "../patterns/shared/parts";
-import type { TFinish, TFinishKind } from "../schema";
 
 import { readForTyping, typed, typingGrid } from "./finishAscii";
 import { behindGlass } from "./finishGlass";
@@ -24,6 +23,7 @@ import {
 import { type IPrintedIn, inPixels, pixelGrid, readForPixels, shadesIn } from "./finishPixels";
 import { misprinted, recolored } from "./finishPlates";
 import { shareSeen } from "./finishReading";
+import { type TFinish, type TFinishKind } from "./finishSchema";
 import { screened } from "./finishScreen";
 import { splitApart } from "./finishSplit";
 

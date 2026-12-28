@@ -4,7 +4,8 @@ import { symmetryMatrices } from "../displayList";
 import { paintOfSurface, topologyOf } from "../geometry/topology";
 import { mainColorOf } from "../look/paint";
 import { applySymmetry } from "../operations";
-import type { TPaint, TShape, TStrokePaint } from "../schema";
+import { type TPaint, type TStrokePaint } from "../schema/paint";
+import { type TShape } from "../schema/shape";
 
 import {
 	bareCopyOf,

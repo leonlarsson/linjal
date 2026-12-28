@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_PATTERN, makePattern, type TPatternOptions, withVariant } from "#/doc/patterns";
-import { MAP_LANDS, MAP_PIECES, MAP_STYLES, MapSchema } from "#/doc/schema";
+import { MAP_LANDS, MAP_PIECES, MAP_STYLES, MapSchema } from "#/doc/patterns/map/mapSchema";
 
 import { mapStyleOf, newMapPiece, whyNoMapFlow } from "./map";
 import { makeSheet } from "./mapSheet";

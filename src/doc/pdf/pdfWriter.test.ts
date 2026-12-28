@@ -2,6 +2,7 @@ import { inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
 import { buildDisplayList, type IDrawLayer } from "../displayList";
+import { FinishesSchema } from "../finishes/finishSchema";
 import {
 	ellipseShape,
 	makeEdge,
@@ -12,7 +13,10 @@ import {
 	rectShape,
 } from "../makers";
 import { makePattern, randomPattern } from "../patterns";
-import { FinishesSchema, StrokeSchema, type TDoc, type TPaint, type TShape } from "../schema";
+import { type TDoc } from "../schema";
+import { StrokeSchema } from "../schema/look";
+import { type TPaint } from "../schema/paint";
+import { type TShape } from "../schema/shape";
 
 import { drawsAddAsScreen, picturesIn } from "./pdfArtwork";
 import { type IPrintMarks, writePdf } from "./pdfWriter";

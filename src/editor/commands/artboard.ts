@@ -8,7 +8,7 @@ import {
 	type TAnchor,
 	withArtboard,
 } from "#/doc/artboard";
-import type { TDoc } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
 import { keepOnHotReload } from "#/lib/hot";
 import type { IBounds } from "#/lib/math";
 

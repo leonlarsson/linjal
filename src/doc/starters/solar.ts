@@ -12,17 +12,10 @@ import {
 	newShape,
 	polygonShape,
 } from "../makers";
-import {
-	FollowSchema,
-	type TDoc,
-	type TFollow,
-	type TGroup,
-	type TPaint,
-	TrailSchema,
-	type TShape,
-	type TTrack,
-	type TTrail,
-} from "../schema";
+import { type TDoc, type TGroup } from "../schema";
+import { type TTrack } from "../schema/animation";
+import { type TPaint } from "../schema/paint";
+import { FollowSchema, type TFollow, TrailSchema, type TShape, type TTrail } from "../schema/shape";
 
 import {
 	along,

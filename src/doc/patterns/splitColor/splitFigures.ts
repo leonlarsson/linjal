@@ -1,4 +1,5 @@
-import { SPLIT_FIGURES, type TPattern } from "#/doc/schema";
+import { type TPattern } from "#/doc/patterns/patternSchema";
+import { SPLIT_FIGURES } from "#/doc/patterns/splitColor/splitColorSchema";
 import { LETTERING } from "#/doc/starters/lettering";
 import { flattenSubpath, parsePathData } from "#/doc/svg/svgPath";
 import { lerp, TAU, type TVec } from "#/lib/math";

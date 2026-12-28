@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { TKeyframe, TTrack } from "../schema";
+import { type TKeyframe, type TTrack } from "../schema/animation";
 
 import { repeatKeys, reverseKeys, spanOfKeys, stretchedTimes } from "./retimeKeys";
 

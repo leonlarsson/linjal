@@ -6,7 +6,7 @@ import {
 	startingSettingsOf,
 	type TPatternOptions,
 } from "#/doc/patterns";
-import { CityCloudsSchema, CityColorSetSchema } from "#/doc/schema";
+import { CityCloudsSchema, CityColorSetSchema } from "#/doc/patterns/city/citySchema";
 import { parseColor } from "#/lib/color";
 
 import { placedListsOf } from "../settings/itemLists";

@@ -1,4 +1,4 @@
-import { MOST_PLANTS, MOST_SPECIES } from "#/doc/schema";
+import { MOST_PLANTS, MOST_SPECIES } from "#/doc/patterns/botanical/botanicalSchema";
 
 import {
 	freeIdIn,

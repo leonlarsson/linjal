@@ -1,5 +1,6 @@
 import { makeEdge, newShapeOf } from "#/doc/makers";
-import type { TDotShape, TPoint, TShape } from "#/doc/schema";
+import { type TDotShape } from "#/doc/schema/look";
+import { type TPoint, type TShape } from "#/doc/schema/shape";
 import { lerp, seededRandom, type TVec } from "#/lib/math";
 
 import {

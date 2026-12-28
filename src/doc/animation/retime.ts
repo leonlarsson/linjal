@@ -1,5 +1,5 @@
 import { paced } from "../pixels/frames";
-import type { TDoc } from "../schema";
+import { type TDoc } from "../schema";
 
 import { retimedClips } from "./clips";
 

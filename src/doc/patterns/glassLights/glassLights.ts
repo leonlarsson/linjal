@@ -1,5 +1,6 @@
 import { makeGroup, newShape, rectShape } from "#/doc/makers";
-import type { TEdge, TGradientStop, TPoint, TShape } from "#/doc/schema";
+import { type TGradientStop } from "#/doc/schema/paint";
+import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
 import { lightnessOf } from "#/lib/color";
 import { clamp, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
 

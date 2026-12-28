@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { FinishesSchema } from "../finishes/finishSchema";
 import { newShape } from "../makers";
 import { copyOfShape } from "../operations";
-import { FinishesSchema, type TShape } from "../schema";
+import { type TShape } from "../schema/shape";
 
 import { callingBySize, newIdsIn, pairedPlaces, placesAsMade } from "./ids";
 import { makePattern, randomPattern, withPatternRemade } from "./index";

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildDisplayList, sceneOf } from "../displayList";
 import { makeGroup, newDoc, newShape, polylineShape } from "../makers";
-import { FollowSchema, TrailSchema } from "../schema";
+import { FollowSchema, TrailSchema } from "../schema/shape";
 import { measurePath } from "../text/textOnPath";
 
 import { distanceOfShare, shareAlong, startFor, trailRuns } from "./follow";

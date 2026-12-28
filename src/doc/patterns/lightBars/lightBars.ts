@@ -1,11 +1,7 @@
 import { makeGroup, newShape, rectShape } from "#/doc/makers";
-import {
-	LightBarsSchema,
-	type TEdge,
-	type TGradientStop,
-	type TPoint,
-	type TShape,
-} from "#/doc/schema";
+import { LightBarsSchema } from "#/doc/patterns/lightBars/lightBarSchema";
+import { type TGradientStop } from "#/doc/schema/paint";
+import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
 import { lightnessOf, mixColors, withAlpha } from "#/lib/color";
 import { clamp, lerp, type TVec } from "#/lib/math";
 

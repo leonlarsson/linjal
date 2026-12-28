@@ -6,7 +6,8 @@ import { GRAIN_TILE, grainDataUrl } from "../look/grain";
 import { conicWedges, type ISpecksPaint, type TResolvedPaint } from "../look/paint";
 import { SPECK_TILE, speckUrl } from "../look/specks";
 import { pictureUrl } from "../pixels/draw";
-import type { TBlend, TEaseCurve } from "../schema";
+import { type TEaseCurve } from "../schema/animation";
+import { type TBlend } from "../schema/look";
 import { numberOf, shortColor } from "../svg/compactSvg";
 
 import { withFewerPoints } from "./fewerPoints";

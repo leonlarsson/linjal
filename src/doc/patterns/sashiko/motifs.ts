@@ -1,4 +1,4 @@
-import { SASHIKO_MOTIF_IDS } from "#/doc/schema";
+import { SASHIKO_MOTIF_IDS } from "#/doc/patterns/sashiko/sashikoSchema";
 import { distance, seededRandom, TAU, type TVec } from "#/lib/math";
 
 /**

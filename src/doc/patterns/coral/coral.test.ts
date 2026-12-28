@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_PATTERN, makePattern, type TPatternOptions } from "#/doc/patterns";
-import { CORAL_DRAWN, CORAL_STYLES, CoralSchema } from "#/doc/schema";
+import { CORAL_DRAWN, CORAL_STYLES, CoralSchema } from "#/doc/patterns/coral/coralSchema";
 
 import { coralLife, spacedOut, turnOf } from "./coralGrowth";
 

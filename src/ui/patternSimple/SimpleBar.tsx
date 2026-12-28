@@ -1,6 +1,7 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import type { ComponentProps } from "react";
 
+import { type TFinish } from "#/doc/finishes/finishSchema";
 import {
 	colorSetPatch,
 	type IColorSet,
@@ -8,7 +9,6 @@ import {
 	type TPatternKind,
 	withKind,
 } from "#/doc/patterns";
-import type { TFinish } from "#/doc/schema";
 import type { TPatternSettings } from "#/editor/commands/patterns";
 import type { IPatternExample } from "#/editor/examples/patternExamples";
 

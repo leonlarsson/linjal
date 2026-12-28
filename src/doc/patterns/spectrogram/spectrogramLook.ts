@@ -1,10 +1,10 @@
+import { type TPattern } from "#/doc/patterns/patternSchema";
 import {
 	MOST_SPECTROGRAM_VOICES,
 	SPECTROGRAM_SOUNDS,
 	SpectrogramSchema,
 	SpectrogramVoiceSchema,
-	type TPattern,
-} from "#/doc/schema";
+} from "#/doc/patterns/spectrogram/spectrogramSchema";
 import { clamp, seededRandom } from "#/lib/math";
 
 import type { TPatternOptions } from "../shared/parts";

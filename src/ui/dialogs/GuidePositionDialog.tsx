@@ -1,7 +1,7 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useRef } from "react";
 
-import type { TGuide } from "#/doc/schema";
+import { type TGuide } from "#/doc/schema";
 import { setGuidePosition } from "#/editor/commands/guides";
 import { useEditor } from "#/editor/store/store";
 

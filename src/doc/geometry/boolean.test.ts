@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ellipseShape, polylineShape, rectShape } from "../makers";
-import type { TShape } from "../schema";
+import { type TShape } from "../schema/shape";
 
 import { signedArea } from "./bezier";
 import { combineShapes, type ICombined, type TBooleanKind } from "./boolean";

@@ -5,7 +5,7 @@ import { parseColor } from "#/lib/color";
 import { buildDisplayList, sceneOf } from "../displayList";
 import { indexShape, polygonsOfSurface } from "../geometry/topology";
 import { ellipseShape, makeEdge, newDoc, polylineShape, rectShape } from "../makers";
-import { FacetsSchema, LightSchema } from "../schema";
+import { FacetsSchema, LightSchema } from "../schema/look";
 
 import { facetColorsOf } from "./facets";
 

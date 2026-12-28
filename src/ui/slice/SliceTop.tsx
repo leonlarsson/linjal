@@ -1,4 +1,4 @@
-import type { TDoc } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
 import type { TSliceSize } from "#/doc/slice/slice";
 
 import { DocExportMenu } from "../export/DocExportMenu";

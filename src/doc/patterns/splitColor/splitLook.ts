@@ -1,4 +1,4 @@
-import { SPLIT_FIGURES, SplitFigureSchema } from "#/doc/schema";
+import { SPLIT_FIGURES, SplitFigureSchema } from "#/doc/patterns/splitColor/splitColorSchema";
 import { type IBounds, lerp, seededRandom } from "#/lib/math";
 
 import type { TPatternOptions } from "../shared/parts";

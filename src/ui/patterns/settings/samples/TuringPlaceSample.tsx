@@ -1,4 +1,4 @@
-import type { TTuringPlace } from "#/doc/schema";
+import { type TTuringPlace } from "#/doc/patterns/turing/turingSchema";
 
 import styles from "../PatternSettings.module.css";
 

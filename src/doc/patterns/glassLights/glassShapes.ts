@@ -1,4 +1,4 @@
-import { GLASS_SHAPES } from "#/doc/schema";
+import { GLASS_SHAPES } from "#/doc/patterns/glassLights/glassLightSchema";
 import { mod, seededRandom, TAU } from "#/lib/math";
 
 import { throwOfId } from "../shared/parts";

@@ -1,4 +1,4 @@
-import { FIGURE_WORDS, MOST_FIGURE_CARDS } from "#/doc/schema";
+import { FIGURE_WORDS, MOST_FIGURE_CARDS } from "#/doc/patterns/figures/figureSchema";
 
 import { oneColor } from "../sashiko/sashikoSettings";
 import {

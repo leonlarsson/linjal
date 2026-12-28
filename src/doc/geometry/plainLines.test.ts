@@ -5,7 +5,7 @@ import { seededRandom, type TVec } from "#/lib/math";
 import { buildDisplayList, localBoundsOf } from "../displayList";
 import { makeEdge, makePoint, newDoc, newShape } from "../makers";
 import { numberedIds } from "../patterns/shared/parts";
-import type { TEdge, TPoint, TShape } from "../schema";
+import { type TEdge, type TPoint, type TShape } from "../schema/shape";
 
 import { isPlainLines, walkPlainLines } from "./plainLines";
 

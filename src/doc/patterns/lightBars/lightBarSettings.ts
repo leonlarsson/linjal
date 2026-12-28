@@ -1,4 +1,4 @@
-import { MOST_LIGHT_ROWS } from "#/doc/schema";
+import { MOST_LIGHT_ROWS } from "#/doc/patterns/lightBars/lightBarSchema";
 
 import {
 	freeIdIn,

@@ -14,6 +14,7 @@ import {
 import { flushSync } from "react-dom";
 
 import { FINISH_LOOKS } from "#/doc/finishes/finishLooks";
+import { type TFinish } from "#/doc/finishes/finishSchema";
 import {
 	allPlacedOf,
 	FINISH_WORDS,
@@ -128,6 +129,7 @@ import {
 	ROSETTE_SETTINGS,
 	ribbonIdOf,
 } from "#/doc/patterns/guilloche/guillocheSettings";
+import { HeatSchema } from "#/doc/patterns/heatMap/heatSchema";
 import {
 	CONNECTION_SETTINGS,
 	HOTSPOT_SETTINGS,
@@ -263,7 +265,6 @@ import {
 	type TWeaveStripe,
 	withStripeColors,
 } from "#/doc/patterns/weave/weaveStripes";
-import { HeatSchema, type TFinish } from "#/doc/schema";
 import { announce } from "#/editor/asking/announce";
 import {
 	readSettingsMode,

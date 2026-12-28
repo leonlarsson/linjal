@@ -10,7 +10,8 @@ import { curveOfEdge, isInsidePolygons, nearestOnCurve } from "#/doc/geometry/be
 import { paintOfSurface, polygonsOfSurface } from "#/doc/geometry/topology";
 import { sharesOfEdge } from "#/doc/geometry/widthProfile";
 import { pictureOf, placeAt } from "#/doc/pixels/draw";
-import { PILL_STRETCH, type TShape } from "#/doc/schema";
+import { PILL_STRETCH } from "#/doc/schema/look";
+import { type TShape } from "#/doc/schema/shape";
 import {
 	applyMatrix,
 	boundsOf,

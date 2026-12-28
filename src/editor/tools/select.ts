@@ -11,7 +11,8 @@ import {
 } from "#/doc/groups";
 import { moveOrigin } from "#/doc/operations";
 import { wordOfLetters } from "#/doc/readyMotions/keepUp";
-import type { TDoc, TShape } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
+import { type TShape } from "#/doc/schema/shape";
 import {
 	angleOf,
 	applyMatrix,

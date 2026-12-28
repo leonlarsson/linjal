@@ -5,7 +5,7 @@ import {
 	type TCircuitBoard,
 	type TCircuitPart,
 	type TCircuitStyle,
-} from "#/doc/schema";
+} from "#/doc/patterns/circuitBoard/circuitSchema";
 import { lightnessOf, mixColors } from "#/lib/color";
 import { clamp, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
 

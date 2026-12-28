@@ -46,6 +46,7 @@ import {
 } from "./finishes/finishInk";
 import { grownBox, type IFinishSheet, unitOf } from "./finishes/finishParts";
 import { shadesIn } from "./finishes/finishPixels";
+import { type TFinish, type TFinishSheet } from "./finishes/finishSchema";
 import { unfinishedMarginOf } from "./finishes/finishSheet";
 import {
 	curveLength,
@@ -91,22 +92,17 @@ import { makePattern } from "./patterns";
 import { withPatternsAt } from "./patterns/motion";
 import { pictureOf, recoloredPicture } from "./pixels/draw";
 import { frameAt } from "./pixels/frames";
+import { type TBackground, type TDoc, type TGroup } from "./schema";
+import { PILL_STRETCH, type TBlend } from "./schema/look";
+import { type TPaint } from "./schema/paint";
 import {
-	PILL_STRETCH,
-	type TBackground,
-	type TBlend,
-	type TDoc,
 	type TEdge,
-	type TFinish,
-	type TFinishSheet,
 	type TFollow,
-	type TGroup,
-	type TPaint,
 	type TPoint,
 	type TShape,
 	type TTrail,
 	type TTransform,
-} from "./schema";
+} from "./schema/shape";
 import { looseStampSpots, stampMatrix, stampSpots } from "./stamps";
 import { characterMark } from "./text/characters";
 import { measurePath, outlineAlong, sizedCurves, type TMeasuredPath } from "./text/textOnPath";

@@ -1,6 +1,6 @@
 import { poseBackground } from "#/doc/animation/pose";
 import { mainColorOf } from "#/doc/look/paint";
-import type { TPaint } from "#/doc/schema";
+import { type TPaint } from "#/doc/schema/paint";
 
 import { copiesOfPosed, hitInShape, shapeAt } from "../canvas/hitTest";
 import { setOverlay, toolOverlay } from "../canvas/toolOverlay";

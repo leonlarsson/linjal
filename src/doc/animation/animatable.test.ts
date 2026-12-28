@@ -10,7 +10,7 @@ import {
 	mirrorSideOf,
 	setMirrorSide,
 } from "../operations";
-import { FollowSchema } from "../schema";
+import { FollowSchema } from "../schema/shape";
 import { createLitGemDoc } from "../starters/litGem";
 
 import {

@@ -1,5 +1,5 @@
 import { membersOf } from "#/doc/groups";
-import type { TDoc } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
 import { setOverlay } from "#/editor/canvas/toolOverlay";
 import { useEditor } from "#/editor/store/store";
 import { pickShape } from "#/editor/tools/select";

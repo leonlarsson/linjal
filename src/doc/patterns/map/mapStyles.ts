@@ -1,4 +1,4 @@
-import type { TMapStyle } from "#/doc/schema";
+import { type TMapStyle } from "#/doc/patterns/map/mapSchema";
 import { mixColors, withAlpha } from "#/lib/color";
 import { clamp, lerp, mod, type TVec } from "#/lib/math";
 

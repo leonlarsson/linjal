@@ -2,7 +2,7 @@ import type { z } from "zod";
 
 import { surfaceKeyOf } from "#/doc/geometry/topology";
 import { newShapeOf } from "#/doc/makers";
-import type { ShapeSchema, TEdge, TPoint, TShape } from "#/doc/schema";
+import { type ShapeSchema, type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
 import { letterWidth, type TLetterFace } from "#/doc/text/characters";
 import { clamp, lerp, TAU, type TVec } from "#/lib/math";
 

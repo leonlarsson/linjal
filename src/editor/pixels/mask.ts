@@ -2,7 +2,7 @@ import { create } from "zustand";
 
 import type { TPixels } from "#/doc/pixels/schema";
 import type { IMask } from "#/doc/pixels/selection";
-import type { TDoc } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
 import { keepOnHotReload } from "#/lib/hot";
 
 import { requestRedraw } from "../canvas/toolOverlay";

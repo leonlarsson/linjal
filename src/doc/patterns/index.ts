@@ -27,70 +27,50 @@ import { membersOf } from "../groups";
 import { newId } from "../ids";
 import { colorOfGradientAt, type TGradientPaint } from "../look/paint";
 import { makeEdge, makeGroup, makePoint, newShapeOf, rectShape } from "../makers";
-import {
-	AsciiSchema,
-	BotanicalSchema,
-	CircuitBoardSchema,
-	CitySchema,
-	CoralSchema,
-	DitherSchema,
-	EngravingSchema,
-	FacetsSchema,
-	FiguresSchema,
-	GlassLightsSchema,
-	GrowthSchema,
-	GuillocheSchema,
-	HeatSchema,
-	LightBarsSchema,
-	MapSchema,
-	NuIndustrialSchema,
-	OneLineSchema,
-	OpArtSchema,
-	PixelLandSchema,
-	ReadoutsSchema,
-	RidgelinesOrbSchema,
-	RidgelinesSchema,
-	SashikoSchema,
-	ScanlinesSchema,
-	SpectrogramSchema,
-	SplitSchema,
-	type TDoc,
-	type TGroup,
-	type TPaint,
-	type TPattern,
-	TruchetSchema,
-	type TShape,
-	type TTransform,
-	TuringSchema,
-	WeaveSchema,
-} from "../schema";
+import { type TDoc, type TGroup } from "../schema";
+import { FacetsSchema } from "../schema/look";
+import { type TPaint } from "../schema/paint";
+import { type TShape, type TTransform } from "../schema/shape";
 import { filledShapeFromPathData } from "../svg/svgPath";
 
 import { ASCII_SCENE_NAMES, ascii as asciiDrawn, asciiLook, finestCharacter } from "./ascii/ascii";
+import { AsciiSchema } from "./ascii/asciiSchema";
 import { botanicalIn, PLANTS_PER_SQUARE } from "./botanical/botanical";
 import { BOTANICAL_COLORS, botanicalLook, plantColorsOf } from "./botanical/botanicalLooks";
+import { BotanicalSchema } from "./botanical/botanicalSchema";
 import {
 	CIRCUIT_NAMES,
 	circuitBoard,
 	circuitLook,
 	finestCircuit,
 } from "./circuitBoard/circuitBoard";
+import { CircuitBoardSchema } from "./circuitBoard/circuitSchema";
 import { isometricCityIn } from "./city/city";
 import { CITY_CELLS } from "./city/cityBuilt";
 import { cityLook } from "./city/cityPlaces";
+import { CitySchema } from "./city/citySchema";
 import { CITY_LISTS, type TCityList } from "./city/cityThings";
 import { CORAL_NAMES, coral, coralLook, finestCoral, whyNoCoralAngle } from "./coral/coral";
+import { CoralSchema } from "./coral/coralSchema";
 import { ditherIn } from "./dither/dither";
+import { DitherSchema } from "./dither/ditherSchema";
 import { engravingIn } from "./engraving/engraving";
 import { engravingLook, PICTURED_ENGRAVING, withEngravingStyle } from "./engraving/engravingLook";
+import { EngravingSchema } from "./engraving/engravingSchema";
+import { FiguresSchema } from "./figures/figureSchema";
 import { FIGURE_NAMES, figures as figuresDrawn, figuresLook } from "./figures/figures";
 import { glassLightsLook } from "./glassLights/glassLayout";
+import { GlassLightsSchema } from "./glassLights/glassLightSchema";
 import { glassLights as glassLightsDrawn } from "./glassLights/glassLights";
 import { grownIn } from "./growth/grown";
+import { GrowthSchema } from "./growth/growthSchema";
 import { guillocheIn } from "./guilloche/guilloche";
 import { guillocheLook, partsOfStyle, withGuillocheStyle } from "./guilloche/guillocheLook";
+import { GuillocheSchema } from "./guilloche/guillocheSchema";
 import { heatmapIn } from "./heatMap/heat";
+import { HeatSchema } from "./heatMap/heatSchema";
 import { callingBySize, newIdsIn, pairedPlaces, placesAsMade } from "./ids";
+import { LightBarsSchema } from "./lightBars/lightBarSchema";
 import { lightBars as lightBarsIn } from "./lightBars/lightBars";
 import { lightBarsLook } from "./lightBars/lightLook";
 import {
@@ -103,13 +83,19 @@ import {
 	whyNoMapAngle,
 	withMapStyle,
 } from "./map/map";
+import { MapSchema } from "./map/mapSchema";
 import { finestNuIndustrial, nuIndustrialIn } from "./nuIndustrial/nuIndustrial";
+import { NuIndustrialSchema } from "./nuIndustrial/nuIndustrialSchema";
 import { oneLineIn } from "./oneLine/oneLine";
 import { MOST_SQUARES } from "./oneLine/oneLineCourse";
 import { ONE_LINE_COLORS, withOneLineLook } from "./oneLine/oneLineLooks";
+import { OneLineSchema } from "./oneLine/oneLineSchema";
 import { opArtIn } from "./opArt/opArt";
 import { opArtLook, withOpArtStyle } from "./opArt/opArtLook";
+import { OpArtSchema } from "./opArt/opArtSchema";
+import { type TPattern } from "./patternSchema";
 import { pixelLandIn } from "./pixelLand/pixelLand";
+import { PixelLandSchema } from "./pixelLand/pixelLandSchema";
 import {
 	MOST_PIXEL_COLORS,
 	NO_LAND_COLORS,
@@ -120,12 +106,16 @@ import {
 import { screenPlaceOf } from "./pixelLand/pixelScreen";
 import { LAND_STYLES } from "./pixelLand/pixelThings";
 import { LAND_STEPS } from "./pixelLand/pixelTime";
+import { ReadoutsSchema } from "./readouts/readoutSchema";
 import { readouts as readoutsDrawn, readoutsLook } from "./readouts/readouts";
 import { withLandStyle } from "./ridgelines/landforms";
+import { RidgelinesOrbSchema, RidgelinesSchema } from "./ridgelines/ridgelineSchema";
 import { ridgelinesIn, ridgelinesLook } from "./ridgelines/ridgelines";
 import { threadsOn } from "./sashiko/cloth";
 import { finestSashiko, sashikoIn } from "./sashiko/sashiko";
+import { SashikoSchema } from "./sashiko/sashikoSchema";
 import { MOTIF_OPTIONS } from "./sashiko/sashikoSettings";
+import { ScanlinesSchema } from "./scanlines/scanlineSchema";
 import { scanlines as scanlinesIn } from "./scanlines/scanlines";
 import {
 	lightsFrom,
@@ -214,7 +204,9 @@ import {
 	spectrogramLook,
 	withSpectrogramStyle,
 } from "./spectrogram/spectrogramLook";
+import { SpectrogramSchema } from "./spectrogram/spectrogramSchema";
 import { finestSplitSize, splitColor as splitColorIn } from "./splitColor/splitColor";
+import { SplitSchema } from "./splitColor/splitColorSchema";
 import { splitColorLook } from "./splitColor/splitLook";
 import {
 	bricksIn,
@@ -228,11 +220,14 @@ import {
 	quiltIn,
 	twistedRaysIn,
 } from "./tilings/tilings";
+import { TruchetSchema } from "./tilings/truchetSchema";
 import { finestTuring, TURING_NAMES, turing as turingDrawn, turingLook } from "./turing/turing";
+import { TuringSchema } from "./turing/turingSchema";
 import { weaveIn } from "./weave/weave";
 import { WEAVE_STYLES } from "./weave/weaveDrafts";
 import { finestWeave } from "./weave/weaveLays";
 import { withWeaveLook } from "./weave/weaveLooks";
+import { WeaveSchema } from "./weave/weaveSchema";
 
 /**
  * Patterns made from settings: a tiling of cells, bands stacked back to front, shapes strewn

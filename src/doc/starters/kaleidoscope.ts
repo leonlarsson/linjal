@@ -10,7 +10,9 @@ import {
 	newShape,
 	polygonShape,
 } from "../makers";
-import type { TDoc, TGroup, TShape, TSymmetry, TTrack } from "../schema";
+import { type TDoc, type TGroup } from "../schema";
+import { type TTrack } from "../schema/animation";
+import { type TShape, type TSymmetry } from "../schema/shape";
 
 import { along, fading, profile } from "./solarKit";
 import { curves, glow, NO_STROKE, patch, stroke, track } from "./streetKit";

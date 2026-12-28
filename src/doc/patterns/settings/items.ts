@@ -1,4 +1,4 @@
-import { type TPattern } from "#/doc/schema";
+import { type TPattern } from "#/doc/patterns/patternSchema";
 import { type TVec } from "#/lib/math";
 
 import { type IOwnNumber } from "./kinds";

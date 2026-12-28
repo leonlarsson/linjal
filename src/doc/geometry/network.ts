@@ -2,7 +2,7 @@ import { addTo } from "#/lib/maps";
 import { add, distance, lerp, scale, sub, type TVec } from "#/lib/math";
 
 import { newId } from "../ids";
-import type { TEdge, TPoint, TShape } from "../schema";
+import { type TEdge, type TPoint, type TShape } from "../schema/shape";
 
 import {
 	curveOfEdge,

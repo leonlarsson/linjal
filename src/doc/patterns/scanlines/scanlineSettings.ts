@@ -4,7 +4,7 @@ import {
 	MOST_SCANLINES_STROKES,
 	ScanlinesGhostSchema,
 	ScanlinesStrokeSchema,
-} from "#/doc/schema";
+} from "#/doc/patterns/scanlines/scanlineSchema";
 import { clamp } from "#/lib/math";
 
 import {

@@ -5,21 +5,11 @@ import { clamp } from "#/lib/math";
 import { defOf, innerOf } from "../checking/schemaWalk";
 import { paintOfSurface } from "../geometry/topology";
 import { patternSettingName } from "../patterns";
-import {
-	BackgroundSchema,
-	ColorSchema,
-	DOCUMENT_ID,
-	GroupSchema,
-	type IDocOwner,
-	PaintSchema,
-	PatternColorSchema,
-	ShapeSchema,
-	StrokePaintSchema,
-	type TGroup,
-	type TKeyValue,
-	type TPaint,
-	type TShape,
-} from "../schema";
+import { BackgroundSchema, DOCUMENT_ID, GroupSchema, type IDocOwner, type TGroup } from "../schema";
+import { type TKeyValue } from "../schema/animation";
+import { PaintSchema, StrokePaintSchema, type TPaint } from "../schema/paint";
+import { ShapeSchema, type TShape } from "../schema/shape";
+import { ColorSchema, PatternColorSchema } from "../schema/values";
 
 import { EFFECTS } from "./effects";
 

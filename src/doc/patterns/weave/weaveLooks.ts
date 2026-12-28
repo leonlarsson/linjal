@@ -1,4 +1,5 @@
-import { type TPattern, WeaveSchema } from "#/doc/schema";
+import { type TPattern } from "#/doc/patterns/patternSchema";
+import { WeaveSchema } from "#/doc/patterns/weave/weaveSchema";
 import { lightnessOf } from "#/lib/color";
 
 import { type IDraft, randomDraft, rowsOfDraft } from "./weaveDrafts";

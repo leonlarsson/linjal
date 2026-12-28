@@ -1,6 +1,6 @@
 import type { ISize } from "#/doc/artboard";
 import { newDoc } from "#/doc/makers";
-import { AnimationSchema } from "#/doc/schema";
+import { AnimationSchema } from "#/doc/schema/animation";
 
 import {
 	DRAWING_GROUND,

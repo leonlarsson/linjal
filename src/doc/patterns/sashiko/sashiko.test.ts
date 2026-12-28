@@ -10,7 +10,8 @@ import {
 	whyLineStyleIsOff,
 	withKind,
 } from "#/doc/patterns";
-import { SashikoSchema, type TShape } from "#/doc/schema";
+import { SashikoSchema } from "#/doc/patterns/sashiko/sashikoSchema";
+import { type TShape } from "#/doc/schema/shape";
 import { lightnessOf } from "#/lib/color";
 import type { TVec } from "#/lib/math";
 

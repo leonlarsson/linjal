@@ -16,7 +16,8 @@ import {
 import { carryOverSurfaces, freshTopologyOf, surfaceAt, topologyOf } from "./geometry/topology";
 import { gridShape, newDoc, polygonShape, polylineShape, rectShape } from "./makers";
 import { fanSurfaces } from "./operations";
-import { DOCUMENT_ID, DocSchema, TextSchema } from "./schema";
+import { DOCUMENT_ID, DocSchema } from "./schema";
+import { TextSchema } from "./schema/shape";
 import { STARTERS } from "./starters";
 import { displayListToSvg } from "./svg/svg";
 

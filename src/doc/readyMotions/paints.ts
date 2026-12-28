@@ -5,7 +5,9 @@ import { surfaceProperty } from "../animation/animatable";
 import { localBoundsOf, symmetryMatrices } from "../displayList";
 import { curveOfEdge, pointOnCurve } from "../geometry/bezier";
 import { hasStops, mainColorOf } from "../look/paint";
-import type { TEaseCurve, TPaint, TShape, TStrokePaint } from "../schema";
+import { type TEaseCurve } from "../schema/animation";
+import { type TPaint, type TStrokePaint } from "../schema/paint";
+import { type TShape } from "../schema/shape";
 
 import { placeOnPage } from "./parts";
 import type { IMotionKey } from "./timing";

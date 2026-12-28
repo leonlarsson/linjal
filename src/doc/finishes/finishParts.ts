@@ -14,7 +14,8 @@ import { rectPath, type TPath, transformPath } from "../geometry/path";
 import type { TResolvedPaint } from "../look/paint";
 import type { TSpeckTile } from "../look/specks";
 import { noiseField } from "../patterns/shared/parts";
-import type { TBlend, TGradientStop } from "../schema";
+import { type TBlend } from "../schema/look";
+import { type TGradientStop } from "../schema/paint";
 
 import { areaOver, fieldOver } from "./finishField";
 import type { IInkReading } from "./finishInk";

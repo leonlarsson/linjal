@@ -1,4 +1,8 @@
-import { CIRCUIT_PARTS, MOST_CIRCUIT_PARTS, type TCircuitPart } from "#/doc/schema";
+import {
+	CIRCUIT_PARTS,
+	MOST_CIRCUIT_PARTS,
+	type TCircuitPart,
+} from "#/doc/patterns/circuitBoard/circuitSchema";
 
 import { freeIdIn, type IPlacedList, keptShare, percent, type TSettings } from "../settings/items";
 import { type IOwnGroup, type TOwnSetting } from "../settings/kinds";

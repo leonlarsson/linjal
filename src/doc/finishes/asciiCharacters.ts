@@ -1,7 +1,8 @@
 import { type IBounds, mod } from "#/lib/math";
 
-import type { ASCII_SETS } from "../schema";
 import { CHARACTER_WIDTH } from "../text/characters";
+
+import { type ASCII_SETS } from "./finishSchema";
 
 /**
  * What a page typed in characters is made with, whether it's a scene (`doc/patterns/ascii/ascii.ts`) or a

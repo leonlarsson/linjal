@@ -8,7 +8,7 @@ import {
 	withPatternAdded,
 } from "#/doc/patterns";
 import { standInIdOf, standingPatternsOf } from "#/doc/patterns/standIn";
-import type { TDoc } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
 import type { TMatrix } from "#/lib/math";
 
 import type { IFrameWork, IPackedFrame } from "./patternFrame";

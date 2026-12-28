@@ -6,7 +6,7 @@ import {
 	startingSettingsOf,
 	type TPatternOptions,
 } from "#/doc/patterns";
-import type { TShape } from "#/doc/schema";
+import { type TShape } from "#/doc/schema/shape";
 
 import { placedListsOf } from "../settings/itemLists";
 

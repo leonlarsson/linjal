@@ -1,7 +1,8 @@
 import { degToRad, hashToUnit, mod, TAU } from "#/lib/math";
 
 import { newId } from "../ids";
-import type { TEffect, TEffectKind, TShape } from "../schema";
+import { type TEffect, type TEffectKind } from "../schema/animation";
+import { type TShape } from "../schema/shape";
 
 /**
  * Effects: motions a shape makes by itself, over and over. Each one happens a whole number of

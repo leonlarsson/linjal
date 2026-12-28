@@ -1,5 +1,5 @@
 import { CHARACTER_SET_NAMES } from "#/doc/finishes/asciiCharacters";
-import { MOST_ASCII_SCENES } from "#/doc/schema";
+import { MOST_ASCII_SCENES } from "#/doc/patterns/ascii/asciiSchema";
 
 import { freeIdIn, type IPlacedList, keptShare, percent, type TSettings } from "../settings/items";
 import { type IOwnGroup, type TOwnSetting } from "../settings/kinds";

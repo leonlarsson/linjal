@@ -5,15 +5,9 @@ import { flattenCurve, nearestOnSegment } from "#/doc/geometry/bezier";
 import { type TPath, type TSegment, transformPath } from "#/doc/geometry/path";
 import type { TResolvedPaint } from "#/doc/look/paint";
 import { ellipseShape, makeGroup, newDoc, newShape, polylineShape, rectShape } from "#/doc/makers";
-import {
-	DOCUMENT_ID,
-	DocSchema,
-	PaintSchema,
-	type TDoc,
-	type TKeyValue,
-	type TPaint,
-	type TTrack,
-} from "#/doc/schema";
+import { DOCUMENT_ID, DocSchema, type TDoc } from "#/doc/schema";
+import { type TKeyValue, type TTrack } from "#/doc/schema/animation";
+import { PaintSchema, type TPaint } from "#/doc/schema/paint";
 import { applyMatrix, boundsOf, distance, type IBounds, type TVec } from "#/lib/math";
 
 /** For tests alone: what a picture should be once it's scaled or moved, and where two differ. */

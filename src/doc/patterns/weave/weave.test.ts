@@ -9,7 +9,7 @@ import {
 	type TPatternOptions,
 	withKind,
 } from "#/doc/patterns";
-import { WeaveSchema } from "#/doc/schema";
+import { WeaveSchema } from "#/doc/patterns/weave/weaveSchema";
 import { add, dot, mod, scale, type TVec } from "#/lib/math";
 
 import { draftOf, hasDraft, readOwnDraft, showsHookedCross, WEAVE_STYLES } from "./weaveDrafts";

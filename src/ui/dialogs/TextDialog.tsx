@@ -2,7 +2,7 @@ import type { Font } from "opentype.js";
 import { useEffect, useRef, useState } from "react";
 
 import { mainColorOf } from "#/doc/look/paint";
-import type { TText } from "#/doc/schema";
+import { type TText } from "#/doc/schema/shape";
 import {
 	changeText,
 	DEFAULT_FONT_ID,

@@ -6,7 +6,7 @@ import {
 	readyMotionOf,
 	readyMotionsOf,
 } from "#/doc/readyMotions";
-import type { TMotionOrder, TMotionParts, TReadyMotion } from "#/doc/schema";
+import { type TMotionOrder, type TMotionParts, type TReadyMotion } from "#/doc/schema/animation";
 import {
 	applyMotions,
 	isStillOtherwise,

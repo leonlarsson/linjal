@@ -1,30 +1,36 @@
+import { BotanicalShadowSchema } from "#/doc/patterns/botanical/botanicalSchema";
+import { GuillocheShineSchema } from "#/doc/patterns/guilloche/guillocheSchema";
+import { HeatGroundSchema, HeatSpecksSchema } from "#/doc/patterns/heatMap/heatSchema";
 import {
-	BotanicalShadowSchema,
-	GuillocheShineSchema,
-	HeatGroundSchema,
-	HeatSpecksSchema,
 	NuIndustrialGridSchema,
 	NuIndustrialHeroSchema,
+} from "#/doc/patterns/nuIndustrial/nuIndustrialSchema";
+import {
 	OneLineEndDotSchema,
 	OneLineGlowSchema,
 	OneLinePulseSchema,
 	OneLineSwaySchema,
 	OneLineSwellSchema,
-	OpArtLightSchema,
-	PixelCloudDeckSchema,
-	PixelFallSchema,
+} from "#/doc/patterns/oneLine/oneLineSchema";
+import { OpArtLightSchema } from "#/doc/patterns/opArt/opArtSchema";
+import { type TPattern } from "#/doc/patterns/patternSchema";
+import { PixelCloudDeckSchema, PixelFallSchema } from "#/doc/patterns/pixelLand/pixelLandSchema";
+import {
 	RidgelinesLightSchema,
 	RidgelinesPeakBandSchema,
+} from "#/doc/patterns/ridgelines/ridgelineSchema";
+import {
 	SashikoHemSchema,
 	SashikoMendsSchema,
 	SashikoSeamSchema,
 	SashikoStripesSchema,
-	SpectrogramSweepSchema,
-	type TPattern,
+} from "#/doc/patterns/sashiko/sashikoSchema";
+import { SpectrogramSweepSchema } from "#/doc/patterns/spectrogram/spectrogramSchema";
+import {
 	WeaveFinishSchema,
 	WeaveShineSchema,
 	WeaveStreaksSchema,
-} from "#/doc/schema";
+} from "#/doc/patterns/weave/weaveSchema";
 import { seededRandom } from "#/lib/math";
 import { MOST_SEED, seedOfText } from "#/lib/seedText";
 

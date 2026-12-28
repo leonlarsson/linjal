@@ -4,13 +4,9 @@ import { type IPosedShape, matrixOfShape, sceneOf } from "#/doc/displayList";
 import { newId } from "#/doc/ids";
 import { mainColorOf } from "#/doc/look/paint";
 import { DEFAULT_BRUSH, newShape } from "#/doc/makers";
-import {
-	AnimationSchema,
-	type TDoc,
-	type TEffect,
-	type TShape,
-	type TSymmetry,
-} from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
+import { AnimationSchema, type TEffect } from "#/doc/schema/animation";
+import { type TShape, type TSymmetry } from "#/doc/schema/shape";
 import {
 	type ISymmetryFrame,
 	symmetryFrameAt,

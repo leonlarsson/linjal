@@ -11,17 +11,10 @@ import {
 	polylineShape,
 	rectShape,
 } from "../makers";
-import {
-	FacetsSchema,
-	LightSchema,
-	type TDoc,
-	type TEdge,
-	type TKeyframe,
-	type TKeyValue,
-	type TPoint,
-	type TShape,
-	type TTrack,
-} from "../schema";
+import { type TDoc } from "../schema";
+import { type TKeyframe, type TKeyValue, type TTrack } from "../schema/animation";
+import { FacetsSchema, LightSchema } from "../schema/look";
+import { type TEdge, type TPoint, type TShape } from "../schema/shape";
 
 const WIDTH = 800;
 const HEIGHT = 450;

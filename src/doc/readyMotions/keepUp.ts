@@ -1,6 +1,8 @@
 import { readProperty } from "../animation/animatable";
 import { pathOfGroup } from "../groups";
-import type { TDoc, TEffect, TReadyMotion, TShape, TTrack } from "../schema";
+import { type TDoc } from "../schema";
+import { type TEffect, type TReadyMotion, type TTrack } from "../schema/animation";
+import { type TShape } from "../schema/shape";
 
 import { isChangedByHand, isMadeBy, readyMotionsOf, withReadyMotions } from "./index";
 import { withPath } from "./stage";

@@ -1,4 +1,4 @@
-import { MOST_GUILLOCHE, MOST_RIBBON_PLACES } from "#/doc/schema";
+import { MOST_GUILLOCHE, MOST_RIBBON_PLACES } from "#/doc/patterns/guilloche/guillocheSchema";
 
 import {
 	freeIdIn,

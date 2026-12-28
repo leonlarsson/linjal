@@ -1,4 +1,4 @@
-import { MOST_SPLIT_FIGURES } from "#/doc/schema";
+import { MOST_SPLIT_FIGURES } from "#/doc/patterns/splitColor/splitColorSchema";
 import { clamp } from "#/lib/math";
 
 import {

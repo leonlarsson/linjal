@@ -20,7 +20,8 @@ import {
 	type TPixels,
 } from "#/doc/pixels/schema";
 import { pixelShape } from "#/doc/pixels/shape";
-import type { TDoc, TShape } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
+import { type TShape } from "#/doc/schema/shape";
 import type { IBounds } from "#/lib/math";
 
 import { drawDisplayList, spareCanvas } from "../canvas/drawCanvas";

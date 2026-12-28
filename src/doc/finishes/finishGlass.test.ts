@@ -2,10 +2,9 @@ import { describe, expect, test } from "vitest";
 
 import { IDENTITY } from "#/lib/math";
 
-import { FinishSchema, type TFinish } from "../schema";
-
 import { behindGlass, glassPasses, type IGlassPane } from "./finishGlass";
 import type { IFinishSheet } from "./finishParts";
+import { FinishSchema, type TFinish } from "./finishSchema";
 
 const sheet: IFinishSheet = {
 	id: "sheet",

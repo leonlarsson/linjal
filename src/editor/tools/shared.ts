@@ -4,7 +4,7 @@ import { type IPosedShape } from "#/doc/displayList";
 import { carryOverSurfaces } from "#/doc/geometry/topology";
 import { unitOf } from "#/doc/groups";
 import { newShape } from "#/doc/makers";
-import type { TShape } from "#/doc/schema";
+import { type TShape } from "#/doc/schema/shape";
 import { applyMatrix, type TVec } from "#/lib/math";
 
 import { hitInShape, shapesAt } from "../canvas/hitTest";

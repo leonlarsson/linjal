@@ -13,7 +13,8 @@ import {
 	type TPatternOptions,
 	withVariant,
 } from "#/doc/patterns";
-import { MOST_ORBS, RidgelinesSchema, type TShape } from "#/doc/schema";
+import { MOST_ORBS, RidgelinesSchema } from "#/doc/patterns/ridgelines/ridgelineSchema";
+import { type TShape } from "#/doc/schema/shape";
 import { lightnessOf, parseColor } from "#/lib/color";
 
 import { NOTHING_HELD, thrownFrom } from "../holds";

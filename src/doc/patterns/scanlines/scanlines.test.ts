@@ -7,6 +7,7 @@ import {
 	startingSettingsOf,
 	type TPatternOptions,
 } from "#/doc/patterns";
+import { type TPattern } from "#/doc/patterns/patternSchema";
 import {
 	MOST_SCANLINES_PICTURES,
 	SCANLINES_PICTURES,
@@ -14,8 +15,7 @@ import {
 	ScanlinesFaultSchema,
 	ScanlinesPictureSchema,
 	ScanlinesSchema,
-	type TPattern,
-} from "#/doc/schema";
+} from "#/doc/patterns/scanlines/scanlineSchema";
 
 import { placedListsOf } from "../settings/itemLists";
 import { type TOwnSetting } from "../settings/kinds";

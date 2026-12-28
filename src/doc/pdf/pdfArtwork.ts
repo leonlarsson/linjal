@@ -25,7 +25,7 @@ import { GRAIN_TILE } from "../look/grain";
 import type { ISpecksPaint, TResolvedPaint } from "../look/paint";
 import { SPECK_TILE, speckKey } from "../look/specks";
 import type { IPixelPicture } from "../pixels/draw";
-import type { TBlend } from "../schema";
+import { type TBlend } from "../schema/look";
 
 import { PdfContent } from "./pdfContent";
 import { type PdfFile, pdfNumber, refText, type TPdfRef } from "./pdfFile";

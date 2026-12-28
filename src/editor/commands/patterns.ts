@@ -12,7 +12,9 @@ import {
 } from "#/doc/patterns";
 import { shuffled } from "#/doc/patterns/holds";
 import { type TPatternMotion, withMotionOf } from "#/doc/patterns/motion";
-import { PatternSchema, type TDoc, type TShape } from "#/doc/schema";
+import { PatternSchema } from "#/doc/patterns/patternSchema";
+import { type TDoc } from "#/doc/schema";
+import { type TShape } from "#/doc/schema/shape";
 import { APP_NAME } from "#/lib/app";
 import { keepOnHotReload } from "#/lib/hot";
 import type { IBounds } from "#/lib/math";

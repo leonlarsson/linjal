@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_PATTERN, makePattern, patternKindOf } from "#/doc/patterns";
-import { SPLIT_FIGURES, type TPattern } from "#/doc/schema";
+import { type TPattern } from "#/doc/patterns/patternSchema";
+import { SPLIT_FIGURES } from "#/doc/patterns/splitColor/splitColorSchema";
 
 import { placedListsOf } from "../settings/itemLists";
 

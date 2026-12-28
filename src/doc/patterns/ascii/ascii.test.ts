@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
 import { makePattern, startingSettingsOf, type TPatternOptions } from "#/doc/patterns";
-import { ASCII_SCENES, type TShape } from "#/doc/schema";
+import { ASCII_SCENES } from "#/doc/patterns/ascii/asciiSchema";
+import { type TShape } from "#/doc/schema/shape";
 import { displayListToSvg } from "#/doc/svg/svg";
 import { characterMark, characterPath } from "#/doc/text/characters";
 

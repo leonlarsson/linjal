@@ -1,3 +1,4 @@
+import { type TPattern } from "#/doc/patterns/patternSchema";
 import {
 	MOST_LANDFORMS,
 	MOST_LINE_WAVES,
@@ -5,8 +6,7 @@ import {
 	MOST_RIMS,
 	RidgelinesOrbSchema,
 	RidgelinesRimSchema,
-	type TPattern,
-} from "#/doc/schema";
+} from "#/doc/patterns/ridgelines/ridgelineSchema";
 import { lightnessOf } from "#/lib/color";
 
 import { oneColor } from "../sashiko/sashikoSettings";

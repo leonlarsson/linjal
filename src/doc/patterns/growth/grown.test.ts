@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_PATTERN, makePattern, patternKindOf } from "#/doc/patterns";
-import { type TPattern } from "#/doc/schema";
+import { type TPattern } from "#/doc/patterns/patternSchema";
 
 const BOX = { minX: 0, minY: 0, maxX: 320, maxY: 200 };
 const STYLES = (patternKindOf("growth").variants ?? []).map((one) => one.value);

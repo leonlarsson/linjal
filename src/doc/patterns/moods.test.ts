@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { labOf, lightnessOf } from "#/lib/color";
 
-import { PatternSchema } from "../schema";
-
 import { DEFAULT_PATTERN, finestSizeIn, makePattern, PATTERN_KINDS, randomPattern } from "./index";
 import { moodOf, PATTERN_MOODS, whyMoodIsOff, withMood } from "./moods";
+import { PatternSchema } from "./patternSchema";
 
 const SEEDS = [1, 2, 3, 5, 8, 13];
 const STOPS = [0, 0.2, 0.4, 0.6, 0.8, 1];

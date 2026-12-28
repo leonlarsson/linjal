@@ -1,4 +1,4 @@
-import { MOST_PIXEL_THINGS } from "#/doc/schema";
+import { MOST_PIXEL_THINGS } from "#/doc/patterns/pixelLand/pixelLandSchema";
 
 import {
 	freeIdIn,

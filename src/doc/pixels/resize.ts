@@ -1,4 +1,4 @@
-import type { TShape } from "../schema";
+import { type TShape } from "../schema/shape";
 
 import { NOTHING, pictureOf } from "./draw";
 import { withLayers } from "./layers";

@@ -12,7 +12,8 @@ import { matrixOfShape } from "../displayList";
 import { freshTopologyOf } from "../geometry/topology";
 import { pathOfGroup } from "../groups";
 import { isPainted, problemsInPixels } from "../pixels/shape";
-import { DOCUMENT_ID, DocSchema, docOwnerOf, type TDoc, type TShape } from "../schema";
+import { DOCUMENT_ID, DocSchema, docOwnerOf, type TDoc } from "../schema";
+import { type TShape } from "../schema/shape";
 import { hasOutline } from "../text/characters";
 
 import { plainIssues } from "./issues";

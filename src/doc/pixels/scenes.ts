@@ -1,5 +1,5 @@
 import { newDoc } from "../makers";
-import type { TDoc } from "../schema";
+import { type TDoc } from "../schema";
 
 import { drawPixels } from "./draw";
 import { LETTERS } from "./letters";

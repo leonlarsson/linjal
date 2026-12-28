@@ -16,7 +16,9 @@ import { EASES, nameOfEase } from "#/doc/animation/easing";
 import { effectInfo } from "#/doc/animation/effects";
 import { stretchedTimes } from "#/doc/animation/retimeKeys";
 import { pathOfGroup } from "#/doc/groups";
-import { DOCUMENT_ID, type TEase, type TShape, type TTrack } from "#/doc/schema";
+import { DOCUMENT_ID } from "#/doc/schema";
+import { type TEase, type TTrack } from "#/doc/schema/animation";
+import { type TShape } from "#/doc/schema/shape";
 import {
 	addClip,
 	pickClip,

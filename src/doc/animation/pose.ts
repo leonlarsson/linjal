@@ -4,17 +4,9 @@ import { lerp } from "#/lib/math";
 
 import { inheritedEffects } from "../groups";
 import { mixPaints } from "../look/mixPaint";
-import {
-	DOCUMENT_ID,
-	docOwnerOf,
-	type TBackground,
-	type TDoc,
-	type TEffect,
-	type TGroup,
-	type TKeyValue,
-	type TShape,
-	type TTrack,
-} from "../schema";
+import { DOCUMENT_ID, docOwnerOf, type TBackground, type TDoc, type TGroup } from "../schema";
+import { type TEffect, type TKeyValue, type TTrack } from "../schema/animation";
+import { type TShape } from "../schema/shape";
 
 import { isPaint, pointOfProperty, surfaceOfProperty, writeProperty } from "./animatable";
 import { ease } from "./easing";

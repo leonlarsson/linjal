@@ -4,7 +4,7 @@ import { pointProperty } from "../animation/animatable";
 import { newEffect } from "../animation/effects";
 import { lineOfShape, sceneOf } from "../displayList";
 import { newDoc, newShape } from "../makers";
-import type { TShape } from "../schema";
+import { type TShape } from "../schema/shape";
 import { createSolarDoc } from "../starters/solar";
 
 /** A line from (0, 0) to (100, 0), and a "text" of two letters standing on it at 25 and 75. */

@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { newEffect } from "#/doc/animation/effects";
 import { sceneOf, symmetryMatrices } from "#/doc/displayList";
 import { makeGroup, makePoint, newDoc, newShape } from "#/doc/makers";
-import { AnimationSchema, GlowSchema, StrokeSchema, type TSymmetry } from "#/doc/schema";
+import { AnimationSchema } from "#/doc/schema/animation";
+import { GlowSchema, StrokeSchema } from "#/doc/schema/look";
+import { type TSymmetry } from "#/doc/schema/shape";
 import { applyMatrix, distance, type TVec } from "#/lib/math";
 
 import { editor, NO_SELECTION } from "../store/store";

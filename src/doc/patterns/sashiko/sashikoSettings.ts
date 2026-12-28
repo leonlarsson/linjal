@@ -1,4 +1,5 @@
-import { SashikoMotifSchema, type TPattern } from "#/doc/schema";
+import { type TPattern } from "#/doc/patterns/patternSchema";
+import { SashikoMotifSchema } from "#/doc/patterns/sashiko/sashikoSchema";
 
 import { freeIdIn, percent, type TSettings } from "../settings/items";
 import { type IOwnGroup, type TOwnSetting } from "../settings/kinds";

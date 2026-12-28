@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { startingSettingsOf } from "#/doc/patterns";
-import type { TDoc } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
 import { DEFAULT_GRID, docOfPicture } from "#/editor/patterns/patternLink";
 
 import type { IPoolRequest } from "../workers/workerPool";

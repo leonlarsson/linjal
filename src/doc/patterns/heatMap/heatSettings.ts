@@ -1,4 +1,4 @@
-import { type TPattern } from "#/doc/schema";
+import { type TPattern } from "#/doc/patterns/patternSchema";
 
 import { freeIdIn, keptShare, noGlow, percent, type TSettings } from "../settings/items";
 import { type IOwnGroup, type TOwnSetting } from "../settings/kinds";

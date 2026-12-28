@@ -1,4 +1,4 @@
-import { OpArtSchema, OpArtTunnelSchema, OpArtWarpSchema } from "#/doc/schema";
+import { OpArtSchema, OpArtTunnelSchema, OpArtWarpSchema } from "#/doc/patterns/opArt/opArtSchema";
 import { lightnessOf } from "#/lib/color";
 import { clamp, mod, seededRandom, type TVec } from "#/lib/math";
 

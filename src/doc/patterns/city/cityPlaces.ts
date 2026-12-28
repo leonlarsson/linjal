@@ -1,4 +1,4 @@
-import { CityCloudsSchema, CityPlaceSchema } from "#/doc/schema";
+import { CityCloudsSchema, CityPlaceSchema } from "#/doc/patterns/city/citySchema";
 import { lightnessOf } from "#/lib/color";
 
 import type { TPatternOptions } from "../shared/parts";

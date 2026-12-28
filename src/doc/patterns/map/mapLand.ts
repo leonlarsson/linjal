@@ -1,4 +1,4 @@
-import type { TMap, TMapLand, TMapPiece } from "#/doc/schema";
+import { type TMap, type TMapLand, type TMapPiece } from "#/doc/patterns/map/mapSchema";
 import { clamp, lerp, seededRandom, type TVec } from "#/lib/math";
 
 import { turnOf } from "../coral/coralGrowth";

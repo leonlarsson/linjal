@@ -1,4 +1,4 @@
-import { MOST_WARPS } from "#/doc/schema";
+import { MOST_WARPS } from "#/doc/patterns/opArt/opArtSchema";
 
 import { oneColor } from "../sashiko/sashikoSettings";
 import {

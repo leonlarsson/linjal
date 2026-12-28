@@ -8,7 +8,7 @@ import {
 	removeLoosePoints,
 	splitEdge,
 } from "#/doc/geometry/network";
-import type { TShape } from "#/doc/schema";
+import { type TShape } from "#/doc/schema/shape";
 import {
 	applyMatrix,
 	applyToDirection,

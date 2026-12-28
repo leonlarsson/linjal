@@ -8,12 +8,12 @@ import {
 	withPatternAdded,
 	withPatternRemade,
 } from "#/doc/patterns";
+import { type TPattern } from "#/doc/patterns/patternSchema";
 import {
 	MOST_SPECTROGRAM_VOICES,
 	SPECTROGRAM_SOUNDS,
 	SpectrogramVoiceSchema,
-	type TPattern,
-} from "#/doc/schema";
+} from "#/doc/patterns/spectrogram/spectrogramSchema";
 
 import { placedListsOf } from "../settings/itemLists";
 import { type TOwnSetting } from "../settings/kinds";

@@ -1,6 +1,7 @@
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { membersOf } from "#/doc/groups";
-import type { TDoc, TShape } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
+import { type TShape } from "#/doc/schema/shape";
 import { shownShapeOf } from "#/editor/canvas/shown";
 import type { IEditorState } from "#/editor/store/store";
 

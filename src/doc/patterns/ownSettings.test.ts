@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { checkDoc } from "../checking/check";
 import { newDoc } from "../makers";
-import { HeatSchema, PatternSchema, SashikoSchema, WeaveSchema } from "../schema";
 
 import { CITY_LISTS } from "./city/cityThings";
+import { HeatSchema } from "./heatMap/heatSchema";
 import {
 	CONNECTION_SETTINGS,
 	newHotspot,
@@ -25,7 +25,9 @@ import {
 	withVariant,
 } from "./index";
 import { isKeyframable, PATTERN_MOTIONS, type TPatternMotion, withSettingsEdit } from "./motion";
+import { PatternSchema } from "./patternSchema";
 import { motifOf, type TMotifId } from "./sashiko/motifs";
+import { SashikoSchema } from "./sashiko/sashikoSchema";
 import { dealtAsChosen, newMotif } from "./sashiko/sashikoSettings";
 import { placedListsOf } from "./settings/itemLists";
 import { type TOwnSetting } from "./settings/kinds";
@@ -38,6 +40,7 @@ import {
 	ownValueOf,
 	withOwnScaled,
 } from "./settings/ownSettings";
+import { WeaveSchema } from "./weave/weaveSchema";
 import { withStripeColors } from "./weave/weaveStripes";
 
 const KINDS = [

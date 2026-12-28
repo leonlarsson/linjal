@@ -9,7 +9,7 @@ import {
 } from "#/lib/math";
 
 import type { TCurve } from "./geometry/bezier";
-import type { TStamps } from "./schema";
+import { type TStamps } from "./schema/shape";
 import { measurePath } from "./text/textOnPath";
 
 /**

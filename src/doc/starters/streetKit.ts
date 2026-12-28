@@ -2,7 +2,10 @@ import type { TVec } from "#/lib/math";
 
 import { newId } from "../ids";
 import { makeEdge, makePoint, newShape } from "../makers";
-import type { TEase, TEdge, TGlow, TPaint, TPoint, TShape, TStroke, TTrack } from "../schema";
+import { type TEase, type TTrack } from "../schema/animation";
+import { type TGlow, type TStroke } from "../schema/look";
+import { type TPaint } from "../schema/paint";
+import { type TEdge, type TPoint, type TShape } from "../schema/shape";
 import {
 	fillByRule,
 	type ISubpath,

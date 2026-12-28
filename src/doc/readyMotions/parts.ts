@@ -22,7 +22,10 @@ import { drawnBoxOf } from "../geometry/drawnBox";
 import { isMask, membersOf, pathOfGroup } from "../groups";
 import { gradientAxisOf } from "../look/paint";
 import { makeGroup } from "../makers";
-import type { TDoc, TGroup, TMotionOrder, TMotionParts, TPaint, TShape } from "../schema";
+import { type TDoc, type TGroup } from "../schema";
+import { type TMotionOrder, type TMotionParts } from "../schema/animation";
+import { type TPaint } from "../schema/paint";
+import { type TShape } from "../schema/shape";
 
 /**
  * What a ready-made motion moves: the drawing as parts that lie apart, in the order they go in.

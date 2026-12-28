@@ -1,4 +1,4 @@
-import { MAP_PIECES, MOST_MAP_PIECES, type TMapPiece } from "#/doc/schema";
+import { MAP_PIECES, MOST_MAP_PIECES, type TMapPiece } from "#/doc/patterns/map/mapSchema";
 
 import { freeIdIn, type IPlacedList, keptShare, percent, type TSettings } from "../settings/items";
 import { type IOwnGroup, type TOwnSetting } from "../settings/kinds";

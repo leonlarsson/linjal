@@ -11,14 +11,9 @@ import { newId } from "#/doc/ids";
 import { makeGroup, newShape } from "#/doc/makers";
 import { moveOrigin } from "#/doc/operations";
 import { withWordsInStep } from "#/doc/readyMotions/keepUp";
-import {
-	FONT_IDS,
-	type TDoc,
-	type TFontId,
-	type TPaint,
-	type TShape,
-	type TText,
-} from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
+import { type TPaint } from "#/doc/schema/paint";
+import { FONT_IDS, type TFontId, type TShape, type TText } from "#/doc/schema/shape";
 import { filledShapeFromPathData } from "#/doc/svg/svgPath";
 import { measurePath, sizedCurves, startOnPath } from "#/doc/text/textOnPath";
 import { keepOnHotReload } from "#/lib/hot";

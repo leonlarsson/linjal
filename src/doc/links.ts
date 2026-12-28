@@ -1,4 +1,5 @@
-import type { TDoc, TShape } from "./schema";
+import { type TDoc } from "./schema";
+import { type TShape } from "./schema/shape";
 
 /**
  * Linked copies: shapes that name the same `linkId` are one drawing used in several places.

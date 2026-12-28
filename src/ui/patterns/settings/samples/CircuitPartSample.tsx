@@ -1,4 +1,4 @@
-import type { TCircuitPart } from "#/doc/schema";
+import { type TCircuitPart } from "#/doc/patterns/circuitBoard/circuitSchema";
 
 import styles from "../PatternSettings.module.css";
 

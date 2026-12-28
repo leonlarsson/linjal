@@ -5,16 +5,10 @@ import { poseGroup, tracksOfShape } from "../animation/pose";
 import { withoutRest, withRestKept } from "../finishes/finishInk";
 import { lampsOf } from "../finishes/finishSettings";
 import { newId } from "../ids";
-import {
-	KeyframeSchema,
-	type TDoc,
-	type TGroup,
-	type TKeyValue,
-	type TPaint,
-	type TPattern as TPatternOptions,
-	type TShape,
-	type TTrack,
-} from "../schema";
+import { type TDoc, type TGroup } from "../schema";
+import { KeyframeSchema, type TKeyValue, type TTrack } from "../schema/animation";
+import { type TPaint } from "../schema/paint";
+import { type TShape } from "../schema/shape";
 
 import { movesOf } from "./engraving/engravingLook";
 import {
@@ -30,6 +24,7 @@ import {
 } from "./index";
 import { whyNoMapFlow } from "./map/map";
 import { MOST_SQUARES } from "./oneLine/oneLineCourse";
+import { type TPattern as TPatternOptions } from "./patternSchema";
 import { hasLife } from "./pixelLand/pixelDealt";
 import { whyNoSwell } from "./shared/marks";
 import { isRepeating, whyNoGrowing, whyNoTurning } from "./shared/repeats";

@@ -2,7 +2,7 @@ import { create } from "zustand";
 
 import { repairDoc } from "#/doc/checking/repair";
 import { newId } from "#/doc/ids";
-import type { TDoc } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
 import { APP_NAME } from "#/lib/app";
 import { keepOnHotReload } from "#/lib/hot";
 import { EXPIRES_HEADER, SHARE_KINDS, type TShareKind } from "#/lib/shares";

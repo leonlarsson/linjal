@@ -8,7 +8,9 @@ import { checkDoc } from "../checking/check";
 import { buildDisplayList, matrixOfShape, sceneOf } from "../displayList";
 import { newFinish } from "../finishes/finishSettings";
 import { newDoc } from "../makers";
-import type { TDoc, TKeyValue, TPattern, TShape } from "../schema";
+import { type TDoc } from "../schema";
+import { type TKeyValue } from "../schema/animation";
+import { type TShape } from "../schema/shape";
 
 import {
 	DEFAULT_PATTERN,
@@ -39,6 +41,7 @@ import {
 	withPreset,
 	withSettingsEdit,
 } from "./motion";
+import { type TPattern } from "./patternSchema";
 
 const BOX = { minX: 0, minY: 0, maxX: 400, maxY: 300 };
 

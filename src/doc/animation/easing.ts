@@ -1,4 +1,4 @@
-import type { TEase, TEaseCurve } from "../schema";
+import { type TEase, type TEaseCurve } from "../schema/animation";
 
 const backOut = (t: number) => {
 	const overshoot = 1.70158;

@@ -1,14 +1,14 @@
 import { surfaceKeyOf } from "#/doc/geometry/topology";
 import { makeGroup, makePoint, newShape } from "#/doc/makers";
 import {
-	type TPaint,
-	type TShape,
 	type TTuring,
 	type TTuringPlace,
 	type TTuringStyle,
 	TURING_STYLES,
 	TuringPlaceSchema,
-} from "#/doc/schema";
+} from "#/doc/patterns/turing/turingSchema";
+import { type TPaint } from "#/doc/schema/paint";
+import { type TShape } from "#/doc/schema/shape";
 import { mixColors } from "#/lib/color";
 import { clamp, type IBounds, seededRandom, TAU, type TVec } from "#/lib/math";
 

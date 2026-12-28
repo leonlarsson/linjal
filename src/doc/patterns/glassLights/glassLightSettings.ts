@@ -1,4 +1,4 @@
-import { MOST_GLASS_PIECES } from "#/doc/schema";
+import { MOST_GLASS_PIECES } from "#/doc/patterns/glassLights/glassLightSchema";
 
 import {
 	freeIdIn,

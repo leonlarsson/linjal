@@ -5,7 +5,7 @@ import {
 	GlassLightSchema,
 	type GlassLightsSchema,
 	MOST_GLASS_PIECES,
-} from "#/doc/schema";
+} from "#/doc/patterns/glassLights/glassLightSchema";
 import { clamp, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import type { TPatternOptions } from "../shared/parts";

@@ -10,7 +10,7 @@ import {
 	splitEdge,
 } from "#/doc/geometry/network";
 import { edgeIdsOfSurfaceKey } from "#/doc/geometry/topology";
-import type { TShape } from "#/doc/schema";
+import { type TShape } from "#/doc/schema/shape";
 import {
 	applyMatrix,
 	boundsContain,

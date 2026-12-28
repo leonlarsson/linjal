@@ -7,9 +7,9 @@ import {
 	type TCoral,
 	type TCoralPiece,
 	type TCoralStyle,
-	type TPaint,
-	type TShape,
-} from "#/doc/schema";
+} from "#/doc/patterns/coral/coralSchema";
+import { type TPaint } from "#/doc/schema/paint";
+import { type TShape } from "#/doc/schema/shape";
 import { mixColors } from "#/lib/color";
 import { clamp, type IBounds, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 

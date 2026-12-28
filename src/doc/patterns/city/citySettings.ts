@@ -1,4 +1,4 @@
-import { MOST_CITY_PLACES } from "#/doc/schema";
+import { MOST_CITY_PLACES } from "#/doc/patterns/city/citySchema";
 
 import {
 	freeIdIn,

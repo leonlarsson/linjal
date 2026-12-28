@@ -1,4 +1,4 @@
-import { MOST_ENGRAVING_FORMS } from "#/doc/schema";
+import { MOST_ENGRAVING_FORMS } from "#/doc/patterns/engraving/engravingSchema";
 
 import { sizeTipIn, withSizeTip } from "../opArt/opArtLook";
 import { oneColor } from "../sashiko/sashikoSettings";

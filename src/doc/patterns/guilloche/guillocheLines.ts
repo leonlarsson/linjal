@@ -1,4 +1,5 @@
-import type { TEdge, TPattern, TPoint } from "#/doc/schema";
+import { type TPattern } from "#/doc/patterns/patternSchema";
+import { type TEdge, type TPoint } from "#/doc/schema/shape";
 import { clamp, type IBounds, lerp, TAU, type TMatrix } from "#/lib/math";
 
 import { numberedIds } from "../shared/parts";

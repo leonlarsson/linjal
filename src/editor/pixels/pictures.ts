@@ -16,7 +16,8 @@ import {
 	type TPixels,
 } from "#/doc/pixels/schema";
 import { leastPixelSize, pixelsAcross, squareWithin } from "#/doc/pixels/shape";
-import type { TDoc, TShape } from "#/doc/schema";
+import { type TDoc } from "#/doc/schema";
+import { type TShape } from "#/doc/schema/shape";
 
 import { notifyOfStroke } from "../asking/toasts";
 import { fitArtboard } from "../canvas/view";

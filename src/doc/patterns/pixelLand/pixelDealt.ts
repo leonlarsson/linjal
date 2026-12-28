@@ -1,4 +1,4 @@
-import type { TPattern } from "#/doc/schema";
+import { type TPattern } from "#/doc/patterns/patternSchema";
 
 import { hourOf, isMoonUp } from "./pixelHours";
 import { chanceOf } from "./pixelSprites";

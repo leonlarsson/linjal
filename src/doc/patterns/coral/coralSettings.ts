@@ -1,4 +1,8 @@
-import { CORAL_PIECES, MOST_CORAL_PIECES, type TCoralPiece } from "#/doc/schema";
+import {
+	CORAL_PIECES,
+	MOST_CORAL_PIECES,
+	type TCoralPiece,
+} from "#/doc/patterns/coral/coralSchema";
 
 import { freeIdIn, type IPlacedList, keptShare, percent, type TSettings } from "../settings/items";
 import { type IOwnGroup, type TOwnSetting } from "../settings/kinds";

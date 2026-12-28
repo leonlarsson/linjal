@@ -1,4 +1,4 @@
-import type { TPattern } from "#/doc/schema";
+import { type TPattern } from "#/doc/patterns/patternSchema";
 import { clamp, degToRad, dot, type IBounds, mod, rotate, type TVec } from "#/lib/math";
 
 import {

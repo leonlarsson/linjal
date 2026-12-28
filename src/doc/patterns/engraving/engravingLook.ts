@@ -5,7 +5,7 @@ import {
 	EngravingHatchSchema,
 	EngravingLightSchema,
 	EngravingSchema,
-} from "#/doc/schema";
+} from "#/doc/patterns/engraving/engravingSchema";
 import { clamp, seededRandom, type TVec } from "#/lib/math";
 
 import type { TPatternOptions } from "../shared/parts";

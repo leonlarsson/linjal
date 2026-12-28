@@ -1,5 +1,6 @@
 import { clamp } from "#/lib/math";
 
+import { type TPattern } from "../patterns/patternSchema";
 import { placedListsOf } from "../patterns/settings/itemLists";
 import {
 	freeIdIn,
@@ -11,19 +12,18 @@ import {
 import { type IOwnNumber, type TOwnSetting } from "../patterns/settings/kinds";
 import { isRepeating } from "../patterns/shared/repeats";
 import { PIXEL_PALETTES } from "../pixels/ramps";
-import {
-	FinishLampSchema,
-	FinishSchema,
-	MOST_FINISHES,
-	type TDoc,
-	type TFinish,
-	type TFinishKind,
-	type TPattern,
-} from "../schema";
+import { type TDoc } from "../schema";
 
 import { CHARACTER_SET_NAMES } from "./asciiCharacters";
 import { finestAsciiSize } from "./finishAscii";
 import { finestPixelSize } from "./finishPixels";
+import {
+	FinishLampSchema,
+	FinishSchema,
+	MOST_FINISHES,
+	type TFinish,
+	type TFinishKind,
+} from "./finishSchema";
 import { finestScreenSize } from "./finishScreen";
 import { hasSplitMiddle } from "./finishSplit";
 

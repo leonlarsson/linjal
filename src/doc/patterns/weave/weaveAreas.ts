@@ -1,4 +1,4 @@
-import type { TPattern } from "#/doc/schema";
+import { type TPattern } from "#/doc/patterns/patternSchema";
 import { mod } from "#/lib/math";
 
 import { draftOf, type IDraft } from "./weaveDrafts";

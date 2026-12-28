@@ -1,4 +1,4 @@
-import { WeaveAreaSchema } from "#/doc/schema";
+import { WeaveAreaSchema } from "#/doc/patterns/weave/weaveSchema";
 
 import { freeIdIn, percent, type TSettings } from "../settings/items";
 import { type IOwnGroup, type TOwnSetting } from "../settings/kinds";

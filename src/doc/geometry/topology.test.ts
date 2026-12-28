@@ -7,7 +7,8 @@ import { newDoc, newShape } from "../makers";
 import { applySymmetry } from "../operations";
 import { makePattern, PATTERN_KINDS, startingSettingsOf } from "../patterns";
 import { circlesOf, numberedIds, outlinesParts } from "../patterns/shared/parts";
-import type { TDoc, TShape } from "../schema";
+import { type TDoc } from "../schema";
+import { type TShape } from "../schema/shape";
 
 import { removeEdges, splitEdge } from "./network";
 import { freshTopologyOf, keepSurfaces, surfaceAt } from "./topology";

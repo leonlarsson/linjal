@@ -1,4 +1,4 @@
-import { PatternSchema } from "#/doc/schema";
+import { PatternSchema } from "#/doc/patterns/patternSchema";
 import { APP_BRAND_COLOR, APP_CHROME_COLOR } from "#/lib/app";
 
 import { DEFAULT_GRID, type IPatternPicture } from "./patternLink";

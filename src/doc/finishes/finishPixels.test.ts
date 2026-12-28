@@ -6,10 +6,10 @@ import type { IDrawGroup } from "../displayList";
 import { rectPath } from "../geometry/path";
 import { hexOf } from "../pixels/draw";
 import { PIXEL_PALETTES } from "../pixels/ramps";
-import { PIXEL_FINISH_PALETTES, PixelsFinishSchema } from "../schema";
 
 import { filled, type IFinishSheet } from "./finishParts";
 import { inPixels, pixelGrid, readForPixels, shadesIn } from "./finishPixels";
+import { PIXEL_FINISH_PALETTES, PixelsFinishSchema } from "./finishSchema";
 
 const sheet: IFinishSheet = {
 	id: "s",

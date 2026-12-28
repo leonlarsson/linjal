@@ -1,4 +1,5 @@
-import { type TPattern, WeaveStripeSchema } from "#/doc/schema";
+import { type TPattern } from "#/doc/patterns/patternSchema";
+import { WeaveStripeSchema } from "#/doc/patterns/weave/weaveSchema";
 import { mod, seededRandom } from "#/lib/math";
 
 import { weaveStyleOf } from "./weaveDrafts";

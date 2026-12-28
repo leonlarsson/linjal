@@ -5,6 +5,13 @@ import { buildDisplayList, type IDisplayList, type IDrawGroup } from "#/doc/disp
 import { withFinishes } from "#/doc/finishes";
 import { FINISH_LOOKS } from "#/doc/finishes/finishLooks";
 import { filled, type IFinishSheet, laid } from "#/doc/finishes/finishParts";
+import {
+	FinishesSchema,
+	FinishSchema,
+	MOST_FINISHES,
+	type TFinish,
+	type TFinishKind,
+} from "#/doc/finishes/finishSchema";
 import { finestScreenSize } from "#/doc/finishes/finishScreen";
 import {
 	finishColorsOf,
@@ -27,13 +34,6 @@ import {
 	withPreset,
 } from "#/doc/patterns/motion";
 import { type TOwnSetting } from "#/doc/patterns/settings/kinds";
-import {
-	FinishesSchema,
-	FinishSchema,
-	MOST_FINISHES,
-	type TFinish,
-	type TFinishKind,
-} from "#/doc/schema";
 import { displayListToSvg } from "#/doc/svg/svg";
 import type { TPatternSettings } from "#/editor/commands/patterns";
 import type { IPatternPicture } from "#/editor/patterns/patternLink";
