@@ -45,6 +45,7 @@ import { newListReceiver, newListSender, openedList } from "./patternWire";
 import { listOfPicture } from "./pictureList";
 
 const KINDS: TFinishKind[] = [
+	"ascii",
 	"glass",
 	"grain",
 	"misprint",
@@ -167,6 +168,27 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 		{ kind: "squares", colors: DARK },
 	],
 	["glow over a pale picture", { kind: "glow" }, "97b8adbad315a7c8", { colors: PALE }],
+	["characters", { kind: "ascii" }, "a8f2b2f052d4b3e8"],
+	[
+		"characters of one ink that lean along edges",
+		{
+			kind: "ascii",
+			inks: "one",
+			paperColor: "#f3ead7",
+			color: "#1c1a17",
+			edgeStrength: 0.8,
+			swell: 1,
+			characters: "letters",
+			shift: 0.4,
+		},
+		"d1a1140aa0137b29",
+	],
+	[
+		"blocks over a pale picture",
+		{ kind: "ascii", characters: "blocks" },
+		"d727d58e8afbc265",
+		{ colors: PALE },
+	],
 	["glass", { kind: "glass" }, "dc9d38e2a526147c"],
 	[
 		"wavy glass at an angle over half the picture",
@@ -456,14 +478,15 @@ describe("finishes", () => {
 		});
 	});
 
-	test("grain that lives, glass that slides and light that moves are back where they began", () => {
+	test("what lives, is typed again, slides or moves is back where it began", () => {
 		const settings = pictureOf([
 			newFinish([], "light"),
 			newFinish([], "grain"),
+			newFinish([], "ascii"),
 			newFinish([], "glass"),
 		]).settings;
 		let motion: TPatternMotion = { duration: 4, tracks: [] };
-		for (const id of ["grain", "light", "glass"]) {
+		for (const id of ["grain", "light", "typing", "glass"]) {
 			const preset = PATTERN_MOTIONS.find((one) => one.id === id);
 			expect(preset?.whyOff?.(settings) ?? null).toBeNull();
 			if (preset) {
@@ -471,7 +494,7 @@ describe("finishes", () => {
 				expect(presetsOn(settings, motion).get(preset.id)?.speed).toBe(1);
 			}
 		}
-		expect(motion.tracks).toHaveLength(3);
+		expect(motion.tracks).toHaveLength(4);
 		// Another look keeps what moves, on its own finishes, and drops what it has nothing to move by.
 		const moving = (id: string) => {
 			const finishes = FINISH_LOOKS.find((look) => look.id === id)?.finishes ?? [];

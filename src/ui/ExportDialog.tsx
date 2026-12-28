@@ -792,10 +792,11 @@ export const ExportDocDialog = ({
 								)}
 
 								{(format.id === "gif" || format.id === "animatedSvg") &&
-									hasFinish(doc, "screen") && (
+									(hasFinish(doc, "screen") || hasFinish(doc, "ascii")) && (
 										<Hint>
-											The Screen finish makes {format.id === "gif" ? "a GIF" : "an animated SVG"}{" "}
-											large. {canExportVideo() && "A video is smaller."}
+											A Screen or ASCII finish makes{" "}
+											{format.id === "gif" ? "a GIF" : "an animated SVG"} large.{" "}
+											{canExportVideo() && "A video is smaller."}
 										</Hint>
 									)}
 

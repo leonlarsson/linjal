@@ -2,6 +2,7 @@ import { lightnessOf, parseColor, toHex, withAlpha } from "#/lib/color";
 import { clamp, degToRad, mod, seededRandom, type TVec } from "#/lib/math";
 
 import type { IDrawGroup, IDrawItem, IDrawLayer } from "./displayList";
+import { readForTyping, typed, typingGrid } from "./finishAscii";
 import { behindGlass } from "./finishGlass";
 import { inOneInk } from "./finishInk";
 import { lightOver } from "./finishLight";
@@ -275,7 +276,10 @@ const foldsOver: TOverlay<"folds"> = (finish, sheet) => {
 };
 
 const OVERLAYS: {
-	[K in Exclude<TFinishKind, "ink" | "misprint" | "glow" | "screen" | "glass">]: TOverlay<K>;
+	[K in Exclude<
+		TFinishKind,
+		"ink" | "misprint" | "glow" | "ascii" | "screen" | "glass"
+	>]: TOverlay<K>;
 } = {
 	grain: grainOver,
 	light: lightOver,
@@ -351,6 +355,14 @@ const inked = (groups: IDrawGroup[], finishes: TFinish[], sheet: IFinishSheet) =
 		groups,
 	);
 
+/** What the picture was printed on, where a finish says so. */
+const paperOf = (finishes: TFinish[]) =>
+	finishes.reduce<string | null>(
+		(paper, one) =>
+			(one.kind === "ink" || one.kind === "misprint" ? one.paperColor : null) ?? paper,
+		null,
+	);
+
 /** The picture printed in its plates, each a little out of place. */
 const inPlates = (groups: IDrawGroup[], finishes: TFinish[], sheet: IFinishSheet) =>
 	finishes.reduce(
@@ -391,8 +403,9 @@ const shownOf = (finishes: TFinish[]) => {
  * A picture with its finishes: what was drawn, and what each of them made of it in turn. Two of
  * them print the picture itself, so they go before the rest wherever they are in the list, since
  * light that falls on a print, or a fold in it, isn't printed: the ink first, as it says what color
- * everything is, then the plates that color is printed in. A screen shows what was printed, for the
- * same reason before all that falls on its glass, and ribbed glass stands in front of all of these. A glow is the picture's own light, over what's
+ * everything is, then the plates that color is printed in. Characters are typed of what was printed,
+ * and a screen shows what there is by then, for the same reason before all that falls on its glass, and ribbed
+ * glass stands in front of all of these. A glow is the picture's own light, over what's
  * there, or the screen's where it's shown on one.
  */
 export const withFinishes = (
@@ -402,12 +415,26 @@ export const withFinishes = (
 ): IDrawGroup[] => {
 	const finishes = shownOf(all);
 	const printed = inPlates(inked(groups, finishes, sheet), finishes, sheet);
+	const written = finishes.reduce(
+		(drawn, finish) =>
+			finish.kind === "ascii"
+				? madeOnce([finish, sheet, paperOf(finishes)], drawn, () => {
+						// Read once while the picture is the same, whatever else is changed about its typing.
+						const grid = typingGrid(finish, sheet);
+						const seen = madeOnce(["typing", grid, sheet], drawn, () =>
+							readForTyping(drawn, grid, sheet),
+						);
+						return typed(seen, grid, finish, sheet, paperOf(finishes));
+					})
+				: drawn,
+		printed,
+	);
 	const shown = finishes.reduce(
 		(drawn, finish) =>
 			finish.kind === "screen"
 				? madeOnce([finish, sheet], drawn, () => screened(drawn, finish, sheet))
 				: drawn,
-		printed,
+		written,
 	);
 	const seen = finishes.reduce(
 		(drawn, finish) =>
@@ -421,6 +448,7 @@ export const withFinishes = (
 		switch (finish.kind) {
 			case "ink":
 			case "misprint":
+			case "ascii":
 			case "screen":
 			case "glass":
 				return drawn;
