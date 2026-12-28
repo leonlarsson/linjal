@@ -34,8 +34,9 @@ import {
 import { circleOf, courseOf, LEAST_BULGE, MOST_BULGE } from "#/doc/slice/sliceCourse";
 import { hotkeyWhen } from "#/editor/asking/typing";
 import { type IPinchStart, pinchedTo, spanOf } from "#/editor/canvas/pinch";
+import { cutThrough } from "#/editor/slice/cutThrough";
+import { nameOfPiece, nextIn, withPiece } from "#/editor/slice/slicePieces";
 import { type IStroke, strokeOf } from "#/editor/slice/sliceStroke";
-import { cutThrough, nameOfPiece, nextIn, withPiece } from "#/editor/slice/slices";
 import type { ISliceWorld } from "#/editor/slice/sliceWorlds";
 import { prefersCalm } from "#/lib/calm";
 import {

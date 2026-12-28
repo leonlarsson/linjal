@@ -11,18 +11,16 @@ import {
 } from "#/doc/slice/slice";
 import { hotkeyWhen } from "#/editor/asking/typing";
 import {
-	colorChoicesOf,
 	colorSetIn,
 	colorsOfPiece,
 	colorsOfSlice,
 	inColorSet,
 	inColors,
-	inSize,
 	nameOfColors,
-	nameOfPiece,
 	SLICE_COLORS,
-	withPiece,
-} from "#/editor/slice/slices";
+} from "#/editor/slice/sliceColors";
+import { colorChoicesOf, nameOfPiece, withPiece } from "#/editor/slice/slicePieces";
+import { inSize } from "#/editor/slice/sliceSizes";
 import type { ISliceWorld } from "#/editor/slice/sliceWorlds";
 
 import {

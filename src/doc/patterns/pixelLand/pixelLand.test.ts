@@ -13,8 +13,9 @@ import type { TOwnSetting } from "../settings/kinds";
 import { ownPatch, ownSettingsOf } from "../settings/ownSettings";
 
 import { thingsIn } from "./pixelDealt";
-import { paintPixelLand, standsOf } from "./pixelLand";
+import { paintPixelLand } from "./pixelLand";
 import { PIXEL_THING_SETTINGS } from "./pixelLandSettings";
+import { standsOf } from "./pixelScenes";
 import { screenPlaceOf } from "./pixelScreen";
 import type { TPixelThing } from "./pixelThings";
 

@@ -7,7 +7,7 @@ import { mixColors, withAlpha } from "#/lib/color";
 import { clamp, hundredths, lerp, mod, smoothstep, TAU, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import { patternStrokeOf } from "../shared/marks";
+import { patternStrokeOf } from "../shared/linePaint";
 import {
 	alikeness,
 	backdropOf,

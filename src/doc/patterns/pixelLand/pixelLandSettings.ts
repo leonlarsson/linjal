@@ -8,7 +8,7 @@ import type { IOwnColor, IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { thingsIn } from "./pixelDealt";
 import { hourOf } from "./pixelHours";
-import { standsOf } from "./pixelLand";
+import { standsOf } from "./pixelScenes";
 import { OWN_LAND_FROM } from "./pixelScreen";
 import {
 	hasWater,

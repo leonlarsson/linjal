@@ -18,7 +18,7 @@ import {
 	type TLine,
 } from "./leaves";
 import { BODY, type IDrawing, INSIDE, type ISeat, LINES, UNDER } from "./plantInks";
-import type { IFlowerGrown, TFlower } from "./plants";
+import { type IFlowerGrown, type TFlower } from "./plantTypes";
 
 /** How a flower happens to be: settled as it grows, since it takes its room by it. */
 export interface IFlowerLook {

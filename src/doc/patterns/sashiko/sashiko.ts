@@ -4,7 +4,7 @@ import { lightnessOf, mixColors, shade, withAlpha } from "#/lib/color";
 import { clamp, degToRad, distance, lerp, lerpVec, mod, smooth, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import { patternStrokeOf } from "../shared/marks";
+import { patternStrokeOf } from "../shared/linePaint";
 import { backdropOf, cutBy, type IPatternMade, numberedIds, throwOfId } from "../shared/parts";
 
 import {

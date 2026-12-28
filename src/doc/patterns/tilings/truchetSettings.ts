@@ -1,6 +1,6 @@
 import { percent } from "../settings/items";
 import type { IOwnGroup } from "../settings/kinds";
-import { whyNoSwell } from "../shared/marks";
+import { whyNoSwell } from "../shared/truchet";
 
 export const TRUCHET_GROUPS: IOwnGroup[] = [
 	{

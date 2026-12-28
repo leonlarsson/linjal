@@ -5,7 +5,7 @@ import { seededRandom, type TVec } from "#/lib/math";
 import { PATTERN_KINDS } from "../kinds/kinds";
 import type { TPattern } from "../patternSchema";
 import { type ILayerAcross, layersAcross, lengthOfEdges } from "../shared/across";
-import { ownLinePaint, patternStrokeOf } from "../shared/marks";
+import { ownLinePaint, patternStrokeOf } from "../shared/linePaint";
 import {
 	areaOf,
 	atShareOf,

@@ -20,7 +20,7 @@ import {
 } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import { ownLinePaint, patternStrokeOf } from "../shared/marks";
+import { ownLinePaint, patternStrokeOf } from "../shared/linePaint";
 import {
 	backdropOf,
 	type IPatternMade,

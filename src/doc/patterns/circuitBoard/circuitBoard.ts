@@ -9,7 +9,7 @@ import {
 import { lightnessOf, mixColors } from "#/lib/color";
 import { clamp, lerp, mod, seededRandom, TAU, type TVec, thousandths } from "#/lib/math";
 
-import { codeOf } from "../nuIndustrial/nuIndustrial";
+import { codeOf } from "../nuIndustrial/codes";
 import type { TPattern } from "../patternSchema";
 import {
 	backdropOf,

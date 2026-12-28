@@ -5,7 +5,7 @@ import { clamp, lerp, smooth, TAU, type TVec } from "#/lib/math";
 import { lerp3 } from "#/lib/vector3";
 
 import type { TPattern } from "../patternSchema";
-import { ownLinePaint, patternStrokeOf } from "../shared/marks";
+import { ownLinePaint, patternStrokeOf } from "../shared/linePaint";
 import { backdropOf, type IPatternMade, markColorsOf, throwAt, throwOfId } from "../shared/parts";
 
 import {

@@ -16,7 +16,7 @@ import { patternLineColor } from "../lines";
 import type { TPattern } from "../patternSchema";
 import type { IMesh } from "../tilings/tilings";
 
-import { patternStrokeOf } from "./marks";
+import { patternStrokeOf } from "./linePaint";
 import {
 	atShareOf,
 	cornersOf,

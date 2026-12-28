@@ -1,7 +1,8 @@
 import { MARK_MOODS } from "../kinds/kindParts";
 import type { IPatternKind } from "../kinds/kindTypes";
-import { MOST_FLOW_SQUARES, MOST_TRUCHET_TILES } from "../shared/marks";
+import { MOST_FLOW_SQUARES } from "../shared/flow";
 import { MOST_CELLS } from "../shared/parts";
+import { MOST_TRUCHET_TILES } from "../shared/truchet";
 
 /** The most dots made, however small and close they're asked for. */
 export const MOST_DOTS = 1600;

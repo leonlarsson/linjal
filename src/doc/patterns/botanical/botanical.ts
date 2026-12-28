@@ -7,7 +7,7 @@ import { boundsOf, clamp, type IBounds, lerp, type TVec } from "#/lib/math";
 import type { ILoop } from "../opArt/opArtFigures";
 import type { TPattern } from "../patternSchema";
 import { wayAlong } from "../shared/growth";
-import { patternStrokeOf } from "../shared/marks";
+import { patternStrokeOf } from "../shared/linePaint";
 import {
 	backdropOf,
 	type IPatternMade,
@@ -19,20 +19,13 @@ import {
 import { type IWrap, waysToShown, wrapOf } from "../shared/wrap";
 
 import { lineThrough, type TLine } from "./leaves";
+import { BAND_COUNT, bandOf, STEM_BAND } from "./plantGrowing";
 import { BODY, type IDrawing, type IPen, inksOf, roomAt, TOP } from "./plantInks";
-import {
-	BAND_COUNT,
-	bandOf,
-	gardenOf,
-	goesRound,
-	type IGarden,
-	type IStem,
-	STEM_BAND,
-	shadowOf,
-	type TGrown,
-} from "./plants";
+import { goesRound } from "./plantStyles";
+import { gardenOf, shadowOf } from "./plants";
 import { drawThing } from "./plantsDrawn";
 import { BREEZE_REACH, blownBy, drawnIn, grownBy, openedTo, upTo } from "./plantsMoved";
+import { type IGarden, type IStem, type TGrown } from "./plantTypes";
 
 /**
  * Botanical: plants drawn from what grew (`patternPlants.ts`).

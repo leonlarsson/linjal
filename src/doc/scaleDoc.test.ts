@@ -15,7 +15,9 @@ import {
 	everything,
 	pictureDifference,
 } from "./patterns/shared/pictureTesting";
-import { LENGTHS, NOT_LENGTHS, PART_PATHS, scaleDoc } from "./scaleDoc";
+import { LENGTHS } from "./scale/lengths";
+import { NOT_LENGTHS } from "./scale/notLengths";
+import { PART_PATHS, scaleDoc } from "./scale/scaleDoc";
 import { DocSchema, type TDoc } from "./schema";
 import { PaintSchema, StrokePaintSchema } from "./schema/paint";
 import { STARTERS } from "./starters";

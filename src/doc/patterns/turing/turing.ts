@@ -13,7 +13,8 @@ import { mixColors } from "#/lib/color";
 import { clamp, type IBounds, seededRandom, TAU, type TVec, thousandths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import { contourLines, type IContourGrid, ownLinePaint, patternStrokeOf } from "../shared/marks";
+import { contourLines, type IContourGrid } from "../shared/contours";
+import { ownLinePaint, patternStrokeOf } from "../shared/linePaint";
 import type { IPatternMade } from "../shared/parts";
 import {
 	areaOf,

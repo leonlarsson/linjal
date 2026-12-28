@@ -6,7 +6,8 @@ import { lengthOfSpots, wayAlong } from "../shared/growth";
 import { type IWrap, nearestWave, wavesAt } from "../shared/wrap";
 
 import { flowerOpening } from "./flowers";
-import { type IGarden, type IStem, shareOfSpot, type TGrown } from "./plants";
+import { shareOfSpot } from "./plantGrowing";
+import { type IGarden, type IStem, type TGrown } from "./plantTypes";
 
 /**
  * How Botanical's plants move: a breeze that bends what grew, and growing itself.

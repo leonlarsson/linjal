@@ -1,17 +1,15 @@
 import { memo, type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 
 import type { TSlice, TSlicePiece } from "#/doc/slice/slice";
+import { colorSetIn, colorsOfSlice, groundOf } from "#/editor/slice/sliceColors";
 import {
-	colorSetIn,
-	colorsOfSlice,
-	groundOf,
 	isFor,
 	matchedPiece,
 	pieceIn,
 	withPiece,
 	withWorld,
 	worldIn,
-} from "#/editor/slice/slices";
+} from "#/editor/slice/slicePieces";
 import { type ISliceWorld, SLICE_WORLDS } from "#/editor/slice/sliceWorlds";
 import { dropThumbs, useThumb } from "#/render/slice/sliceDraw";
 

@@ -4,7 +4,7 @@ import { movesOf } from "../engraving/engravingLook";
 import { patternKindOf } from "../kinds/kinds";
 import { whyNoMapFlow } from "../map/map";
 import { hasLife } from "../pixelLand/pixelDealt";
-import { whyNoSwell } from "../shared/marks";
+import { whyNoSwell } from "../shared/truchet";
 
 export const usesOf = (settings: TPatternSettings) => patternKindOf(settings.kind).uses;
 

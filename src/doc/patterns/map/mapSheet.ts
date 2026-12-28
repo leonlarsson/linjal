@@ -5,7 +5,8 @@ import { clamp, lerp, mod, round, seededRandom, type TVec } from "#/lib/math";
 
 import { turnOf } from "../coral/coralGrowth";
 import type { TPattern } from "../patternSchema";
-import { contourLines, type IContourGrid, isInsideOutline, patternStrokeOf } from "../shared/marks";
+import { contourLines, type IContourGrid, isInsideOutline } from "../shared/contours";
+import { patternStrokeOf } from "../shared/linePaint";
 import { markColorsOf, simplified } from "../shared/parts";
 import { type IPenLine, type IPenText, makePen, textWidth } from "../shared/pen";
 

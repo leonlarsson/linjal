@@ -1,7 +1,8 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
 
 import { sliceLinkInHand, startSliceAnew } from "#/editor/slice/sliceInHand";
-import { composedSlice, sizeFor } from "#/editor/slice/slices";
+import { sizeFor } from "#/editor/slice/sliceSizes";
+import { composedSlice } from "#/editor/slice/slicesComposed";
 
 import { PageButton } from "../kit";
 import { StartAnewScreen } from "../shell/StartAnewScreen";

@@ -17,16 +17,10 @@ import {
 	type TSliceInHand,
 } from "#/editor/slice/sliceInHand";
 import { sliceFromLink, sliceToLink } from "#/editor/slice/sliceLink";
-import {
-	anotherPiece,
-	composedSlice,
-	nameOfSlice,
-	randomSlice,
-	seenAgain,
-	sizeFor,
-	uncut,
-	withPiece,
-} from "#/editor/slice/slices";
+import { anotherPiece, nameOfSlice, uncut, withPiece } from "#/editor/slice/slicePieces";
+import { sizeFor } from "#/editor/slice/sliceSizes";
+import { composedSlice } from "#/editor/slice/slicesComposed";
+import { randomSlice, seenAgain } from "#/editor/slice/sliceThrows";
 import type { ISliceWorld } from "#/editor/slice/sliceWorlds";
 import { forgetHash } from "#/lib/forgetHash";
 import { keepSlicePicture } from "#/lib/keptSlice";

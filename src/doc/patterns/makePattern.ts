@@ -35,21 +35,18 @@ import { ridgelinesIn } from "./ridgelines/ridgelines";
 import { sashikoIn } from "./sashiko/sashiko";
 import { scanlines as scanlinesIn } from "./scanlines/scanlines";
 import { shardsAcross } from "./shared/across";
+import { archesIn } from "./shared/arches";
+import { confettiIn } from "./shared/confetti";
+import { contoursIn } from "./shared/contours";
 import { cropOf, croppedShapes } from "./shared/crop";
-import {
-	archesIn,
-	confettiIn,
-	contoursIn,
-	flowIn,
-	placedLine,
-	plaidIn,
-	scalesIn,
-	truchetIn,
-	withOwnEnds,
-} from "./shared/marks";
+import { flowIn } from "./shared/flow";
+import { placedLine } from "./shared/linePaint";
 import { lineStrokeOf, meshShape } from "./shared/mesh";
 import type { IPatternMade } from "./shared/parts";
+import { plaidIn } from "./shared/plaid";
 import { isRepeating, meshAcross, withWholeDashes } from "./shared/repeats";
+import { scalesIn } from "./shared/scales";
+import { truchetIn, withOwnEnds } from "./shared/truchet";
 import { type IWrap, wrapOf } from "./shared/wrap";
 import { boxInsideMargin } from "./sizes";
 import { spectrogramIn } from "./spectrogram/spectrogram";

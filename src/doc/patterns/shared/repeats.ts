@@ -18,7 +18,7 @@ import {
 	type TVec,
 } from "#/lib/math";
 
-import { whyNoPlantRepeat } from "../botanical/plants";
+import { whyNoPlantRepeat } from "../botanical/plantStyles";
 import type { TPattern } from "../patternSchema";
 import type { IMesh } from "../tilings/tilings";
 

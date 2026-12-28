@@ -14,7 +14,7 @@ import { mixColors } from "#/lib/color";
 import { clamp, hundredths, type IBounds, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import { ownLinePaint, patternStrokeOf } from "../shared/marks";
+import { ownLinePaint, patternStrokeOf } from "../shared/linePaint";
 import {
 	backdropOf,
 	type IPatternMade,

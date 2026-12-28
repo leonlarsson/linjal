@@ -1,7 +1,7 @@
 import type { READOUT_INSTRUMENTS } from "#/doc/patterns/readouts/readoutSchema";
 import { clamp, degToRad, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
 
-import { contourLines } from "../shared/marks";
+import { contourLines } from "../shared/contours";
 import { arcOf, type IRect, type TPen } from "../shared/pen";
 
 /** The instruments of Readouts. */

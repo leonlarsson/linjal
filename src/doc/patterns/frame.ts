@@ -6,7 +6,7 @@ import { filledShapeFromPathData } from "../svg/svgPath";
 import type { TBox } from "./kinds/kindTypes";
 import type { TPattern } from "./patternSchema";
 import { cropOf } from "./shared/crop";
-import { patternStrokeOf } from "./shared/marks";
+import { patternStrokeOf } from "./shared/linePaint";
 import type { IWrap } from "./shared/wrap";
 
 /** What's drawn round a pattern. */

@@ -3,7 +3,7 @@ import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { percent } from "../settings/items";
 import type { IOwnGroup } from "../settings/kinds";
 
-import { compositionOf } from "./nuIndustrial";
+import { compositionOf } from "./poster";
 
 const isSheet = ({ variant }: TPatternSettings) => variant === "" || variant === "sheet";
 

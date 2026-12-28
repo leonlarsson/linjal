@@ -1,4 +1,4 @@
-import { contourLines } from "#/doc/patterns/shared/marks";
+import { contourLines } from "#/doc/patterns/shared/contours";
 import { mixColors, withAlpha } from "#/lib/color";
 import { lerp, mod, type TVec } from "#/lib/math";
 

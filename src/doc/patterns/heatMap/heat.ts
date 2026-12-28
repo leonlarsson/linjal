@@ -5,7 +5,8 @@ import { mixColors } from "#/lib/color";
 import { clamp, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-import { contourLines, isInsideOutline, ownLinePaint } from "../shared/marks";
+import { contourLines, isInsideOutline } from "../shared/contours";
+import { ownLinePaint } from "../shared/linePaint";
 import {
 	atShareOf,
 	backdropOf,

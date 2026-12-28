@@ -14,8 +14,8 @@ import {
 	wedge,
 } from "./leaves";
 import { BODY, type IDrawing, INSIDE, type ISeat, LINES, OVER, TOP, UNDER } from "./plantInks";
-import type { IBerriesGrown, ILeafGrown, ITendrilGrown, TGrown } from "./plants";
 import { upTo } from "./plantsMoved";
+import { type IBerriesGrown, type ILeafGrown, type ITendrilGrown, type TGrown } from "./plantTypes";
 
 /**
  * How Botanical draws each thing that grew: a sure silhouette first, then a little inside it.

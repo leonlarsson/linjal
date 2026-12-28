@@ -2,7 +2,7 @@ import type { TMap, TMapLand, TMapPiece } from "#/doc/patterns/map/mapSchema";
 import { clamp, lerp, seededRandom, smooth, type TVec } from "#/lib/math";
 
 import { turnOf } from "../coral/coralGrowth";
-import type { IContourGrid } from "../shared/marks";
+import { type IContourGrid } from "../shared/contours";
 import { noiseField } from "../shared/parts";
 
 /**

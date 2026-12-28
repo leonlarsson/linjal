@@ -6,7 +6,7 @@ import { createLightShowDoc } from "./lightShow";
 import { createLitGemDoc } from "./litGem";
 import { createMonaLisaDoc } from "./monaLisa";
 import { createPrismDoc } from "./prism";
-import { createSolarDoc } from "./solar";
+import { createSolarDoc } from "./solar/solar";
 import { createSpectrumDoc } from "./spectrum";
 import { createSpotlightsDoc } from "./spotlights";
 import { createStreetDoc } from "./street";

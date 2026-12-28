@@ -3,7 +3,7 @@ import { TAU, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import { faceOf, type IFace, type IHorizonPart, newHorizon } from "../shared/horizon";
-import { patternStrokeOf } from "../shared/marks";
+import { patternStrokeOf } from "../shared/linePaint";
 import { backdropOf, type IPatternMade, middleOf, throwOfId, withinBox } from "../shared/parts";
 
 import { builtCityOf, type IBuiltCity } from "./cityBuilt";

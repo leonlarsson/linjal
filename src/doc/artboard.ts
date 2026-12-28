@@ -17,7 +17,7 @@ import { isPatternTrack } from "./patterns/motion/patternsAt";
 import type { TPattern } from "./patterns/patternSchema";
 import { withPatternRemade } from "./patterns/remake";
 import { withMotionsScaled } from "./readyMotions";
-import { scaleDoc } from "./scaleDoc";
+import { scaleDoc } from "./scale/scaleDoc";
 import type { TDoc, TGroup } from "./schema";
 import type { TShape, TTransform } from "./schema/shape";
 

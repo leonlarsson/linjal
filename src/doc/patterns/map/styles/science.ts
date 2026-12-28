@@ -1,5 +1,5 @@
 import { turnOf } from "#/doc/patterns/coral/coralGrowth";
-import { contourLines } from "#/doc/patterns/shared/marks";
+import { contourLines } from "#/doc/patterns/shared/contours";
 import { noiseField, rampOf, simplified } from "#/doc/patterns/shared/parts";
 import { mixColors, withAlpha } from "#/lib/color";
 import { clamp, lerp, mod, type TVec } from "#/lib/math";

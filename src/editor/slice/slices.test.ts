@@ -26,21 +26,14 @@ import {
 import { agentIndex, EXAMPLE_SLICE } from "#/lib/agentGuide";
 import { seededRandom, type TVec } from "#/lib/math";
 
+import { cutThrough } from "./cutThrough";
+import { colorSetIn } from "./sliceColors";
 import { SLICE_LINK_VERSION, sliceFromLink, sliceOfHeld, sliceToLink } from "./sliceLink";
+import { nameOfPiece, nextIn, uncut, worldIn } from "./slicePieces";
+import { inSize } from "./sliceSizes";
 import { strokeOf } from "./sliceStroke";
-import {
-	COMPOSED,
-	colorSetIn,
-	composedSlice,
-	cutThrough,
-	inSize,
-	nameOfPiece,
-	nextIn,
-	RESTS,
-	randomSlice,
-	uncut,
-	worldIn,
-} from "./slices";
+import { COMPOSED, composedSlice } from "./slicesComposed";
+import { RESTS, randomSlice } from "./sliceThrows";
 import { SLICE_WORLDS, settingsOfWorld } from "./sliceWorlds";
 
 const SIZE = { width: 1600, height: 1000 };

@@ -8,7 +8,7 @@ import { clamp, hundredths, smoothstep } from "#/lib/math";
 import { lerp3 } from "#/lib/vector3";
 
 import type { TPattern } from "../patternSchema";
-import { patternStrokeOf } from "../shared/marks";
+import { patternStrokeOf } from "../shared/linePaint";
 import {
 	type IPatternMade,
 	markColorsOf,
