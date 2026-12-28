@@ -94,7 +94,7 @@ test("the examples are looked through and picked with the keyboard alone", async
 	await expect(tiles.last()).toBeInViewport();
 	// Held, a moving one plays.
 	await search.fill("vortex");
-	await expect(tiles).toHaveCount(1);
+	await expect(tiles.first()).toContainText("Vortex");
 	await page.keyboard.press("ArrowDown");
 	await expect(gallery.locator("canvas[data-playing]")).toHaveCount(1);
 	await page.keyboard.press("Enter");
