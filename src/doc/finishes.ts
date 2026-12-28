@@ -17,6 +17,7 @@ import {
 	smoothstep,
 	strewn,
 } from "./finishParts";
+import { type IPrintedIn, inPixels, pixelGrid, readForPixels, shadesIn } from "./finishPixels";
 import { misprinted, recolored } from "./finishPlates";
 import { shareSeen } from "./finishReading";
 import { screened } from "./finishScreen";
@@ -278,7 +279,7 @@ const foldsOver: TOverlay<"folds"> = (finish, sheet) => {
 const OVERLAYS: {
 	[K in Exclude<
 		TFinishKind,
-		"ink" | "misprint" | "glow" | "ascii" | "screen" | "glass"
+		"ink" | "misprint" | "glow" | "pixels" | "ascii" | "screen" | "glass"
 	>]: TOverlay<K>;
 } = {
 	grain: grainOver,
@@ -375,6 +376,13 @@ const inPlates = (groups: IDrawGroup[], finishes: TFinish[], sheet: IFinishSheet
 		groups,
 	);
 
+/** What one ink has made of the picture's colors, where a finish says so. */
+const printedIn = (finishes: TFinish[]) =>
+	finishes.reduce<IPrintedIn | null>(
+		(found, one) => (one.kind === "ink" ? { paper: one.paperColor, ink: one.color } : found),
+		null,
+	);
+
 /** Finishes without what's turned off, kept, so the same list is the same object and nothing is made twice. */
 const shownFinishes = new WeakMap<TFinish[], TFinish[]>();
 
@@ -403,7 +411,7 @@ const shownOf = (finishes: TFinish[]) => {
  * A picture with its finishes: what was drawn, and what each of them made of it in turn. Two of
  * them print the picture itself, so they go before the rest wherever they are in the list, since
  * light that falls on a print, or a fold in it, isn't printed: the ink first, as it says what color
- * everything is, then the plates that color is printed in. Characters are typed of what was printed,
+ * everything is, then the plates that color is printed in. Pixels are made of what was printed, and characters typed of it,
  * and a screen shows what there is by then, for the same reason before all that falls on its glass, and ribbed
  * glass stands in front of all of these. A glow is the picture's own light, over what's
  * there, or the screen's where it's shown on one.
@@ -415,6 +423,22 @@ export const withFinishes = (
 ): IDrawGroup[] => {
 	const finishes = shownOf(all);
 	const printed = inPlates(inked(groups, finishes, sheet), finishes, sheet);
+	const pixeled = finishes.reduce(
+		(drawn, finish) =>
+			finish.kind === "pixels"
+				? madeOnce([finish, sheet, printedIn(finishes)], drawn, () => {
+						// Read once while the picture is the same, whatever else is changed about its pixels.
+						const grid = pixelGrid(finish, sheet);
+						const seen = madeOnce(["pixels", grid, sheet], drawn, () =>
+							readForPixels(drawn, grid, sheet),
+						);
+						const shadesNow = () =>
+							madeOnce(["shades", sheet], drawn, () => shadesIn(drawn, sheet));
+						return inPixels(seen, grid, finish, sheet, shadesNow, printedIn(finishes));
+					})
+				: drawn,
+		printed,
+	);
 	const written = finishes.reduce(
 		(drawn, finish) =>
 			finish.kind === "ascii"
@@ -427,7 +451,7 @@ export const withFinishes = (
 						return typed(seen, grid, finish, sheet, paperOf(finishes));
 					})
 				: drawn,
-		printed,
+		pixeled,
 	);
 	const shown = finishes.reduce(
 		(drawn, finish) =>
@@ -448,6 +472,7 @@ export const withFinishes = (
 		switch (finish.kind) {
 			case "ink":
 			case "misprint":
+			case "pixels":
 			case "ascii":
 			case "screen":
 			case "glass":

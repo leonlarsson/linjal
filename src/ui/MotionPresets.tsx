@@ -29,6 +29,7 @@ const MOTION_ICONS: Record<TMotionPresetId, TIconName> = {
 	draw: "pencil",
 	pulse: "zap",
 	grain: "spray",
+	shimmer: "grid",
 	light: "sun",
 	typing: "text",
 	glass: "ribs",

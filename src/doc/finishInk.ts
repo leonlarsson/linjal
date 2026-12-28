@@ -3,6 +3,7 @@ import { clamp, lerp } from "#/lib/math";
 
 import type { IDrawGroup } from "./displayList";
 import { boundsOnPage, boxPath, filled, grownBox, type IFinishSheet, laid } from "./finishParts";
+import type { IShade } from "./finishPixels";
 import { recolored } from "./finishPlates";
 import { BARE_GROUND, colorsSeen, type ISeenColor } from "./finishReading";
 import type { TFinish, TPattern } from "./schema";
@@ -193,6 +194,8 @@ const coatOf = (paper: string, ink: string, cover: number, alpha: number) => {
 export interface IInkReading {
 	colors: ISeenColor[];
 	bare: number;
+	/** What the places of the picture look like, for pixels to pick their colors from (`shadesIn()`). */
+	shades?: IShade[];
 }
 
 export const inkReadingOf = (groups: IDrawGroup[], sheet: IFinishSheet): IInkReading => {
@@ -230,24 +233,27 @@ export const inOneInk = (
 export type TAtRest = Omit<TPattern, "box">;
 
 /**
- * An ink finish as a moving pattern's settings have it at a time: it takes along what the pattern
- * is at rest, wherever that frame is made and drawn. It's no part of a document or a link.
+ * A finish that's judged by the picture at rest, as a moving pattern's settings have it at a time: it
+ * takes along what the pattern is then, wherever that frame is made and drawn. It's no part of a
+ * document or a link.
  */
-type TPosedInk = TInk & { atRest?: TAtRest };
+type TPosedFinish = TFinish & { atRest?: TAtRest };
+
+/** The finishes that pick their colors once for a whole loop: an ink its coats, pixels their palette. */
+export const goesByRest = ({ kind }: Pick<TFinish, "kind">) => kind === "ink" || kind === "pixels";
 
 export const atRestOf = (finishes: TFinish[]): TAtRest | null =>
 	finishes.reduce<TAtRest | null>(
-		(found, finish) =>
-			found ?? (finish.kind === "ink" ? ((finish as TPosedInk).atRest ?? null) : null),
+		(found, finish) => found ?? (finish as TPosedFinish).atRest ?? null,
 		null,
 	);
 
 /** What each pattern is at rest, made once for all the frames of its loop. */
 const restOf = new WeakMap<object, TAtRest>();
 
-/** Settings as they are at a time, their ink told of what they are at rest. */
-export const withInkAtRest = <T extends TAtRest>(posed: T, settings: T): T => {
-	if (posed === settings || !settings.finishes.some(({ kind }) => kind === "ink")) {
+/** Settings as they are at a time, with what they are at rest for the finishes that go by it. */
+export const withRestKept = <T extends TAtRest>(posed: T, settings: T): T => {
+	if (posed === settings || !settings.finishes.some(goesByRest)) {
 		return posed;
 	}
 	const { box: _, ...own } = settings as T & Partial<TPattern>;
@@ -255,17 +261,17 @@ export const withInkAtRest = <T extends TAtRest>(posed: T, settings: T): T => {
 	restOf.set(settings, atRest);
 	return {
 		...posed,
-		finishes: posed.finishes.map((one) => (one.kind === "ink" ? { ...one, atRest } : one)),
+		finishes: posed.finishes.map((one) => (goesByRest(one) ? { ...one, atRest } : one)),
 	};
 };
 
 /** Settings without that again, for when they're kept: an edit made on a frame starts from it. */
-export const withoutInkAtRest = <T extends Pick<TPattern, "finishes">>(settings: T): T =>
+export const withoutRest = <T extends Pick<TPattern, "finishes">>(settings: T): T =>
 	atRestOf(settings.finishes)
 		? {
 				...settings,
 				finishes: settings.finishes.map((one) => {
-					const { atRest: _, ...rest } = one as TPosedInk;
+					const { atRest: _, ...rest } = one as TPosedFinish;
 					return rest as TFinish;
 				}),
 			}

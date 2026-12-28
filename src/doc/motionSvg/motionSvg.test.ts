@@ -452,8 +452,8 @@ describe("animated SVG", () => {
 					expect(svg).not.toContain("<image");
 					return;
 				}
-				// Characters are plain shapes, with nothing to blend with.
-				expect(svg.includes("mix-blend-mode")).toBe(id !== "ascii");
+				// Pixels and characters are plain shapes, with nothing to blend with.
+				expect(svg.includes("mix-blend-mode")).toBe(id !== "ascii" && id !== "pixels");
 			});
 		}
 	});
