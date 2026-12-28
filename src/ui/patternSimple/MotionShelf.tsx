@@ -31,7 +31,7 @@ export const MotionShelf = ({ moves, pictureSize }: IMotionShelfProps) => {
 	);
 	return (
 		<div id={SHELF_ID} className={styles.shelf}>
-			<div className={`${styles.looks} ${styles.motions}`}>
+			<div className={`${styles.list} ${styles.looks} ${styles.motions}`}>
 				<MotionPresets moves={moves} pictures={{ ...pictures, onPoint: setPointed }} />
 			</div>
 		</div>

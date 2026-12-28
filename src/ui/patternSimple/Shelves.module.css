@@ -17,30 +17,31 @@
 	padding: 12px 20px 8px;
 }
 
-.examples,
-.looks {
+/* What scrolls is a box round the tiles: a fieldset doesn't always, with the pointer between two. */
+.list {
 	--tile-radius: var(--radius-md);
 
 	box-sizing: border-box;
 	flex: 1;
 	min-width: 0;
 	min-height: 0;
-	margin: 0;
 	padding: 14px 20px;
 	overflow: hidden auto;
-	border: 0;
 	overscroll-behavior: contain;
 }
 
 .examples {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-	align-content: start;
 	gap: 12px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
 }
 
 /* Room for the ring of the one picked. */
-.search + .examples {
+.search + .list {
 	padding-top: 4px;
 }
 
@@ -100,8 +101,7 @@
 		font-size: 16px;
 	}
 
-	.examples,
-	.looks {
+	.list {
 		padding: 4px 16px calc(16px + env(safe-area-inset-bottom));
 		touch-action: pan-y;
 	}
@@ -121,8 +121,7 @@
 		padding: 8px 14px;
 	}
 
-	.examples,
-	.looks {
+	.list {
 		padding: 8px 14px;
 	}
 }

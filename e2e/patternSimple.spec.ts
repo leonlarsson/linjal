@@ -17,6 +17,14 @@ test("the generator is a pattern, its colors and the throws, and every setting a
 	await expect(name).toContainText("Hexagons");
 	await shelf.getByRole("button", { name: "Waves", exact: true }).click();
 	await expect(name).toContainText("Waves");
+	// A word finds some. Escape empties the search first, then leaves it, and then puts them away.
+	const search = bar.getByRole("textbox", { name: "Search the patterns" });
+	await search.fill("banknotes");
+	await expect(shelf.getByRole("button")).toHaveText(["Guilloche"]);
+	await search.press("Escape");
+	await expect(search).toHaveValue("");
+	await expect(shelf).toBeVisible();
+	await page.keyboard.press("Escape");
 	await page.keyboard.press("Escape");
 	await expect(shelf).toBeHidden();
 	// Its colors: the set pressed is the one in use, and Shuffle leaves both alone.
@@ -186,18 +194,31 @@ test("the generator's shelves try examples, finishes and motions on the pattern 
 
 test("on a phone what's out is one of a row of four, till Done", async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 800 });
-	await page.goto("/patterns/generator");
+	const link = Buffer.from(
+		JSON.stringify({ v: 29, pattern: { kind: "weave", seed: 5 }, width: 1920, height: 1080 }),
+	).toString("base64url");
+	await page.goto(`/patterns/generator#${link}`);
 	const bar = page.getByRole("region", { name: "Pattern", exact: true });
 	const one = (name: string) => bar.getByRole("button", { name, exact: true });
 	await one("Finish").click();
 	await expect(one("Finish")).toHaveAttribute("aria-expanded", "true");
 	await one("Patterns").click();
 	await expect(one("Finish")).toHaveAttribute("aria-expanded", "false");
-	await expect(bar.getByRole("group", { name: "Patterns" })).toBeVisible();
+	// It opens at the one in hand, far down the list.
+	await expect(one("Weave")).toBeInViewport({ ratio: 1 });
 	// Pressed again it stays, as a tab does.
 	await one("Patterns").click();
 	await expect(bar.getByRole("group", { name: "Patterns" })).toBeVisible();
+	await one("Examples").click();
+	const examples = bar.getByRole("group", { name: "Examples" });
+	await examples.hover();
+	await expect(async () => {
+		await page.mouse.wheel(0, 300);
+		await expect
+			.poll(() => examples.evaluate((tiles) => tiles.parentElement?.scrollTop), { timeout: 1000 })
+			.toBeGreaterThan(100);
+	}).toPass();
 	await one("Done").click();
-	await expect(bar.getByRole("group", { name: "Patterns" })).toBeHidden();
+	await expect(examples).toBeHidden();
 	await expect(bar.getByRole("button", { name: "Randomize" })).toBeVisible();
 });

@@ -27,7 +27,7 @@ interface IExampleShelfProps {
 export const ExampleShelf = ({ kind, inHand, onPick }: IExampleShelfProps) => {
 	const [first] = useState(kind);
 	const [query, setQuery] = useState("");
-	const list = useRef<HTMLFieldSetElement>(null);
+	const list = useRef<HTMLDivElement>(null);
 	const found = examplesFound(PATTERN_EXAMPLES, { ...ALL_EXAMPLES, query });
 	const shown = [
 		...found.filter((one) => one.kind === first),
@@ -51,36 +51,38 @@ export const ExampleShelf = ({ kind, inHand, onPick }: IExampleShelfProps) => {
 			</div>
 
 			{shown.length > 0 ? (
-				<fieldset ref={list} className={styles.examples} aria-label="Examples">
-					{shown.map((example) => (
-						<PictureTile
-							key={example.id}
-							name={example.name}
-							label={saidOfExample(example)}
-							isPicked={example === inHand}
-							href={addressOfExample(example)}
-							onPick={() => onPick(example)}
-						>
-							<span className={styles.example} style={{ background: example.groundColor }}>
-								<img
-									className={styles.picture}
-									src={`/example-tiles/${example.id}.webp`}
-									width={560}
-									height={315}
-									alt=""
-									loading="lazy"
-									draggable={false}
-								/>
+				<div ref={list} className={styles.list}>
+					<fieldset className={styles.examples} aria-label="Examples">
+						{shown.map((example) => (
+							<PictureTile
+								key={example.id}
+								name={example.name}
+								label={saidOfExample(example)}
+								isPicked={example === inHand}
+								href={addressOfExample(example)}
+								onPick={() => onPick(example)}
+							>
+								<span className={styles.example} style={{ background: example.groundColor }}>
+									<img
+										className={styles.picture}
+										src={`/example-tiles/${example.id}.webp`}
+										width={560}
+										height={315}
+										alt=""
+										loading="lazy"
+										draggable={false}
+									/>
 
-								{example.seconds > 0 && (
-									<span className={styles.mark}>
-										<Icon name="play" size={10} />
-									</span>
-								)}
-							</span>
-						</PictureTile>
-					))}
-				</fieldset>
+									{example.seconds > 0 && (
+										<span className={styles.mark}>
+											<Icon name="play" size={10} />
+										</span>
+									)}
+								</span>
+							</PictureTile>
+						))}
+					</fieldset>
+				</div>
 			) : (
 				<NoExampleFound onChange={() => search("")} />
 			)}
