@@ -1,12 +1,13 @@
+import { useState } from "react";
+
 import { APP_NAME } from "#/lib/app";
 
-/** The settings column's width, which is dragged at its edge and kept in this browser. */
-// The column keeps its scrollbar's room on both sides, which these allow for.
+/** How wide the settings column can be: its scrollbar's room on both sides counted in. */
 export const SIDE_WIDTHS = { min: 312, max: 572, start: 352 };
 
-export const SIDE_WIDTH_KEY = `${APP_NAME.toLowerCase()}:patternsPanelWidth`;
+const SIDE_WIDTH_KEY = `${APP_NAME.toLowerCase()}:patternsPanelWidth`;
 
-export const keptSideWidth = () => {
+const keptSideWidth = () => {
 	try {
 		const kept = Number(window.localStorage.getItem(SIDE_WIDTH_KEY));
 
@@ -14,4 +15,21 @@ export const keptSideWidth = () => {
 	} catch {
 		return SIDE_WIDTHS.start;
 	}
+};
+
+/** The settings column's width, kept in this browser. */
+export const useSideWidth = () => {
+	const [sideWidth, setSideWidth] = useState(keptSideWidth);
+
+	const resizeSide = (next: number) => {
+		setSideWidth(next);
+
+		try {
+			window.localStorage.setItem(SIDE_WIDTH_KEY, String(next));
+		} catch {
+			// A browser that keeps nothing still resizes for this visit.
+		}
+	};
+
+	return { sideWidth, resizeSide };
 };
