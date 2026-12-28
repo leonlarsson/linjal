@@ -22,11 +22,10 @@ import {
 	TextField,
 	VectorField,
 } from "../fields";
-import { type TAlign } from "../KitGallery";
 import { Section } from "../Section";
 import { TabPanel, Tabs } from "../Tabs";
 
-import { Block, SWATCHES, said } from "./GalleryParts";
+import { Block, SWATCHES, said, type TAlign } from "./GalleryParts";
 
 import styles from "../KitGallery.module.css";
 

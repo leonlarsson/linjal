@@ -5,7 +5,6 @@ import { type TPattern } from "../patternSchema";
 import { throwOfId } from "../shared/parts";
 
 import { codeOf, digitsOf, pick, plainOf, WORDS } from "./codes";
-import { type TGrid } from "./dealtSheet";
 import {
 	bandLoop,
 	boxLoop,
@@ -19,8 +18,8 @@ import {
 	roundBoxLoop,
 	type TLetteringFont,
 } from "./icons";
-import { hatchLoops, tallToFit, write } from "./lettering";
-import { barcode, drawMark, type IPen, marksOf, ruler } from "./marks";
+import { hatchLoops, type IPen, tallToFit, write } from "./lettering";
+import { barcode, drawMark, marksOf, ruler } from "./marks";
 import {
 	dealtOf,
 	FINEST_POSTER,
@@ -31,6 +30,7 @@ import {
 	type TLevel,
 	type TSheet,
 } from "./sheet";
+import type { TGrid } from "./sheetGrid";
 
 export const plateLoop = (
 	{ x, y, width, height }: IRect,

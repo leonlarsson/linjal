@@ -40,3 +40,5 @@ export const Row = ({ caption, children }: { caption: string; children: ReactNod
 };
 
 export const said = (what: string) => notify(what);
+
+export type TAlign = "left" | "center" | "right";

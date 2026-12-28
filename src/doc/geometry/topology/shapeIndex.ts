@@ -1,4 +1,4 @@
-import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
+import { type TShape } from "#/doc/schema/shape";
 import { type TVec } from "#/lib/math";
 
 import {
@@ -9,20 +9,17 @@ import {
 	reverseCurve,
 	type TCurve,
 } from "../bezier";
-import { cornersOf, type ICorners } from "../corners";
+import { cornersOf } from "../corners";
 import { type TPath } from "../path";
 
-import { type IHalfEdge, type ISurface, polygonOf, type TWalked, topologyOf } from "./findSurfaces";
-
-/** Looking points and edges up by id, for walking surfaces. */
-export interface IShapeIndex {
-	pointById: Map<string, TPoint>;
-	edgeById: Map<string, TEdge>;
-	/** The shape's rounded corners, which every walk along its edges takes (`doc/geometry/corners.ts`). */
-	corners: ICorners | null;
-	/** Nothing in it is curved or rounded, as most patterns are: a walk is then its points alone. */
-	isStraight: boolean;
-}
+import {
+	type IHalfEdge,
+	type IShapeIndex,
+	type ISurface,
+	polygonOf,
+	type TWalked,
+	topologyOf,
+} from "./findSurfaces";
 
 const byId = <T extends { id: string }>(all: T[]): Map<string, T> => {
 	const found = new Map<string, T>();

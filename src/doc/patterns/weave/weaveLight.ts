@@ -13,7 +13,6 @@ import { add, clamp, dot, type IBounds, mod, scale, smooth, type TVec } from "#/
 import { type TPattern } from "../patternSchema";
 import { markColorsOf, throwOfId } from "../shared/parts";
 
-import { type IColoredLay } from "./weaveDrawn";
 import { type ILay, type IStrand, layAt, type TWeave } from "./weaveLays";
 import { gradientBetween, type IPiece, type TPaintFor, WIDEST_LINE } from "./weaveLines";
 import { deepened } from "./weaveShades";
@@ -338,3 +337,11 @@ export const fibersOf = (
 		};
 	}).filter((fiber) => fiber.length > 0.5 * lay.desktopPx);
 };
+
+export interface IColoredLay {
+	lay: ILay;
+	layIndex: number;
+	sheens: ISheen[];
+	/** Each strand's colors along itself, or null for those of one color. */
+	colors: (IColorStop[] | null)[];
+}

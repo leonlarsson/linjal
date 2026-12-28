@@ -4,8 +4,9 @@ import { clamp, lerp } from "#/lib/math";
 import { type TPattern } from "../patternSchema";
 import { backdropOf, type IPatternMade, largestAlike } from "../shared/parts";
 
-import { finestCell, sheetIn } from "./dealtSheet";
+import { sheetIn } from "./dealtSheet";
 import { FINEST_POSTER } from "./sheet";
+import { finestCell } from "./sheetGrid";
 
 /** The smallest size that still changes a sheet, or a Poster, in this box. */
 export const finestNuIndustrial = ({ box, variant }: TPattern) => {

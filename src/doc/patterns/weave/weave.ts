@@ -4,9 +4,9 @@ import { type TPattern } from "../patternSchema";
 import { backdropOf, type IPatternMade, middleOf } from "../shared/parts";
 
 import { hasDraft, showsUnder } from "./weaveDrafts";
-import { byFinish, floatsDrawn, type IColoredLay, strandsDrawn } from "./weaveDrawn";
+import { byFinish, floatsDrawn, strandsDrawn } from "./weaveDrawn";
 import { type ILay, passesOf } from "./weaveLays";
-import { colorsAlong, inHalfLight, sheenOf } from "./weaveLight";
+import { colorsAlong, type IColoredLay, inHalfLight, sheenOf } from "./weaveLight";
 import { type IPlace } from "./weaveLines";
 
 export const weaveIn = (asked: TPattern): IPatternMade => {

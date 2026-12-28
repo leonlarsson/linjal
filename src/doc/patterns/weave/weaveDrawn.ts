@@ -8,8 +8,7 @@ import { ownLinePaint, patternStrokeOf } from "../shared/linePaint";
 import { type ILay, type IStrand, runsOn } from "./weaveLays";
 import {
 	fibersOf,
-	type IColorStop,
-	type ISheen,
+	type IColoredLay,
 	litBy,
 	paintOfSheen,
 	sheenShadesOf,
@@ -120,14 +119,6 @@ const inset = (lay: ILay, line: number): ILay => ({
 		),
 	})),
 });
-
-export interface IColoredLay {
-	lay: ILay;
-	layIndex: number;
-	sheens: ISheen[];
-	/** Each strand's colors along itself, or null for those of one color. */
-	colors: (IColorStop[] | null)[];
-}
 
 const drawingOf = (options: TPattern, colored: IColoredLay, at: IPlace) => {
 	const { weave, seed } = options;

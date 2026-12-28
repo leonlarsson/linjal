@@ -1,3 +1,4 @@
+import type { ICorners } from "#/doc/geometry/corners";
 import { type TCrossing, type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
 import { type TVec } from "#/lib/math";
 
@@ -12,8 +13,6 @@ import {
 	signedArea,
 	type TCurve,
 } from "../bezier";
-
-import { type IShapeIndex } from "./shapeIndex";
 
 /**
  * Surfaces: the areas that a shape's edges close off.
@@ -717,3 +716,13 @@ export const topologyOf = (shape: TWalked): ITopology => {
 
 	return topology;
 };
+
+/** Looking points and edges up by id, for walking surfaces. */
+export interface IShapeIndex {
+	pointById: Map<string, TPoint>;
+	edgeById: Map<string, TEdge>;
+	/** The shape's rounded corners, which every walk along its edges takes (`doc/geometry/corners.ts`). */
+	corners: ICorners | null;
+	/** Nothing in it is curved or rounded, as most patterns are: a walk is then its points alone. */
+	isStraight: boolean;
+}

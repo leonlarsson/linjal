@@ -16,23 +16,10 @@ import {
 	placed,
 	ringLoops,
 } from "./icons";
-import { hatchLoops, tallToFit, write } from "./lettering";
-import { type IRect, type TLevel, type TSheet } from "./sheet";
+import { hatchLoops, type IPen, tallToFit, write } from "./lettering";
+import { type IRect, type TLevel } from "./sheet";
 
 type TSort = "icon" | "code" | "gauge" | "texture" | "lettering";
-
-export interface IPen {
-	sheet: TSheet;
-	random: () => number;
-	unit: number;
-	level: TLevel;
-	ground: string;
-	ink: string;
-	accent: string;
-	/** How far round the loop its motion is, from 0 to under 1; at 0 it's still. */
-	flow: number;
-	nuIndustrial: TPattern["nuIndustrial"];
-}
 
 type TMark = (pen: IPen, rect: IRect) => void;
 

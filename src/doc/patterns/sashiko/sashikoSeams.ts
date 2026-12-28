@@ -13,8 +13,7 @@ import {
 	sidesOf,
 	THROWS_APART,
 } from "./cloth";
-import { type IWork } from "./sashiko";
-import { type ISewing, MOST_EDGE_STITCHES, mark, threadFor } from "./sashikoSewing";
+import { type ISewing, type IWork, MOST_EDGE_STITCHES, mark, threadFor } from "./sashikoSewing";
 
 /** Whether a line lies along the picture's own edge, `by` in from it. */
 const isAlongEdge = (from: TVec, to: TVec, box: TPattern["box"], by: number) => {

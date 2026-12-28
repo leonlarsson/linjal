@@ -16,7 +16,6 @@ import {
 	without,
 } from "./cloth";
 import { type IMotif } from "./motifs";
-import { type IWork } from "./sashiko";
 
 /**
  * Sashiko: a motif in running stitch on cloth.
@@ -531,3 +530,14 @@ export const mark = (
 		}
 	}
 };
+
+export interface IWork {
+	options: TPattern;
+	sewing: ISewing;
+	sewer: TSewer;
+	orderOf: ReturnType<typeof orderIn>;
+	sewnOf: ReturnType<typeof sewnIn>;
+	lookOf: ReturnType<typeof threadLooksIn>;
+	/** The motifs' own lines, as marked on the cloth before it was sewn. */
+	marked: ILines;
+}

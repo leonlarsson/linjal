@@ -10,8 +10,8 @@ import {
 	type TCurve,
 } from "../geometry/bezier";
 import type { TPath } from "../geometry/path";
-import { type ITopology } from "../geometry/topology/findSurfaces";
-import { type IShapeIndex, indexShape } from "../geometry/topology/shapeIndex";
+import { type IShapeIndex, type ITopology } from "../geometry/topology/findSurfaces";
+import { indexShape } from "../geometry/topology/shapeIndex";
 import { paintOfSurface } from "../geometry/topology/surfaceFills";
 import { plainLinesOutline } from "../geometry/widthProfile";
 import type { TEdge, TPoint, TShape } from "../schema/shape";

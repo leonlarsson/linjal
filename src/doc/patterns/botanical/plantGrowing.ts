@@ -2,10 +2,11 @@ import { clamp, degToRad, lerp, TAU, type TVec } from "#/lib/math";
 
 import { archedTo, type IRound, lengthOfSpots, wayAlong } from "../shared/growth";
 
-import { flowerLookOf, type IFlowerLook, roomOfLook } from "./flowers";
+import { flowerLookOf, roomOfLook } from "./flowers";
 import { type IRib, ribAt, tendrilSpots, widthsOf } from "./leaves";
 import { dealtFrom, dealtOrNone, MOST_THINGS } from "./plantsDealt";
 import {
+	type IFlowerLook,
 	type IGarden,
 	type IGrowing,
 	type IStem,

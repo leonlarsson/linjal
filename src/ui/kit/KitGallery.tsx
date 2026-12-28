@@ -9,8 +9,6 @@ import { TooltipProvider } from "./Tooltip";
 
 import styles from "./KitGallery.module.css";
 
-export type TAlign = "left" | "center" | "right";
-
 export const KitGallery = () => {
 	return (
 		<TooltipProvider>

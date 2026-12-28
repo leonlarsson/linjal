@@ -8,7 +8,6 @@ import { backdropOf, type IPatternMade, numberedIds } from "../shared/parts";
 import {
 	clothShapes,
 	gatherLines,
-	type ILines,
 	type IPiece,
 	linesShape,
 	middleOfOutline,
@@ -24,6 +23,7 @@ import {
 	type ILaidLine,
 	type ISewing,
 	type ISizedMotif,
+	type IWork,
 	laidLinesOf,
 	mark,
 	orderIn,
@@ -31,21 +31,9 @@ import {
 	sewer,
 	sewingOf,
 	sewnIn,
-	type TSewer,
 	threadLooksIn,
 } from "./sashikoSewing";
 import { threadShapes } from "./sashikoThreads";
-
-export interface IWork {
-	options: TPattern;
-	sewing: ISewing;
-	sewer: TSewer;
-	orderOf: ReturnType<typeof orderIn>;
-	sewnOf: ReturnType<typeof sewnIn>;
-	lookOf: ReturnType<typeof threadLooksIn>;
-	/** The motifs' own lines, as marked on the cloth before it was sewn. */
-	marked: ILines;
-}
 
 interface ILaidMotif extends ISizedMotif {
 	lines: ILaidLine[];

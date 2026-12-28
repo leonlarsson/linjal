@@ -3,12 +3,11 @@ import { useState } from "react";
 import { BigButton } from "../BigButton";
 import { Button, IconButton, IconButtonGroup, LinkButton, PageButton } from "../Button";
 import { Kbd } from "../Kbd";
-import { type TAlign } from "../KitGallery";
 import { PictureTile } from "../PictureTile";
 import { Tooltip } from "../Tooltip";
 import { useDone } from "../useDone";
 
-import { Block, Row, said } from "./GalleryParts";
+import { Block, Row, said, type TAlign } from "./GalleryParts";
 
 import styles from "../KitGallery.module.css";
 

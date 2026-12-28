@@ -19,7 +19,7 @@ import {
 
 import { writeAnimated } from "../animating/animate";
 import { changeAnimated } from "../animating/change";
-import { cursorOfHandle, gizmoOf, OPPOSITE, type TGizmoHandle } from "../canvas/gizmo";
+import { cursorOfHandle, gizmoOf, OPPOSITE } from "../canvas/gizmo";
 import { drawnBoundsOf } from "../canvas/hitTest";
 import { coneHandlesOf } from "../canvas/lightCone";
 import { reachScale } from "../canvas/pointer";
@@ -33,57 +33,12 @@ import { changeText } from "../commands/text";
 import { enterPixels } from "../pixels/pictures";
 import { editor, enteredGroupOf, NO_SELECTION, shapeById } from "../store/store";
 
-import {
-	coneHandleAt,
-	handleAt,
-	originAt,
-	type TConeHandle,
-	TEXT_BOX_HINT,
-	textBoxAt,
-} from "./selectParts/handles";
-import { copyToMove, type IStart, moveThroughGroups, startsOf } from "./selectParts/moving";
+import { coneHandleAt, handleAt, originAt, TEXT_BOX_HINT, textBoxAt } from "./selectParts/handles";
+import { copyToMove, moveThroughGroups, startsOf, type TDrag } from "./selectParts/moving";
 import { linePick, stopPickingLine } from "./selectParts/picking";
 import { followingSides, resizeStarts } from "./selectParts/resizing";
 import { isInDoc, pickableAt, sceneNow } from "./shared";
 import { type IPointer, type ITool } from "./types";
-
-export type TDrag =
-	| {
-			kind: "move";
-			from: TVec;
-			starts: Map<string, IStart>;
-			/** The box around what's dragged before it moved, found on the first move. */
-			box?: IBounds | null;
-			hasMoved: boolean;
-			/**
-			 * Set when a group's effect is moving or turning what's dragged.
-			 * Turns a move on the page into the move to give the shapes, so they stay under the pointer.
-			 */
-			toOwn: [number, number, number, number] | null;
-			key: string;
-			/** Alt is held: moving drags copies, and letting go without moving picks what's under. */
-			isAlt: boolean;
-			/** The press itself changed the selection, so letting go doesn't go deeper yet. */
-			hasPicked: boolean;
-			/** The press was on nothing, inside the selection's box: let go without moving, it deselects. */
-			deselectsOnClick?: boolean;
-	  }
-	| {
-			kind: "resize";
-			handle: TGizmoHandle;
-			anchor: TVec;
-			from: TVec;
-			center: TVec;
-			starts: Map<string, IStart>;
-			key: string;
-	  }
-	| { kind: "turn"; center: TVec; fromAngle: number; starts: Map<string, IStart>; key: string }
-	| { kind: "box"; from: TVec; isAdding: boolean; before: string[]; hasMoved: boolean }
-	/** The bar beside a text: its box's width. `grabOffset` is how far off the edge it was taken. */
-	| { kind: "textBox"; shapeId: string; grabOffset: number }
-	/** The origin of the one selected shape: what it turns around, and what a mirror reflects across. */
-	| { kind: "origin"; shapeId: string; key: string }
-	| { kind: "cone"; shapeId: string; handle: TConeHandle };
 
 let drag: TDrag | null = null;
 

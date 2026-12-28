@@ -1,7 +1,7 @@
 import { mixColors } from "#/lib/color";
 import { clamp, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 
-import type { ILoop } from "../opArt/opArtFigures";
+import { type ILoop } from "../opArt/opArtFigures";
 
 import {
 	facesUs,
@@ -18,23 +18,12 @@ import {
 	type TLine,
 } from "./leaves";
 import { BODY, type IDrawing, INSIDE, type ISeat, LINES, UNDER } from "./plantInks";
-import { type IFlowerGrown, type TFlower } from "./plantTypes";
-
-/** How a flower happens to be: settled as it grows, since it takes its room by it. */
-export interface IFlowerLook {
-	/** How far it's turned from us, in radians: 0 is full face, a quarter turn from the side. */
-	view: number;
-	/** How far its petals stand up round its heart: 0 lies flat, 1 is all but closed, 2 a tall cup. */
-	cup: number;
-	/** Not open at all yet. */
-	isBud: boolean;
-	/** How much of the green leaves under it there is to be seen, where it's opening: all, if not given. */
-	held?: number;
-}
+import { type IFlowerGrown, type IFlowerLook, type TFlower } from "./plantTypes";
 
 const SHOWS_CALYX = 0.95;
 
 const riseOf = (cup: number) => 0.12 + cup * 0.42;
+
 const curlOf = (cup: number) => (cup <= 1 ? cup * 1.5 : lerp(1.5, 0.95, cup - 1));
 
 /** How one happens to be, from numbers thrown for it; a leading one is open. */

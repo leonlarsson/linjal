@@ -4,8 +4,6 @@ import { type TPattern } from "../patternSchema";
 import { type IRoom, type IRound } from "../shared/growth";
 import { type IWrap } from "../shared/wrap";
 
-import { type IFlowerLook } from "./flowers";
-
 /**
  * Botanical's plants, grown.
  * So a fuller picture is the emptier one with more grown into it.
@@ -112,4 +110,16 @@ export interface IGrowing {
 	lushness: number;
 	sky: number;
 	opened: { count: number; from: number };
+}
+
+/** How a flower happens to be: settled as it grows, since it takes its room by it. */
+export interface IFlowerLook {
+	/** How far it's turned from us, in radians: 0 is full face, a quarter turn from the side. */
+	view: number;
+	/** How far its petals stand up round its heart: 0 lies flat, 1 is all but closed, 2 a tall cup. */
+	cup: number;
+	/** Not open at all yet. */
+	isBud: boolean;
+	/** How much of the green leaves under it there is to be seen, where it's opening: all, if not given. */
+	held?: number;
 }

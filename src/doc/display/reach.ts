@@ -12,11 +12,8 @@ import {
 
 import { type TPath, transformPath } from "../geometry/path";
 import { walkPlainLines } from "../geometry/plainLines";
-import {
-	type IShapeIndex,
-	pathOfSurface,
-	polygonsOfSurface,
-} from "../geometry/topology/shapeIndex";
+import { type IShapeIndex } from "../geometry/topology/findSurfaces";
+import { pathOfSurface, polygonsOfSurface } from "../geometry/topology/shapeIndex";
 import { spanOfPaint } from "../look/paint";
 import type { TEdge, TPoint, TShape } from "../schema/shape";
 

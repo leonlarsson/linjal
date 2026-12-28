@@ -1,8 +1,8 @@
+import type { TPattern } from "#/doc/patterns/patternSchema";
 import { TAU, type TVec } from "#/lib/math";
 
 import { type ILoop, lettersOf, loopOf, placed, type TLetteringFont } from "./icons";
-import { type IPen } from "./marks";
-import { type IRect, type TLevel } from "./sheet";
+import { type IRect, type TLevel, type TSheet } from "./sheet";
 
 interface ILettering {
 	font?: TLetteringFont;
@@ -98,3 +98,16 @@ export const hatchLoops = (
 
 	return loops;
 };
+
+export interface IPen {
+	sheet: TSheet;
+	random: () => number;
+	unit: number;
+	level: TLevel;
+	ground: string;
+	ink: string;
+	accent: string;
+	/** How far round the loop its motion is, from 0 to under 1; at 0 it's still. */
+	flow: number;
+	nuIndustrial: TPattern["nuIndustrial"];
+}

@@ -1,23 +1,13 @@
 import { produce } from "immer";
 
 import { type TDoc } from "#/doc/schema";
-import { valueAt, writeAnimated } from "#/editor/animating/animate";
+import { writeAnimated } from "#/editor/animating/animate";
 import { gizmoOf } from "#/editor/canvas/gizmo";
 import { type IFollowingSide } from "#/editor/commands/guides";
-import { editor, type IEditorState, shapeById } from "#/editor/store/store";
+import { type IEditorState } from "#/editor/store/store";
 import { degToRad, type TVec } from "#/lib/math";
 
-import { type TDrag } from "../select";
-
-import { type IStart } from "./moving";
-
-export const numberAt = (shapeId: string, property: string) => {
-	const { doc, time } = editor();
-	const shape = shapeById(doc, shapeId);
-	const value = shape ? valueAt(doc, shape, property, time) : null;
-
-	return typeof value === "number" ? value : 0;
-};
+import { type IStart, type TDrag } from "./moving";
 
 /** Makes what's being resized so many times as wide and as tall as it was, around the anchor. */
 export const resizeStarts = (

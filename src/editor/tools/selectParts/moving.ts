@@ -3,12 +3,13 @@ import { produce } from "immer";
 import { worksOnGroupAsOne } from "#/doc/animation/effects";
 import { sceneOf } from "#/doc/display/scene";
 import { groupsForCopies, tracksForCopiedGroups } from "#/doc/groups";
-import { writeAnimated } from "#/editor/animating/animate";
+import { valueAt, writeAnimated } from "#/editor/animating/animate";
+import type { TGizmoHandle } from "#/editor/canvas/gizmo";
 import { copiesWithTracks } from "#/editor/commands/clipboard";
 import { editor, NO_SELECTION, shapeById } from "#/editor/store/store";
+import type { TConeHandle } from "#/editor/tools/selectParts/handles";
+import type { IBounds } from "#/lib/math";
 import { applyMatrix, type TVec } from "#/lib/math";
-
-import { numberAt } from "./resizing";
 
 export interface IStart {
 	x: number;
@@ -115,4 +116,50 @@ export const copyToMove = () => {
 	state.select({ ...NO_SELECTION, shapeIds: ids });
 
 	return startsOf(ids);
+};
+
+export type TDrag =
+	| {
+			kind: "move";
+			from: TVec;
+			starts: Map<string, IStart>;
+			/** The box around what's dragged before it moved, found on the first move. */
+			box?: IBounds | null;
+			hasMoved: boolean;
+			/**
+			 * Set when a group's effect is moving or turning what's dragged.
+			 * Turns a move on the page into the move to give the shapes, so they stay under the pointer.
+			 */
+			toOwn: [number, number, number, number] | null;
+			key: string;
+			/** Alt is held: moving drags copies, and letting go without moving picks what's under. */
+			isAlt: boolean;
+			/** The press itself changed the selection, so letting go doesn't go deeper yet. */
+			hasPicked: boolean;
+			/** The press was on nothing, inside the selection's box: let go without moving, it deselects. */
+			deselectsOnClick?: boolean;
+	  }
+	| {
+			kind: "resize";
+			handle: TGizmoHandle;
+			anchor: TVec;
+			from: TVec;
+			center: TVec;
+			starts: Map<string, IStart>;
+			key: string;
+	  }
+	| { kind: "turn"; center: TVec; fromAngle: number; starts: Map<string, IStart>; key: string }
+	| { kind: "box"; from: TVec; isAdding: boolean; before: string[]; hasMoved: boolean }
+	/** The bar beside a text: its box's width. `grabOffset` is how far off the edge it was taken. */
+	| { kind: "textBox"; shapeId: string; grabOffset: number }
+	/** The origin of the one selected shape: what it turns around, and what a mirror reflects across. */
+	| { kind: "origin"; shapeId: string; key: string }
+	| { kind: "cone"; shapeId: string; handle: TConeHandle };
+
+export const numberAt = (shapeId: string, property: string) => {
+	const { doc, time } = editor();
+	const shape = shapeById(doc, shapeId);
+	const value = shape ? valueAt(doc, shape, property, time) : null;
+
+	return typeof value === "number" ? value : 0;
 };
