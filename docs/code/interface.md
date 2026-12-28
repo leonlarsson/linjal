@@ -215,3 +215,15 @@ A row there isn't a panel's field: the window has the room, so it shows the sett
 
 A function in `editor/commands/` that works on the store, a line in the menu it belongs to (`ui/shell/AppMenuBar.tsx`), and its key in `editor/asking/useShortcuts.ts` if it has one.
 A command that can't apply right now is shown disabled.
+
+## Fingers and narrow windows
+
+- The canvas takes fingers (`render/canvas/viewport/usePointerGestures.ts`): two pinch and pan the view, one works the tool.
+  Its press is held back a moment in case a second lands.
+- `reachScale()` in `editor/canvas/pointer.ts` widens what a finger can grab.
+- Under 900px wide (`useNarrowLayout()` in `ui/shell/useMediaQuery.ts`, with `max-width: 900px` rules in the stylesheets) the canvas takes the window.
+  The layers, inspector and timeline share a sheet under it (`PanelSheet` in `ui/shell/AppShell.tsx`), and nothing scrolls sideways.
+- The menus fold into one button there (`MenuBar`'s `isFolded`, each menu a submenu).
+- In any window the editor's top bar folds as far as it must to fit, measured by `useFoldsToFit()`: the menus into one, then the switch goes and the buttons at its end lose their words.
+- The options bar and the timeline's bar wrap onto more rows, and dialogs are one column.
+- The tool rail takes another column when it's too short for one (`--rail-rows`, measured in `ui/tools/ToolRail.tsx`).

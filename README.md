@@ -13,8 +13,6 @@
   <a href="https://linjal.app/patterns"><b>Pattern generator</b></a>
   &nbsp;·&nbsp;
   <a href="docs/drawing-documents.md">Drawing guide</a>
-  &nbsp;·&nbsp;
-  <a href="TODO.md">What's next</a>
 </p>
 
 <br>
@@ -113,7 +111,6 @@ src/
 - [AGENTS.md](AGENTS.md) holds the rules of the code, and [docs/code/](docs/code/) says how each part works, a page a topic.
 - [docs/drawing-documents.md](docs/drawing-documents.md) describes the document format, for writing documents by script.
 - An AI model can draw a document from the site alone: point it at [linjal.app/llms.txt](https://linjal.app/llms.txt), which leads to the guide, the format as JSON Schema, an address that checks a document, and one that turns it into a link.
-- [TODO.md](TODO.md) lists planned work.
 
 ## Contributing
 

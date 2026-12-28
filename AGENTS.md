@@ -41,7 +41,7 @@ Asked to **draw something** (a document, a template, an example) rather than cha
 | The server | `docs/code/hosting.md` |
 | Films for social media | `docs/making-films.md` |
 
-What's planned, and what's known to be missing, is in `TODO.md`.
+What the app is known to lack is in `docs/code/known-gaps.md`.
 
 ## Commands (pnpm)
 

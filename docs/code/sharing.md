@@ -37,7 +37,7 @@ Shares and their API addresses are kept from search engines: a share's page by i
 ### Reading a share is a public interface
 
 other apps read short links (`GET /api/user-patterns/<id>`, answering with the long link's end as plain text and `X-Share-Expires`; `GET /api/user-docs/<id>` with the document as JSON), so those addresses and their answers don't change: 404 when a share is gone (an expired one can't be told from one that never was), 400 when the id can't be one, and the how-to (`GET /api/user-…/`) and `llms.txt` say so.
-Reading has no CORS, so another site's page can't read a share (programs and apps can); opening it is on the to-do.
+Reading has no CORS, so another site's page can't read a share (programs and apps can).
 
 ### Safety
 
