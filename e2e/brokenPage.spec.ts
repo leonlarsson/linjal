@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { TRAIL_KEY } from "#/editor/exploreInHand";
+import { TRAIL_KEY } from "#/editor/explore/exploreInHand";
 import { APP_NAME } from "#/lib/app";
 import { PRINT_KEY } from "#/lib/keptPrint";
 import { SLICE_KEY } from "#/lib/keptSlice";

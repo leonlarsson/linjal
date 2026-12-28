@@ -16,12 +16,12 @@ import {
 	PLATE_PATTERNS,
 	patternForPlate,
 	platePatternIn,
-} from "#/editor/overprints";
-import { DEFAULT_GRID } from "#/editor/patternLink";
+} from "#/editor/overprint/overprints";
+import { DEFAULT_GRID } from "#/editor/patterns/patternLink";
 
 import { BigButton, Button, Hint, Icon, IconButton, PictureTile, Unseen } from "../kit";
-import { useIsNear } from "../useIsNear";
-import { useStackedLayout } from "../useMediaQuery";
+import { useIsNear } from "../shell/useIsNear";
+import { useStackedLayout } from "../shell/useMediaQuery";
 
 import { AnotherTooltip } from "./AnotherTooltip";
 import { InkCircles } from "./InkCircles";

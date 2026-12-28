@@ -26,20 +26,26 @@ import {
 	type TVec,
 } from "#/lib/math";
 
-import { valueAt, writeAnimated } from "../animate";
-import { changeAnimated } from "../change";
+import { valueAt, writeAnimated } from "../animating/animate";
+import { changeAnimated } from "../animating/change";
+import {
+	cursorOfHandle,
+	gizmoHandleAt,
+	gizmoOf,
+	OPPOSITE,
+	type TGizmoHandle,
+} from "../canvas/gizmo";
+import { drawnBoundsOf } from "../canvas/hitTest";
+import { coneHandlesOf } from "../canvas/lightCone";
+import { reachScale } from "../canvas/pointer";
+import { boxWidthAt, textBoxHandleOf } from "../canvas/textBoxHandle";
+import { clearOverlay, setOverlay, toolOverlay } from "../canvas/toolOverlay";
 import { copiesWithTracks, exitGroup, selectUnderPointer } from "../commands";
-import { isRiding, releaseFollow, slideRidersTo } from "../follow";
-import { cursorOfHandle, gizmoHandleAt, gizmoOf, OPPOSITE, type TGizmoHandle } from "../gizmo";
-import { type IFollowingSide, snapDragToGuides, snapResizeToGuides } from "../guides";
-import { drawnBoundsOf } from "../hitTest";
-import { coneHandlesOf } from "../lightCone";
+import { isRiding, releaseFollow, slideRidersTo } from "../commands/follow";
+import { type IFollowingSide, snapDragToGuides, snapResizeToGuides } from "../commands/guides";
+import { changeText } from "../commands/text";
 import { enterPixels } from "../pixels/pictures";
-import { reachScale } from "../pointer";
-import { editor, enteredGroupOf, type IEditorState, NO_SELECTION, shapeById } from "../store";
-import { changeText } from "../text";
-import { boxWidthAt, textBoxHandleOf } from "../textBoxHandle";
-import { clearOverlay, setOverlay, toolOverlay } from "../toolOverlay";
+import { editor, enteredGroupOf, type IEditorState, NO_SELECTION, shapeById } from "../store/store";
 
 import { isInDoc, lineUnder, pickableAt, sceneNow } from "./shared";
 import { editText } from "./text";

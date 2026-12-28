@@ -11,12 +11,12 @@ import {
 	withPiece,
 	withWorld,
 	worldIn,
-} from "#/editor/slices";
-import { type ISliceWorld, SLICE_WORLDS } from "#/editor/sliceWorlds";
-import { dropThumbs, useThumb } from "#/render/sliceDraw";
+} from "#/editor/slice/slices";
+import { type ISliceWorld, SLICE_WORLDS } from "#/editor/slice/sliceWorlds";
+import { dropThumbs, useThumb } from "#/render/slice/sliceDraw";
 
 import { PictureTile, useArrows } from "../kit";
-import { useIsNear } from "../useIsNear";
+import { useIsNear } from "../shell/useIsNear";
 
 import styles from "./SliceShelf.module.css";
 

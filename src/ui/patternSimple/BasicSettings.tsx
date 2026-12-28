@@ -1,11 +1,11 @@
 import { type ReactElement, type ReactNode, useState } from "react";
 
-import type { TPatternSettings } from "#/editor/patterns";
+import type { TPatternSettings } from "#/editor/commands/patterns";
 
 import { Button, Field, Popover } from "../kit";
-import { motionSummaryOf } from "../MotionPresets";
-import { finishSummaryOf } from "../PatternFinishes";
-import { type IPatternMoves, PatternSettings } from "../PatternSettings";
+import { motionSummaryOf } from "../patterns/settings/MotionPresets";
+import { finishSummaryOf } from "../patterns/settings/PatternFinishes";
+import { type IPatternMoves, PatternSettings } from "../patterns/settings/PatternSettings";
 
 import { SHELVES, type TShelf } from "./shelves";
 

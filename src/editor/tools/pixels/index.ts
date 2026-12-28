@@ -1,10 +1,10 @@
 import { TOOLS, toolOf } from "#/doc/pixels/tools";
+import { clearOverlay, setOverlay } from "#/editor/canvas/toolOverlay";
+import { editor, type IEditorState, useEditor } from "#/editor/store/store";
 import { keepOnHotReload } from "#/lib/hot";
 
 import { type IPixelOptions, pixelOptions, usePixelOptions } from "../../pixels/options";
 import { pointAtPixel } from "../../pixels/pointer";
-import { editor, type IEditorState, useEditor } from "../../store";
-import { clearOverlay, setOverlay } from "../../toolOverlay";
 import type { ITool } from "../types";
 
 import { drawHand } from "./draw";

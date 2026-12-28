@@ -11,7 +11,7 @@ import {
 import { MOST_PIXELS_ACROSS } from "#/doc/pixels/schema";
 import { frameInHand, pictureInHand, type TPixelShape } from "#/editor/pixels/pictures";
 import { putResized } from "#/editor/pixels/resize";
-import { useEditor } from "#/editor/store";
+import { useEditor } from "#/editor/store/store";
 
 import { AnchorField, Button, Dialog, Field, Hint, SegmentedField, VectorField } from "../kit";
 

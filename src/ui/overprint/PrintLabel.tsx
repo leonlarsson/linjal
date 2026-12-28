@@ -1,11 +1,11 @@
 import { useEffect, useRef } from "react";
 
 import { savedSizeOf, type TOverprint } from "#/doc/print/overprint";
-import { framedPrint, inksSaidOf, nameOfOverprint } from "#/editor/overprints";
+import { framedPrint, inksSaidOf, nameOfOverprint } from "#/editor/overprint/overprints";
 import { fitsInCanvas } from "#/render/exports";
 
 import { BigButton, Button, LabeledSwitch } from "../kit";
-import { useMediaQuery } from "../useMediaQuery";
+import { useMediaQuery } from "../shell/useMediaQuery";
 
 import { AnotherTooltip } from "./AnotherTooltip";
 import { InkCircles } from "./InkCircles";

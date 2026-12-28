@@ -1,4 +1,5 @@
 import type { TVariationWay } from "#/doc/patterns/variations";
+import { spanOf } from "#/editor/canvas/pinch";
 import {
 	hereOf,
 	type IExploreStep,
@@ -8,10 +9,9 @@ import {
 	trailAt,
 	trailTo,
 	wallKeyOf,
-} from "#/editor/explore";
-import { spanOf } from "#/editor/pinch";
+} from "#/editor/explore/explore";
 import type { TVec } from "#/lib/math";
-import type { TExploreMade, TExploreStudio, TExploreWish } from "#/render/exploreStudio";
+import type { TExploreMade, TExploreStudio, TExploreWish } from "#/render/pictures/exploreStudio";
 
 import {
 	draggedTo,

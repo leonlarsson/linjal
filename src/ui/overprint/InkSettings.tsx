@@ -1,5 +1,5 @@
 import { heldOnSheet, INK_SCALES, type TOverprintInk } from "#/doc/print/overprint";
-import { INK_SETS } from "#/editor/overprints";
+import { INK_SETS } from "#/editor/overprint/overprints";
 
 import { Button, ColorField, IconButton, Popover, SegmentedField, SliderField } from "../kit";
 

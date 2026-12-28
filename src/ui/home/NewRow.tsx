@@ -1,4 +1,4 @@
-import { openDocFromFile } from "#/editor/persistence";
+import { openDocFromFile } from "#/editor/keeping/persistence";
 import {
 	ARTBOARD_SIZES,
 	FIRST_SIZE,
@@ -6,11 +6,11 @@ import {
 	startBlank,
 	startFromImport,
 	startPixels,
-} from "#/editor/startingDocs";
+} from "#/editor/keeping/startingDocs";
 
+import { SizeGlyph } from "../dialogs/SizeGlyph";
 import { Button, IconButton, Popover, Tooltip } from "../kit";
-import { SizeGlyph } from "../SizeGlyph";
-import { useMediaQuery, useTinyLayout } from "../useMediaQuery";
+import { useMediaQuery, useTinyLayout } from "../shell/useMediaQuery";
 
 import { SizeList } from "./SizeList";
 

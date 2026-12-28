@@ -1,8 +1,8 @@
-import { type ITrail, wallKeyOf } from "#/editor/explore";
-import type { TExploreStudio } from "#/render/exploreStudio";
+import { type ITrail, wallKeyOf } from "#/editor/explore/explore";
+import type { TExploreStudio } from "#/render/pictures/exploreStudio";
 
-import { ImageCanvas } from "../ImageCanvas";
 import { Button, Tooltip } from "../kit";
+import { ImageCanvas } from "../patterns/ImageCanvas";
 
 import { nameOfStep } from "./ExploreTile";
 import { SHOWN_BEHIND } from "./exploreView";

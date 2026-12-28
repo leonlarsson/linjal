@@ -1,8 +1,8 @@
 import { Toast } from "@base-ui/react/toast";
 import { useSyncExternalStore } from "react";
 
-import { announced, watchAnnounced } from "#/editor/announce";
-import { toastManager } from "#/editor/toasts";
+import { announced, watchAnnounced } from "#/editor/asking/announce";
+import { toastManager } from "#/editor/asking/toasts";
 
 import { Button } from "./Button";
 import { Icon } from "./Icon";
@@ -47,7 +47,7 @@ const ToastList = () => {
 	));
 };
 
-/** What's said to a screen reader and shows elsewhere on screen (see `announce` in editor/announce.ts). */
+/** What's said to a screen reader and shows elsewhere on screen (see `announce` in editor/asking/announce.ts). */
 const Announcer = () => {
 	const text = useSyncExternalStore(watchAnnounced, announced, () => "");
 
@@ -59,7 +59,7 @@ const Announcer = () => {
 };
 
 /**
- * Shows the app's toast queue (see `notify` in editor/toasts.ts) at the bottom centre, above
+ * Shows the app's toast queue (see `notify` in editor/asking/toasts.ts) at the bottom centre, above
  * everything else, and says what `announce()` is given. Render it once, anywhere in the app.
  */
 export const Toaster = () => {

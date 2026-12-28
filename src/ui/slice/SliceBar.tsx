@@ -9,6 +9,7 @@ import {
 	type TSliceSize,
 	withoutCut,
 } from "#/doc/slice/slice";
+import { hotkeyWhen } from "#/editor/asking/typing";
 import {
 	colorChoicesOf,
 	colorSetIn,
@@ -21,12 +22,9 @@ import {
 	nameOfPiece,
 	SLICE_COLORS,
 	withPiece,
-} from "#/editor/slices";
-import type { ISliceWorld } from "#/editor/sliceWorlds";
-import { hotkeyWhen } from "#/editor/typing";
+} from "#/editor/slice/slices";
+import type { ISliceWorld } from "#/editor/slice/sliceWorlds";
 
-import { ColorSets } from "../ColorSets";
-import { ColorsInRow } from "../ColorsInRow";
 import {
 	Button,
 	IconButton,
@@ -41,6 +39,8 @@ import {
 	Tooltip,
 	useDialogInFront,
 } from "../kit";
+import { ColorSets } from "../patterns/settings/ColorSets";
+import { ColorsInRow } from "../patterns/settings/ColorsInRow";
 
 import { PieceTile, SliceShelf } from "./SliceShelf";
 import type { TSliceNote, TSlicePicked } from "./SliceStage";

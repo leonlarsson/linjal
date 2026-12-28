@@ -19,7 +19,7 @@ import {
 } from "#/editor/pixels/lights";
 import { LIGHTS_ID, pickTool, usePixelOptions } from "#/editor/pixels/options";
 import { changePixels, type TPixelShape } from "#/editor/pixels/pictures";
-import { useEditor } from "#/editor/store";
+import { useEditor } from "#/editor/store/store";
 
 import {
 	Button,
@@ -31,7 +31,7 @@ import {
 	SliderField,
 	VectorField,
 } from "../kit";
-import { PickList, PickRow } from "../PatternSettings";
+import { PickList, PickRow } from "../patterns/settings/PatternSettings";
 
 import { useBlocks } from "./useBlocks";
 import { useFrameShown } from "./usePicture";

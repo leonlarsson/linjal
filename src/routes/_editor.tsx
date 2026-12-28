@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { AppShell } from "#/ui/AppShell";
-import { EditorErrorScreen } from "#/ui/EditorErrorScreen";
+import { AppShell } from "#/ui/shell/AppShell";
+import { EditorErrorScreen } from "#/ui/shell/EditorErrorScreen";
 
 // The editor, for its own address and the links it opens (/template/<id>, /d/<id>): one route
 // around them all, so going from a link back to / (Edit a copy, Close) leaves the editor as it is

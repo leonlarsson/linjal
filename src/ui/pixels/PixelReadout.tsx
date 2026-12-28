@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 
 import { frameAt } from "#/doc/pixels/frames";
 import { usePixelPointer } from "#/editor/pixels/pointer";
-import { useEditor } from "#/editor/store";
+import { useEditor } from "#/editor/store/store";
 
 import { Unseen } from "../kit";
 

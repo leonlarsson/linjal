@@ -1,8 +1,8 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 
 import type { TOverprint } from "#/doc/print/overprint";
-import { SMALL_PLATE, usePlates, useWholePrint } from "#/render/plates";
-import { drawInks, drawPaper } from "#/render/printPicture";
+import { SMALL_PLATE, usePlates, useWholePrint } from "#/render/overprint/plates";
+import { drawInks, drawPaper } from "#/render/overprint/printPicture";
 
 import styles from "./PrintPicture.module.css";
 

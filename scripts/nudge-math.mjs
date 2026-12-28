@@ -3,7 +3,7 @@
 //
 // Math.sin, exp, pow and the rest may be off by one in the last place from one browser to the next
 // (and from one Node to the next), so a link must draw the same either way. This draws the pictures
-// of src/editor/patternFingerprints.test.ts as they are here, then again with every such answer
+// of src/editor/patterns/patternFingerprints.test.ts as they are here, then again with every such answer
 // moved up or down by one in its last place, by a hash of what was asked, a new hash each time.
 // One that changes lets a last digit decide something: which side of a threshold it's on, a count
 // from a floor or a ceil, which of two alike comes first. A link can hold any settings, so
@@ -112,7 +112,7 @@ const runner = createServerModuleRunner(server.environments.ssr, { hmr: false })
 /** Every picture asked for, drawn: read again each time, so nothing's kept from the time before. */
 const drawnNow = async () => {
 	runner.clearCache();
-	const from = await runner.import("/src/editor/patternFingerprints.test.ts");
+	const from = await runner.import("/src/editor/patterns/patternFingerprints.test.ts");
 	const all = [
 		...from.PICTURES.map(([name, picture]) => [name, () => picture, from.FINGERPRINTS]),
 		...from.REPEATING.map(([name, picture]) => [

@@ -16,7 +16,7 @@ import { lightOfPicture } from "./pictureLight";
 /**
  * The picture in large pixels and few colors: each pixel is the color most of its place has, never a
  * mix, and a color that lies between two of the palette is made of dots of both. It's what Turn into
- * pixels does in the editor (`render/turnIntoPixels.ts`), but without a canvas, and over a picture
+ * pixels does in the editor (`render/pictures/turnIntoPixels.ts`), but without a canvas, and over a picture
  * that can still change and move. Plain squares are put down as one small picture
  * (`IPixelsPaint`), so however many there are, a frame is one thing to draw.
  */

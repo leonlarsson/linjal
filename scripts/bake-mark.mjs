@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Writes src/ui/about/mark.webp, the About window's picture: the app's mark as
- * `editor/markPicture.ts` has the pattern generator draw it. It's ready-made because drawing it
+ * `editor/patterns/markPicture.ts` has the pattern generator draw it. It's ready-made because drawing it
  * there is more than an old computer can do in a moment.
  *
  *   node scripts/bake-mark.mjs
@@ -29,9 +29,9 @@ try {
 	await page.goto(`${baseURL}/patterns`);
 	const webp = await page.evaluate(
 		async ({ size, scale, quality, draws }) => {
-			const { markPicture } = await import("/src/editor/markPicture.ts");
-			const { docOfPicture } = await import("/src/editor/patternLink.ts");
-			const { exportDoc } = await import("/src/render/exports.ts");
+			const { markPicture } = await import("/src/editor/patterns/markPicture.ts");
+			const { docOfPicture } = await import("/src/editor/patterns/patternLink.ts");
+			const { exportDoc } = await import("/src/render/exports/index.ts");
 			// The faint glows add up in steps the eye sees as rings, which lie elsewhere in each draw.
 			let sums;
 			let canvas;

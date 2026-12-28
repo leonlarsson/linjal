@@ -32,11 +32,11 @@ import {
 	withoutCut,
 } from "#/doc/slice/slice";
 import { circleOf, courseOf, LEAST_BULGE, MOST_BULGE } from "#/doc/slice/sliceCourse";
-import { type IPinchStart, pinchedTo, spanOf } from "#/editor/pinch";
-import { type IStroke, strokeOf } from "#/editor/sliceStroke";
-import { cutThrough, nameOfPiece, nextIn, withPiece } from "#/editor/slices";
-import type { ISliceWorld } from "#/editor/sliceWorlds";
-import { hotkeyWhen } from "#/editor/typing";
+import { hotkeyWhen } from "#/editor/asking/typing";
+import { type IPinchStart, pinchedTo, spanOf } from "#/editor/canvas/pinch";
+import { type IStroke, strokeOf } from "#/editor/slice/sliceStroke";
+import { cutThrough, nameOfPiece, nextIn, withPiece } from "#/editor/slice/slices";
+import type { ISliceWorld } from "#/editor/slice/sliceWorlds";
 import { prefersCalm } from "#/lib/calm";
 import {
 	add,
@@ -59,12 +59,12 @@ import {
 	isPastFine,
 	isShownFine,
 	wantPictures,
-} from "#/render/sliceDraw";
-import { useSharpSlice } from "#/render/sliceSharp";
+} from "#/render/slice/sliceDraw";
+import { useSharpSlice } from "#/render/slice/sliceSharp";
 
 import { useArrows } from "../kit";
-import type { IPicturePlace, usePictureView } from "../usePictureView";
-import { zoomOfWheel } from "../wheel";
+import type { IPicturePlace, usePictureView } from "../patterns/usePictureView";
+import { zoomOfWheel } from "../shell/wheel";
 
 import { drawOver, SliceOver } from "./SliceOver";
 import {

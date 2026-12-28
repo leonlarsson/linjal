@@ -14,12 +14,12 @@ import {
 	usePixelOptions,
 } from "#/editor/pixels/options";
 import { makeColor } from "#/editor/pixels/pictures";
-import { useEditor } from "#/editor/store";
+import { useEditor } from "#/editor/store/store";
 import { toolOf as vectorToolOf } from "#/editor/tools";
 import { pixelToolInfo } from "#/editor/tools/pixels";
 
 import { ColorWell, IconButton, PictureTile, Popover, type TIconName } from "../kit";
-import { RailFrame } from "../RailFrame";
+import { RailFrame } from "../tools/RailFrame";
 
 import { OwnBrushes } from "./OwnBrushes";
 import { Sample } from "./Sample";

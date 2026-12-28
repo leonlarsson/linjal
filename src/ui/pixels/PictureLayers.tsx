@@ -25,9 +25,9 @@ import {
 } from "#/editor/pixels/layers";
 import { unfoldLayer, usePixelOptions } from "#/editor/pixels/options";
 import { layerInHand, type TPixelShape } from "#/editor/pixels/pictures";
-import { useEditor } from "#/editor/store";
+import { useEditor } from "#/editor/store/store";
 import { pointAtBlock } from "#/editor/tools/pixelBlocks";
-import { pixelCanvasOf } from "#/render/drawCanvas";
+import { pixelCanvasOf } from "#/render/canvas/drawCanvas";
 
 import {
 	Hint,
@@ -38,9 +38,9 @@ import {
 	SwitchField,
 	Tooltip,
 } from "../kit";
-import { useIsNear } from "../useIsNear";
+import { useIsNear } from "../shell/useIsNear";
 
-import rows from "../LayersPanel.module.css";
+import rows from "../layers/LayersPanel.module.css";
 import styles from "./Pixels.module.css";
 
 /** The room a layer's picture has, and how much finer it's drawn. */

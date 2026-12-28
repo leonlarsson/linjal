@@ -1,3 +1,5 @@
+import { setOverlay } from "#/editor/canvas/toolOverlay";
+
 import { SELECT_ID } from "../../pixels/options";
 import {
 	beginSelecting,
@@ -7,7 +9,6 @@ import {
 	goOnSelecting,
 	isOnSelected,
 } from "../../pixels/selection";
-import { setOverlay } from "../../toolOverlay";
 
 import type { IPixelHand } from "./hand";
 

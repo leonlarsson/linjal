@@ -2,7 +2,7 @@ import type { TCurve } from "#/doc/geometry/bezier";
 import type { TShape } from "#/doc/schema";
 import type { IBounds, TMatrix, TVec } from "#/lib/math";
 
-import type { TToolId } from "../store";
+import type { TToolId } from "../store/store";
 
 /** A pointer event as tools see it. */
 export interface IPointer {

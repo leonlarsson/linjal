@@ -1,7 +1,7 @@
 import { Button as BaseButton } from "@base-ui/react/button";
 import type { ComponentPropsWithRef } from "react";
 
-import { isPlainClick } from "../plainClick";
+import { isPlainClick } from "../shell/plainClick";
 
 import { releaseFocusAfterPointerClick } from "./focus";
 

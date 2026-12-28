@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 import { isRepeating } from "#/doc/patterns/shared/repeats";
 
 import { Hint } from "../kit";
-import { FinishLooks, NO_FINISH_ON_TILES } from "../PatternFinishes";
+import { FinishLooks, NO_FINISH_ON_TILES } from "../patterns/settings/PatternFinishes";
 
 import { SHELF_ID } from "./shelves";
 

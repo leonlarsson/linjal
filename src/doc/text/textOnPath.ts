@@ -7,7 +7,7 @@ import type { TShape, TText } from "../schema";
  * Text set along a line, without its font: how a line is measured, where a run of letters
  * starts on it, and how the letters already drawn are put on the line again once it has moved
  * (each letter keeps its outline, and takes the place and the turn the line now has under it).
- * The font-reading side, which draws the letters in the first place, is `editor/text.ts`.
+ * The font-reading side, which draws the letters in the first place, is `editor/commands/text.ts`.
  */
 
 export type TOnPath = NonNullable<TText["onPath"]>;

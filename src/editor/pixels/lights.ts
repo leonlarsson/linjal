@@ -15,10 +15,10 @@ import {
 } from "#/doc/pixels/schema";
 import { applyMatrix, invert, type TVec } from "#/lib/math";
 
-import { reachScale } from "../pointer";
-import { editor } from "../store";
-import { notify } from "../toasts";
-import { requestRedraw } from "../toolOverlay";
+import { notify } from "../asking/toasts";
+import { reachScale } from "../canvas/pointer";
+import { requestRedraw } from "../canvas/toolOverlay";
+import { editor } from "../store/store";
 
 import { changeOneBlock } from "./blocks";
 import { around, commitPixels, hideLive, showLive } from "./live";

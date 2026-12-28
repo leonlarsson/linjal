@@ -7,11 +7,11 @@ import { newShape } from "#/doc/makers";
 import type { TShape } from "#/doc/schema";
 import { applyMatrix, type TVec } from "#/lib/math";
 
-import { hitInShape, shapesAt } from "../hitTest";
-import { reachScale } from "../pointer";
-import { sceneShown, shownDocOf } from "../shown";
-import { editor, enteredGroupOf, NO_SELECTION, shapeById } from "../store";
-import { addRepeated, repeatedShape, symmetryInHand } from "../symmetry";
+import { hitInShape, shapesAt } from "../canvas/hitTest";
+import { reachScale } from "../canvas/pointer";
+import { sceneShown, shownDocOf } from "../canvas/shown";
+import { addRepeated, repeatedShape, symmetryInHand } from "../commands/symmetry";
+import { editor, enteredGroupOf, NO_SELECTION, shapeById } from "../store/store";
 
 /** The document as it looks at the playhead. */
 export const sceneNow = () => sceneShown(editor());

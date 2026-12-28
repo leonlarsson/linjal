@@ -30,7 +30,7 @@ import {
 	Popover,
 	Segmented,
 } from "../kit";
-import { useNarrowLayout } from "../useMediaQuery";
+import { useNarrowLayout } from "../shell/useMediaQuery";
 
 import { ToolSettings } from "./ToolSettings";
 import { usePicture } from "./usePicture";

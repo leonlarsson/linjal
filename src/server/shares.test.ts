@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { newDoc } from "#/doc/makers";
 import { DEFAULT_PATTERN, randomPattern } from "#/doc/patterns";
 import { STARTERS } from "#/doc/starters";
-import { DEFAULT_GRID, patternFromLink, patternToLink } from "#/editor/patternLink";
+import { DEFAULT_GRID, patternFromLink, patternToLink } from "#/editor/patterns/patternLink";
 import { isShareId } from "#/lib/shares";
 
 import { shareItemHandlers } from "./shareRoutes";

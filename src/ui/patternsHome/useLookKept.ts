@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
-import { patternToLink } from "#/editor/patternLink";
-import { homeColorSets } from "#/editor/patternsHome";
+import { patternToLink } from "#/editor/patterns/patternLink";
+import { homeColorSets } from "#/editor/patterns/patternsHome";
 import {
 	type IKeptLook,
 	keepLookOfPattern,

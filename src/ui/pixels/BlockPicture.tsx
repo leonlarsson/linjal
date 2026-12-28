@@ -4,7 +4,7 @@ import type { TBlockLook } from "#/doc/pixels/blockKit";
 import { onBlocks } from "#/doc/pixels/blockLoader";
 import type { TPixels } from "#/doc/pixels/schema";
 
-import { useIsNear } from "../useIsNear";
+import { useIsNear } from "../shell/useIsNear";
 
 import { pictureOfBlock } from "./blockPictures";
 

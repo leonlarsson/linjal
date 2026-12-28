@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 
+import { openDrawing } from "#/editor/keeping/openDrawing";
 import {
 	DRAWING_COLOR_SETS,
 	FIRST_LINES,
@@ -7,8 +8,7 @@ import {
 	type IDrawnLine,
 	type IFirstLine,
 	tintAfter,
-} from "#/editor/drawnLines";
-import { openDrawing } from "#/editor/openDrawing";
+} from "#/editor/patterns/drawnLines";
 import { keepOnHotReload } from "#/lib/hot";
 import type { TVec } from "#/lib/math";
 

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 
 import { PATTERN_KINDS, patternKindOf, type TPatternKind } from "#/doc/patterns";
-import { kindsFound } from "#/editor/kindSearch";
+import { kindsFound } from "#/editor/patterns/kindSearch";
 
 import { PictureTile, SearchField } from "../kit";
-import { NoKindFound } from "../NoKindFound";
+import { NoKindFound } from "../patterns/NoKindFound";
 import { kindPictureOf } from "../patternsHome/pictures";
 
 import styles from "./KindShelf.module.css";

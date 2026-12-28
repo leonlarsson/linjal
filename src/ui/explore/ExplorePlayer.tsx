@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
-import type { IPatternPicture } from "#/editor/patternLink";
-import { drawDisplayList } from "#/render/drawCanvas";
-import { usePatternList } from "#/render/usePatternList";
+import type { IPatternPicture } from "#/editor/patterns/patternLink";
+import { drawDisplayList } from "#/render/canvas/drawCanvas";
+import { usePatternList } from "#/render/playing/usePatternList";
 
-import { usePatternPlayback } from "../usePatternPlayback";
+import { usePatternPlayback } from "../patterns/usePatternPlayback";
 
 /** How wide the picture that plays is drawn at most, in pixels. */
 const MOST_PLAYED = 1600;

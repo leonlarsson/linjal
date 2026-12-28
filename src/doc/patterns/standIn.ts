@@ -14,7 +14,7 @@ import { movingPatternsOf } from "./motion";
 
 /**
  * A moving pattern shown by a picture of it instead of its shapes, while it plays
- * (`render/patternPlayer.ts`): in the document that's drawn then, one plain rectangle stands in
+ * (`render/playing/patternPlayer.ts`): in the document that's drawn then, one plain rectangle stands in
  * for all the pattern made, as large as they were. Whatever moves, turns, masks, fades or stamps
  * the pattern's group does so to the rectangle by the same code, and the picture is drawn where
  * that ends up. The document itself is never changed.

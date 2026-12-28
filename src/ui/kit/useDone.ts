@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { announce } from "#/editor/announce";
+import { announce } from "#/editor/asking/announce";
 
 /** How long a button shows that it did what it does. */
 export const DONE_MS = 2000;

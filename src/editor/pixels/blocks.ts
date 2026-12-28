@@ -30,9 +30,9 @@ import type { TDoc } from "#/doc/schema";
 import { keepOnHotReload } from "#/lib/hot";
 import { invert, type TVec } from "#/lib/math";
 
-import { editor, NO_SELECTION, toDoc } from "../store";
-import { notify } from "../toasts";
-import { requestRedraw } from "../toolOverlay";
+import { notify } from "../asking/toasts";
+import { requestRedraw } from "../canvas/toolOverlay";
+import { editor, NO_SELECTION, toDoc } from "../store/store";
 
 import { noteUsed } from "./browser";
 import { around, commitPixels, hideLive, type IFound, isShown, showLive } from "./live";

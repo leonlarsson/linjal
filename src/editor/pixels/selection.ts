@@ -26,8 +26,8 @@ import {
 import type { TSpot } from "#/doc/pixels/tools";
 import { applyMatrix, invert, type TVec } from "#/lib/math";
 
-import { editor, type IEditorState, NO_SELECTION } from "../store";
-import { notifyOfStroke } from "../toasts";
+import { notifyOfStroke } from "../asking/toasts";
+import { editor, type IEditorState, NO_SELECTION } from "../store/store";
 
 import { around, boxInside, commitPixels, hideLive, showLive, withPaint } from "./live";
 import { rememberMask, selectedMask, selectMask, usePixelMask } from "./mask";

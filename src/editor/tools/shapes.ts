@@ -3,8 +3,8 @@ import { ellipseShape, gridShape, polygonShape, rectShape } from "#/doc/makers";
 import type { TShape } from "#/doc/schema";
 import { applyMatrix, applyToDirection, type IBounds, type TVec } from "#/lib/math";
 
-import { snap } from "../snapping";
-import { editedShape, editor, type IToolOptions, NO_SELECTION, type TToolId } from "../store";
+import { snap } from "../canvas/snapping";
+import { clearOverlay, setOverlay } from "../canvas/toolOverlay";
 import {
 	addRepeated,
 	finishRepeated,
@@ -13,8 +13,8 @@ import {
 	networkThrough,
 	repeatedShape,
 	symmetryInHand,
-} from "../symmetry";
-import { clearOverlay, setOverlay } from "../toolOverlay";
+} from "../commands/symmetry";
+import { editedShape, editor, type IToolOptions, NO_SELECTION, type TToolId } from "../store/store";
 
 import { editShape, lookOfBrush, posedNow } from "./shared";
 import type { IPointer, ITool } from "./types";

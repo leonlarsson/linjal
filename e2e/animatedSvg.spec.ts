@@ -19,10 +19,14 @@ interface ISource {
 const showAnimatedSvg = (page: Page, source: ISource) =>
 	page.evaluate(
 		async ({ starter, example, look, size: [across, down] = [1920, 1080], doc: given }) => {
-			const { exportDoc } = await import("/src/render/exports.ts" as string);
+			const { exportDoc } = await import("/src/render/exports/index.ts" as string);
 			const { STARTERS } = await import("/src/doc/starters/index.ts" as string);
-			const { PATTERN_EXAMPLES } = await import("/src/editor/patternExamples.ts" as string);
-			const { DEFAULT_GRID, docOfPicture } = await import("/src/editor/patternLink.ts" as string);
+			const { PATTERN_EXAMPLES } = await import(
+				"/src/editor/examples/patternExamples.ts" as string
+			);
+			const { DEFAULT_GRID, docOfPicture } = await import(
+				"/src/editor/patterns/patternLink.ts" as string
+			);
 			const { FINISH_LOOKS } = await import("/src/doc/finishes/finishLooks.ts" as string);
 			const { DocSchema } = await import("/src/doc/schema.ts" as string);
 			const isIt = (one: { id: string }) => one.id === (starter ?? example);
@@ -80,7 +84,7 @@ const offAt = async (page: Page, size: { width: number; height: number }, share:
 
 	return page.evaluate(
 		async ({ picture, time }) => {
-			const { exportDoc } = await import("/src/render/exports.ts" as string);
+			const { exportDoc } = await import("/src/render/exports/index.ts" as string);
 			const { doc, scale } = (globalThis as never as { shownSvg: { doc: TDoc; scale: number } })
 				.shownSvg;
 			const drawn: Blob = await exportDoc(doc, { format: "png", scale, time, framesPerSecond: 24 });

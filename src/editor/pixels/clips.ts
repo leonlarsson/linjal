@@ -3,8 +3,8 @@ import { newId } from "#/doc/ids";
 import { framesOfClip } from "#/doc/pixels/clips";
 import type { TFrameClip, TPixels } from "#/doc/pixels/schema";
 
-import { useClipInHand } from "../clips";
-import { useEditor } from "../store";
+import { useClipInHand } from "../animating/clips";
+import { useEditor } from "../store/store";
 
 import { goToFrame } from "./frames";
 import { pickedFramesOf } from "./pickedFrames";

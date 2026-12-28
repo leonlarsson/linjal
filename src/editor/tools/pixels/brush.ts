@@ -1,12 +1,12 @@
 import { localBoundsOf } from "#/doc/displayList";
 import { type IBrushTip, type IPixelTool, isInked, reachOf, visitTip } from "#/doc/pixels/tools";
+import { editor } from "#/editor/store/store";
 import { applyMatrix, type IBounds, invert, type TMatrix, type TVec } from "#/lib/math";
 
 import { pixelOptions, pixelToolOf, tipOf } from "../../pixels/options";
 import { sidesRound, type TSide } from "../../pixels/outline";
 import { newPicture, pictureInHand } from "../../pixels/pictures";
 import { blockStruckAt, pixelUnder, placeOf } from "../../pixels/stroke";
-import { editor } from "../../store";
 import { outlineOf } from "../pixelBlocks";
 
 let round: { key: string; sides: TSide[] } | null = null;

@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react";
 
-import { notify } from "#/editor/toasts";
+import { notify } from "#/editor/asking/toasts";
 
 import { BigButton } from "./BigButton";
 import { Button, IconButton, IconButtonGroup, LinkButton, PageButton } from "./Button";

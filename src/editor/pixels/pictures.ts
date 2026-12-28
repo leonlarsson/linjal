@@ -18,10 +18,10 @@ import {
 import { leastPixelSize, pixelsAcross, squareWithin } from "#/doc/pixels/shape";
 import type { TDoc, TShape } from "#/doc/schema";
 
-import { setArtboardSize } from "../artboard";
-import { type IEditorState, NO_SELECTION, useEditor } from "../store";
-import { notifyOfStroke } from "../toasts";
-import { fitArtboard } from "../view";
+import { notifyOfStroke } from "../asking/toasts";
+import { fitArtboard } from "../canvas/view";
+import { setArtboardSize } from "../commands/artboard";
+import { type IEditorState, NO_SELECTION, useEditor } from "../store/store";
 
 import { pickColor, pixelOptions } from "./options";
 

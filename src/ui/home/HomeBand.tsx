@@ -1,14 +1,14 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import { type ReactNode, type Ref, useId } from "react";
 
-import type { IKeptDoc } from "#/editor/persistence";
-import { sizeWords } from "#/editor/startingDocs";
-import { unlessTyping } from "#/editor/typing";
+import { unlessTyping } from "#/editor/asking/typing";
+import type { IKeptDoc } from "#/editor/keeping/persistence";
+import { sizeWords } from "#/editor/keeping/startingDocs";
 import { APP_NAME } from "#/lib/app";
 import { timeSince } from "#/lib/timeSince";
 
 import { Button, IconButton, Segmented, useDialogInFront } from "../kit";
-import { UndoButtons } from "../UndoButtons";
+import { UndoButtons } from "../shell/UndoButtons";
 
 import { KeptDocMenu } from "./KeptDocMenu";
 import { REPEATS, type TDrawnLines } from "./useDrawnLines";

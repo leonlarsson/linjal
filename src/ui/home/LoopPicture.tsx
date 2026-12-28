@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { useMediaQuery } from "../useMediaQuery";
+import { useMediaQuery } from "../shell/useMediaQuery";
 
 import styles from "./LoopPicture.module.css";
 

@@ -23,11 +23,11 @@ describe("the code the server loads", () => {
 				import("./patterns"),
 				import("./displayList"),
 				import("../lib/agentGuide"),
-				import("../editor/exampleLinks"),
-				import("../editor/patternsHome"),
-				import("../editor/handpicked"),
-				import("../editor/prints"),
-				import("../editor/shownExamples"),
+				import("../editor/examples/exampleLinks"),
+				import("../editor/patterns/patternsHome"),
+				import("../editor/patterns/handpicked"),
+				import("../editor/patterns/prints"),
+				import("../editor/examples/shownExamples"),
 			]);
 			expect(starters.STARTERS.length).toBeGreaterThan(0);
 			expect(patterns.PATTERN_KINDS.length).toBeGreaterThan(0);

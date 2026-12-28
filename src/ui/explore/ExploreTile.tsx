@@ -1,10 +1,10 @@
 import { type CSSProperties, memo, useLayoutEffect, useRef, useState } from "react";
 
 import { patternKindOf } from "#/doc/patterns";
-import type { IExploreStep } from "#/editor/explore";
+import type { IExploreStep } from "#/editor/explore/explore";
 
-import { ImageCanvas } from "../ImageCanvas";
 import { releaseFocusAfterPointerClick, Unseen } from "../kit";
+import { ImageCanvas } from "../patterns/ImageCanvas";
 
 import type { ITile, TExploreView } from "./exploreView";
 import { wallPictureOf } from "./readyMade";

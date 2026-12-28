@@ -13,7 +13,7 @@ import {
 	APP_URL,
 } from "#/lib/app";
 import { APP_PREVIEW_IMAGE, previewMeta } from "#/lib/head";
-import { useIsPageToRead, WithoutScripts } from "#/ui/WithoutScripts";
+import { useIsPageToRead, WithoutScripts } from "#/ui/shell/WithoutScripts";
 
 import appCss from "../styles.css?url";
 

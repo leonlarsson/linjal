@@ -13,7 +13,7 @@ import type { IPixelScene } from "#/doc/pixels/scenes";
 import type { TPixels } from "#/doc/pixels/schema";
 import { TEXTURE_GROUPS } from "#/doc/pixels/textureList";
 import { type IPixelTool, OWN_BRUSH_ID, TOOL_GROUPS, TOOLS } from "#/doc/pixels/tools";
-import { startDoc } from "#/editor/persistence";
+import { startDoc } from "#/editor/keeping/persistence";
 import { dragBlockOut, takeBlock } from "#/editor/pixels/blocks";
 import {
 	BROWSER_WIDTHS,
@@ -31,7 +31,7 @@ import {
 } from "#/editor/pixels/options";
 import { useOwnBrushes } from "#/editor/pixels/ownBrushes";
 import { enterPixels, pickPalette } from "#/editor/pixels/pictures";
-import { useEditor } from "#/editor/store";
+import { useEditor } from "#/editor/store/store";
 import { matchesFilter } from "#/lib/matchesFilter";
 
 import {

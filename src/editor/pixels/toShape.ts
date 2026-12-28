@@ -2,9 +2,9 @@ import { pictureOf } from "#/doc/pixels/draw";
 import { boxOfPicture } from "#/doc/pixels/resize";
 import { MOST_SIDES, outlinesOfPicture } from "#/doc/pixels/toShape";
 
-import { editor } from "../store";
-import { convertTextToShapes } from "../text";
-import { notify } from "../toasts";
+import { notify } from "../asking/toasts";
+import { convertTextToShapes } from "../commands/text";
+import { editor } from "../store/store";
 
 import { frameInHand, isPicture, leavePixels } from "./pictures";
 

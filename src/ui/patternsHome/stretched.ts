@@ -1,4 +1,4 @@
-import type { IPatternPicture } from "#/editor/patternLink";
+import type { IPatternPicture } from "#/editor/patterns/patternLink";
 import { APP_NAME } from "#/lib/app";
 import type { IStretch } from "#/lib/keptLook";
 

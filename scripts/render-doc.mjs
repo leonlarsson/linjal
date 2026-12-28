@@ -50,7 +50,7 @@ try {
 		const result = await page.evaluate(
 			async ({ input, scale }) => {
 				const { repairDoc } = await import("/src/doc/checking/repair.ts");
-				const { exportDoc } = await import("/src/render/exports.ts");
+				const { exportDoc } = await import("/src/render/exports/index.ts");
 				const doc = repairDoc(input);
 
 				if (!doc) {
@@ -84,7 +84,7 @@ try {
 		const result = await page.evaluate(
 			async ({ input, time, scale }) => {
 				const { repairDoc } = await import("/src/doc/checking/repair.ts");
-				const { exportDoc } = await import("/src/render/exports.ts");
+				const { exportDoc } = await import("/src/render/exports/index.ts");
 				const doc = repairDoc(input);
 
 				if (!doc) {

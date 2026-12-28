@@ -62,9 +62,13 @@ for (const [what, example, format, options] of [
 		await openEditor(page);
 		const files = await page.evaluate(
 			async ({ example, format, options }) => {
-				const { exportDoc } = await import("/src/render/exports.ts" as string);
-				const { PATTERN_EXAMPLES } = await import("/src/editor/patternExamples.ts" as string);
-				const { DEFAULT_GRID, docOfPicture } = await import("/src/editor/patternLink.ts" as string);
+				const { exportDoc } = await import("/src/render/exports/index.ts" as string);
+				const { PATTERN_EXAMPLES } = await import(
+					"/src/editor/examples/patternExamples.ts" as string
+				);
+				const { DEFAULT_GRID, docOfPicture } = await import(
+					"/src/editor/patterns/patternLink.ts" as string
+				);
 				const { settings, motion } = PATTERN_EXAMPLES.find(
 					(one: { id: string }) => one.id === example,
 				);

@@ -1,3 +1,5 @@
+import { editor } from "#/editor/store/store";
+
 import {
 	beginPlacing,
 	dropPlacing,
@@ -7,7 +9,6 @@ import {
 	showBlockAt,
 } from "../../pixels/blocks";
 import { PLACE_ID } from "../../pixels/options";
-import { editor } from "../../store";
 
 import type { IPixelHand } from "./hand";
 

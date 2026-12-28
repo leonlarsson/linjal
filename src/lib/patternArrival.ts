@@ -8,13 +8,13 @@ import { APP_NAME } from "./app";
  * shown another first (`data-has-pattern`).
  */
 
-/** Where a pattern in hand is kept; `editor/patternInHand.ts` reads and writes it. */
+/** Where a pattern in hand is kept; `editor/patterns/patternInHand.ts` reads and writes it. */
 export const PATTERN_IN_HAND_KEY = `${APP_NAME.toLowerCase()}:patternPage`;
 
-/** Where a tab keeps its steps to it, what's in hand first; `editor/tabSteps.ts` reads and writes them. */
+/** Where a tab keeps its steps to it, what's in hand first; `editor/keeping/tabSteps.ts` reads and writes them. */
 export const TAB_STEPS_KEY = `${APP_NAME.toLowerCase()}:patternSteps`;
 
-/** How much the pattern settings show; `editor/patterns.ts` keeps it. */
+/** How much the pattern settings show; `editor/commands/patterns.ts` keeps it. */
 export const SETTINGS_MODE_KEY = `${APP_NAME.toLowerCase()}:pattern-settings`;
 
 export const PATTERN_ARRIVAL_SCRIPT = `(() => {

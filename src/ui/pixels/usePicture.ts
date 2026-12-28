@@ -4,7 +4,7 @@ import { frameAt } from "#/doc/pixels/frames";
 import { newPixels, type TPixels } from "#/doc/pixels/schema";
 import { usePixelOptions } from "#/editor/pixels/options";
 import { pictureInHand, type TPixelShape } from "#/editor/pixels/pictures";
-import { useEditor } from "#/editor/store";
+import { useEditor } from "#/editor/store/store";
 
 /** The picture being drawn on, and what's in it: an empty one's while there's none. */
 export const usePicture = (): { shape: TPixelShape | null; pixels: TPixels } => {

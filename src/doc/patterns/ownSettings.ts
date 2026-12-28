@@ -261,7 +261,7 @@ import { marksDealt, stripesFor, type TWeaveStripe } from "./weave/weaveStripes"
 
 /**
  * The settings only one kind of pattern goes by, as a list: what each is called, what it does,
- * its range and what a random throw gives it. The fields (`ui/PatternSettings.tsx`), a random
+ * its range and what a random throw gives it. The fields (`ui/patterns/settings/PatternSettings.tsx`), a random
  * pattern, the count of what Simple leaves out and the timeline's names are all made from it, so
  * a setting added here is in every one of them.
  */

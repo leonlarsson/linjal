@@ -1,7 +1,7 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import type { RefObject } from "react";
 
-import { hotkeyWhen } from "#/editor/typing";
+import { hotkeyWhen } from "#/editor/asking/typing";
 
 const WAYS = [
 	{ key: "ArrowLeft", way: [-1, 0], to: "left" },

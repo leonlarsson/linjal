@@ -112,17 +112,17 @@ try {
 	await page.routeWebSocket(/.*/, () => {});
 	await page.goto(`${baseURL}/kit`);
 	const shelves = await page.evaluate(async () => {
-		const { TEMPLATES } = await import("/src/ui/templates.ts");
+		const { TEMPLATES } = await import("/src/ui/shell/templates.ts");
 		const { LARGE_PIECES, STILL_PIECES, startPatternOf } = await import(
-			"/src/editor/startPatterns.ts"
+			"/src/editor/patterns/startPatterns.ts"
 		);
-		const home = await import("/src/editor/patternsHome.ts");
-		const { tileOfKind } = await import("/src/editor/kindShowcase.ts");
-		const { PRINTS, pictureOfPrint } = await import("/src/editor/prints.ts");
-		const { pictureOfExample } = await import("/src/editor/patternExamples.ts");
-		const { docOfPicture } = await import("/src/editor/patternLink.ts");
+		const home = await import("/src/editor/patterns/patternsHome.ts");
+		const { tileOfKind } = await import("/src/editor/patterns/kindShowcase.ts");
+		const { PRINTS, pictureOfPrint } = await import("/src/editor/patterns/prints.ts");
+		const { pictureOfExample } = await import("/src/editor/examples/patternExamples.ts");
+		const { docOfPicture } = await import("/src/editor/patterns/patternLink.ts");
 		const { buildDisplayList } = await import("/src/doc/displayList.ts");
-		const { drawDisplayList } = await import("/src/render/drawCanvas.ts");
+		const { drawDisplayList } = await import("/src/render/canvas/drawCanvas.ts");
 		const makers = new Map();
 		const add = (shelf, id, make, shown = {}) => {
 			makers.set(`${shelf}/${id}`, make);

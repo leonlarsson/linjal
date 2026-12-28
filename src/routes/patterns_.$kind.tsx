@@ -4,7 +4,7 @@ import { addressOfKind, kindOfSlug, PATTERN_KIND_PAGES, previewOfKind } from "#/
 import { APP_NAME } from "#/lib/app";
 import { pageHead } from "#/lib/head";
 import { PATTERN_ARRIVAL_SCRIPT } from "#/lib/patternArrival";
-import { KindPage } from "#/ui/KindPage";
+import { KindPage } from "#/ui/patterns/examples/KindPage";
 
 // A page about each kind of pattern: /patterns/weave shows what a weave can be, and leads to the
 // generator. The server sends its words and links; its pictures are drawn in the browser. An

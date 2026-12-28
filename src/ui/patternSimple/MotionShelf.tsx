@@ -1,11 +1,11 @@
 import { useState } from "react";
 
 import type { IPatternMotionPreset } from "#/doc/patterns/motion";
-import { useMotionPictures } from "#/render/useMotionPictures";
+import { useMotionPictures } from "#/render/pictures/useMotionPictures";
 
-import { MotionPresets, presetsMoving } from "../MotionPresets";
-import type { IPatternMoves } from "../PatternSettings";
-import { useMediaQuery } from "../useMediaQuery";
+import { MotionPresets, presetsMoving } from "../patterns/settings/MotionPresets";
+import type { IPatternMoves } from "../patterns/settings/PatternSettings";
+import { useMediaQuery } from "../shell/useMediaQuery";
 
 import { SHELF_ID } from "./shelves";
 

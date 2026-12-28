@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import type { IDrawnLine } from "#/editor/drawnLines";
-import { heatOfLines, type ILineLook } from "#/editor/linesHeat";
-import { pictureAcross } from "#/editor/patternLink";
-import type { IStartPattern } from "#/editor/startPatterns";
+import type { IDrawnLine } from "#/editor/patterns/drawnLines";
+import { heatOfLines, type ILineLook } from "#/editor/patterns/linesHeat";
+import { pictureAcross } from "#/editor/patterns/patternLink";
+import type { IStartPattern } from "#/editor/patterns/startPatterns";
 import type { TVec } from "#/lib/math";
-import { nextToken, stageHands } from "#/render/patternStage";
+import { nextToken, stageHands } from "#/render/playing/patternStage";
 
 import { PatternTile, tileColorsOf } from "./PatternTile";
 import { useSizeOf } from "./useSizeOf";

@@ -2,9 +2,9 @@ import { poseBackground } from "#/doc/animation/pose";
 import { mainColorOf } from "#/doc/look/paint";
 import type { TPaint } from "#/doc/schema";
 
-import { copiesOfPosed, hitInShape, shapeAt } from "../hitTest";
-import { editor } from "../store";
-import { setOverlay, toolOverlay } from "../toolOverlay";
+import { copiesOfPosed, hitInShape, shapeAt } from "../canvas/hitTest";
+import { setOverlay, toolOverlay } from "../canvas/toolOverlay";
+import { editor } from "../store/store";
 
 import { editShape, pickReach, sceneNow } from "./shared";
 import type { IPointer, ITool } from "./types";

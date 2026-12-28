@@ -15,7 +15,7 @@ import {
 	setNewPictureSize,
 	type TPixelShape,
 } from "#/editor/pixels/pictures";
-import { useEditor } from "#/editor/store";
+import { useEditor } from "#/editor/store/store";
 
 import {
 	Button,

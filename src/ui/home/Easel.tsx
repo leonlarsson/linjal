@@ -16,14 +16,14 @@ import {
 	type TTurn,
 	TURN_SECONDS,
 	TURNS,
-} from "#/editor/drawnLines";
+} from "#/editor/patterns/drawnLines";
 import { around, multiply, rotation, type TVec } from "#/lib/math";
-import { type IInkLook, inkOn, type TInk } from "#/render/ink";
-import { type ILinesRequest, linesPicture } from "#/render/linesPicture";
-import { type IPictureMaker, startPictureMaker } from "#/render/pictureMaker";
+import { type IInkLook, inkOn, type TInk } from "#/render/overprint/ink";
+import { type ILinesRequest, linesPicture } from "#/render/pictures/linesPicture";
+import { type IPictureMaker, startPictureMaker } from "#/render/workers/pictureMaker";
 
 import { IconButton } from "../kit";
-import { useMediaQuery } from "../useMediaQuery";
+import { useMediaQuery } from "../shell/useMediaQuery";
 
 import { usePen } from "./usePen";
 import { useSizeOf } from "./useSizeOf";

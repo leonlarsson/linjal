@@ -1,11 +1,11 @@
 import { localBoundsOf } from "#/doc/displayList";
 import type { IBrushTip, IPixelTool } from "#/doc/pixels/tools";
+import { setOverlay } from "#/editor/canvas/toolOverlay";
+import { editor } from "#/editor/store/store";
 
 import { pixelOptions, pixelToolOf, setTip, tipOf } from "../../pixels/options";
 import { newPicture, pictureInHand } from "../../pixels/pictures";
 import { placeOf } from "../../pixels/stroke";
-import { editor } from "../../store";
-import { setOverlay } from "../../toolOverlay";
 import type { IPointer } from "../types";
 
 import { brushAt } from "./brush";

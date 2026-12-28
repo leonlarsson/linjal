@@ -160,7 +160,7 @@ for (const [name, characters] of Object.entries(weights)) {
 }
 
 lines.push("};", "");
-writeFileSync(join(ROOT, "src/doc/characterOutlines.ts"), lines.join("\n"));
+writeFileSync(join(ROOT, "src/doc/text/characterOutlines.ts"), lines.join("\n"));
 console.log(`${CHARACTERS.length} characters in ${Object.keys(weights).length} weights`);
 
 const FACES = {
@@ -206,5 +206,5 @@ for (const [name, file] of Object.entries(FACES)) {
 }
 
 faceLines.push("};", "");
-writeFileSync(join(ROOT, "src/doc/letterOutlines.ts"), faceLines.join("\n"));
+writeFileSync(join(ROOT, "src/doc/text/letterOutlines.ts"), faceLines.join("\n"));
 console.log(`${LETTERS.length} letters in ${Object.keys(FACES).length} faces`);

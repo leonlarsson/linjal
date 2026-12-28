@@ -1,8 +1,8 @@
 import { useState } from "react";
 
 import { docOfOverprint, type TOverprint } from "#/doc/print/overprint";
-import { nameOfOverprint } from "#/editor/overprints";
-import { notify } from "#/editor/toasts";
+import { notify } from "#/editor/asking/toasts";
+import { nameOfOverprint } from "#/editor/overprint/overprints";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import { exportDoc } from "#/render/exports";
 

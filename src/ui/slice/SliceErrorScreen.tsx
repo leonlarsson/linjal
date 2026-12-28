@@ -1,10 +1,10 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
 
-import { sliceLinkInHand, startSliceAnew } from "#/editor/sliceInHand";
-import { composedSlice, sizeFor } from "#/editor/slices";
+import { sliceLinkInHand, startSliceAnew } from "#/editor/slice/sliceInHand";
+import { composedSlice, sizeFor } from "#/editor/slice/slices";
 
 import { PageButton } from "../kit";
-import { StartAnewScreen } from "../StartAnewScreen";
+import { StartAnewScreen } from "../shell/StartAnewScreen";
 
 const addressInHand = () => {
 	const link = sliceLinkInHand();

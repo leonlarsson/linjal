@@ -3,7 +3,7 @@
  * **pattern** (the patterns page's, at `/p/<id>`). Both are kept on the site's servers under a
  * random id, public to anyone with the link until it expires, and stopped early with the key
  * that came with it. One set of code serves both, on the server (`server/shares.ts`) and in the
- * browser (`editor/shares.ts`, `ui/ShareDialog.tsx`); this is what they agree on. No React, no DOM.
+ * browser (`editor/sharing/shares.ts`, `ui/dialogs/ShareDialog.tsx`); this is what they agree on. No React, no DOM.
  */
 
 import { APP_NAME } from "./app";

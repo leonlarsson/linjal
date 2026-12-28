@@ -3,7 +3,7 @@ import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } f
 import { pictureOf } from "#/doc/pixels/draw";
 import { hasOwnSheet } from "#/doc/pixels/frames";
 import { isPaintLayer, type TPixels } from "#/doc/pixels/schema";
-import { useClipInHand } from "#/editor/clips";
+import { useClipInHand } from "#/editor/animating/clips";
 import { addClip, clipInHand, pickClip, removeClip, renameClip } from "#/editor/pixels/clips";
 import {
 	addFrame,
@@ -22,12 +22,12 @@ import {
 	usePickedFrames,
 } from "#/editor/pixels/pickedFrames";
 import { layerInHand } from "#/editor/pixels/pictures";
-import { useEditor } from "#/editor/store";
-import { pixelCanvasOf } from "#/render/drawCanvas";
+import { useEditor } from "#/editor/store/store";
+import { pixelCanvasOf } from "#/render/canvas/drawCanvas";
 
-import { ClipMenu } from "../ClipMenu";
 import { IconButton, InlineNumber, LabeledSwitch } from "../kit";
-import { useIsNear } from "../useIsNear";
+import { useIsNear } from "../shell/useIsNear";
+import { ClipMenu } from "../timeline/ClipMenu";
 
 import { FramePreview } from "./FramePreview";
 import { useFrameShown, usePicture } from "./usePicture";

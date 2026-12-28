@@ -3,23 +3,23 @@ import { useHydrated } from "@tanstack/react-router";
 import { useLayoutEffect, useState } from "react";
 
 import { type IColorSet, patternKindOf } from "#/doc/patterns";
-import { pressed } from "#/editor/handpicked";
-import { patternInHand } from "#/editor/patternInHand";
-import type { IPatternPicture } from "#/editor/patternLink";
+import { unlessTyping } from "#/editor/asking/typing";
+import { pressed } from "#/editor/patterns/handpicked";
+import { patternInHand } from "#/editor/patterns/patternInHand";
+import type { IPatternPicture } from "#/editor/patterns/patternLink";
 import {
 	colorsShownIn,
 	homeColorSets,
 	keyApartFromColors,
 	ownColorsOf,
 	withColorSet,
-} from "#/editor/patternsHome";
-import { pageHistory, startHistory } from "#/editor/pictureHistory";
-import type { TSheet } from "#/editor/prints";
-import { unlessTyping } from "#/editor/typing";
+} from "#/editor/patterns/patternsHome";
+import { pageHistory, startHistory } from "#/editor/patterns/pictureHistory";
+import type { TSheet } from "#/editor/patterns/prints";
 
-import { generatorLinkTo } from "../generatorLink";
-import { usePatternKept } from "../usePatternKept";
-import { usePictureHistory } from "../usePictureHistory";
+import { generatorLinkTo } from "../patterns/generatorLink";
+import { usePatternKept } from "../patterns/usePatternKept";
+import { usePictureHistory } from "../patterns/usePictureHistory";
 
 import { stretchOf } from "./stretched";
 

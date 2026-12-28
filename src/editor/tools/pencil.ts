@@ -3,8 +3,8 @@ import { newShape } from "#/doc/makers";
 import type { TShape } from "#/doc/schema";
 import { applyMatrix, distance, type TVec } from "#/lib/math";
 
-import { type ISnap, snap } from "../snapping";
-import { editor } from "../store";
+import { type ISnap, snap } from "../canvas/snapping";
+import { clearOverlay, setOverlay } from "../canvas/toolOverlay";
 import {
 	addRepeated,
 	finishRepeated,
@@ -13,8 +13,8 @@ import {
 	networkThrough,
 	repeatedShape,
 	symmetryInHand,
-} from "../symmetry";
-import { clearOverlay, setOverlay } from "../toolOverlay";
+} from "../commands/symmetry";
+import { editor } from "../store/store";
 
 import {
 	drawFreehand,

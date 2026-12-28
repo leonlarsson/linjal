@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 
-import type { TPatternSettings } from "#/editor/patterns";
+import type { TPatternSettings } from "#/editor/commands/patterns";
 
 import { expect, test } from "./editor";
 
@@ -61,7 +61,7 @@ const worstOff = async (page: Page, pattern: Partial<TPatternSettings>, tile = p
 			const { DEFAULT_PATTERN, makePattern } = await import("/src/doc/patterns/index.ts" as string);
 			const { newDoc } = await import("/src/doc/makers.ts" as string);
 			const { buildDisplayList } = await import("/src/doc/displayList.ts" as string);
-			const { drawDisplayList } = await import("/src/render/drawCanvas.ts" as string);
+			const { drawDisplayList } = await import("/src/render/canvas/drawCanvas.ts" as string);
 			const canvasOf = () => {
 				const canvas = document.createElement("canvas");
 				[canvas.width, canvas.height] = [width * 2, height * 2];

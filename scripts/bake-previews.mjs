@@ -178,9 +178,9 @@ const mark = readFileSync(`${ROOT}public/favicon.svg`, "utf8").replace(/<rect[^>
 const sliceIn = (app, { which = 0, width, height, across, type = "image/png", quality = 0.72 }) =>
 	app.evaluate(
 		async (of) => {
-			const { composedSlice } = await import("/src/editor/slices.ts");
+			const { composedSlice } = await import("/src/editor/slice/slices.ts");
 			const { docOfSlice } = await import("/src/doc/slice/slice.ts");
-			const { exportDoc } = await import("/src/render/exports.ts");
+			const { exportDoc } = await import("/src/render/exports/index.ts");
 			const doc = docOfSlice(composedSlice(of.which, { width: of.width, height: of.height }));
 			// Twice as large and then brought down, so fine lines are as smooth as the page has them.
 			const scale = (2 * of.across) / of.width;
@@ -215,10 +215,10 @@ const saveSliceStills = async (app) => {
 const printIn = (app, id, width, type) =>
 	app.evaluate(
 		async (of) => {
-			const { OFFERED_PRINTS } = await import("/src/editor/overprints.ts");
+			const { OFFERED_PRINTS } = await import("/src/editor/overprint/overprints.ts");
 			const { docOfOverprint } = await import("/src/doc/print/overprint.ts");
 			const { buildDisplayList } = await import("/src/doc/displayList.ts");
-			const { renderToCanvas } = await import("/src/render/drawCanvas.ts");
+			const { renderToCanvas } = await import("/src/render/canvas/drawCanvas.ts");
 			const { print } = OFFERED_PRINTS.find((one) => one.id === of.id) ?? OFFERED_PRINTS[0];
 			const list = buildDisplayList(docOfOverprint(print), 0);
 
@@ -259,9 +259,11 @@ const withPages = (map, url, slugs, addresses) => {
 const drawnIn = (app, id, { scale, height, at }) =>
 	app.evaluate(
 		async (of) => {
-			const { pictureOfExample, PATTERN_EXAMPLES } = await import("/src/editor/patternExamples.ts");
-			const { docOfPicture } = await import("/src/editor/patternLink.ts");
-			const { exportDoc } = await import("/src/render/exports.ts");
+			const { pictureOfExample, PATTERN_EXAMPLES } = await import(
+				"/src/editor/examples/patternExamples.ts"
+			);
+			const { docOfPicture } = await import("/src/editor/patterns/patternLink.ts");
+			const { exportDoc } = await import("/src/render/exports/index.ts");
 			const example = PATTERN_EXAMPLES.find((one) => one.id === of.id);
 			const doc = docOfPicture(pictureOfExample(example));
 			const png = await exportDoc(doc, {
@@ -325,9 +327,13 @@ try {
 		const { APP_NAME, APP_URL } = await import("/src/lib/app.ts");
 		const { PATTERN_KIND_PAGES, addressOfExample } = await import("/src/doc/patterns/pages.ts");
 		const { patternKindOf } = await import("/src/doc/patterns/index.ts");
-		const { openingOfKind, ownPreviewOfKind } = await import("/src/editor/kindShowcase.ts");
-		const { PATTERN_EXAMPLES, pictureOfExample } = await import("/src/editor/patternExamples.ts");
-		const { shownFromOf } = await import("/src/editor/exampleLinks.ts");
+		const { openingOfKind, ownPreviewOfKind } = await import(
+			"/src/editor/patterns/kindShowcase.ts"
+		);
+		const { PATTERN_EXAMPLES, pictureOfExample } = await import(
+			"/src/editor/examples/patternExamples.ts"
+		);
+		const { shownFromOf } = await import("/src/editor/examples/exampleLinks.ts");
 
 		return {
 			name: APP_NAME,

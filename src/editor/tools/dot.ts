@@ -1,10 +1,10 @@
 import { addPoint } from "#/doc/geometry/network";
 import { distance, type TVec } from "#/lib/math";
 
-import { snap } from "../snapping";
-import { editor } from "../store";
-import { finishRepeated, symmetryInHand } from "../symmetry";
-import { setOverlay } from "../toolOverlay";
+import { snap } from "../canvas/snapping";
+import { setOverlay } from "../canvas/toolOverlay";
+import { finishRepeated, symmetryInHand } from "../commands/symmetry";
+import { editor } from "../store/store";
 
 import { drawingShape, editShape, posedNow, settleOrigin, toLocal } from "./shared";
 import type { IPointer, ITool } from "./types";

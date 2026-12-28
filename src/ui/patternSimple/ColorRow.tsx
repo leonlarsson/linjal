@@ -1,9 +1,9 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { colorSetsFor, colorsFor, type IColorSet, patternKindOf } from "#/doc/patterns";
-import type { TPatternSettings } from "#/editor/patterns";
+import type { TPatternSettings } from "#/editor/commands/patterns";
 
-import { ColorSets } from "../ColorSets";
+import { ColorSets } from "../patterns/settings/ColorSets";
 
 import styles from "./ColorRow.module.css";
 

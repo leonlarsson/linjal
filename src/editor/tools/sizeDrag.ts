@@ -2,9 +2,9 @@ import type { IBrush } from "#/doc/makers";
 import type { TShape } from "#/doc/schema";
 import { clamp, type TVec } from "#/lib/math";
 
-import { changeAnimated } from "../change";
-import { editor, type ISelection, NO_SELECTION } from "../store";
-import { setOverlay } from "../toolOverlay";
+import { changeAnimated } from "../animating/change";
+import { setOverlay } from "../canvas/toolOverlay";
+import { editor, type ISelection, NO_SELECTION } from "../store/store";
 
 import { posedNow, shapeDrawnInto } from "./shared";
 import type { IPointer, ITool } from "./types";

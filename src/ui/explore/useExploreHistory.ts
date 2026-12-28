@@ -1,8 +1,8 @@
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 
-import { wallKeyOf } from "#/editor/explore";
-import { keepTrail, keyOfTrail } from "#/editor/exploreInHand";
+import { wallKeyOf } from "#/editor/explore/explore";
+import { keepTrail, keyOfTrail } from "#/editor/explore/exploreInHand";
 
 import type { IExploreShown, TExploreView } from "./exploreView";
 

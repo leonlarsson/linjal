@@ -8,8 +8,14 @@ import type { TSpot } from "#/doc/pixels/tools";
 import { keptRotation, wayOf } from "#/doc/pixels/turnedBlock";
 import { applyMatrix, radToDeg, type TVec } from "#/lib/math";
 
-import { gizmoAround, gizmoHandleAt, type IGizmo, OPPOSITE, type TGizmoHandle } from "../gizmo";
-import { editor, type IEditorState } from "../store";
+import {
+	gizmoAround,
+	gizmoHandleAt,
+	type IGizmo,
+	OPPOSITE,
+	type TGizmoHandle,
+} from "../canvas/gizmo";
+import { editor, type IEditorState } from "../store/store";
 
 import { beginMoving, goOnShaping, pickedAsShown, pickedBlocks, spotIn } from "./blocks";
 import { around } from "./live";

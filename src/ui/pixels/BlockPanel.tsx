@@ -25,7 +25,7 @@ import {
 } from "#/editor/pixels/blocks";
 import { buildLooksAhead, nextTurn } from "#/editor/pixels/blocksAhead";
 import { PLACE_ID, usePixelOptions } from "#/editor/pixels/options";
-import { useEditor } from "#/editor/store";
+import { useEditor } from "#/editor/store/store";
 
 import {
 	Button,

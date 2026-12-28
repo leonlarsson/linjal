@@ -1,10 +1,10 @@
 import { distance, type TVec } from "#/lib/math";
 
-import { reachScale } from "../pointer";
-import { SNAP_REACH, snap } from "../snapping";
-import { editor } from "../store";
-import { changeSymmetry, frameOfShape, moveSymmetryCenter } from "../symmetry";
-import { clearOverlay, setOverlay } from "../toolOverlay";
+import { reachScale } from "../canvas/pointer";
+import { SNAP_REACH, snap } from "../canvas/snapping";
+import { clearOverlay, setOverlay } from "../canvas/toolOverlay";
+import { changeSymmetry, frameOfShape, moveSymmetryCenter } from "../commands/symmetry";
+import { editor } from "../store/store";
 
 import { sceneNow } from "./shared";
 import type { IPointer, ITool } from "./types";

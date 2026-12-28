@@ -7,10 +7,10 @@ import {
 	stepOf,
 	type TSix,
 	wallKeyOf,
-} from "#/editor/explore";
-import wall from "#/editor/exploreWall.json";
-import { DEFAULT_GRID, type IPatternPicture, pictureOfHeld } from "#/editor/patternLink";
-import type { IReadyMade } from "#/render/exploreStudio";
+} from "#/editor/explore/explore";
+import wall from "#/editor/explore/exploreWall.json";
+import { DEFAULT_GRID, type IPatternPicture, pictureOfHeld } from "#/editor/patterns/patternLink";
+import type { IReadyMade } from "#/render/pictures/exploreStudio";
 
 /**
  * What Explore opens on, by `scripts/bake-explore.mjs`: the first wall, which the server draws, and
@@ -61,7 +61,7 @@ export const wallPictureOf = ({ id }: IExploreStep) => {
 };
 
 const sixOf = async (from: IExploreStep, name: string): Promise<TSix> => {
-	const { default: relatives } = await import("#/editor/exploreRelatives.json");
+	const { default: relatives } = await import("#/editor/explore/exploreRelatives.json");
 	const six: { change: string; mood?: object; held: unknown }[] =
 		relatives[name as keyof typeof relatives];
 

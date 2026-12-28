@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 
-import { nameOfExample } from "../src/editor/exampleNames.ts";
+import { nameOfExample } from "../src/editor/examples/exampleNames.ts";
 
 const FOLDER = new URL("../examples/patterns/", import.meta.url);
 

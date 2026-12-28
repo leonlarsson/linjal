@@ -2,7 +2,7 @@ import { readFile, stat } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 
 import type { TDoc } from "#/doc/schema";
-import type { TPlayback } from "#/render/exportLoops";
+import type { TPlayback } from "#/render/exports/exportLoops";
 
 import { act, expect, openEditor, test } from "./editor";
 
@@ -65,7 +65,7 @@ const gifOf = (
 	},
 ) =>
 	page.evaluate(async ({ loops, isTransparent = false, range }) => {
-		const { exportDoc } = await import("/src/render/exports.ts" as string);
+		const { exportDoc } = await import("/src/render/exports/index.ts" as string);
 		const { doc: open } = globalThis.__editorStore.getState();
 		const doc = { ...open, background: { ...open.background, isTransparent } };
 		const blob: Blob = await exportDoc(doc, {
@@ -127,7 +127,7 @@ test("a video holds its loop as many times as asked, each frame in its place", a
 	const videoOf = (loops: number, end: number) =>
 		page.evaluate(
 			async ([loops, end]) => {
-				const { exportDoc } = await import("/src/render/exports.ts" as string);
+				const { exportDoc } = await import("/src/render/exports/index.ts" as string);
 				const { doc } = globalThis.__editorStore.getState();
 				const blob: Blob = await exportDoc(doc, {
 					format: "video",
@@ -138,7 +138,7 @@ test("a video holds its loop as many times as asked, each frame in its place", a
 					loops,
 				});
 				// The copy the app uses, as its own code names it: a second one complains.
-				const code = await (await fetch("/src/render/exports.ts")).text();
+				const code = await (await fetch("/src/render/exports/index.ts")).text();
 				const library = /import\("([^"]*mediabunny[^"]*)"\)/.exec(code)?.[1] ?? "";
 				const { ALL_FORMATS, BlobSource, CanvasSink, Input } = await import(library);
 				const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(blob) });
@@ -338,7 +338,7 @@ test("an animated SVG is as smooth at any frame rate, and moves between its fram
 test("a loop is said to jump only when its ends look different", async ({ page }) => {
 	await openEditor(page);
 	const starters = await page.evaluate(async () => {
-		const { closesOnItself } = await import("/src/render/exports.ts" as string);
+		const { closesOnItself } = await import("/src/render/exports/index.ts" as string);
 		const { STARTERS } = await import("/src/doc/starters/index.ts" as string);
 
 		return (STARTERS as { id: string; create: () => TDoc }[]).map(({ id, create }) => {
@@ -404,7 +404,9 @@ test("a part played back and forth comes home the way it went, in every format",
 	expect(gif.frames.slice(11)).toEqual(gif.frames.slice(1, 10).reverse());
 	expect(gif.frames[10]).not.toBe(gif.frames[0]);
 	const others = await page.evaluate(async (range) => {
-		const { exportDoc, sheetLayoutOf, spanOf } = await import("/src/render/exports.ts" as string);
+		const { exportDoc, sheetLayoutOf, spanOf } = await import(
+			"/src/render/exports/index.ts" as string
+		);
 		const { doc } = globalThis.__editorStore.getState();
 		const options = { scale: 1, time: 0, framesPerSecond: 10, range };
 		const svg: Blob = await exportDoc(doc, { ...options, format: "animatedSvg" });
@@ -438,8 +440,8 @@ test("a large GIF shows the color of a flash too short to be among the frames it
 	await openEditor(page);
 	await makeLoop(page);
 	const { frames, shares, drawn } = await page.evaluate(async () => {
-		const { exportDoc } = await import("/src/render/exports.ts" as string);
-		const { framesToHold } = await import("/src/render/gifFrames.ts" as string);
+		const { exportDoc } = await import("/src/render/exports/index.ts" as string);
+		const { framesToHold } = await import("/src/render/exports/gifFrames.ts" as string);
 		const { doc: open } = globalThis.__editorStore.getState();
 		const [width, height] = [1920, 1080];
 		// Which of the 40 frames are kept at full size: the flash is in one that isn't.
@@ -503,7 +505,7 @@ test("a GIF played back and forth draws no frame of the way home, and Cancel sto
 	await openEditor(page);
 	await makeLoop(page);
 	const { sizes, stoppedAfter } = await page.evaluate(async () => {
-		const { exportDoc } = await import("/src/render/exports.ts" as string);
+		const { exportDoc } = await import("/src/render/exports/index.ts" as string);
 		const { doc } = globalThis.__editorStore.getState();
 		const options = { format: "gif", scale: 1, time: 0, framesPerSecond: 10 };
 		const read = CanvasRenderingContext2D.prototype.getImageData;

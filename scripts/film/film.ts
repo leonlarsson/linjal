@@ -3,9 +3,9 @@ import "@fontsource-variable/inter";
 import { buildDisplayList } from "#/doc/displayList";
 import { DEFAULT_PATTERN } from "#/doc/patterns";
 import type { TFinish } from "#/doc/schema";
-import { DEFAULT_GRID, docOfPicture, pictureOfHeld } from "#/editor/patternLink";
+import { DEFAULT_GRID, docOfPicture, pictureOfHeld } from "#/editor/patterns/patternLink";
 import { APP_URL } from "#/lib/app";
-import { renderToCanvas } from "#/render/drawCanvas";
+import { renderToCanvas } from "#/render/canvas/drawCanvas";
 
 /**
  * A film for social media: patterns one after another, each shown plain and then changed by a

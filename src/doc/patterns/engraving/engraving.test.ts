@@ -7,7 +7,7 @@ import {
 	type TPatternOptions,
 } from "#/doc/patterns";
 import { EngravingSchema } from "#/doc/schema";
-import { patternFromLink, patternToLink } from "#/editor/patternLink";
+import { patternFromLink, patternToLink } from "#/editor/patterns/patternLink";
 import { TAU } from "#/lib/math";
 
 import {

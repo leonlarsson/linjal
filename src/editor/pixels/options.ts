@@ -18,7 +18,7 @@ export { OWN_BRUSH_ID } from "#/doc/pixels/tools";
 
 import { keepOnHotReload } from "#/lib/hot";
 
-import { editor } from "../store";
+import { editor } from "../store/store";
 
 /**
  * What the pixel tools draw with: the tool, color and settings in hand. None of it is the document's.

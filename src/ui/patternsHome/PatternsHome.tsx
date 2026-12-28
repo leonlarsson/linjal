@@ -1,20 +1,20 @@
 import { useHydrated } from "@tanstack/react-router";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
 
-import { printOf } from "#/editor/handpicked";
-import { pictureOfPrint } from "#/editor/prints";
-import type { IListedExample } from "#/editor/shownExamples";
+import type { IListedExample } from "#/editor/examples/shownExamples";
+import { printOf } from "#/editor/patterns/handpicked";
+import { pictureOfPrint } from "#/editor/patterns/prints";
 import { APP_NAME } from "#/lib/app";
 import { mixColors } from "#/lib/color";
 import { KEPT_LOOK_SCRIPT } from "#/lib/keptLook";
 
-import { AboutDialog } from "../AboutDialog";
-import { ByWidth } from "../ByWidth";
+import { AboutDialog } from "../dialogs/AboutDialog";
 import { Button, IconButton, TooltipColors, TooltipProvider } from "../kit";
-import { PageMenu } from "../PageMenu";
-import { SupportLink } from "../SupportLink";
-import { TopBar } from "../TopBar";
-import { usePatternInAddress } from "../usePatternInAddress";
+import { usePatternInAddress } from "../patterns/usePatternInAddress";
+import { ByWidth } from "../shell/ByWidth";
+import { PageMenu } from "../shell/PageMenu";
+import { SupportLink } from "../shell/SupportLink";
+import { TopBar } from "../shell/TopBar";
 
 import { stripOf } from "./ColorStrip";
 import { ComeToExamples } from "./ComeToExamples";

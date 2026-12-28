@@ -1,9 +1,9 @@
 import type { TVec } from "#/lib/math";
 
-import { hitInShape, shapeAt } from "../hitTest";
-import { editor, NO_SELECTION, shapeById } from "../store";
-import { canCarryText, putTextOnLine } from "../text";
-import { setOverlay, toolOverlay } from "../toolOverlay";
+import { hitInShape, shapeAt } from "../canvas/hitTest";
+import { setOverlay, toolOverlay } from "../canvas/toolOverlay";
+import { canCarryText, putTextOnLine } from "../commands/text";
+import { editor, NO_SELECTION, shapeById } from "../store/store";
 
 import { pickableAt, pickReach, sceneNow } from "./shared";
 import type { ITool } from "./types";
@@ -26,7 +26,7 @@ export const textTargetId = () => targetId;
 
 export const textLineId = () => lineId;
 
-/** Opens the text dialog (`ui/TextDialog.tsx`) for new text around a point of the document. */
+/** Opens the text dialog (`ui/dialogs/TextDialog.tsx`) for new text around a point of the document. */
 export const askForText = (at: TVec | null, alongLineId: string | null = null) => {
 	spot = at;
 	targetId = null;

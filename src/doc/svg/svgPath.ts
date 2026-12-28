@@ -18,7 +18,7 @@ import type { TEdge, TPaint, TPoint, TShape } from "../schema";
 /**
  * Reading SVG geometry: path data, the basic shapes and `transform` lists become subpaths of
  * straight and cubic pieces, which become a shape's points and edges. No DOM here; walking an
- * SVG file's elements is `editor/importSvg.ts`.
+ * SVG file's elements is `editor/importing/importSvg.ts`.
  */
 
 /** One piece of a subpath: to a point, straight or by the two control points of a cubic. */

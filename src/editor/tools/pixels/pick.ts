@@ -1,6 +1,7 @@
+import { setOverlay } from "#/editor/canvas/toolOverlay";
+
 import { PICK_ID, pickTool, pixelOptions } from "../../pixels/options";
 import { pickAt } from "../../pixels/stroke";
-import { setOverlay } from "../../toolOverlay";
 
 import { brushAt } from "./brush";
 import type { IPixelHand } from "./hand";

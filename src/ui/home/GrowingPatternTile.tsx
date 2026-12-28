@@ -1,13 +1,13 @@
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 
 import type { ISize } from "#/doc/artboard";
-import type { IDrawnLine } from "#/editor/drawnLines";
-import { heatOfLines, type ILineLook, quickOf } from "#/editor/linesHeat";
-import { pictureAcross } from "#/editor/patternLink";
-import type { IStartPattern } from "#/editor/startPatterns";
+import type { IDrawnLine } from "#/editor/patterns/drawnLines";
+import { heatOfLines, type ILineLook, quickOf } from "#/editor/patterns/linesHeat";
+import { pictureAcross } from "#/editor/patterns/patternLink";
+import type { IStartPattern } from "#/editor/patterns/startPatterns";
 import { IDENTITY, type TVec } from "#/lib/math";
-import { type IInkLook, inkOn, type TInk } from "#/render/ink";
-import { nextToken, stageHands } from "#/render/patternStage";
+import { type IInkLook, inkOn, type TInk } from "#/render/overprint/ink";
+import { nextToken, stageHands } from "#/render/playing/patternStage";
 
 import { PatternTile, tileColorsOf } from "./PatternTile";
 import type { ILineEcho } from "./useDrawnLines";

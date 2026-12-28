@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { sharedLinkHead } from "#/lib/shares";
-import { PatternPage } from "#/ui/PatternPage";
+import { PatternPage } from "#/ui/patterns/PatternPage";
 
 // A pattern shared by short link: /p/<id>, opened to be looked at (`SharedPatternView`).
 // Never offered to search engines: what's shared by link is the sharer's, not the site's.

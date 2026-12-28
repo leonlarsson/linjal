@@ -20,13 +20,13 @@ import {
 	type TOverprint,
 	type TOverprintInk,
 } from "#/doc/print/overprint";
-import { nameOfPattern } from "#/editor/overprints";
+import { nameOfPattern } from "#/editor/overprint/overprints";
 import { clamp, type TVec } from "#/lib/math";
-import { SMALL_PLATE, usePlates, useSharpWindow, useWholePrint } from "#/render/plates";
-import { drawInks, drawPaper, type ISheetPlace, inkAt } from "#/render/printPicture";
+import { SMALL_PLATE, usePlates, useSharpWindow, useWholePrint } from "#/render/overprint/plates";
+import { drawInks, drawPaper, type ISheetPlace, inkAt } from "#/render/overprint/printPicture";
 
 import { useArrows, ZoomControls } from "../kit";
-import { usePictureView } from "../usePictureView";
+import { usePictureView } from "../patterns/usePictureView";
 
 import styles from "./PrintStage.module.css";
 

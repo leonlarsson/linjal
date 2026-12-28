@@ -2,7 +2,7 @@ import { act, expect, openEditor, read, test } from "./editor";
 
 /**
  * A pattern too heavy to be made and drawn at each frame plays by pictures that workers make
- * (`render/patternPlayer.ts`), and the document it's in stays as it is.
+ * (`render/playing/patternPlayer.ts`), and the document it's in stays as it is.
  */
 
 test("a busy pattern plays by pictures, and is its own shapes again once it's pressed", async ({

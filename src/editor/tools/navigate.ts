@@ -1,7 +1,7 @@
 import type { TVec } from "#/lib/math";
 
-import { editor, type IView } from "../store";
-import { zoomAt } from "../view";
+import { zoomAt } from "../canvas/view";
+import { editor, type IView } from "../store/store";
 
 import type { ITool } from "./types";
 

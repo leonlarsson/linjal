@@ -11,7 +11,7 @@ import { routeTree } from "./routeTree.gen";
 
 // Apart from the first script every page waits for, and fetched soon after it: once something has
 // broken, it may be because nothing more can be fetched.
-const LazyErrorScreen = lazyRouteComponent(() => import("./ui/ErrorScreen"), "ErrorScreen");
+const LazyErrorScreen = lazyRouteComponent(() => import("./ui/shell/ErrorScreen"), "ErrorScreen");
 
 const AnyErrorScreen = (props: ErrorComponentProps) => (
 	<Suspense fallback={null}>

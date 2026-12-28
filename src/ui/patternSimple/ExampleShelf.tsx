@@ -2,12 +2,12 @@ import { useRef, useState } from "react";
 
 import type { TPatternKind } from "#/doc/patterns";
 import { addressOfExample } from "#/doc/patterns/pages";
-import { ALL_EXAMPLES, examplesFound } from "#/editor/exampleList";
-import { type IPatternExample, PATTERN_EXAMPLES } from "#/editor/patternExamples";
+import { ALL_EXAMPLES, examplesFound } from "#/editor/examples/exampleList";
+import { type IPatternExample, PATTERN_EXAMPLES } from "#/editor/examples/patternExamples";
 
-import { NoExampleFound } from "../ExampleFilters";
-import { saidOfExample } from "../ExamplePicture";
 import { Icon, PictureTile, SearchField } from "../kit";
+import { NoExampleFound } from "../patterns/examples/ExampleFilters";
+import { saidOfExample } from "../patterns/examples/ExamplePicture";
 
 import { SHELF_ID } from "./shelves";
 

@@ -159,7 +159,7 @@ test("a picture draws for everyone, and exports as sharp as it is", async ({ pag
 	await openEditor(other);
 	await act(other, (s, given) => s.openDoc(given), doc);
 	const colors = await other.evaluate(async (given) => {
-		const { exportDoc } = await import("/src/render/exports.ts" as string);
+		const { exportDoc } = await import("/src/render/exports/index.ts" as string);
 		const blob: Blob = await exportDoc(given, { format: "png", scale: 1, time: 0 });
 		const picture = await createImageBitmap(blob);
 		const canvas = new OffscreenCanvas(picture.width, picture.height);
@@ -519,7 +519,7 @@ test("frames are added and drawn on one by one, play, and export one after anoth
 	await page.keyboard.press(",");
 	await expect(strip.getByText("Frame 1 of 2")).toBeVisible();
 	const seen = await page.evaluate(async (given) => {
-		const { exportDoc } = await import("/src/render/exports.ts" as string);
+		const { exportDoc } = await import("/src/render/exports/index.ts" as string);
 		const at = async (doc: unknown, time: number) => {
 			const blob: Blob = await exportDoc(doc, { format: "png", scale: 1, time });
 			const canvas = new OffscreenCanvas(1280, 720);
@@ -654,7 +654,7 @@ test("text goes where it's clicked, and exports with a px for each pixel", async
 	const { made, wanted, size } = await page.evaluate(async () => {
 		const load = (path: string) => import(/* @vite-ignore */ path);
 		const { doc } = globalThis.__editorStore.getState();
-		const { renderToCanvas } = await load("/src/render/drawCanvas.ts");
+		const { renderToCanvas } = await load("/src/render/canvas/drawCanvas.ts");
 		const { buildDisplayList } = await load("/src/doc/displayList.ts");
 		const { pictureOf } = await load("/src/doc/pixels/draw.ts");
 		const { pixelSizeIn } = await load("/src/doc/pixels/shape.ts");
@@ -1179,7 +1179,7 @@ test("with every frame picked, a stroke, an erase and a move happen in all of th
 		page.evaluate(async () => {
 			const { pictureOf } = await import("/src/doc/pixels/draw.ts" as string);
 			const store = (
-				globalThis as unknown as { __editorStore: typeof import("#/editor/store").useEditor }
+				globalThis as unknown as { __editorStore: typeof import("#/editor/store/store").useEditor }
 			).__editorStore;
 			const pixels = store.getState().doc.shapes[0].pixels;
 

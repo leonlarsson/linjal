@@ -9,16 +9,16 @@ import {
 	withKind,
 } from "#/doc/patterns";
 import type { TFinish } from "#/doc/schema";
-import type { IPatternExample } from "#/editor/patternExamples";
-import type { TPatternSettings } from "#/editor/patterns";
+import type { TPatternSettings } from "#/editor/commands/patterns";
+import type { IPatternExample } from "#/editor/examples/patternExamples";
 
 import { Button, type TIconName, TitleButton, Tooltip, useDialogInFront } from "../kit";
-import { motionSummaryOf } from "../MotionPresets";
-import { finishSummaryOf } from "../PatternFinishes";
-import { heldWords, useHeld } from "../PatternHolds";
-import type { IPatternMoves } from "../PatternSettings";
-import { type IUndoButtonsProps, UndoButtons } from "../UndoButtons";
-import { useMediaQuery, useStackedLayout, useTinyLayout } from "../useMediaQuery";
+import { motionSummaryOf } from "../patterns/settings/MotionPresets";
+import { finishSummaryOf } from "../patterns/settings/PatternFinishes";
+import { heldWords, useHeld } from "../patterns/settings/PatternHolds";
+import type { IPatternMoves } from "../patterns/settings/PatternSettings";
+import { type IUndoButtonsProps, UndoButtons } from "../shell/UndoButtons";
+import { useMediaQuery, useStackedLayout, useTinyLayout } from "../shell/useMediaQuery";
 
 import { BasicSettings } from "./BasicSettings";
 import { ColorRow } from "./ColorRow";

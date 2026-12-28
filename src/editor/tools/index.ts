@@ -1,9 +1,9 @@
 import { keepOnHotReload } from "#/lib/hot";
 
+import { notify } from "../asking/toasts";
+import { canRepeat } from "../commands/symmetry";
 import { leavePixels, pictureInHand } from "../pixels/pictures";
-import { type IEditorState, NO_SELECTION, type TToolId, useEditor } from "../store";
-import { canRepeat } from "../symmetry";
-import { notify } from "../toasts";
+import { type IEditorState, NO_SELECTION, type TToolId, useEditor } from "../store/store";
 
 import { artboardTool } from "./artboard";
 import { dotTool } from "./dot";

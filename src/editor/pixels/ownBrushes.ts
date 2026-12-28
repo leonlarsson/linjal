@@ -7,8 +7,8 @@ import { isEmptyPiece, pieceOf } from "#/doc/pixels/selection";
 import { APP_NAME } from "#/lib/app";
 import { keepOnHotReload } from "#/lib/hot";
 
-import { editor } from "../store";
-import { notify } from "../toasts";
+import { notify } from "../asking/toasts";
+import { editor } from "../store/store";
 
 import { selectedMask } from "./mask";
 import { OWN_BRUSH_ID, pickTool, pixelOptions } from "./options";

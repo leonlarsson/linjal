@@ -1,12 +1,12 @@
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
 
-import type { IEditorState, useEditor } from "#/editor/store";
+import type { IEditorState, useEditor } from "#/editor/store/store";
 import { APP_NAME } from "#/lib/app";
 
 /**
  * Shared helpers for the end-to-end tests. Each test gets a fresh browser context, so the app
  * opens its first starter. The editor store is reached through `globalThis.__editorStore`,
- * which the dev server keeps there (editor/store.ts): set things up through it where the UI
+ * which the dev server keeps there (editor/store/store.ts): set things up through it where the UI
  * isn't what's tested, and check results in it rather than in pixels.
  */
 

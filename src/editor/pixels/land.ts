@@ -17,7 +17,7 @@ import {
 import { alongLine, type TSpot, visitTip } from "#/doc/pixels/tools";
 import type { TVec } from "#/lib/math";
 
-import { editor, NO_SELECTION } from "../store";
+import { editor, NO_SELECTION } from "../store/store";
 
 import {
 	blockUnder,

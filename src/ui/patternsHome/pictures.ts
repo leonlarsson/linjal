@@ -1,8 +1,8 @@
 import type { TPatternKind } from "#/doc/patterns";
-import type { IPrint, TSheet } from "#/editor/prints";
+import type { IPrint, TSheet } from "#/editor/patterns/prints";
 import type { IPrintFiles } from "#/lib/keptLook";
 
-import { useMediaQuery } from "../useMediaQuery";
+import { useMediaQuery } from "../shell/useMediaQuery";
 
 import { MODES } from "./modes";
 

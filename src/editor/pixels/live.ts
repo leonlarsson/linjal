@@ -19,7 +19,7 @@ import {
 import type { TDoc } from "#/doc/schema";
 import { keepOnHotReload } from "#/lib/hot";
 
-import { editor, useEditor } from "../store";
+import { editor, useEditor } from "../store/store";
 
 import { frameInHand, showInPlace, type TPixelShape } from "./pictures";
 

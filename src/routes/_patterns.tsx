@@ -1,7 +1,7 @@
 import { createFileRoute, redirect, useMatch } from "@tanstack/react-router";
 
 import { PATTERN_ARRIVAL_SCRIPT } from "#/lib/patternArrival";
-import { PatternErrorScreen } from "#/ui/PatternErrorScreen";
+import { PatternErrorScreen } from "#/ui/patterns/PatternErrorScreen";
 import { PatternsHome } from "#/ui/patternsHome/PatternsHome";
 
 // The patterns' start page, which has two addresses: `/patterns`, and `/patterns/examples` with all
@@ -20,8 +20,8 @@ export const Route = createFileRoute("/_patterns")({
 	// other pages don't load the lists.
 	loader: async () => {
 		const [{ shownExamples }, { anyPrint }] = await Promise.all([
-			import("#/editor/shownExamples"),
-			import("#/editor/prints"),
+			import("#/editor/examples/shownExamples"),
+			import("#/editor/patterns/prints"),
 		]);
 
 		return { print: anyPrint().id, examples: shownExamples() };

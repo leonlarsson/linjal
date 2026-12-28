@@ -1345,7 +1345,7 @@ test("a new pattern clipped to its margin is selected whole, and takes the motio
 		}),
 	);
 	await page.evaluate(async () => {
-		const patterns = await import("/src/editor/patterns.ts" as string);
+		const patterns = await import("/src/editor/commands/patterns.ts" as string);
 		const { DEFAULT_PATTERN } = await import("/src/doc/patterns/index.ts" as string);
 		patterns.applyPattern(
 			{ ...DEFAULT_PATTERN, kind: "bubbles", margin: 30, clipsToMargin: true },
@@ -3071,7 +3071,7 @@ test("resizing lands the side that's dragged on a guide, at an angle and with Sh
 		);
 	const box = () =>
 		page.evaluate(async () => {
-			const { gizmoOf } = await import("/src/editor/gizmo.ts" as string);
+			const { gizmoOf } = await import("/src/editor/canvas/gizmo.ts" as string);
 			const { bounds } = gizmoOf(globalThis.__editorStore.getState());
 
 			return bounds as { minX: number; minY: number; maxX: number; maxY: number };

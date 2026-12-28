@@ -1,7 +1,7 @@
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
-import { ALL_EXAMPLES, FAMILY_TABS, type ILookedFor } from "#/editor/exampleList";
+import { ALL_EXAMPLES, FAMILY_TABS, type ILookedFor } from "#/editor/examples/exampleList";
 
 /** What's looked for as the wall's address says it: `/patterns/examples?family=lines&q=red`. */
 export interface IExamplesSearch {

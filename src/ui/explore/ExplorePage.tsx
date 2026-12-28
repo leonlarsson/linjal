@@ -2,32 +2,32 @@ import { useHydrated, useNavigate } from "@tanstack/react-router";
 import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { patternKindOf } from "#/doc/patterns";
-import { hereOf, type ITrail, stepOf, wallKeyOf } from "#/editor/explore";
-import { trailWhereLeft } from "#/editor/exploreInHand";
-import { patternBrought } from "#/editor/patternBrought";
+import { notify, notifyUnreadableLink } from "#/editor/asking/toasts";
+import { hereOf, type ITrail, stepOf, wallKeyOf } from "#/editor/explore/explore";
+import { trailWhereLeft } from "#/editor/explore/exploreInHand";
+import { readKeptSoon } from "#/editor/keeping/persistence";
+import { patternBrought } from "#/editor/patterns/patternBrought";
 import {
 	DEFAULT_GRID,
 	type IPatternPicture,
 	patternFromLink,
 	patternToLink,
 	tileAloneOf,
-} from "#/editor/patternLink";
-import { readKeptSoon } from "#/editor/persistence";
-import { notify, notifyUnreadableLink } from "#/editor/toasts";
+} from "#/editor/patterns/patternLink";
 import { prefersCalm } from "#/lib/calm";
 import { EXPLORE_ARRIVAL_ID } from "#/lib/exploreArrival";
 import { forgetHash } from "#/lib/forgetHash";
 import { seedOfText } from "#/lib/seedText";
-import { openExploreStudio } from "#/render/exploreStudio";
+import { openExploreStudio } from "#/render/pictures/exploreStudio";
 
-import { AboutDialog } from "../AboutDialog";
-import { BottomBar } from "../BottomBar";
-import { generatorLinkTo } from "../generatorLink";
+import { AboutDialog } from "../dialogs/AboutDialog";
 import { Toaster, TooltipProvider, Unseen } from "../kit";
-import { PatternBar } from "../PatternBar";
-import { PatternExportMenu } from "../PatternExportMenu";
-import { useCopiedAddress } from "../useCopiedAddress";
-import { useMediaQuery } from "../useMediaQuery";
+import { generatorLinkTo } from "../patterns/generatorLink";
+import { PatternBar } from "../patterns/PatternBar";
+import { PatternExportMenu } from "../patterns/PatternExportMenu";
+import { BottomBar } from "../shell/BottomBar";
+import { useCopiedAddress } from "../shell/useCopiedAddress";
+import { useMediaQuery } from "../shell/useMediaQuery";
 
 import { ExplorePlayer } from "./ExplorePlayer";
 import { ExploreStage } from "./ExploreStage";

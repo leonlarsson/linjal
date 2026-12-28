@@ -1,11 +1,11 @@
 import type { CSSProperties } from "react";
 
 import type { ISize } from "#/doc/artboard";
-import { startDoc } from "#/editor/persistence";
-import { FIRST_SIZE, startBlank } from "#/editor/startingDocs";
+import { startDoc } from "#/editor/keeping/persistence";
+import { FIRST_SIZE, startBlank } from "#/editor/keeping/startingDocs";
 
 import { Icon, Tooltip } from "../kit";
-import { type ITemplate, TEMPLATES } from "../templates";
+import { type ITemplate, TEMPLATES } from "../shell/templates";
 
 import { LoopPicture } from "./LoopPicture";
 

@@ -544,11 +544,11 @@ export type TBlend = z.output<typeof BlendSchema>;
 
 /**
  * Text that can still be retyped. The shape's points and edges are the letters' outlines,
- * drawn again from these whenever they change (`editor/text.ts`), so everything that draws or
+ * drawn again from these whenever they change (`editor/commands/text.ts`), so everything that draws or
  * exports a shape needs no font. Lines are laid out from the shape's own (0, 0): the first
  * baseline, at the side or middle the text is aligned to.
  */
-/** The fonts that come with the app; `editor/text.ts` has their names and files. */
+/** The fonts that come with the app; `editor/commands/text.ts` has their names and files. */
 export const FONT_IDS = ["inter", "grotesk", "serif", "anton", "mono"] as const;
 export type TFontId = (typeof FONT_IDS)[number];
 

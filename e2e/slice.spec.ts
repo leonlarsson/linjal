@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { sliceFromLink } from "#/editor/sliceLink";
+import { sliceFromLink } from "#/editor/slice/sliceLink";
 import { APP_NAME } from "#/lib/app";
 
 import { read } from "./editor";

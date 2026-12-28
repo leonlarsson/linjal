@@ -21,13 +21,13 @@ import {
 	type TVec,
 } from "#/lib/math";
 
-import { valueAt, writeAnimated } from "../animate";
-import { cornerHandlesOf, type ICornerHandle, radiusAtHandle } from "../cornerHandles";
-import { hitInShape, shapeAt, type THit } from "../hitTest";
-import { constrainAngle, snap } from "../snapping";
-import { editedShape, editor, type ISelection, NO_SELECTION, shapeById } from "../store";
-import { frameOfShape } from "../symmetry";
-import { clearOverlay, setOverlay, toolOverlay } from "../toolOverlay";
+import { valueAt, writeAnimated } from "../animating/animate";
+import { cornerHandlesOf, type ICornerHandle, radiusAtHandle } from "../canvas/cornerHandles";
+import { hitInShape, shapeAt, type THit } from "../canvas/hitTest";
+import { constrainAngle, snap } from "../canvas/snapping";
+import { clearOverlay, setOverlay, toolOverlay } from "../canvas/toolOverlay";
+import { frameOfShape } from "../commands/symmetry";
+import { editedShape, editor, type ISelection, NO_SELECTION, shapeById } from "../store/store";
 
 import { editShape, pickReach, posedNow, sceneNow, toLocal } from "./shared";
 import type { IPointer, ITool } from "./types";

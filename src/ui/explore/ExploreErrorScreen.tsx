@@ -1,12 +1,12 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
 
-import { hereOf } from "#/editor/explore";
-import { startOver, trailWhereLeft } from "#/editor/exploreInHand";
-import { patternToLink } from "#/editor/patternLink";
-import { linkIfAny } from "#/editor/startAnew";
+import { hereOf } from "#/editor/explore/explore";
+import { startOver, trailWhereLeft } from "#/editor/explore/exploreInHand";
+import { linkIfAny } from "#/editor/keeping/startAnew";
+import { patternToLink } from "#/editor/patterns/patternLink";
 
 import { PageButton } from "../kit";
-import { StartAnewScreen } from "../StartAnewScreen";
+import { StartAnewScreen } from "../shell/StartAnewScreen";
 
 import { FIRST_TRAIL } from "./readyMade";
 

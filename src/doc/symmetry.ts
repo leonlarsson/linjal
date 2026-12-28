@@ -19,7 +19,7 @@ import type { TSymmetry } from "./schema";
 
 /**
  * A symmetry as it lies on the page: where its center is, which way its lines run and where
- * each copy goes. It's what a line is drawn against while it repeats (`editor/symmetry.ts`),
+ * each copy goes. It's what a line is drawn against while it repeats (`editor/commands/symmetry.ts`),
  * worked out by the same matrices the shape is then drawn with.
  */
 export interface ISymmetryFrame {

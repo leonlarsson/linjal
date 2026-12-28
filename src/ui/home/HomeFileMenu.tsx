@@ -1,4 +1,4 @@
-import { openDocFromFile, openKeptDoc, openPatternPage } from "#/editor/persistence";
+import { openDocFromFile, openKeptDoc, openPatternPage } from "#/editor/keeping/persistence";
 import {
 	ARTBOARD_SIZES,
 	FIRST_SIZE,
@@ -6,12 +6,12 @@ import {
 	startBlank,
 	startFromImport,
 	startPattern,
-} from "#/editor/startingDocs";
-import { editor } from "#/editor/store";
+} from "#/editor/keeping/startingDocs";
+import { editor } from "#/editor/store/store";
 import { timeSince } from "#/lib/timeSince";
 
+import { useKeptDocs } from "../dialogs/useKeptDocs";
 import { MenuBar, MenuBarMenu, MenuGroupLabel, MenuItem, MenuSeparator, SubMenu } from "../kit";
-import { useKeptDocs } from "../useKeptDocs";
 
 /** As many recent documents as a menu holds at a glance. */
 const MOST_RECENT = 8;

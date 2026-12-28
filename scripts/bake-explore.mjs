@@ -3,9 +3,9 @@
  * Writes what Explore (`/patterns/explore`) opens on, ready-made so nothing is drawn there until
  * someone goes somewhere: the seven patterns of its first wall, and the six round each of them.
  *
- * - src/editor/exploreWall.json and src/ui/explore/pictures/wall/: the seven, the one in the middle
+ * - src/editor/explore/exploreWall.json and src/ui/explore/pictures/wall/: the seven, the one in the middle
  *   first, at a few widths;
- * - src/editor/exploreRelatives.json and src/ui/explore/pictures/relatives/: what's round each.
+ * - src/editor/explore/exploreRelatives.json and src/ui/explore/pictures/relatives/: what's round each.
  *
  *   node scripts/bake-explore.mjs
  *
@@ -45,12 +45,14 @@ const LOOK_WIDTH = 480;
 const wallIn = (app, id) =>
 	app.evaluate(
 		async ({ example: wanted, wallSizes, relativeSize, lookWidth }) => {
-			const { PATTERN_EXAMPLES, pictureOfExample } = await import("/src/editor/patternExamples.ts");
-			const { heldOfLink, patternToLink } = await import("/src/editor/patternLink.ts");
+			const { PATTERN_EXAMPLES, pictureOfExample } = await import(
+				"/src/editor/examples/patternExamples.ts"
+			);
+			const { heldOfLink, patternToLink } = await import("/src/editor/patterns/patternLink.ts");
 			const { pickVariations } = await import("/src/doc/patterns/variations.ts");
 			const { NOTHING_HELD } = await import("/src/doc/patterns/holds.ts");
-			const { drawVariation } = await import("/src/render/variationPicture.ts");
-			const { stepOf, stepOfVariation, stillOf } = await import("/src/editor/explore.ts");
+			const { drawVariation } = await import("/src/render/pictures/variationPicture.ts");
+			const { stepOf, stepOfVariation, stillOf } = await import("/src/editor/explore/explore.ts");
 			const picture = pictureOfExample(PATTERN_EXAMPLES.find((one) => one.id === wanted));
 			const from = stepOf(`wall-${wanted}`, picture);
 			const drawnAs = async (one, { width, quality }) => {

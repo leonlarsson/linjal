@@ -28,7 +28,7 @@ import { boxPath, filled, type IFinishSheet, laid, sheetCut } from "./finishPart
  * Ribbed glass in front of a picture: each rib bends what's behind it. Ribs are the same all along
  * their length, so what glass does is told by where its ribs lie across it and what one of them does
  * (`IGlassPane`). Whatever draws the picture draws it once and then only looks it up again, place by
- * place (`render/glassShader.ts`) or strip by strip (`glassPasses()`), so a heavy pattern costs no
+ * place (`render/canvas/glassShader.ts`) or strip by strip (`glassPasses()`), so a heavy pattern costs no
  * more behind glass than bare.
  */
 

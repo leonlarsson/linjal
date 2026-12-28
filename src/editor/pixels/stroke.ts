@@ -25,9 +25,9 @@ import {
 import type { TShape } from "#/doc/schema";
 import { applyMatrix, type IBounds, invert, type TMatrix, type TVec } from "#/lib/math";
 
-import { sceneShown } from "../shown";
-import { NO_SELECTION, useEditor } from "../store";
-import { forgetStrokeNote, notifyOfStroke } from "../toasts";
+import { forgetStrokeNote, notifyOfStroke } from "../asking/toasts";
+import { sceneShown } from "../canvas/shown";
+import { NO_SELECTION, useEditor } from "../store/store";
 import type { IPointer } from "../tools/types";
 
 import { blockToPaint, closedAt, type IOnBlock, openedAt, sayIfOver } from "./blockPaint";

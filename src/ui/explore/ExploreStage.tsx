@@ -1,12 +1,12 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import { type CSSProperties, type PointerEvent, useLayoutEffect, useRef } from "react";
 
-import { shapeOf } from "#/editor/explore";
+import { shapeOf } from "#/editor/explore/explore";
 import type { TVec } from "#/lib/math";
-import type { TExploreStudio } from "#/render/exploreStudio";
+import type { TExploreStudio } from "#/render/pictures/exploreStudio";
 
 import { useDialogInFront } from "../kit";
-import { zoomOfWheel } from "../wheel";
+import { zoomOfWheel } from "../shell/wheel";
 
 import { ExploreTile } from "./ExploreTile";
 import type { IExploreShown, ITile, TExploreView } from "./exploreView";

@@ -14,11 +14,11 @@ import {
 	shareOfSpot,
 	type TGradient,
 	takeInHand,
-} from "../gradientHandles";
-import { copiesOfPosed, hitInShape } from "../hitTest";
-import { reachScale } from "../pointer";
-import { editor, NO_SELECTION } from "../store";
-import { setOverlay, toolOverlay } from "../toolOverlay";
+} from "../canvas/gradientHandles";
+import { copiesOfPosed, hitInShape } from "../canvas/hitTest";
+import { reachScale } from "../canvas/pointer";
+import { setOverlay, toolOverlay } from "../canvas/toolOverlay";
+import { editor, NO_SELECTION } from "../store/store";
 
 import { pickableAt, sceneNow } from "./shared";
 import type { IPointer, ITool } from "./types";

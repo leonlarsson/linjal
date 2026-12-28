@@ -2,18 +2,18 @@ import { Link, useHydrated } from "@tanstack/react-router";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { linkToExample } from "#/doc/patterns/pages";
-import { examplesFound, type ILookedFor } from "#/editor/exampleList";
+import { examplesFound, type ILookedFor } from "#/editor/examples/exampleList";
 import {
 	type IListedExample,
 	LISTED_EXAMPLES,
 	noteLoadedWith,
 	otherExamples,
 	shownExamples,
-} from "#/editor/shownExamples";
+} from "#/editor/examples/shownExamples";
 
-import { ExampleFilters, NoExampleFound } from "../ExampleFilters";
 import { Button, PageButton, Unseen } from "../kit";
-import { useExampleKeys } from "../useExampleKeys";
+import { ExampleFilters, NoExampleFound } from "../patterns/examples/ExampleFilters";
+import { useExampleKeys } from "../patterns/examples/useExampleKeys";
 
 import { pictureReady } from "./pictureReady";
 import { type IExamplesSearch, useExamplesWall } from "./useExamplesWall";

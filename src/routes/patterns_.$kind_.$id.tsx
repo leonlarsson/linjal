@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { addressOfExample, linkToExample, PATTERN_KIND_PAGES } from "#/doc/patterns/pages";
 import { pageHead } from "#/lib/head";
-import { ExamplePage } from "#/ui/ExamplePage";
+import { ExamplePage } from "#/ui/patterns/examples/ExamplePage";
 
 // An example by itself: /patterns/ridgelines/canyon, open to be looked at as a pattern shared by
 // link is. Its id alone finds it: an older one, one written another way or under another kind goes
@@ -12,7 +12,7 @@ export const Route = createFileRoute("/patterns_/$kind_/$id")({
 	ssr: "data-only",
 	beforeLoad: async ({ params }) => {
 		// Asked for here, or every page of the site would fetch every example.
-		const { exampleOfAddress } = await import("#/editor/exampleLinks");
+		const { exampleOfAddress } = await import("#/editor/examples/exampleLinks");
 		const example = exampleOfAddress(params.id);
 
 		if (!example) {
@@ -25,7 +25,7 @@ export const Route = createFileRoute("/patterns_/$kind_/$id")({
 	},
 	head: async ({ params }) => {
 		const { exampleOfAddress, previewOfExample, wordsOfExample } = await import(
-			"#/editor/exampleLinks"
+			"#/editor/examples/exampleLinks"
 		);
 		const example = exampleOfAddress(params.id);
 

@@ -198,7 +198,7 @@ test("a resized document exports the same picture, pixel by pixel", async ({ pag
 		const { everything } = await load("/src/doc/patterns/shared/pictureTesting.ts");
 		const { scaleDoc } = await load("/src/doc/scaleDoc.ts");
 		const { withArtboard } = await load("/src/doc/artboard.ts");
-		const { exportDoc } = await load("/src/render/exports.ts");
+		const { exportDoc } = await load("/src/render/exports/index.ts");
 		const pixelsOf = async (doc: unknown, scale: number, time: number) => {
 			const blob = await exportDoc(doc, { format: "png", scale, time });
 			const picture = await createImageBitmap(blob);

@@ -17,7 +17,7 @@ import { isBlockLayer, type TPaintLayer, type TPixels } from "#/doc/pixels/schem
 import type { TDoc } from "#/doc/schema";
 import { keepOnHotReload } from "#/lib/hot";
 
-import { editor } from "../store";
+import { editor } from "../store/store";
 
 import { numbersOf, pickedBlocks } from "./blocks";
 import { commitPixels } from "./live";

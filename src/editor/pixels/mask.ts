@@ -5,8 +5,8 @@ import type { IMask } from "#/doc/pixels/selection";
 import type { TDoc } from "#/doc/schema";
 import { keepOnHotReload } from "#/lib/hot";
 
-import { useEditor } from "../store";
-import { requestRedraw } from "../toolOverlay";
+import { requestRedraw } from "../canvas/toolOverlay";
+import { useEditor } from "../store/store";
 
 import type { TPixelShape } from "./pictures";
 

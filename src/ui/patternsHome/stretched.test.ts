@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { PRINTS, pictureOfPrint } from "#/editor/prints";
+import { PRINTS, pictureOfPrint } from "#/editor/patterns/prints";
 
 import { keepStretch, stretchOf } from "./stretched";
 

@@ -3,7 +3,9 @@ import { blockAt } from "#/doc/pixels/layers/blocks";
 import type { TPlacedBlock } from "#/doc/pixels/schema";
 import { applyMatrix, type TVec } from "#/lib/math";
 
-import { cursorOfHandle } from "../gizmo";
+import { notify } from "../asking/toasts";
+import { cursorOfHandle } from "../canvas/gizmo";
+import { setOverlay } from "../canvas/toolOverlay";
 import { beginShaping, blockHandleAt, goOnWithHandle } from "../pixels/blockGizmo";
 import {
 	beginMoving,
@@ -20,9 +22,7 @@ import { pixelOptions } from "../pixels/options";
 import { sidesOfGrid, type TSide } from "../pixels/outline";
 import { pictureInHand, type TPixelShape } from "../pixels/pictures";
 import { placeOf } from "../pixels/stroke";
-import { editor, type IEditorState } from "../store";
-import { notify } from "../toasts";
-import { setOverlay } from "../toolOverlay";
+import { editor, type IEditorState } from "../store/store";
 
 import type { IPointer, ITool } from "./types";
 

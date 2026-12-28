@@ -20,10 +20,10 @@ import {
 	type TVec,
 } from "#/lib/math";
 
-import { constrainAngle, type ISnap, snap } from "../snapping";
-import { editor, NO_SELECTION, shapeById } from "../store";
-import { finishRepeated, type ISymmetryInHand, playOn, symmetryInHand } from "../symmetry";
-import { clearOverlay, setOverlay } from "../toolOverlay";
+import { constrainAngle, type ISnap, snap } from "../canvas/snapping";
+import { clearOverlay, setOverlay } from "../canvas/toolOverlay";
+import { finishRepeated, type ISymmetryInHand, playOn, symmetryInHand } from "../commands/symmetry";
+import { editor, NO_SELECTION, shapeById } from "../store/store";
 
 import { drawingShape, dropIfEmpty, editShape, posedNow, settleOrigin, toLocal } from "./shared";
 import type { IPointer, ITool } from "./types";

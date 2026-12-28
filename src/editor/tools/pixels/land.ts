@@ -1,7 +1,8 @@
+import { setOverlay } from "#/editor/canvas/toolOverlay";
+
 import { pickBlocks } from "../../pixels/blocks";
 import { beginLand, dropLand, endLand, goOnWithLand, readyLand } from "../../pixels/land";
 import { LAND_ID, pixelOptions } from "../../pixels/options";
-import { setOverlay } from "../../toolOverlay";
 import { isSizePress } from "../sizeDrag";
 
 import { brushAt } from "./brush";

@@ -1,3 +1,6 @@
+import { setOverlay } from "#/editor/canvas/toolOverlay";
+import { editor } from "#/editor/store/store";
+
 import {
 	beginLight,
 	dropLight,
@@ -8,8 +11,6 @@ import {
 } from "../../pixels/lights";
 import { LIGHTS_ID } from "../../pixels/options";
 import { pictureInHand } from "../../pixels/pictures";
-import { editor } from "../../store";
-import { setOverlay } from "../../toolOverlay";
 
 import type { IPixelHand } from "./hand";
 

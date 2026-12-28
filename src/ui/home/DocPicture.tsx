@@ -1,15 +1,15 @@
 import { useEffect, useRef } from "react";
 
 import { buildDisplayList } from "#/doc/displayList";
-import { readDoc } from "#/editor/library";
-import type { TDocPictureAsk } from "#/render/docPlayer";
-import { STILL_AT } from "#/render/docStill";
-import { renderToCanvas } from "#/render/drawCanvas";
-import type { TDrawingAsk, TDrawingReply } from "#/render/drawingWorker";
-import { type IOffPage, workOffPage } from "#/render/offPage";
-import { startDrawingWorker } from "#/render/pictureMaker";
+import { readDoc } from "#/editor/keeping/library";
+import { renderToCanvas } from "#/render/canvas/drawCanvas";
+import type { TDocPictureAsk } from "#/render/playing/docPlayer";
+import { STILL_AT } from "#/render/playing/docStill";
+import type { TDrawingAsk, TDrawingReply } from "#/render/workers/drawingWorker";
+import { type IOffPage, workOffPage } from "#/render/workers/offPage";
+import { startDrawingWorker } from "#/render/workers/pictureMaker";
 
-import { useMediaQuery } from "../useMediaQuery";
+import { useMediaQuery } from "../shell/useMediaQuery";
 
 import styles from "./DocPicture.module.css";
 

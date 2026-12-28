@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { PIXEL_PALETTES } from "#/doc/pixels/ramps";
 import { leastPixelSize } from "#/doc/pixels/shape";
 import type { TShape } from "#/doc/schema";
+import { notify } from "#/editor/asking/toasts";
 import { newPixelSizeOf } from "#/editor/pixels/pictures";
-import { NO_SELECTION, useEditor } from "#/editor/store";
-import { notify } from "#/editor/toasts";
+import { NO_SELECTION, useEditor } from "#/editor/store/store";
 import {
 	frameCountOf,
 	type IPixelsFrom,
@@ -13,7 +13,7 @@ import {
 	movesAtAll,
 	pixelsAt,
 	pixelsThrough,
-} from "#/render/turnIntoPixels";
+} from "#/render/pictures/turnIntoPixels";
 
 import { Dialog, Hint, NumberField, SegmentedField, SelectField } from "../kit";
 

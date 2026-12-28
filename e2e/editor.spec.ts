@@ -748,7 +748,7 @@ test("a grain fill draws seeded specks, the same in SVG, and a new seed gives ne
 	const specks = () =>
 		page.evaluate(async () => {
 			const { buildDisplayList } = await import("/src/doc/displayList.ts" as string);
-			const { renderToCanvas } = await import("/src/render/drawCanvas.ts" as string);
+			const { renderToCanvas } = await import("/src/render/canvas/drawCanvas.ts" as string);
 			const store = (globalThis as unknown as { __editorStore: { getState: () => { doc: never } } })
 				.__editorStore;
 			const canvas = renderToCanvas(buildDisplayList(store.getState().doc, 0), 1);
@@ -806,8 +806,8 @@ test("a glow draws the same after a larger one as it does by itself", async ({ p
 			return [...(canvas.getContext("2d")?.getImageData(0, 0, 400, 400).data ?? [])];
 		};
 		// Each a copy of the module, whose spare canvases nothing else has drawn on.
-		const { renderToCanvas: alone } = await import("/src/render/drawCanvas.ts?alone" as string);
-		const { renderToCanvas: after } = await import("/src/render/drawCanvas.ts?after" as string);
+		const { renderToCanvas: alone } = await import("/src/render/canvas/drawCanvas.ts?alone" as string);
+		const { renderToCanvas: after } = await import("/src/render/canvas/drawCanvas.ts?after" as string);
 		// From the smallest up on one, and each after a larger one on the other: of sizes that
 		// divide by how much smaller the blur is made, and sizes that don't.
 		const sizes = [40, 40.5, 41, 41.5, 42];
@@ -1969,7 +1969,7 @@ test("the eyedropper shows the colors under the pointer beside it, and that it t
 	await page.keyboard.press("i");
 	const sample = () =>
 		page.evaluate(async () => {
-			const path = "/src/editor/toolOverlay.ts";
+			const path = "/src/editor/canvas/toolOverlay.ts";
 			const { toolOverlay } = await import(/* @vite-ignore */ path);
 
 			return toolOverlay().sample as { fill: string | null; isTaken: boolean } | null;

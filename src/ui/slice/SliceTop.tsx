@@ -1,10 +1,10 @@
 import type { TDoc } from "#/doc/schema";
 import type { TSliceSize } from "#/doc/slice/slice";
 
-import { DocExportMenu } from "../DocExportMenu";
-import { PatternBar } from "../PatternBar";
-import { type IUndoButtonsProps } from "../UndoButtons";
-import { useCopiedAddress } from "../useCopiedAddress";
+import { DocExportMenu } from "../export/DocExportMenu";
+import { PatternBar } from "../patterns/PatternBar";
+import { type IUndoButtonsProps } from "../shell/UndoButtons";
+import { useCopiedAddress } from "../shell/useCopiedAddress";
 
 const BACK_TO_LINK_ABOUT = "Puts the picture back as the link you opened had it.";
 

@@ -17,10 +17,12 @@ const offFrom = (page: Page, lookId: string | null) =>
 	page.evaluate(
 		async ([json, id]) => {
 			const { FINISH_LOOKS } = await import("/src/doc/finishes/finishLooks.ts" as string);
-			const { DEFAULT_GRID, pictureOfHeld } = await import("/src/editor/patternLink.ts" as string);
+			const { DEFAULT_GRID, pictureOfHeld } = await import(
+				"/src/editor/patterns/patternLink.ts" as string
+			);
 			const { DEFAULT_PATTERN } = await import("/src/doc/patterns/index.ts" as string);
-			const { listOfPicture } = await import("/src/render/pictureList.ts" as string);
-			const { renderToCanvas } = await import("/src/render/drawCanvas.ts" as string);
+			const { listOfPicture } = await import("/src/render/pictures/pictureList.ts" as string);
+			const { renderToCanvas } = await import("/src/render/canvas/drawCanvas.ts" as string);
 			const picture = pictureOfHeld(JSON.parse(json as string), {
 				settings: DEFAULT_PATTERN,
 				grid: DEFAULT_GRID,

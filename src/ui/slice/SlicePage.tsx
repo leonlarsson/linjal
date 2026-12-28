@@ -3,18 +3,20 @@ import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { docOfSlice, placedOnce, type TSlice, type TSliceSize } from "#/doc/slice/slice";
-import { patternBrought } from "#/editor/patternBrought";
-import { DEFAULT_GRID } from "#/editor/patternLink";
-import { openOnArrival, readKeptSoon } from "#/editor/persistence";
-import { arrivedAt, startHistory } from "#/editor/pictureHistory";
+import { notifyUnreadableLink } from "#/editor/asking/toasts";
+import { unlessTyping } from "#/editor/asking/typing";
+import { openOnArrival, readKeptSoon } from "#/editor/keeping/persistence";
+import { patternBrought } from "#/editor/patterns/patternBrought";
+import { DEFAULT_GRID } from "#/editor/patterns/patternLink";
+import { arrivedAt, startHistory } from "#/editor/patterns/pictureHistory";
 import {
 	changedBetweenSlices,
 	keepSlice,
 	openingSlice,
 	slicePage,
 	type TSliceInHand,
-} from "#/editor/sliceInHand";
-import { sliceFromLink, sliceToLink } from "#/editor/sliceLink";
+} from "#/editor/slice/sliceInHand";
+import { sliceFromLink, sliceToLink } from "#/editor/slice/sliceLink";
 import {
 	anotherPiece,
 	composedSlice,
@@ -24,23 +26,21 @@ import {
 	sizeFor,
 	uncut,
 	withPiece,
-} from "#/editor/slices";
-import type { ISliceWorld } from "#/editor/sliceWorlds";
-import { notifyUnreadableLink } from "#/editor/toasts";
-import { unlessTyping } from "#/editor/typing";
+} from "#/editor/slice/slices";
+import type { ISliceWorld } from "#/editor/slice/sliceWorlds";
 import { forgetHash } from "#/lib/forgetHash";
 import { keepSlicePicture } from "#/lib/keptSlice";
 import { readAsAddress } from "#/lib/readAsAddress";
-import { drawSlice, onceShownFine, wantPictures } from "#/render/sliceDraw";
-import { isSmallDevice } from "#/render/smallDevice";
+import { drawSlice, onceShownFine, wantPictures } from "#/render/slice/sliceDraw";
+import { isSmallDevice } from "#/render/workers/smallDevice";
 
-import { AboutDialog } from "../AboutDialog";
-import { atRest } from "../atRest";
-import { generatorLinkTo } from "../generatorLink";
+import { AboutDialog } from "../dialogs/AboutDialog";
 import { Toaster, TooltipProvider, useDialogInFront } from "../kit";
-import { useMediaQuery, useTinyLayout } from "../useMediaQuery";
-import { useHistoryOf } from "../usePictureHistory";
-import { type IPicturePlace, usePictureView } from "../usePictureView";
+import { generatorLinkTo } from "../patterns/generatorLink";
+import { useHistoryOf } from "../patterns/usePictureHistory";
+import { type IPicturePlace, usePictureView } from "../patterns/usePictureView";
+import { atRest } from "../shell/atRest";
+import { useMediaQuery, useTinyLayout } from "../shell/useMediaQuery";
 
 import { isShapedAs, SliceBar } from "./SliceBar";
 import { SliceStage, sharpnessOf, type TSliceNote, type TSlicePicked } from "./SliceStage";

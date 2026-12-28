@@ -3,35 +3,35 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { docOfOverprint, framesRound, savedSizeOf, type TOverprint } from "#/doc/print/overprint";
+import { notifyUnreadableLink } from "#/editor/asking/toasts";
+import { unlessTyping } from "#/editor/asking/typing";
+import { openOnArrival, readKeptSoon } from "#/editor/keeping/persistence";
 import {
 	changedBetweenPrints,
 	keepOverprint,
 	openingPrint,
 	overprintPage,
-} from "#/editor/overprintInHand";
-import { overprintFromLink, overprintToLink } from "#/editor/overprintLink";
+} from "#/editor/overprint/overprintInHand";
+import { overprintFromLink, overprintToLink } from "#/editor/overprint/overprintLink";
 import {
 	inksSaidOf,
 	nameOfOverprint,
 	patternForPlate,
 	printAround,
 	randomOverprint,
-} from "#/editor/overprints";
-import { patternBrought } from "#/editor/patternBrought";
-import { openOnArrival, readKeptSoon } from "#/editor/persistence";
-import { arrivedAt } from "#/editor/pictureHistory";
-import { notifyUnreadableLink } from "#/editor/toasts";
-import { unlessTyping } from "#/editor/typing";
+} from "#/editor/overprint/overprints";
+import { patternBrought } from "#/editor/patterns/patternBrought";
+import { arrivedAt } from "#/editor/patterns/pictureHistory";
 import { prefersCalm } from "#/lib/calm";
 import { keepPrintPicture } from "#/lib/keptPrint";
-import { plateNow } from "#/render/plates";
-import { drawInks, drawPaper } from "#/render/printPicture";
+import { plateNow } from "#/render/overprint/plates";
+import { drawInks, drawPaper } from "#/render/overprint/printPicture";
 
-import { AboutDialog } from "../AboutDialog";
+import { AboutDialog } from "../dialogs/AboutDialog";
 import { Toaster, TooltipProvider, Unseen, useDialogInFront } from "../kit";
-import { PatternBar } from "../PatternBar";
-import { useCopiedAddress } from "../useCopiedAddress";
-import { useHistoryOf } from "../usePictureHistory";
+import { PatternBar } from "../patterns/PatternBar";
+import { useHistoryOf } from "../patterns/usePictureHistory";
+import { useCopiedAddress } from "../shell/useCopiedAddress";
 
 import { PrintExportMenu } from "./PrintExportMenu";
 import { PrintLabel } from "./PrintLabel";

@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { localBoundsOf } from "#/doc/displayList";
 import { invert, type TVec } from "#/lib/math";
 
-import { editor } from "../store";
+import { editor } from "../store/store";
 
 import { newPicture, pictureInHand } from "./pictures";
 import { pixelUnder, placeOf } from "./stroke";

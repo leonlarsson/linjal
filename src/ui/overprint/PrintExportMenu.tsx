@@ -1,6 +1,6 @@
 import { savedSizeOf, type TOverprint } from "#/doc/print/overprint";
 
-import { DocExportMenu } from "../DocExportMenu";
+import { DocExportMenu } from "../export/DocExportMenu";
 
 import { docToSave } from "./usePrintSaving";
 

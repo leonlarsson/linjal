@@ -3,11 +3,11 @@ import { useEffect, useRef, useState } from "react";
 
 import { patternKindOf } from "#/doc/patterns";
 import { PATTERN_KIND_PAGES } from "#/doc/patterns/pages";
-import { kindsFound } from "#/editor/kindSearch";
-import { FIRST_KINDS, KINDS_IN_ORDER } from "#/editor/patternsHome";
+import { kindsFound } from "#/editor/patterns/kindSearch";
+import { FIRST_KINDS, KINDS_IN_ORDER } from "#/editor/patterns/patternsHome";
 
 import { Button, SearchField, Unseen } from "../kit";
-import { NoKindFound } from "../NoKindFound";
+import { NoKindFound } from "../patterns/NoKindFound";
 
 import { kindPictureOf } from "./pictures";
 

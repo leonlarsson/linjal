@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { printFrom } from "#/editor/handpicked";
-import { type IPatternPicture, patternToLink } from "#/editor/patternLink";
+import { printFrom } from "#/editor/patterns/handpicked";
+import { type IPatternPicture, patternToLink } from "#/editor/patterns/patternLink";
 import { readLookOfPattern } from "#/lib/keptLook";
 
 import { MODES } from "./modes";

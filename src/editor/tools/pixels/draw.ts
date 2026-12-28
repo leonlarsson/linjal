@@ -1,6 +1,7 @@
+import { setOverlay } from "#/editor/canvas/toolOverlay";
+
 import { deselectPixels } from "../../pixels/selection";
 import { beginStroke, dropStroke, endStroke, goOnWithStroke, pickAt } from "../../pixels/stroke";
-import { setOverlay } from "../../toolOverlay";
 import { isSizePress } from "../sizeDrag";
 
 import { brushAt } from "./brush";

@@ -2,17 +2,17 @@ import { anchorOfSide, boxWithSideAt, type TSide } from "#/doc/artboard";
 import type { TDoc } from "#/doc/schema";
 import type { IBounds, TVec } from "#/lib/math";
 
-import { setArtboard } from "../artboard";
 import {
 	artboardPartAt,
 	draggedFrame,
 	setDraggedFrame,
 	snapPlacesNow,
 	snapValues,
-} from "../artboardFrame";
-import { HANDLE_CURSORS, type TGizmoHandle } from "../gizmo";
-import { editor } from "../store";
-import { setOverlay } from "../toolOverlay";
+} from "../canvas/artboardFrame";
+import { HANDLE_CURSORS, type TGizmoHandle } from "../canvas/gizmo";
+import { setOverlay } from "../canvas/toolOverlay";
+import { setArtboard } from "../commands/artboard";
+import { editor } from "../store/store";
 
 import type { IPointer, ITool } from "./types";
 

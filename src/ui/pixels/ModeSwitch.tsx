@@ -1,5 +1,5 @@
 import { enterPixels, leavePixels } from "#/editor/pixels/pictures";
-import { useEditor } from "#/editor/store";
+import { useEditor } from "#/editor/store/store";
 
 import { Segmented } from "../kit";
 

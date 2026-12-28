@@ -12,9 +12,9 @@ import {
 import { flushSync } from "react-dom";
 
 import { PATTERN_KINDS } from "#/doc/patterns";
-import { nextPrint } from "#/editor/handpicked";
-import type { IPatternPicture } from "#/editor/patternLink";
-import { shapeOfSheet, type TSheet } from "#/editor/prints";
+import { nextPrint } from "#/editor/patterns/handpicked";
+import type { IPatternPicture } from "#/editor/patterns/patternLink";
+import { shapeOfSheet, type TSheet } from "#/editor/patterns/prints";
 import type { IKeptLook, IKeptSets, IPrintFiles } from "#/lib/keptLook";
 
 import { Icon, Tooltip, Unseen } from "../kit";

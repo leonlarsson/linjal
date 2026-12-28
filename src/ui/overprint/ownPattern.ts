@@ -1,8 +1,8 @@
 import { DEFAULT_PATTERN } from "#/doc/patterns";
 import type { TOverprint } from "#/doc/print/overprint";
-import { patternForPlate } from "#/editor/overprints";
-import { patternInHand } from "#/editor/patternInHand";
-import { DEFAULT_GRID } from "#/editor/patternLink";
+import { patternForPlate } from "#/editor/overprint/overprints";
+import { patternInHand } from "#/editor/patterns/patternInHand";
+import { DEFAULT_GRID } from "#/editor/patterns/patternLink";
 
 /** The pattern last in the generator, for a plate of this print, or null for none or a grid of them. */
 export const ownPatternFor = (print: TOverprint) => {

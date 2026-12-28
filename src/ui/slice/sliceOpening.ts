@@ -10,7 +10,13 @@ import {
 } from "#/doc/slice/slice";
 import { circleOf, courseOf } from "#/doc/slice/sliceCourse";
 import { clamp, distance, dot, lerp, lerpVec, normalize, sub, type TVec } from "#/lib/math";
-import { clipRound, drawLine, drawSlice, type ISlicePlace, washPiece } from "#/render/sliceDraw";
+import {
+	clipRound,
+	drawLine,
+	drawSlice,
+	type ISlicePlace,
+	washPiece,
+} from "#/render/slice/sliceDraw";
 
 /**
  * How a cut is seen: its line behind the pointer, and all of each new piece washed over what's

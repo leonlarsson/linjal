@@ -1,8 +1,8 @@
 import { useHydrated } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 
-import { noteStartedOn } from "#/editor/handpicked";
-import { type IPrint, PRINTS, pictureOfPrint, type TSheet } from "#/editor/prints";
+import { noteStartedOn } from "#/editor/patterns/handpicked";
+import { type IPrint, PRINTS, pictureOfPrint, type TSheet } from "#/editor/patterns/prints";
 import { type IPrintFiles, readPrintOfVisit } from "#/lib/keptLook";
 
 import { pictureReady } from "./pictureReady";

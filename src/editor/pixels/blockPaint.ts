@@ -14,7 +14,7 @@ import {
 } from "#/doc/pixels/schema";
 import type { IPixelTool, TSpot } from "#/doc/pixels/tools";
 
-import { notifyOfStroke } from "../toasts";
+import { notifyOfStroke } from "../asking/toasts";
 
 import { type IPress, layerSeenIn, layerToWorkOn } from "./under";
 

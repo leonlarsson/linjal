@@ -13,7 +13,7 @@ import {
 	printAround,
 	SHEETS,
 	turnedSheet,
-} from "#/editor/overprints";
+} from "#/editor/overprint/overprints";
 
 import {
 	Button,

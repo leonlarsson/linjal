@@ -1,7 +1,7 @@
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { type ReactElement, type ReactNode, type RefObject, useRef } from "react";
 
-import { noteClosedPopover, POPOVER_ATTRIBUTE } from "#/editor/typing";
+import { noteClosedPopover, POPOVER_ATTRIBUTE } from "#/editor/asking/typing";
 
 import styles from "./Popover.module.css";
 

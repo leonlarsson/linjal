@@ -303,8 +303,8 @@ test("lines take the colors of a set in turn, glow, and turn against each other"
 const handOver = (page: Page) =>
 	page.evaluate(async () => {
 		const { openWithSymmetry } = (await import(
-			"/src/editor/symmetryStart.ts" as string
-		)) as typeof import("#/editor/symmetryStart");
+			"/src/editor/commands/symmetryStart.ts" as string
+		)) as typeof import("#/editor/commands/symmetryStart");
 		const { newDoc } = (await import(
 			"/src/doc/makers.ts" as string
 		)) as typeof import("#/doc/makers");

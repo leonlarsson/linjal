@@ -1,14 +1,14 @@
-import { openPatternPage } from "#/editor/persistence";
-import { FIRST_SIZE, startBlank } from "#/editor/startingDocs";
-import { useEditor } from "#/editor/store";
+import { openPatternPage } from "#/editor/keeping/persistence";
+import { FIRST_SIZE, startBlank } from "#/editor/keeping/startingDocs";
+import { useEditor } from "#/editor/store/store";
 import { APP_NAME } from "#/lib/app";
 
+import type { useKeptDocs } from "../dialogs/useKeptDocs";
 import { Button, IconButton } from "../kit";
-import { PageMenu } from "../PageMenu";
-import { SupportLink } from "../SupportLink";
-import { TopBar } from "../TopBar";
-import type { useKeptDocs } from "../useKeptDocs";
-import { useMediaQuery, useNarrowLayout, useTinyLayout } from "../useMediaQuery";
+import { PageMenu } from "../shell/PageMenu";
+import { SupportLink } from "../shell/SupportLink";
+import { TopBar } from "../shell/TopBar";
+import { useMediaQuery, useNarrowLayout, useTinyLayout } from "../shell/useMediaQuery";
 
 import { HomeFileMenu } from "./HomeFileMenu";
 

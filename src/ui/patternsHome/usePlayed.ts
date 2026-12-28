@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import type { IPatternPicture } from "#/editor/patternLink";
-import type { TPatternSettings } from "#/editor/patterns";
-import { onSheet } from "#/editor/prints";
+import type { TPatternSettings } from "#/editor/commands/patterns";
+import type { IPatternPicture } from "#/editor/patterns/patternLink";
+import { onSheet } from "#/editor/patterns/prints";
 import { keepOnHotReload } from "#/lib/hot";
-import { type IWholeWork, makeWhole } from "#/render/smallPictures";
-import { startPatternWorker } from "#/render/startPatternWorker";
-import { NotWantedError, openWorkerPool } from "#/render/workerPool";
+import { type IWholeWork, makeWhole } from "#/render/pictures/smallPictures";
+import { startPatternWorker } from "#/render/workers/startPatternWorker";
+import { NotWantedError, openWorkerPool } from "#/render/workers/workerPool";
 
 import { axesOf, type IAxes, readAt, shareOn, valueOn, writeAt } from "./playedAxes";
 import type { TInHand } from "./useInHand";

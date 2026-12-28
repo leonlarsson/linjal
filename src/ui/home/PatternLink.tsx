@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 
-import { sizeOfThrow } from "#/editor/firstPatterns";
-import { type IPatternPicture, patternToLink } from "#/editor/patternLink";
-import { type IPatternsPlace, openPatternPage } from "#/editor/persistence";
+import { type IPatternsPlace, openPatternPage } from "#/editor/keeping/persistence";
+import { sizeOfThrow } from "#/editor/patterns/firstPatterns";
+import { type IPatternPicture, patternToLink } from "#/editor/patterns/patternLink";
 
-import { isPlainClick } from "../plainClick";
+import { isPlainClick } from "../shell/plainClick";
 
 interface IPatternLinkProps {
 	/** What the generator opens with, made when it's asked for; the patterns' start page without one. */

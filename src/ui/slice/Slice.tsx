@@ -2,9 +2,9 @@ import { useHydrated } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { docOfSlice } from "#/doc/slice/slice";
-import { patternBrought } from "#/editor/patternBrought";
-import { lastSlice, slicePage } from "#/editor/sliceInHand";
-import { composedSlice } from "#/editor/slices";
+import { patternBrought } from "#/editor/patterns/patternBrought";
+import { lastSlice, slicePage } from "#/editor/slice/sliceInHand";
+import { composedSlice } from "#/editor/slice/slices";
 import { SLICE_STILL_ID } from "#/lib/keptSlice";
 
 import { TooltipProvider } from "../kit";
