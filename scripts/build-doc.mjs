@@ -1,7 +1,6 @@
-// Runs a builder (a TypeScript file that exports `build`, a function returning a document)
-// and writes the document it makes: `pnpm doc:build <builder.ts> <out.json>`. The builder may
-// import anything under src/ by the `#/` alias (the shape makers, the starters' drawing kit).
-// What it made is checked on the way out, as `pnpm doc:check` would.
+// Runs a builder (a TypeScript file that exports `build`) and writes the document it makes.
+// `pnpm doc:build <builder.ts> <out.json>`
+// The document is checked on the way out, as `pnpm doc:check` would.
 import { writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

@@ -1,8 +1,6 @@
 // Draws a document file to PNG, as an export would: `pnpm doc:render <file.json> <out.png>`.
 // An <out.gif> gets the whole loop as a GIF instead.
-// Options: --times 0,1.5,3 (one picture per moment, in seconds: out-0.png, out-1.5.png …),
-// --scale 2 (pixels per document unit). Needs the dev server (`pnpm dev`, or E2E_BASE_URL).
-// It's how a document written outside the editor is looked at before anyone opens it.
+// Options: --times 0,1.5,3, --scale 2.
 import { readFileSync, writeFileSync } from "node:fs";
 import { extname, resolve } from "node:path";
 import { chromium } from "@playwright/test";

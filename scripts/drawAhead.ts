@@ -1,6 +1,5 @@
-// Answers what a program that draws asks first (the lists, the sheets, the blocks, the examples and
-// the palettes) once, as the site is built, by the routes themselves. Each answer, and each building
-// built for one, is a file beside the site's own, which `server/kept.ts` looks for before it draws.
+// Answers what a program that draws asks first once, as the site is built, by the routes themselves.
+// Each answer, and each building built for one, is a file beside the site's own.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createServer, type Plugin } from "vite";

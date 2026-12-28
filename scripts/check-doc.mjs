@@ -1,6 +1,4 @@
 // Checks a document file before it's opened in the editor: `pnpm doc:check <file.json>`.
-// Says whether it opens, what in it would be dropped or never drawn, and what it holds
-// (`checkDoc()` in src/doc/checking/check.ts). Exits with 1 when it wouldn't open.
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

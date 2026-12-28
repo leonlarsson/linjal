@@ -1,14 +1,6 @@
-// Says which patterns draw something else where a browser's math differs in its last digit:
-// `node scripts/nudge-math.mjs [kind ...] [--times 20] [--throws 0] [--only <words in a name>]`.
-//
-// Math.sin, exp, pow and the rest may be off by one in the last place from one browser to the next
-// (and from one Node to the next), so a link must draw the same either way. This draws the pictures
-// of src/editor/patterns/patternFingerprints.test.ts as they are here, then again with every such answer
-// moved up or down by one in its last place, by a hash of what was asked, a new hash each time.
-// One that changes lets a last digit decide something: which side of a threshold it's on, a count
-// from a floor or a ceil, which of two alike comes first. A link can hold any settings, so
-// `--throws 40` draws that many random patterns of each kind named besides. Exits with 1 when any
-// changes.
+// Says which patterns draw something else where a browser's math differs in its last digit.
+// Math.sin, exp, pow and the rest may be off by one in the last place from one browser to the next.
+// So a link must draw the same either way.
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";

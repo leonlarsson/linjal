@@ -8,8 +8,8 @@ import { APP_URL } from "#/lib/app";
 import { renderToCanvas } from "#/render/canvas/drawCanvas";
 
 /**
- * A film for social media: patterns one after another, each shown plain and then changed by a
- * finish. This runs in the page `scripts/make-film.mjs` opens, and draws one frame at a time.
+ * A film for social media: patterns one after another, each shown plain and then changed by a finish.
+ * This runs in the page `scripts/make-film.mjs` opens, and draws one frame at a time.
  * How to make one is in `docs/making-films.md`.
  */
 
@@ -25,8 +25,8 @@ export interface IShot {
 	/** How long the change takes, in seconds. */
 	changeSeconds: number;
 	/**
-	 * What the finishes are when the change has come this far, from just over 0 to 1, and this many
-	 * seconds into the shot. Settings only, so every frame is a picture the app itself can draw.
+	 * What the finishes are when the change has come this far.
+	 * Settings only, so every frame is a picture the app itself can draw.
 	 */
 	finishes: (share: number, seconds: number) => TWrittenFinish[];
 }

@@ -1,10 +1,7 @@
 /**
- * The one template of the pictures links are previewed with, so every page's look alike: the mark
- * and the app's name at the top left ("Linjal Patterns" within the patterns), the page's name large
- * at the bottom left with a line under it, and the art at the right, all on one flat color.
- *
- * What's here is what they share; `bake-previews.mjs` says what each one holds. Measured in the
- * px of a 1200 × 630 card, however large it's saved.
+ * The one template of the pictures links are previewed with, so every page's look alike.
+ * What's here is what they share.
+ * `bake-previews.mjs` says what each one holds.
  */
 import { readFileSync } from "node:fs";
 
@@ -50,10 +47,7 @@ const contrastOf = (one, other) => {
 	return (light + 0.05) / (dark + 0.05);
 };
 
-/**
- * A pattern's own colors as a card's: its ground, so the art goes on under the words, and of the
- * rest the one that stands out the most, or near white or near black where none does enough.
- */
+/** A pattern's own colors as a card's. */
 export const cardColorsOf = (colors) => {
 	const [ground, ...rest] = colors.map((color) => color.slice(0, 7));
 	const strongestOf = (inks) =>
@@ -66,15 +60,7 @@ export const cardColorsOf = (colors) => {
 	};
 };
 
-/**
- * A card as a page to take a picture of.
- *
- * - `app`: the app's name; `within`: the part of it the page belongs to ("Patterns"), if any.
- * - `word`: the page's name, or nothing for the app's own card, which has the app's name large.
- * - `line`: what one does there, in one or two short lines (`<br>`).
- * - `art`: a picture that fills the card (its left side empty), or `picture`: one that's put at the
- *   right, `style` saying where; it's cut where the words' side begins unless it `runsUnderWords`.
- */
+/** A card as a page to take a picture of, for a link's preview. */
 export const previewCard = ({
 	app,
 	within,
@@ -106,10 +92,7 @@ ${picture ? `<div class="beside"><img src="${picture}" style="${style}"></div>` 
 <div class="app">${mark}${word ? app : ""}${within ? `<span>${within}</span>` : ""}</div>
 <div class="words"><h1>${word ?? app}</h1><p>${line}</p></div>`;
 
-/**
- * Once it's shown: a name stays on one line where that fits left of the art, else it's a line to a
- * word, set smaller where one of them is too long.
- */
+/** Once it's shown: a name stays on one line where that fits left of the art. */
 export const fitCard = (card) =>
 	card.evaluate(
 		async ({ widest, size }) => {

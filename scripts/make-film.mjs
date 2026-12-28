@@ -1,8 +1,6 @@
 // Makes a film of patterns and finishes for social media: `pnpm film <film.ts> <out.mp4>`.
-// A film is a file that exports `film` (docs/films/finish.ts is one); docs/making-films.md says how.
-// An <out.png> gets a sheet of its frames instead, two a second, which is how to look at one while
-// it's being made. Options: --pages 3 (how many draw side by side).
-// Needs the dev server (`pnpm dev`, or E2E_BASE_URL) and ffmpeg.
+// A film is a file that exports `film` (docs/films/finish.ts is one).
+// Docs/making-films.md says how.
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

@@ -1,16 +1,7 @@
 #!/usr/bin/env node
 /**
- * Writes the ready-made pictures and loops of both start pages, the editor's (src/ui/home/pictures/)
- * and the patterns' (src/ui/patternsHome/pictures/), drawn by the app's own display list from the
- * very documents and patterns they open. Without arguments it bakes all of them; name a shelf, and
- * ids on it, to bake only those:
- *
- *   node scripts/bake-start-page.mjs [templates|large|still|prints|kinds] [id …]
- *
- * A print for a wide sheet is its id with `-wide` after it.
- *
- * Needs the dev server (`pnpm dev`, or E2E_BASE_URL) and ffmpeg. CHROMIUM is a path to a browser,
- * where Playwright has none of its own; OUT another folder to write to.
+ * Writes the ready-made pictures and loops of both start pages.
+ * Name a shelf, and ids on it, to bake only those.
  */
 import { spawn } from "node:child_process";
 import { mkdirSync, statSync } from "node:fs";
@@ -22,9 +13,8 @@ const PATTERNS_HOME = folder("patternsHome/pictures");
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 
 /**
- * How each template is baked: how wide it is, at least what the largest screen shows, frames a
- * second, how hard the video is pressed (higher is smaller, and past 25 it shows), and the part of
- * the loop it begins on. `faster` shows a long loop in less time.
+ * How each template is baked.
+ * `faster` shows a long loop in less time.
  */
 const TEMPLATES = {
 	"neon-street": { width: 880, fps: 24, crf: 22, at: 0.62 },
@@ -40,19 +30,15 @@ const TEMPLATES = {
 /** For a template that isn't listed yet. */
 const USUAL_TEMPLATE = { width: 880, fps: 24, crf: 22, at: 0.3 };
 
-/**
- * The patterns, stills alone: where they go, how wide, how good a picture (of 100), and their shape,
- * width by height, where they aren't shown whole. About twice as wide as they're ever shown.
- */
 const STILLS = {
 	large: { out: HOME, width: 1920, quality: 82 },
 	still: { out: HOME, width: 960, quality: 82 },
 	kinds: { out: PATTERNS_HOME, width: 540, quality: 80, shape: 1.6 },
 };
 /**
- * The prints on the patterns' start page: in a sheet's two shapes, each for a large screen and for a
- * small one, by their widths, as good as fits in so many bytes. Lines as fine as an engraving's are only crisp when nothing
- * of them is lost, so that's tried first, and for one of two colors with fewer steps between them.
+ * The prints on the patterns' start page.
+ * Lines as fine as an engraving's are only crisp when nothing of them is lost.
+ * So that's tried first, and for one of two colors with fewer steps between them.
  */
 const PRINTS = {
 	upright: [
@@ -203,7 +189,10 @@ try {
 
 			context.putImageData(image, 0, 0);
 		};
-		/** The document as large as covers the size, what's over cut off: alike on both sides, unless it's said what's kept. */
+		/**
+		 * The document as large as covers the size, what's over cut off.
+		 * Alike on both sides, unless it's said what's kept.
+		 */
 		window.frameOf = (key, share, { width, height, focus = [0.5, 0.5], inks, steps }) => {
 			const doc = docOf(key);
 			const canvas = Object.assign(document.createElement("canvas"), { width, height });

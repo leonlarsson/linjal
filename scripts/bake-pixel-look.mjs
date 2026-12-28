@@ -1,18 +1,5 @@
 #!/usr/bin/env node
-/**
- * Writes what the interface wears in Pixels (`src/ui/pixelLook/`), from what the app has already:
- *
- * - linjal-pixels.otf and linjal-pixels-bold.otf, the pixel letters of `doc/pixels/letters.ts` as a
- *   font: at 12px each pixel of a letter is a pixel of the page;
- * - icons.json, every icon of `ui/kit/Icon.tsx` walked line by line onto grids of whole pixels, one
- *   for each size icons are shown at.
- *
- *   node scripts/bake-pixel-look.mjs
- *
- * Run it after adding an icon or a letter (a unit test says when an icon is missing). Needs the dev
- * server (`pnpm dev`, or E2E_BASE_URL). CHROMIUM is a path to a browser, where Playwright has none
- * of its own.
- */
+/** Writes what the interface wears in Pixels (`src/ui/pixelLook/`): its two fonts and its icons. */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";

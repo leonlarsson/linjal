@@ -1,39 +1,7 @@
 #!/usr/bin/env node
 /**
- * Writes the pictures links are previewed with, 2400 × 1260 (an example's 1200 × 630), all but the
- * examples' laid out by the one template in `previewTemplate.mjs`:
- *
- * - public/og.jpg for the app's start page, public/og-editor.jpg for the editor, templates and shared
- *   documents, public/og-pixels.jpg for the editor with its pixel tools, and public/og-patterns.jpg, og-generator.jpg, og-pattern-editor.jpg, og-overprint.jpg,
- *   og-explore.jpg and og-slice.jpg for the patterns' pages: each its name and a line on the art in scripts/preview-art/ (`PAGE_CARDS`);
- * - with Overprint's, src/ui/overprint/offered.webp, the print it opens on, and with Slice's,
- *   src/ui/slice/pictures/, the picture it opens on for windows of a few shapes, which the server
- *   sends;
- * - public/og-patterns/<slug>.jpg for the page about each kind: its name in its own colors, beside
- *   the example the page opens with or one the preview has of its own (`doc/patterns/pages.ts`);
- * - public/og-examples/<id>.jpg for each example in examples/patterns/: the example itself, as it
- *   opens, with its name in a corner, and with it public/example-tiles/<id>.webp, the same picture
- *   small and without the name, which the patterns' start page shows on a phone or a tablet.
- *
- * Pages missing from public/sitemap.xml are added to it, and what's there of an example that's gone
- * is taken out.
- *
- *   node scripts/bake-previews.mjs                 those that are missing
- *   node scripts/bake-previews.mjs home            the app's start page's again
- *   node scripts/bake-previews.mjs editor          the editor's again
- *   node scripts/bake-previews.mjs pixels          the pixel tools' again
- *   node scripts/bake-previews.mjs patterns        the patterns' start page's again
- *   node scripts/bake-previews.mjs generator       the pattern generator's again
- *   node scripts/bake-previews.mjs pattern-editor  the pattern editor's again
- *   node scripts/bake-previews.mjs overprint       the overprint page's again
- *   node scripts/bake-previews.mjs explore         Explore's again
- *   node scripts/bake-previews.mjs slice           the slice page's again
- *   node scripts/bake-previews.mjs weave rings     these kinds' again
- *   node scripts/bake-previews.mjs examples/canyon this example's again, after a change to it
- *   node scripts/bake-previews.mjs --all           every one again
- *
- * Needs the dev server (`pnpm dev`, or E2E_BASE_URL). CHROMIUM is a path to a browser, where
- * Playwright has none of its own.
+ * Writes the pictures links are previewed with, laid out by `previewTemplate.mjs`.
+ * Needs the dev server.
  */
 import {
 	existsSync,
@@ -80,9 +48,8 @@ const TRIES_OF_KIND = [
 ];
 
 /**
- * An example is shown whole, however fine it is, and there are many, so each is as small as still
- * looks well. The finest are saved the least finely, where it shows the least: hairlines all over
- * stay crisp even so, and softened to save more they'd be gone.
+ * An example is shown whole, however fine it is, and there are many.
+ * So each is as small as still looks well.
  */
 const TRIES_OF_EXAMPLE = [
 	...[78, 70, 62, 54].map((quality) => ({ quality, most: 42_000 })),
@@ -91,8 +58,8 @@ const TRIES_OF_EXAMPLE = [
 ];
 
 /**
- * A page's own picture stands for all of it, so it's twice as large as the rest and as fine as a
- * chat app still takes (WhatsApp leaves out one over some 600 kB), to be looked into closely.
+ * A page's own picture stands for all of it.
+ * So it's twice as large as the rest and as fine as a chat app still takes, to be looked into closely.
  */
 const PAGE_SCALE = 2;
 const TRIES_OF_PAGE = [94, 92, 90, 88, 86, 84, 82, 80, 77, 74, 70].map((quality) => ({
@@ -101,9 +68,9 @@ const TRIES_OF_PAGE = [94, 92, 90, 88, 86, 84, 82, 80, 77, 74, 70].map((quality)
 }));
 
 /**
- * The pages with art of their own, by its file in scripts/preview-art/ (2400 × 1260, its left side
- * left empty), and what's written on it; `previewTemplate.mjs` says the rest. A page that a pattern
- * can stand for needs no art: see how the kinds' cards are made of an example.
+ * The pages with art of their own, by its file in scripts/preview-art/, and what's written on it.
+ * `previewTemplate.mjs` says the rest.
+ * A page that a pattern can stand for needs no art: see how the kinds' cards are made of an example.
  */
 const PAGE_CARDS = [
 	{
@@ -421,8 +388,6 @@ try {
 			continue;
 		}
 
-		// As tall as the card, or as large as its own preview says, its focus in the middle of what's
-		// seen of it as far as it still fills that.
 		const shown = scale ?? SIZE.height / EXAMPLE.height;
 		const picture = await drawnIn(app, id, { scale: shown * PAGE_SCALE, at });
 		const [left, top] = [

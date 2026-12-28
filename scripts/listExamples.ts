@@ -4,10 +4,7 @@ import { nameOfExample } from "../src/editor/examples/exampleNames.ts";
 
 const FOLDER = new URL("../examples/patterns/", import.meta.url);
 
-/**
- * What little a page needs of every example to show and find it, for
- * `vite.config.ts` to write into the build: the files themselves are far too much to load for that.
- */
+/** What little a page needs of every example to show and find it. */
 export const listExamples = () =>
 	readdirSync(FOLDER)
 		.filter((file) => file.endsWith(".json"))

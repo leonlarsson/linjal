@@ -1,13 +1,7 @@
 #!/usr/bin/env node
 /**
- * Writes src/ui/about/mark.webp, the About window's picture: the app's mark as
- * `editor/patterns/markPicture.ts` has the pattern generator draw it. It's ready-made because drawing it
- * there is more than an old computer can do in a moment.
- *
- *   node scripts/bake-mark.mjs
- *
- * Needs the dev server (`pnpm dev`, or E2E_BASE_URL). CHROMIUM is a path to a browser, where
- * Playwright has none of its own.
+ * Writes src/ui/about/mark.webp, the About window's picture.
+ * The app's mark as `editor/patterns/markPicture.ts` has the pattern generator draw it.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";

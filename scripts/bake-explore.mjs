@@ -1,24 +1,15 @@
 #!/usr/bin/env node
 /**
- * Writes what Explore (`/patterns/explore`) opens on, ready-made so nothing is drawn there until
- * someone goes somewhere: the seven patterns of its first wall, and the six round each of them.
- *
- * - src/editor/explore/exploreWall.json and src/ui/explore/pictures/wall/: the seven, the one in the middle
- *   first, at a few widths;
- * - src/editor/explore/exploreRelatives.json and src/ui/explore/pictures/relatives/: what's round each.
- *
- *   node scripts/bake-explore.mjs
- *
- * To be run again after another choice of the seven here, and after a change to what one of their
- * kinds draws, with `pnpm check:fix` after it. Needs the dev server (`pnpm dev`, or E2E_BASE_URL).
- * CHROMIUM is a path to a browser, where Playwright has none of its own.
+ * Writes what Explore (`/patterns/explore`) opens on, ready-made.
+ * So nothing is drawn there until someone goes somewhere.
+ * Needs the dev server.
  */
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
 /**
- * Examples, by their ids: the middle one, then the left side from the top and the right side. One
- * evening between them, the cold side to the warm, so seven kinds hang together as one wall.
+ * Examples, by their ids: the middle one, then the left side from the top and the right side.
+ * One evening between them, the cold side to the warm, so seven kinds hang together as one wall.
  */
 const WALL = ["foothills", "swell", "prism", "midnight", "afterglow", "portal", "dune"];
 
@@ -27,9 +18,8 @@ const PICTURES = `${ROOT}src/ui/explore/pictures/`;
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 
 /**
- * How wide each of the seven is saved, in pixels, and how finely: for a phone's small ones, a
- * window, a wide window or a phone's middle one, and a fine screen. The browser takes the one that
- * fits (`readyMade.ts`).
+ * How wide each of the seven is saved, in pixels, and how finely.
+ * The browser takes the one that fits (`readyMade.ts`).
  */
 const WALL_SIZES = [
 	{ width: 640, quality: 0.78 },
