@@ -5,8 +5,8 @@ import { poseBackground } from "../animation/pose";
 import { rectPath, transformPath } from "../geometry/path";
 import type { TBackground, TDoc } from "../schema";
 
+import { patternPath } from "./backgroundPattern";
 import type { IDrawItem } from "./drawList";
-import { patternPath } from "./shapeItems";
 
 /** `reach` is how far past the artboard, each way, it's asked to go on. */
 const backdropOf = (
