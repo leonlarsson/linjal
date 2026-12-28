@@ -180,7 +180,7 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 	],
 	["glow over a pale picture", { kind: "glow" }, "97b8adbad315a7c8", { colors: PALE }],
 	["wear over a dark picture", { kind: "wear" }, "fe4ad709ce3ea3b9", { colors: DARK }],
-	["pixels", { kind: "pixels" }, "c15c7836bbd8ef42"],
+	["pixels", { kind: "pixels" }, "cada9ca48868417a"],
 	[
 		"bricks of a palette, with lines and relief",
 		{
@@ -195,7 +195,7 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 			ditherStyle: "specks",
 			shift: 0.3,
 		},
-		"6bb128c664004e42",
+		"427c3066f94a5b6c",
 	],
 	[
 		"circles on paper, few and vivid",
@@ -207,7 +207,7 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 			saturation: 1.6,
 			isTidied: true,
 		},
-		"e4bad87fda0f6d55",
+		"bfbe29af38279d15",
 		{ colors: PALE },
 	],
 ];

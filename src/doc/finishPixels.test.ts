@@ -83,6 +83,13 @@ describe("pixels as a finish", () => {
 		expect(lit).toEqual([...lit].sort((one, other) => one - other));
 	});
 
+	it("are drawn in fewer colors, further apart, the bolder the dots", () => {
+		const count = (dither: number) => new Set(madeOf(slope, { size: 4, dither }).colors).size;
+		expect(count(0.5)).toBeGreaterThan(count(0.75));
+		expect(count(0.75)).toBeGreaterThan(count(1));
+		expect(count(1)).toBeGreaterThan(1);
+	});
+
 	it("shimmer back to where they were, as many of each color all along", () => {
 		const at = (shift: number) => madeOf(slope, { size: 4, colorCount: 4, shift }).colors;
 		expect(at(1)).toEqual(at(0));

@@ -320,7 +320,11 @@ const KINDS: { [K in TFinishKind]: IFinishKind<K> } = {
 			amount("colorCount", "Color count", "The most colors it's drawn in.", [2, 64, 1], {
 				isLeftOut: ({ palette }) => palette !== "own",
 			}),
-			share("dither", "Dither", "How far colors in between are made of dots of two."),
+			share(
+				"dither",
+				"Dither",
+				"Makes colors in between of dots of two. Further up, the dots stand out more and fewer colors are left.",
+			),
 			{
 				type: "choice",
 				path: "ditherStyle",

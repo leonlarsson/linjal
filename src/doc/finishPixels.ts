@@ -35,6 +35,10 @@ const FURTHEST_MIX = 0.42;
 
 /** How far apart two places are, of 255, for an edge to run between them. */
 const AN_EDGE = 14;
+/** How far apart, in lightness and hue, the colors left lie where the dots are boldest. */
+const BOLDEST = 0.2;
+/** How much more hues count there than light: shades can be made of dots, a hue that's gone can't. */
+const HUES_COUNT = 2;
 /** Fewer dots than this among another color look like dirt on it. */
 const FEWEST_DOTS = 0.07;
 
@@ -230,7 +234,7 @@ const gapOf = (one: TLab, other: TLab) =>
  * For any color, the one of the palette that's nearest, and the other it would be mixed from with how
  * much of that there'd be, from 0 to 0.5. Remembered, since a picture asks for the same over and over.
  */
-const mixerOf = (palette: TColor[]) => {
+const mixerOf = (palette: TColor[], furthest: number) => {
 	const labs = palette.map((color) => labOf(hexOf(color)));
 	const known = new Int32Array(1 << 18).fill(-1);
 	const find = (lab: TLab) => {
@@ -248,7 +252,7 @@ const mixerOf = (palette: TColor[]) => {
 			for (let i = 0; i < labs.length; i++) {
 				const way = [0, 1, 2].map((k) => labs[i][k] - from[k]);
 				const long = Math.hypot(...way);
-				if (i === near || long > FURTHEST_MIX) {
+				if (i === near || long > furthest) {
 					continue;
 				}
 				const along = clamp(
@@ -278,15 +282,46 @@ const mixerOf = (palette: TColor[]) => {
 
 /** The last palettes drawn in: the frames of a loop share one, and so does a slider that leaves it alone. */
 const mixers = new Map<string, ReturnType<typeof mixerOf>>();
-const mixerFor = (palette: TColor[]) => {
-	const key = palette.join(";");
-	const mixer = mixers.get(key) ?? mixerOf(palette);
+const mixerFor = (palette: TColor[], furthest: number) => {
+	const key = `${furthest} ${palette.join(";")}`;
+	const mixer = mixers.get(key) ?? mixerOf(palette, furthest);
 	mixers.delete(key);
 	mixers.set(key, mixer);
 	if (mixers.size > 4) {
 		mixers.delete([...mixers.keys()][0]);
 	}
 	return mixer;
+};
+
+/** How far into the slider's second half the dots are, where they stand out more and more. */
+const boldnessOf = ({ dither }: TPixelsFinish) => Math.max(dither - 0.5, 0) * 2;
+
+/**
+ * The colors that are left to draw with where the dots are bold: ones well apart, from the darkest on,
+ * each as far from those before as can be. What lies between them is made of dots then.
+ */
+const wellApart = (palette: TColor[], boldness: number): TColor[] => {
+	if (boldness === 0 || palette.length < 3) {
+		return palette;
+	}
+	const labs = palette.map((color): TLab => {
+		const [light, a, b] = labOf(hexOf(color));
+		return [light, a * HUES_COUNT, b * HUES_COUNT];
+	});
+	const darkest = labs.reduce((least, lab, i) => (lab[0] < labs[least][0] ? i : least), 0);
+	const gaps = labs.map((lab) => gapOf(lab, labs[darkest]));
+	const kept = [darkest];
+	while (kept.length < palette.length) {
+		const next = gaps.reduce((most, gap, i) => (gap > gaps[most] ? i : most), 0);
+		if (gaps[next] < boldness * BOLDEST && kept.length > 1) {
+			break;
+		}
+		kept.push(next);
+		labs.forEach((lab, i) => {
+			gaps[i] = Math.min(gaps[i], gapOf(lab, labs[next]));
+		});
+	}
+	return kept.sort((one, other) => one - other).map((i) => palette[i]);
 };
 
 /** How far a color has to be towards another before a pixel here is that one, from 0 to 1. */
@@ -315,8 +350,10 @@ const colorsIn = (
 	const [wide, tall] = [cellWide / LOOKS, cellTall / LOOKS];
 	const [firstColumn, lastColumn] = placesInside(minX - left, maxX - left, wide);
 	const [firstRow, lastRow] = placesInside(minY - top, maxY - top, tall);
-	const mix = mixerFor(palette);
 	const { dither, shift, isStaggered } = finish;
+	const boldness = boldnessOf(finish);
+	const mix = mixerFor(palette, boldness > 0 ? 1 : FURTHEST_MIX);
+	const evenTo = lerp(AN_EDGE, AN_EDGE * 6, boldness);
 	const at = new Uint16Array(columns * rows);
 	const mixes = new Int32Array(columns * rows);
 	const across = columns * LOOKS;
@@ -342,13 +379,11 @@ const colorsIn = (
 				}
 			}
 			const sum = [0, 0, 0];
-			let isEven = most === nears.length;
+			let isEven = boldness > 0 || most === nears.length;
 			for (let k = 0; k < nears.length; k++) {
-				if (nears[k] === best) {
-					for (let c = 0; c < 3; c++) {
-						sum[c] += looks[k][c] / most;
-						isEven &&= Math.abs(looks[k][c] - looks[0][c]) <= AN_EDGE;
-					}
+				for (let c = 0; c < 3; c++) {
+					sum[c] += looks[k][c] / nears.length;
+					isEven &&= Math.abs(looks[k][c] - looks[0][c]) <= evenTo;
 				}
 			}
 			at[y * columns + x] = best;
@@ -380,8 +415,8 @@ const colorsIn = (
 				(mixes[i] >> 20) / 1000,
 			];
 			// With less of it, only what's nearly halfway between two colors still gets dots.
-			const amount = 0.5 - (0.5 - share) / Math.max(dither, 0.02);
-			if (near === at[i] && amount > FEWEST_DOTS) {
+			const amount = 0.5 - (0.5 - share) / clamp(dither * 2, 0.02, 1);
+			if (mixes[i] !== at[i] && amount > FEWEST_DOTS) {
 				const threshold = thresholdAt(i % columns, Math.floor(i / columns)) + shift;
 				at[i] = modulo(threshold, 1) < amount ? other : near;
 			}
@@ -526,7 +561,7 @@ export const inPixels = (
 	printedIn: IPrintedIn | null,
 ): IDrawGroup[] => {
 	const { shape, pixelScale, isStaggered, relief, outline, outlineColor } = finish;
-	const picked = paletteOf(finish, sheet, shadesNow, printedIn);
+	const picked = wellApart(paletteOf(finish, sheet, shadesNow, printedIn), boldnessOf(finish));
 	let at = colorsIn(seen, grid, finish, picked, sheet.box);
 	let palette = picked;
 	if (outline > 0) {
