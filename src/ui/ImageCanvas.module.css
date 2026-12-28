@@ -1,0 +1,21 @@
+/* Where a picture is on its way: a quiet surface that breathes until it's there. */
+.waiting {
+	background-color: var(--control-on);
+	animation: wait 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes wait {
+	from {
+		background-color: var(--bg);
+	}
+
+	to {
+		background-color: var(--control-on);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.waiting {
+		animation: none;
+	}
+}

@@ -1,0 +1,9 @@
+/* Across all the columns of whatever grid it's in. */
+.none {
+	grid-column: 1 / -1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+	padding: 40px 0;
+}
