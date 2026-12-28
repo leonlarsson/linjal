@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { type TPatternSettings } from "#/editor/commands/patterns";
+import type { TPatternSettings } from "#/editor/commands/patterns";
 import { Button, IconButton, Popover, SearchField, Tooltip } from "#/ui/kit";
 import { type IUndoButtonsProps, UndoButtons } from "#/ui/shell/UndoButtons";
 

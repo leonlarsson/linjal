@@ -1,4 +1,4 @@
-import { type TWarp } from "#/doc/patterns/opArt/opArt";
+import type { TWarp } from "#/doc/patterns/opArt/opArt";
 import { warpNameOf } from "#/doc/patterns/opArt/opArtLook";
 import { TUNNEL_SETTINGS, WARP_SETTINGS } from "#/doc/patterns/opArt/opArtSettings";
 import { markColorsOf, rampOf } from "#/doc/patterns/shared/parts";
@@ -6,7 +6,7 @@ import { markColorsOf, rampOf } from "#/doc/patterns/shared/parts";
 import { PlacedRows } from "../Placing";
 import { inPercent } from "../sharedWords";
 
-import { type IOrbsProps } from "./RidgelineLists";
+import type { IOrbsProps } from "./RidgelineLists";
 
 import styles from "../PatternSettings.module.css";
 

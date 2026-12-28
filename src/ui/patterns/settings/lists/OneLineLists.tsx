@@ -12,7 +12,7 @@ import { markColorsOf } from "#/doc/patterns/shared/parts";
 import { PlacedRows } from "../Placing";
 import { inPercent } from "../sharedWords";
 
-import { type IOrbsProps } from "./RidgelineLists";
+import type { IOrbsProps } from "./RidgelineLists";
 
 import styles from "../PatternSettings.module.css";
 

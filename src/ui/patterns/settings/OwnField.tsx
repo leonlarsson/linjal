@@ -1,6 +1,6 @@
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 
-import { type TOwnSetting } from "#/doc/patterns/settings/kinds";
+import type { TOwnSetting } from "#/doc/patterns/settings/kinds";
 import { ColorField, SegmentedField, SelectField, SliderField, SwitchField } from "#/ui/kit";
 
 /**

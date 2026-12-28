@@ -1,10 +1,10 @@
 import { withDuration } from "#/doc/patterns/motion/keys";
 import { STILL } from "#/doc/patterns/motion/patternMotion";
 import { PATTERN_MOTIONS } from "#/doc/patterns/motion/presets";
-import {
-	type IPatternMotionPreset,
-	type IPresetTune,
-	type TMotionPresetId,
+import type {
+	IPatternMotionPreset,
+	IPresetTune,
+	TMotionPresetId,
 } from "#/doc/patterns/motion/presetTypes";
 import {
 	hasOwnKeys,
@@ -16,7 +16,7 @@ import { Hint, Icon, type TIconName, Tooltip } from "#/ui/kit";
 
 import { ImageCanvas } from "../ImageCanvas";
 
-import { type IPatternMoves } from "./MotionSettings";
+import type { IPatternMoves } from "./MotionSettings";
 
 import styles from "./MotionPresets.module.css";
 

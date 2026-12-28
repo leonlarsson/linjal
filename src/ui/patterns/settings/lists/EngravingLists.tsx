@@ -12,8 +12,8 @@ import { PlacedRows } from "../Placing";
 import { inPercent } from "../sharedWords";
 
 import { LineSample } from "./OneLineLists";
-import { type TUnplacedProps } from "./placedLists";
-import { type IOrbsProps } from "./RidgelineLists";
+import type { TUnplacedProps } from "./placedLists";
+import type { IOrbsProps } from "./RidgelineLists";
 
 /** What each thing in an Engraving looks like, small. */
 const FORM_PATHS: Record<TEngravingForm["kind"], string> = {

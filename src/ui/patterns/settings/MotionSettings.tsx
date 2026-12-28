@@ -1,11 +1,11 @@
 import { Fragment, type ReactNode } from "react";
 
 import { withDuration } from "#/doc/patterns/motion/keys";
-import { type TPatternMotion } from "#/doc/patterns/motion/patternMotion";
+import type { TPatternMotion } from "#/doc/patterns/motion/patternMotion";
 import { PATTERN_MOTIONS } from "#/doc/patterns/motion/presets";
 import { MOST_PRESET_SPEED } from "#/doc/patterns/motion/presetTypes";
 import { presetsOn, startingTune } from "#/doc/patterns/motion/usingPresets";
-import { type TPatternSettings } from "#/editor/commands/patterns";
+import type { TPatternSettings } from "#/editor/commands/patterns";
 import { Button, SliderField } from "#/ui/kit";
 
 import { MotionPresets, presetSetter } from "./MotionPresets";

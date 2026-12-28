@@ -1,4 +1,4 @@
-import { type TScanlinesPicture } from "#/doc/patterns/scanlines/scanlinePictures";
+import type { TScanlinesPicture } from "#/doc/patterns/scanlines/scanlinePictures";
 import {
 	ghostListOf,
 	SCREEN_BAND_SETTINGS,
@@ -22,8 +22,8 @@ import { ScreenPictureSample } from "../samples/ScreenPictureSample";
 import { inPercent } from "../sharedWords";
 
 import { LineSample } from "./OneLineLists";
-import { type TUnplacedProps } from "./placedLists";
-import { type IOrbsProps } from "./RidgelineLists";
+import type { TUnplacedProps } from "./placedLists";
+import type { IOrbsProps } from "./RidgelineLists";
 
 /** What's on the screen of Scanlines, as a list, and the settings of the one picked. */
 export const ScreenPictures = ({ settings, ...rest }: IOrbsProps) => {

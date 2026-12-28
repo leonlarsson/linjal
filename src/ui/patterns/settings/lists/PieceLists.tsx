@@ -6,7 +6,7 @@ import { CORAL_PIECE_NAMES } from "#/doc/patterns/coral/coral";
 import { CORAL_PIECE_SETTINGS } from "#/doc/patterns/coral/coralSettings";
 import { FIGURE_CARD_SETTINGS } from "#/doc/patterns/figures/figureSettings";
 import { FIGURE_NAMES, figureCardsToEdit, withFigureCards } from "#/doc/patterns/figures/figures";
-import { type TGlassLight } from "#/doc/patterns/glassLights/glassLayout";
+import type { TGlassLight } from "#/doc/patterns/glassLights/glassLayout";
 import { GLASS_LIGHT_SETTINGS, glassLightsAt } from "#/doc/patterns/glassLights/glassLightSettings";
 import { GLASS_SHAPE_NAMES, glassShapeOf } from "#/doc/patterns/glassLights/glassShapes";
 import { LIGHT_ROW_SETTINGS, lightRowsAt } from "#/doc/patterns/lightBars/lightBarSettings";
@@ -26,12 +26,12 @@ import {
 import { USUAL_SIZE } from "#/doc/patterns/settings/items";
 import { soundNameOf, voicesIn } from "#/doc/patterns/spectrogram/spectrogramLook";
 import { VOICE_SETTINGS } from "#/doc/patterns/spectrogram/spectrogramSettings";
-import { type TSpectrogramVoice } from "#/doc/patterns/spectrogram/spectrogramSound";
+import type { TSpectrogramVoice } from "#/doc/patterns/spectrogram/spectrogramSound";
 import {
 	SPLIT_FIGURE_SETTINGS,
 	splitFiguresIn,
 } from "#/doc/patterns/splitColor/splitColorSettings";
-import { type TSplitFigure } from "#/doc/patterns/splitColor/splitFigures";
+import type { TSplitFigure } from "#/doc/patterns/splitColor/splitFigures";
 import { SPLIT_FIGURE_NAMES } from "#/doc/patterns/splitColor/splitLook";
 import { TURING_PLACE_NAMES } from "#/doc/patterns/turing/turing";
 import { TURING_PLACE_SETTINGS } from "#/doc/patterns/turing/turingSettings";
@@ -51,7 +51,7 @@ import { SplitFigureSample } from "../samples/SplitFigureSample";
 import { TuringPlaceSample } from "../samples/TuringPlaceSample";
 import { inPercent } from "../sharedWords";
 
-import { type IOrbsProps } from "./RidgelineLists";
+import type { IOrbsProps } from "./RidgelineLists";
 
 /** The sounds in a Spectrogram, as a list, and the settings of the one picked. */
 export const Sounds = ({ settings, ...rest }: IOrbsProps) => {

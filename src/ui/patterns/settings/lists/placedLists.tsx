@@ -2,6 +2,7 @@ import { Plants } from "./BotanicalLists";
 import { CityPlaces } from "./CityLists";
 import { EngravingForms, EngravingLights } from "./EngravingLists";
 import { Ribbons, Rosettes } from "./GuillocheLists";
+import { Hotspots } from "./HeatLists";
 import { LineShapes } from "./OneLineLists";
 import { Tunnels, Warps } from "./OpArtLists";
 import {
@@ -25,6 +26,7 @@ export type TUnplacedProps = Pick<IOrbsProps, "settings" | "keyOf" | "onChange">
 
 /** The lists of things placed on the picture that every kind with them shows alike. */
 export const PLACED_LISTS = {
+	hotspots: Hotspots,
 	forms: EngravingForms,
 	engravingLights: EngravingLights,
 	landforms: Landforms,

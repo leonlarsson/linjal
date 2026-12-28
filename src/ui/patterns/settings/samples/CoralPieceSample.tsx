@@ -1,4 +1,4 @@
-import { type TCoralPiece } from "#/doc/patterns/coral/coralSchema";
+import type { TCoralPiece } from "#/doc/patterns/coral/coralSchema";
 
 import styles from "../PatternSettings.module.css";
 

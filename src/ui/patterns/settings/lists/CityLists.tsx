@@ -12,14 +12,14 @@ import {
 	type TCityColorSet,
 	type TCityList,
 } from "#/doc/patterns/city/cityThings";
-import { type TOwnSetting } from "#/doc/patterns/settings/kinds";
-import { type TPatternSettings } from "#/editor/commands/patterns";
+import type { TOwnSetting } from "#/doc/patterns/settings/kinds";
+import type { TPatternSettings } from "#/editor/commands/patterns";
 import { Button, ColorField, Field, SelectField } from "#/ui/kit";
 
 import { PlacedRows } from "../Placing";
 import { inPercent, MOST_COLORS, shareText } from "../sharedWords";
 
-import { type IOrbsProps } from "./RidgelineLists";
+import type { IOrbsProps } from "./RidgelineLists";
 
 import styles from "../PatternSettings.module.css";
 

@@ -3,11 +3,11 @@ import { useEffect, useRef } from "react";
 import { colorsFor } from "#/doc/patterns/colors";
 import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
-import { type TPatternKind } from "#/doc/patterns/kinds/kindTypes";
-import { type TPattern } from "#/doc/patterns/patternSchema";
+import type { TPatternKind } from "#/doc/patterns/kinds/kindTypes";
+import type { TPattern } from "#/doc/patterns/patternSchema";
 import { withOwnScaled } from "#/doc/patterns/settings/ownSettings";
 import { WHOLE_PATTERN } from "#/doc/patterns/shared/crop";
-import { type TPatternSettings } from "#/editor/commands/patterns";
+import type { TPatternSettings } from "#/editor/commands/patterns";
 import { drawKindSoon } from "#/render/pictures/drawKindSoon";
 
 import styles from "./PatternSettings.module.css";

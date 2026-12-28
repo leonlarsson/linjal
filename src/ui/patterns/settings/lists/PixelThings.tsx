@@ -2,13 +2,13 @@ import { thingsIn } from "#/doc/patterns/pixelLand/pixelDealt";
 import { ICON_HEIGHT, ICON_WIDTH, iconOfThing } from "#/doc/patterns/pixelLand/pixelIcons";
 import { PIXEL_THING_SETTINGS } from "#/doc/patterns/pixelLand/pixelLandSettings";
 import { pixelThingNameOf, type TPixelThing } from "#/doc/patterns/pixelLand/pixelThings";
-import { type TPatternSettings } from "#/editor/commands/patterns";
+import type { TPatternSettings } from "#/editor/commands/patterns";
 
 import { BackToAuto } from "../BackToAuto";
 import { PlacedRows } from "../Placing";
 import { inPercent } from "../sharedWords";
 
-import { type IOrbsProps } from "./RidgelineLists";
+import type { IOrbsProps } from "./RidgelineLists";
 
 import styles from "../PatternSettings.module.css";
 

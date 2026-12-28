@@ -1,4 +1,4 @@
-import { type TPatternSettingsMode } from "#/editor/commands/patterns";
+import type { TPatternSettingsMode } from "#/editor/commands/patterns";
 import { FoldAllButton, Segmented, Tooltip } from "#/ui/kit";
 import { BottomBar } from "#/ui/shell/BottomBar";
 

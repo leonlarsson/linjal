@@ -1,7 +1,7 @@
 import { type CSSProperties, type ReactNode, useState } from "react";
 
 import { freeIdIn } from "#/doc/patterns/settings/items";
-import { type TWeaveArea } from "#/doc/patterns/weave/weaveAreas";
+import type { TWeaveArea } from "#/doc/patterns/weave/weaveAreas";
 import { hasDraft } from "#/doc/patterns/weave/weaveDrafts";
 import {
 	AREA_SETTINGS,
@@ -11,7 +11,7 @@ import {
 	STRIPE_SETTINGS,
 } from "#/doc/patterns/weave/weaveSettings";
 import { dealtStripes, newStripe, type TWeaveStripe } from "#/doc/patterns/weave/weaveStripes";
-import { type TPatternSettings } from "#/editor/commands/patterns";
+import type { TPatternSettings } from "#/editor/commands/patterns";
 import { Button, ColorSwatch, Field, IconButton, OwnedFields, Tooltip } from "#/ui/kit";
 
 import { ItemFields, PickList, PickRow, withItem } from "../PickList";

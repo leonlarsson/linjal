@@ -1,4 +1,4 @@
-import { type TPatternSettings } from "#/editor/commands/patterns";
+import type { TPatternSettings } from "#/editor/commands/patterns";
 import { round } from "#/lib/math";
 
 import { LINE_STYLES } from "./lineChoices";

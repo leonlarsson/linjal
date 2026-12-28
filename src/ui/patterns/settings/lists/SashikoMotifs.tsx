@@ -9,7 +9,7 @@ import {
 	newMotif,
 	type TChosenMotif,
 } from "#/doc/patterns/sashiko/sashikoSettings";
-import { type TPatternSettings } from "#/editor/commands/patterns";
+import type { TPatternSettings } from "#/editor/commands/patterns";
 import { Button, OwnedFields, Tooltip } from "#/ui/kit";
 
 import { ItemFields, PickList, PickRow, withItem } from "../PickList";

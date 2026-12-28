@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 
 import { HeatSchema } from "#/doc/patterns/heatMap/heatSchema";
 import {
@@ -9,12 +9,13 @@ import {
 } from "#/doc/patterns/heatMap/heatSettings";
 import { pickedIn } from "#/doc/patterns/settings/itemLists";
 import { freeIdIn } from "#/doc/patterns/settings/items";
-import { type TPatternSettings } from "#/editor/commands/patterns";
 import { Button, OwnedFields, SelectField, Tooltip } from "#/ui/kit";
 
 import { ItemFields, PickList, PickRow, withItem } from "../PickList";
 import { type IPlacedListProps, PlacingButtons, usePickedPlace } from "../Placing";
 import { inPercent, withEnd } from "../sharedWords";
+
+import type { TUnplacedProps } from "./placedLists";
 
 import styles from "../PatternSettings.module.css";
 
@@ -47,12 +48,6 @@ const newConnection = (points: THotspot[], connections: TConnection[]): TConnect
 
 	return made[0];
 };
-
-interface IHeatListProps {
-	heat: TPatternSettings["heat"];
-	keyOf: (path: string, name: string) => ReactNode;
-	onChange: (heat: TPatternSettings["heat"]) => void;
-}
 
 /** The hotspots put where they're wanted, as a list, and the settings of the one picked. */
 export const Hotspots = ({ settings, list, places, keyOf, onChange }: IPlacedListProps) => {
@@ -121,12 +116,13 @@ export const Hotspots = ({ settings, list, places, keyOf, onChange }: IPlacedLis
 };
 
 /** The lines drawn from one placed hotspot to another, and the settings of the one picked. */
-export const Connections = ({ heat, keyOf, onChange }: IHeatListProps) => {
+export const Connections = ({ settings, keyOf, onChange }: TUnplacedProps) => {
+	const { heat } = settings;
 	const { points, connections } = heat;
 	const [pickedId, setPickedId] = useState<string | null>(null);
 	const picked = connections.find((one) => one.id === pickedId) ?? connections.at(-1);
 	const change = (next: TConnection) =>
-		onChange({ ...heat, connections: withItem(connections, next) });
+		onChange({ heat: { ...heat, connections: withItem(connections, next) } });
 	const placeOf = (id: string) => points.findIndex((point) => point.id === id) + 1;
 	const ends = points.map((point, place) => ({
 		value: point.id,
@@ -149,7 +145,7 @@ export const Connections = ({ heat, keyOf, onChange }: IHeatListProps) => {
 			}
 			onClick={() => {
 				const added = newConnection(points, connections);
-				onChange({ ...heat, connections: [...connections, added] });
+				onChange({ heat: { ...heat, connections: [...connections, added] } });
 				setPickedId(added.id);
 			}}
 		>
@@ -197,7 +193,9 @@ export const Connections = ({ heat, keyOf, onChange }: IHeatListProps) => {
 								isPicked={one === picked}
 								onPick={() => setPickedId(one.id)}
 								onRemove={() =>
-									onChange({ ...heat, connections: connections.filter((other) => other !== one) })
+									onChange({
+										heat: { ...heat, connections: connections.filter((other) => other !== one) },
+									})
 								}
 							/>
 						}

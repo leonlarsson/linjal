@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { Section, useFieldFilter } from "#/ui/kit";
 
@@ -71,3 +71,8 @@ export const Group = ({
 	) : (
 		<>{children}</>
 	);
+
+/** The name of a run of sections: what the ones under it are about. */
+export const Chapter = ({ children }: { children: string }) => (
+	<p className={styles.chapter}>{children}</p>
+);

@@ -1,12 +1,12 @@
 import { type ReactNode, useState } from "react";
 
 import { pickedIn } from "#/doc/patterns/settings/itemLists";
-import { type IItemList, type IPlacedList } from "#/doc/patterns/settings/items";
-import { type TOwnSetting } from "#/doc/patterns/settings/kinds";
-import { type TPatternSettings } from "#/editor/commands/patterns";
+import type { IItemList, IPlacedList } from "#/doc/patterns/settings/items";
+import type { TOwnSetting } from "#/doc/patterns/settings/kinds";
+import type { TPatternSettings } from "#/editor/commands/patterns";
 import { Button, Menu, MenuItem, MenuPopup, MenuTrigger, OwnedFields, Tooltip } from "#/ui/kit";
 
-import { type IOrbsProps } from "./lists/RidgelineLists";
+import type { IOrbsProps } from "./lists/RidgelineLists";
 import { ItemFields, PickList, PickRow, withItem } from "./PickList";
 
 import styles from "./PatternSettings.module.css";

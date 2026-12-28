@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react";
 
-import { type TFinish } from "#/doc/finishes/finishSchema";
+import type { TFinish } from "#/doc/finishes/finishSchema";
 import {
 	allPlacedOf,
 	FINISH_WORDS,
@@ -19,7 +19,7 @@ import {
 import { hasSplitMiddle } from "#/doc/finishes/finishSplit";
 import { pickedIn } from "#/doc/patterns/settings/itemLists";
 import { isRepeating } from "#/doc/patterns/shared/repeats";
-import { type TPatternSettings } from "#/editor/commands/patterns";
+import type { TPatternSettings } from "#/editor/commands/patterns";
 import { Button, FieldRow, Hint, OwnedFields } from "#/ui/kit";
 
 import {

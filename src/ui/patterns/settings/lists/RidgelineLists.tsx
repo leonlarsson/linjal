@@ -12,7 +12,7 @@ import {
 import { oneColor } from "#/doc/patterns/sashiko/sashikoSettings";
 import { pickedIn } from "#/doc/patterns/settings/itemLists";
 import { markColorsOf, rampOf } from "#/doc/patterns/shared/parts";
-import { type TPatternSettings } from "#/editor/commands/patterns";
+import type { TPatternSettings } from "#/editor/commands/patterns";
 import { OwnedFields } from "#/ui/kit";
 
 import { ItemFields, PickList, PickRow, withItem } from "../PickList";

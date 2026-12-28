@@ -22,7 +22,7 @@ import { PlacedRows } from "../Placing";
 import { inPercent } from "../sharedWords";
 
 import { LineSample } from "./OneLineLists";
-import { type IOrbsProps } from "./RidgelineLists";
+import type { IOrbsProps } from "./RidgelineLists";
 
 type TGuillochePart = TRosette | TRibbon | TBorder | TField;
 

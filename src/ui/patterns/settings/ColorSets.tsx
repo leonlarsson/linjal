@@ -1,5 +1,5 @@
 import { randomColors } from "#/doc/patterns/colors";
-import { type IColorSet } from "#/doc/patterns/kinds/kindTypes";
+import type { IColorSet } from "#/doc/patterns/kinds/kindTypes";
 import { colorSetKey } from "#/render/pictures/usePatternPieces";
 import { Icon, Tooltip } from "#/ui/kit";
 
