@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import { checkDoc } from "#/doc/check";
 import { buildDisplayList } from "#/doc/displayList";
+import { finishSettingsOf, newFinish } from "#/doc/finishSettings";
 import { partsOfStyle } from "#/doc/patternGuillocheLook";
 import { randomPatternFor } from "#/doc/patternHolds";
 import { PATTERN_MOTIONS, startingTune } from "#/doc/patternMotion";
 import { ownPatch, ownSettingsOf } from "#/doc/patternOwnSettings";
 import { whyNoRepeat } from "#/doc/patternRepeats";
 import { DEFAULT_PATTERN, PATTERN_KINDS, randomPattern, startingSettingsOf } from "#/doc/patterns";
+import { FinishesSchema, FinishSchema } from "#/doc/schema";
 import { agentIndex, EXAMPLE_PATTERN } from "#/lib/agentGuide";
 
 import {
@@ -155,6 +157,25 @@ describe("a pattern in a link", () => {
 		// One pattern alone is the size given, whatever the grid says.
 		expect(wholeSizeOf({ ...each, grid: { ...each.grid, enabled: false } }).width).toBe(400);
 	});
+});
+
+describe("finishes in a link", () => {
+	it.each(FinishSchema.options.map(({ shape }) => shape.kind.value))(
+		"come back as they were, with every choice there is: %s",
+		(kind) => {
+			const finish = newFinish([], kind);
+			const chosen = finishSettingsOf(finish, true).flatMap((setting) =>
+				setting.type === "choice"
+					? setting.options.map(({ value }) => ({ ...finish, [setting.path]: value }))
+					: [],
+			);
+			for (const finishes of [finish, ...chosen].map((one) => FinishesSchema.parse([one]))) {
+				const picture = { ...FALLBACK, settings: { ...DEFAULT_PATTERN, finishes } };
+				const read = patternFromLink(patternToLink(picture), FALLBACK);
+				expect(read?.settings.finishes, JSON.stringify(finishes)).toEqual(finishes);
+			}
+		},
+	);
 });
 
 describe("colors in a link from elsewhere", () => {

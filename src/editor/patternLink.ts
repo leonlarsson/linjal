@@ -577,6 +577,9 @@ const olderToNow = (version: number, pattern: object): object =>
 		),
 	);
 
+/** Settings named for a color that hold a choice, whose words ("green") are no color to be stored. */
+const COLOR_CHOICES = new Set(["middleColor"]);
+
 /**
  * What a link holds with every color in it as the app stores one: other apps write "#fff" or a
  * name, which a border, the margin's paint, a grid's background and a keyframe don't take.
@@ -584,7 +587,8 @@ const olderToNow = (version: number, pattern: object): object =>
 export const withStoredColors = (held: unknown, name = ""): unknown => {
 	if (typeof held === "string") {
 		// A keyframe's `value` is text only when it's a color.
-		return /colors?$|^value$/i.test(name) ? storedColorOf(held) : held;
+		const isColor = /colors?$|^value$/i.test(name) && !COLOR_CHOICES.has(name);
+		return isColor ? storedColorOf(held) : held;
 	}
 	if (Array.isArray(held)) {
 		return held.map((one) => withStoredColors(one, name));
