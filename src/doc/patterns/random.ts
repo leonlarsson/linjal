@@ -9,6 +9,7 @@ import { PATTERN_COLOR_SETS } from "./colors";
 import { coralLook } from "./coral/coralStyles";
 import { DEFAULT_PATTERN } from "./defaults";
 import { engravingLook } from "./engraving/engravingLook";
+import { fieldLinesLook } from "./fieldLines/fieldDeals";
 import { figuresLook } from "./figures/figures";
 import { glassLightsLook } from "./glassLights/glassLayout";
 import { guillocheLook } from "./guilloche/guillocheLook";
@@ -232,6 +233,10 @@ const withOwnLook = (
 
 	if (thrown.kind === "circuitBoard") {
 		return circuitLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+
+	if (thrown.kind === "fieldLines") {
+		return fieldLinesLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 
 	if (thrown.kind === "coral") {

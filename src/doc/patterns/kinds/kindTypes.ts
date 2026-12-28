@@ -124,7 +124,7 @@ export interface IPatternKind {
 		lineWidth?: number;
 		cellGap?: number;
 		seed?: number;
-	} & Partial<Pick<TPattern, "engraving" | "spectrogram" | "scanlines">>;
+	} & Partial<Pick<TPattern, "engraving" | "spectrogram" | "scanlines" | "fieldLines">>;
 	/**
 	 * The one amount the Simple settings show (`simpleSettingsOf()`).
 	 * Left out, its size if it has one.

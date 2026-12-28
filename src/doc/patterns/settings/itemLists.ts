@@ -33,6 +33,9 @@ import {
 	placedEngravingLightsOf,
 	placedFormsOf,
 } from "../engraving/engravingSettings";
+import { partNameOf } from "../fieldLines/fieldDeals";
+import type { TFieldPart } from "../fieldLines/fieldLinesSchema";
+import { FIELD_PART_SETTINGS, placedFieldPartsOf } from "../fieldLines/fieldLinesSettings";
 import { FIGURE_CARD_SETTINGS, placedFigureCardsOf } from "../figures/figureSettings";
 import { GLASS_LIGHT_SETTINGS, placedGlassLightsOf } from "../glassLights/glassLightSettings";
 import {
@@ -199,6 +202,8 @@ export const placedListsOf = (settings: TPatternSettings, picture = FULL_HD): IP
 			return [placedTuringOf(settings)];
 		case "circuitBoard":
 			return [placedCircuitOf(settings)];
+		case "fieldLines":
+			return [placedFieldPartsOf(settings)];
 		case "coral":
 			return [placedCoralOf(settings)];
 		case "map":
@@ -325,6 +330,11 @@ const ITEM_LISTS: Record<
 		item: "Place",
 		itemOf: (item) => MAP_PIECE_NAMES[(item as TMapPiece).kind],
 		settings: MAP_PIECE_SETTINGS,
+	},
+	"fieldLines.parts": {
+		item: "Part",
+		itemOf: (item) => partNameOf(item as TFieldPart),
+		settings: FIELD_PART_SETTINGS,
 	},
 	"coral.pieces": {
 		item: "Piece",

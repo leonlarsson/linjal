@@ -77,6 +77,7 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				glassLights: DEFAULT_PATTERN.glassLights,
 				ascii: DEFAULT_PATTERN.ascii,
 				coral: DEFAULT_PATTERN.coral,
+				fieldLines: picture.fieldLines ?? DEFAULT_PATTERN.fieldLines,
 				map: DEFAULT_PATTERN.map,
 				circuitBoard: DEFAULT_PATTERN.circuitBoard,
 				turing: DEFAULT_PATTERN.turing,

@@ -4,6 +4,9 @@ import { CIRCUIT_PART_SETTINGS } from "#/doc/patterns/circuitBoard/circuitSettin
 import { CIRCUIT_PART_NAMES } from "#/doc/patterns/circuitBoard/circuitStyles";
 import { CORAL_PIECE_SETTINGS } from "#/doc/patterns/coral/coralSettings";
 import { CORAL_PIECE_NAMES } from "#/doc/patterns/coral/coralStyles";
+import { fieldPartsIn, partNameOf } from "#/doc/patterns/fieldLines/fieldDeals";
+import type { TFieldPart } from "#/doc/patterns/fieldLines/fieldLinesSchema";
+import { FIELD_PART_SETTINGS } from "#/doc/patterns/fieldLines/fieldLinesSettings";
 import { FIGURE_CARD_SETTINGS } from "#/doc/patterns/figures/figureSettings";
 import { FIGURE_NAMES, figureCardsToEdit, withFigureCards } from "#/doc/patterns/figures/figures";
 import type { TGlassLight } from "#/doc/patterns/glassLights/glassLayout";
@@ -42,6 +45,7 @@ import { PlacedRows } from "../Placing";
 import { AsciiSceneSample } from "../samples/AsciiSceneSample";
 import { CircuitPartSample } from "../samples/CircuitPartSample";
 import { CoralPieceSample } from "../samples/CoralPieceSample";
+import { FieldPartSample } from "../samples/FieldPartSample";
 import { FigureCardSample } from "../samples/FigureCardSample";
 import { GlassLightSample } from "../samples/GlassLightSample";
 import { LightRowSample } from "../samples/LightRowSample";
@@ -79,6 +83,37 @@ export const Sounds = ({ settings, ...rest }: IOrbsProps) => {
 				<BackToAuto
 					hint="Drops these and lets the seed put sounds in the picture again."
 					onClick={() => withVoices(true, [])}
+				/>
+			)}
+		</>
+	);
+};
+
+/** What a Field lines is put together from, as a list, and the settings of the one picked. */
+export const FieldParts = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
+	const { colors, fieldLines } = settings;
+	const withParts = (dealsParts: boolean, parts: TFieldPart[]) =>
+		rest.onChange({ fieldLines: { ...fieldLines, dealsParts, parts } });
+
+	return (
+		<>
+			<PlacedRows
+				{...rest}
+				keyOf={fieldLines.dealsParts ? () => null : rest.keyOf}
+				items={fieldPartsIn(settings)}
+				path="fieldLines.parts"
+				itemSettings={FIELD_PART_SETTINGS}
+				hint="Puts one more part in the picture."
+				nameOf={partNameOf}
+				textOf={({ lines }) => `${lines} lines`}
+				sampleOf={(part) => <FieldPartSample {...part} colors={colors} />}
+				onItemsChange={(parts) => withParts(false, parts)}
+			/>
+
+			{!fieldLines.dealsParts && (
+				<BackToAuto
+					hint="Drops these and lets the seed put parts in the picture again."
+					onClick={() => withParts(true, [])}
 				/>
 			)}
 		</>

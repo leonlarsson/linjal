@@ -703,6 +703,16 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(29, [2, 5, 9, 14]),
 		related: ["contours", "ridgelines", "readouts", "isometricCity"],
 	},
+	fieldLines: {
+		slug: "field-lines",
+		word: "Field line",
+		paragraphs: [
+			"Hundreds of fine lines of light that burn where they cross, worn and ghosted as on an old screen: eclipses, whirlpools, magnets, strings and torn signals.",
+		],
+		examples: [],
+		throws: thrownAsOf(30, [1, 2, 3, 4]),
+		related: ["spectrogram", "readouts", "lightBars", "guilloche"],
+	},
 	coral: {
 		slug: "coral",
 		word: "Coral",
