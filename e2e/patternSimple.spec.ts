@@ -81,7 +81,11 @@ for (const [width, height] of [
 						const text = one.querySelector("span:last-of-type");
 						return {
 							words: one.textContent,
-							height: box.height,
+							// A low one is pressed from a little over and under it too.
+							height: Math.max(
+								box.height,
+								Number.parseFloat(getComputedStyle(one, "::after").height) || 0,
+							),
 							isIn: box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight,
 							// Words kept for a screen reader alone, beside an icon, are a dot on the screen.
 							isWhole: !text || text.clientWidth <= 1 || text.scrollWidth <= text.clientWidth + 1,
@@ -156,6 +160,9 @@ test("the generator's shelves try examples, finishes and motions on the pattern 
 	await expect(shelf("Halftone")).toHaveAttribute("aria-pressed", "true");
 	await shelf("Motion").click();
 	await expect(shelf("Turn")).toHaveAttribute("aria-pressed", "true");
+	// Each button says what of it is on, whichever is out.
+	await expect(shelf("Finish")).toHaveAccessibleDescription("Halftone");
+	await expect(shelf("Motion")).toHaveAccessibleDescription("Turn");
 
 	// Settings says what's on, and leads to where it's changed.
 	await bar.getByRole("button", { name: "Settings" }).click();
@@ -175,4 +182,22 @@ test("the generator's shelves try examples, finishes and motions on the pattern 
 	await expect(vortex).toHaveAttribute("aria-pressed", "false");
 	await shelf("Examples").click();
 	await expect(vortex).toHaveCount(0);
+});
+
+test("on a phone what's out is one of a row of four, till Done", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 800 });
+	await page.goto("/patterns/generator");
+	const bar = page.getByRole("region", { name: "Pattern", exact: true });
+	const one = (name: string) => bar.getByRole("button", { name, exact: true });
+	await one("Finish").click();
+	await expect(one("Finish")).toHaveAttribute("aria-expanded", "true");
+	await one("Patterns").click();
+	await expect(one("Finish")).toHaveAttribute("aria-expanded", "false");
+	await expect(bar.getByRole("group", { name: "Patterns" })).toBeVisible();
+	// Pressed again it stays, as a tab does.
+	await one("Patterns").click();
+	await expect(bar.getByRole("group", { name: "Patterns" })).toBeVisible();
+	await one("Done").click();
+	await expect(bar.getByRole("group", { name: "Patterns" })).toBeHidden();
+	await expect(bar.getByRole("button", { name: "Randomize" })).toBeVisible();
 });

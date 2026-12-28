@@ -13,6 +13,8 @@ import type { IPatternExample } from "#/editor/patternExamples";
 import type { TPatternSettings } from "#/editor/patterns";
 
 import { Button, type TIconName, TitleButton, Tooltip, useDialogInFront } from "../kit";
+import { motionSummaryOf } from "../MotionPresets";
+import { finishSummaryOf } from "../PatternFinishes";
 import { heldWords, useHeld } from "../PatternHolds";
 import type { IPatternMoves } from "../PatternSettings";
 import { type IUndoButtonsProps, UndoButtons } from "../UndoButtons";
@@ -24,7 +26,7 @@ import { ExampleShelf } from "./ExampleShelf";
 import { FinishShelf } from "./FinishShelf";
 import { KindShelf } from "./KindShelf";
 import { MotionShelf } from "./MotionShelf";
-import { SHELF_ID, SHELVES, type TShelf } from "./shelves";
+import { KINDS_SHELF, SHELF_ID, SHELVES, type TShelf } from "./shelves";
 
 import styles from "./SimpleBar.module.css";
 
@@ -74,6 +76,8 @@ export const SimpleBar = ({
 	const isPicking = shelf !== null;
 	const toggle = (one: TShelf) => setShelf(shelf === one ? null : one);
 	const isStacked = useStackedLayout();
+	// There, what's out takes the bar's place, under a row of what else can be.
+	const isTabbed = isPicking && isStacked;
 	const isTiny = useTinyLayout();
 	const isShort = useMediaQuery("(min-width: 540px) and (max-width: 1100px)");
 	const isLow = useMediaQuery("(min-width: 540px) and (max-height: 500px)");
@@ -87,6 +91,14 @@ export const SimpleBar = ({
 	const held = useHeld();
 	const kept = heldWords(held);
 	const keptByRemix = heldWords({ ...held, kind: false });
+	const { finishes } = moves.base;
+	/** What of each is on the pattern, which its button says, or null for nothing. */
+	const wordsOf: Record<TShelf, string | null> = {
+		kinds: null,
+		examples: null,
+		finish: finishes.length > 0 ? finishSummaryOf(finishes) : null,
+		motion: moves.motion.tracks.length > 0 ? motionSummaryOf(moves) : null,
+	};
 	const size = isStacked ? "xl" : "lg";
 	// The smallest phones have room for the words alone.
 	const iconOf = (icon: TIconName) => (isTiny ? undefined : icon);
@@ -108,36 +120,38 @@ export const SimpleBar = ({
 			{shelf === "motion" && <MotionShelf moves={moves} />}
 
 			<div className={styles.rows}>
-				<div className={styles.name}>
-					<TitleButton
-						about={kept ? `Throws keep its ${kept}` : "Pattern"}
-						title={patternKindOf(settings.kind).name}
-						isOpen={shelf === "kinds"}
-						aria-controls={shelf === "kinds" ? SHELF_ID : undefined}
-						data-tour="kinds"
-						onClick={() => toggle("kinds")}
-					/>
-				</div>
+				{!isTabbed && (
+					<div className={styles.name}>
+						<TitleButton
+							about={kept ? `Throws keep its ${kept}` : "Pattern"}
+							title={patternKindOf(settings.kind).name}
+							isOpen={shelf === "kinds"}
+							aria-controls={shelf === "kinds" ? SHELF_ID : undefined}
+							data-tour="kinds"
+							onClick={() => toggle("kinds")}
+						/>
+					</div>
+				)}
 
 				<div className={styles.shelves}>
-					{SHELVES.map(({ id, name, icon }) => (
+					{(isTabbed ? [KINDS_SHELF, ...SHELVES] : SHELVES).map(({ id, name, icon }) => (
 						<Button
 							key={id}
-							size={size}
 							variant={shelf === id ? "soft" : "ghost"}
 							icon={isLow ? icon : undefined}
 							isCompact={isLow}
-							block={isStacked}
+							mark={wordsOf[id]}
 							aria-expanded={shelf === id}
 							aria-controls={shelf === id ? SHELF_ID : undefined}
-							onClick={() => toggle(id)}
+							// The one that's out is put away by Done, as a tab is by none.
+							onClick={() => (isTabbed ? setShelf(id) : toggle(id))}
 						>
 							{name}
 						</Button>
 					))}
 				</div>
 
-				{!(isPicking && isStacked) && (
+				{!isTabbed && (
 					<>
 						<div className={styles.colors}>
 							<ColorRow settings={settings} onPick={takeColors} />
@@ -199,8 +213,13 @@ export const SimpleBar = ({
 				)}
 
 				<div className={styles.end}>
-					{isPicking && isStacked ? (
-						<Button size={size} variant="soft" onClick={() => setShelf(null)}>
+					{isTabbed ? (
+						<Button
+							variant="secondary"
+							icon={isTiny ? "check" : undefined}
+							isCompact={isTiny}
+							onClick={() => setShelf(null)}
+						>
 							Done
 						</Button>
 					) : (

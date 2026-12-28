@@ -51,6 +51,8 @@ interface IButtonProps extends TPassedDownProps {
 	isActive?: boolean;
 	/** Its icon alone, where a bar has no room for its words: they're its tooltip then. */
 	isCompact?: boolean;
+	/** What's set in what it opens, in a few words: a dot after its own, which its tooltip explains. */
+	mark?: string | null;
 	/** Why it's disabled, shown as its tooltip, with a cursor that says it can't be pressed. */
 	disabledReason?: string;
 }
@@ -69,6 +71,7 @@ export const Button = ({
 	isBusy,
 	isActive,
 	isCompact,
+	mark,
 	disabledReason,
 	...passedDown
 }: IButtonProps) => {
@@ -81,6 +84,7 @@ export const Button = ({
 			data-size={size}
 			data-block={block || undefined}
 			data-compact={isCompact || undefined}
+			data-marked={mark ? true : undefined}
 			data-done={(isDone && !isBusy) || undefined}
 			data-busy={isBusy || undefined}
 			aria-busy={isBusy || undefined}
@@ -89,7 +93,7 @@ export const Button = ({
 			disabled={disabled}
 			// Still reachable when it says why it can't be pressed.
 			focusableWhenDisabled={Boolean(disabledReason)}
-			aria-description={disabled ? disabledReason : undefined}
+			aria-description={(disabled && disabledReason) || mark || undefined}
 			onClick={(event) => {
 				if (!isBusy) {
 					onClick?.(event);
@@ -100,6 +104,8 @@ export const Button = ({
 			{shownIcon && <Icon name={shownIcon} size={14} />}
 
 			<span className={styles.text}>{children}</span>
+
+			{mark && <span className={styles.mark} />}
 		</BaseButton>
 	);
 	if (disabled && disabledReason) {
@@ -112,7 +118,11 @@ export const Button = ({
 			</Tooltip>
 		);
 	}
-	return isCompact ? <Tooltip label={children}>{button}</Tooltip> : button;
+	if (!isCompact && !mark) {
+		return button;
+	}
+	const said = isCompact && mark ? `${children}: ${mark}` : (mark ?? children);
+	return <Tooltip label={said}>{button}</Tooltip>;
 };
 
 interface ILinkButtonProps {

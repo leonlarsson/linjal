@@ -1,4 +1,7 @@
 .bar {
+	/* Low, to leave the picture in sight while things are tried on it. */
+	--shelf-height: min(32dvh, 220px);
+
 	position: relative;
 	z-index: 1;
 	min-width: 0;
@@ -28,6 +31,11 @@
 }
 
 .shelves {
+	/* Low, to take little room, but reached as a taller one is. */
+	--button-reach: 6px;
+	--bar-control-height: 32px;
+	--bar-control-font: 13px;
+
 	display: flex;
 	gap: 2px;
 }
@@ -65,6 +73,8 @@
 /* Held upright (`useStackedLayout()`): what's pressed most lowest, under a thumb. */
 @media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
 	.bar {
+		--shelf-height: 42dvh;
+
 		display: flex;
 		flex-direction: column-reverse;
 	}
@@ -77,8 +87,24 @@
 		padding: 6px 16px calc(14px + env(safe-area-inset-bottom));
 	}
 
+	/* What's out, then the pictures under it: one row in place of them all. */
 	.bar[data-is-picking] .rows {
-		padding-bottom: 6px;
+		min-height: 0;
+		padding: 8px 12px;
+	}
+
+	.bar[data-is-picking] .shelves {
+		grid-row: 1;
+		grid-column: 1;
+		margin: 0;
+	}
+
+	.bar[data-is-picking] .end {
+		--button-reach: 6px;
+		--bar-control-height: 34px;
+		--bar-control-font: 13px;
+
+		margin: 0;
 	}
 
 	.name {
@@ -91,11 +117,11 @@
 	}
 
 	.shelves {
+		--bar-control-height: 34px;
+
 		grid-row: 2;
 		grid-column: 1 / -1;
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		margin: 0 -8px;
+		margin: 0 -10px;
 	}
 
 	.colors {
@@ -112,8 +138,26 @@
 	}
 }
 
+/* The smallest phones (`useTinyLayout()`): the four words and Done, all in one row still. */
+@media (max-width: 359px) {
+	.bar[data-is-picking] .rows {
+		gap: 2px;
+		padding: 8px 6px 8px 2px;
+	}
+
+	.bar[data-is-picking] .shelves {
+		--bar-control-font: 12px;
+
+		gap: 0;
+	}
+}
+
 /* A phone held sideways: one low row. */
 @media (min-width: 540px) and (max-height: 500px) {
+	.bar {
+		--shelf-height: 38dvh;
+	}
+
 	.rows {
 		--title-size: 17px;
 
