@@ -23,7 +23,9 @@ export interface IPartRoom {
 }
 
 /** A line of a part, and how far it is from the part's first color to its last. */
-type TPartRay = Pick<IRay, "spots" | "level" | "width" | "wear" | "fade"> & { share: number };
+type TPartRay = Pick<IRay, "spots" | "level" | "width" | "wear" | "fade" | "isSoft"> & {
+	share: number;
+};
 
 interface IPartDrawn extends IPartRoom {
 	at: TVec;
@@ -288,12 +290,19 @@ const DRAWN: Record<TFieldPartKind, (part: TFieldPart, room: IPartDrawn) => TPar
 		const magnet = magnetOf(part, room);
 		const many = Math.ceil(room.count / 2);
 		const fronts = Math.ceil(room.count / 5);
+		// Light goes out through its field, two waves of it at a time.
+		const beat = (share: number) => 0.8 + 0.35 * Math.cos((share * 2 - room.time) * TAU);
 		const field = Array.from({ length: many }, (_, i) => {
 			const share = (i + 1) / many;
 
 			return ([1, -1] as const).flatMap((side) =>
 				fieldLine(magnet, 0.08 + share ** 1.7 * 2.6, side).map(
-					(spots): TPartRay => ({ spots, share, level: lerp(1, 0.4, share), wear: 0.8 }),
+					(spots): TPartRay => ({
+						spots,
+						share,
+						level: lerp(1, 0.4, share) * beat(share),
+						wear: 0.8,
+					}),
 				),
 			);
 		}).flat();
@@ -301,9 +310,10 @@ const DRAWN: Record<TFieldPartKind, (part: TFieldPart, room: IPartDrawn) => TPar
 			const share = i / fronts;
 
 			return {
+				isSoft: true,
 				spots: edgeLine(magnet, share ** 1.7 * -0.4, 0.86, 110),
 				share: 1 - share,
-				level: (1 - share) ** 1.3 * part.uneven * 1.6,
+				level: (1 - share) ** 1.3 * part.uneven * 1.6 * beat(share),
 				width: 1.2,
 				wear: 0.7,
 			};

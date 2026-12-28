@@ -19,6 +19,8 @@ export interface IRay {
 	wear?: number;
 	/** How much of its light is left at its end. */
 	fade?: number;
+	/** Whether it comes up from nothing at its start and goes down to it at its end. */
+	isSoft?: boolean;
 	/** The part of the picture it's seen in. */
 	window: IRect;
 }
@@ -103,7 +105,7 @@ export const makeLight = (
 	};
 
 	const ray = (one: IRay) => {
-		const { spots, level, width = 1, wear: own = 1, fade = 1 } = one;
+		const { spots, level, width = 1, wear: own = 1, fade = 1, isSoft = false } = one;
 		const sheet = count;
 		count++;
 		const random = seededRandom(seed * 911 + count * 37);
@@ -130,7 +132,7 @@ export const makeLight = (
 			);
 		}
 
-		if (isWorn <= 0 && fade === 1) {
+		if (isWorn <= 0 && fade === 1 && !isSoft) {
 			put(sheet, one, strength, wide);
 
 			return;
@@ -152,7 +154,10 @@ export const makeLight = (
 				worn(spot[0], spot[1]) * 0.15 +
 				slow(spot[0], spot[1]) * 0.3;
 			const left = clamp((here - 0.5) * 3.4 + 0.52, 0, 1);
-			const lit = strength * lerp(1, left * 1.35, isWorn) * lerp(1, fade, i / all.length);
+			const share = i / all.length;
+			const seen =
+				lerp(1, fade, share) * (isSoft ? Math.min(Math.sin(Math.PI * share) * 1.6, 1) : 1);
+			const lit = strength * lerp(1, left * 1.35, isWorn) * seen;
 			const at = Math.round(clamp(lit, 0, 1) * LEVELS) / LEVELS;
 
 			if (at !== last && run.length > 0) {
