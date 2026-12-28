@@ -8,6 +8,7 @@ import {
 	setPaintOfTarget,
 	type TGradient,
 } from "#/editor/canvas/gradientHandles";
+import { editText } from "#/editor/canvas/textInHand";
 import { align, arrange, distribute } from "#/editor/commands/arranging";
 import { combineSelection } from "#/editor/commands/combining";
 import {
@@ -26,7 +27,6 @@ import { usePixelOptions } from "#/editor/pixels/options";
 import { enteredGroupOf, type TToolId, useEditor } from "#/editor/store/store";
 import { toolOf } from "#/editor/tools";
 import { pixelToolInfo } from "#/editor/tools/pixels";
-import { editText } from "#/editor/tools/text";
 
 import { ArtboardOptions } from "../inspector/ArtboardSettings";
 import {

@@ -1,5 +1,5 @@
-import type { IBlockGroup, TPart } from "../block";
 import type { TMaterial } from "../ramps";
+import type { IBlockGroup, TPart } from "../recipe";
 
 type TKey = Readonly<Record<string, readonly [TMaterial, number, glows?: boolean]>>;
 const K: TKey = { k: ["metal", 0], w: ["stone", 7] };

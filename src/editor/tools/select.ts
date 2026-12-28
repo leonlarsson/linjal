@@ -15,6 +15,7 @@ import { moveOrigin } from "#/doc/operations";
 import { wordOfLetters } from "#/doc/readyMotions/keepUp";
 import type { TDoc } from "#/doc/schema";
 import type { TShape } from "#/doc/schema/shape";
+import { editText } from "#/editor/canvas/textInHand";
 import {
 	angleOf,
 	applyMatrix,
@@ -53,7 +54,6 @@ import { enterPixels } from "../pixels/pictures";
 import { editor, enteredGroupOf, type IEditorState, NO_SELECTION, shapeById } from "../store/store";
 
 import { isInDoc, lineUnder, pickableAt, sceneNow } from "./shared";
-import { editText } from "./text";
 import type { IPointer, ITool } from "./types";
 
 interface IStart {

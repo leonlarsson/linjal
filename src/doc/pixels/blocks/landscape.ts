@@ -1,4 +1,4 @@
-import type { IBlockGroup, IBlockRecipe, TSetting } from "../block";
+import type { IBlockGroup, IBlockRecipe, TSetting } from "../recipe";
 import { alps, peaksOf } from "../scenery/alps";
 import { areaOfText } from "../scenery/area";
 import { cloudBank, mist } from "../scenery/clouds";

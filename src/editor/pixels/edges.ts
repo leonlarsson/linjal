@@ -1,5 +1,5 @@
 import { blocksInFrame } from "#/doc/pixels/blockFrames";
-import { onBlocks } from "#/doc/pixels/blockLoader";
+import { onBlocks } from "#/doc/pixels/blockNews";
 import { drawPixels, type IDrawnPixels, newDrawnPixels } from "#/doc/pixels/draw";
 import { blockAt } from "#/doc/pixels/layers/blocks";
 import { takesPaint } from "#/doc/pixels/ownPaint";

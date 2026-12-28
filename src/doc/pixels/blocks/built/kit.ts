@@ -1,6 +1,6 @@
+import type { TSetting } from "#/doc/pixels/recipe";
 import { mod } from "#/lib/math";
 
-import type { TSetting } from "../../block";
 import { hashAt } from "../../field";
 import type { TMaterial } from "../../ramps";
 import { colorOfText, type TValues } from "../../settings";

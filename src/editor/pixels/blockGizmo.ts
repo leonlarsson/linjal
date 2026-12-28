@@ -1,8 +1,8 @@
 import { localBoundsOf } from "#/doc/display/reach";
-import type { TSets } from "#/doc/pixels/block";
 import { blocksHere } from "#/doc/pixels/blockLoader";
 import { blockAt, bodyOf } from "#/doc/pixels/layers/blocks";
 import type { IPixelBox } from "#/doc/pixels/paint";
+import type { TSets } from "#/doc/pixels/recipe";
 import type { TPlacedBlock } from "#/doc/pixels/schema";
 import type { TSpot } from "#/doc/pixels/tools";
 import { keptRotation, wayOf } from "#/doc/pixels/turnedBlock";

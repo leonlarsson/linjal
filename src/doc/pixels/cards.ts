@@ -1,6 +1,7 @@
-import { type IBlockRecipe, sizeOfBlock, type TSets, type TSetting } from "./block";
+import { sizeOfBlock } from "./block";
 import { BLOCK_GROUPS, blockOf } from "./library";
 import { MATERIALS, type TMaterial } from "./ramps";
+import type { IBlockRecipe, TSets, TSetting } from "./recipe";
 import { colorOfText, heldOf, idleSettingsOf, PLAIN, settingsOf, versionsOf } from "./settings";
 import { textureOf } from "./textureList";
 

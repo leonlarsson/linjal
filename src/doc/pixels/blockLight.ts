@@ -1,4 +1,5 @@
-import type { IBlockImage, IBlockRecipe, TSets } from "./block";
+import type { IBlockImage } from "./block";
+import type { IBlockRecipe, TSets } from "./recipe";
 import type { TPlacedBlock } from "./schema";
 import { inVersion, settingsOf, valuesOfPlaced } from "./settings";
 

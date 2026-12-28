@@ -1,4 +1,4 @@
-import type { IBlockRecipe } from "../block";
+import type { IBlockRecipe } from "../recipe";
 
 import { seasonOf } from "./seasons";
 import { without } from "./versionParts";

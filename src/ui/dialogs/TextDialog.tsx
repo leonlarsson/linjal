@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { mainColorOf } from "#/doc/look/paint";
 import type { TText } from "#/doc/schema/shape";
+import { textLineId, textTargetId } from "#/editor/canvas/textInHand";
 import {
 	changeText,
 	DEFAULT_FONT_ID,
@@ -12,7 +13,6 @@ import {
 	placeText,
 } from "#/editor/commands/text";
 import { shapeById, useEditor } from "#/editor/store/store";
-import { textLineId, textTargetId } from "#/editor/tools/text";
 import { TEXT_ALIGNMENTS } from "#/ui/inspector/sections/TextSections";
 
 import { FontField } from "../inspector/FontField";

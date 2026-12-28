@@ -1,4 +1,4 @@
-import type { IBlockGroup } from "../block";
+import type { IBlockGroup } from "../recipe";
 
 /** Rain and snow, drawn by hand so no two streaks or flakes touch. */
 const RAIN = [

@@ -1,7 +1,8 @@
-import { drawBlock, type IBlockImage, isMadeByCode, type TSets } from "./block";
-import { builderHere, tellOfBuilt } from "./blockLoader";
+import { drawBlock, type IBlockImage } from "./block";
+import { builderHere, tellOfBuilt } from "./blockNews";
 import { keepLately } from "./keep";
 import { blockOf } from "./library";
+import { isMadeByCode, type TSets } from "./recipe";
 import type { TPlacedBlock } from "./schema";
 import { inVersion, valuesOfPlaced } from "./settings";
 import { turnedImage } from "./turnedBlock";

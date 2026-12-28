@@ -1,18 +1,17 @@
+import { clamp, seededRandom } from "./field";
+import { keptAs } from "./partFields";
+import { oneOf, thrown } from "./pen";
+import { MATERIALS, SHADES, type TMaterial } from "./ramps";
 import {
 	type IBlockRecipe,
 	type IHeldBlock,
 	type IVersion,
 	isMadeByCode,
-	oneOf,
 	type TPart,
 	type TSets,
 	type TSetting,
 	type TSettingValue,
-	thrown,
-} from "./block";
-import { clamp, seededRandom } from "./field";
-import { keptAs } from "./partFields";
-import { MATERIALS, SHADES, type TMaterial } from "./ramps";
+} from "./recipe";
 import { areaOfText } from "./scenery/area";
 
 /** The version every block has: the recipe itself. */

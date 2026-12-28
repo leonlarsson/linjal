@@ -1,7 +1,8 @@
 import { afterEach, expect, it } from "vitest";
 
 import type { IBlockImage, TBlockLook } from "./blockKit";
-import { buildBlocksWith, loadBlocks } from "./blockLoader";
+import { loadBlocks } from "./blockLoader";
+import { buildBlocksWith } from "./blockNews";
 import { drawPixels, pictureOf } from "./draw";
 import { imageToShow } from "./placed";
 import { newPixels, type TPixels, type TPlacedBlock } from "./schema";

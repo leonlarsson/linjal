@@ -1,4 +1,4 @@
-import type { IBlockRecipe } from "../block";
+import type { IBlockRecipe } from "../recipe";
 
 const ON_TABLE = [
 	"fruit-bowl",

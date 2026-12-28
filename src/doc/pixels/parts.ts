@@ -1,19 +1,11 @@
-import {
-	drawParts,
-	type IHeldBlock,
-	type IPen,
-	oneOf,
-	placeOfMaterial,
-	SHEET,
-	SHEET_X,
-	SHEET_Y,
-	type TPart,
-	type TPlace,
-	type TThrown,
-	thrown,
-} from "./block";
+import type { IBlockLook, IBlockRecipe, TSets } from "#/doc/pixels/recipe";
+import type { TValues } from "#/doc/pixels/settings";
+import { filledPart, holds, inVersion, valuesOf } from "#/doc/pixels/settings";
+
 import { clamp, hashAt, noiseAt, seededRandom } from "./field";
+import { type IPen, oneOf, placeOfMaterial, SHEET, SHEET_X, SHEET_Y, thrown } from "./pen";
 import type { TMaterial } from "./ramps";
+import type { IHeldBlock, TPart, TPlace, TThrown } from "./recipe";
 import { colorOfText, heldOf, PLAIN, stirred, type TFilled } from "./settings";
 import { textureOf } from "./textureList";
 import { type ITexture, texelAt } from "./textures";
@@ -861,5 +853,72 @@ export const drawPart = (
 
 			break;
 		}
+	}
+};
+
+const lightLamps = (
+	{ lamp }: IBlockLook,
+	{ sheet, x, y, scale, isFlipped }: Omit<IPen, "values">,
+	values: TValues,
+	random: () => number,
+) => {
+	for (const { at, reach, when } of [lamp ?? []].flat()) {
+		if (holds(when, values)) {
+			const [right, up] = at;
+			sheet.lamps.push({
+				x: SHEET_X + x + Math.round(thrown(right, random) * scale) * (isFlipped ? -1 : 1),
+				y: SHEET_Y - y - Math.round(thrown(up, random) * scale),
+				reach: thrown(reach, random),
+			});
+		}
+	}
+};
+
+/** Draws a recipe's parts with a pen, in a version and with what was set about it. */
+export const drawParts = (
+	recipe: IBlockRecipe,
+	from: Omit<IPen, "values">,
+	{ version, sets = {}, isLit }: { version?: string; sets?: TSets; isLit?: boolean } = {},
+) => {
+	const shown = inVersion(recipe, version);
+	const values = valuesOf(shown, sets, from.random, from.salt);
+	const pen: IPen = { ...from, values };
+
+	for (const [i, { part: written, isOff, own }] of shown.parts.entries()) {
+		const isCounted = typeof written.repeat?.times === "string";
+		const part = filledPart(written, values);
+		// A part that's left out throws all the same, so the ones after it stay as they were.
+		const alone = own ?? (written.throwsAlone ? (written.id ?? `part ${i}`) : undefined);
+		const random =
+			alone || isCounted ? seededRandom(stirred(from.salt, alone ?? `part ${i}`)) : pen.random;
+		const isThere = !isOff && holds(part.when, values);
+
+		if (part.chance !== undefined && random() >= part.chance) {
+			continue;
+		}
+
+		const times = Math.max(isCounted ? 0 : 1, Math.round(thrown(part.repeat?.times, random, 1)));
+
+		for (let k = 0; k < times; k++) {
+			const by = part.repeat?.by;
+			const dx = by ? thrown(by[0], random) * k : 0;
+			const dy = by ? thrown(by[1], random) * k : 0;
+			// The other side of the middle is the same throw, turned round.
+			const seed = Math.floor(random() * 2 ** 31);
+
+			if (!isThere) {
+				continue;
+			}
+
+			drawPart(part, { ...pen, random: seededRandom(seed), salt: seed }, dx, dy, false);
+
+			if (part.isMirrored) {
+				drawPart(part, { ...pen, random: seededRandom(seed), salt: seed }, dx, dy, true);
+			}
+		}
+	}
+
+	if (isLit) {
+		lightLamps(shown.recipe, from, values, from.random);
 	}
 };

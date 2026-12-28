@@ -1,4 +1,3 @@
-import type { IBlockGroup, IBlockRecipe } from "./block";
 import { BUILDING } from "./blocks/building";
 import { BUILT } from "./blocks/built";
 import { CASTLE } from "./blocks/castle";
@@ -15,6 +14,7 @@ import { STREET } from "./blocks/street";
 import { THINGS } from "./blocks/things";
 import { TREES } from "./blocks/trees";
 import { VEHICLES } from "./blocks/vehicles";
+import type { IBlockGroup, IBlockRecipe } from "./recipe";
 
 /** Every block there is to start from, by group. */
 export const BLOCK_GROUPS: readonly IBlockGroup[] = [

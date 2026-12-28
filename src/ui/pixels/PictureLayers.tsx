@@ -1,6 +1,6 @@
 import { type CSSProperties, type HTMLAttributes, useEffect, useRef } from "react";
 
-import { onBlocks } from "#/doc/pixels/blockLoader";
+import { onBlocks } from "#/doc/pixels/blockNews";
 import { drawPixels } from "#/doc/pixels/draw";
 import { frameAt } from "#/doc/pixels/frames";
 import { whyNoMerge } from "#/doc/pixels/layerStack";

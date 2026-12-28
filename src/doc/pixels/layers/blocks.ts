@@ -1,4 +1,4 @@
-import type { IBlockImage, TSets } from "../block";
+import type { IBlockImage } from "../block";
 import { blocksInFrame, looksOfBlock, withOtherFrames } from "../blockFrames";
 import { lampsOfBlock, ownLightOf } from "../blockLight";
 import { blocksHere } from "../blockLoader";
@@ -8,6 +8,7 @@ import { darknessOf, type TLight } from "../light";
 import { withOwnPaint } from "../ownPaint";
 import { FACING_PARTS, type IPaint, type IPixelBox, SHADE_PARTS } from "../paint";
 import { SHADES } from "../ramps";
+import type { TSets } from "../recipe";
 import { colorIdsOf, type TBlockLayer, type TPlacedBlock } from "../schema";
 
 import type { ILayerKind } from "./kind";

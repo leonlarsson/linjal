@@ -1,6 +1,5 @@
 import { localBoundsOf } from "#/doc/display/reach";
 import { newId } from "#/doc/ids";
-import type { TSets } from "#/doc/pixels/block";
 import {
 	blockInFrame,
 	blocksInFrame,
@@ -16,6 +15,7 @@ import { withBlocksStepped } from "#/doc/pixels/blockOrder";
 import { areDrawable, blockAt, paintBlocksInto } from "#/doc/pixels/layers/blocks";
 import { paintOf } from "#/doc/pixels/layers/paint";
 import { copyOfPaint, type IPixelBox, packedPaint } from "#/doc/pixels/paint";
+import type { TSets } from "#/doc/pixels/recipe";
 import {
 	colorIdsOf,
 	isBlockLayer,

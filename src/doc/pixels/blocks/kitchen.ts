@@ -1,4 +1,4 @@
-import type { IBlockGroup, IBlockRecipe } from "../block";
+import type { IBlockGroup, IBlockRecipe } from "../recipe";
 
 /** What stands on a worktop. */
 const ON_TOP = [

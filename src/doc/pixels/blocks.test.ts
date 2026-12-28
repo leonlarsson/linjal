@@ -6,13 +6,14 @@ import { repairDoc } from "../checking/repair";
 import { newDocOf } from "../makers";
 import type { TDoc } from "../schema";
 
-import { drawBlock, type IBlockRecipe, type IDrawOptions, isMadeByCode } from "./block";
+import { drawBlock, type IDrawOptions } from "./block";
 import { loadBlocks } from "./blockLoader";
 import { cardOf, nameOfVersion, versionOfName } from "./cards";
 import { problemsOf, problemsOfUse, recipeFromText } from "./checkBlock";
 import { NOTHING, pictureOf } from "./draw";
 import { BLOCK_GROUPS, blockOf } from "./library";
 import { MATERIALS } from "./ramps";
+import { type IBlockRecipe, isMadeByCode } from "./recipe";
 import { newBlockLayer, newPixels, type TPixels } from "./schema";
 import { colorOfText, idleSettingsOf, PLAIN, settingsOf, shadeOfTone, stirred } from "./settings";
 import { pixelShape } from "./shape";

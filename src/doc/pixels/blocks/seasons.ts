@@ -1,4 +1,4 @@
-import type { TSets, TSetting } from "../block";
+import type { TSets, TSetting } from "../recipe";
 
 /**
  * The season, called the same on everything that shows it, so a whole picture can be put in one.

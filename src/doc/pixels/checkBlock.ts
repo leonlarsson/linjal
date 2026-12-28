@@ -1,8 +1,8 @@
-import type { IBlockRecipe, IVersion, TPart, TSets, TSetting } from "./block";
 import { isId } from "./cards";
 import { blockOf } from "./library";
 import { COMMON_FIELDS, PART_FIELDS } from "./partFields";
 import { MATERIALS } from "./ramps";
+import type { IBlockRecipe, IVersion, TPart, TSets, TSetting } from "./recipe";
 import {
 	allSettingsOf,
 	heldOf,

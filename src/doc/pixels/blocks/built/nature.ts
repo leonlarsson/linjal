@@ -1,6 +1,6 @@
+import type { IBlockRecipe } from "#/doc/pixels/recipe";
 import { cross3, unit3 } from "#/lib/vector3";
 
-import type { IBlockRecipe } from "../../block";
 import type { TMaterial } from "../../ramps";
 import type { IMade, Model } from "../../solid/model";
 import { add, type T3 } from "../../solid/vector";

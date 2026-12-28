@@ -2,7 +2,8 @@ import { parseColor } from "#/lib/color";
 
 import { base64Of, pngOf } from "../look/grain";
 
-import { blocksHere, loadBlocks, onBlocks } from "./blockLoader";
+import { blocksHere, loadBlocks } from "./blockLoader";
+import { onBlocks } from "./blockNews";
 import { type IDrawnPixels, NOTHING, newDrawnPixels } from "./drawn";
 import { keepLately } from "./keep";
 import { baseOf, shareOfFrame } from "./layerStack";

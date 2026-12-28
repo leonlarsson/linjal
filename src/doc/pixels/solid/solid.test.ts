@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { drawBlock, type IBlockRecipe, type IDrawOptions, sizeOfBlock } from "../block";
+import { drawBlock, type IDrawOptions, sizeOfBlock } from "../block";
 import { blockOf } from "../library";
+import type { IBlockRecipe } from "../recipe";
 import { settingsOf, stirred } from "../settings";
 
 import { Model } from "./model";

@@ -1,4 +1,4 @@
-import type { IBlockRecipe, TPart } from "../block";
+import type { IBlockRecipe, TPart } from "../recipe";
 
 import { without } from "./versionParts";
 

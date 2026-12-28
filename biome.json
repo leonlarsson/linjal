@@ -148,6 +148,7 @@
 				"noDangerouslySetInnerHtml": "off"
 			},
 			"suspicious": {
+				"noImportCycles": "error",
 				"noConfusingVoidType": "off",
 				"noThenProperty": "off",
 				"noExplicitAny": "error",

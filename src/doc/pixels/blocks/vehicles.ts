@@ -1,5 +1,5 @@
-import type { IBlockGroup, TPart } from "../block";
 import type { TMaterial } from "../ramps";
+import type { IBlockGroup, TPart } from "../recipe";
 
 /** A wheel seen from the side, its foot on the ground, in a dark arch if it sits under a body. */
 const wheel = (right: number, size: number, hub: TMaterial = "metal", arch = 2): TPart[] => [

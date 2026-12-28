@@ -17,6 +17,7 @@ import type { TPaint } from "#/doc/schema/paint";
 import { FONT_IDS, type TFontId, type TShape, type TText } from "#/doc/schema/shape";
 import { filledShapeFromPathData } from "#/doc/svg/svgPath";
 import { measurePath, sizedCurves, startOnPath } from "#/doc/text/textOnPath";
+import { textSpot } from "#/editor/canvas/textInHand";
 import { keepOnHotReload } from "#/lib/hot";
 import { isEmptyBounds, type TVec, thousandths } from "#/lib/math";
 
@@ -31,7 +32,6 @@ import {
 	setDocOpened,
 	shapeById,
 } from "../store/store";
-import { textSpot } from "../tools/text";
 
 /**
  * Text: a shape that remembers its words (`shape.text`), so they can be retyped, set in

@@ -1,4 +1,4 @@
-import type { IBlockGroup } from "../block";
+import type { IBlockGroup } from "../recipe";
 
 export const FOOD: IBlockGroup = {
 	id: "food",

@@ -1,4 +1,4 @@
-import { onBlocks } from "#/doc/pixels/blockLoader";
+import { onBlocks } from "#/doc/pixels/blockNews";
 import {
 	drawPixels,
 	type IPixelPicture,
