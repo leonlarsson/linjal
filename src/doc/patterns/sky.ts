@@ -1,9 +1,8 @@
-import { clamp, seededRandom } from "#/lib/math";
+import { clamp, seededRandom, thousandths } from "#/lib/math";
 
 import type { TPattern } from "./patternSchema";
 import { skylineOf } from "./ridgelines/land";
 import type { TOrb } from "./ridgelines/ridgelineSettings";
-import { keptShare } from "./settings/items";
 
 /**
  * Where a land's suns and moons go when what's under them changes. Someone placed them for one
@@ -96,8 +95,8 @@ const placeFor = (orb: TOrb, others: TOrb[], picture: TPicture, random: () => nu
 	for (let i = 0; i < PLACES_LOOKED_AT; i++) {
 		// The first of a sky is what the picture is about, so it isn't pushed into a corner.
 		const from = others.length === 0 ? Math.max(inset, 0.2) : inset;
-		const x = keptShare(from + random() * (1 - from * 2));
-		const y = keptShare(topmost + random() * Math.max(1 - topmost, 0) * 0.9);
+		const x = thousandths(from + random() * (1 - from * 2));
+		const y = thousandths(topmost + random() * Math.max(1 - topmost, 0) * 0.9);
 		const placed = { ...orb, x, y };
 		const seen = seenOf(placed);
 		const room = Math.min(
@@ -177,7 +176,7 @@ export const withSkyKeptInSight = <T extends TSettings>(
 		let best = orb;
 
 		for (let y = orb.y; y > 0; y -= 0.005) {
-			const higher = { ...orb, y: keptShare(clamp(y, 0, 1)) };
+			const higher = { ...orb, y: thousandths(clamp(y, 0, 1)) };
 
 			if (now.seenOf(higher) > now.seenOf(best)) {
 				best = higher;

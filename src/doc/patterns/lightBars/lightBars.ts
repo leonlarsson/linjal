@@ -3,7 +3,7 @@ import { LightBarsSchema } from "#/doc/patterns/lightBars/lightBarSchema";
 import type { TGradientStop } from "#/doc/schema/paint";
 import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { lightnessOf, mixColors, withAlpha } from "#/lib/color";
-import { clamp, lerp, type TVec } from "#/lib/math";
+import { clamp, lerp, smooth, type TVec, thousandths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import { backdropOf, type IPatternMade, markColorsOf, NO_STROKE, rampOf } from "../shared/parts";
@@ -36,12 +36,6 @@ interface ICopy {
 	/** From 0 to 1, how much of its light it keeps so near the row's end. */
 	kept: number;
 }
-
-const smooth = (t: number) => {
-	const at = clamp(t, 0, 1);
-
-	return at * at * (3 - 2 * at);
-};
 
 /** Where each copy of a row is. */
 const copiesIn = (
@@ -154,9 +148,6 @@ const turnShareOf = (turns: number) => {
 	return at === 1 ? 0 : at;
 };
 
-/** To a thousandth of a px, so that where the pattern lies changes no last digit. */
-const fixed = (n: number) => Math.round(n * 1000) / 1000 + 0;
-
 /** Whether colors add up as light here: on a dark ground, unless somebody has said. */
 export const barsAddLight = ({ lightBars, colors }: Pick<TPattern, "lightBars" | "colors">) =>
 	lightBars.mixing === "auto" ? lightnessOf(colors[0]) < 0.55 : lightBars.mixing === "light";
@@ -226,8 +217,8 @@ export const lightBars = (options: TPattern): IPatternMade => {
 				for (const [x, y] of loop) {
 					points.push({
 						id: `p${points.length}`,
-						x: fixed(x),
-						y: fixed(y),
+						x: thousandths(x),
+						y: thousandths(y),
 						isDot: false,
 						cornerRadius: null,
 					});

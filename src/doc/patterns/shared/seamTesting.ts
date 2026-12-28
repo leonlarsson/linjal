@@ -4,7 +4,7 @@ import { type TPath, transformPath } from "#/doc/geometry/path";
 import { colorAtOffset } from "#/doc/look/gradientStops";
 import type { TResolvedPaint } from "#/doc/look/paint";
 import { parseColor } from "#/lib/color";
-import { applyMatrix, type IBounds, invert, type TVec } from "#/lib/math";
+import { applyMatrix, type IBounds, invert, mod, type TVec } from "#/lib/math";
 
 import { type IWrap, stepped, wayIntoTile } from "./wrap";
 
@@ -182,8 +182,6 @@ const holderOf = (lines: { spots: TVec[] }[], isNonzero: boolean) => {
 		return isNonzero ? winding !== 0 : crossings % 2 === 1;
 	};
 };
-
-const mod = (value: number, by: number) => ((value % by) + by) % by;
 
 /** Whether a stroke covers a place: nearer than half its width to where a dash of it lies. */
 const strokeHolderOf = (

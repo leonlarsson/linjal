@@ -1,10 +1,10 @@
 import type { TPattern } from "#/doc/patterns/patternSchema";
 import { labOf } from "#/lib/color";
-import { lerp } from "#/lib/math";
+import { lerp, thousandths } from "#/lib/math";
 
 import { isMoonUp } from "./pixelHours";
 import { chanceOf } from "./pixelSprites";
-import { newThing, sharesOf, type TPixelThing, type TPixelThingSort } from "./pixelThings";
+import { newThing, type TPixelThing, type TPixelThingSort } from "./pixelThings";
 
 /**
  * The views a seed composes by a lake in the mountains. Each is put together as a painter would:
@@ -54,9 +54,9 @@ const viewOf = ({ seed, height, count, pixelLand }: TViewSettings): IView => {
 	return {
 		at,
 		between: (n, low, high) => lerp(low, high, at(n)),
-		across: (share) => sharesOf(isTurned ? 1 - share : share),
-		down: (share) => sharesOf(horizon + (1 - horizon) * share),
-		up: (share) => sharesOf(horizon - share),
+		across: (share) => thousandths(isTurned ? 1 - share : share),
+		down: (share) => thousandths(horizon + (1 - horizon) * share),
+		up: (share) => thousandths(horizon - share),
 		put: (id, sort, rest) =>
 			newThing({
 				id,
@@ -65,7 +65,7 @@ const viewOf = ({ seed, height, count, pixelLand }: TViewSettings): IView => {
 				...(sort === "tree" && rest.look !== "broad" && { treeColor: evergreen }),
 			}),
 		isTurned,
-		risen: (size) => sharesOf(Math.min(size * high, horizon * 0.84)),
+		risen: (size) => thousandths(Math.min(size * high, horizon * 0.84)),
 		high,
 		hasTrees: growth > 0,
 		isNight,
@@ -82,7 +82,7 @@ const hillsBefore = (view: IView, places: [x: number, size: number][]) =>
 		return view.put(`n${i + 1}`, "hills", {
 			x: view.across(x + (view.at(40 + i) - 0.5) * 0.12),
 			y: view.up(0.028 * (1 - near)),
-			size: sharesOf(size * (0.85 + view.at(50 + i) * 0.3) * view.high * lerp(1.25, 0.8, near)),
+			size: thousandths(size * (0.85 + view.at(50 + i) * 0.3) * view.high * lerp(1.25, 0.8, near)),
 		});
 	});
 
@@ -104,7 +104,7 @@ const ridgeBehind = (view: IView, size: number, cloudy = 0.7) => {
 						look: "crest",
 						x: across(between(4, 0.3, 0.75)),
 						y: up(tall * between(5, 0.56, 0.72)),
-						size: sharesOf(between(6, 0.8, 1.5)),
+						size: thousandths(between(6, 0.8, 1.5)),
 					}),
 				]
 			: []),
@@ -124,7 +124,7 @@ const summitBehind = (view: IView, x: number, size: number) => {
 						look: "even",
 						x: across(0.5),
 						y: up(0.02),
-						size: sharesOf(tall * between(67, 0.36, 0.52)),
+						size: thousandths(tall * between(67, 0.36, 0.52)),
 					}),
 				]
 			: []),
@@ -133,9 +133,9 @@ const summitBehind = (view: IView, x: number, size: number) => {
 			? [
 					put("c1", "cloud", {
 						look: "crest",
-						x: sharesOf(across(x) + (isFlipped ? -0.2 : 0.2)),
+						x: thousandths(across(x) + (isFlipped ? -0.2 : 0.2)),
 						y: up(tall * between(5, 0.34, 0.46)),
-						size: sharesOf(between(6, 0.6, 0.9)),
+						size: thousandths(between(6, 0.6, 0.9)),
 					}),
 				]
 			: []),
@@ -154,16 +154,16 @@ const inTheSky = (
 		const x = [0.4, 0.5, 0.6, 0.7, 0.32]
 			.map(across)
 			.reduce((best, one) => (clearOf(one) > clearOf(best) + 0.02 ? one : best));
-		const y = sharesOf(Math.max((horizon - risen(0.4)) * 0.6, 0.11));
+		const y = thousandths(Math.max((horizon - risen(0.4)) * 0.6, 0.11));
 
-		return [put("s1", "moon", { x, y, size: sharesOf(between(61, 0.08, 0.13)) })];
+		return [put("s1", "moon", { x, y, size: thousandths(between(61, 0.08, 0.13)) })];
 	}
 
 	return at(62) < 0.3
 		? [
 				put("f1", "birds", {
 					x: across(between(63, 0.4, 0.7)),
-					y: sharesOf(horizon * between(64, 0.16, 0.4)),
+					y: thousandths(horizon * between(64, 0.16, 0.4)),
 					size: 0.12,
 					count: 3 + Math.floor(at(65) * 4),
 				}),
@@ -190,8 +190,8 @@ const cabin = (view: IView, shore: TPixelThing, often: number, size = 0.085) =>
 		? [
 				view.put("h1", "house", {
 					look: "cabin",
-					x: sharesOf(shore.x + (shore.x < 0.5 ? -0.55 : 0.55) * size),
-					y: sharesOf(shore.y + 0.012),
+					x: thousandths(shore.x + (shore.x < 0.5 ? -0.55 : 0.55) * size),
+					y: thousandths(shore.y + 0.012),
 					size,
 					groundColor: TIMBER[Math.floor(view.at(26) * TIMBER.length)],
 				}),
@@ -246,7 +246,7 @@ const bay: TView = (view) => {
 					look: "sharp",
 					x: across(0.68),
 					y: 0.97,
-					size: sharesOf(between(19, 0.2, 0.28)),
+					size: thousandths(between(19, 0.2, 0.28)),
 					isFlipped: !isTurned,
 				})
 			: put("k1", "rock", { look: "rocky", x: across(0.66), y: 0.95, size: 0.12, count: 3 }),

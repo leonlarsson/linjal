@@ -1,13 +1,7 @@
 import { MOST_READOUT_CARDS } from "#/doc/patterns/readouts/readoutSchema";
+import { thousandths } from "#/lib/math";
 
-import {
-	freeIdIn,
-	type IPlacedList,
-	keptShare,
-	percent,
-	type TSettings,
-	USUAL_SIZE,
-} from "../settings/items";
+import { freeIdIn, type IPlacedList, percent, type TSettings, USUAL_SIZE } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { newReadoutCard, READOUT_NAMES, readoutCardsToEdit, type TReadoutCard } from "./readouts";
@@ -101,13 +95,15 @@ export const placedReadoutCardsOf = (settings: TSettings, picture = USUAL_SIZE):
 			const added: TReadoutCard = like
 				? { ...like, id, reading: (like.reading + 1) % 1000 }
 				: { ...newReadoutCard(id), width: 0.4, height: 0.5 };
-			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+			const placed = at ? { ...added, x: thousandths(at.x), y: thousandths(at.y) } : added;
 
 			return { patch: withThem([...cards, placed]), id };
 		},
 		withMoved: (id, x, y) =>
 			withThem(
-				cards.map((one) => (one.id === id ? { ...one, x: keptShare(x), y: keptShare(y) } : one)),
+				cards.map((one) =>
+					one.id === id ? { ...one, x: thousandths(x), y: thousandths(y) } : one,
+				),
 			),
 		without: (id) => withThem(cards.filter((one) => one.id !== id)),
 	};

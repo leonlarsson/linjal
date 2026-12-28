@@ -1,11 +1,11 @@
 import { MOST_GUILLOCHE, MOST_RIBBON_PLACES } from "#/doc/patterns/guilloche/guillocheSchema";
+import { thousandths } from "#/lib/math";
 
 import {
 	freeIdIn,
 	type IItemList,
 	type IPictureSize,
 	type IPlacedList,
-	keptShare,
 	percent,
 	type TSettings,
 } from "../settings/items";
@@ -415,7 +415,7 @@ export const placedRosettesOf = (settings: TSettings, size: IPictureSize): IPlac
 			withOne(id, (one) => {
 				const place = placeFrom(variant, { x, y }, size);
 
-				return { ...one, x: keptShare(place.x), y: keptShare(place.y), isPlaced: true };
+				return { ...one, x: thousandths(place.x), y: thousandths(place.y), isPlaced: true };
 			}),
 		without: (id) => withThem(rosettes.filter((one) => one.id !== id)),
 		tipName: "Size",

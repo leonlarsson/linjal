@@ -1,4 +1,4 @@
-import type { IPatternPicture } from "#/editor/patterns/patternLink";
+import { type IPatternPicture } from "#/editor/patterns/patternLink";
 
 import { spareCanvas } from "../canvas/context";
 

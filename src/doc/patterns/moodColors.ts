@@ -1,5 +1,6 @@
 import { colorOfLab, labOf, mostChromaAt, parseColor, type TLab } from "#/lib/color";
 import { clamp, lerp } from "#/lib/math";
+import { lerp3 } from "#/lib/vector3";
 
 /**
  * What two of the moods (`patternMoods.ts`) do to a pattern's colors: Loud draws them apart and
@@ -29,11 +30,6 @@ const labAt = (L: number, chroma: number, hue: number): TLab => [
 	L,
 	Math.cos(hue) * chroma,
 	Math.sin(hue) * chroma,
-];
-const mixLabs = (from: TLab, to: TLab, share: number): TLab => [
-	lerp(from[0], to[0], share),
-	lerp(from[1], to[1], share),
-	lerp(from[2], to[2], share),
 ];
 const meanOf = (values: number[]) =>
 	values.length === 0 ? 0 : values.reduce((sum, one) => sum + one, 0) / values.length;
@@ -375,9 +371,7 @@ const groundBetween = (from: TLab, to: TLab, share: number): TLab => {
 	const hue = isNeutral(from) && chromaOf(from) < 0.004 ? null : hueOf(from);
 	const chroma = lerp(chromaOf(from), chromaOf(to), share) + (hue === null ? 0 : 0.035 * middle);
 
-	return hue === null
-		? mixLabs(from, to, share)
-		: labAt(L, chroma, hue + turnOfHue(hue, from[0], L));
+	return hue === null ? lerp3(from, to, share) : labAt(L, chroma, hue + turnOfHue(hue, from[0], L));
 };
 
 /** The least a mark differs from its ground in lightness while the ground is on its way past it. */
@@ -413,7 +407,7 @@ const crossed = (from: TLab[], to: TLab[], share: number): TLab[] => {
 			return ground;
 		}
 
-		const mixed = mixLabs(lab, to[index], share);
+		const mixed = lerp3(lab, to[index], share);
 		const L = isPassed[index] ? (hasTurned ? to[index][0] : lab[0]) : mixed[0];
 		const isAbove =
 			(hasTurned ? sideOf(to[index], to[0], isRising) : sideOf(lab, from[0], isRising)) > 0;
@@ -449,7 +443,7 @@ export const colorsTowards = (
 	const moved =
 		mood === "light" && use === "ground"
 			? crossed(labs, end, shareForGround(labs, isUp, share))
-			: labs.map((lab, index) => mixLabs(lab, end[index], share));
+			: labs.map((lab, index) => lerp3(lab, end[index], share));
 
 	return moved.map((lab, index) => colorOfLab(lab, parseColor(colors[index]).a));
 };

@@ -1,4 +1,4 @@
-import { degToRad, seededRandom, type TVec } from "#/lib/math";
+import { degToRad, distance, dot, seededRandom, type TVec } from "#/lib/math";
 
 import { newEffect } from "../animation/effects";
 import { newId } from "../ids";
@@ -41,8 +41,6 @@ const unit = (v: TVec): TVec => {
 
 	return [v[0] / length, v[1] / length];
 };
-const distance = (a: TVec, b: TVec) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-const dot = (a: TVec, b: TVec) => a[0] * b[0] + a[1] * b[1];
 
 /** Which way light goes on after crossing into something that bends it `ratio` times as much: Snell's law. */
 const refract = (going: TVec, normal: TVec, ratio: number): TVec => {

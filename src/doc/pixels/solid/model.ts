@@ -1,10 +1,12 @@
+import { cross3, unit3 } from "#/lib/vector3";
+
 import { seededRandom } from "../field";
 import type { TMaterial } from "../ramps";
 import { textureOf } from "../textureList";
 import type { ITexture } from "../textures";
 
 import { ball, type IFinish, loft, planeOf, type TLook, type TSolid } from "./shapes";
-import { add, cross, type T3, unit } from "./vector";
+import { add, type T3 } from "./vector";
 
 /** What something is made of, as a model says it. */
 export interface IMade {
@@ -240,9 +242,9 @@ export class Model {
 		sides = 4,
 		...rest
 	}: Omit<IStood, "at"> & { from: T3; to: T3; thick: number; thin?: number; sides?: number }) => {
-		const way = unit(add(to, from, -1));
-		const across = Math.abs(way[2]) > 0.99 ? ([1, 0, 0] as const) : unit(cross([0, 0, 1], way));
-		const up = cross(way, across);
+		const way = unit3(add(to, from, -1));
+		const across = Math.abs(way[2]) > 0.99 ? ([1, 0, 0] as const) : unit3(cross3([0, 0, 1], way));
+		const up = cross3(way, across);
 		const at = (middle: T3, size: number) =>
 			Array.from({ length: sides }, (_, i): T3 => {
 				const angle = ((i + 0.5) / sides) * Math.PI * 2;
@@ -272,7 +274,7 @@ export class Model {
 			const rise = 1 - (i / faces) * 1.3;
 			const angle = i * 2.399963 + this.between(-0.5, 0.5);
 			const out = Math.sqrt(Math.max(1 - rise * rise, 0));
-			const n = unit([Math.cos(angle) * out, Math.sin(angle) * out, rise]);
+			const n = unit3([Math.cos(angle) * out, Math.sin(angle) * out, rise]);
 			const reach = Math.hypot(n[0] * x * 0.5, n[1] * y * 0.5, n[2] * z * 0.65);
 
 			return planeOf(n, add(middle, n, reach * this.between(0.78, 1)), finish);

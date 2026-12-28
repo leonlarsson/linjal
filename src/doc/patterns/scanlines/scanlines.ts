@@ -20,7 +20,7 @@ import { makeGroup, newShapeOf, rectShape } from "#/doc/makers";
 import { MOST_PILL_STRETCH } from "#/doc/schema/look";
 import type { TShape } from "#/doc/schema/shape";
 import { mixColors, parseColor } from "#/lib/color";
-import { clamp, hashToUnit, type IBounds, lerp, mod, seededRandom } from "#/lib/math";
+import { clamp, hashToUnit, type IBounds, lerp, mod, seededRandom, thousandths } from "#/lib/math";
 
 import { bayerOf } from "../dither/dither";
 import type { TPattern } from "../patternSchema";
@@ -49,7 +49,6 @@ export const MOST_SCREEN_STROKES = 100_000;
 
 /** How many times static and flicker change in a turn. */
 export const FLICKER_STEPS = 24;
-const thousandths = (value: number) => Math.round(value * 1000) / 1000;
 
 /** The strokes of a cell, each with the channel of light it shows. */
 const cellStrokesOf = (

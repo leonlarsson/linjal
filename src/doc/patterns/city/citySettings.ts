@@ -1,10 +1,10 @@
 import { MOST_CITY_PLACES } from "#/doc/patterns/city/citySchema";
+import { thousandths } from "#/lib/math";
 
 import {
 	freeIdIn,
 	type IItemList,
 	type IPlacedList,
-	keptShare,
 	percent,
 	type TSettings,
 } from "../settings/items";
@@ -284,7 +284,7 @@ export const placedCityOf = (settings: TSettings): IPlacedList => {
 			return { patch: withThem([...places, added]), id: added.id };
 		},
 		withMoved: (id, x, y) =>
-			withOne(id, (one) => ({ ...one, x: keptShare(x), y: keptShare(y), isPlaced: true })),
+			withOne(id, (one) => ({ ...one, x: thousandths(x), y: thousandths(y), isPlaced: true })),
 		// Colors only its buildings had go with it.
 		without: (id) => ({
 			city: {

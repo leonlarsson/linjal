@@ -1,4 +1,4 @@
-import { hashToUnit } from "#/lib/math";
+import { hashToUnit, hundredths, snapTo } from "#/lib/math";
 
 import { patternKindOf, variantOf, whyLeftOut } from "./kinds/kinds";
 import type { TPatternSetting } from "./kinds/kindTypes";
@@ -106,9 +106,6 @@ const MOOD_WAYS: Record<TPatternMood, Partial<Record<TPatternSetting, 1 | -1>>> 
 	loud: {},
 	light: {},
 };
-
-const round = (value: number, step: number) => Math.round(value / step) * step;
-const hundredths = (value: number) => Math.round(value * 100) / 100;
 
 /** A part that runs from one amount to another, by even steps or (a size, a count) by even times. */
 const partBetween = (
@@ -247,7 +244,7 @@ const partOf = (
 			}
 
 			// Straight or on the diagonal is neat, whichever is nearer.
-			const straight = round(settings.angle, 45);
+			const straight = snapTo(settings.angle, 45);
 			const off = settings.angle - straight;
 			const side = off < 0 ? -1 : 1;
 
@@ -295,7 +292,7 @@ const ownPartsOf = (settings: TSettings, mood: TPatternMood): IMoodPart[] =>
 		return [
 			partBetween(value * by, reach, way, 1, (to, shown) => ({
 				...to,
-				...ownPatch(to, one.path, Math.round((round(shown, one.step) / by) * 1e6) / 1e6),
+				...ownPatch(to, one.path, Math.round((snapTo(shown, one.step) / by) * 1e6) / 1e6),
 			})),
 		];
 	});
@@ -424,7 +421,7 @@ const withFollowers = (from: TSettings, to: TSettings): TSettings => {
 		linesAreOn(from) &&
 		!whyNoLineWidth(from)
 	) {
-		const width = round(from.lineWidth * Math.sqrt(next.size / from.size), 0.5);
+		const width = snapTo(from.lineWidth * Math.sqrt(next.size / from.size), 0.5);
 		next = {
 			...next,
 			lineWidth: Math.min(Math.max(width, Math.min(from.lineWidth, 1.5)), 24),

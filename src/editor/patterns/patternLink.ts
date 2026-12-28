@@ -5,11 +5,8 @@ import { finishSheetOf, finishSheetOver } from "#/doc/finishes/finishSheet";
 import { newId } from "#/doc/ids";
 import { newDocOf } from "#/doc/makers";
 import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
-import { startingCompositionOf } from "#/doc/patterns/engraving/engravingLook";
-import { partsOfStyle } from "#/doc/patterns/guilloche/guillocheLook";
 import { shuffled } from "#/doc/patterns/holds";
-import { PATTERN_KINDS, variantOf } from "#/doc/patterns/kinds/kinds";
-import { drawsLines } from "#/doc/patterns/lines";
+import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
 import { makePattern } from "#/doc/patterns/makePattern";
 import {
 	PatternMotionSchema,
@@ -17,22 +14,18 @@ import {
 	type TPatternMotion,
 	tracksOfMotion,
 } from "#/doc/patterns/motion/patternMotion";
-import type { TPattern } from "#/doc/patterns/patternSchema";
-import { PatternSchema } from "#/doc/patterns/patternSchema";
+import { PatternSchema, type TPattern } from "#/doc/patterns/patternSchema";
 import { randomPattern } from "#/doc/patterns/random";
-import { startingLandformsOf } from "#/doc/patterns/ridgelines/landforms";
-import { RidgelinesWaveSchema } from "#/doc/patterns/ridgelines/ridgelineSchema";
-import { USUAL_HEIGHT } from "#/doc/patterns/ridgelines/ridgelineWaves";
-import { roomOfScanlines } from "#/doc/patterns/scanlines/scanlinesLook";
 import { OWN_KEYS, withOwnScaled } from "#/doc/patterns/settings/ownSettings";
-import { roomOfStyle } from "#/doc/patterns/spectrogram/spectrogramLook";
 import { BackgroundSchema } from "#/doc/schema";
 import { AnimationSchema } from "#/doc/schema/animation";
-import type { TShape } from "#/doc/schema/shape";
+import { type TShape } from "#/doc/schema/shape";
 import { ColorSchema } from "#/doc/schema/values";
-import { storedColorOf } from "#/lib/cssColor";
 
-import type { TPatternSettings } from "../commands/patterns";
+import { type TPatternSettings } from "../commands/patterns";
+
+import { withStoredColors } from "./heldColors";
+import { olderToNow } from "./olderLinks";
 
 /** The most tiles a grid has along a side. */
 export const MOST_GRID_SIDE = 12;
@@ -358,278 +351,10 @@ const versionOf = (held: Record<string, unknown>, pattern: object) =>
 	typeof held.v === "number" ? held.v : "colorShares" in pattern ? 1 : 0;
 
 /**
- * Version 0 to 1: a link from before Chevrons changed (which came just before shares did), as
- * older copies of other apps still make them. Its Chevrons are the Classic style, which draws
- * them as they were, unless it names Up or Down, which came with the change.
- */
-const version0To1 = (pattern: Record<string, unknown>): Record<string, unknown> => {
-	const isNewStyle = ["up", "down", "classic"].includes(String(pattern.variant));
-
-	return pattern.kind === "chevrons" && !isNewStyle ? { ...pattern, variant: "classic" } : pattern;
-};
-
-/**
- * Version 1 to 2, when every kind's lines came to follow one model (`linesOf()`):
- * - Contours' Map is Bands with its contour lines on. A Map that also had Outlines, and Bands
- *   with Outlines (a line round each band), keep the styles kept for them, Map and Outlined.
- * - Line color now colours the lines of kinds drawn in lines, which took their colours from the
- *   colors alone; an older link's goes, so they keep those.
- */
-const version1To2 = (pattern: Record<string, unknown>): Record<string, unknown> => {
-	const { kind, variant, hasLines } = { ...DEFAULT_PATTERN, ...pattern };
-
-	if (kind === "contours" && variant === "map" && !hasLines) {
-		return { ...pattern, variant: "bands", hasLines: true, lineColor: null };
-	}
-
-	if (kind === "contours" && variant === "bands" && hasLines) {
-		return { ...pattern, variant: "outlined" };
-	}
-
-	if (drawsLines({ kind, variant })) {
-		return { ...pattern, lineColor: null };
-	}
-
-	return pattern;
-};
-
-/** Version 2 to 3 added Heat map and Dither: settings draw as they did, only what's thrown changed. */
-const version2To3 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 3 to 4 added Nu Industrial: again, only what's thrown changed. */
-const version3To4 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 4 to 5 added Sashiko: again, only what's thrown changed. */
-const version4To5 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 5 to 6 added Ridgelines: again, only what's thrown changed. */
-const version5To6 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 6 to 7 added Weave: again, only what's thrown changed. */
-const version6To7 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 7 to 8 added One line: again, only what's thrown changed. */
-const version7To8 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 8 to 9 added Op art: again, only what's thrown changed. */
-const version8To9 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 9 to 10 added Isometric city: again, only what's thrown changed. */
-const version9To10 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 10 to 11 added Pixel land: again, only what's thrown changed. */
-const version10To11 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 11 to 12 added Guilloche: again, only what's thrown changed. */
-const version11To12 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 12 to 13 added Engraving: again, only what's thrown changed. */
-const version12To13 = (pattern: Record<string, unknown>) => pattern;
-
-/**
- * Version 13 to 14, when the height of a wave of Ridgelines' lines came to say how high it is:
- * until then the waves shared out one height, as high in all as those a land starts with.
- */
-const version13To14 = (pattern: Record<string, unknown>): Record<string, unknown> => {
-	const land = pattern.ridgelines as { waves?: unknown } | undefined;
-	const waves = z.array(RidgelinesWaveSchema).safeParse(land?.waves);
-	const whole = waves.data?.reduce((sum, { height }) => sum + height, 0) ?? 0;
-
-	return waves.success && whole > 0
-		? {
-				...pattern,
-				ridgelines: {
-					...land,
-					waves: waves.data.map((wave) => ({
-						...wave,
-						height: (wave.height * USUAL_HEIGHT) / whole,
-					})),
-				},
-			}
-		: pattern;
-};
-
-/** Version 14 to 15 added Botanical: only what's thrown changed. */
-const version14To15 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 15 to 16 added Spectrogram: again, only what's thrown changed. */
-const version15To16 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 16 to 17 added Scanlines: again, only what's thrown changed. */
-const version16To17 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 17 to 18 gave Dither dashes and squares to draw with: again, only what's thrown changed. */
-const version17To18 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 18 to 19 added Growth: again, only what's thrown changed. */
-const version18To19 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 19 to 20 added Split color: again, only what's thrown changed. */
-const version19To20 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 20 to 21 added Light bars: again, only what's thrown changed. */
-const version20To21 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 21 to 22 added Glass lights: again, only what's thrown changed. */
-const version21To22 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 22 to 23 added ASCII: again, only what's thrown changed. */
-const version22To23 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 23 to 24 added Readouts: again, only what's thrown changed. */
-const version23To24 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 24 to 25 added Figures: again, only what's thrown changed. */
-const version24To25 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 25 to 26 added Turing: again, only what's thrown changed. */
-const version25To26 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 26 to 27 added Circuit board: again, only what's thrown changed. */
-const version26To27 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 27 to 28 added Coral: again, only what's thrown changed. */
-const version27To28 = (pattern: Record<string, unknown>) => pattern;
-
-/** Version 28 to 29 added Map: again, only what's thrown changed. */
-const version28To29 = (pattern: Record<string, unknown>) => pattern;
-
-/** A land whose link says nothing of its peaks and valleys has those its style starts with. */
-const withLandformsSaid = (pattern: Record<string, unknown>): Record<string, unknown> => {
-	const land = (pattern.ridgelines ?? {}) as Record<string, unknown>;
-
-	return pattern.kind !== "ridgelines" || typeof land !== "object" || land.landforms
-		? pattern
-		: {
-				...pattern,
-				ridgelines: { ...land, landforms: startingLandformsOf(String(pattern.variant ?? "")) },
-			};
-};
-
-/** A guilloche whose link names none of its parts has those its style is composed of. */
-const withPartsSaid = (pattern: Record<string, unknown>): Record<string, unknown> => {
-	const guilloche = (pattern.guilloche ?? {}) as Record<string, unknown>;
-	const isSaid = ["fields", "ribbons", "rosettes", "borders"].some((list) => guilloche[list]);
-
-	return pattern.kind !== "guilloche" || typeof guilloche !== "object" || isSaid
-		? pattern
-		: { ...pattern, guilloche: { ...guilloche, ...partsOfStyle(String(pattern.variant ?? "")) } };
-};
-
-/** An Engraving whose link says nothing of what's in it has what its style starts with. */
-const withFormsSaid = (pattern: Record<string, unknown>): Record<string, unknown> => {
-	if (pattern.kind !== "engraving" || typeof (pattern.engraving ?? {}) !== "object") {
-		return pattern;
-	}
-
-	const { variant } = { ...DEFAULT_PATTERN, ...pattern };
-	const start = startingCompositionOf(variantOf({ kind: "engraving", variant: String(variant) }));
-
-	return { ...pattern, engraving: { ...start, ...(pattern.engraving as object | undefined) } };
-};
-
-/** A Spectrogram whose link doesn't say how it rings and hums does so as its style does. */
-const withRoomSaid = (pattern: Record<string, unknown>): Record<string, unknown> => {
-	if (pattern.kind !== "spectrogram" || typeof (pattern.spectrogram ?? {}) !== "object") {
-		return pattern;
-	}
-
-	const { variant } = { ...DEFAULT_PATTERN, ...pattern };
-	const room = roomOfStyle(variantOf({ kind: "spectrogram", variant: String(variant) }));
-
-	return { ...pattern, spectrogram: { ...room, ...(pattern.spectrogram as object | undefined) } };
-};
-
-/** Scanlines whose link doesn't say what its screen is like has the one its style brings along. */
-const withScreenSaid = (pattern: Record<string, unknown>): Record<string, unknown> => {
-	if (pattern.kind !== "scanlines" || typeof (pattern.scanlines ?? {}) !== "object") {
-		return pattern;
-	}
-
-	const { variant } = { ...DEFAULT_PATTERN, ...pattern };
-	const screen = roomOfScanlines(variantOf({ kind: "scanlines", variant: String(variant) }));
-
-	return { ...pattern, scanlines: { ...screen, ...(pattern.scanlines as object | undefined) } };
-};
-
-/** Each step from a version to the next that changed what the same settings draw, in order. */
-const STEPS = [
-	version0To1,
-	version1To2,
-	version2To3,
-	version3To4,
-	version4To5,
-	version5To6,
-	version6To7,
-	version7To8,
-	version8To9,
-	version9To10,
-	version10To11,
-	version11To12,
-	version12To13,
-	version13To14,
-	version14To15,
-	version15To16,
-	version16To17,
-	version17To18,
-	version18To19,
-	version19To20,
-	version20To21,
-	version21To22,
-	version22To23,
-	version23To24,
-	version24To25,
-	version25To26,
-	version26To27,
-	version27To28,
-	version28To29,
-];
-
-/**
  * The last version whose links never say which kinds their grid throws: every one there was. A
  * later link that doesn't say throws its own version's.
  */
 const LAST_WITHOUT_KINDS = 2;
-
-/**
- * A link's settings as this version draws what they drew in the version it was made for: each
- * step from that version on, in turn. A change that makes the same settings draw something else
- * raises `PATTERN_LINK_VERSION` and adds its step here.
- */
-const olderToNow = (version: number, pattern: object): object =>
-	[withLandformsSaid, withPartsSaid, withFormsSaid, withRoomSaid, withScreenSaid].reduce(
-		(settings, said) => said(settings),
-		STEPS.slice(Math.max(version, 0)).reduce(
-			(settings, step) => step(settings),
-			pattern as Record<string, unknown>,
-		),
-	);
-
-/** Settings named for a color that hold a choice, whose words ("green") are no color to be stored. */
-const COLOR_CHOICES = new Set(["middleColor"]);
-
-/**
- * What a link holds with every color in it as the app stores one: other apps write "#fff" or a
- * name, which a border, the margin's paint, a grid's background and a keyframe don't take.
- */
-export const withStoredColors = (held: unknown, name = ""): unknown => {
-	if (typeof held === "string") {
-		// A keyframe's `value` is text only when it's a color.
-		const isColor = /colors?$|^value$/i.test(name) && !COLOR_CHOICES.has(name);
-
-		return isColor ? storedColorOf(held) : held;
-	}
-
-	if (Array.isArray(held)) {
-		return held.map((one) => withStoredColors(one, name));
-	}
-
-	return typeof held === "object" && held
-		? Object.fromEntries(
-				Object.entries(held).map(([key, one]) => [key, withStoredColors(one, key)]),
-			)
-		: held;
-};
 
 /**
  * One pattern's settings as a link holds them, made for a version of the generator, as this

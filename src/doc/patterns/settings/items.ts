@@ -62,9 +62,6 @@ export const freeIdIn = (items: { id: string }[], letter: string) => {
 	return `${letter}${next}`;
 };
 
-/** A place as it's kept: a share of the picture to a tenth of a percent. */
-export const keptShare = (share: number) => Math.round(share * 1000) / 1000;
-
 /** What a pattern has a list of that someone makes, one by one. */
 export interface IItemList {
 	/** What one of them is called, and several. */

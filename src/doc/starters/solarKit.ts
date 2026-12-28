@@ -1,4 +1,4 @@
-import { TAU, type TVec } from "#/lib/math";
+import { hundredths, TAU, type TVec } from "#/lib/math";
 
 import { easeAlongCurve } from "../animation/easing";
 import { combineShapes } from "../geometry/boolean";
@@ -27,9 +27,6 @@ export const CY = 540;
 export const TILT = 0.44;
 /** A quarter circle's handle length, as a share of its radius. */
 export const QUARTER = 0.5523;
-
-/** To two decimals, and never the negative zero a file would bring back as zero. */
-export const tidy = (value: number) => Math.round(value * 100) / 100 + 0;
 
 export const profile = (id: string) => WIDTH_PROFILES.find((each) => each.id === id)?.stops ?? [];
 
@@ -360,7 +357,7 @@ export const turnedFromSun = (
 			id: newId(),
 			time:
 				i === angles.length - 1 ? LOOP : Math.max(timeAt(orbit, start, angle, turnCount), 0) + 0,
-			value: tidy(degrees),
+			value: hundredths(degrees),
 			ease: "linear",
 		};
 	});

@@ -3,10 +3,10 @@ import { ICON_HEIGHT, ICON_WIDTH, iconOfThing } from "#/doc/patterns/pixelLand/p
 import { PIXEL_THING_SETTINGS } from "#/doc/patterns/pixelLand/pixelLandSettings";
 import { pixelThingNameOf, type TPixelThing } from "#/doc/patterns/pixelLand/pixelThings";
 import type { TPatternSettings } from "#/editor/commands/patterns";
+import { percentOf } from "#/lib/words";
 
 import { BackToAuto } from "../BackToAuto";
 import { PlacedRows } from "../Placing";
-import { inPercent } from "../sharedWords";
 
 import type { IOrbsProps } from "./RidgelineLists";
 
@@ -55,7 +55,7 @@ export const PixelThings = ({ settings, ...rest }: IOrbsProps) => {
 				itemSettings={PIXEL_THING_SETTINGS}
 				hint="Puts one more thing in the picture."
 				nameOf={pixelThingNameOf}
-				textOf={({ size }) => `${inPercent(size)}%`}
+				textOf={({ size }) => `${percentOf(size)}%`}
 				sampleOf={(thing) => <PixelThingSample thing={thing} settings={settings} />}
 				onItemsChange={(things) => withThings(false, things)}
 			/>

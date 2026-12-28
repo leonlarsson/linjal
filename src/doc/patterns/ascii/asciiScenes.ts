@@ -1,5 +1,5 @@
 import type { ASCII_SCENES } from "#/doc/patterns/ascii/asciiSchema";
-import { clamp, lerp, mod, seededRandom, TAU } from "#/lib/math";
+import { clamp, lerp, mod, seededRandom, smoothstep, TAU } from "#/lib/math";
 
 import { noiseField } from "../shared/parts";
 
@@ -27,12 +27,6 @@ type TScene = (x: number, y: number, grid: IGrid) => ISeen;
 
 const NOTHING: ISeen = { tone: 0, isSecond: false };
 const seen = (tone: number, isSecond = false): ISeen => ({ tone, isSecond });
-
-const smooth = (from: number, to: number, value: number) => {
-	const t = clamp((value - from) / (to - from), 0, 1);
-
-	return t * t * (3 - 2 * t);
-};
 
 /**
  * Noise that comes round again: every `around` steps down for `y` and `across` for `x`, so what
@@ -265,10 +259,10 @@ const SCENES: Record<TSceneKind, (seed: number, flow: number) => TScene> = {
 				high += much * Math.sin(px * across + pz * often + at + TAU * flow * rounds);
 			}
 
-			const crest = smooth(0.1, 2.3, high);
+			const crest = smoothstep(0.1, 2.3, high);
 			const path = Math.exp(-(((x - moonX) / (0.07 + (y - horizon) * 0.42)) ** 2));
-			const near = smooth(horizon, 1, y);
-			const glint = path * smooth(-0.6, 1.4, high);
+			const near = smoothstep(horizon, 1, y);
+			const glint = path * smoothstep(-0.6, 1.4, high);
 
 			return seen(clamp(0.05 + crest * (0.25 + near * 0.5) + glint * 0.85, 0, 1), glint > 0.42);
 		};
@@ -291,10 +285,10 @@ const SCENES: Record<TSceneKind, (seed: number, flow: number) => TScene> = {
 			const way = Math.atan2(dy, dx) / TAU + deep * twist * 0.12;
 			const isLight = mod(Math.floor(way * spokes) + Math.floor(deep * 2.2 + flow * 2), 2) === 0;
 			const lines = Math.max(
-				smooth(0.42, 0.5, Math.abs(mod(way * spokes, 1) - 0.5)),
-				smooth(0.42, 0.5, Math.abs(mod(deep * 2.2 + flow * 2, 1) - 0.5)),
+				smoothstep(0.42, 0.5, Math.abs(mod(way * spokes, 1) - 0.5)),
+				smoothstep(0.42, 0.5, Math.abs(mod(deep * 2.2 + flow * 2, 1) - 0.5)),
 			);
-			const lit = smooth(0.03, 0.85, far);
+			const lit = smoothstep(0.03, 0.85, far);
 
 			return seen(clamp((isLight ? 0.85 : 0.16) * lit + lines * 0.25 * lit, 0, 1), !isLight);
 		};
@@ -365,7 +359,7 @@ const SCENES: Record<TSceneKind, (seed: number, flow: number) => TScene> = {
 			const core = Math.exp(-((far / 0.17) ** 1.5));
 
 			return seen(
-				clamp(arm * 1.25 + core, 0, 1) * smooth(1.6, 1.1, far),
+				clamp(arm * 1.25 + core, 0, 1) * smoothstep(1.6, 1.1, far),
 				core < 0.3 && wave > 0.55,
 			);
 		};
@@ -483,7 +477,7 @@ const SCENES: Record<TSceneKind, (seed: number, flow: number) => TScene> = {
 				const way = mod(Math.atan2(dy, dx) / TAU, 1) * 48;
 				const thread = threads(way, far * 3);
 
-				return seen(clamp(0.3 + thread * 0.75 - smooth(0.82, 1, far) * 0.5, 0.05, 1), true);
+				return seen(clamp(0.3 + thread * 0.75 - smoothstep(0.82, 1, far) * 0.5, 0.05, 1), true);
 			}
 
 			return seen(clamp(0.34 - Math.abs(x) * 0.22, 0.08, 1));

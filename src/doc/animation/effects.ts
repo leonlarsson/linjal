@@ -1,4 +1,4 @@
-import { degToRad, hashToUnit, mod, TAU } from "#/lib/math";
+import { degToRad, hashToUnit, mod, smooth, TAU } from "#/lib/math";
 
 import { newId } from "../ids";
 import type { TEffect, TEffectKind } from "../schema/animation";
@@ -136,8 +136,6 @@ const beat = (phase: number) =>
 	phase < 0.12
 		? 1 - (1 - phase / 0.12) ** 3
 		: Math.exp(-(phase - 0.12) * 7) - Math.exp(-0.88 * 7) * phase;
-
-const smooth = (t: number) => t * t * (3 - 2 * t);
 
 /** Applies a shape's effects at `time`, changing the (already copied) shape in place. */
 /**

@@ -4,7 +4,7 @@ import { newShapeOf } from "#/doc/makers";
 import type { TPaint } from "#/doc/schema/paint";
 import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { mixColors, withAlpha } from "#/lib/color";
-import { clamp, lerp, mod, TAU, type TVec } from "#/lib/math";
+import { clamp, hundredths, lerp, mod, smoothstep, TAU, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import { patternStrokeOf } from "../shared/marks";
@@ -19,7 +19,7 @@ import {
 } from "../shared/parts";
 
 import { edgeOf, pointOf } from "./net";
-import { type IHole, type IOrb, rounded, smoothly, type TOutline } from "./ridgelineParts";
+import { type IHole, type IOrb, type TOutline } from "./ridgelineParts";
 
 /** Whether the ground is lit towards the horizon: only one that runs from edge to edge has one. */
 export const hasSkyLight = ({ ridgelines: land }: TPattern) =>
@@ -145,16 +145,16 @@ const shadesOf = (orbs: IOrb[]): number[] => {
 				return [];
 			}
 
-			const weight = alikeness(one.color, nearer.color) * smoothly(0, 0.2, overlap) * stands;
+			const weight = alikeness(one.color, nearer.color) * smoothstep(0, 0.2, overlap) * stands;
 
 			return [{ shade: shades[k], weight, separation }];
 		});
 		before.sort((a, b) => a.shade - b.shade);
 		shades[i] = before.reduce((shade, { shade: taken, weight, separation }) => {
 			const step = separation * MOST_SHADE;
-			const isTooLike = 1 - smoothly(step * 0.5, step * 0.9 + 1e-6, Math.abs(shade - taken));
+			const isTooLike = 1 - smoothstep(step * 0.5, step * 0.9 + 1e-6, Math.abs(shade - taken));
 			// With next to no separation it takes the nearer one's very shade, and they melt together.
-			const pull = Math.max(isTooLike, 1 - smoothly(0, 0.2, separation)) * weight;
+			const pull = Math.max(isTooLike, 1 - smoothstep(0, 0.2, separation)) * weight;
 
 			return lerp(shade, Math.min(taken + step, 0.8), pull);
 		}, 0);
@@ -447,8 +447,8 @@ const ringOf = (at: TVec, radius: number, holes: IHole[]): TOutline => {
 			const [a, b] = [spots[i], spots[i + 1]];
 			edges.push(
 				edgeOf(idOf(), a.point.id, b.point.id, {
-					handleA: [rounded(a.along[0]), rounded(a.along[1])],
-					handleB: [rounded(-b.along[0]), rounded(-b.along[1])],
+					handleA: [hundredths(a.along[0]), hundredths(a.along[1])],
+					handleB: [hundredths(-b.along[0]), hundredths(-b.along[1])],
 				}),
 			);
 		}

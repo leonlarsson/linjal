@@ -20,6 +20,7 @@ import { hasSplitMiddle } from "#/doc/finishes/finishSplit";
 import { pickedIn } from "#/doc/patterns/settings/itemLists";
 import { isRepeating } from "#/doc/patterns/shared/repeats";
 import type { TPatternSettings } from "#/editor/commands/patterns";
+import { percentOf } from "#/lib/words";
 import { Button, FieldRow, Hint, OwnedFields } from "#/ui/kit";
 
 import {
@@ -40,7 +41,7 @@ import {
 import { movedIn, RowGrip } from "./RowGrip";
 import { Group, Searchable } from "./SettingsGroup";
 import { LAMP_NAMES, LOOK_WORDS } from "./searchWords";
-import { inPercent, PICTURE_SIZE } from "./sharedWords";
+import { PICTURE_SIZE } from "./sharedWords";
 
 import styles from "./PatternSettings.module.css";
 
@@ -197,7 +198,7 @@ const FinishRows = ({
 					itemSettings={LAMP_SETTINGS}
 					hint="One more light on the picture, in another place than those there."
 					nameOf={({ shape }) => LAMP_NAMES[shape]}
-					textOf={({ strength }) => `${inPercent(strength)}%`}
+					textOf={({ strength }) => `${percentOf(strength)}%`}
 					sampleOf={({ color }) => (
 						<span className={styles.hotspotChip} style={{ background: color }} />
 					)}

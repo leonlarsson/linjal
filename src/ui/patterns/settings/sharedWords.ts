@@ -1,5 +1,6 @@
 import type { TPatternSettings } from "#/editor/commands/patterns";
 import { round } from "#/lib/math";
+import { percentOf } from "#/lib/words";
 
 import { LINE_STYLES } from "./lineChoices";
 
@@ -32,10 +33,8 @@ export const frameInWords = ({ margin, borders }: TPatternSettings) =>
 export const linesInWords = ({ lineStyle, lineWidth }: TPatternSettings) =>
 	`${LINE_STYLES.find(({ value }) => value === lineStyle)?.label}, ${round(lineWidth, 1)} px`;
 
-export const inPercent = (share: number) => Math.round(share * 100);
-
 export const shareText = (key: string) => (item: object) =>
-	`${inPercent((item as Record<string, number>)[key])}%`;
+	`${percentOf((item as Record<string, number>)[key])}%`;
 
 /** Where a line goes with another hotspot at one end; its other end picked there, the two change places. */
 export const withEnd = (pointIds: string[], end: number, id: string) =>

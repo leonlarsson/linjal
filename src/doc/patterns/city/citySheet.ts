@@ -3,6 +3,7 @@ import { newShapeOf } from "#/doc/makers";
 import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { splitAlpha } from "#/lib/color";
 import type { TVec } from "#/lib/math";
+import { thousandths } from "#/lib/math";
 
 import { NO_STROKE, numberedIds } from "../shared/parts";
 
@@ -93,9 +94,6 @@ interface ILot {
 	loops: TVec[][];
 }
 
-/** To a thousandth of a px, so where the picture lies on its page makes no difference to it. */
-const tidy = (value: number) => Math.round(value * 1000) / 1000 + 0;
-
 /** A lot of outlines as a shape without its color. */
 export interface ICityLayer {
 	level: number;
@@ -133,7 +131,13 @@ export const newCitySheet = () => {
 					const first = points.length;
 
 					for (const [x, y] of loop) {
-						points.push({ id: idOf(), x: tidy(x), y: tidy(y), isDot: false, cornerRadius: null });
+						points.push({
+							id: idOf(),
+							x: thousandths(x),
+							y: thousandths(y),
+							isDot: false,
+							cornerRadius: null,
+						});
 					}
 
 					for (let i = 0; i < loop.length; i++) {

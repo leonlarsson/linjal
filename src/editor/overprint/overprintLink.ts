@@ -7,13 +7,13 @@ import {
 	type TOverprintInk,
 } from "#/doc/print/overprint";
 
+import { withStoredColors } from "../patterns/heldColors";
 import {
 	heldOfLink,
 	heldToLink,
 	PATTERN_LINK_VERSION,
 	settingsOfHeld,
 	settingsToHeld,
-	withStoredColors,
 } from "../patterns/patternLink";
 
 /**

@@ -5,7 +5,7 @@ import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { unlessTyping } from "#/editor/asking/typing";
 import type { TPatternSettings } from "#/editor/commands/patterns";
 import { singleKeysWork } from "#/editor/keeping/persistence";
-import type { IPatternPicture } from "#/editor/patterns/patternLink";
+import { type IPatternPicture } from "#/editor/patterns/patternLink";
 import type { INearStep } from "#/editor/patterns/pictureHistory";
 import { drawDisplayList } from "#/render/canvas/drawCanvas";
 import { type IShownVariation, usePatternVariations } from "#/render/pictures/usePatternVariations";

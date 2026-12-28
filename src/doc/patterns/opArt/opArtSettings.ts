@@ -1,10 +1,10 @@
 import { MOST_WARPS } from "#/doc/patterns/opArt/opArtSchema";
+import { thousandths } from "#/lib/math";
 
 import { oneColor } from "../sashiko/sashikoSettings";
 import {
 	freeIdIn,
 	type IPlacedList,
-	keptShare,
 	percent,
 	type TSettings,
 	withOneMoreBend,
@@ -229,7 +229,7 @@ export const placedWarpsOf = (settings: TSettings): IPlacedList => {
 			return { patch: withOneMoreBend(opArt, { warps: [...warps, added] }), id: added.id };
 		},
 		withMoved: (id, x, y) =>
-			withOne(id, (one) => ({ ...one, x: keptShare(x), y: keptShare(y), isPlaced: true })),
+			withOne(id, (one) => ({ ...one, x: thousandths(x), y: thousandths(y), isPlaced: true })),
 		without: (id) => withThem(warps.filter((one) => one.id !== id)),
 		tipName: "Size",
 		withTip: (id, size, tip) => withOne(id, (one) => withSizeTip(one, size, tip, [0.05, 3])),

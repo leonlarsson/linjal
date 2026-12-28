@@ -4,7 +4,7 @@ import { surfaceKeyOf } from "#/doc/geometry/topology";
 import { newShapeOf } from "#/doc/makers";
 import type { ShapeSchema, TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { letterWidth, type TLetterFace } from "#/doc/text/characters";
-import { clamp, lerp, TAU, type TVec } from "#/lib/math";
+import { clamp, lerp, TAU, type TVec, thousandths } from "#/lib/math";
 
 import { cutBy, NO_STROKE } from "./parts";
 
@@ -76,8 +76,6 @@ interface IGathered {
 	edges: TEdge[];
 	look: TLook;
 }
-
-const rounded = (value: number) => Math.round(value * 1000) / 1000 + 0;
 
 /** The part of a straight line inside a box, as shares of the way along it, or null. */
 const insideOf = ([ax, ay]: TVec, [bx, by]: TVec, { x, y, width, height }: IRect) => {
@@ -239,11 +237,11 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		for (const [i, [x, y]] of spots.entries()) {
 			points.push({
 				id: `p${count}`,
-				x: rounded(x),
-				y: rounded(y),
+				x: thousandths(x),
+				y: thousandths(y),
 				isDot: false,
 				cornerRadius: null,
-				...(widthShares && { widthShare: rounded(widthShares[i] ?? 1) }),
+				...(widthShares && { widthShare: thousandths(widthShares[i] ?? 1) }),
 			});
 			count++;
 		}
@@ -261,7 +259,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 			const [ex, ey] = [spots[next][0] - spots[i][0], spots[next][1] - spots[i][1]];
 			const by = (Math.sqrt(ex * ex + ey * ey) / 3 / (Math.sqrt(dx * dx + dy * dy) || 1)) * way;
 
-			return [rounded(dx * by), rounded(dy * by)];
+			return [thousandths(dx * by), thousandths(dy * by)];
 		};
 		const join = (a: number, b: number) =>
 			edges.push({
@@ -326,17 +324,17 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		}: IPenLine,
 	) => {
 		const width = Math.min(wanted, WIDEST_LINE);
-		const key = `${areas} ${color} ${rounded(width)} ${dash ?? 0} ${gap ?? 0} ${isRound ? 1 : 0} ${glows ? 1 : 0}`;
+		const key = `${areas} ${color} ${thousandths(width)} ${dash ?? 0} ${gap ?? 0} ${isRound ? 1 : 0} ${glows ? 1 : 0}`;
 		const into = gathered(key, "Lines", () => ({
 			fill: null,
 			stroke: stroke ?? {
 				enabled: true,
 				paint: { kind: "solid", color },
-				width: rounded(width),
+				width: thousandths(width),
 				cap: isRound ? "round" : "butt",
 				join: "round",
-				...(dash && { dashLength: rounded(dash * width) }),
-				...(gap && { dashGap: rounded(gap * width) }),
+				...(dash && { dashLength: thousandths(dash * width) }),
+				...(gap && { dashGap: thousandths(gap * width) }),
 			},
 			...(glows &&
 				glow.strength > 0 && {
@@ -373,7 +371,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 				? {
 						enabled: true,
 						paint: { kind: "solid", color: round.color },
-						width: rounded(round.width),
+						width: thousandths(round.width),
 						join: "round",
 					}
 				: NO_STROKE,
@@ -432,7 +430,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		},
 	) => {
 		const sizes = Array.from({ length: steps }, (_, step) => {
-			const size = Math.max(rounded((most * (step + 1)) / steps), 0.5);
+			const size = Math.max(thousandths((most * (step + 1)) / steps), 0.5);
 
 			return gathered(`${areas} dots ${color} ${size} ${shape} ${glows ? 1 : 0}`, "Dots", () => ({
 				fill: null,
@@ -473,7 +471,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		level = "text",
 	) =>
 		gathered(
-			`${level} ${color} ${rounded(size)} ${isBold ? 1 : 0} ${face ? `${face} ` : ""}${turn ? `${turn} ` : ""}${character}`,
+			`${level} ${color} ${thousandths(size)} ${isBold ? 1 : 0} ${face ? `${face} ` : ""}${turn ? `${turn} ` : ""}${character}`,
 			`Type ${character}`,
 			() => ({
 				fill: null,
@@ -485,7 +483,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 					character,
 					...(isBold && { isBold }),
 					...(face && { face }),
-					size: Math.max(rounded(size), 0.5),
+					size: Math.max(thousandths(size), 0.5),
 					color,
 				},
 				...(turn && { transform: { rotation: turn } }),

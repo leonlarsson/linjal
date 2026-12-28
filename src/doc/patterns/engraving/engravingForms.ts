@@ -1,4 +1,5 @@
-import { clamp, lerp, TAU } from "#/lib/math";
+import { clamp, lerp, smooth, TAU } from "#/lib/math";
+import { cross3 } from "#/lib/vector3";
 
 import {
 	cutField,
@@ -11,7 +12,6 @@ import {
 	newCut,
 	SURELY,
 	slopesOf,
-	smooth,
 	startCut,
 	type THides,
 	type TOnCut,
@@ -96,11 +96,6 @@ export interface IForm {
 	cut: (hatch: IHatch, angle: number, darkAt: TDarkAt, onCut: TOnCut) => void;
 }
 
-const cross = (a: TPlace3, b: TPlace3): TPlace3 => [
-	a[1] * b[2] - a[2] * b[1],
-	a[2] * b[0] - a[0] * b[2],
-	a[0] * b[1] - a[1] * b[0],
-];
 const unit = (a: TPlace3): TPlace3 => {
 	const long = Math.hypot(a[0], a[1], a[2]) || 1;
 
@@ -223,7 +218,7 @@ export const ballForm = (
 				Math.sin(tilt),
 			];
 			const side: TPlace3 = [Math.cos(angle), Math.sin(angle), 0];
-			const front = cross(side, axis);
+			const front = cross3(side, axis);
 			const facing = front[2] < -HAIR ? -1 : 1;
 			const darkBy = shadedBy(darkAt);
 			const half = Math.max(Math.ceil((Math.PI * radius) / 2 / hatch.spacing), 3);
@@ -290,7 +285,7 @@ type TMouth = NonNullable<IForm["mouth"]>;
 const acrossOf = ({ facing }: TMouth): [TPlace3, TPlace3] => {
 	const aside = unit([facing[1], -facing[0], 1e-9]);
 
-	return [aside, cross(aside, facing)];
+	return [aside, cross3(aside, facing)];
 };
 
 const lipOf = (mouth: TMouth) => {
@@ -414,7 +409,7 @@ export const tubeForm = (
 		const own = outs[i];
 		const level = own[0] * way[0] + own[1] * way[1] + own[2] * way[2];
 		const c = unit([own[0] - way[0] * level, own[1] - way[1] * level, own[2] - way[2] * level]);
-		const s = cross(way, c);
+		const s = cross3(way, c);
 		growths[i] = growth;
 
 		for (let k = 0; k < 3; k++) {

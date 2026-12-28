@@ -5,13 +5,12 @@ import {
 	OneLineFocusSchema,
 } from "#/doc/patterns/oneLine/oneLineSchema";
 import type { TPattern } from "#/doc/patterns/patternSchema";
-import { clamp } from "#/lib/math";
+import { clamp, thousandths } from "#/lib/math";
 
 import {
 	freeIdIn,
 	type IItemList,
 	type IPlacedList,
-	keptShare,
 	percent,
 	type TSettings,
 } from "../settings/items";
@@ -444,8 +443,8 @@ export const placedShapesOf = ({ size: square, oneLine }: TSettings): IPlacedLis
 			const added = OneLineFocusSchema.parse({
 				id: freeIdIn(focuses, "f"),
 				shape,
-				x: keptShare(x),
-				y: keptShare(y),
+				x: thousandths(x),
+				y: thousandths(y),
 				// As fine inside as it takes for its outline to show, however coarse the line is.
 				detail: clamp(Math.round(Math.log2(square / SHOWS_AT)), 1, 3),
 				size: focuses.length === 0 ? 0.72 : 0.5,
@@ -454,7 +453,7 @@ export const placedShapesOf = ({ size: square, oneLine }: TSettings): IPlacedLis
 
 			return { patch: withThem([...focuses, added]), id: added.id };
 		},
-		withMoved: (id, x, y) => withOne(id, { x: keptShare(x), y: keptShare(y) }),
+		withMoved: (id, x, y) => withOne(id, { x: thousandths(x), y: thousandths(y) }),
 		without: (id) => withThem(focuses.filter((one) => one.id !== id)),
 		tipName: "Size",
 		withTip: (id, { width, height }, tip) => {

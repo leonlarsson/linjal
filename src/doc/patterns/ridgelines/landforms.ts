@@ -1,5 +1,14 @@
 import { RidgelinesLandformSchema } from "#/doc/patterns/ridgelines/ridgelineSchema";
-import { clamp, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
+import {
+	clamp,
+	lerp,
+	mod,
+	seededRandom,
+	smoothstep,
+	TAU,
+	type TVec,
+	thousandths,
+} from "#/lib/math";
 import { seedOfText } from "#/lib/seedText";
 
 import type { TPattern } from "../patternSchema";
@@ -19,9 +28,6 @@ export type TLandform = TLand["landforms"][number];
 export const isPlain = (variant: string) =>
 	!["range", "islands", "dunes", "valley", "waves"].includes(variant);
 
-/** Another number, as short as it can be said. */
-const kept = (value: number) => Math.round(value * 1000) / 1000;
-
 /** The landforms a style starts with: the one that Massif and Crater are about. */
 export const startingLandformsOf = (variant: string): TLandform[] => {
 	if (!isPlain(variant)) {
@@ -35,7 +41,7 @@ export const startingLandformsOf = (variant: string): TLandform[] => {
 
 /** As wide as a style's own mountain is with so much of the land rising. */
 export const widthAtSpread = (shape: TLandform["shape"], spread: number) =>
-	kept(shape === "crater" ? 0.25 + spread * 0.75 : 0.14 + spread * 0.9);
+	thousandths(shape === "crater" ? 0.25 + spread * 0.75 : 0.14 + spread * 0.9);
 
 /**
  * Settings in another style. Landforms nobody placed are the style's own, so they change with it;
@@ -121,12 +127,6 @@ const ownShapeOf = (seed: number, id: string): IOwnShape => {
 	};
 };
 
-const smoothly = (from: number, to: number, value: number) => {
-	const t = clamp((value - from) / (to - from), 0, 1);
-
-	return t * t * (3 - 2 * t);
-};
-
 /** Lower than this, as a share of its height, a landform is as good as flat, and its foot ends. */
 const FOOT = 0.004;
 
@@ -150,14 +150,14 @@ const craterAt = (x: number, y: number) => {
 	const rim = Math.exp(-(((out - 0.8) / (out > 0.8 ? 0.5 : 0.22)) ** 2));
 	const middle = 0.4 * Math.exp(-((out / 0.16) ** 2));
 
-	return rim * lerp(1, 0.55, smoothly(-0.4, 0.8, y)) + middle;
+	return rim * lerp(1, 0.55, smoothstep(-0.4, 0.8, y)) + middle;
 };
 
 /** How deep a valley is at a place, 1 at its bottom: steep sides round a floor that's nearly flat. */
 const valleyAt = (x: number, y: number) => {
 	const out = Math.hypot(x, y);
 
-	return (1 - smoothly(0.2, 1.05, out)) * (1 - 0.12 * Math.min(out, 1));
+	return (1 - smoothstep(0.2, 1.05, out)) * (1 - 0.12 * Math.min(out, 1));
 };
 
 /** How far down the page a shape reaches for its width, as shares of half the land's. */
@@ -253,8 +253,8 @@ export const landformsOf = (
 
 			return [now - round, now, now + round].flatMap((at) => {
 				const risen =
-					(at >= risesTo ? 1 : smoothly(rises, risesTo, at)) *
-					(at <= goes ? 1 : 1 - smoothly(goes, goesTo, at));
+					(at >= risesTo ? 1 : smoothstep(rises, risesTo, at)) *
+					(at <= goes ? 1 : 1 - smoothstep(goes, goesTo, at));
 
 				if (risen === 0) {
 					return [];
@@ -287,7 +287,7 @@ export const landformsOf = (
 
 		// The horizon stays level over a valley: a flight's next line comes in flat there, and would
 		// close it at once.
-		const sinks = many === 1 ? 1 : smoothly(gap, gap * 2 + 0.12, view.alongAt(down));
+		const sinks = many === 1 ? 1 : smoothstep(gap, gap * 2 + 0.12, view.alongAt(down));
 		const ups = new Float64Array(xs.length);
 		const downs = new Float64Array(xs.length);
 
@@ -337,7 +337,7 @@ export const landformsOf = (
 
 				if (isCrater) {
 					// What's inside its ring isn't the land's any more.
-					const inside = 1 - smoothly(0.45, 0.85, Math.hypot(across, y));
+					const inside = 1 - smoothstep(0.45, 0.85, Math.hypot(across, y));
 					heights[i] *= 1 - inside * Math.min((form.height * risen) / LEAST_TALL, 1);
 				}
 
@@ -400,8 +400,8 @@ export const withStandAt = (form: TLandform, land: TLand, [x, y]: TVec): TLandfo
 
 	return {
 		...form,
-		x: kept(clamp(x, 0, 1)),
-		y: kept(
+		x: thousandths(clamp(x, 0, 1)),
+		y: thousandths(
 			clamp(y - land.horizonCurve * off * off * 0.25, Math.min(land.roomAbove, lowest), lowest),
 		),
 		isPlaced: true,
@@ -444,7 +444,7 @@ export const newLandform = (
 	const place = landforms.length % NEXT_HEIGHTS.length;
 	const made = RidgelinesLandformSchema.parse({
 		id,
-		height: isValley ? -kept(NEXT_HEIGHTS[place] * 0.8) : NEXT_HEIGHTS[place],
+		height: isValley ? -thousandths(NEXT_HEIGHTS[place] * 0.8) : NEXT_HEIGHTS[place],
 		width: NEXT_WIDTHS[place],
 	});
 
@@ -499,7 +499,7 @@ export const withLandformsStanding = <T extends TSettings>(before: TSettings, se
 		const stood = was.landforms.find(({ id }) => id === form.id) ?? form;
 		// As near, not as far down: the same place on a land seen from higher up.
 		const down = Math.min(now.downAt(then.alongAt(standsAt(stood, then, 0))), 0.75);
-		const y = kept(clamp(lerp(now.top, now.bottom, down), 0, 1));
+		const y = thousandths(clamp(lerp(now.top, now.bottom, down), 0, 1));
 
 		return { ...form, y: Math.abs(y - form.y) < 0.002 ? form.y : y };
 	});

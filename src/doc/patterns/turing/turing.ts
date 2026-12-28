@@ -10,7 +10,7 @@ import {
 import type { TPaint } from "#/doc/schema/paint";
 import type { TShape } from "#/doc/schema/shape";
 import { mixColors } from "#/lib/color";
-import { clamp, type IBounds, seededRandom, TAU, type TVec } from "#/lib/math";
+import { clamp, type IBounds, seededRandom, TAU, type TVec, thousandths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import { contourLines, type IContourGrid, ownLinePaint, patternStrokeOf } from "../shared/marks";
@@ -780,8 +780,6 @@ export const TURING_PLACE_NAMES: Record<TTuringPlace["kind"], string> = {
 export const newTuringPlace = (id: string, kind: TTuringPlace["kind"]): TTuringPlace =>
 	TuringPlaceSchema.parse({ id, kind });
 
-const rounded = (value: number) => Math.round(value * 1000) / 1000;
-
 /** A random look of Turing: a style as it is most of the time, often with one odd thing more. */
 export const turingLook = <T extends Omit<TPattern, "box">>(
 	thrown: T,
@@ -796,19 +794,19 @@ export const turingLook = <T extends Omit<TPattern, "box">>(
 		{ mirror: much < 0.5 ? "sides" : "four" },
 		{ mirror: "four" },
 		{ startsFrom: "star" },
-		{ startsFrom: "middle", sway: rounded(0.2 + much) },
+		{ startsFrom: "middle", sway: thousandths(0.2 + much) },
 		{ startsFrom: "grid" },
-		{ sizeDrift: rounded(much < 0.5 ? 0.6 + much : 0.1 - much) },
-		{ inkDrift: rounded(much < 0.5 ? 0.35 + much * 0.5 : -0.1 - much * 0.5) },
-		{ swell: rounded(0.6 + much * 0.4), swellLength: rounded(0.5 + much) },
+		{ sizeDrift: thousandths(much < 0.5 ? 0.6 + much : 0.1 - much) },
+		{ inkDrift: thousandths(much < 0.5 ? 0.35 + much * 0.5 : -0.1 - much * 0.5) },
+		{ swell: thousandths(0.6 + much * 0.4), swellLength: thousandths(0.5 + much) },
 		{ layerCount: 3 + Math.floor(much * 4) },
 		{ layerCount: 2, inkColoring: "layers" },
-		{ wander: rounded(1 + much) },
-		{ age: rounded(much * 0.3) },
-		{ hollow: rounded(0.15 + much * 0.3) },
+		{ wander: thousandths(1 + much) },
+		{ age: thousandths(much * 0.3) },
+		{ hollow: thousandths(0.15 + much * 0.3) },
 		{ turns: much < 0.5 ? "square" : "hex" },
 		{ course: "print" },
-		{ bleed: rounded(much < 0.5 ? -0.45 + much * 0.3 : much * 0.55) },
+		{ bleed: thousandths(much < 0.5 ? -0.45 + much * 0.3 : much * 0.55) },
 	];
 
 	return {
@@ -822,10 +820,10 @@ export const turingLook = <T extends Omit<TPattern, "box">>(
 		colors,
 		turing: {
 			...thrown.turing,
-			ink: rounded(0.44 + more * 0.12),
-			bleed: rounded((pressed - 0.5) * 0.3),
-			swell: rounded(0.1 + washed * 0.35),
-			sway: rounded(0.15 + swayed * 0.5),
+			ink: thousandths(0.44 + more * 0.12),
+			bleed: thousandths((pressed - 0.5) * 0.3),
+			swell: thousandths(0.1 + washed * 0.35),
+			sway: thousandths(0.15 + swayed * 0.5),
 			inkColoring:
 				colors.length > 2 && how < 0.45 ? (how < 0.27 ? "islands" : "patches") : "across",
 			drawnAs: drawn < 0.12 ? "dots" : drawn < 0.2 ? "lines" : "filled",

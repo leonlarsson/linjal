@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import type { TBox } from "#/doc/patterns/kinds/kindTypes";
-import type { gridTilesOf } from "#/editor/patterns/patternLink";
+import { type gridTilesOf } from "#/editor/patterns/patternLink";
 import { useArrows } from "#/ui/kit";
 
 import styles from "../PatternPage.module.css";

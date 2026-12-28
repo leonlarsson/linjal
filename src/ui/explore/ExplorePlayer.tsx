@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
-import type { IPatternPicture } from "#/editor/patterns/patternLink";
+import { type IPatternPicture } from "#/editor/patterns/patternLink";
 import { drawDisplayList } from "#/render/canvas/drawCanvas";
 import { usePatternList } from "#/render/playing/usePatternList";
 

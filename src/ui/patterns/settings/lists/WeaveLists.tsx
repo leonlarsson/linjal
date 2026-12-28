@@ -12,11 +12,11 @@ import {
 } from "#/doc/patterns/weave/weaveSettings";
 import { dealtStripes, newStripe, type TWeaveStripe } from "#/doc/patterns/weave/weaveStripes";
 import type { TPatternSettings } from "#/editor/commands/patterns";
+import { percentOf } from "#/lib/words";
 import { Button, ColorSwatch, Field, IconButton, OwnedFields, Tooltip } from "#/ui/kit";
 
 import { ItemFields, PickList, PickRow, withItem } from "../PickList";
 import { movedIn, RowGrip } from "../RowGrip";
-import { inPercent } from "../sharedWords";
 import { WeaveDraft } from "../WeaveDraft";
 
 import styles from "../PatternSettings.module.css";
@@ -52,7 +52,7 @@ export const WeaveStripes = ({ way, settings, keyOf, mirror, onChange }: IWeaveS
 		[
 			`${one.strandCount} ${one.strandCount === 1 ? "strand" : "strands"}`,
 			`color ${colorNumberOf(one)}`,
-			one.widthScale === 1 ? "" : `width ${inPercent(one.widthScale)}%`,
+			one.widthScale === 1 ? "" : `width ${percentOf(one.widthScale)}%`,
 			one.finish.enabled ? "own finish" : "",
 		]
 			.filter(Boolean)

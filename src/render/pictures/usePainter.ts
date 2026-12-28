@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import type { IPatternPicture } from "#/editor/patterns/patternLink";
+import { type IPatternPicture } from "#/editor/patterns/patternLink";
 
 import { startPatternWorker } from "../workers/startPatternWorker";
 

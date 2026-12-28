@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { cropOf, whyNoCrop } from "#/doc/patterns/shared/crop";
 import type { TPatternSettings } from "#/editor/commands/patterns";
 import type { TPatternView } from "#/editor/patterns/patternChoices";
-import type { IPatternPicture } from "#/editor/patterns/patternLink";
+import { type IPatternPicture } from "#/editor/patterns/patternLink";
 
 import type { ICropping } from "../handles/CropOverlay";
 import { usePictureHistory } from "../usePictureHistory";

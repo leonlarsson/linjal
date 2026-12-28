@@ -1,4 +1,4 @@
-import { clamp } from "#/lib/math";
+import { clamp, smooth } from "#/lib/math";
 
 /**
  * What stands and floats in a Pixel land, each from a recipe that's drawn for the height it has in
@@ -19,8 +19,6 @@ export const chanceOf = (seed: number, a: number, b = 0) => {
 
 	return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
 };
-
-const smooth = (t: number) => t * t * (3 - 2 * t);
 
 /** Hills and hollows along a line, one a unit apart, from 0 to 1. */
 export const waveOf = (seed: number, x: number) => {

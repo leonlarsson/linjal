@@ -1,11 +1,10 @@
 import { MOST_SPECTROGRAM_VOICES } from "#/doc/patterns/spectrogram/spectrogramSchema";
-import { clamp, lerp, mod, TAU, type TVec } from "#/lib/math";
+import { clamp, lerp, mod, TAU, type TVec, thousandths } from "#/lib/math";
 
 import {
 	freeIdIn,
 	type IPictureSize,
 	type IPlacedList,
-	keptShare,
 	percent,
 	type TSettings,
 } from "../settings/items";
@@ -410,13 +409,13 @@ export const placedVoicesOf = (
 	/** The same with its middle there. */
 	const withMiddle = (one: TSpectrogramVoice, x: number, y: number): TSpectrogramVoice => {
 		if (isNoise(one)) {
-			return { ...one, x: keptShare(x), y: keptShare(y) };
+			return { ...one, x: thousandths(x), y: thousandths(y) };
 		}
 
 		const { lane, pitch } = pitchDown(y);
 		const lowest = pitch / 2 ** (one.bend * waysOf(one).half);
 
-		return { ...one, x: keptShare(x), y: keptShare(downOf(lane, lowest)) };
+		return { ...one, x: thousandths(x), y: thousandths(downOf(lane, lowest)) };
 	};
 	/** Where its end is: as far on as it lasts, and as high as its pitch goes or its noise reaches. */
 	const endOf = (one: TSpectrogramVoice): TVec => {
@@ -435,7 +434,7 @@ export const placedVoicesOf = (
 	const withEnd = (one: TSpectrogramVoice, x: number, y: number): TSpectrogramVoice => {
 		const [at, down] = inSound(x, y);
 		const after = isRound ? mod(at - one.x + 0.25, 1) - 0.25 : x - onPicture(one.x, one.y)[0];
-		const length = keptShare(clamp(after * 2, 0.005, 1));
+		const length = thousandths(clamp(after * 2, 0.005, 1));
 		const { lane, pitch } = middleOfOne(one);
 		// Its end stays in the row it's in.
 		const high = clamp(lane + 1 - down * laneCount, 0.002, 1);
@@ -443,7 +442,7 @@ export const placedVoicesOf = (
 		if (isNoise(one)) {
 			const { height: from } = heightInRow(one.y, laneCount);
 
-			return { ...one, length, reach: keptShare(clamp((high - from) * 2, 0.01, 2)) };
+			return { ...one, length, reach: thousandths(clamp((high - from) * 2, 0.01, 2)) };
 		}
 
 		// Taken up or down, one that stays on its note no longer does.
@@ -455,9 +454,9 @@ export const placedVoicesOf = (
 			return { ...one, length };
 		}
 
-		const bend = keptShare(clamp(octaves / rest, -3, 3));
+		const bend = thousandths(clamp(octaves / rest, -3, 3));
 
-		return { ...bent, length, bend, y: keptShare(downOf(lane, pitch / 2 ** (bend * half))) };
+		return { ...bent, length, bend, y: thousandths(downOf(lane, pitch / 2 ** (bend * half))) };
 	};
 
 	return {

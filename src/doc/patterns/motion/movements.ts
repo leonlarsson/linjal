@@ -198,5 +198,3 @@ export const firstLampOf = ({ finishes }: TSettings) => {
 
 	return lamp ? { path: `finishes.${lamp.id}.x`, x: lamp.x } : null;
 };
-
-export const roundTo = (value: number, step: number) => Math.round(value / step) * step;

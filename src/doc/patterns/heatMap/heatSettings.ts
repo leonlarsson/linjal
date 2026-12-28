@@ -1,6 +1,7 @@
 import type { TPattern } from "#/doc/patterns/patternSchema";
+import { thousandths } from "#/lib/math";
 
-import { freeIdIn, keptShare, noGlow, percent, type TSettings } from "../settings/items";
+import { freeIdIn, noGlow, percent, type TSettings } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 const noPaths = ({ heat }: TSettings) => (heat.pathCount === 0 ? "There are no paths." : null);
@@ -277,14 +278,14 @@ export const newHotspot = (points: THotspot[], at?: { x: number; y: number }): T
 	const round = (share: number) => Math.round((0.5 + share * out) * 100) / 100;
 	const { x, y } = at ?? { x: round(Math.cos(turn)), y: round(Math.sin(turn)) };
 
-	return { id: freeIdIn(points, "p"), x: keptShare(x), y: keptShare(y), pull: 0.7 };
+	return { id: freeIdIn(points, "p"), x: thousandths(x), y: thousandths(y), pull: 0.7 };
 };
 
 /** A heat map with one of its placed hotspots moved. */
 export const withHotspotAt = (heat: TPattern["heat"], id: string, x: number, y: number) => ({
 	...heat,
 	points: heat.points.map((point) =>
-		point.id === id ? { ...point, x: keptShare(x), y: keptShare(y) } : point,
+		point.id === id ? { ...point, x: thousandths(x), y: thousandths(y) } : point,
 	),
 });
 

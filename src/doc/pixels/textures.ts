@@ -1,4 +1,6 @@
-import { clamp, hashAt, modulo, noiseAt } from "./field";
+import { mod } from "#/lib/math";
+
+import { clamp, hashAt, noiseAt } from "./field";
 import type { TMaterial } from "./ramps";
 
 /**
@@ -134,12 +136,12 @@ const inRows = (
 		row++;
 	}
 
-	const h = heights[modulo(row, heights.length)] ?? 4;
-	const own = widths[modulo(row, widths.length)] ?? 8;
+	const h = heights[mod(row, heights.length)] ?? 4;
+	const own = widths[mod(row, widths.length)] ?? 8;
 	const bricks = typeof own === "number" ? [own] : own;
 	const round = bricks.reduce((sum, w) => sum + w, 0);
 	const from =
-		Math.round((shift[modulo(row, shift.length)] ?? 0) * (bricks[0] ?? 8)) +
+		Math.round((shift[mod(row, shift.length)] ?? 0) * (bricks[0] ?? 8)) +
 		(jitter ? Math.floor(hashAt(row, 3, 5) * round) : 0);
 	const place = Math.floor((x - from) / round);
 	let x0 = from + place * round;
@@ -166,7 +168,7 @@ const inRows = (
 			}
 
 			if (x < x0 + cut(index)) {
-				const before = bricks[modulo(index - 1, bricks.length)] ?? w;
+				const before = bricks[mod(index - 1, bricks.length)] ?? w;
 
 				return inRect(
 					x,
@@ -262,7 +264,7 @@ const inPieces = (
 		inRect(x, y, u * s, v * s, w * s, h * s, hashAt(u, v, 31), w > h ? 0 : 1, gap);
 
 	if (kind === "herringbone") {
-		const k = modulo(i - j, 4);
+		const k = mod(i - j, 4);
 
 		return k < 2 ? piece(i - k, j, 2, 1) : piece(i, j - (3 - k), 1, 2);
 	}
@@ -271,7 +273,7 @@ const inPieces = (
 		const u = Math.floor(i / 2);
 		const v = Math.floor(j / 2);
 
-		return modulo(u + v, 2) === 0 ? piece(u * 2, j, 2, 1) : piece(i, v * 2, 1, 2);
+		return mod(u + v, 2) === 0 ? piece(u * 2, j, 2, 1) : piece(i, v * 2, 1, 2);
 	}
 
 	const u = Math.floor(i / 3) * 3;
@@ -309,7 +311,7 @@ const inCells = (
 	const row = Math.floor(y / h);
 
 	for (let j = row - 2; j <= row + 2; j++) {
-		const lean = modulo(j, 2) * 0.5;
+		const lean = mod(j, 2) * 0.5;
 		const column = Math.floor(x / w - lean);
 
 		for (let i = column - 2; i <= column + 2; i++) {
@@ -356,7 +358,7 @@ const inScales = (
 	const from = Math.floor(y / h);
 
 	for (let j = from - 1; j <= from + 1; j++) {
-		const lean = modulo(j, 2) * (w / 2);
+		const lean = mod(j, 2) * (w / 2);
 		const i = Math.floor((x - lean) / w);
 		const u = (x + 0.5 - lean - i * w) / w - 0.5;
 		const v = (y + 0.5 - j * h) / h;
@@ -487,7 +489,7 @@ export const texelAt = (
 	const isOther =
 		second &&
 		(second[1] < 0
-			? modulo(unit.parity, 2) === 1
+			? mod(unit.parity, 2) === 1
 			: hashAt(Math.floor(unit.id * 1e6), 7, 71) < second[1]);
 
 	if (isOther && second) {

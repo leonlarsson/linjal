@@ -1,10 +1,10 @@
 import { MOST_PIXEL_THINGS } from "#/doc/patterns/pixelLand/pixelLandSchema";
+import { thousandths } from "#/lib/math";
 
 import {
 	freeIdIn,
 	type IPictureSize,
 	type IPlacedList,
-	keptShare,
 	percent,
 	type TSettings,
 } from "../settings/items";
@@ -496,12 +496,12 @@ export const placedPixelThingsOf = (settings: TSettings): IPlacedList => {
 			const like = things.find((one) => one.id === pickedId && one.sort === what);
 			const added =
 				like && at
-					? { ...like, id, x: keptShare(at.x), y: keptShare(at.y) }
+					? { ...like, id, x: thousandths(at.x), y: thousandths(at.y) }
 					: newPixelThing(settings, things, id, what, at);
 
 			return { patch: withThings([...things, added]), id: added.id };
 		},
-		withMoved: (id, x, y) => withOne(id, { x: keptShare(x), y: keptShare(y) }),
+		withMoved: (id, x, y) => withOne(id, { x: thousandths(x), y: thousandths(y) }),
 		without: (id) => withThings(things.filter((one) => one.id !== id)),
 		withTip: (id, size, tip) => {
 			const one = things.find((thing) => thing.id === id);

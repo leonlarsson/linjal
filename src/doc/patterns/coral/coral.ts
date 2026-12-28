@@ -11,7 +11,7 @@ import {
 import type { TPaint } from "#/doc/schema/paint";
 import type { TShape } from "#/doc/schema/shape";
 import { mixColors } from "#/lib/color";
-import { clamp, type IBounds, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
+import { clamp, hundredths, type IBounds, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import { ownLinePaint, patternStrokeOf } from "../shared/marks";
@@ -957,8 +957,6 @@ export const whyNoCoralAngle = ({
 		: null;
 };
 
-const rounded = (value: number) => Math.round(value * 100) / 100;
-
 /** A random look of its own. */
 export const coralLook = <T extends Omit<TPattern, "box">>(
 	thrown: T,
@@ -973,20 +971,20 @@ export const coralLook = <T extends Omit<TPattern, "box">>(
 	const { reach, layout } = CORALS[variant];
 	const colors = isOwn < 0.9 ? sets[Math.floor(dealt * sets.length)].colors : thrown.colors;
 	const oddities: Partial<TCoral>[] = [
-		{ boxiness: rounded(0.6 + much * 0.4) },
-		{ twist: rounded((much < 0.5 ? -1 : 1) * (0.6 + (much % 0.5) * 0.8)) },
-		{ twist: rounded((much < 0.5 ? -1 : 1) * (0.6 + (much % 0.5) * 0.8)) },
-		{ relief: rounded(0.4 + much * 0.5) },
+		{ boxiness: hundredths(0.6 + much * 0.4) },
+		{ twist: hundredths((much < 0.5 ? -1 : 1) * (0.6 + (much % 0.5) * 0.8)) },
+		{ twist: hundredths((much < 0.5 ? -1 : 1) * (0.6 + (much % 0.5) * 0.8)) },
+		{ relief: hundredths(0.4 + much * 0.5) },
 		{ mirror: much < 0.4 ? "sides" : "four" },
 		{ symmetry: 3 + Math.floor(much * 6) },
 		{ layerCount: 4 + Math.floor(much * 5), layerGap: 0.1 },
-		{ fatness: rounded(0.6 + much * 0.35) },
-		{ fatness: rounded(-0.6 - much * 0.3) },
-		{ current: rounded(0.3 + much * 0.5) },
+		{ fatness: hundredths(0.6 + much * 0.35) },
+		{ fatness: hundredths(-0.6 - much * 0.3) },
+		{ current: hundredths(0.3 + much * 0.5) },
 		{ growsAt: "patches" },
 		{ growsAt: "tips", growthBias: 1 },
-		{ grown: rounded(0.35 + much * 0.35) },
-		{ bristleLength: rounded(0.5 + much), bristleSpacing: 1 },
+		{ grown: hundredths(0.35 + much * 0.35) },
+		{ bristleLength: hundredths(0.5 + much), bristleSpacing: 1 },
 	];
 
 	return {
@@ -999,9 +997,9 @@ export const coralLook = <T extends Omit<TPattern, "box">>(
 		colors,
 		coral: {
 			...thrown.coral,
-			reach: rounded((reach ?? 1) > 2 ? 0.55 : 0.4 + fills * 0.35),
-			fatness: rounded(-0.2 + fat * 0.4),
-			ripple: rounded(0.25 + waves * 0.35),
+			reach: hundredths((reach ?? 1) > 2 ? 0.55 : 0.4 + fills * 0.35),
+			fatness: hundredths(-0.2 + fat * 0.4),
+			ripple: hundredths(0.25 + waves * 0.35),
 			...(odd < 0.55 ? oddities[Math.floor((odd / 0.55) * oddities.length)] : {}),
 		},
 	};

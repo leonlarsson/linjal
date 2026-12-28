@@ -1,7 +1,6 @@
 import {
 	applyMatrix,
 	boundsOf,
-	clamp,
 	type IBounds,
 	IDENTITY,
 	multiply,
@@ -120,13 +119,6 @@ export const laid = (
 		...(sheet.clips && { clips: sheet.clips }),
 		items: items.map((item) => ({ ...item, matrix: multiply(sheet.matrix, item.matrix) })),
 	};
-};
-
-/** From 0 below `from` to 1 above `to`, soft at both ends. */
-export const smoothstep = (from: number, to: number, value: number) => {
-	const t = clamp((value - from) / (to - from), 0, 1);
-
-	return t * t * (3 - 2 * t);
 };
 
 /** Stops that ease from one end to the other, so a gradient has no edge to be seen. */

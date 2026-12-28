@@ -1,4 +1,4 @@
-import { parseColor } from "#/lib/color";
+import { rgbSharesOf } from "#/lib/color";
 import { clamp, lerp } from "#/lib/math";
 
 import {
@@ -31,12 +31,6 @@ export interface IScreenCell {
 	/** How much of a stroke's color its halo has at its brightest. */
 	halo: number;
 }
-
-export const rgbOf = (color: string): TRgb => {
-	const { r, g, b } = parseColor(color);
-
-	return [r / 255, g / 255, b / 255];
-};
 
 /**
  * The halo's color over a cell whose strokes are this bright: added to what's under it on a dark
@@ -85,8 +79,8 @@ const shareCovered = (one: ICellStroke, other: ICellStroke) => {
 /** What a cell comes to, from how bright its strokes are, each from 0 to 1. */
 const cellColorOf = ({ strokes, look, ground, count, heat, fade, halo }: IScreenCell) => {
 	const isDark = isDarkGround(ground);
-	const under = rgbOf(ground);
-	const colors = strokes.map(({ color, strength }) => ({ rgb: rgbOf(color), strength }));
+	const under = rgbSharesOf(ground);
+	const colors = strokes.map(({ color, strength }) => ({ rgb: rgbSharesOf(color), strength }));
 	// What each stroke adds to the glass in each step of its brightness; nothing, unlit.
 	const added = strokes.map((stroke) => [
 		[0, 0, 0],
@@ -105,7 +99,7 @@ const cellColorOf = ({ strokes, look, ground, count, heat, fade, halo }: IScreen
 			});
 
 			for (const layer of layers) {
-				const own = rgbOf(layer.color);
+				const own = rgbSharesOf(layer.color);
 				const [wide, high] = [
 					Math.min(width * layer.width, look.cell),
 					Math.min(length * layer.length, 1),
@@ -186,7 +180,7 @@ export interface IScreenColors {
 const colorsFor = (cell: IScreenCell): IScreenColors | null => {
 	const { strokes, ground } = cell;
 	const isDark = isDarkGround(ground);
-	const under = rgbOf(ground);
+	const under = rgbSharesOf(ground);
 	const colorOf = cellColorOf(cell);
 	// The middle of the last step is as bright as a stroke gets.
 	const step = 1 / cell.look.steps;

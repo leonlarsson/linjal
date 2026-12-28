@@ -1,6 +1,6 @@
 import { OpArtSchema, OpArtTunnelSchema, OpArtWarpSchema } from "#/doc/patterns/opArt/opArtSchema";
 import { lightnessOf } from "#/lib/color";
-import { clamp, mod, seededRandom, type TVec } from "#/lib/math";
+import { clamp, hundredths, mod, seededRandom, type TVec, thousandths } from "#/lib/math";
 
 import { withEngravingDealt } from "../engraving/engravingLook";
 import type { TPattern } from "../patternSchema";
@@ -48,9 +48,6 @@ export const WARP_ADDS = [
 	{ value: "roll", label: "Roll", hint: "Swells a strip across the picture." },
 	{ value: "wave", label: "Wave", hint: "Swings from side to side." },
 ];
-
-const hundredths = (value: number) => Math.round(value * 100) / 100;
-const thousandths = (value: number) => Math.round(value * 1000) / 1000;
 
 /** How far from the rest there's room for one more, as a share of the picture. */
 const ENOUGH_ROOM = 0.3;

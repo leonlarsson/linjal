@@ -1,4 +1,4 @@
-import { degToRad, type IBounds, seededRandom, type TVec } from "#/lib/math";
+import { degToRad, type IBounds, mod, seededRandom, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import {
@@ -47,8 +47,6 @@ export interface IMesh {
 	/** How long the lines along its cells are before they're the same again, where they never end. */
 	lineLength?: number;
 }
-
-const mod = (value: number, by: number) => ((value % by) + by) % by;
 
 /** Whether a place lies all but on one of the box's sides: neither on it nor clearly off it. */
 const isHairFromEdge = ([x, y]: TVec, { minX, minY, maxX, maxY }: IBounds) =>

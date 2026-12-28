@@ -1,3 +1,5 @@
+import { snapTo } from "#/lib/math";
+
 import { canTurnColors } from "../colors";
 import { movesOf } from "../engraving/engravingLook";
 import { patternKindOf } from "../kinds/kinds";
@@ -29,7 +31,6 @@ import {
 	orbitTurnsIn,
 	outAndBack,
 	outAndBackOf,
-	roundTo,
 	shimmerTurnsIn,
 	splitOf,
 	swaying,
@@ -131,7 +132,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			const { step = 0.1, most = Number.POSITIVE_INFINITY, adds } = BREATHS[kind] ?? {};
 			const to = adds ? from + amount / 100 : from * (1 + amount / 100);
 
-			return Math.min(roundTo(to, step), most);
+			return Math.min(snapTo(to, step), most);
 		},
 		(from, to, { kind }) =>
 			BREATHS[kind]?.adds
@@ -482,7 +483,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 				start: 1.5,
 			},
 		},
-		(from, amount) => Math.min(roundTo(from * amount, 0.1), 40),
+		(from, amount) => Math.min(snapTo(from * amount, 0.1), 40),
 		(from, to) => Math.round((to / from) * 10) / 10,
 	),
 	{
@@ -687,7 +688,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		trackFor: (settings, duration, { speed, amount }) => {
 			const { path, x } = firstLampOf(settings) ?? { path: "", x: 0.5 };
 			// Towards the side with more room for it.
-			const to = roundTo(x + (x > 0.5 ? -amount : amount) / 100, 0.001);
+			const to = snapTo(x + (x > 0.5 ? -amount : amount) / 100, 0.001);
 
 			return outAndBack(path, x, to, duration, speed);
 		},

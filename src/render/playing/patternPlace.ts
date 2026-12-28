@@ -1,6 +1,7 @@
 import {
 	applyMatrix,
 	boundsOf,
+	fractionOf,
 	type IBounds,
 	invert,
 	isEmptyBounds,
@@ -100,8 +101,6 @@ const isUpright = ([a, b, c, d]: TMatrix) => {
 	return a > 0 && Math.abs(a - d) <= hair && Math.abs(b) <= hair && Math.abs(c) <= hair;
 };
 
-const partOfPixel = (at: number) => at - Math.floor(at);
-
 /** The whole of a pattern as large as a view shows it, or as large as a picture may be. */
 export const wholeAt = (view: TMatrix, bounds: IBounds): IFramePlace => {
 	const { width, height } = rectOf(bounds);
@@ -109,7 +108,7 @@ export const wholeAt = (view: TMatrix, bounds: IBounds): IFramePlace => {
 
 	return {
 		scale: Math.min(scaleOf(view), most),
-		phase: [partOfPixel(view[4]), partOfPixel(view[5])],
+		phase: [fractionOf(view[4]), fractionOf(view[5])],
 		within: null,
 	};
 };
@@ -127,7 +126,7 @@ export const placeFor = (
 ): IFramePlace => {
 	const scale = scaleOf(matrix) * fineness;
 	const phase: TVec =
-		isUpright(matrix) && fineness === 1 ? [partOfPixel(matrix[4]), partOfPixel(matrix[5])] : [0, 0];
+		isUpright(matrix) && fineness === 1 ? [fractionOf(matrix[4]), fractionOf(matrix[5])] : [0, 0];
 	const pixelsOf = ({ width, height }: IRect) => width * height * scale * scale;
 	const whole = pixelsOf(rectOf(bounds));
 	const inView = pixelsOf(seen);

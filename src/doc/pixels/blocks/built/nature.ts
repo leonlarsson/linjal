@@ -1,7 +1,9 @@
+import { cross3, unit3 } from "#/lib/vector3";
+
 import type { IBlockRecipe } from "../../block";
 import type { TMaterial } from "../../ramps";
 import type { IMade, Model } from "../../solid/model";
-import { add, cross, type T3, unit } from "../../solid/vector";
+import { add, type T3 } from "../../solid/vector";
 
 import { letItSnow, madeOf, ROCK, SNOW } from "./kit";
 
@@ -20,7 +22,7 @@ const limb = (
 	const pieces = thick > 2 ? 3 : 2;
 
 	for (let i = 0; i < pieces; i++) {
-		heading = unit(
+		heading = unit3(
 			add(heading, [m.between(-0.3, 0.3), m.between(-0.3, 0.3), m.between(-0.05, 0.22)]),
 		);
 		const to = add(at, heading, length / pieces);
@@ -40,13 +42,13 @@ const limb = (
 		}
 
 		if (i === pieces - 1 || thick < 4) {
-			const side = unit(
-				cross(heading, unit([m.random() - 0.5, m.random() - 0.5, m.random() - 0.5])),
+			const side = unit3(
+				cross3(heading, unit3([m.random() - 0.5, m.random() - 0.5, m.random() - 0.5])),
 			);
 			limb(
 				m,
 				at,
-				unit(add(heading, side, m.between(0.6, 1.1))),
+				unit3(add(heading, side, m.between(0.6, 1.1))),
 				length * m.between(0.62, 0.8),
 				thick * 0.58,
 				bark,
@@ -60,13 +62,15 @@ const limb = (
 	}
 
 	if (thick >= 0.9) {
-		const side = unit(cross(heading, unit([m.random() - 0.5, m.random() - 0.5, m.random() - 0.5])));
+		const side = unit3(
+			cross3(heading, unit3([m.random() - 0.5, m.random() - 0.5, m.random() - 0.5])),
+		);
 
 		for (const by of [1, -1]) {
 			limb(
 				m,
 				at,
-				unit(add(heading, side, by * m.between(0.45, 0.9))),
+				unit3(add(heading, side, by * m.between(0.45, 0.9))),
 				length * m.between(0.66, 0.82),
 				thick * 0.62,
 				bark,
@@ -129,7 +133,7 @@ export const OLD_TREE: IBlockRecipe = {
 
 		for (let i = 0; i < 4; i++) {
 			const angle = (i / 4) * Math.PI * 2 + m.between(-0.4, 0.4);
-			const way = unit([Math.cos(angle), Math.sin(angle), m.between(0.7, 1.5)]);
+			const way = unit3([Math.cos(angle), Math.sin(angle), m.between(0.7, 1.5)]);
 			limb(m, [0, 0, tall * m.between(0.2, 0.26)], way, tall * 0.27, trunk * 0.5, bark, twigs);
 		}
 

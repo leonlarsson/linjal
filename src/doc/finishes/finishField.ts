@@ -1,4 +1,5 @@
 import type { IBounds } from "#/lib/math";
+import { hundredths } from "#/lib/math";
 
 import type { TPath, TSegment } from "../geometry/path";
 
@@ -65,8 +66,6 @@ const CROSSINGS: [number, number][][] = [
 	[],
 ];
 
-const rounded = (value: number) => Math.round(value * 100) / 100;
-
 /**
  * The area where a field is over a level, as closed loops to fill by the even-odd rule. Outside
  * its box nothing is over it, so every loop closes, along the box's edge if it has to.
@@ -100,8 +99,8 @@ export const areaOver = ({ x, y, step, values, across }: IField, level: number):
 		const share = first === OUTSIDE ? 1 : last === OUTSIDE ? 0 : (level - first) / (last - first);
 
 		return [
-			rounded(x + ((n % across) + (isUpright ? 0 : share)) * step),
-			rounded(y + (Math.floor(n / across) + (isUpright ? share : 0)) * step),
+			hundredths(x + ((n % across) + (isUpright ? 0 : share)) * step),
+			hundredths(y + (Math.floor(n / across) + (isUpright ? share : 0)) * step),
 		];
 	};
 	const path: TSegment[] = [];

@@ -18,7 +18,7 @@ import { FONT_IDS, type TFontId, type TShape, type TText } from "#/doc/schema/sh
 import { filledShapeFromPathData } from "#/doc/svg/svgPath";
 import { measurePath, sizedCurves, startOnPath } from "#/doc/text/textOnPath";
 import { keepOnHotReload } from "#/lib/hot";
-import { isEmptyBounds, type TVec } from "#/lib/math";
+import { isEmptyBounds, type TVec, thousandths } from "#/lib/math";
 
 import { changeAnimated } from "../animating/change";
 import { notify } from "../asking/toasts";
@@ -165,8 +165,6 @@ const wrapLine = (font: Font, line: string, options: ITextOptions, width: number
 	return lines;
 };
 
-const tidy = (value: number) => Math.round(value * 1000) / 1000;
-
 /** The letters of one row, each turned to follow the line under it. */
 const layoutOnPath = (font: Font, options: ITextOptions): ITextLayout => {
 	const onPath = options.onPath as NonNullable<TText["onPath"]>;
@@ -203,7 +201,7 @@ const layoutOnPath = (font: Font, options: ITextOptions): ITextLayout => {
 		const cos = Math.cos(angle);
 		const sin = Math.sin(angle);
 		const place = (px: number, py: number) =>
-			`${tidy(spot[0] + px * cos - py * sin)} ${tidy(spot[1] + px * sin + py * cos)}`;
+			`${thousandths(spot[0] + px * cos - py * sin)} ${thousandths(spot[1] + px * sin + py * cos)}`;
 		// Drawn around the middle of its own width, then turned and put on the line.
 		const d = glyph
 			.getPath(-advance / 2, 0, options.size)
@@ -224,7 +222,7 @@ const layoutOnPath = (font: Font, options: ITextOptions): ITextLayout => {
 
 		if (d !== "") {
 			letters.push({ character, d });
-			stands.push([tidy(middle), tidy(advance)]);
+			stands.push([thousandths(middle), thousandths(advance)]);
 		}
 	});
 	const xs = path.spots.map((spot) => spot[0]);

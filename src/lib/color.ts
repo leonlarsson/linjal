@@ -1,4 +1,5 @@
 import { clamp, lerp, mod } from "./math";
+import type { TVec3 } from "./vector3";
 
 /** A colour in sRGB: red, green and blue from 0 to 255, alpha from 0 to 1. */
 export interface IRgba {
@@ -294,3 +295,19 @@ export const contrastOf = (one: string, other: string) => {
 
 	return Math.max(a, b) / Math.min(a, b);
 };
+
+/** The red, green and blue of a color, each from 0 to 255. */
+export const rgbOf = (color: string): TVec3 => {
+	const { r, g, b } = parseColor(color);
+
+	return [r, g, b];
+};
+
+/** The red, green and blue of a color, each from 0 to 1. */
+export const rgbSharesOf = (color: string): TVec3 => {
+	const { r, g, b } = parseColor(color);
+
+	return [r / 255, g / 255, b / 255];
+};
+
+export const hexOfRgb = ([r, g, b]: Readonly<TVec3>) => toHex({ r, g, b, a: 1 });

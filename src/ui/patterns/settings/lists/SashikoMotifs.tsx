@@ -10,10 +10,10 @@ import {
 	type TChosenMotif,
 } from "#/doc/patterns/sashiko/sashikoSettings";
 import type { TPatternSettings } from "#/editor/commands/patterns";
+import { percentOf } from "#/lib/words";
 import { Button, OwnedFields, Tooltip } from "#/ui/kit";
 
 import { ItemFields, PickList, PickRow, withItem } from "../PickList";
-import { inPercent } from "../sharedWords";
 
 import styles from "../PatternSettings.module.css";
 
@@ -74,7 +74,7 @@ export const Motifs = ({ settings, keyOf, onChange }: IMotifsProps) => {
 		[
 			nameOf(motif),
 			share === 0 ? "never" : `${Math.round((share / all) * 100)}% of pieces`,
-			scale === 1 ? "" : `size ${inPercent(scale)}%`,
+			scale === 1 ? "" : `size ${percentOf(scale)}%`,
 		]
 			.filter(Boolean)
 			.join(" · ");

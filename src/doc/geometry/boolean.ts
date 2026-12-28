@@ -1,5 +1,5 @@
 import { addTo } from "#/lib/maps";
-import { distance, sub, type TVec } from "#/lib/math";
+import { clamp01, distance, sub, type TVec } from "#/lib/math";
 
 import { newId } from "../ids";
 import type { TEdge, TPoint, TShape } from "../schema/shape";
@@ -65,8 +65,6 @@ const slopeOnCurve = (curve: TCurve, t: number): TVec => {
 		a * (p1[1] - p0[1]) + b * (p2[1] - p1[1]) + c * (p3[1] - p2[1]),
 	];
 };
-
-const clamp01 = (value: number) => Math.min(Math.max(value, 0), 1);
 
 const boxOf = (curve: TCurve) => {
 	const xs = curve.map((point) => point[0]);

@@ -1,5 +1,7 @@
+import { mod } from "#/lib/math";
+
 import type { TSetting } from "../../block";
-import { hashAt, modulo } from "../../field";
+import { hashAt } from "../../field";
 import type { TMaterial } from "../../ramps";
 import { colorOfText, type TValues } from "../../settings";
 import { archOf, type IMade, type Model } from "../../solid/model";
@@ -57,7 +59,7 @@ export const stained =
 	(isLit: boolean): TLook =>
 	(u, v) => {
 		const pane = hashAt(Math.floor((u + 900) / 3), Math.floor((v + 900) / 4), 3);
-		const isLead = modulo(v, 4) < 0.9;
+		const isLead = mod(v, 4) < 0.9;
 		const of = pane > 0.88 ? "bloom" : pane > 0.76 ? "brick" : pane > 0.7 ? "cloth" : "light";
 		const shade = isLead ? 1 : pane > 0.7 ? 4.6 : pane > 0.35 ? 5 : 3.6;
 
@@ -68,7 +70,7 @@ export const stained =
 export const panes =
 	(isLit: boolean, wide = 4, tall = 6): TLook =>
 	(u, v) => {
-		const isBar = modulo(u, wide) < 1 || modulo(v, tall) < 1;
+		const isBar = mod(u, wide) < 1 || mod(v, tall) < 1;
 
 		if (!isLit) {
 			return isBar ? { of: "wood", shade: 3 } : { of: "water", shade: 1.6 };
@@ -78,7 +80,7 @@ export const panes =
 	};
 
 /** Slats laid sloping, as in a belfry. */
-export const slats: TLook = (_, v) => ({ shade: modulo(v, 3) < 1.2 ? 3.6 : 0.8 });
+export const slats: TLook = (_, v) => ({ shade: mod(v, 3) < 1.2 ? 3.6 : 0.8 });
 
 export interface IOpening {
 	/** Its foot's middle on a wall that faces x: how far out, along, up. */

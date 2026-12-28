@@ -9,13 +9,13 @@ import {
 } from "#/doc/slice/slice";
 
 import type { TPatternSettings } from "../commands/patterns";
+import { withStoredColors } from "../patterns/heldColors";
 import {
 	heldOfLink,
 	heldToLink,
 	PATTERN_LINK_VERSION,
 	settingsOfHeld,
 	settingsToHeld,
-	withStoredColors,
 } from "../patterns/patternLink";
 
 /**

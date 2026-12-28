@@ -15,11 +15,11 @@ import {
 	strokesIn,
 	type TScanlinesStroke,
 } from "#/doc/patterns/scanlines/scanlinesLook";
+import { percentOf } from "#/lib/words";
 
 import { BackToAuto } from "../BackToAuto";
 import { PlacedRows } from "../Placing";
 import { ScreenPictureSample } from "../samples/ScreenPictureSample";
-import { inPercent } from "../sharedWords";
 
 import { LineSample } from "./OneLineLists";
 import type { TUnplacedProps } from "./placedLists";
@@ -43,7 +43,7 @@ export const ScreenPictures = ({ settings, ...rest }: IOrbsProps) => {
 				hint="Puts one more thing on the screen."
 				nameOf={pictureNameOf}
 				textOf={({ picture, letter, size }) =>
-					`${picture === "letter" ? `${letter}, ` : ""}${inPercent(size)}% tall`
+					`${picture === "letter" ? `${letter}, ` : ""}${percentOf(size)}% tall`
 				}
 				autoColorOf={(picture) => lightColorOf({ ...picture, color: null }, settings)}
 				sampleOf={(picture) => (
@@ -78,7 +78,7 @@ export const ScreenBands = ({ settings, ...rest }: IOrbsProps) => {
 			hint="Puts one more band of light over the screen."
 			nameOf={() => "Band"}
 			textOf={({ height, strength }) =>
-				`${inPercent(height)}% tall, ${strength < 0 ? "dark" : "light"}`
+				`${percentOf(height)}% tall, ${strength < 0 ? "dark" : "light"}`
 			}
 			sampleOf={() => <LineSample path="M3 5H25M3 8H25M3 9H25M3 10H25M3 11H25" colors={colors} />}
 			onItemsChange={(bands) => rest.onChange({ scanlines: { ...scanlines, bands } })}
@@ -98,7 +98,7 @@ export const ScreenFaults = ({ settings, ...rest }: IOrbsProps) => {
 			itemSettings={SCREEN_FAULT_SETTINGS}
 			hint="Spoils a few more rows of the screen."
 			nameOf={() => "Fault"}
-			textOf={({ height, slide }) => `${inPercent(height)}% tall, slid ${inPercent(slide)}%`}
+			textOf={({ height, slide }) => `${percentOf(height)}% tall, slid ${percentOf(slide)}%`}
 			sampleOf={() => <LineSample path="M4 3H18M4 6H18M10 9H24M7 12H21" colors={colors} />}
 			onItemsChange={(faults) => rest.onChange({ scanlines: { ...scanlines, faults } })}
 		/>
@@ -119,7 +119,7 @@ export const ScreenGhosts = ({ settings, ...rest }: TUnplacedProps) => {
 			itemSettings={SCREEN_GHOST_SETTINGS}
 			hint="Leaves one more earlier picture on the screen, fading."
 			nameOf={() => "Ghost"}
-			textOf={({ strength }) => `${inPercent(strength)}% bright`}
+			textOf={({ strength }) => `${percentOf(strength)}% bright`}
 			sampleOf={() => <LineSample path="M9 3H17V11H9ZM12 5H20V13H12Z" colors={colors} />}
 			onItemsChange={(ghosts) => rest.onChange({ scanlines: { ...scanlines, ghosts } })}
 		/>
@@ -152,7 +152,7 @@ export const CellStrokes = ({ settings, ...rest }: TUnplacedProps) => {
 				autoColorOf={autoColorOf}
 				hint="Gives each cell one more stroke."
 				nameOf={() => "Stroke"}
-				textOf={({ width, drop }) => `${inPercent(width)}% wide, ${inPercent(drop)}% lower`}
+				textOf={({ width, drop }) => `${percentOf(width)}% wide, ${percentOf(drop)}% lower`}
 				sampleOf={(stroke) => (
 					<LineSample
 						path={`M${8 + stroke.x * 12} 2V14`}

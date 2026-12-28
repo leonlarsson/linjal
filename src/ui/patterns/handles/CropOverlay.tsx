@@ -17,8 +17,8 @@ import {
 } from "#/doc/patterns/shared/crop";
 import { boxInsideMargin } from "#/doc/patterns/sizes";
 import { spanOf } from "#/editor/canvas/pinch";
-import type { IPatternPicture } from "#/editor/patterns/patternLink";
-import { angleOf, clamp, lerp, radToDeg, type TVec } from "#/lib/math";
+import { type IPatternPicture } from "#/editor/patterns/patternLink";
+import { angleOf, clamp, lerp, radToDeg, type TVec, turnBetween } from "#/lib/math";
 import { usePainter } from "#/render/pictures/usePainter";
 import { Button, Icon, PlainSlider, type TIconName, useArrows } from "#/ui/kit";
 import { BottomBar } from "#/ui/shell/BottomBar";
@@ -285,9 +285,6 @@ type THeld =
 	| { what: "corner"; id: number; corner: TCropCorner; from: TVec; most: number; crop: TCrop }
 	| { what: "pinch"; from: TVec; span: number; last: number; turned: number; crop: TCrop };
 
-/** From one angle to another the short way, in degrees. */
-const shortWay = (from: number, to: number) => ((((to - from) % 360) + 540) % 360) - 180;
-
 /** The part of the frame that's left as its corner is pulled in or out, the one across held still. */
 interface IPulled {
 	corner: TCropCorner;
@@ -390,7 +387,7 @@ export const CropOverlay = ({ cropping, picture, room, whole, size, frame }: ICr
 		if (now.what === "pinch") {
 			const { span, middle } = spanOf(fingers.current);
 			const twist = twistOf();
-			now.turned += shortWay(now.last, twist);
+			now.turned += turnBetween(now.last, twist);
 			now.last = twist;
 			const past = Math.max(Math.abs(now.turned) - TWIST_START, 0) * Math.sign(now.turned);
 			const zoom = (zoomOfCrop(now.crop, size) * span) / now.span;

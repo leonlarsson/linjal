@@ -3,6 +3,7 @@ import { SPLIT_FIGURES } from "#/doc/patterns/splitColor/splitColorSchema";
 import { LETTERING } from "#/doc/starters/lettering";
 import { flattenSubpath, parsePathData } from "#/doc/svg/svgPath";
 import { lerp, TAU, type TVec } from "#/lib/math";
+import { cross3, dot3, unit3 } from "#/lib/vector3";
 
 /**
  * What Split color draws, about 1 tall with its middle at 0. Three sorts: flat ones and solid ones
@@ -221,17 +222,6 @@ const FLAT: Partial<Record<TSplitKind, (figure: TSplitFigure) => TVec[][]>> = {
 };
 
 const taken = (a: TPlace, b: TPlace): TPlace => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const dot = (a: TPlace, b: TPlace) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: TPlace, b: TPlace): TPlace => [
-	a[1] * b[2] - a[2] * b[1],
-	a[2] * b[0] - a[0] * b[2],
-	a[0] * b[1] - a[1] * b[0],
-];
-const unit = (a: TPlace): TPlace => {
-	const length = Math.hypot(...a) || 1;
-
-	return [a[0] / length, a[1] / length, a[2] / length];
-};
 
 /** A solid's side from its corners, which go round it clockwise as seen from outside. */
 const sideOf = (corners: TPlace[]): ISide => {
@@ -243,14 +233,14 @@ const sideOf = (corners: TPlace[]): ISide => {
 		],
 		[0, 0, 0],
 	);
-	const straight = unit(cross(taken(corners[1], corners[0]), taken(corners[2], corners[0])));
+	const straight = unit3(cross3(taken(corners[1], corners[0]), taken(corners[2], corners[0])));
 	// Whichever way its corners went round, it faces away from the solid's own middle.
 	const facing: TPlace =
-		dot(straight, middle) < 0 ? [-straight[0], -straight[1], -straight[2]] : straight;
+		dot3(straight, middle) < 0 ? [-straight[0], -straight[1], -straight[2]] : straight;
 	const up: TPlace = Math.abs(facing[1]) > 0.95 ? [0, 0, facing[1] > 0 ? -1 : 1] : [0, 1, 0];
-	const lean = dot(up, facing);
-	const down = unit(taken(up, [facing[0] * lean, facing[1] * lean, facing[2] * lean]));
-	const across = cross(down, facing);
+	const lean = dot3(up, facing);
+	const down = unit3(taken(up, [facing[0] * lean, facing[1] * lean, facing[2] * lean]));
+	const across = cross3(down, facing);
 
 	return {
 		facing,
@@ -258,7 +248,7 @@ const sideOf = (corners: TPlace[]): ISide => {
 			corners.map((at) => {
 				const off = taken(at, middle);
 
-				return [dot(off, across), dot(off, down)];
+				return [dot3(off, across), dot3(off, down)];
 			}),
 		],
 		placeOf: ([u, v]) => [
@@ -364,9 +354,9 @@ const tubed = (
 	round: number,
 ): TPlace => {
 	const at = lineAt(along);
-	const way = unit(taken(lineAt(along + 0.002), at));
-	const side = unit([-way[2], 0, way[0]]);
-	const up = cross(way, side);
+	const way = unit3(taken(lineAt(along + 0.002), at));
+	const side = unit3([-way[2], 0, way[0]]);
+	const up = cross3(way, side);
 	const turn = round * TAU;
 	const [c, s] = [Math.cos(turn) * reachAt(along), Math.sin(turn) * reachAt(along)];
 

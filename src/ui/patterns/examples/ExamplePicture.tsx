@@ -6,7 +6,7 @@ import {
 	type IPatternExample,
 	pictureOfExample,
 } from "#/editor/examples/patternExamples";
-import type { IPatternPicture } from "#/editor/patterns/patternLink";
+import { type IPatternPicture } from "#/editor/patterns/patternLink";
 import { drawDisplayList } from "#/render/canvas/drawCanvas";
 import { usePatternPicture, usePicturesWaiting } from "#/render/pictures/usePatternPicture";
 import { usePatternList } from "#/render/playing/usePatternList";

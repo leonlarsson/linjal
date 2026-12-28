@@ -14,10 +14,11 @@ import {
 } from "#/doc/patterns/city/cityThings";
 import type { TOwnSetting } from "#/doc/patterns/settings/kinds";
 import type { TPatternSettings } from "#/editor/commands/patterns";
+import { percentOf } from "#/lib/words";
 import { Button, ColorField, Field, SelectField } from "#/ui/kit";
 
 import { PlacedRows } from "../Placing";
-import { inPercent, MOST_COLORS, shareText } from "../sharedWords";
+import { MOST_COLORS, shareText } from "../sharedWords";
 
 import type { IOrbsProps } from "./RidgelineLists";
 
@@ -62,8 +63,8 @@ export const CityPlaces = ({ settings, ...rest }: IOrbsProps) => {
 			sampleOf={(place) => <CitySample place={place} colors={colors} />}
 			textOf={({ kind, height, reach }) =>
 				kind === "park" || kind === "lake"
-					? `${inPercent(reach)}% wide`
-					: `${inPercent(Math.abs(height))}% ${height < 0 ? "low" : "tall"}`
+					? `${percentOf(reach)}% wide`
+					: `${percentOf(Math.abs(height))}% ${height < 0 ? "low" : "tall"}`
 			}
 			onItemsChange={(places) => rest.onChange({ city: { ...city, places } })}
 		/>
@@ -246,7 +247,7 @@ export const CITY_THINGS: {
 		keywords: "cloud sky weather fog shadow size color",
 		hint: "Clouds over the city, each with its shadow. Add another lot for some of another size.",
 		textOf: (item) =>
-			`${shareText("amount")(item)}, ${inPercent((item as unknown as TCityClouds).size)}% large`,
+			`${shareText("amount")(item)}, ${percentOf((item as unknown as TCityClouds).size)}% large`,
 	},
 	{
 		list: "colorSets",

@@ -1,7 +1,8 @@
 import { CHARACTER_SET_NAMES } from "#/doc/finishes/asciiCharacters";
 import { MOST_ASCII_SCENES } from "#/doc/patterns/ascii/asciiSchema";
+import { thousandths } from "#/lib/math";
 
-import { freeIdIn, type IPlacedList, keptShare, percent, type TSettings } from "../settings/items";
+import { freeIdIn, type IPlacedList, percent, type TSettings } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import {
@@ -69,7 +70,10 @@ export const placedAsciiScenesOf = (settings: TSettings): IPlacedList => {
 	});
 	// The pattern's center moves the whole picture, so they're seen elsewhere than they're kept.
 	const [across, down] = settings.center.map((share) => share - 0.5);
-	const keptAt = (x: number, y: number) => ({ x: keptShare(x - across), y: keptShare(y - down) });
+	const keptAt = (x: number, y: number) => ({
+		x: thousandths(x - across),
+		y: thousandths(y - down),
+	});
 
 	return {
 		id: "asciiScenes",

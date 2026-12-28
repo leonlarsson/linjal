@@ -1,3 +1,5 @@
+import { rgbOf } from "#/lib/color";
+
 import { clamp } from "./field";
 
 /** How many shades a ramp has, from dark to light. */
@@ -284,15 +286,9 @@ export const PIXEL_PALETTES: readonly IPixelPalette[] = [
 	{ id: "blueprint", name: "Blueprint", ramps: ["#0f2747", "#1f4a80", "#5d93c9", "#cfe4f5"] },
 ];
 
-const colorOfHex = (hex: string): TColor => [
-	Number.parseInt(hex.slice(1, 3), 16),
-	Number.parseInt(hex.slice(3, 5), 16),
-	Number.parseInt(hex.slice(5, 7), 16),
-];
-
 /** A handful of colors, from dark to light, shared out over a ramp's shades. */
 export const rampOfHexes = (hexes: readonly string[]): TColor[] => {
-	const colors = hexes.map(colorOfHex);
+	const colors = hexes.map(rgbOf);
 
 	return Array.from(
 		{ length: SHADES },
@@ -308,7 +304,7 @@ export const OWN_SHADE = 4;
  * to the digit, as shade `OWN_SHADE`.
  */
 export const rampRound = (hex: string): string[] => {
-	const [lightness, vividness, hue] = lchOf(colorOfHex(hex));
+	const [lightness, vividness, hue] = lchOf(rgbOf(hex));
 
 	return Array.from({ length: SHADES }, (_, i) => {
 		if (i === OWN_SHADE) {

@@ -1,6 +1,6 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
-import type { IPatternPicture } from "#/editor/patterns/patternLink";
+import { type IPatternPicture } from "#/editor/patterns/patternLink";
 import { onSheet, shapeOfSheet } from "#/editor/patterns/prints";
 import type { IStretch } from "#/lib/keptLook";
 

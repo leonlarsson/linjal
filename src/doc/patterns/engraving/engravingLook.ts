@@ -6,7 +6,7 @@ import {
 	EngravingLightSchema,
 	EngravingSchema,
 } from "#/doc/patterns/engraving/engravingSchema";
-import { clamp, seededRandom, type TVec } from "#/lib/math";
+import { clamp, hundredths, seededRandom, type TVec, thousandths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 
@@ -56,9 +56,6 @@ export const FORM_ADDS = ENGRAVING_FORM_KINDS.map((value) => ({
 	value,
 	label: FORM_NAMES[value],
 }));
-
-const hundredths = (value: number) => Math.round(value * 100) / 100;
-const thousandths = (value: number) => Math.round(value * 1000) / 1000;
 
 /** What an engraving is made of before it's thrown or placed: things, lights, folds, a horizon. */
 type TComposition = Pick<TEngraving, "forms" | "lights" | "folds" | "horizon">;

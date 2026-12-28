@@ -6,7 +6,7 @@ import { pickedIn } from "#/doc/patterns/settings/itemLists";
 import type { IPlacedList } from "#/doc/patterns/settings/items";
 import { cropOf } from "#/doc/patterns/shared/crop";
 import type { TPatternSettings } from "#/editor/commands/patterns";
-import type { IPatternPicture } from "#/editor/patterns/patternLink";
+import { type IPatternPicture } from "#/editor/patterns/patternLink";
 
 import type { IPlacingOnPicture } from "../handles/PlaceHandles";
 import type { IPicturePlaces } from "../settings/Placing";

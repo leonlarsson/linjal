@@ -1,5 +1,6 @@
 import { labOf, parseColor, type TLab, toHex } from "#/lib/color";
 import { clamp, lerp } from "#/lib/math";
+import { dot3 } from "#/lib/vector3";
 
 import type { IDrawGroup } from "../display/drawList";
 import type { TPattern } from "../patterns/patternSchema";
@@ -27,8 +28,6 @@ interface ITone {
 	share: number;
 }
 
-const dot = (one: TLab, other: TLab) => one[0] * other[0] + one[1] * other[1] + one[2] * other[2];
-
 /** The way colors differ most, as a direction in OKLab that points to the dark. */
 const wayOfMost = (seen: ISeenColor[], whole: number): TLab => {
 	const labs = seen.map(({ color, share }) => ({ lab: labOf(color), share: share / whole }));
@@ -46,7 +45,7 @@ const wayOfMost = (seen: ISeenColor[], whole: number): TLab => {
 	let way: TLab = [-1, 0.02, 0.02];
 
 	for (let round = 0; round < 40; round++) {
-		const next = spread.map((row) => dot(row as TLab, way)) as TLab;
+		const next = spread.map((row) => dot3(row as TLab, way)) as TLab;
 		const long = Math.hypot(...next);
 
 		if (long < 1e-9) {
@@ -102,7 +101,7 @@ export const coversOf = (
 	}
 
 	const way = wayOfMost(colors, whole);
-	const placeOf = (color: string) => dot(labOf(color), way);
+	const placeOf = (color: string) => dot3(labOf(color), way);
 	const tones = colors
 		.map(({ color, share }) => ({ at: placeOf(color), share: share / whole }))
 		.sort((one, other) => one.at - other.at);

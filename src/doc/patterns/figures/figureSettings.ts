@@ -1,14 +1,8 @@
 import { FIGURE_WORDS, MOST_FIGURE_CARDS } from "#/doc/patterns/figures/figureSchema";
+import { thousandths } from "#/lib/math";
 
 import { oneColor } from "../sashiko/sashikoSettings";
-import {
-	freeIdIn,
-	type IPlacedList,
-	keptShare,
-	percent,
-	type TSettings,
-	USUAL_SIZE,
-} from "../settings/items";
+import { freeIdIn, type IPlacedList, percent, type TSettings, USUAL_SIZE } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { FIGURE_SHAPES, type TFigure, type TFigureSetting } from "./figureShapes";
@@ -138,13 +132,15 @@ export const placedFigureCardsOf = (settings: TSettings, picture = USUAL_SIZE): 
 			const added: TFigureCard = like
 				? { ...like, id, reading: (like.reading + 1) % 1000 }
 				: { ...newFigureCard(id), width: 0.4, height: 0.5 };
-			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+			const placed = at ? { ...added, x: thousandths(at.x), y: thousandths(at.y) } : added;
 
 			return { patch: withThem([...cards, placed]), id };
 		},
 		withMoved: (id, x, y) =>
 			withThem(
-				cards.map((one) => (one.id === id ? { ...one, x: keptShare(x), y: keptShare(y) } : one)),
+				cards.map((one) =>
+					one.id === id ? { ...one, x: thousandths(x), y: thousandths(y) } : one,
+				),
 			),
 		without: (id) => withThem(cards.filter((one) => one.id !== id)),
 	};

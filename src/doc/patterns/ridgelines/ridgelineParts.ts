@@ -1,6 +1,7 @@
 import type { TShape } from "#/doc/schema/shape";
-import { parseColor, toHex } from "#/lib/color";
+import { rgbOf } from "#/lib/color";
 import { clamp, lerp, seededRandom, type TVec } from "#/lib/math";
+import { lerp3 } from "#/lib/vector3";
 
 import type { TPattern } from "../patternSchema";
 import { rampOf } from "../shared/parts";
@@ -32,15 +33,6 @@ export const LONGEST_CURVE = 32;
 
 /** How many times finer than the places it's asked what hides what. */
 export const FINER = 4;
-
-export const smoothly = (from: number, to: number, value: number) => {
-	const t = clamp((value - from) / (to - from), 0, 1);
-
-	return t * t * (3 - 2 * t);
-};
-
-/** To a hundredth of a px, and never a zero with a minus sign. */
-export const rounded = (value: number) => Math.round(value * 100) / 100 + 0;
 
 /** Smooth noise in space from a seed: about -1 to 1, 0 on average, its bumps 1 apart. */
 export const spaceNoise = (seed: number) => {
@@ -182,20 +174,6 @@ export interface IStillLine {
 
 export type TRgb = [number, number, number];
 
-export const rgbOf = (color: string): TRgb => {
-	const { r, g, b } = parseColor(color);
-
-	return [r, g, b];
-};
-
-export const hexOf = ([r, g, b]: TRgb) => toHex({ r, g, b, a: 1 });
-
-export const mixed = (a: TRgb, b: TRgb, t: number): TRgb => [
-	lerp(a[0], b[0], t),
-	lerp(a[1], b[1], t),
-	lerp(a[2], b[2], t),
-];
-
 /** How many colors a run through the pattern's colors is worked out in. */
 const RAMP_STEPS = 64;
 
@@ -209,7 +187,7 @@ export const runOf = (colors: string[]) => {
 		const at = clamp(share, 0, 1) * RAMP_STEPS;
 		const from = Math.min(Math.floor(at), RAMP_STEPS - 1);
 
-		return mixed(ramp[from], ramp[from + 1], at - from);
+		return lerp3(ramp[from], ramp[from + 1], at - from);
 	};
 };
 
@@ -260,5 +238,3 @@ export interface IRimmed {
 	back: Pick<TShape, "points" | "edges">;
 	skyline: Float64Array | null;
 }
-
-export const distance = (a: TVec, b: TVec) => Math.hypot(a[0] - b[0], a[1] - b[1]);

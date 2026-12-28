@@ -6,7 +6,7 @@ import {
 	ScanlinesSchema,
 } from "#/doc/patterns/scanlines/scanlineSchema";
 import { parseColor, toHex } from "#/lib/color";
-import { clamp, seededRandom } from "#/lib/math";
+import { clamp, seededRandom, thousandths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 
@@ -19,8 +19,6 @@ import type { TScanlinesPicture } from "./scanlinePictures";
 
 type TScanlines = TPattern["scanlines"];
 type TWanted = Partial<Omit<TScanlinesPicture, "id">>;
-
-const thousandths = (value: number) => Math.round(value * 1000) / 1000;
 
 /** What a style is dealt by. */
 const throwsOf = (seed: number) => {

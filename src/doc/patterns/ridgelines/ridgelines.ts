@@ -3,8 +3,9 @@ import { makeGroup, newShapeOf, rectShape } from "#/doc/makers";
 import type { TStroke } from "#/doc/schema/look";
 import type { TPaint } from "#/doc/schema/paint";
 import type { TEdge, TShape } from "#/doc/schema/shape";
-import { withAlpha } from "#/lib/color";
-import { clamp } from "#/lib/math";
+import { hexOfRgb, rgbOf, withAlpha } from "#/lib/color";
+import { clamp, hundredths, smoothstep } from "#/lib/math";
+import { lerp3 } from "#/lib/vector3";
 
 import type { TPattern } from "../patternSchema";
 import { patternStrokeOf } from "../shared/marks";
@@ -21,14 +22,9 @@ import { landOf } from "./land";
 import { looksOf } from "./lineLooks";
 import { edgeOf, netBetween, netOf, pointOf } from "./net";
 import {
-	hexOf,
 	type ILine,
 	type IPlaces,
 	LONGEST_CURVE,
-	mixed,
-	rgbOf,
-	rounded,
-	smoothly,
 	type TRgb,
 	type TStretch,
 } from "./ridgelineParts";
@@ -105,11 +101,11 @@ const drawnLand = (options: TPattern, lines: ILine[], places: IPlaces): TShape[]
 		const colorAt = (at: number, height: number) => {
 			const color = looks.lineAt(line, at, height);
 
-			return shown < 1 ? mixed(air, color, shown) : color;
+			return shown < 1 ? lerp3(air, color, shown) : color;
 		};
 
 		return looks.isLinePlain
-			? { kind: "solid", color: hexOf(colorAt(0, 0)) }
+			? { kind: "solid", color: hexOfRgb(colorAt(0, 0)) }
 			: paintAlong(line, { from, to, breaks: options.lineColor ? [] : breaks }, colorAt);
 	};
 
@@ -120,7 +116,7 @@ const drawnLand = (options: TPattern, lines: ILine[], places: IPlaces): TShape[]
 
 		if (land.landFill === "flat") {
 			return looks.isLandPlain
-				? { kind: "solid", color: hexOf(looks.landAt(line, 0)) }
+				? { kind: "solid", color: hexOfRgb(looks.landAt(line, 0)) }
 				: paintAlong(line, { from: line.span[0], to: line.span[1], breaks: [] }, (at, height) =>
 						looks.litLandAt(line, at, height),
 					);
@@ -128,7 +124,7 @@ const drawnLand = (options: TPattern, lines: ILine[], places: IPlaces): TShape[]
 
 		const air = looks.airAt(line);
 		const colorAt = (height: number) =>
-			mixed(looks.landAt(line, height), air, 0.88 * (1 - smoothly(0, 0.6, height)));
+			lerp3(looks.landAt(line, height), air, 0.88 * (1 - smoothstep(0, 0.6, height)));
 		const shareOf = (height: number) =>
 			(line.base - height * line.rise - top) / Math.max(floor - top, 1e-6);
 		const highest = Math.max((line.base - top) / Math.max(line.rise, 1e-6), 0);
@@ -164,7 +160,10 @@ const drawnLand = (options: TPattern, lines: ILine[], places: IPlaces): TShape[]
 				edgeOf(idOf(), c, d, handleA && handleB ? { handleA: handleB, handleB: handleA } : {}),
 				edgeOf(idOf(), d, a),
 			],
-			fill: { kind: "solid", color: hexOf(mixed(looks.landAt(nearest, 0), rgbOf(colors[0]), 0.3)) },
+			fill: {
+				kind: "solid",
+				color: hexOfRgb(lerp3(looks.landAt(nearest, 0), rgbOf(colors[0]), 0.3)),
+			},
 		});
 	};
 
@@ -177,7 +176,7 @@ const drawnLand = (options: TPattern, lines: ILine[], places: IPlaces): TShape[]
 		const before = lines[i - 1];
 		const gap = next ? next.base - line.base : before ? line.base - before.base : shorter * 0.05;
 		const lowest = Math.max(...line.ys, ...(next?.ys ?? []));
-		const floor = rounded(lowest + Math.max(gap, 0) * (next ? 0.2 : 1) + 1);
+		const floor = hundredths(lowest + Math.max(gap, 0) * (next ? 0.2 : 1) + 1);
 		// The nearest ends where the front of the slab begins, if it has one.
 		const end = next ? null : front?.top;
 		const right = pointOf(idOf(), ...(end?.right ?? [xAt(line.span[1]), floor]));
@@ -221,7 +220,7 @@ const drawnLand = (options: TPattern, lines: ILine[], places: IPlaces): TShape[]
 				}),
 				stroke: patternStrokeOf(
 					{
-						lineWidth: rounded(options.lineWidth * (1 + land.widthGrowth) * rim.width),
+						lineWidth: hundredths(options.lineWidth * (1 + land.widthGrowth) * rim.width),
 						lineStyle: "solid",
 					},
 					{
@@ -298,13 +297,13 @@ const drawnLand = (options: TPattern, lines: ILine[], places: IPlaces): TShape[]
 	// All the lines in one shape, so they glow in one go however many there are.
 	const idOf = numberedIds("r");
 	const parts = lines.map((line, i) => {
-		const width = rounded(widthOf(line));
+		const width = hundredths(widthOf(line));
 		const air = looks.airAt(line);
 		const lookAt = (at: number): Partial<TEdge> => {
 			const height = line.heights[Math.round(at)];
-			const color = mixed(air, looks.lineAt(line, at, height), line.shown);
+			const color = lerp3(air, looks.lineAt(line, at, height), line.shown);
 
-			return { color: hexOf(color.map((value) => Math.round(value / 6) * 6) as TRgb), width };
+			return { color: hexOfRgb(color.map((value) => Math.round(value / 6) * 6) as TRgb), width };
 		};
 		const same = lookAt(0);
 		const lookOf = looks.isLinePlain ? () => same : lookAt;

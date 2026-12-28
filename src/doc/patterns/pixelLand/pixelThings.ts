@@ -1,5 +1,6 @@
 import type { TPattern } from "#/doc/patterns/patternSchema";
 import { PIXEL_THING_SORTS } from "#/doc/patterns/pixelLand/pixelLandSchema";
+import { thousandths } from "#/lib/math";
 
 /**
  * The things in a Pixel land: what the seed deals until somebody takes hold of one, and what
@@ -54,9 +55,6 @@ export const newThing = (
 	isFlipped: false,
 	...rest,
 });
-
-/** A place or a size, to a tenth of a percent. */
-export const sharesOf = (value: number) => Math.round(value * 1000) / 1000;
 
 /** A picture's measure, in whatever its sides are in: its height, less in one that's tall and narrow. */
 export const unitOf = (width: number, height: number) =>
@@ -256,8 +254,8 @@ export const newPixelThing = (
 	return newThing({
 		id,
 		sort,
-		x: sharesOf(x),
-		y: sharesOf(at?.y ?? down),
+		x: thousandths(x),
+		y: thousandths(at?.y ?? down),
 		size: SIZES[sort],
 		count: sort === "birds" ? 5 : 1,
 	});
@@ -282,5 +280,5 @@ export const sizeForTip = (
 ) => {
 	const size = ((stand - tip) * height) / unitOf(width, height) / reachOf(sort);
 
-	return sharesOf(Math.min(Math.max(size, 0.02), 1.5));
+	return thousandths(Math.min(Math.max(size, 0.02), 1.5));
 };

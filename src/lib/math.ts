@@ -199,3 +199,28 @@ export const hashToUnit = (text: string) => {
 
 	return (hash >>> 0) / 4294967296;
 };
+
+/** Rounded to three decimals, and never minus zero, which a file reads back as zero. */
+export const thousandths = (value: number) => Math.round(value * 1000) / 1000 + 0;
+
+/** Rounded to two decimals, and never minus zero. */
+export const hundredths = (value: number) => Math.round(value * 100) / 100 + 0;
+
+/** How far a value is from one number to another, easing in and out, 0 before and 1 after. */
+export const smoothstep = (from: number, to: number, value: number) =>
+	smooth((value - from) / (to - from));
+
+/** A share from 0 to 1 that starts and ends gently. */
+export const smooth = (share: number) => {
+	const t = clamp(share, 0, 1);
+
+	return t * t * (3 - 2 * t);
+};
+
+export const clamp01 = (value: number) => clamp(value, 0, 1);
+
+/** What's left of a number without its whole part. */
+export const fractionOf = (value: number) => value - Math.floor(value);
+
+/** The shorter way round from one angle to another, in degrees. */
+export const turnBetween = (from: number, to: number) => ((((to - from) % 360) + 540) % 360) - 180;

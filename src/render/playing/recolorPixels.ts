@@ -1,10 +1,4 @@
-type TColor = [number, number, number];
-
-const channelsOf = (hex: string): TColor => [
-	Number.parseInt(hex.slice(1, 3), 16),
-	Number.parseInt(hex.slice(3, 5), 16),
-	Number.parseInt(hex.slice(5, 7), 16),
-];
+import { rgbOf } from "#/lib/color";
 
 /** How finely colors are told apart: five bits of each channel. */
 const BITS = 5;
@@ -15,7 +9,7 @@ const BITS = 5;
  * enough to be shown until the real picture is there. The colors are `#rrggbb`.
  */
 export const recolorPixels = (pixels: Uint8ClampedArray, from: string[], to: string[]) => {
-	const [before, after] = [from.map(channelsOf), to.map(channelsOf)];
+	const [before, after] = [from.map(rgbOf), to.map(rgbOf)];
 	const steps = before.length - 1;
 	const known = new Int32Array(1 << (BITS * 3)).fill(-1);
 	const colorFor = (r: number, g: number, b: number) => {

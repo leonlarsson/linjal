@@ -13,7 +13,19 @@ import {
 	toHex,
 	withAlpha,
 } from "#/lib/color";
-import { add, boundsOf, clamp, dot, type IBounds, lerp, mod, scale, type TVec } from "#/lib/math";
+import {
+	add,
+	boundsOf,
+	clamp,
+	dot,
+	type IBounds,
+	lerp,
+	mod,
+	scale,
+	smooth,
+	type TVec,
+	thousandths,
+} from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import { ownLinePaint, patternStrokeOf } from "../shared/marks";
@@ -69,8 +81,6 @@ interface ILine {
 	dash: [number, number] | null;
 	isRound: boolean;
 }
-
-const kept = (n: number) => Math.round(n * 1000) / 1000 + 0;
 
 /* Shades: a strand is darker where it goes under, and light where it lies highest. */
 
@@ -239,7 +249,7 @@ interface IPiece extends IRun {
 const placeOn = (lay: ILay, middle: TVec, along: number, across: number): TVec => {
 	const [x, y] = add(middle, add(scale(lay.along, along), scale(lay.across, across)));
 
-	return [kept(x), kept(y)];
+	return [thousandths(x), thousandths(y)];
 };
 
 const looksSquare = (lay: ILay, { radius }: IPiece) => radius < ROUNDEST_UNSEEN * lay.desktopPx;
@@ -256,7 +266,7 @@ const linesOfPiece = (lay: ILay, middle: TVec, piece: IPiece): ILine[] => {
 			(run): ILine => ({
 				a: placeOn(lay, middle, run.from, offset + aside),
 				b: placeOn(lay, middle, run.to, offset + aside),
-				width: kept(wide),
+				width: thousandths(wide),
 				color,
 				dash: run.dash,
 				isRound,
@@ -632,7 +642,6 @@ const offEnds = ({ lap }: ILay, { floats }: IStrand, at: number) => {
 
 /** How far the ease of a soft streak's fade is along, at these shares of it: a line between them. */
 const FADE_STEPS = [0, 0.25, 0.5, 0.75, 1];
-const eased = (t: number) => t * t * (3 - 2 * t);
 
 /**
  * How a strand is colored along itself as the pattern flows and its colors turn, as stops for a
@@ -678,7 +687,7 @@ const colorsAlong = (
 		const coverAt = (along: number) => {
 			const away = Math.abs(mod(along - middle + period / 2, period) - period / 2);
 
-			return away >= half ? 0 : fade > 0 ? eased(clamp((half - away) / fade, 0, 1)) : 1;
+			return away >= half ? 0 : fade > 0 ? smooth(clamp((half - away) / fade, 0, 1)) : 1;
 		};
 
 		return [{ colorFrom: one.colorFrom, coverAt }];
@@ -799,7 +808,7 @@ const partsOfLoops = (lay: ILay, middle: TVec, pieces: IPiece[]) => {
 		const handle = (along: number, across: number): TVec => {
 			const [x, y] = add(scale(lay.along, along), scale(lay.across, across));
 
-			return [kept(x), kept(y)];
+			return [thousandths(x), thousandths(y)];
 		};
 		const edgeTo = (a: string, b: string, handleA: TVec | null, handleB: TVec | null) => {
 			edges.push({ id: idOf(), a, b, handleA, handleB, color: null, width: null, isHidden: false });

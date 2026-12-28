@@ -1,4 +1,6 @@
+import { rgbOf } from "#/lib/color";
 import type { TVec } from "#/lib/math";
+import { lerp3 } from "#/lib/vector3";
 
 import { newEffect } from "../animation/effects";
 import { topologyOf } from "../geometry/topology";
@@ -38,18 +40,6 @@ const randomFrom = (seed: number) => {
 		return state / 2147483647;
 	};
 };
-
-const rgbOf = (hex: string): TRgb => [
-	Number.parseInt(hex.slice(1, 3), 16),
-	Number.parseInt(hex.slice(3, 5), 16),
-	Number.parseInt(hex.slice(5, 7), 16),
-];
-
-const mixRgb = (a: TRgb, b: TRgb, t: number): TRgb => [
-	a[0] + (b[0] - a[0]) * t,
-	a[1] + (b[1] - a[1]) * t,
-	a[2] + (b[2] - a[2]) * t,
-];
 
 const hexOf = ([r, g, b]: TRgb) =>
 	`#${[r, g, b]
@@ -645,7 +635,7 @@ const glassOf = (brightness: number): TRgb => {
 	const at = Math.min(Math.max(brightness, 0), 1) * (GLASS.length - 1);
 	const below = Math.min(Math.floor(at), GLASS.length - 2);
 
-	return mixRgb(GLASS[below], GLASS[below + 1], at - below);
+	return lerp3(GLASS[below], GLASS[below + 1], at - below);
 };
 
 /** How close together the mesh's points sit at a point, in pixels: finest where the face is read. */

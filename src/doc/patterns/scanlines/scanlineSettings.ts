@@ -5,14 +5,13 @@ import {
 	ScanlinesGhostSchema,
 	ScanlinesStrokeSchema,
 } from "#/doc/patterns/scanlines/scanlineSchema";
-import { clamp } from "#/lib/math";
+import { clamp, thousandths } from "#/lib/math";
 
 import {
 	freeIdIn,
 	type IItemList,
 	type IPictureSize,
 	type IPlacedList,
-	keptShare,
 	percent,
 	type TSettings,
 } from "../settings/items";
@@ -495,16 +494,16 @@ export const placedPicturesOf = (settings: TSettings): IPlacedList => {
 			const id = freeIdIn(pictures, "p");
 			const like = pictures.find((one) => one.id === pickedId && one.picture === what);
 			const added = like && at ? { ...like, id } : newPicture(settings, id, what);
-			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+			const placed = at ? { ...added, x: thousandths(at.x), y: thousandths(at.y) } : added;
 
 			return { patch: withThem([...pictures, placed]), id };
 		},
-		withMoved: (id, x, y) => withOne(id, () => ({ x: keptShare(x), y: keptShare(y) })),
+		withMoved: (id, x, y) => withOne(id, () => ({ x: thousandths(x), y: thousandths(y) })),
 		without: (id) => withThem(pictures.filter((one) => one.id !== id)),
 		tipName: "Size",
 		withTip: (id, size, tip) =>
 			withOne(id, (one) => ({
-				size: keptShare(clamp((Math.abs(one.y - tip) * 2) / shorter(size), 0.02, 4)),
+				size: thousandths(clamp((Math.abs(one.y - tip) * 2) / shorter(size), 0.02, 4)),
 			})),
 	};
 };
@@ -529,12 +528,12 @@ export const placedRowsOf = <K extends "bands" | "faults">(
 		most: MOST_SCANLINES_BANDS,
 		withAdded: (at) => {
 			const added = makeOne(freeIdIn(items, key.charAt(0)));
-			const placed = at ? { ...added, y: keptShare(at.y) } : added;
+			const placed = at ? { ...added, y: thousandths(at.y) } : added;
 
 			return { patch: withThem([...items, placed]), id: added.id };
 		},
 		withMoved: (id, _, y) =>
-			withThem(items.map((one) => (one.id === id ? { ...one, y: keptShare(y) } : one))),
+			withThem(items.map((one) => (one.id === id ? { ...one, y: thousandths(y) } : one))),
 		without: (id) => withThem(items.filter((one) => one.id !== id)),
 	};
 };
@@ -557,7 +556,7 @@ export const strokeListOf = (settings: TSettings): IItemList => {
 			const added = ScanlinesStrokeSchema.parse({
 				...last,
 				id,
-				x: keptShare(((last?.x ?? 0) + 0.25) % 1),
+				x: thousandths(((last?.x ?? 0) + 0.25) % 1),
 			});
 
 			return { patch: withThem([...strokes, added]), id };
@@ -583,10 +582,10 @@ export const ghostListOf = ({ scanlines }: TSettings): IItemList => {
 			const added = ScanlinesGhostSchema.parse({
 				id: freeIdIn(ghosts, "g"),
 				...(last && {
-					x: keptShare(clamp(last.x + 0.03, -1, 1)),
+					x: thousandths(clamp(last.x + 0.03, -1, 1)),
 					y: last.y,
-					lag: keptShare(clamp(last.lag + 0.03, 0, 1)),
-					strength: keptShare(last.strength * 0.6),
+					lag: thousandths(clamp(last.lag + 0.03, 0, 1)),
+					strength: thousandths(last.strength * 0.6),
 				}),
 			});
 

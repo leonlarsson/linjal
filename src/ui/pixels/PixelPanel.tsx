@@ -16,6 +16,8 @@ import {
 	type TPixelShape,
 } from "#/editor/pixels/pictures";
 import { useEditor } from "#/editor/store/store";
+import { hundredths } from "#/lib/math";
+import { capitalized } from "#/lib/words";
 
 import {
 	Button,
@@ -30,7 +32,6 @@ import {
 	useArrows,
 } from "../kit";
 
-import { nameOfMaterial } from "./colorNames";
 import { Lights } from "./Lights";
 import { PixelLayerSettings } from "./PictureLayers";
 import { Sample } from "./Sample";
@@ -54,7 +55,7 @@ const Colors = ({ pixels }: { pixels: TPixels }) => {
 		: [...MATERIALS];
 	const isNew = ownColor !== null && !pixels.colors.some(({ id }) => id === ownColor.id);
 	const rows = [
-		...materials.map((id) => ({ id, name: isShared ? "Palette" : nameOfMaterial(id) })),
+		...materials.map((id) => ({ id, name: isShared ? "Palette" : capitalized(id) })),
 		...pixels.colors.map(({ id, name }) => ({ id, name: name || "Own color" })),
 		...(isNew ? [{ id: ownColor.id, name: ownColor.name }] : []),
 	].map((row) => {
@@ -170,12 +171,10 @@ const Palettes = ({ pixels }: { pixels: TPixels }) => {
 	);
 };
 
-const roundedOff = (value: number) => Math.round(value * 100) / 100;
-
 /** How many pixels a picture is, and how large they are on the page. */
 export const PixelSizeLine = ({ shape }: { shape: TPixelShape }) => {
 	const { width, height } = shape.pixels;
-	const [across, down] = pixelSizeOf(shape).map(roundedOff);
+	const [across, down] = pixelSizeOf(shape).map(hundredths);
 	const setDialog = useEditor((s) => s.setDialog);
 
 	return (

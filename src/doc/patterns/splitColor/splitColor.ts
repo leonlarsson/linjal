@@ -1,7 +1,8 @@
 import { makeGroup, newShape, rectShape } from "#/doc/makers";
 import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { lightnessOf } from "#/lib/color";
-import { clamp, lerp, TAU, type TVec } from "#/lib/math";
+import { clamp, lerp, smooth, TAU, type TVec } from "#/lib/math";
+import { lerp3 } from "#/lib/vector3";
 
 import type { TPattern } from "../patternSchema";
 import { ownLinePaint, patternStrokeOf } from "../shared/marks";
@@ -37,13 +38,6 @@ interface ILine {
 	/** For each place whether it's seen: above 0, and at 0 just where the line goes out of sight. */
 	sight?: number[];
 }
-
-/** A place on the way from one to another. */
-const mixed = (a: TPlace, b: TPlace, share: number): TPlace => [
-	lerp(a[0], b[0], share),
-	lerp(a[1], b[1], share),
-	lerp(a[2], b[2], share),
-];
 
 /** Keeps a figure's lines so few that they still move. */
 const MOST_ROWS = 260;
@@ -250,7 +244,7 @@ const angular = (lines: ILine[], { angularity, cornerCount }: TPattern["split"])
 					const from = Math.min(Math.floor(i), last);
 					const to = Math.min(from + 1, last);
 
-					return mixed(places[from], places[to], i - from);
+					return lerp3(places[from], places[to], i - from);
 				};
 
 				return {
@@ -259,9 +253,9 @@ const angular = (lines: ILine[], { angularity, cornerCount }: TPattern["split"])
 					places: places.map((place, i) => {
 						const from = Math.floor(i / step + 1e-9) * step;
 						const to = Math.min(from + step, last);
-						const straight = to > from ? mixed(at(from), at(to), (i - from) / (to - from)) : place;
+						const straight = to > from ? lerp3(at(from), at(to), (i - from) / (to - from)) : place;
 
-						return mixed(place, straight, angularity);
+						return lerp3(place, straight, angularity);
 					}),
 				};
 			});
@@ -559,12 +553,6 @@ const sightOf = (wound: IWound, { seenAt }: TView): ((place: TPlace) => number) 
 
 		return Math.min(near + SKIN - front, 1);
 	};
-};
-
-const smooth = (t: number) => {
-	const at = clamp(t, 0, 1);
-
-	return at * at * (3 - 2 * at);
 };
 
 /** A line on the page, and whether its last place joins its first. */

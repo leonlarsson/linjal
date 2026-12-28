@@ -1,4 +1,4 @@
-import { clamp, TAU, type TVec } from "#/lib/math";
+import { mod, smooth, TAU, type TVec } from "#/lib/math";
 
 import { type IPlot, type ITrack, ownRandom } from "./cityPlan";
 
@@ -117,14 +117,6 @@ export const roadsOf = (
 	}
 
 	return roads;
-};
-
-const mod = (value: number, by: number) => ((value % by) + by) % by;
-
-const eased = (t: number) => {
-	const at = clamp(t, 0, 1);
-
-	return at * at * (3 - 2 * at);
 };
 
 export interface ICar {
@@ -271,7 +263,7 @@ export const carsOn = (road: IRoad, { seed, flow, share, blockSize }: ITraffic):
 				const drives = (since - place * BEHIND) / DRIVE;
 
 				if (before) {
-					drive(before, here, place, eased(drives), { shade, deal });
+					drive(before, here, place, smooth(drives), { shade, deal });
 				} else if (drives >= 1) {
 					put(waitsAt(here, place), overAt(here.goesOn), [here.goesOn ? 1 : -1, 0], {
 						shade,

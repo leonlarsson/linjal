@@ -1,14 +1,13 @@
 import type { TGradientStop, TPaint } from "#/doc/schema/paint";
 import type { TEdge, TPoint } from "#/doc/schema/shape";
-import { clamp, lerp, type TVec } from "#/lib/math";
+import { hexOfRgb } from "#/lib/color";
+import { clamp, hundredths, lerp, type TVec } from "#/lib/math";
 
 import { curveAt, edgeOf, finelyBetween, leanOf, pointOf, yBetween } from "./net";
 import {
 	FINER,
-	hexOf,
 	type ILine,
 	type IPlaces,
-	rounded,
 	type TPiece,
 	type TRgb,
 	type TStretch,
@@ -189,8 +188,8 @@ export const curvesOf = (
 			const third = (next - at) / 3;
 			edges.push(
 				edgeOf(idOf(), point.id, end.id, {
-					handleA: [rounded(third * step), rounded(leanAt(at) * third)],
-					handleB: [rounded(-third * step), rounded(-leanAt(next) * third)],
+					handleA: [hundredths(third * step), hundredths(leanAt(at) * third)],
+					handleB: [hundredths(-third * step), hundredths(-leanAt(next) * third)],
 					...lookOf?.((at + next) / 2),
 				}),
 			);
@@ -327,7 +326,7 @@ export const paintOf = (
 	const kept = spots.filter((_, i) => isKept[i] === 1);
 	const stops: TGradientStop[] = kept.map(({ share, color }) => ({
 		offset: clamp(share, 0, 1),
-		color: hexOf(color),
+		color: hexOfRgb(color),
 	}));
 
 	if (stops.every((stop) => stop.color === stops[0].color)) {

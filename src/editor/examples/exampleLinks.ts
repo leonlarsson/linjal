@@ -1,6 +1,7 @@
 import { lettersOf, PATTERN_KIND_PAGES } from "#/doc/patterns/pages";
 import { APP_NAME } from "#/lib/app";
 import { colorWordsOf } from "#/lib/colorWords";
+import { listed } from "#/lib/words";
 
 import type { IShownExample } from "../patterns/kindShowcase";
 
@@ -53,13 +54,10 @@ export const examplesBeside = (
 /** How many of its colors a sentence names. */
 const MOST_COLORS_SAID = 4;
 
-const andOf = (words: string[]) =>
-	words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
-
 /** What an example's page says of itself where a link to it is shown: what it is and what to do with it. */
 export const wordsOfExample = ({ name, kind, seconds, settings }: IPatternExample) => {
 	const { word } = PATTERN_KIND_PAGES[kind];
-	const colors = andOf(colorWordsOf(settings.colors).slice(0, MOST_COLORS_SAID));
+	const colors = listed(colorWordsOf(settings.colors).slice(0, MOST_COLORS_SAID));
 
 	return {
 		title: `${name}, a free ${word} pattern`,

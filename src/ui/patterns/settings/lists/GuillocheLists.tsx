@@ -16,10 +16,10 @@ import {
 	ROSETTE_SETTINGS,
 	ribbonIdOf,
 } from "#/doc/patterns/guilloche/guillocheSettings";
+import { percentOf } from "#/lib/words";
 
 import { InkField, inkOfPart, partPathOf } from "../GuillocheParts";
 import { PlacedRows } from "../Placing";
-import { inPercent } from "../sharedWords";
 
 import { LineSample } from "./OneLineLists";
 import type { IOrbsProps } from "./RidgelineLists";
@@ -50,7 +50,7 @@ export const Rosettes = ({ settings, ...rest }: IOrbsProps) => {
 			itemSettings={ROSETTE_SETTINGS}
 			hint="Puts one more rosette where there's room for it, over those before it."
 			nameOf={rosetteNameOf}
-			textOf={({ petalCount, size }) => `${petalCount} petals, ${inPercent(size)}% wide`}
+			textOf={({ petalCount, size }) => `${petalCount} petals, ${percentOf(size)}% wide`}
 			sampleOf={(one) => (
 				<LineSample path={partPathOf.rosette(one)} colors={colors} ink={inkOfPart(one, colors)} />
 			)}
@@ -74,7 +74,7 @@ export const Ribbons = ({ settings, ...rest }: IOrbsProps) => {
 			hint="Runs one more ribbon from side to side, behind the rosettes."
 			idOf={ribbonIdOf}
 			nameOf={bandNameOf}
-			textOf={({ points, width }) => `${inPercent(width)}% wide, ${points.length} bends`}
+			textOf={({ points, width }) => `${percentOf(width)}% wide, ${points.length} bends`}
 			sampleOf={(one) => (
 				<LineSample path={partPathOf.band(one)} colors={colors} ink={inkOfPart(one, colors)} />
 			)}
@@ -98,7 +98,7 @@ export const GuillocheBorders = ({ settings, ...rest }: Omit<IOrbsProps, "list" 
 			itemSettings={BORDER_SETTINGS}
 			hint="Puts one more border inside those there are."
 			nameOf={bandNameOf}
-			textOf={({ width, inset }) => `${inPercent(width)}% wide, ${inPercent(inset)}% in`}
+			textOf={({ width, inset }) => `${percentOf(width)}% wide, ${percentOf(inset)}% in`}
 			sampleOf={(one) => (
 				<LineSample path={partPathOf.band(one)} colors={colors} ink={inkOfPart(one, colors)} />
 			)}
@@ -122,7 +122,7 @@ export const GuillocheFields = ({ settings, ...rest }: Omit<IOrbsProps, "list" |
 			itemSettings={FIELD_SETTINGS}
 			hint="Lays one more field of fine lines behind everything, across the last one."
 			nameOf={fieldNameOf}
-			textOf={({ angle, strength }) => `${Math.round(angle)}°, ${inPercent(strength)}% strong`}
+			textOf={({ angle, strength }) => `${Math.round(angle)}°, ${percentOf(strength)}% strong`}
 			sampleOf={(one) => (
 				<LineSample path={partPathOf.field(one)} colors={colors} ink={inkOfPart(one, colors)} />
 			)}

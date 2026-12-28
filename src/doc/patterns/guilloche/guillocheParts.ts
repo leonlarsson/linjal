@@ -5,7 +5,7 @@ import {
 	GuillocheRosetteSchema,
 } from "#/doc/patterns/guilloche/guillocheSchema";
 import type { TPattern } from "#/doc/patterns/patternSchema";
-import { clamp, seededRandom } from "#/lib/math";
+import { clamp, hundredths, seededRandom, thousandths } from "#/lib/math";
 
 import { throwOfId } from "../shared/parts";
 
@@ -21,9 +21,6 @@ export type TRosette = TGuilloche["rosettes"][number];
 export type TRibbon = TGuilloche["ribbons"][number];
 export type TBorder = TGuilloche["borders"][number];
 export type TField = TGuilloche["fields"][number];
-
-export const hundredths = (value: number) => Math.round(value * 100) / 100;
-export const thousandths = (value: number) => Math.round(value * 1000) / 1000;
 
 type TInput<T> = Partial<Omit<T, "inks">> & { id: string; inks?: number[] };
 const inked = <T extends { id: string; inks?: number[] }>({ inks = [], ...rest }: T) => ({

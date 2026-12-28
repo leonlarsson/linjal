@@ -1,7 +1,7 @@
 import { makeGroup } from "#/doc/makers";
 import type { TEdge, TShape } from "#/doc/schema/shape";
 import { lightnessOf, mixColors, shade, withAlpha } from "#/lib/color";
-import { clamp, degToRad, distance, lerp, lerpVec, mod, type TVec } from "#/lib/math";
+import { clamp, degToRad, distance, lerp, lerpVec, mod, smooth, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import { patternStrokeOf } from "../shared/marks";
@@ -52,13 +52,6 @@ const STRAND_STEP = 1.12;
 
 /** How many widths a stitch too short to be a line can have, up to its thread's. */
 const WIDTH_STEPS = 6;
-
-/** Eased from 0 to 1, and held there outside. */
-const smooth = (t: number) => {
-	const at = clamp(t, 0, 1);
-
-	return at * at * (3 - 2 * at);
-};
 
 /** How long a run of places is up to each of them. */
 const alongOf = (spots: TVec[]) => {

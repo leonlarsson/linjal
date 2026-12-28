@@ -1,3 +1,5 @@
+import { dot3, unit3 } from "#/lib/vector3";
+
 import type { IBlockImage } from "../block";
 import { clamp, ditherAt, noiseAt } from "../field";
 import { keepLately } from "../keep";
@@ -18,7 +20,7 @@ import {
 } from "./cast";
 import type { IModelLamp, Model } from "./model";
 import type { IFinish, IPlane, TSolid } from "./shapes";
-import { add, dot, type T3, unit } from "./vector";
+import { add, type T3 } from "./vector";
 
 /**
  * A model seen as a pixel picture. The camera looks down so that level edges run two pixels along for each
@@ -42,15 +44,15 @@ interface ICamera {
 export const CAMERAS = {
 	/** From above on its corner: down by 30 degrees, and a unit along a level edge is a pixel to the side. */
 	corner: {
-		toward: unit([1, 1, Math.sqrt(2 / 3)]),
+		toward: unit3([1, 1, Math.sqrt(2 / 3)]),
 		scale: Math.SQRT2,
-		sun: unit([0.62, -0.42, 0.9]),
+		sun: unit3([0.62, -0.42, 0.9]),
 	},
 	/**
 	 * From the ground some way off, a little to the right: x runs to the right and what faces "-y" is in
 	 * front. The sun is low, for a building in a landscape.
 	 */
-	front: { toward: unit([0.42, -1, 0.17]), scale: 1.09, sun: unit([0.8, -0.42, 0.5]) },
+	front: { toward: unit3([0.42, -1, 0.17]), scale: 1.09, sun: unit3([0.8, -0.42, 0.5]) },
 } satisfies Record<string, ICamera>;
 export type TCameraId = keyof typeof CAMERAS;
 
@@ -114,7 +116,7 @@ const SKY = Array.from({ length: SKY_LIGHTS }, (_, i): T3 => {
 	const out = Math.sqrt(1 - z * z);
 
 	return [Math.cos(angle) * out, Math.sin(angle) * out, Math.max(z, 0.2)];
-}).map(unit);
+}).map(unit3);
 /** How far a shade strays to dither into the next one. */
 const DOTS = 0.85;
 /** How much darker a place is that sees none of the sky. */
@@ -169,7 +171,7 @@ const findFacing = (solid: TSolid, face: number, x: number, y: number, z: number
 	const along = a * axis[0] + b * axis[1] + c * axis[2];
 	const [u, v, w] = [a - axis[0] * along, b - axis[1] * along, c - axis[2] * along];
 	// As much up or down as the face itself, but turned smoothly round.
-	const rise = dot(n, axis);
+	const rise = dot3(n, axis);
 	const by = Math.sqrt(1 - rise * rise) / (Math.sqrt(u * u + v * v + w * w) || 1);
 	faces(u * by + axis[0] * rise, v * by + axis[1] * rise, w * by + axis[2] * rise, way);
 };
@@ -515,8 +517,8 @@ export const photograph = (
 		darkens: floats ? undefined : new Float32Array(size),
 		lit: allLamps.length > 0 ? new Float32Array(size) : undefined,
 		lamps: lamps.map(({ at, reach }) => ({
-			x: Math.round(dot(at, view.right) * camera.scale * scale) - left,
-			y: Math.round(-dot(at, view.up) * camera.scale * scale) - top,
+			x: Math.round(dot3(at, view.right) * camera.scale * scale) - left,
+			y: Math.round(-dot3(at, view.up) * camera.scale * scale) - top,
 			reach: reach * scale,
 		})),
 	};
@@ -620,12 +622,12 @@ export const photograph = (
 			const { plane, finish } = faceOf(solid, face);
 			findFacing(solid, face, point[0], point[1], point[2]);
 			const n: T3 = [facing[0], facing[1], facing[2]];
-			const soft = unit([nx, ny, nz]);
+			const soft = unit3([nx, ny, nz]);
 			const off = plane ? add(point, plane.from, -1) : point;
 			const u = plane
-				? dot(off, plane.along) * scale
+				? dot3(off, plane.along) * scale
 				: (Math.atan2(point[1], point[0]) * 20) / Math.PI;
-			const v = plane ? dot(off, plane.up) * scale : point[2];
+			const v = plane ? dot3(off, plane.up) * scale : point[2];
 			let { of, shade } = finish;
 			let glows = finish.glows === true;
 			let [tx, ty] = [0, 0];
@@ -664,15 +666,15 @@ export const photograph = (
 				continue;
 			}
 
-			const isShadowed = dot(n, camera.sun) <= 0 || isHidden(sun, clear, 1);
+			const isShadowed = dot3(n, camera.sun) <= 0 || isHidden(sun, clear, 1);
 			image.shade[to] = shade - depth * HOLLOW - (isShadowed ? SHADOW : 0) + 0.8;
 
 			if (image.lit) {
 				image.lit[to] = lampsOn(allLamps, point, soft) * (1 - depth * 0.5);
 			}
 
-			image.nx[to] = dot(soft, view.right) + tx;
-			image.ny[to] = -dot(soft, view.up) + ty;
+			image.nx[to] = dot3(soft, view.right) + tx;
+			image.ny[to] = -dot3(soft, view.up) + ty;
 		}
 	}
 

@@ -8,9 +8,9 @@ import {
 	type TLineShape,
 } from "#/doc/patterns/oneLine/oneLineSettings";
 import { markColorsOf } from "#/doc/patterns/shared/parts";
+import { percentOf } from "#/lib/words";
 
 import { PlacedRows } from "../Placing";
-import { inPercent } from "../sharedWords";
 
 import type { IOrbsProps } from "./RidgelineLists";
 
@@ -66,7 +66,7 @@ export const LineShapes = ({ settings, ...rest }: IOrbsProps) => {
 			textOf={({ shape, size }) =>
 				shape === "hills"
 					? "all over"
-					: `${inPercent(size)}% ${shape === "band" ? "wide" : "large"}`
+					: `${percentOf(size)}% ${shape === "band" ? "wide" : "large"}`
 			}
 			sampleOf={({ shape }) => <LineSample path={LINE_SHAPE_PATHS[shape]} colors={colors} />}
 			onItemsChange={(focuses) => rest.onChange({ oneLine: { ...oneLine, focuses } })}
@@ -91,7 +91,7 @@ export const LinesBeside = ({
 			hint="Another line that keeps to this one all the way. A casing with an inline in it looks like a road."
 			nameOf={companionNameOf}
 			textOf={({ width, strength }) =>
-				`${inPercent(width)}% wide${strength < 1 ? `, ${inPercent(strength)}% strong` : ""}`
+				`${percentOf(width)}% wide${strength < 1 ? `, ${percentOf(strength)}% strong` : ""}`
 			}
 			sampleOf={({ style }) => <LineSample path={COMPANION_PATHS[style]} colors={colors} />}
 			onItemsChange={(companions) => rest.onChange({ oneLine: { ...oneLine, companions } })}

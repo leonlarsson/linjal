@@ -1,4 +1,5 @@
-import { clamp } from "#/lib/math";
+import { clamp, thousandths } from "#/lib/math";
+import { inPercent } from "#/lib/words";
 
 import type { TPattern } from "../patterns/patternSchema";
 import { placedListsOf } from "../patterns/settings/itemLists";
@@ -7,7 +8,6 @@ import {
 	type IItemList,
 	type IPictureSize,
 	type IPlacedList,
-	keptShare,
 } from "../patterns/settings/items";
 import type { IOwnNumber, TOwnSetting } from "../patterns/settings/kinds";
 import { isRepeating } from "../patterns/shared/repeats";
@@ -62,8 +62,6 @@ interface IFinishKind<K extends TFinishKind> {
 	/** What one more starts with, where that isn't how the schema has it. */
 	startsWith?: Partial<TFinishOf<K>>;
 }
-
-const inPercent = (share: number) => `${Math.round(share * 100)}%`;
 
 type TMore<T> = Partial<Omit<IOwnNumber<T>, "type" | "path" | "name" | "hint">>;
 
@@ -780,8 +778,8 @@ const newLamp = (lamps: TLamp[], at?: { x: number; y: number }): TLamp => {
 	return FinishLampSchema.parse({
 		...lamps.at(-1),
 		id: freeIdIn(lamps, "l"),
-		x: keptShare(clamp(x, -0.5, 1.5)),
-		y: keptShare(clamp(y, -0.5, 1.5)),
+		x: thousandths(clamp(x, -0.5, 1.5)),
+		y: thousandths(clamp(y, -0.5, 1.5)),
 	});
 };
 
@@ -849,7 +847,9 @@ const placedLampsOf = (settings: Pick<TSettings, "finishes">): IPlacedList | nul
 		},
 		withMoved: (id, x, y) =>
 			withThem(
-				lamps.map((one) => (one.id === id ? { ...one, x: keptShare(x), y: keptShare(y) } : one)),
+				lamps.map((one) =>
+					one.id === id ? { ...one, x: thousandths(x), y: thousandths(y) } : one,
+				),
 			),
 		without: (id) => withThem(lamps.filter((one) => one.id !== id)),
 	};
@@ -863,7 +863,9 @@ const splitMiddlesOf = ({ finishes }: Pick<TSettings, "finishes">): IPlacedList 
 		.map(({ id, x, y }) => ({ id, x, y }));
 	const withMoved = (id: string, x: number, y: number) => ({
 		finishes: finishes.map((one) =>
-			one.id === id && one.kind === "split" ? { ...one, x: keptShare(x), y: keptShare(y) } : one,
+			one.id === id && one.kind === "split"
+				? { ...one, x: thousandths(x), y: thousandths(y) }
+				: one,
 		),
 	});
 

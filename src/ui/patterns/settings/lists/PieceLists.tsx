@@ -35,6 +35,7 @@ import type { TSplitFigure } from "#/doc/patterns/splitColor/splitFigures";
 import { SPLIT_FIGURE_NAMES } from "#/doc/patterns/splitColor/splitLook";
 import { TURING_PLACE_NAMES } from "#/doc/patterns/turing/turing";
 import { TURING_PLACE_SETTINGS } from "#/doc/patterns/turing/turingSettings";
+import { percentOf } from "#/lib/words";
 
 import { BackToAuto } from "../BackToAuto";
 import { PlacedRows } from "../Placing";
@@ -49,7 +50,6 @@ import { ReadoutCardSample } from "../samples/ReadoutCardSample";
 import { SoundSample } from "../samples/SoundSample";
 import { SplitFigureSample } from "../samples/SplitFigureSample";
 import { TuringPlaceSample } from "../samples/TuringPlaceSample";
-import { inPercent } from "../sharedWords";
 
 import type { IOrbsProps } from "./RidgelineLists";
 
@@ -70,7 +70,7 @@ export const Sounds = ({ settings, ...rest }: IOrbsProps) => {
 				itemSettings={VOICE_SETTINGS}
 				hint="Puts one more sound in the picture."
 				nameOf={soundNameOf}
-				textOf={({ length }) => `${inPercent(length)}% long`}
+				textOf={({ length }) => `${percentOf(length)}% long`}
 				sampleOf={({ sound }) => <SoundSample sound={sound} colors={colors} />}
 				onItemsChange={(voices) => withVoices(false, voices)}
 			/>
@@ -344,7 +344,7 @@ export const SplitFigures = ({ settings, picture, ...rest }: IOrbsProps) => {
 				hint="Puts one more figure in the picture."
 				nameOf={({ figure }) => SPLIT_FIGURE_NAMES[figure]}
 				textOf={({ figure, letter, size }) =>
-					`${figure === "letter" ? `${letter}, ` : ""}${inPercent(size)}% tall`
+					`${figure === "letter" ? `${letter}, ` : ""}${percentOf(size)}% tall`
 				}
 				sampleOf={({ figure }) => <SplitFigureSample figure={figure} colors={colors} />}
 				onItemsChange={(figures) => withFigures(false, figures)}

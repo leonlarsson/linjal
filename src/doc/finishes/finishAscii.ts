@@ -1,5 +1,5 @@
 import { mixColors, parseColor, toHex } from "#/lib/color";
-import { clamp, invert, lerp, multiply, type TMatrix } from "#/lib/math";
+import { clamp, invert, lerp, multiply, type TMatrix, thousandths } from "#/lib/math";
 
 import type { IDrawGroup, IDrawItem } from "../display/drawList";
 import type { TMarkOutline } from "../geometry/path";
@@ -63,8 +63,6 @@ const strongest = (color: number[], paper: number[], share: number) => {
 };
 
 const hexOf = ([r, g, b]: number[]) => toHex({ r: r * 255, g: g * 255, b: b * 255, a: 1 });
-
-const thousandths = (value: number) => Math.round(value * 1000) / 1000 + 0;
 
 /** The smallest characters a picture of this size can be typed in, as the finish's `size` says them. */
 export const finestAsciiSize = (

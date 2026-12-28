@@ -1,17 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
+import { turnBetween } from "#/lib/math";
+
 import { allPlacedOf } from "../finishes/finishSettings";
 import { ShapeSchema } from "../schema/shape";
 
-import {
-	centerAt,
-	patternGripsOf,
-	pulledTo,
-	turnBetween,
-	turnedTo,
-	withPlaceCopied,
-} from "./grips";
+import { centerAt, patternGripsOf, pulledTo, turnedTo, withPlaceCopied } from "./grips";
 import { PATTERN_KINDS, patternKindOf } from "./kinds/kinds";
 import { makePattern } from "./makePattern";
 import { startingSettingsOf } from "./settings/simple";

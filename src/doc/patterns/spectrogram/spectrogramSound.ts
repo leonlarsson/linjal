@@ -1,5 +1,5 @@
 import type { TPattern } from "#/doc/patterns/patternSchema";
-import { clamp, lerp, seededRandom, TAU } from "#/lib/math";
+import { clamp, lerp, mod, seededRandom, TAU } from "#/lib/math";
 
 import { throwOfId } from "../shared/parts";
 
@@ -159,8 +159,6 @@ const layLine = (
 	}
 };
 
-const inRound = (column: number, columns: number) => ((column % columns) + columns) % columns;
-
 /** The stretches of pitch a voice is louder in, each going from one place to the next as it speaks. */
 const RESONANCES = [
 	{ from: 0.045, to: 0.17, width: 0.05, least: 1, most: 1 },
@@ -269,7 +267,7 @@ const laySung = (
 
 	for (let c = 0; c < length; c++) {
 		const share = (c + 0.5) / length;
-		const column = inRound(start + c, columns);
+		const column = mod(start + c, columns);
 		const wobble =
 			voice.wobble === 0
 				? 0
@@ -378,7 +376,7 @@ const layNoise = (
 		const lean = 0.03 * Math.sin(height * 31 + phase) + 0.02 * Math.sin(height * 83 + phase * 3);
 
 		for (let c = 0; c < lasting; c++) {
-			const at = r * columns + inRound(start + c, columns);
+			const at = r * columns + mod(start + c, columns);
 
 			if (isBeat) {
 				gust[at] += loud * dense * body * own * 0.9 * Math.exp(-c / holds);
@@ -416,7 +414,7 @@ const layNoise = (
 			const row = room.rowOfPitch(now * (1 + echo * 0.72));
 			const energy = note * Math.exp(-t * (0.8 + echo * 0.7) - echo * voice.echoFade * 2.4);
 			const rise = echo > 0 || Number.isNaN(was) ? 0 : row - was;
-			layLine(room, inRound(start + c, columns), row, energy, voice.thickness * 2.2, 0.03, rise);
+			layLine(room, mod(start + c, columns), row, energy, voice.thickness * 2.2, 0.03, rise);
 
 			if (echo === 0) {
 				was = row;

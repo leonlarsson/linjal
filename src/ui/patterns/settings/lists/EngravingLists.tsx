@@ -7,9 +7,9 @@ import {
 	HATCH_SETTINGS,
 	hatchListOf,
 } from "#/doc/patterns/engraving/engravingSettings";
+import { percentOf } from "#/lib/words";
 
 import { PlacedRows } from "../Placing";
-import { inPercent } from "../sharedWords";
 
 import { LineSample } from "./OneLineLists";
 import type { TUnplacedProps } from "./placedLists";
@@ -37,7 +37,7 @@ export const EngravingForms = ({ settings, ...rest }: IOrbsProps) => {
 			itemSettings={FORM_SETTINGS}
 			hint="Puts one more in the picture, lit and shaded with the rest. The larger a thing is, the nearer it stands."
 			nameOf={formNameOf}
-			textOf={({ size }) => `${inPercent(size)}% large`}
+			textOf={({ size }) => `${percentOf(size)}% large`}
 			sampleOf={({ kind }) => <LineSample path={FORM_PATHS[kind]} colors={colors} />}
 			whole={settings}
 			onItemsChange={(forms) => rest.onChange({ engraving: { ...engraving, forms } })}
@@ -58,7 +58,7 @@ export const EngravingLights = ({ settings, ...rest }: IOrbsProps) => {
 			hint="Lights everything from one more side. In a sky it's one more sun."
 			nameOf={() => "Light"}
 			textOf={({ strength, height }) =>
-				[strength !== 1 && `${inPercent(strength)}% bright`, `${inPercent(height)}% high`]
+				[strength !== 1 && `${percentOf(strength)}% bright`, `${percentOf(height)}% high`]
 					.filter(Boolean)
 					.join(", ")
 			}
@@ -101,7 +101,7 @@ export const Hatches = ({ settings, ...rest }: TUnplacedProps) => {
 			itemSettings={HATCH_SETTINGS}
 			hint="Lays one more set of lines across the others, where it's dark enough. The first carries the form."
 			nameOf={() => "Hatching"}
-			textOf={({ angle, startsAt }) => `${angle}°, from ${inPercent(startsAt)}% dark`}
+			textOf={({ angle, startsAt }) => `${angle}°, from ${percentOf(startsAt)}% dark`}
 			sampleOf={({ angle, spacing }) => (
 				<LineSample path={hatchPath(angle, spacing)} colors={colors} />
 			)}
@@ -125,7 +125,7 @@ export const Folds = ({ settings, ...rest }: TUnplacedProps) => {
 			itemSettings={FOLD_SETTINGS}
 			hint="Runs more of another size through those there are."
 			nameOf={() => list.name}
-			textOf={({ size, depth }) => `${inPercent(size)}% wide, ${inPercent(depth)}% deep`}
+			textOf={({ size, depth }) => `${percentOf(size)}% wide, ${percentOf(depth)}% deep`}
 			sampleOf={() => (
 				<LineSample
 					path="M0 6C4 1 6 1 9.3 6S15 11 18.6 6S25 1 28 6M0 11C4 6 6 6 9.3 11S15 16 18.6 11S25 6 28 11"

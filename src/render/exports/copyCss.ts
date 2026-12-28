@@ -1,6 +1,6 @@
 import { notify } from "#/editor/asking/toasts";
 import { type IPatternCss, patternCss } from "#/editor/patterns/patternCss";
-import type { IPatternPicture } from "#/editor/patterns/patternLink";
+import { type IPatternPicture } from "#/editor/patterns/patternLink";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 
 import { glassAsImage } from "./layerPicture";

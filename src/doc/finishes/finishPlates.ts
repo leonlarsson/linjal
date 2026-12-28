@@ -1,4 +1,4 @@
-import { lightnessOf, parseColor, toHex } from "#/lib/color";
+import { lightnessOf, parseColor, rgbSharesOf, toHex } from "#/lib/color";
 import {
 	around,
 	degToRad,
@@ -11,6 +11,7 @@ import {
 	type TVec,
 	translation,
 } from "#/lib/math";
+import { distance3, lerp3 } from "#/lib/vector3";
 
 import type { IDrawGroup, IDrawItem, IDrawLayer, IPrint } from "../display/drawList";
 import type { TResolvedPaint } from "../look/paint";
@@ -39,12 +40,6 @@ const CLEAR: TTones = [1, 1, 1];
 const NEAR_CLEAR = 0.985;
 const isClear = (tones: TTones) => tones.every((tone) => tone >= NEAR_CLEAR);
 
-const channelsOf = (color: string): TTones => {
-	const { r, g, b } = parseColor(color);
-
-	return [r / 255, g / 255, b / 255];
-};
-
 /** Paper darker than this is printed on with pale ink. */
 const DARK_PAPER = 0.5;
 /** What's under a picture that has no ground that could be paper: pale, or dark for a dark one. */
@@ -52,7 +47,7 @@ const PLAIN_PAPERS = { pale: "#fbf8f1", dark: "#0b0a0e" };
 
 /** Whether a color can be the paper: with only ink on it, any other has to come out of it still. */
 const isPaper = (color: string) => {
-	const tones = channelsOf(color);
+	const tones = rgbSharesOf(color);
 
 	return Math.min(...tones) > 0.72 || Math.max(...tones) < 0.4;
 };
@@ -124,19 +119,10 @@ interface IPress {
 	shares: TTones[];
 }
 
-const apart = (one: TTones, other: TTones) =>
-	Math.hypot(one[0] - other[0], one[1] - other[1], one[2] - other[2]);
-
 /** Colors no further apart than this are one ink: two near blacks on a plate each would part in white. */
 const SAME_INK = 0.16;
 const oneOfEach = (inks: TTones[]) =>
-	inks.filter((ink, i) => !inks.slice(0, i).some((one) => apart(one, ink) < SAME_INK));
-
-const lerpTones = (from: TTones, to: TTones, share: number): TTones => [
-	from[0] + (to[0] - from[0]) * share,
-	from[1] + (to[1] - from[1]) * share,
-	from[2] + (to[2] - from[2]) * share,
-];
+	inks.filter((ink, i) => !inks.slice(0, i).some((one) => distance3(one, ink) < SAME_INK));
 
 /** How far a color is from the nearest tint of an ink. */
 const offTintsOf = (ink: TTones, tones: TTones) => {
@@ -147,7 +133,7 @@ const offTintsOf = (ink: TTones, tones: TTones) => {
 		whole += (ink[i] - 1) ** 2;
 	}
 
-	return apart(tones, lerpTones(CLEAR, ink, Math.min(Math.max(along / (whole || 1), 0), 1)));
+	return distance3(tones, lerp3(CLEAR, ink, Math.min(Math.max(along / (whole || 1), 0), 1)));
 };
 
 /** The darkest a plate that prints only a part of a color is taken to be, so its part can be told. */
@@ -167,7 +153,7 @@ const ownPlates =
 		}
 
 		const near = inks.map(
-			(ink) => 1 / (offTintsOf(ink, tones) + 0.3 * apart(ink, tones) + 0.004) ** 2.6,
+			(ink) => 1 / (offTintsOf(ink, tones) + 0.3 * distance3(ink, tones) + 0.004) ** 2.6,
 		);
 		const all = near.reduce((sum, one) => sum + one, 0);
 
@@ -189,7 +175,7 @@ const wayOf = (tones: TTones): TTones => {
 };
 
 /** Three inks of nobody's in particular, for a picture that has fewer colors of its own. */
-const QUIET_INKS = ["#2f7f86", "#b5566a", "#c39a3c"].map((color) => wayOf(channelsOf(color)));
+const QUIET_INKS = ["#2f7f86", "#b5566a", "#c39a3c"].map((color) => wayOf(rgbSharesOf(color)));
 
 /**
  * Three inks for a picture that lean towards the colors it has, those furthest from each other, so
@@ -252,7 +238,7 @@ const paperFor = (groups: IDrawGroup[], sheet: IFinishSheet, bare: number): stri
 		return ground;
 	}
 
-	const tones = sheet.colors.map(channelsOf);
+	const tones = sheet.colors.map(rgbSharesOf);
 	const [r, g, b] = [0, 1, 2].map(
 		(i) => (tones.reduce((sum, one) => sum + one[i], 0) / Math.max(tones.length, 1)) * 255,
 	);
@@ -268,9 +254,9 @@ const pressOf = (
 ): IPress => {
 	const paper = finish.paperColor ?? paperFor(groups, sheet, bare);
 	const isDark = lightnessOf(paper) < DARK_PAPER;
-	const under = channelsOf(paper);
+	const under = rgbSharesOf(paper);
 	const inks = sheet.colors
-		.map((color) => tonesOn(channelsOf(color), under, isDark))
+		.map((color) => tonesOn(rgbSharesOf(color), under, isDark))
 		.filter((tones) => !isClear(tones));
 	const own = oneOfEach(inks);
 
@@ -425,7 +411,7 @@ export const misprinted = (
 	const { box, unit, matrix } = sheet;
 	const press = pressOf(finish, groups, sheet, bare);
 	const { paper, isDark, platesOf: separate } = press;
-	const under = channelsOf(paper);
+	const under = rgbSharesOf(paper);
 	const middle: TVec = [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2];
 	const places = placesOf(finish, press.count);
 	const shift = finish.shift * unit;
@@ -494,7 +480,7 @@ export const misprinted = (
 		let made = known.get(key);
 
 		if (!made) {
-			made = separate(tonesOn(channelsOf(color), isAdded ? [0, 0, 0] : under, isDark));
+			made = separate(tonesOn(rgbSharesOf(color), isAdded ? [0, 0, 0] : under, isDark));
 			known.set(key, made);
 		}
 

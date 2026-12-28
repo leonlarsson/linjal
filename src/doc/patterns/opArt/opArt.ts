@@ -11,7 +11,7 @@ import { OpArtWarpSchema } from "#/doc/patterns/opArt/opArtSchema";
 import type { TPaint } from "#/doc/schema/paint";
 import type { TShape } from "#/doc/schema/shape";
 import { lightnessOf, mixColors, withAlpha } from "#/lib/color";
-import { clamp, type IBounds, lerp, TAU, type TVec } from "#/lib/math";
+import { clamp, type IBounds, lerp, smooth, TAU, type TVec, thousandths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import {
@@ -145,8 +145,7 @@ const bendsOf = (options: TPattern): { bend: IBend; warp: TWarp }[] => {
 	});
 };
 
-const rounded = (value: number) => Math.round(value * 1000) / 1000 + 0;
-const roundedVec = ([x, y]: TVec): TVec => [rounded(x), rounded(y)];
+const roundedVec = ([x, y]: TVec): TVec => [thousandths(x), thousandths(y)];
 
 /** One shape of many outlines, all of one paint; an empty one is kept, so none comes and goes. */
 const inkedShape = (name: string, loops: ILoop[], fill: TPaint, box: IBounds) => {
@@ -215,8 +214,6 @@ const loopsOf = (parts: IInked[]) => parts.flatMap(({ loop }) => loop ?? []);
 const ACCENT_STEPS = 14;
 /** How far out from its middle that color reaches, as a share of the warp. */
 const ACCENT_REACH = 0.78;
-
-const smooth = (t: number) => t * t * (3 - 2 * t);
 
 export const opArtIn = (options: TPattern): IPatternMade => {
 	const { box, opArt, colors } = options;

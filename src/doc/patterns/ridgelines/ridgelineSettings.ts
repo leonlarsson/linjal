@@ -8,13 +8,13 @@ import {
 	RidgelinesRimSchema,
 } from "#/doc/patterns/ridgelines/ridgelineSchema";
 import { lightnessOf } from "#/lib/color";
+import { thousandths } from "#/lib/math";
 
 import { oneColor } from "../sashiko/sashikoSettings";
 import {
 	freeIdIn,
 	type IItemList,
 	type IPlacedList,
-	keptShare,
 	noGlow,
 	percent,
 	type TSettings,
@@ -498,7 +498,7 @@ export const newOrb = (
 		// The first stands on the horizon, a little of it behind the land.
 		const y = Math.max(roomAbove - 0.14, 0.12);
 
-		return { ...made, x: keptShare(at?.x ?? 0.5), y: keptShare(at?.y ?? y) };
+		return { ...made, x: thousandths(at?.x ?? 0.5), y: thousandths(at?.y ?? y) };
 	}
 
 	const largest = orbs.reduce((best, orb) => (orb.size > best.size ? orb : best));
@@ -564,8 +564,8 @@ export const newOrb = (
 		...made,
 		size,
 		tone,
-		x: keptShare(x),
-		y: keptShare(y),
+		x: thousandths(x),
+		y: thousandths(y),
 		halo: Math.round(largest.halo * 70) / 100,
 		shine: Math.round(largest.shine * 60) / 100,
 		slopeLight: Math.round(largest.slopeLight * 50) / 100,
@@ -654,7 +654,7 @@ export const placedOrbsOf = (settings: TSettings): IPlacedList => {
 		withMoved: (id, x, y) =>
 			withOrbs(
 				ridgelines.orbs.map((orb) =>
-					orb.id === id ? { ...orb, x: keptShare(x), y: keptShare(y), isPlaced: true } : orb,
+					orb.id === id ? { ...orb, x: thousandths(x), y: thousandths(y), isPlaced: true } : orb,
 				),
 			),
 		without: (id) => withOrbs(ridgelines.orbs.filter((orb) => orb.id !== id)),

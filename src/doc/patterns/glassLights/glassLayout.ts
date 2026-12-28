@@ -6,7 +6,7 @@ import {
 	type GlassLightsSchema,
 	MOST_GLASS_PIECES,
 } from "#/doc/patterns/glassLights/glassLightSchema";
-import { clamp, seededRandom, TAU, type TVec } from "#/lib/math";
+import { clamp, seededRandom, TAU, type TVec, thousandths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 
@@ -18,8 +18,6 @@ export const newGlassLight = (id: string, size = 0.4): TGlassLight =>
 	GlassLightSchema.parse({ id, size });
 
 type TPlaced = Pick<TGlassLight, "x" | "y" | "size"> & Partial<TGlassLight>;
-
-const rounded = (n: number) => Math.round(n * 1000) / 1000 + 0;
 
 /** The pieces of a pattern: its own, or those the seed deals for its style. */
 export const glassLightsIn = ({
@@ -37,9 +35,9 @@ export const glassLightsIn = ({
 	const shorter = Math.min(wide, tall);
 	/** A place in shorter sides from the picture's middle, as shares of the picture. */
 	const placed = ([x, y]: TVec, size: number, rest: Partial<TGlassLight> = {}): TPlaced => ({
-		x: rounded(0.5 + (x * shorter) / wide),
-		y: rounded(0.5 + (y * shorter) / tall),
-		size: rounded(size),
+		x: thousandths(0.5 + (x * shorter) / wide),
+		y: thousandths(0.5 + (y * shorter) / tall),
+		size: thousandths(size),
 		...rest,
 	});
 	const [halfWide, halfTall] = [wide / shorter / 2, tall / shorter / 2];
@@ -121,7 +119,7 @@ export const glassLightsIn = ({
 				let [size, x, y] = [0.92, 0, 0];
 
 				return Array.from({ length: most }, (_, i) => {
-					const one = placed([x, y], size, { angle: rounded(i * 24), rim: 0.8 });
+					const one = placed([x, y], size, { angle: thousandths(i * 24), rim: 0.8 });
 					const next = size * (0.66 + thrown[i][1] * 0.18);
 					const way = thrown[0][2] * TAU + i * 0.35;
 					const step = ((size - next) / 2) * 0.86;
@@ -180,7 +178,7 @@ export const glassLightsIn = ({
 					const x = spread * (2 * t ** 0.8 - 1) * 0.92;
 
 					return placed([x, rise * Math.cos(t * Math.PI * 1.15) * 1.3], grown, {
-						angle: rounded(i * 14),
+						angle: thousandths(i * 14),
 					});
 				});
 			}
@@ -199,7 +197,7 @@ export const glassLightsIn = ({
 
 	return laid().map((one, i) =>
 		GlassLightSchema.parse({
-			colorShift: i === 0 ? 0 : rounded(thrown[i][21]),
+			colorShift: i === 0 ? 0 : thousandths(thrown[i][21]),
 			angle: i === 0 ? 0 : Math.round((thrown[i][22] - 0.5) * 80),
 			// Leaning a little each, but for those that lie in one another.
 			turn: i === 0 || variant === "nested" ? 0 : Math.round((thrown[i][22] - 0.5) * 80),
@@ -253,8 +251,8 @@ export const glassLightsLook = <T extends Omit<TPattern, "box">>(
 		colors: isOwn < 0.97 ? sets[Math.floor(dealt * sets.length)].colors : thrown.colors,
 		glassLights: {
 			...thrown.glassLights,
-			litShare: rounded(clamp(0.25 + lit * 0.45, 0, 1)),
-			split: rounded(0.2 + split * 0.4),
+			litShare: thousandths(clamp(0.25 + lit * 0.45, 0, 1)),
+			split: thousandths(0.2 + split * 0.4),
 			shape,
 			...(warp < bends ? warps[Math.floor((warp / bends) * warps.length)] : {}),
 		},

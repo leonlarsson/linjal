@@ -1,5 +1,5 @@
 import type { TMap, TMapLand, TMapPiece } from "#/doc/patterns/map/mapSchema";
-import { clamp, lerp, seededRandom, type TVec } from "#/lib/math";
+import { clamp, lerp, seededRandom, smooth, type TVec } from "#/lib/math";
 
 import { turnOf } from "../coral/coralGrowth";
 import type { IContourGrid } from "../shared/marks";
@@ -54,10 +54,9 @@ const PAST = 0.14;
 const MOST_COARSE = 6000;
 const MOST_FINE = 46_000;
 
-const smoothly = (t: number) => t * t * (3 - 2 * t);
 /** From 0 to 1 as a value goes from one end to the other. */
 const ramp = (value: number, from: number, to: number) =>
-	smoothly(clamp((value - from) / (to - from), 0, 1));
+	smooth(clamp((value - from) / (to - from), 0, 1));
 
 /** How far the land is pushed up at a place: below 0 it's sea. */
 const upliftOf = ({ width, height, seed, land, roughness, pieces }: IMapWants) => {
@@ -526,7 +525,7 @@ const makeLand = (wants: IMapWants): IMapLand => {
 			const at = value * (4 + steps);
 			const floor = Math.floor(at);
 			const by = clamp((at - floor - 0.7) / 0.3, 0, 1);
-			value = lerp(value, (floor + smoothly(by)) / (4 + steps), Math.min(terraces * 1.6, 1));
+			value = lerp(value, (floor + smooth(by)) / (4 + steps), Math.min(terraces * 1.6, 1));
 		}
 
 		return value;

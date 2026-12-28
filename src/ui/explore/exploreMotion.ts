@@ -1,4 +1,5 @@
 import type { ISize } from "#/doc/artboard";
+import { clamp01 } from "#/lib/math";
 
 /**
  * Where everything on Explore's walls is while it moves between two of them, worked out from how
@@ -43,11 +44,9 @@ export interface IWallPoses {
 	swapped: IPose | null;
 }
 
-const clamp = (value: number) => Math.min(Math.max(value, 0), 1);
-
 /** From 0 to 1 between two moments, slow at both. */
 const between = (t: number, from: number, to: number) => {
-	const share = clamp((t - from) / (to - from));
+	const share = clamp01((t - from) / (to - from));
 
 	return share * share * (3 - 2 * share);
 };
@@ -88,7 +87,7 @@ const STARTS_OUT = { small: 0.5, large: 1.16 };
 const SWAP_ZOOM = 2;
 
 /** How nearly as large as the middle one the six are: 1 for as large, 0 for half that or less. */
-const largenessOf = ({ middle, six }: IWallPlaces) => clamp(2 - middle.width / six[0].width);
+const largenessOf = ({ middle, six }: IWallPlaces) => clamp01(2 - middle.width / six[0].width);
 
 /** `other` is the wall it's swapped for, whose pictures may be of another shape. */
 export const posesAt = (
@@ -118,7 +117,7 @@ export const posesAt = (
 				: { ...middle, width: middle.width * SWAP_ZOOM };
 	const straight = zoomedBetween(from, to, t);
 	const swell =
-		aim.kind === "six" ? SWELL * largenessOf(places) * Math.sin(Math.PI * clamp(t)) ** 2 : 0;
+		aim.kind === "six" ? SWELL * largenessOf(places) * Math.sin(Math.PI * clamp01(t)) ** 2 : 0;
 	const now = { ...straight, width: straight.width * (1 + swell) };
 	const scale = now.width / from.width;
 	const passed = 1 + PASSING * between(t, 0, 1);

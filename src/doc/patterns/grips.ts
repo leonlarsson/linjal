@@ -110,9 +110,6 @@ export const turnedTo = (angle: number, by = 1) => {
 	return within === -180 && whole > 0 ? 180 : within;
 };
 
-/** How far round it is from one angle to another, the short way. */
-export const turnBetween = (from: number, to: number) => ((((to - from) % 360) + 540) % 360) - 180;
-
 /** A thing placed on a picture, by its list and itself. */
 export interface IPlaced {
 	listId: IPlacedList["id"];

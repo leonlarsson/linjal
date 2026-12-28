@@ -1,8 +1,9 @@
 import type { TPattern } from "#/doc/patterns/patternSchema";
+import { thousandths } from "#/lib/math";
 
 import { hourOf, isMoonUp } from "./pixelHours";
 import { chanceOf } from "./pixelSprites";
-import { hasWater, landStyleOf, newThing, sharesOf, type TPixelThing } from "./pixelThings";
+import { hasWater, landStyleOf, newThing, type TPixelThing } from "./pixelThings";
 import { thingsInView } from "./pixelViews";
 
 /** The things a seed deals to a Pixel land, until somebody takes hold of one of them. */
@@ -34,9 +35,9 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 		newThing({
 			id: "s1",
 			sort: isMoon ? "moon" : "sun",
-			x: sharesOf(sunX),
-			y: sharesOf(horizon * (isLow ? 0.62 + at(3) * 0.2 : 0.22 + at(3) * 0.22)),
-			size: sharesOf(isLow ? 0.2 + at(4) * 0.12 : 0.1 + at(4) * 0.07),
+			x: thousandths(sunX),
+			y: thousandths(horizon * (isLow ? 0.62 + at(3) * 0.2 : 0.22 + at(3) * 0.22)),
+			size: thousandths(isLow ? 0.2 + at(4) * 0.12 : 0.1 + at(4) * 0.07),
 		}),
 	);
 	const clouds = 2 + Math.floor(at(5) * 4);
@@ -48,9 +49,9 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 			newThing({
 				id: `c${i + 1}`,
 				sort: "cloud",
-				x: sharesOf((i + 0.15 + at(i, 10) * 0.7) / clouds),
-				y: sharesOf(horizon * y),
-				size: sharesOf((0.38 - y * 0.3) * (0.6 + at(i, 12) * 0.8)),
+				x: thousandths((i + 0.15 + at(i, 10) * 0.7) / clouds),
+				y: thousandths(horizon * y),
+				size: thousandths((0.38 - y * 0.3) * (0.6 + at(i, 12) * 0.8)),
 			}),
 		);
 	}
@@ -63,18 +64,18 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 			newThing({
 				id: "m1",
 				sort: "peak",
-				x: sharesOf(x),
-				y: sharesOf(horizon - 0.03),
-				size: sharesOf(high),
+				x: thousandths(x),
+				y: thousandths(horizon - 0.03),
+				size: thousandths(high),
 			}),
 			newThing({
 				id: "m2",
 				sort: "peak",
-				x: sharesOf(
+				x: thousandths(
 					x - side * (0.24 + at(21) * 0.12) < 0.02 ? 0.05 : x - side * (0.24 + at(21) * 0.12),
 				),
-				y: sharesOf(horizon - 0.035),
-				size: sharesOf(high * (0.55 + at(22) * 0.2)),
+				y: thousandths(horizon - 0.035),
+				size: thousandths(high * (0.55 + at(22) * 0.2)),
 			}),
 		);
 	}
@@ -88,13 +89,13 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 				newThing({
 					id: `i${i + 1}`,
 					sort: "island",
-					x: sharesOf(
+					x: thousandths(
 						i === 0
 							? 0.5 - side * (0.18 + at(33) * 0.1)
 							: 0.5 + side * (0.14 + i * 0.16 + at(i, 34) * 0.1),
 					),
-					y: sharesOf(y),
-					size: sharesOf(i === 0 ? 0.3 + at(35) * 0.12 : 0.1 + at(i, 36) * 0.08),
+					y: thousandths(y),
+					size: thousandths(i === 0 ? 0.3 + at(35) * 0.12 : 0.1 + at(i, 36) * 0.08),
 				}),
 			);
 		}
@@ -109,23 +110,23 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 					id: `m${i + 1}`,
 					sort: "peak",
 					look: "mesa",
-					x: sharesOf(
+					x: thousandths(
 						0.5 - side * (i === 0 ? 0.22 + at(41) * 0.1 : -0.12 - i * 0.14 * (0.6 + at(i, 42))),
 					),
-					y: sharesOf(horizon - 0.005),
-					size: sharesOf((i === 0 ? 0.3 : 0.12 + at(i, 43) * 0.1) * (0.55 + height * 0.7)),
+					y: thousandths(horizon - 0.005),
+					size: thousandths((i === 0 ? 0.3 : 0.12 + at(i, 43) * 0.1) * (0.55 + height * 0.7)),
 				}),
 			);
 		}
 
-		const down = (share: number) => sharesOf(horizon + (1 - horizon) * share);
+		const down = (share: number) => thousandths(horizon + (1 - horizon) * share);
 		// Boulders that came down long ago: some lie far out, and a few large ones by the way.
 		things.push(
 			newThing({
 				id: "k1",
 				sort: "rock",
 				look: "round",
-				x: sharesOf(0.5 + side * (0.1 + at(46) * 0.3)),
+				x: thousandths(0.5 + side * (0.1 + at(46) * 0.3)),
 				y: down(0.34),
 				size: 0.035,
 				count: 3,
@@ -134,9 +135,9 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 				id: "k2",
 				sort: "rock",
 				look: "rocky",
-				x: sharesOf(0.5 + side * (0.3 + at(47) * 0.14)),
+				x: thousandths(0.5 + side * (0.3 + at(47) * 0.14)),
 				y: down(0.86),
-				size: sharesOf(0.1 + at(48) * 0.05),
+				size: thousandths(0.1 + at(48) * 0.05),
 				count: 2 + Math.floor(at(49) * 2),
 			}),
 		);
@@ -149,9 +150,9 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 					newThing({
 						id: `t${i + 1}`,
 						sort: "tree",
-						x: sharesOf(i === 0 ? 0.5 - side * (0.26 + at(53) * 0.16) : 0.06 + at(i, 45) * 0.88),
+						x: thousandths(i === 0 ? 0.5 - side * (0.26 + at(53) * 0.16) : 0.06 + at(i, 45) * 0.88),
 						y: down(y),
-						size: sharesOf(i === 0 ? 0.36 + at(54) * 0.14 : 0.05 + y * 0.26),
+						size: thousandths(i === 0 ? 0.36 + at(54) * 0.14 : 0.05 + y * 0.26),
 					}),
 				);
 			}
@@ -162,9 +163,9 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 					newThing({
 						id: `e${i + 1}`,
 						sort: "reeds",
-						x: sharesOf(0.08 + at(i, 55) * 0.84),
+						x: thousandths(0.08 + at(i, 55) * 0.84),
 						y: down(y),
-						size: sharesOf(0.025 + y * 0.035),
+						size: thousandths(0.025 + y * 0.035),
 						count: 2 + Math.floor(at(i, 56) * 4),
 					}),
 				);
@@ -178,8 +179,8 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 			newThing({
 				id: "h1",
 				sort: "house",
-				x: sharesOf(0.5 - side * (0.12 + at(51) * 0.14)),
-				y: sharesOf(y),
+				x: thousandths(0.5 - side * (0.12 + at(51) * 0.14)),
+				y: thousandths(y),
 				size: 0.085,
 			}),
 		);
@@ -191,9 +192,9 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 			newThing({
 				id: "b1",
 				sort: "boat",
-				x: sharesOf(0.5 - side * (at(64) * 0.24 - 0.02)),
-				y: sharesOf(y),
-				size: sharesOf(0.085 + (y - horizon) * 0.36),
+				x: thousandths(0.5 - side * (at(64) * 0.24 - 0.02)),
+				y: thousandths(y),
+				size: thousandths(0.085 + (y - horizon) * 0.36),
 				isFlipped: at(65) < 0.5,
 			}),
 		);
@@ -204,8 +205,8 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 			newThing({
 				id: "f1",
 				sort: "birds",
-				x: sharesOf(0.5 - side * at(71) * 0.3),
-				y: sharesOf(horizon * (0.3 + at(72) * 0.35)),
+				x: thousandths(0.5 - side * at(71) * 0.3),
+				y: thousandths(horizon * (0.3 + at(72) * 0.35)),
 				size: 0.16,
 				count: 3 + Math.floor(at(73) * 5),
 			}),

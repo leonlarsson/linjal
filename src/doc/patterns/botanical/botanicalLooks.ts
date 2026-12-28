@@ -4,6 +4,7 @@ import {
 } from "#/doc/patterns/botanical/botanicalSchema";
 import type { IColorSet } from "#/doc/patterns/kinds/kindTypes";
 import { colorOfLab, labOf, lightnessOf, mixColors } from "#/lib/color";
+import { thousandths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 
@@ -109,7 +110,6 @@ export const plantColorsOf = (colors: string[]): string[] => {
 export const speciesNamed = (name: TPlantName, id: string, place = 0): TSpecies =>
 	BotanicalSpeciesSchema.parse(plantNamed(name, id, place));
 
-const thousandths = (value: number) => Math.round(value * 1000) / 1000;
 const inPicture = (share: number) => thousandths(Math.min(Math.max(share, 0), 1));
 
 /** Where plants go that a button adds: the foot of each, one after the other. */

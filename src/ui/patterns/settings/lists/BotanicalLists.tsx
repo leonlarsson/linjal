@@ -7,9 +7,9 @@ import {
 	speciesNameOf,
 } from "#/doc/patterns/botanical/botanicalSettings";
 import { inksOf } from "#/doc/patterns/botanical/plantInks";
+import { percentOf } from "#/lib/words";
 
 import { PlacedRows } from "../Placing";
-import { inPercent } from "../sharedWords";
 
 import type { IOrbsProps } from "./RidgelineLists";
 
@@ -56,7 +56,7 @@ export const SpeciesRows = ({
 			nameOf={speciesNameOf}
 			// All as often as each other, there's nothing to say about it.
 			textOf={({ share }) =>
-				species.some((one) => one.share !== share) ? `${inPercent(share)}%` : ""
+				species.some((one) => one.share !== share) ? `${percentOf(share)}%` : ""
 			}
 			sampleOf={(one) => <SpeciesSample species={one} colors={colors} />}
 			onItemsChange={(next) =>
@@ -89,7 +89,7 @@ export const Plants = ({ settings, ...rest }: IOrbsProps) => {
 			itemSettings={PLANT_SETTINGS}
 			hint="Roots one plant where you want it. The rest grows round it."
 			nameOf={(one) => plantNameOf(botanical, one)}
-			textOf={({ sizeScale }) => `${inPercent(sizeScale)}% large`}
+			textOf={({ sizeScale }) => `${percentOf(sizeScale)}% large`}
 			sampleOf={({ speciesId }) => (
 				<SpeciesSample
 					species={species.find(({ id }) => id === speciesId) ?? species[0]}

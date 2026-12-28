@@ -1,5 +1,5 @@
 import { keptByKey } from "#/lib/maps";
-import { clamp, degToRad, lerp, TAU } from "#/lib/math";
+import { clamp, degToRad, lerp, smooth, TAU } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import { throwOfId } from "../shared/parts";
@@ -13,7 +13,6 @@ import {
 	isCrowdedOut,
 	newCut,
 	rankOf,
-	smooth,
 	softNoise,
 	spanWithin,
 	startCut,

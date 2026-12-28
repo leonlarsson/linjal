@@ -11,6 +11,7 @@ import {
 import type { TDoc } from "#/doc/schema";
 import { keepOnHotReload } from "#/lib/hot";
 import type { IBounds } from "#/lib/math";
+import { listed } from "#/lib/words";
 
 import { notify } from "../asking/toasts";
 import { cornerOf, editor, type IToolOptions } from "../store/store";
@@ -30,9 +31,6 @@ const run = keepOnHotReload("artboard-run", () => ({
 	told: "",
 }));
 
-const names = (words: string[]) =>
-	words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
-
 /** What couldn't be done as asked, in words, or null. */
 const warningOf = (doc: TDoc, limited: Set<string>, keptPatternIds: string[]) => {
 	const settings = [...limited].map((path) =>
@@ -45,7 +43,7 @@ const warningOf = (doc: TDoc, limited: Set<string>, keptPatternIds: string[]) =>
 
 		return {
 			title: "Some of the artwork couldn't scale all the way",
-			about: `At the end of its range: ${names(more)}.`,
+			about: `At the end of its range: ${listed(more)}.`,
 		};
 	}
 
@@ -53,7 +51,7 @@ const warningOf = (doc: TDoc, limited: Set<string>, keptPatternIds: string[]) =>
 
 	if (patterns.length > 0) {
 		return {
-			title: `${names(patterns.map((group) => group.name))} kept its size`,
+			title: `${listed(patterns.map((group) => group.name))} kept its size`,
 			about: "It no longer matches its settings, so filling the artboard would undo changes to it.",
 		};
 	}

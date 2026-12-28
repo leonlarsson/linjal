@@ -15,7 +15,6 @@ import {
 	type IPlaced,
 	patternGripsOf,
 	pulledTo,
-	turnBetween,
 	turnedTo,
 	withPlaceCopied,
 } from "#/doc/patterns/grips";
@@ -24,7 +23,18 @@ import { cropOf, placeSeenAt, seenAt } from "#/doc/patterns/shared/crop";
 import { isRepeating } from "#/doc/patterns/shared/repeats";
 import { boxInsideMargin } from "#/doc/patterns/sizes";
 import type { TPatternSettings } from "#/editor/commands/patterns";
-import { add, angleOf, clamp, degToRad, radToDeg, rotate, scale, type TVec } from "#/lib/math";
+import {
+	add,
+	angleOf,
+	clamp,
+	degToRad,
+	radToDeg,
+	rotate,
+	scale,
+	type TVec,
+	turnBetween,
+} from "#/lib/math";
+import { inPercent } from "#/lib/words";
 import { Icon, useArrows, useKeepsFocus } from "#/ui/kit";
 import { useMediaQuery } from "#/ui/shell/useMediaQuery";
 
@@ -91,7 +101,6 @@ const wayOf = (degrees: number): TVec => rotate([1, 0], degToRad(degrees));
 const along = (from: TVec, way: TVec, by: number): TVec => add(from, scale(way, by));
 /** What a placed thing's grip goes by on the page. */
 const keyOf = ({ listId, id }: IPlaced) => `${listId} ${id}`;
-const percent = (share: number) => `${Math.round(share * 100)}%`;
 
 /** The things on a picture to take hold of: all that's placed on it, but for what lies all over. */
 const thingsOn = (settings: TPatternSettings, picture: ISize) =>
@@ -725,7 +734,7 @@ export const PatternGrips = ({
 					{...gripProps("center", middle, center.whyOff)}
 					type="button"
 					className={styles.grip}
-					aria-label={`Center, ${percent(settings.center[0])} across and ${percent(settings.center[1])} down, on the picture`}
+					aria-label={`Center, ${inPercent(settings.center[0])} across and ${inPercent(settings.center[1])} down, on the picture`}
 					aria-description={center.whyOff ?? "The arrow keys move it."}
 					onPointerDown={(event) => !center.whyOff && take(event, "center", middle)}
 				>
@@ -734,7 +743,8 @@ export const PatternGrips = ({
 					{wordsOf(
 						"center",
 						middle,
-						center.whyOff ?? `Center ${settings.center.map((share) => percent(share)).join(", ")}`,
+						center.whyOff ??
+							`Center ${settings.center.map((share) => inPercent(share)).join(", ")}`,
 						hasArm ? way : null,
 					)}
 				</button>

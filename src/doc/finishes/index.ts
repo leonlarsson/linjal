@@ -1,5 +1,5 @@
 import { lightnessOf, parseColor, toHex, withAlpha } from "#/lib/color";
-import { clamp, degToRad, mod, seededRandom, type TVec } from "#/lib/math";
+import { clamp, degToRad, mod, seededRandom, smoothstep, type TVec } from "#/lib/math";
 
 import type { IDrawGroup, IDrawItem, IDrawLayer } from "../display/drawList";
 import { SPECK_ACROSS, SPECK_TILE } from "../look/specks";
@@ -17,7 +17,6 @@ import {
 	type IFinishSheet,
 	laid,
 	sheetCut,
-	smoothstep,
 	strewn,
 } from "./finishParts";
 import { type IPrintedIn, inPixels, pixelGrid, readForPixels, shadesIn } from "./finishPixels";

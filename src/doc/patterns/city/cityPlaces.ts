@@ -1,5 +1,6 @@
 import { CityCloudsSchema, CityPlaceSchema } from "#/doc/patterns/city/citySchema";
 import { lightnessOf } from "#/lib/color";
+import { thousandths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 
@@ -24,8 +25,6 @@ export const CITY_PLACE_NAMES: Record<TCityPlace["kind"], string> = {
 	lake: "Lake",
 };
 
-const share = (value: number) => Math.round(value * 1000) / 1000;
-
 const TOPS: TCityPlace["top"][] = ["spire", "steps", "dome", "crown"];
 
 /** Where one that's put nowhere may go, as shares across and down. */
@@ -48,8 +47,8 @@ export const newCityPlace = (
 	return CityPlaceSchema.parse({
 		id,
 		kind,
-		x: share(spot.x),
-		y: share(spot.y),
+		x: thousandths(spot.x),
+		y: thousandths(spot.y),
 		isPlaced: true,
 		// Each tower is topped another way than the last.
 		...(kind === "tower" && { height: 0.7, top: TOPS[towers % TOPS.length] }),
@@ -140,7 +139,7 @@ export const cityLook = <T extends TPattern | Omit<TPattern, "box">>(
 	) =>
 		places.push({
 			kind,
-			x: share(isFlipped ? 1 - x : x),
+			x: thousandths(isFlipped ? 1 - x : x),
 			y,
 			height: 0.8,
 			reach: 0.45,

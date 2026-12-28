@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import type { IPatternPicture } from "#/editor/patterns/patternLink";
+import { type IPatternPicture } from "#/editor/patterns/patternLink";
 import {
 	changedBetween,
 	croppedSince,

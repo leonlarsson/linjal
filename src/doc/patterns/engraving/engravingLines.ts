@@ -1,4 +1,4 @@
-import { clamp } from "#/lib/math";
+import { clamp, fractionOf, smooth } from "#/lib/math";
 
 /**
  * How an engraving's lines are laid and cut. Lines lie on a surface at even steps of a coordinate
@@ -186,12 +186,6 @@ export const rankOf = (line: number) => {
 	return Math.min(31 - Math.clz32(line & -line), MOST_RANK);
 };
 
-export const smooth = (t: number) => {
-	const at = clamp(t, 0, 1);
-
-	return at * at * (3 - 2 * at);
-};
-
 /** Below this a line is lifted off the paper, in shares of its spacing. */
 const LEAST = 0.02;
 
@@ -251,8 +245,6 @@ export const widthAt = (
 	return width < LEAST * spacing ? 0 : Math.min(width, period * 0.9);
 };
 
-const fraction = (value: number) => value - Math.floor(value);
-
 /** How long a line's flicks are where they first part, in line spacings. */
 export const FLICK_LENGTH = 3.4;
 
@@ -265,7 +257,7 @@ const flickAt = (line: number, along: number, whole: number, flicksRound: number
 	const at = along + line * 0.618034 + HAIR;
 	const flick = Math.floor(at);
 	const own = flicksRound > 0 ? flick - Math.floor(flick / flicksRound) * flicksRound : flick;
-	const goes = fraction(own * 0.7548776662 + line * 0.569840291);
+	const goes = fractionOf(own * 0.7548776662 + line * 0.569840291);
 	const half = (whole * 1.95 - goes * 0.95) * 0.7;
 
 	return half <= 0 ? 0 : smooth((half - Math.abs(at - flick - 0.5)) / 0.2);

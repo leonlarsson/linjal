@@ -5,6 +5,7 @@ import { paintToCss } from "#/doc/look/paint";
 import type { TGradientStop } from "#/doc/schema/paint";
 import { useEditor } from "#/editor/store/store";
 import { mixColors } from "#/lib/color";
+import { clamp } from "#/lib/math";
 
 import {
 	ColorField,
@@ -21,8 +22,6 @@ import styles from "./GradientStops.module.css";
 
 /** The closest the strip zooms in: a stop a thousandth apart from the next is still its own. */
 const MAX_ZOOM = 64;
-
-const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
 interface IGradientStopsProps {
 	stops: TGradientStop[];

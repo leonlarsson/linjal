@@ -14,9 +14,10 @@ import {
 import { lightnessOf } from "#/lib/color";
 import { colorWordOf } from "#/lib/colorWords";
 import { clamp, seededRandom, TAU } from "#/lib/math";
+import { capitalized } from "#/lib/words";
 
 import type { TPatternSettings } from "../commands/patterns";
-import type { IPatternPicture } from "../patterns/patternLink";
+import { type IPatternPicture } from "../patterns/patternLink";
 
 /** What a new print is: the patterns, inks and papers put forward, and how they're put together. */
 
@@ -803,8 +804,6 @@ export const PAPERS = [
 	{ name: "Slate", color: "#16211e" },
 ];
 
-const withCapital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
-
 /** Several things as one says them: "yellow, pink and blue". */
 const listed = (words: string[]) =>
 	words.length < 2 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
@@ -816,7 +815,7 @@ const inkWordOf = (color: string) =>
 
 /** What each ink is called: its color, and which of them where two are of a color. */
 export const namesOfInks = ({ inks }: Pick<TOverprint, "inks">) => {
-	const words = inks.map(({ color }) => withCapital(inkWordOf(color)));
+	const words = inks.map(({ color }) => capitalized(inkWordOf(color)));
 
 	return words.map((word, at) => {
 		const alike = words.filter((other) => other === word).length;
@@ -829,7 +828,7 @@ export const namesOfInks = ({ inks }: Pick<TOverprint, "inks">) => {
 
 /** What a print is made with: "Yellow, pink and blue on white paper". */
 export const inksSaidOf = ({ inks, paper }: Pick<TOverprint, "inks" | "paper">) =>
-	withCapital(
+	capitalized(
 		[
 			listed([...new Set(inks.map(({ color }) => inkWordOf(color)))]),
 			inks.length > 0 ? "on" : "",

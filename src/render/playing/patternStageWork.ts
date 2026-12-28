@@ -2,6 +2,7 @@ import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import type { IDisplayList } from "#/doc/display/drawList";
 import { docOfPicture, type IPatternPicture } from "#/editor/patterns/patternLink";
 import type { TVec } from "#/lib/math";
+import { smooth } from "#/lib/math";
 
 import { drawDisplayList } from "../canvas/drawCanvas";
 
@@ -82,8 +83,6 @@ const frame = () =>
 			setTimeout(() => done(performance.now()), 16);
 		}
 	});
-
-const smooth = (t: number) => t * t * (3 - 2 * t);
 
 const pathOf = (line: TVec[], scale: number) => {
 	const path = new Path2D();

@@ -5,7 +5,7 @@ import type { TEaseCurve } from "#/doc/schema/animation";
 import { changeFollow, followOfRiders, ridersOf } from "#/editor/commands/follow";
 import { setEaseOfSelectedKeys } from "#/editor/commands/keyframes";
 import { useEditor } from "#/editor/store/store";
-import { clamp } from "#/lib/math";
+import { clamp, hundredths } from "#/lib/math";
 
 import { Dialog, FieldRow, NumberField } from "../kit";
 
@@ -35,8 +35,6 @@ const curveInHand = (): TEaseCurve => {
 
 	return DEFAULT_EASE_CURVE;
 };
-
-const round = (value: number) => Math.round(value * 100) / 100;
 
 /** The curve a selected rider's laps have now, or the one nearest their named ease. */
 const lapCurveInHand = (): TEaseCurve => {
@@ -70,8 +68,8 @@ const EaseForm = ({ label, initial, onApply, onClose }: IEaseFormProps) => {
 			}
 
 			const scale = box.width / SIZE;
-			const time = round(clamp((event.clientX - box.left) / scale / SIZE, 0, 1));
-			const progress = round(
+			const time = hundredths(clamp((event.clientX - box.left) / scale / SIZE, 0, 1));
+			const progress = hundredths(
 				clamp(1 - ((event.clientY - box.top) / scale - ROOM) / SIZE, LOW, HIGH),
 			);
 			setCurve((now) =>

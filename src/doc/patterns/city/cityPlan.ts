@@ -1,8 +1,6 @@
-import { clamp, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
+import { clamp, lerp, seededRandom, smoothstep, TAU, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
-
-import { smoothly } from "./cityLight";
 
 /**
  * The plan of an Isometric city: where its streets run, how high it stands at each place, and
@@ -317,7 +315,7 @@ export const cityPlanOf = (options: TPattern, tallest: number): ICityPlan => {
 				left =
 					center.height >= 0
 						? left * (1 - center.height * near)
-						: left + (1 - left) * smoothly(0, 0.8, near) * -center.height;
+						: left + (1 - left) * smoothstep(0, 0.8, near) * -center.height;
 			}
 
 			return 1 - left;

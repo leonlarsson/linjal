@@ -1,18 +1,11 @@
 import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
-import { lerp, type TVec } from "#/lib/math";
+import { distance, hundredths, lerp, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import { numberedIds } from "../shared/parts";
 
 import { edgeOf, pointOf } from "./net";
-import {
-	distance,
-	type IPlaces,
-	type IRimmed,
-	rounded,
-	type TPiece,
-	type TSettings,
-} from "./ridgelineParts";
+import { type IPlaces, type IRimmed, type TPiece, type TSettings } from "./ridgelineParts";
 import { frontLeanOf, slabOf } from "./slab";
 
 /** A rim's points and edges, without what the land in front of it hides. */
@@ -55,8 +48,8 @@ export const rimOf = (
 		const third = (end - start) / 3;
 		join([start, yOf(start)], [end, yOf(end)], {
 			...(bow > 0 && {
-				handleA: [rounded(third), rounded(leanOf(start) * third)],
-				handleB: [rounded(-third), rounded(-leanOf(end) * third)],
+				handleA: [hundredths(third), hundredths(leanOf(start) * third)],
+				handleB: [hundredths(-third), hundredths(-leanOf(end) * third)],
 			}),
 		});
 	};

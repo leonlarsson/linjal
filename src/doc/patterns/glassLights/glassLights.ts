@@ -2,7 +2,7 @@ import { makeGroup, newShape, rectShape } from "#/doc/makers";
 import type { TGradientStop } from "#/doc/schema/paint";
 import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { lightnessOf } from "#/lib/color";
-import { clamp, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
+import { clamp, lerp, mod, seededRandom, TAU, type TVec, thousandths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import {
@@ -61,8 +61,6 @@ export const glassAddsLight = ({
 }: Pick<TPattern, "colors" | "glassLights">) =>
 	glassLights.mixing === "auto" ? lightnessOf(colors[0]) < 0.55 : glassLights.mixing === "light";
 
-const fixed = (n: number) => Math.round(n * 1000) / 1000 + 0;
-
 type TOwn = TPattern["glassLights"];
 
 /** How far out the rim is that way round, as the pattern's warps bend its outline, round being 1. */
@@ -118,8 +116,8 @@ const bentBy = ({ own, turn }: IOutline) => {
 
 const pointAt = (i: number, x: number, y: number): TPoint => ({
 	id: `p${i}`,
-	x: fixed(x),
-	y: fixed(y),
+	x: thousandths(x),
+	y: thousandths(y),
 	isDot: false,
 	cornerRadius: null,
 });
@@ -538,7 +536,7 @@ export const glassLights = (options: TPattern): IPatternMade => {
 					stopOf(k / ROUND, lights[k % ROUND]),
 				);
 				const outline = { own, shape, middle: at, turn: bent, pointCount };
-				const thick = fixed(clamp((after - before) * size, 0.4, 200));
+				const thick = thousandths(clamp((after - before) * size, 0.4, 200));
 				const along = (size * (before + after)) / 2;
 
 				if (isRound(outline)) {
@@ -597,10 +595,10 @@ export const glassLights = (options: TPattern): IPatternMade => {
 					fill: {
 						kind: "radial",
 						gradientCenter: [
-							fixed(x + Math.cos(way) * 0.06 * own.drift),
-							fixed(y + Math.sin(way) * 0.06 * own.drift),
+							thousandths(x + Math.cos(way) * 0.06 * own.drift),
+							thousandths(y + Math.sin(way) * 0.06 * own.drift),
 						],
-						gradientRadius: fixed(0.3 + size * 0.45),
+						gradientRadius: thousandths(0.3 + size * 0.45),
 						span: "shape",
 						stops: stopsBy(
 							(t) => color.map((c) => c * own.hazeStrength * 0.42 * (1 - t) ** 2.2) as TLight,

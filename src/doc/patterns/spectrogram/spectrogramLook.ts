@@ -4,7 +4,7 @@ import {
 	SpectrogramSchema,
 	SpectrogramVoiceSchema,
 } from "#/doc/patterns/spectrogram/spectrogramSchema";
-import { clamp, seededRandom } from "#/lib/math";
+import { clamp, seededRandom, thousandths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 
@@ -17,8 +17,6 @@ import type { TSpectrogramVoice } from "./spectrogramSound";
 
 type TSpectrogram = TPattern["spectrogram"];
 type TWanted = Partial<Omit<TSpectrogramVoice, "id">>;
-
-const thousandths = (value: number) => Math.round(value * 1000) / 1000;
 
 /** What a style is dealt by. */
 const throwsOf = (seed: number) => {

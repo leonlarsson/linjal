@@ -9,11 +9,12 @@ import {
 } from "#/doc/patterns/heatMap/heatSettings";
 import { pickedIn } from "#/doc/patterns/settings/itemLists";
 import { freeIdIn } from "#/doc/patterns/settings/items";
+import { percentOf } from "#/lib/words";
 import { Button, OwnedFields, SelectField, Tooltip } from "#/ui/kit";
 
 import { ItemFields, PickList, PickRow, withItem } from "../PickList";
 import { type IPlacedListProps, PlacingButtons, usePickedPlace } from "../Placing";
-import { inPercent, withEnd } from "../sharedWords";
+import { withEnd } from "../sharedWords";
 
 import type { TUnplacedProps } from "./placedLists";
 
@@ -92,7 +93,7 @@ export const Hotspots = ({ settings, list, places, keyOf, onChange }: IPlacedLis
 									/>
 								</span>
 							}
-							text={`${place + 1}: ${inPercent(point.x)}%, ${inPercent(point.y)}% · pull ${inPercent(point.pull)}%`}
+							text={`${place + 1}: ${percentOf(point.x)}%, ${percentOf(point.y)}% · pull ${percentOf(point.pull)}%`}
 							isPicked={point === picked}
 							onPick={() => setPickedId(point.id)}
 							onRemove={() => onChange(list.without(point.id))}
@@ -126,7 +127,7 @@ export const Connections = ({ settings, keyOf, onChange }: TUnplacedProps) => {
 	const placeOf = (id: string) => points.findIndex((point) => point.id === id) + 1;
 	const ends = points.map((point, place) => ({
 		value: point.id,
-		label: `Hotspot ${place + 1} (${inPercent(point.x)}%, ${inPercent(point.y)}%)`,
+		label: `Hotspot ${place + 1} (${percentOf(point.x)}%, ${percentOf(point.y)}%)`,
 	}));
 	const routeNameOf = (route: string) => {
 		const [setting] = CONNECTION_SETTINGS;

@@ -1,6 +1,7 @@
 import { MAP_PIECES, MOST_MAP_PIECES, type TMapPiece } from "#/doc/patterns/map/mapSchema";
+import { thousandths } from "#/lib/math";
 
-import { freeIdIn, type IPlacedList, keptShare, percent, type TSettings } from "../settings/items";
+import { freeIdIn, type IPlacedList, percent, type TSettings } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { MAP_PIECE_NAMES, mapHas, newMapPiece } from "./map";
@@ -59,13 +60,15 @@ export const placedMapOf = ({ map }: TSettings): IPlacedList => {
 			const id = freeIdIn(pieces, "m");
 			const like = pieces.find((one) => one.id === pickedId && one.kind === what);
 			const added = like ? { ...like, id } : newMapPiece(id, what as TMapPiece["kind"]);
-			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+			const placed = at ? { ...added, x: thousandths(at.x), y: thousandths(at.y) } : added;
 
 			return { patch: withThem([...pieces, placed]), id };
 		},
 		withMoved: (id, x, y) =>
 			withThem(
-				pieces.map((one) => (one.id === id ? { ...one, x: keptShare(x), y: keptShare(y) } : one)),
+				pieces.map((one) =>
+					one.id === id ? { ...one, x: thousandths(x), y: thousandths(y) } : one,
+				),
 			),
 		without: (id) => withThem(pieces.filter((one) => one.id !== id)),
 	};

@@ -1,19 +1,11 @@
-import { lightnessOf, mixColors } from "#/lib/color";
-import { clamp } from "#/lib/math";
+import { lightnessOf, mixColors, rgbOf } from "#/lib/color";
+import { clamp, smoothstep } from "#/lib/math";
+import { lerp3 } from "#/lib/vector3";
 
 import type { TPattern } from "../patternSchema";
 import { markColorsOf } from "../shared/parts";
 
-import {
-	type ILine,
-	type ILooks,
-	type IPlaces,
-	mixed,
-	rgbOf,
-	runOf,
-	smoothly,
-	type TRgb,
-} from "./ridgelineParts";
+import { type ILine, type ILooks, type IPlaces, runOf, type TRgb } from "./ridgelineParts";
 import { horizonOf } from "./sky";
 
 export const looksOf = (options: TPattern, { xs, step, finest }: IPlaces): ILooks => {
@@ -37,9 +29,9 @@ export const looksOf = (options: TPattern, { xs, step, finest }: IPlaces): ILook
 	const isFilled = land.landFill !== "none";
 	const reach = Math.max(Math.round((finest * 2.5) / step), 1);
 
-	const airAt = ({ along }: ILine) => mixed(horizon, ground, along);
+	const airAt = ({ along }: ILine) => lerp3(horizon, ground, along);
 	const hazed = (line: ILine, color: TRgb) =>
-		land.haze > 0 ? mixed(color, airAt(line), land.haze * (1 - line.along) ** 1.3) : color;
+		land.haze > 0 ? lerp3(color, airAt(line), land.haze * (1 - line.along) ** 1.3) : color;
 	const bareLandAt = ({ along }: ILine, height: number): TRgb => {
 		switch (land.colorsBy) {
 			case "one":
@@ -51,7 +43,7 @@ export const looksOf = (options: TPattern, { xs, step, finest }: IPlaces): ILook
 				return bands.reduce(
 					(under, { from, color }) =>
 						isFilled
-							? mixed(under, color, smoothly(from - 0.08, from + 0.08, height))
+							? lerp3(under, color, smoothstep(from - 0.08, from + 0.08, height))
 							: height > from
 								? color
 								: under,
@@ -79,7 +71,7 @@ export const looksOf = (options: TPattern, { xs, step, finest }: IPlaces): ILook
 		const color = bareLandAt(line, height);
 		const off = Math.max(...color.map((value, i) => Math.abs(value - lit[i])));
 
-		return mixed(mixed(color, ground, 0.45), mixed(color, lit, 0.4), smoothly(40, 110, off));
+		return lerp3(lerp3(color, ground, 0.45), lerp3(color, lit, 0.4), smoothstep(40, 110, off));
 	};
 
 	const [left, width] = [box.minX, box.maxX - box.minX];
@@ -92,7 +84,7 @@ export const looksOf = (options: TPattern, { xs, step, finest }: IPlaces): ILook
 			.filter(({ strength }) => strength !== 0)
 			.map(({ strength, tint, tone }) => ({
 				fromAt: (_x: number) => strength,
-				color: tint > 0 ? mixed(lit, all(tone), tint) : lit,
+				color: tint > 0 ? lerp3(lit, all(tone), tint) : lit,
 			})),
 		...orbs
 			.filter(({ slopeLight }) => slopeLight > 0)
@@ -100,7 +92,7 @@ export const looksOf = (options: TPattern, { xs, step, finest }: IPlaces): ILook
 				// Right under an orb neither side faces it.
 				fromAt: (x: number) => slopeLight * clamp((at - x) / (shorter * 0.3), -1, 1),
 				// Light can't shine on paper: there it's the paper that shows.
-				color: isDark ? mixed(color, lit, 0.35) : lit,
+				color: isDark ? lerp3(color, lit, 0.35) : lit,
 			})),
 	];
 	const slopeAt = (line: ILine, at: number) => {
@@ -126,12 +118,12 @@ export const looksOf = (options: TPattern, { xs, step, finest }: IPlaces): ILook
 				shade -= towards;
 
 				if (towards > 0) {
-					seen = mixed(seen, light.color, towards * 0.75);
+					seen = lerp3(seen, light.color, towards * 0.75);
 				}
 			}
 
 			if (shade > 0) {
-				seen = mixed(seen, isDark ? ground : last, Math.min(shade, 1) * 0.8);
+				seen = lerp3(seen, isDark ? ground : last, Math.min(shade, 1) * 0.8);
 			}
 		}
 
@@ -139,7 +131,7 @@ export const looksOf = (options: TPattern, { xs, step, finest }: IPlaces): ILook
 			const wide = orb.size * shorter * 0.5 * (0.35 + line.along * 0.9);
 			const near = Math.exp(-(((x - orb.at) / wide) ** 2) * 1.6);
 			const flat = 1 - clamp(height * 2.2, 0, 0.85);
-			seen = mixed(seen, orb.color, near * flat * orb.shine);
+			seen = lerp3(seen, orb.color, near * flat * orb.shine);
 		}
 
 		return seen;

@@ -1,10 +1,10 @@
 import { MOST_PLANTS, MOST_SPECIES } from "#/doc/patterns/botanical/botanicalSchema";
+import { thousandths } from "#/lib/math";
 
 import {
 	freeIdIn,
 	type IItemList,
 	type IPlacedList,
-	keptShare,
 	percent,
 	type TSettings,
 } from "../settings/items";
@@ -246,8 +246,8 @@ export const placedPlantsOf = ({ botanical }: TSettings): IPlacedList => {
 		withEndAt: (id, x, y) =>
 			withOne(id, (one) => ({
 				...one,
-				tipX: keptShare(x),
-				tipY: keptShare(y),
+				tipX: thousandths(x),
+				tipY: thousandths(y),
 				isPlaced: true,
 			})),
 	};

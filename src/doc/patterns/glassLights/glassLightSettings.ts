@@ -1,11 +1,11 @@
 import { MOST_GLASS_PIECES } from "#/doc/patterns/glassLights/glassLightSchema";
+import { thousandths } from "#/lib/math";
 
 import {
 	freeIdIn,
 	type IPictureSize,
 	type IPlacedList,
 	insideMargin,
-	keptShare,
 	percent,
 	type TSettings,
 	USUAL_SIZE,
@@ -108,13 +108,15 @@ export const placedGlassLightsOf = (settings: TSettings, picture: IPictureSize):
 			const id = freeIdIn(pieces, "b");
 			const like = pieces.find((one) => one.id === pickedId);
 			const added = like ? { ...like, id } : newGlassLight(id);
-			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+			const placed = at ? { ...added, x: thousandths(at.x), y: thousandths(at.y) } : added;
 
 			return { patch: withThem([...pieces, placed]), id };
 		},
 		withMoved: (id, x, y) =>
 			withThem(
-				pieces.map((one) => (one.id === id ? { ...one, x: keptShare(x), y: keptShare(y) } : one)),
+				pieces.map((one) =>
+					one.id === id ? { ...one, x: thousandths(x), y: thousandths(y) } : one,
+				),
 			),
 		without: (id) => withThem(pieces.filter((one) => one.id !== id)),
 	};

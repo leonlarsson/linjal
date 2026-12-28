@@ -1,5 +1,7 @@
+import { cross3, unit3 } from "#/lib/vector3";
+
 import type { TSolid } from "./shapes";
-import { cross, type T3, unit } from "./vector";
+import { type T3 } from "./vector";
 
 /** Where a model is looked at from, far off: what's to the right, what's up, and the way to whoever looks. */
 export interface IView {
@@ -132,8 +134,9 @@ const spanOf = ({ isBall, pointsFrom, points }: IPacked, at: number, [x, y, z]: 
 
 /** The view from somewhere that holds every solid, and a sample more all round. */
 export const viewFrom = (toward: T3, scale: number, solids: IPacked): IView => {
-	const right = Math.abs(toward[2]) > 0.999 ? ([1, 0, 0] as const) : unit(cross([0, 0, 1], toward));
-	const up = cross(toward, right);
+	const right =
+		Math.abs(toward[2]) > 0.999 ? ([1, 0, 0] as const) : unit3(cross3([0, 0, 1], toward));
+	const up = cross3(toward, right);
 	let [left, top, end, bottom] = [
 		Number.POSITIVE_INFINITY,
 		Number.POSITIVE_INFINITY,

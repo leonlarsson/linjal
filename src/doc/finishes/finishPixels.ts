@@ -1,10 +1,11 @@
-import { labOf, parseColor, type TLab, toHex, withAlpha } from "#/lib/color";
-import { clamp, IDENTITY, invert, lerp, multiply, type TMatrix } from "#/lib/math";
+import { hexOfRgb, labOf, rgbOf, type TLab, withAlpha } from "#/lib/color";
+import { clamp, IDENTITY, invert, lerp, mod, multiply, type TMatrix } from "#/lib/math";
+import { distance3 } from "#/lib/vector3";
 
 import type { IDrawGroup, IDrawItem } from "../display/drawList";
 import type { TPath } from "../geometry/path";
 import type { IPixelPicture } from "../pixels/draw";
-import { ditherAt, hashAt, modulo } from "../pixels/field";
+import { ditherAt, hashAt } from "../pixels/field";
 import { countColors, mainColors } from "../pixels/fromPicture";
 import type { TColor } from "../pixels/ramps";
 import { colorsOf, newPixels } from "../pixels/schema";
@@ -169,13 +170,6 @@ export const readForPixels = (
 	]);
 };
 
-const colorOf = (color: string): TColor => {
-	const { r, g, b } = parseColor(color);
-
-	return [r, g, b];
-};
-const hexOf = ([r, g, b]: TColor) => toHex({ r, g, b, a: 1 });
-
 /** A color as bright, as far from middle gray and as vivid as the finish has it. */
 const toned = (color: TColor, { brightness, contrast, saturation }: TPixelsFinish): TColor => {
 	if (brightness === 0 && contrast === 1 && saturation === 1) {
@@ -197,7 +191,7 @@ const toned = (color: TColor, { brightness, contrast, saturation }: TPixelsFinis
 
 /** What the picture is printed in, where one ink has done that: its paper, the ink, and coats between. */
 const coatsOf = ({ paper, ink }: IPrintedIn, count: number) => {
-	const [from, to] = [colorOf(paper), colorOf(ink)];
+	const [from, to] = [rgbOf(paper), rgbOf(ink)];
 
 	return Array.from(
 		{ length: count },
@@ -224,7 +218,7 @@ const paletteOf = (
 	if (palette === "set") {
 		return alone(
 			(printedIn ? [printedIn.paper, printedIn.ink] : sheet.colors).map((color) =>
-				toned(colorOf(color), finish),
+				toned(rgbOf(color), finish),
 			),
 		);
 	}
@@ -245,22 +239,19 @@ const paletteOf = (
 	return alone(mainColors(shades, colorCount));
 };
 
-const gapOf = (one: TLab, other: TLab) =>
-	Math.hypot(one[0] - other[0], one[1] - other[1], one[2] - other[2]);
-
 /**
  * For any color, the one of the palette that's nearest, and the other it would be mixed from with how
  * much of that there'd be, from 0 to 0.5. Remembered, since a picture asks for the same over and over.
  */
 const mixerOf = (palette: TColor[], furthest: number) => {
-	const labs = palette.map((color) => labOf(hexOf(color)));
+	const labs = palette.map((color) => labOf(hexOfRgb(color)));
 	const known = new Int32Array(1 << 18).fill(-1);
 	const find = (lab: TLab) => {
 		let near = 0;
 		let least = Number.POSITIVE_INFINITY;
 
 		for (let i = 0; i < labs.length; i++) {
-			const gap = gapOf(lab, labs[i]);
+			const gap = distance3(lab, labs[i]);
 
 			if (gap < least) {
 				[near, least] = [i, gap];
@@ -303,7 +294,7 @@ const mixerOf = (palette: TColor[], furthest: number) => {
 		const key = ((r >> 2) << 12) | ((g >> 2) << 6) | (b >> 2);
 
 		if (known[key] < 0) {
-			known[key] = find(labOf(hexOf([r, g, b])));
+			known[key] = find(labOf(hexOfRgb([r, g, b])));
 		}
 
 		return known[key];
@@ -338,12 +329,12 @@ const wellApart = (palette: TColor[], boldness: number): TColor[] => {
 	}
 
 	const labs = palette.map((color): TLab => {
-		const [light, a, b] = labOf(hexOf(color));
+		const [light, a, b] = labOf(hexOfRgb(color));
 
 		return [light, a * HUES_COUNT, b * HUES_COUNT];
 	});
 	const darkest = labs.reduce((least, lab, i) => (lab[0] < labs[least][0] ? i : least), 0);
-	const gaps = labs.map((lab) => gapOf(lab, labs[darkest]));
+	const gaps = labs.map((lab) => distance3(lab, labs[darkest]));
 	const kept = [darkest];
 
 	while (kept.length < palette.length) {
@@ -355,7 +346,7 @@ const wellApart = (palette: TColor[], boldness: number): TColor[] => {
 
 		kept.push(next);
 		labs.forEach((lab, i) => {
-			gaps[i] = Math.min(gaps[i], gapOf(lab, labs[next]));
+			gaps[i] = Math.min(gaps[i], distance3(lab, labs[next]));
 		});
 	}
 
@@ -471,7 +462,7 @@ const colorsIn = (
 
 			if (mixes[i] !== at[i] && amount > FEWEST_DOTS) {
 				const threshold = thresholdAt(i % columns, Math.floor(i / columns)) + shift;
-				at[i] = modulo(threshold, 1) < amount ? other : near;
+				at[i] = mod(threshold, 1) < amount ? other : near;
 			}
 		}
 	}
@@ -487,10 +478,10 @@ const outlined = (
 	line: number,
 	strength: number,
 ) => {
-	const labs = palette.map((color) => labOf(hexOf(color)));
+	const labs = palette.map((color) => labOf(hexOfRgb(color)));
 	const least = lerp(0.5, 0.06, strength ** 0.6);
 	const isEdge = palette.map((_, i) =>
-		palette.map((__, j) => labs[i][0] >= labs[j][0] && gapOf(labs[i], labs[j]) > least),
+		palette.map((__, j) => labs[i][0] >= labs[j][0] && distance3(labs[i], labs[j]) > least),
 	);
 	const made = at.slice();
 
@@ -565,7 +556,7 @@ const marksOf = (
 		return Array.from({ length: Math.ceil(spots.length / Math.max(each, 1)) }, (_, part) => {
 			const some = Float64Array.from(spots.slice(part * each, (part + 1) * each));
 
-			return { ...filled([["D", shape, size, some]], hexOf(palette[i])), matrix };
+			return { ...filled([["D", shape, size, some]], hexOfRgb(palette[i])), matrix };
 		});
 	});
 };
@@ -639,9 +630,9 @@ export const inPixels = (
 
 	if (outline > 0) {
 		const darkest = picked.reduce((least, color) =>
-			labOf(hexOf(color))[0] < labOf(hexOf(least))[0] ? color : least,
+			labOf(hexOfRgb(color))[0] < labOf(hexOfRgb(least))[0] ? color : least,
 		);
-		palette = [...picked, outlineColor ? colorOf(outlineColor) : darkest];
+		palette = [...picked, outlineColor ? rgbOf(outlineColor) : darkest];
 		at = outlined(at, grid, palette, picked.length, outline);
 	}
 
@@ -664,7 +655,7 @@ export const inPixels = (
 	} else {
 		const paper =
 			finish.paperColor ??
-			hexOf(toned(colorOf(printedIn?.paper ?? sheet.colors[0] ?? "#000000"), finish));
+			hexOfRgb(toned(rgbOf(printedIn?.paper ?? sheet.colors[0] ?? "#000000"), finish));
 		items.push(filled(boxPath(sheet.box), paper), ...marksOf(at, grid, palette, finish));
 	}
 

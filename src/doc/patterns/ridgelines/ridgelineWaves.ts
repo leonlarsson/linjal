@@ -1,5 +1,5 @@
 import { RidgelinesWaveSchema } from "#/doc/patterns/ridgelines/ridgelineSchema";
-import { clamp, lerp, mod, seededRandom } from "#/lib/math";
+import { clamp, lerp, mod, seededRandom, smoothstep, thousandths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 
@@ -35,12 +35,6 @@ export const ownPaceOf = (seed: number, label: number) => {
 	const chance = seededRandom(seed * 131 + label * 7919 + 17)();
 
 	return mod(label * GOLDEN + chance * 0.2, 1) * 2 - 1;
-};
-
-const smoothly = (from: number, to: number, value: number) => {
-	const t = clamp((value - from) / (to - from), 0, 1);
-
-	return t * t * (3 - 2 * t);
 };
 
 /** How high a wave is at a share of its length, 1 at its crest: rounded, or pointed when sharp. */
@@ -163,7 +157,8 @@ export const lineWavesOf = (
 					const taken =
 						many === 1
 							? 1
-							: smoothly(y - 0.44 * depth, y, along) * (1 - smoothly(y, y + 0.6 * depth, along));
+							: smoothstep(y - 0.44 * depth, y, along) *
+								(1 - smoothstep(y, y + 0.6 * depth, along));
 					const middle = 2 * x - 1;
 					kept.push(
 						besides.map(
@@ -181,8 +176,6 @@ export const lineWavesOf = (
 type TSettings = Omit<TPattern, "box">;
 type TLand = TSettings["ridgelines"];
 export type TLineWave = TLand["waves"][number];
-
-const kept = (value: number) => Math.round(value * 1000) / 1000;
 
 /** How far the horizon's curve brings a place down, so far across the picture. */
 const sagAt = (land: TLand, x: number) => land.horizonCurve * (2 * x - 1) ** 2 * 0.25;
@@ -211,8 +204,8 @@ const landPlaceAt = (land: TLand, x: number, y: number) => {
 	const half = ((view.right - view.left) / 2) * view.widthAt(down);
 
 	return {
-		x: kept(clamp((x - (view.left + view.right) / 2) / half / 2 + 0.5, 0, 1)),
-		y: kept(view.alongAt(down)),
+		x: thousandths(clamp((x - (view.left + view.right) / 2) / half / 2 + 0.5, 0, 1)),
+		y: thousandths(view.alongAt(down)),
 	};
 };
 
@@ -256,7 +249,7 @@ export const newWave = (
 			...first,
 			id,
 			...landPlaceAt(land, at.x, at.y),
-			place: kept(mod(turns * (mod(flowShift, 1) - land.inStepAt), 1)),
+			place: thousandths(mod(turns * (mod(flowShift, 1) - land.inStepAt), 1)),
 			height: Math.max(first?.height ?? 0, 0.5),
 			width: 0.6,
 			depth: 0.6,
@@ -272,8 +265,8 @@ export const newWave = (
 	return RidgelinesWaveSchema.parse({
 		...(finest && {
 			...finest,
-			height: kept(Math.max(finest.height * 0.6, 0.05)),
-			length: kept(Math.max(finest.length * 0.55, 0.05)),
+			height: thousandths(Math.max(finest.height * 0.6, 0.05)),
+			length: thousandths(Math.max(finest.length * 0.55, 0.05)),
 			turns: clamp(Math.round(finest.turns * 1.4), -60, 60),
 		}),
 		id,

@@ -1,5 +1,5 @@
 import { mixColors, parseColor, toHex } from "#/lib/color";
-import { clamp, lerp } from "#/lib/math";
+import { clamp, lerp, thousandths } from "#/lib/math";
 
 import { type IScreenView, newRowReader, type TScreenLight } from "./screenLight";
 
@@ -252,7 +252,6 @@ const LAYER_WIDTHS = [0, 4, 9];
 /** How many steps of light halos come in, and how bright a stroke is from which it has one. */
 const HALO_STEPS = 3;
 const HALO_FROM = 0.3;
-const thousandths = (value: number) => Math.round(value * 1000) / 1000;
 
 /**
  * How much of a stroke's color its halo has where a cell's strokes stand side by side, by how high

@@ -34,10 +34,10 @@ import { randomPattern } from "#/doc/patterns/random";
 import type { TOwnSetting } from "#/doc/patterns/settings/kinds";
 import { displayListToSvg } from "#/doc/svg/svg";
 import type { TPatternSettings } from "#/editor/commands/patterns";
-import type { IPatternPicture } from "#/editor/patterns/patternLink";
 import {
 	docOfPicture,
 	GridSchema,
+	type IPatternPicture,
 	patternFromLink,
 	patternToLink,
 } from "#/editor/patterns/patternLink";

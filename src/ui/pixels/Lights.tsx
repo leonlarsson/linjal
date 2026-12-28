@@ -20,6 +20,7 @@ import {
 import { LIGHTS_ID, pickTool, usePixelOptions } from "#/editor/pixels/options";
 import { changePixels, type TPixelShape } from "#/editor/pixels/pictures";
 import { useEditor } from "#/editor/store/store";
+import { percentOf } from "#/lib/words";
 
 import {
 	Button,
@@ -35,8 +36,6 @@ import { PickList, PickRow } from "../patterns/settings/PickList";
 
 import { useBlocks } from "./useBlocks";
 import { useFrameShown } from "./usePicture";
-
-const percent = (share: number) => Math.round(share * 100);
 
 /** Darker than this, a lamp is seen to light what's round it. */
 const DUSK = 0.7;
@@ -73,7 +72,7 @@ const LightFields = ({ shape, light }: { shape: TPixelShape; light: TPixelLight 
 
 			<SliderField
 				label="Strength"
-				value={percent(light.strength)}
+				value={percentOf(light.strength)}
 				min={0}
 				max={400}
 				sliderMax={200}
@@ -152,7 +151,7 @@ export const Lights = ({ shape }: { shape: TPixelShape }) => {
 		<>
 			<SliderField
 				label="Daylight"
-				value={percent(daylight)}
+				value={percentOf(daylight)}
 				min={0}
 				max={100}
 				step={1}

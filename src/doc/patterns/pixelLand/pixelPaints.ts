@@ -1,6 +1,7 @@
 import type { TPattern } from "#/doc/patterns/patternSchema";
 import { colorOfLab, labOf, type TLab } from "#/lib/color";
-import { clamp, lerp } from "#/lib/math";
+import { clamp } from "#/lib/math";
+import { lerp3 } from "#/lib/vector3";
 
 import { LAND, OWN_LAND_FROM, rampsOf, type TRamp } from "./pixelScreen";
 
@@ -22,12 +23,6 @@ const HAZE = [0, 0.2, 0.4, 0.52];
 export const hazeOf = (depth: number) =>
 	depth >= 0.53 ? 0 : depth >= 0.44 ? 1 : depth >= 0.2 ? 2 : 3;
 
-const mixed = (a: TLab, b: TLab, t: number): TLab => [
-	lerp(a[0], b[0], t),
-	lerp(a[1], b[1], t),
-	lerp(a[2], b[2], t),
-];
-
 /** How light each tone is against the color picked, which is the fourth. */
 const DARKER = [0.4, 0.58, 0.79, 1];
 const LIGHTER = [0.3, 0.68];
@@ -42,13 +37,13 @@ export const tonesOf = (color: string): TLab[] => {
 	return Array.from({ length: TONES }, (_, i): TLab => {
 		if (i < DARKER.length) {
 			const by = DARKER[i];
-			const [, a, b] = mixed(own, SHADE, (1 - by) * 0.55);
+			const [, a, b] = lerp3(own, SHADE, (1 - by) * 0.55);
 
 			return [own[0] * by, a, b];
 		}
 
 		const t = LIGHTER[i - DARKER.length];
-		const [L, a, b] = mixed(own, SUNLIGHT, t);
+		const [L, a, b] = lerp3(own, SUNLIGHT, t);
 
 		return [Math.min(L, 0.98), a, b];
 	});
@@ -84,14 +79,14 @@ export const paletteOf = (
 	const sky30 = labOf(colors[sky[Math.round((sky.length - 1) * 0.3)]]);
 	const { hazeColor } = pixelLand;
 	const air = hazeColor
-		? mixed(labOf(hazeColor), night, (1 - bright) * 0.85)
-		: mixed(lowest, sky30, 0.9);
+		? lerp3(labOf(hazeColor), night, (1 - bright) * 0.85)
+		: lerp3(lowest, sky30, 0.9);
 	const add = (tones: TLab[], haze: number) => {
 		const far = HAZE[haze] * (0.55 + pixelLand.mist * 1.1);
 		ramps.push(
 			tones.map((tone) => {
-				const lit = mixed(tone, night, (1 - bright) * 0.85);
-				all.push(colorOfLab(mixed(lit, air, Math.min(far, 0.9))));
+				const lit = lerp3(tone, night, (1 - bright) * 0.85);
+				all.push(colorOfLab(lerp3(lit, air, Math.min(far, 0.9))));
 
 				return all.length - 1;
 			}),
@@ -126,7 +121,7 @@ export const paletteOf = (
 		const under = tonesOf(groundColor ?? "#9c9478");
 		const through = (share: number, by: number) =>
 			water.map((tone, i): TLab => {
-				const [L, a, b] = mixed(tone, under[i], share);
+				const [L, a, b] = lerp3(tone, under[i], share);
 
 				return [L * by, a, b];
 			});

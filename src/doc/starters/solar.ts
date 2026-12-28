@@ -1,4 +1,4 @@
-import { applyMatrix, boundsOf, TAU, type TVec } from "#/lib/math";
+import { applyMatrix, boundsOf, hundredths, TAU, type TVec } from "#/lib/math";
 
 import { newEffect } from "../animation/effects";
 import { matrixOfShape } from "../display/posed";
@@ -34,7 +34,6 @@ import {
 	paceOnOrbit,
 	profile,
 	TILT,
-	tidy,
 	turnedFromSun,
 	WIDTH,
 } from "./solarKit";
@@ -568,7 +567,7 @@ const WORLDS: IWorld[] = [
 			);
 
 			for (const key of made.tracks?.[0].keys ?? []) {
-				key.value = tidy(-(key.value as number));
+				key.value = hundredths(-(key.value as number));
 			}
 
 			return made;
@@ -643,8 +642,8 @@ const alongOrbit = (
 			? { pace: "byPoints", ease: "custom", ...paceOnOrbit(orbit, start), isReversed: false }
 			: { pace: "byPoints", startShare: turns - Math.floor(turns), isReversed: true }),
 		offset: [
-			tidy((box.minX + box.maxX) / 2 - center[0]),
-			tidy((box.minY + box.maxY) / 2 - center[1]),
+			hundredths((box.minX + box.maxX) / 2 - center[0]),
+			hundredths((box.minY + box.maxY) / 2 - center[1]),
 		],
 	});
 };
@@ -757,7 +756,7 @@ const sky = (): IMade => {
 				groupId: nebula.id,
 				stroke: NO_STROKE,
 				fill: fading(`${color}34`, `${color}14`, `${color}00`),
-				transform: { x: 0, y: 0, rotation: turn, scaleX: 1, scaleY: tidy(ry / rx) },
+				transform: { x: 0, y: 0, rotation: turn, scaleX: 1, scaleY: hundredths(ry / rx) },
 			}),
 		);
 	});
@@ -880,7 +879,7 @@ const sky = (): IMade => {
 						...newEffect("fade"),
 						amount: 0.85,
 						cycleCount: 5 + (cluster % 7),
-						phase: tidy(scatter(cluster, 42)),
+						phase: hundredths(scatter(cluster, 42)),
 					},
 				],
 			}),

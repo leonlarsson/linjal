@@ -1,5 +1,5 @@
-import { mixColors, toHex } from "#/lib/color";
-import { clamp, type IBounds, invert, lerp, multiply, type TMatrix } from "#/lib/math";
+import { mixColors, rgbSharesOf, toHex } from "#/lib/color";
+import { clamp, type IBounds, invert, lerp, multiply, type TMatrix, thousandths } from "#/lib/math";
 
 import type { IDrawGroup, IDrawItem } from "../display/drawList";
 import type { TPath } from "../geometry/path";
@@ -7,7 +7,7 @@ import type { TPath } from "../geometry/path";
 import { boxPath, filled, type IFinishSheet, laid, sheetCut, unitOf } from "./finishParts";
 import type { TFinish } from "./finishSchema";
 import { lightOfPicture } from "./pictureLight";
-import { haloOver, type IScreenCell, rgbOf, screenColorsOf } from "./screenColors";
+import { haloOver, type IScreenCell, screenColorsOf } from "./screenColors";
 import { newScreenView, type TScreenLight } from "./screenLight";
 import {
 	haloShareAt,
@@ -191,14 +191,14 @@ const halosOf = (
 	}
 
 	const isDark = isDarkGround(screenColor);
-	const colors = strokes.map(({ color, strength }) => ({ rgb: rgbOf(color), strength }));
+	const colors = strokes.map(({ color, strength }) => ({ rgb: rgbSharesOf(color), strength }));
 	const lightAt = (level: number) => (level === 0 ? 0 : lightOfStep(level - 1, look.steps));
 	/** Where every stroke is as bright as the rest: as bright a halo as the eye finds that light. */
 	const alikeAt = (light: number) => {
 		const lit = strokes.map(({ color, strength }) => {
 			const amount = clamp(share * (isDark ? 1 : 0.6) * light * strength, 0, 1);
 
-			return rgbOf(mixColors(isDark ? "#000000" : "#ffffff", color, amount));
+			return rgbSharesOf(mixColors(isDark ? "#000000" : "#ffffff", color, amount));
 		});
 
 		return [0, 1, 2].map((k) =>
@@ -226,8 +226,6 @@ const halosOf = (
 			};
 		});
 };
-
-const thousandths = (value: number) => Math.round(value * 1000) / 1000;
 
 /** The color a row has at one of its places, from those under each other in it, `step` apart. */
 const colorOfRow = (seen: ArrayLike<number>, from: number, step: number, places: number) => {

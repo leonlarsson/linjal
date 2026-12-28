@@ -1,4 +1,4 @@
-import type { IPatternPicture } from "#/editor/patterns/patternLink";
+import { type IPatternPicture } from "#/editor/patterns/patternLink";
 
 import { startPatternWorker } from "../workers/startPatternWorker";
 import { NotWantedError, openWorkerPool } from "../workers/workerPool";

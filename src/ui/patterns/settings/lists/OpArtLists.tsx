@@ -2,9 +2,9 @@ import type { TWarp } from "#/doc/patterns/opArt/opArt";
 import { warpNameOf } from "#/doc/patterns/opArt/opArtLook";
 import { TUNNEL_SETTINGS, WARP_SETTINGS } from "#/doc/patterns/opArt/opArtSettings";
 import { markColorsOf, rampOf } from "#/doc/patterns/shared/parts";
+import { percentOf } from "#/lib/words";
 
 import { PlacedRows } from "../Placing";
-import { inPercent } from "../sharedWords";
 
 import type { IOrbsProps } from "./RidgelineLists";
 
@@ -51,7 +51,7 @@ export const Warps = ({ settings, ...rest }: IOrbsProps) => {
 			hint="Bends the figure in one more place. Where warps overlap they bend it together, whichever comes first."
 			nameOf={warpNameOf}
 			textOf={({ strength, size }) =>
-				`${inPercent(Math.abs(strength))}% strong, ${inPercent(size)}% wide`
+				`${percentOf(Math.abs(strength))}% strong, ${percentOf(size)}% wide`
 			}
 			sampleOf={(warp) => <WarpSample warp={warp} colors={colors} />}
 			whole={settings}
@@ -73,7 +73,7 @@ export const Tunnels = ({ settings, ...rest }: IOrbsProps) => {
 			hint="One more end for the squares to run into. They part between it and the others."
 			nameOf={() => "Tunnel"}
 			textOf={({ twist }) =>
-				twist === 0 ? "straight in" : `twisted ${inPercent(Math.abs(twist))}%`
+				twist === 0 ? "straight in" : `twisted ${percentOf(Math.abs(twist))}%`
 			}
 			whole={settings}
 			sampleOf={() => (

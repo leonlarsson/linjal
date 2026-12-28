@@ -7,6 +7,7 @@ import {
 	type TMapStyle,
 } from "#/doc/patterns/map/mapSchema";
 import type { TVec } from "#/lib/math";
+import { hundredths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import { backdropOf, type IPatternMade, noiseField } from "../shared/parts";
@@ -132,8 +133,6 @@ export const newMapPiece = (id: string, kind: TMapPiece["kind"]): TMapPiece =>
 			{ hill: 0.5, volcano: 0.5, crater: 0.35, zone: 0.3, compass: 0.2 }[kind as "hill"] ?? 0.08,
 	});
 
-const rounded = (value: number) => Math.round(value * 100) / 100;
-
 /** A map thrown at random: a trade in its own inks, now and then with something odd about its land. */
 export const mapLook = <T extends TThrown>(thrown: T, random: () => number): T => {
 	const [kind, dealt, , large, odd, which, much, land, sun, framed] = Array.from(
@@ -143,15 +142,15 @@ export const mapLook = <T extends TThrown>(thrown: T, random: () => number): T =
 	const style = MAP_STYLES[Math.floor(kind * MAP_STYLES.length)];
 	const look = MAP_LOOKS[style];
 	const oddities: Partial<TMap>[] = [
-		{ terraces: rounded(0.4 + much * 0.6) },
-		{ swirl: rounded((much < 0.5 ? -1 : 1) * (0.3 + (much % 0.5))) },
+		{ terraces: hundredths(0.4 + much * 0.6) },
+		{ swirl: hundredths((much < 0.5 ? -1 : 1) * (0.3 + (much % 0.5))) },
 		{ mirror: much < 0.4 ? "sides" : "four" },
-		{ lift: rounded(0.3 + much * 0.5) },
-		{ seaLevel: rounded(0.1 + much * 0.25) },
+		{ lift: hundredths(0.3 + much * 0.5) },
+		{ seaLevel: hundredths(0.1 + much * 0.25) },
 		{ rain: much < 0.5 ? 0 : 1 },
-		{ misprint: rounded(0.25 + much * 0.6) },
-		{ folds: rounded(0.4 + much * 0.5) },
-		{ clouds: rounded(0.25 + much * 0.35) },
+		{ misprint: hundredths(0.25 + much * 0.6) },
+		{ folds: hundredths(0.4 + much * 0.5) },
+		{ clouds: hundredths(0.25 + much * 0.35) },
 		{ climb: 1 + Math.floor(much * 2) },
 	];
 	const lands = ["hills", "mountains", "islands", "coast", "canyon", "volcano"] as const;
@@ -172,7 +171,7 @@ export const mapLook = <T extends TThrown>(thrown: T, random: () => number): T =
 				land < 0.6 || style === "moon"
 					? "auto"
 					: lands[Math.floor(((land - 0.6) / 0.4) * lands.length)],
-			rain: rounded(0.4 + much * 0.4),
+			rain: hundredths(0.4 + much * 0.4),
 			hasFrame: framed < 0.22,
 			...(odd < 0.45 ? oddities[Math.floor(which * oddities.length)] : {}),
 		},

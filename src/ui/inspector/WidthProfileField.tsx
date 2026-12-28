@@ -2,7 +2,7 @@ import { useHotkeys } from "@tanstack/react-hotkeys";
 import { type PointerEvent as ReactPointerEvent, useRef } from "react";
 
 import { type TWidthStop, widthShareAt } from "#/doc/geometry/widthProfile";
-import { clamp } from "#/lib/math";
+import { clamp, hundredths } from "#/lib/math";
 
 import { Field, useArrows, useKeepsFocus } from "../kit";
 
@@ -23,8 +23,6 @@ interface IWidthProfileFieldProps {
 const MOST_STOPS = 16;
 /** How close two stops may come along the line. */
 const APART = 0.02;
-
-const round = (value: number) => Math.round(value * 100) / 100;
 
 /**
  * A stroke's width profile, drawn as the line's own silhouette from its start (left) to its
@@ -64,7 +62,7 @@ export const WidthProfileField = ({
 		// Nearly nothing is nothing and nearly all is all: a point and the full width are easy to hit.
 		const share = out < 0.06 ? 0 : out > 0.94 ? 1 : clamp(out, 0, 1);
 
-		return [round(along), round(share)];
+		return [hundredths(along), hundredths(share)];
 	};
 
 	/** The stop at `index` put at a place, between its neighbours; the two ends stay at the ends. */
@@ -75,7 +73,9 @@ export const WidthProfileField = ({
 		onChange(
 			stops.map(
 				(stop, at): TWidthStop =>
-					at === index ? [round(clamp(along, least, most)), round(clamp(share, 0, 1))] : stop,
+					at === index
+						? [hundredths(clamp(along, least, most)), hundredths(clamp(share, 0, 1))]
+						: stop,
 			),
 		);
 	};
@@ -114,7 +114,7 @@ export const WidthProfileField = ({
 
 		// The new stop takes the width the line already has there, so nothing jumps.
 		onGrab?.();
-		const added: TWidthStop = [along, round(widthShareAt(stops, along))];
+		const added: TWidthStop = [along, hundredths(widthShareAt(stops, along))];
 		onChange([...stops, added].sort((a, b) => a[0] - b[0]));
 	};
 
@@ -194,7 +194,7 @@ export const WidthProfileField = ({
 						onClick={(event) => {
 							if (event.detail === 0) {
 								const next = Math.min(index + 1, stops.length - 1);
-								addAt(round((stops[next - 1][0] + stops[next][0]) / 2));
+								addAt(hundredths((stops[next - 1][0] + stops[next][0]) / 2));
 								// The new one lies where the next one did, and is what the arrow keys go on with.
 								const { currentTarget } = event;
 								requestAnimationFrame(() => {

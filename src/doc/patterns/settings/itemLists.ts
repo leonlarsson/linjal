@@ -4,6 +4,7 @@ import type { TMapPiece } from "#/doc/patterns/map/mapSchema";
 import { MOST_TUNNELS } from "#/doc/patterns/opArt/opArtSchema";
 import { ScanlinesBandSchema, ScanlinesFaultSchema } from "#/doc/patterns/scanlines/scanlineSchema";
 import type { TTuringPlace } from "#/doc/patterns/turing/turingSchema";
+import { thousandths } from "#/lib/math";
 
 import { ASCII_SCENE_SETTINGS, placedAsciiScenesOf } from "../ascii/asciiSettings";
 import type { TSpecies } from "../botanical/botanicalLooks";
@@ -104,7 +105,6 @@ import {
 	freeIdIn,
 	type IPlacedList,
 	insideMargin,
-	keptShare,
 	type TSettings,
 	USUAL_SIZE,
 	withOneMoreBend,
@@ -145,7 +145,7 @@ const placedTunnelsOf = ({ opArt }: TSettings): IPlacedList => {
 		withMoved: (id, x, y) =>
 			withThem(
 				tunnels.map((one) =>
-					one.id === id ? { ...one, x: keptShare(x), y: keptShare(y), isPlaced: true } : one,
+					one.id === id ? { ...one, x: thousandths(x), y: thousandths(y), isPlaced: true } : one,
 				),
 			),
 		without: (id) => withThem(tunnels.filter((one) => one.id !== id)),

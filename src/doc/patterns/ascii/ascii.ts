@@ -13,7 +13,7 @@ import { makeGroup, newShapeOf } from "#/doc/makers";
 import { ASCII_SCENES, AsciiSceneSchema, type AsciiSchema } from "#/doc/patterns/ascii/asciiSchema";
 import type { TPoint, TShape } from "#/doc/schema/shape";
 import { lightnessOf, mixColors } from "#/lib/color";
-import { clamp, degToRad, lerp, mod, seededRandom, TAU } from "#/lib/math";
+import { clamp, degToRad, lerp, mod, seededRandom, TAU, thousandths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import {
@@ -86,8 +86,6 @@ const isLastApart = (colors: string[]) => {
 /** How many steps the colors go through from the first to the last. */
 const COLOR_STEPS = 9;
 
-const rounded = (value: number) => Math.round(value * 1000) / 1000 + 0;
-
 export const newAsciiScene = (id: string): TAsciiScene => AsciiSceneSchema.parse({ id });
 
 /** The scenes there are: those someone placed, or the one of the pattern's style, as the seed has it. */
@@ -111,8 +109,8 @@ export const asciiScenesIn = ({
 		AsciiSceneSchema.parse({
 			id: "s1",
 			scene,
-			size: isThing ? rounded(0.92 + size * 0.22) : 1,
-			x: isThing ? rounded(0.5 + (across - 0.5) * 0.04) : 0.5,
+			size: isThing ? thousandths(0.92 + size * 0.22) : 1,
+			x: isThing ? thousandths(0.5 + (across - 0.5) * 0.04) : 0.5,
 		}),
 	];
 };
@@ -392,7 +390,7 @@ export const ascii = (options: TPattern): IPatternMade => {
 			}
 
 			const inColor = (isSecond ? COLOR_STEPS : 0) + step;
-			const place = { x: rounded(x), y: rounded(y), isDot: false, cornerRadius: null };
+			const place = { x: thousandths(x), y: thousandths(y), isDot: false, cornerRadius: null };
 
 			if (own.backlight > 0 && !isDust) {
 				cells[inColor].push({ id: `b${i}`, ...place });
@@ -419,8 +417,8 @@ export const ascii = (options: TPattern): IPatternMade => {
 							placement: "everyPoint",
 							shape: "square",
 							// As wide as its cell and as tall: they lap a hair, so no line shows between them.
-							size: rounded(cellWide + 0.3),
-							stretch: rounded((cellTall + 0.3) / (cellWide + 0.3)),
+							size: thousandths(cellWide + 0.3),
+							stretch: thousandths((cellTall + 0.3) / (cellWide + 0.3)),
 							color: mixColors(
 								colors[0],
 								colorAt(colored % COLOR_STEPS, colored >= COLOR_STEPS),
@@ -457,7 +455,7 @@ export const ascii = (options: TPattern): IPatternMade => {
 					shape: "character",
 					character: all[glyph],
 					...(own.isBold && { isBold: true }),
-					size: Math.max(rounded(size * grown), 0.5),
+					size: Math.max(thousandths(size * grown), 0.5),
 					color: colorAt(step, colored >= COLOR_STEPS),
 				},
 				glow: {
@@ -508,18 +506,18 @@ export const asciiLook = <T extends Omit<TPattern, "box">>(
 	const variant = ASCII_SCENES[Math.floor(scene * ASCII_SCENES.length)];
 	const characters = GOOD_SETS[Math.floor(typed * GOOD_SETS.length)];
 	const oddities: Partial<TLook>[] = [
-		{ glitch: rounded(0.12 + much * 0.4) },
-		{ wave: rounded(0.2 + much * 0.6) },
-		{ edgeStrength: rounded(0.4 + much * 0.5) },
-		{ swell: rounded(0.4 + much * 0.8) },
-		{ bulge: rounded(0.4 + much * 0.6) },
+		{ glitch: thousandths(0.12 + much * 0.4) },
+		{ wave: thousandths(0.2 + much * 0.6) },
+		{ edgeStrength: thousandths(0.4 + much * 0.5) },
+		{ swell: thousandths(0.4 + much * 0.8) },
+		{ bulge: thousandths(0.4 + much * 0.6) },
 		{ chunk: 2 + Math.floor(much * 2.5) },
-		{ twist: rounded((much - 0.5) * 2.4) },
+		{ twist: thousandths((much - 0.5) * 2.4) },
 		// One thing in the middle has nothing round it to be seen again.
 		IS_WHOLE.includes(variant)
 			? { mirrorCount: 3 + Math.floor(much * 6) }
-			: { swell: rounded(0.4 + much * 0.8) },
-		{ loss: rounded(0.15 + much * 0.35) },
+			: { swell: thousandths(0.4 + much * 0.8) },
+		{ loss: thousandths(0.15 + much * 0.35) },
 		{ colorBy: other < 0.4 ? "down" : other < 0.7 ? "across" : "round" },
 	];
 	// A fire is a fire's colors, and rain a screen's, most of the time.

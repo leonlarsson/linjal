@@ -1,4 +1,4 @@
-import { clamp, lerp, TAU, type TVec } from "#/lib/math";
+import { clamp, lerp, smooth, TAU, type TVec } from "#/lib/math";
 
 import type { ILoop } from "../opArt/opArtFigures";
 import type { TPattern } from "../patternSchema";
@@ -197,8 +197,6 @@ export const drawnIn = ({ start, pieces }: ILoop, [x, y]: TVec, by: number): ILo
 const [UNFOLDING, BUDS_LATER, BLOOMING] = [0.4, 0.1, 0.5];
 /** How large a flower is as the bud it opens from. */
 const BUD = 0.42;
-
-const smooth = (t: number) => t * t * (3 - 2 * t);
 
 export interface IGrownThing {
 	/** How large it is, as a share of what it will be. */

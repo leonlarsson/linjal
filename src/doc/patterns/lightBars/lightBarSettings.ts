@@ -1,11 +1,11 @@
 import { MOST_LIGHT_ROWS } from "#/doc/patterns/lightBars/lightBarSchema";
+import { thousandths } from "#/lib/math";
 
 import {
 	freeIdIn,
 	type IPictureSize,
 	type IPlacedList,
 	insideMargin,
-	keptShare,
 	percent,
 	type TSettings,
 	USUAL_SIZE,
@@ -124,7 +124,7 @@ export const placedLightRowsOf = (settings: TSettings, picture: IPictureSize): I
 	const keptAt = (x: number, y: number) => {
 		const [across, down] = settings.angle ? turnedInPicture([x, y], -settings.angle, size) : [x, y];
 
-		return { x: keptShare(across), y: keptShare(down) };
+		return { x: thousandths(across), y: thousandths(down) };
 	};
 	const withThem = (next: TLightRow[]) => ({
 		lightBars: { ...lightBars, dealsRows: false, rows: next },

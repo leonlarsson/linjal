@@ -1,12 +1,11 @@
 import { MOST_SPLIT_FIGURES } from "#/doc/patterns/splitColor/splitColorSchema";
-import { clamp } from "#/lib/math";
+import { clamp, thousandths } from "#/lib/math";
 
 import {
 	freeIdIn,
 	type IPictureSize,
 	type IPlacedList,
 	insideMargin,
-	keptShare,
 	percent,
 	type TSettings,
 	USUAL_SIZE,
@@ -122,18 +121,18 @@ export const placedFiguresOf = (settings: TSettings, picture: IPictureSize): IPl
 			const id = freeIdIn(figures, "f");
 			const like = figures.find((one) => one.id === pickedId && one.figure === what);
 			const added = like && at ? { ...like, id } : newSplitFigure(id, what);
-			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+			const placed = at ? { ...added, x: thousandths(at.x), y: thousandths(at.y) } : added;
 
 			return { patch: withThem([...figures, placed]), id };
 		},
-		withMoved: (id, x, y) => withOne(id, { x: keptShare(x), y: keptShare(y) }),
+		withMoved: (id, x, y) => withOne(id, { x: thousandths(x), y: thousandths(y) }),
 		without: (id) => withThem(figures.filter((one) => one.id !== id)),
 		tipName: "Size",
 		withTip: (id, size, tip) => {
 			const y = figures.find((one) => one.id === id)?.y ?? 0.5;
 
 			return withOne(id, {
-				size: keptShare(clamp((Math.abs(y - tip) * 2) / shorter(size), 0.02, 4)),
+				size: thousandths(clamp((Math.abs(y - tip) * 2) / shorter(size), 0.02, 4)),
 			});
 		},
 	};

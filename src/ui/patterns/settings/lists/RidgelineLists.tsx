@@ -13,12 +13,12 @@ import { oneColor } from "#/doc/patterns/sashiko/sashikoSettings";
 import { pickedIn } from "#/doc/patterns/settings/itemLists";
 import { markColorsOf, rampOf } from "#/doc/patterns/shared/parts";
 import type { TPatternSettings } from "#/editor/commands/patterns";
+import { percentOf } from "#/lib/words";
 import { OwnedFields } from "#/ui/kit";
 
 import { ItemFields, PickList, PickRow, withItem } from "../PickList";
 import { type IPlacedListProps, PlacedRows, PlacingButtons, usePickedPlace } from "../Placing";
 import { movedIn, RowGrip } from "../RowGrip";
-import { inPercent } from "../sharedWords";
 
 import { LineSample } from "./OneLineLists";
 
@@ -134,7 +134,7 @@ export const Orbs = ({ settings, list, places, isFolded, keyOf, onChange }: IOrb
 							<PickRow
 								name={name}
 								sample={<OrbSample orb={orb} colors={colors} />}
-								text={`${place + 1}: ${ORB_STYLE_NAMES[orb.style]} · ${inPercent(orb.size)}% wide${endOf(place)}`}
+								text={`${place + 1}: ${ORB_STYLE_NAMES[orb.style]} · ${percentOf(orb.size)}% wide${endOf(place)}`}
 								isPicked={orb === picked}
 								grip={
 									orbs.length > 1 && (
@@ -205,7 +205,7 @@ export const Landforms = ({ settings, ...rest }: IOrbsProps) => {
 			itemSettings={landformSettingsOf(settings)}
 			hint="Puts one more on the land, where there's room for it. Its height goes from a deep valley, below 0%, to a high peak."
 			nameOf={landformNameOf}
-			textOf={({ height }) => `${inPercent(Math.abs(height))}% ${height < 0 ? "deep" : "high"}`}
+			textOf={({ height }) => `${percentOf(Math.abs(height))}% ${height < 0 ? "deep" : "high"}`}
 			sampleOf={(form) => <LandformSample form={form} colors={colors} />}
 			onItemsChange={(landforms) => rest.onChange({ ridgelines: { ...ridgelines, landforms } })}
 		/>
@@ -234,7 +234,7 @@ export const LineWaves = ({ settings, ...rest }: IOrbsProps) => {
 			whole={settings}
 			hint="Another wave on top of the others: a finer and quicker one. Drag it on the picture to give it a place of its own."
 			nameOf={() => "Wave"}
-			textOf={({ height, length }) => `${inPercent(height)}% high, ${inPercent(length)}% long`}
+			textOf={({ height, length }) => `${percentOf(height)}% high, ${percentOf(length)}% long`}
 			sampleOf={(wave) => <LineSample path={waveSampleOf(wave)} colors={colors} />}
 			onItemsChange={(waves) => rest.onChange({ ridgelines: { ...ridgelines, waves } })}
 		/>

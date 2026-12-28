@@ -1,4 +1,4 @@
-import { clamp, lerp, mod, seededRandom, TAU } from "#/lib/math";
+import { clamp, hundredths, lerp, mod, seededRandom, smoothstep, TAU } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 
@@ -14,8 +14,6 @@ import {
 	LEAST_STEP,
 	MOST_LINES,
 	MOST_PLACES,
-	rounded,
-	smoothly,
 	spaceNoise,
 	type TStretch,
 } from "./ridgelineParts";
@@ -30,7 +28,7 @@ export const landOf = (options: TPattern): { lines: ILine[]; places: IPlaces } =
 	const across = Math.min(2 ** Math.ceil(Math.log2(Math.max(width / LEAST_STEP, 8))), MOST_PLACES);
 	const step = (right - left) / across;
 	const places: IPlaces = {
-		xs: Array.from({ length: across + 1 }, (_, i) => rounded(lerp(left, right, i / across))),
+		xs: Array.from({ length: across + 1 }, (_, i) => hundredths(lerp(left, right, i / across))),
 		step,
 		finest: Math.max((width / across) * 2.2, width * 0.004),
 	};
@@ -71,9 +69,9 @@ export const landOf = (options: TPattern): { lines: ILine[]; places: IPlaces } =
 		const lifted =
 			many === 1
 				? 1
-				: smoothly(-2 / many, 0.1, along) *
+				: smoothstep(-2 / many, 0.1, along) *
 					Math.min(place, 1) *
-					(isWaved(options) ? 1 : 1 - smoothly(sinksFrom, 1, along));
+					(isWaved(options) ? 1 : 1 - smoothstep(sinksFrom, 1, along));
 		const at = { turn: (label / slots) * TAU, front: (mod(-moved, slots) / slots) * TAU };
 		const down = along / distance;
 		const narrower = view.widthAt(down);
@@ -129,20 +127,20 @@ const LANDS: Partial<Record<string, (spot: ISpot, ground: IGround) => number>> =
 		const over = lieAt(0.34, 50) + lieAt(0.8, 20) * 0.4 - (0.35 - spread * 0.95);
 		const high = 1 - Math.exp(-2.2 * Math.max(over, 0));
 
-		return (0.1 + 1.05 * smoothly(0, 0.3, over) * high) * rough;
+		return (0.1 + 1.05 * smoothstep(0, 0.3, over) * high) * rough;
 	},
 	// Whatever rises over the sea's level, highest far from its shore; the rest is sea, and flat.
 	islands: ({ rough, lieAt }, { spread }) => {
 		const over = lieAt(0.42, 80) * 1.3 - (0.6 - spread * 0.95);
 		const inland = 1 - Math.exp(-2.6 * Math.max(over, 0));
 
-		return smoothly(0, 0.3, over) * (0.12 + inland * 0.85) * (0.12 + 1.05 * rough);
+		return smoothstep(0, 0.3, over) * (0.12 + inland * 0.85) * (0.12 + 1.05 * rough);
 	},
 	// Long waves, slow up one side and quick down the other, their crests running off to one side.
 	dunes: ({ along, turn, rough, lieAt }, { spread, sharpness, stray, side }) => {
 		const phase = along * 1.9 + side * turn * 2 + lieAt(0.35, 0) * 2.2;
 		const wave = 0.5 + 0.5 * Math.sin(phase + 0.75 * Math.sin(phase + 0.4));
-		const tall = 0.35 + 0.65 * smoothly(0.25 - spread * 0.9, 0.7 - spread * 0.5, lieAt(0.3, 40));
+		const tall = 0.35 + 0.65 * smoothstep(0.25 - spread * 0.9, 0.7 - spread * 0.5, lieAt(0.3, 40));
 
 		return tall * wave ** (1.1 + sharpness) * 0.62 + (rough - 0.5) * 0.16 * stray;
 	},
@@ -150,7 +148,7 @@ const LANDS: Partial<Record<string, (spot: ISpot, ground: IGround) => number>> =
 	valley: ({ beside, rough }, { spread }) => {
 		const floor = 0.05 + 0.5 * (1 - spread);
 
-		return smoothly(floor, floor + 0.75, Math.abs(beside)) * (0.3 + 0.8 * rough);
+		return smoothstep(floor, floor + 0.75, Math.abs(beside)) * (0.3 + 0.8 * rough);
 	},
 };
 
@@ -237,7 +235,7 @@ const heightsOf = (options: TPattern, { many, moved }: { many: number; moved: nu
 
 		for (let layer = 0; layer < ROUGH_LAYERS; layer++) {
 			const fine = 2 ** layer;
-			const kept = layer === 0 ? 1 : smoothly(1, 2.4, fineness / fine);
+			const kept = layer === 0 ? 1 : smoothstep(1, 2.4, fineness / fine);
 
 			if (kept <= 0 || strength < 0.004) {
 				break;

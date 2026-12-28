@@ -1,9 +1,9 @@
 import { colorOfLab, labOf, mixColors, parseColor, toHex, withAlpha } from "#/lib/color";
-import { clamp, lerp } from "#/lib/math";
+import { clamp, lerp, smoothstep } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 
-import { type ICityLight, smoothly } from "./cityLight";
+import { type ICityLight } from "./cityLight";
 
 /**
  * What an Isometric city is colored with, all of it from the pattern's own colors: the first is
@@ -97,7 +97,7 @@ export const cityColorsOf = (
 
 		return mixed.map((part) => part / length);
 	})();
-	const paleness = smoothly(0.5, 0.9, labOf(ground)[0]);
+	const paleness = smoothstep(0.5, 0.9, labOf(ground)[0]);
 	const duskHue = Math.atan2(dusk[1], dusk[0]);
 	/**
 	 * A color on its way to the night's blue. A strong one gets there round the circle of hues, as
@@ -108,7 +108,7 @@ export const cityColorsOf = (
 		const strong = Math.hypot(A, B);
 		const goal = duskHue + AFTERGLOW * afterglow;
 		const straight = [lerp(A, Math.cos(goal) * depth, lean), lerp(B, Math.sin(goal) * depth, lean)];
-		const round = smoothly(0.025, 0.075, strong);
+		const round = smoothstep(0.025, 0.075, strong);
 
 		if (round === 0) {
 			return straight;
@@ -142,7 +142,7 @@ export const cityColorsOf = (
 		const usual = clamp(night * lerp(0.42, 0.82, apart) + blue * lerp(0.16, 0.42, apart), 0, 0.92);
 		// Pale grays and blues have no hues of their own to tell their nights apart by, so the walls
 		// that face where the sun went down keep some of its glow: violet beside blue.
-		const plain = paleness * (1 - smoothly(0.045, 0.1, strong));
+		const plain = paleness * (1 - smoothstep(0.045, 0.1, strong));
 		const lean = lerp(usual, Math.max(usual, Math.min(night + blue * 0.5, 1) * 0.86), plain);
 		const depth = 0.055 + blue * 0.045 + 0.04 * L;
 		// The sun's own light, on what faces it, and the sky's on what doesn't.
@@ -211,7 +211,7 @@ export const cityColorsOf = (
 	};
 	const lamp = mix(mix(ramp[ramp.length - 1], light, 0.55), "#ff8a24", 0.8);
 	/** How far what's lit outside is lit: nothing by day. */
-	const afterDark = smoothly(0.12, 0.55, night);
+	const afterDark = smoothstep(0.12, 0.55, night);
 	/** Lit windows are near white by day, and warm once it's dark round them. */
 	const windowLight = mix(mix(light, "#ffffff", 0.15), "#ffc76a", 0.42 * afterDark);
 	const nature = ramp[0];

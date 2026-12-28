@@ -3,8 +3,9 @@ import {
 	type TTuringPlace,
 	TURING_PLACES,
 } from "#/doc/patterns/turing/turingSchema";
+import { thousandths } from "#/lib/math";
 
-import { freeIdIn, type IPlacedList, keptShare, percent, type TSettings } from "../settings/items";
+import { freeIdIn, type IPlacedList, percent, type TSettings } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { newTuringPlace, styleOfTuring, TURING_PLACE_NAMES } from "./turing";
@@ -58,13 +59,15 @@ export const placedTuringOf = ({ turing }: TSettings): IPlacedList => {
 			const id = freeIdIn(places, "t");
 			const like = places.find((one) => one.id === pickedId && one.kind === what);
 			const added = like ? { ...like, id } : newTuringPlace(id, what as TTuringPlace["kind"]);
-			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+			const placed = at ? { ...added, x: thousandths(at.x), y: thousandths(at.y) } : added;
 
 			return { patch: withThem([...places, placed]), id };
 		},
 		withMoved: (id, x, y) =>
 			withThem(
-				places.map((one) => (one.id === id ? { ...one, x: keptShare(x), y: keptShare(y) } : one)),
+				places.map((one) =>
+					one.id === id ? { ...one, x: thousandths(x), y: thousandths(y) } : one,
+				),
 			),
 		without: (id) => withThem(places.filter((one) => one.id !== id)),
 	};

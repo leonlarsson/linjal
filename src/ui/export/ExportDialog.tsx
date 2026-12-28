@@ -10,6 +10,7 @@ import { notify } from "#/editor/asking/toasts";
 import { useEditor } from "#/editor/store/store";
 import { prefersCalm } from "#/lib/calm";
 import { downloadBlob, fileNameOf } from "#/lib/download";
+import { hundredths } from "#/lib/math";
 import { sizeInWords } from "#/lib/size";
 import { renderToCanvas } from "#/render/canvas/drawCanvas";
 import {
@@ -216,9 +217,6 @@ const LENGTH_HINTS: Partial<Record<TExportFormat, string>> = {
 	spriteSheet: "A sprite sheet holds each frame once, and the game engine repeats them.",
 };
 
-/** Seconds as they're shown, to a hundredth. */
-const shownSeconds = (seconds: number) => Math.round(seconds * 100) / 100;
-
 const SPEEDS = ["0.25", "0.5", "0.75", "1", "1.5", "2", "4"];
 
 interface IExportDocDialogProps {
@@ -368,7 +366,7 @@ export const ExportDocDialog = ({
 		const frames =
 			format.id === "animatedSvg" ? "" : `${frameCount * loops} frames at ${rateLabel(rate)} fps, `;
 		facts.push(
-			`${frames}${shownSeconds(loopSeconds * loops)} s${repeatsByItself ? (playsOnce ? ", plays once" : ", repeats forever") : ""}`,
+			`${frames}${hundredths(loopSeconds * loops)} s${repeatsByItself ? (playsOnce ? ", plays once" : ", repeats forever") : ""}`,
 		);
 		// A length that no number of whole loops comes to says so, rather than changing without a word.
 		const wanted =
@@ -377,7 +375,7 @@ export const ExportDocDialog = ({
 
 		if (loops > 1 || isOff) {
 			facts.push(
-				`${loops} ${loops === 1 ? "loop" : "loops"} of ${shownSeconds(loopSeconds)} s${isOff ? `, the nearest to ${shownSeconds(wanted)} s` : ""}`,
+				`${loops} ${loops === 1 ? "loop" : "loops"} of ${hundredths(loopSeconds)} s${isOff ? `, the nearest to ${hundredths(wanted)} s` : ""}`,
 			);
 		}
 	}
@@ -718,7 +716,7 @@ export const ExportDocDialog = ({
 											{
 												word: "Total",
 												name: "Total length",
-												value: shownSeconds(loopSeconds * loops),
+												value: hundredths(loopSeconds * loops),
 												min: 0,
 												step: loopSeconds,
 												suffix: "s",

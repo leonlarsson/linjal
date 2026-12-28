@@ -1,4 +1,5 @@
 import { colorOfLab, labOf, mixColors } from "#/lib/color";
+import { distance3 } from "#/lib/vector3";
 
 import { inkOn } from "./tones";
 
@@ -26,8 +27,6 @@ const isYellow = ([, a, b]: TLab) => b > 0 && a < b * 0.5 && a > -b * 0.45;
 const isRed = ([, a, b]: TLab) => a > 0 && Math.abs(b) < a * 1.1;
 
 const chromaOf = ([, a, b]: TLab) => Math.hypot(a, b);
-const apart = (one: TLab, other: TLab) =>
-	Math.hypot(one[0] - other[0], one[1] - other[1], one[2] - other[2]);
 
 const wallIn = ([, a, b]: TLab, { light, most, least, kept }: typeof DEEP): TLab => {
 	const chroma = Math.hypot(a, b);
@@ -87,7 +86,7 @@ export const colorsIn = (print: CanvasImageSource): string[] => {
 	const found: { color: TLab; count: number }[] = [];
 
 	for (const pixel of pixels) {
-		const same = found.find(({ color }) => apart(color, pixel) < TWO);
+		const same = found.find(({ color }) => distance3(color, pixel) < TWO);
 
 		if (same) {
 			same.count += 1;
@@ -114,7 +113,7 @@ export const wallFor = (pixels: TLab[], colors: string[]): string | null => {
 	const weights = inks.map(() => 0);
 
 	for (const pixel of pixels) {
-		const far = inks.map((ink) => apart(ink, pixel));
+		const far = inks.map((ink) => distance3(ink, pixel));
 		weights[far.indexOf(Math.min(...far))] += 1 / pixels.length;
 	}
 
@@ -122,7 +121,7 @@ export const wallFor = (pixels: TLab[], colors: string[]): string | null => {
 	const candidates = inks.flatMap((ink, index) =>
 		[DEEP, QUIET].map((tone) => {
 			const wall = wallIn(ink, tone);
-			const lost = meanOf(edge.map((pixel) => Math.max(1 - apart(wall, pixel) / LOST, 0)));
+			const lost = meanOf(edge.map((pixel) => Math.max(1 - distance3(wall, pixel) / LOST, 0)));
 			const contrast = Math.abs(tone.light - light);
 			// One of the set that's hardly in the print says nothing of it.
 			const seen = weights[index] < 0.012 ? 0.1 : 0.35 + Math.sqrt(weights[index]);

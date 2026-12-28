@@ -2,7 +2,7 @@ import { newShapeOf, rectShape } from "#/doc/makers";
 import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { lightnessOf, shade, withAlpha } from "#/lib/color";
 import { addTo } from "#/lib/maps";
-import { clamp, distance, lerp, lerpVec, seededRandom, type TVec } from "#/lib/math";
+import { clamp, distance, lerp, lerpVec, seededRandom, type TVec, thousandths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import {
@@ -147,18 +147,15 @@ export interface ILines {
 	add: (from: TVec, to: TVec, more?: Partial<Pick<TEdge, "handleA" | "handleB" | "width">>) => void;
 }
 
-/** Finer than anything drawn, and a third as long in a document that holds thousands of them. */
-const toThousandth = (value: number) => Math.round(value * 1000) / 1000 + 0;
-
 /** Nothing yet; its points and edges are named by `idOf`. */
 export const gatherLines = (idOf: () => string): ILines => {
 	const points: TPoint[] = [];
 	const edges: TEdge[] = [];
 	const handleOf = (handle?: TVec | null): TVec | null =>
-		handle ? [toThousandth(handle[0]), toThousandth(handle[1])] : null;
+		handle ? [thousandths(handle[0]), thousandths(handle[1])] : null;
 	const addPoint = ([x, y]: TVec) => {
 		const id = idOf();
-		points.push({ id, x: toThousandth(x), y: toThousandth(y), isDot: false, cornerRadius: null });
+		points.push({ id, x: thousandths(x), y: thousandths(y), isDot: false, cornerRadius: null });
 
 		return id;
 	};

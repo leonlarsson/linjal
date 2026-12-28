@@ -1,12 +1,12 @@
 import type { TEdge, TPoint } from "#/doc/schema/shape";
-import { clamp, lerp } from "#/lib/math";
+import { clamp, hundredths, lerp } from "#/lib/math";
 
-import { FINER, type ILine, type IPlaces, rounded, type TPiece } from "./ridgelineParts";
+import { FINER, type ILine, type IPlaces, type TPiece } from "./ridgelineParts";
 
 export const pointOf = (id: string, x: number, y: number): TPoint => ({
 	id,
-	x: rounded(x),
-	y: rounded(y),
+	x: hundredths(x),
+	y: hundredths(y),
 	isDot: false,
 	cornerRadius: null,
 });

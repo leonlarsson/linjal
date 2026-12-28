@@ -7,7 +7,7 @@ import {
 	type TCircuitStyle,
 } from "#/doc/patterns/circuitBoard/circuitSchema";
 import { lightnessOf, mixColors } from "#/lib/color";
-import { clamp, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
+import { clamp, lerp, mod, seededRandom, TAU, type TVec, thousandths } from "#/lib/math";
 
 import { codeOf } from "../nuIndustrial/nuIndustrial";
 import type { TPattern } from "../patternSchema";
@@ -846,8 +846,6 @@ export const newCircuitPart = (id: string, kind: TCircuitPart["kind"]): TCircuit
 		...(kind === "hole" && { size: 0.1 }),
 	});
 
-const rounded = (value: number) => Math.round(value * 1000) / 1000;
-
 /** A random look of Circuit board: a style as it is most of the time, often with one odd thing. */
 export const circuitLook = <T extends Omit<TPattern, "box">>(
 	thrown: T,
@@ -864,9 +862,9 @@ export const circuitLook = <T extends Omit<TPattern, "box">>(
 	const oddities: Partial<TCircuitBoard>[] = [
 		{ mirror: much < 0.5 ? "sides" : "four" },
 		{ mirror: "four" },
-		{ bulge: rounded(much < 0.5 ? 0.3 + much : -0.1 - much * 0.5) },
-		{ melt: rounded(0.15 + much * 0.5), cornerRounding: 0.6 },
-		{ relief: rounded(0.4 + much * 0.5) },
+		{ bulge: thousandths(much < 0.5 ? 0.3 + much : -0.1 - much * 0.5) },
+		{ melt: thousandths(0.15 + much * 0.5), cornerRounding: 0.6 },
+		{ relief: thousandths(0.4 + much * 0.5) },
 		{ traceStyle: "hollow", traceWidth: 0.6 },
 		{ traceColoring: "bundles", cornerRounding: 1, traceWidth: 0.55 },
 		{ ...bare, traceColoring: "across", cornerRounding: 1, traceWidth: 0.8 },
@@ -874,7 +872,7 @@ export const circuitLook = <T extends Omit<TPattern, "box">>(
 		{ viaShare: 1, fullness: 0.25, togetherness: 1 },
 		{ corners: "square" },
 		{ corners: "hex" },
-		{ windings: rounded(0.2 + much * 0.4) },
+		{ windings: thousandths(0.2 + much * 0.4) },
 		{ chipDetail: 1 },
 	];
 
@@ -888,10 +886,10 @@ export const circuitLook = <T extends Omit<TPattern, "box">>(
 		colors,
 		circuitBoard: {
 			...thrown.circuitBoard,
-			traceWidth: rounded(0.2 + wide * 0.2),
-			cornerRounding: round < 0.3 ? rounded(round / 0.3) : 0,
-			lightShare: rounded(how * 0.5),
-			glow: rounded(0.5 + glows * 0.7),
+			traceWidth: thousandths(0.2 + wide * 0.2),
+			cornerRounding: round < 0.3 ? thousandths(round / 0.3) : 0,
+			lightShare: thousandths(how * 0.5),
+			glow: thousandths(0.5 + glows * 0.7),
 			...(odd < 0.55 ? oddities[Math.floor((odd / 0.55) * oddities.length)] : {}),
 		},
 	};

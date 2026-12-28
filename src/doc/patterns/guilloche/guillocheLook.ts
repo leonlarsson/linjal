@@ -1,5 +1,6 @@
 import { GuillocheShineSchema, MOST_GUILLOCHE } from "#/doc/patterns/guilloche/guillocheSchema";
 import { lightnessOf } from "#/lib/color";
+import { hundredths, thousandths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 
@@ -7,12 +8,10 @@ import {
 	ADDED,
 	border,
 	field,
-	hundredths,
 	ribbon,
 	rosette,
 	type TGuilloche,
 	type TRosette,
-	thousandths,
 	through,
 } from "./guillocheParts";
 

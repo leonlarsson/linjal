@@ -1,4 +1,5 @@
 import { MOST_ENGRAVING_FORMS } from "#/doc/patterns/engraving/engravingSchema";
+import { thousandths } from "#/lib/math";
 
 import { sizeTipIn, withSizeTip } from "../opArt/opArtLook";
 import { oneColor } from "../sashiko/sashikoSettings";
@@ -6,7 +7,6 @@ import {
 	freeIdIn,
 	type IItemList,
 	type IPlacedList,
-	keptShare,
 	percent,
 	type TSettings,
 } from "../settings/items";
@@ -287,7 +287,7 @@ export const placedFormsOf = (settings: TSettings): IPlacedList => {
 			return { patch: withThem([...forms, added]), id: added.id };
 		},
 		withMoved: (id, x, y) =>
-			withOne(id, (one) => ({ ...one, x: keptShare(x), y: keptShare(y), isPlaced: true })),
+			withOne(id, (one) => ({ ...one, x: thousandths(x), y: thousandths(y), isPlaced: true })),
 		without: (id) => withThem(forms.filter((one) => one.id !== id)),
 		tipName: "Size",
 		withTip: (id, size, tip) => withOne(id, (one) => withSizeTip(one, size, tip, [0.04, 2])),
@@ -320,7 +320,7 @@ export const placedEngravingLightsOf = (settings: TSettings): IPlacedList => {
 			return { patch: withThem([...lights, added]), id: added.id };
 		},
 		withMoved: (id, x, y) =>
-			withOne(id, (one) => ({ ...one, x: keptShare(x), y: keptShare(y), isPlaced: true })),
+			withOne(id, (one) => ({ ...one, x: thousandths(x), y: thousandths(y), isPlaced: true })),
 		without: (id) => withThem(lights.filter((one) => one.id !== id)),
 		tipName: "Height",
 		withTip: (id, size, tip) => withOne(id, (one) => withLightTip(one, size, tip)),

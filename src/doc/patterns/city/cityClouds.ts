@@ -1,6 +1,5 @@
-import { clamp, type IBounds, lerp, type TVec } from "#/lib/math";
+import { clamp, type IBounds, lerp, smoothstep, type TVec } from "#/lib/math";
 
-import { smoothly } from "./cityLight";
 import { ownRandom } from "./cityPlan";
 
 /**
@@ -85,7 +84,7 @@ export const cloudsOver = (
 				lookOf(seed, r, place, amount),
 				lookOf(seed, r, place + 1, amount),
 				// It turns into the next one on the middle of its way, so a small one isn't small for long.
-				smoothly(0.3, 0.7, gone),
+				smoothstep(0.3, 0.7, gone),
 			);
 			const wide = size * large * shorter;
 

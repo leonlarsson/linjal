@@ -1,4 +1,4 @@
-import { clamp, type IBounds, type TVec } from "#/lib/math";
+import { clamp, hundredths, type IBounds, type TVec } from "#/lib/math";
 
 /**
  * What nearer things leave in sight of what's behind them, for a scene that stands on the ground
@@ -21,8 +21,6 @@ export interface IFace {
 	lower: TVec[];
 }
 
-const tidied = (value: number) => Math.round(value * 100) / 100 + 0;
-
 const areaOf = (spots: TVec[]) => {
 	let sum = 0;
 
@@ -40,7 +38,7 @@ const cleaned = (spots: TVec[]): TVec[] => {
 	const kept: TVec[] = [];
 
 	for (const [x, y] of spots) {
-		const spot: TVec = [tidied(x), tidied(y)];
+		const spot: TVec = [hundredths(x), hundredths(y)];
 		const last = kept[kept.length - 1];
 
 		if (last && Math.abs(last[0] - spot[0]) < 0.011 && Math.abs(last[1] - spot[1]) < 0.011) {

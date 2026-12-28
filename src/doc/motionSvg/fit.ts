@@ -1,3 +1,5 @@
+import { clamp01 } from "#/lib/math";
+
 import { easeAlongCurve } from "../animation/easing";
 import type { TEaseCurve } from "../schema/animation";
 
@@ -122,11 +124,9 @@ const missOf = (curve: TEaseCurve, shares: number[], values: number[]) => {
 	return most;
 };
 
-const held = (value: number) => Math.min(Math.max(value, 0), 1);
-
 /** As it's written: three decimals say where a handle is well enough. */
 const written = (curve: TEaseCurve) =>
-	curve.map((value) => Math.round(held(value) * 1000) / 1000) as TEaseCurve;
+	curve.map((value) => Math.round(clamp01(value) * 1000) / 1000) as TEaseCurve;
 
 /**
  * The curve of an ease that goes through some places (`shares` of the time, `values` of the way),
@@ -172,10 +172,10 @@ const curveThroughAll = (
 			return best;
 		}
 
-		const x1 = held((ax * bb - bx * ab) / whole);
-		const y1 = held((ay * bb - by * ab) / whole);
-		const x2 = held((bx * aa - ax * ab) / whole);
-		const y2 = held((by * aa - ay * ab) / whole);
+		const x1 = clamp01((ax * bb - bx * ab) / whole);
+		const y1 = clamp01((ay * bb - by * ab) / whole);
+		const x2 = clamp01((bx * aa - ax * ab) / whole);
+		const y2 = clamp01((by * aa - ay * ab) / whole);
 		const curve = written([x1, y1, x2, y2]);
 		const miss = missOf(curve, shares, values);
 
@@ -199,7 +199,7 @@ const curveThroughAll = (
 			const slope = dx * dx + dy * dy;
 
 			if (slope > 1e-9) {
-				steps[i] = held(t - (x * dx + y * dy) / slope);
+				steps[i] = clamp01(t - (x * dx + y * dy) / slope);
 			}
 		}
 	}
@@ -284,7 +284,7 @@ const alongOneWay = (rows: IRows, from: number, to: number, options: IFitOptions
 		}
 
 		before = Math.max(before, along);
-		places.push({ at, value: held(along) });
+		places.push({ at, value: clamp01(along) });
 	}
 
 	return { places, tolerance: 0.75 / reach };

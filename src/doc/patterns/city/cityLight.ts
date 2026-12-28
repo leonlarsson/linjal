@@ -1,4 +1,4 @@
-import { clamp } from "#/lib/math";
+import { clamp, smoothstep } from "#/lib/math";
 
 /**
  * The light over an Isometric city by the hour. The sun comes up on the left and goes down on the
@@ -26,12 +26,6 @@ export interface ICityLight {
 }
 
 const HOURS = 24;
-
-export const smoothly = (from: number, to: number, value: number) => {
-	const t = clamp((value - from) / (to - from), 0, 1);
-
-	return t * t * (3 - 2 * t);
-};
 
 /** How the light is at some hours; between two of them it goes from one to the other. */
 const STOPS = [
@@ -83,6 +77,6 @@ export const cityLightAt = (hour: number): ICityLight => {
 		shadowLength: clamp(off * 0.14 + off ** 3 * 0.0032, -1.5, 1.5),
 		shadowShare: amountAt(h, "shadowShare"),
 		windows: amountAt(h, "windows"),
-		fromLeft: h < 17 ? 1 - smoothly(11, 14.4, h) : smoothly(21.4, 23.4, h),
+		fromLeft: h < 17 ? 1 - smoothstep(11, 14.4, h) : smoothstep(21.4, 23.4, h),
 	};
 };

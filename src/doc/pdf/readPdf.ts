@@ -1,3 +1,5 @@
+import { thousandths } from "#/lib/math";
+
 /**
  * Artwork from a PDF page, as SVG: the paths a page draws, with their fills and lines, so the
  * SVG importer can turn them into shapes. An .ai file saved the usual way carries its artwork
@@ -733,8 +735,6 @@ const times = (first: TMatrix, second: TMatrix): TMatrix => [
 	first[4] * second[1] + first[5] * second[3] + second[5],
 ];
 
-const round = (value: number) => Math.round(value * 1000) / 1000;
-
 const CAPS = ["butt", "round", "square"];
 const JOINS = ["miter", "round", "bevel"];
 
@@ -785,7 +785,7 @@ const drawContent = async (
 				}
 
 				if (state.fillAlpha < 1) {
-					attributes.push(`fill-opacity="${round(state.fillAlpha)}"`);
+					attributes.push(`fill-opacity="${thousandths(state.fillAlpha)}"`);
 				}
 			} else {
 				attributes.push(`fill="none"`);
@@ -796,21 +796,21 @@ const drawContent = async (
 				attributes.push(
 					`stroke="${hexOf(state.stroke)}"`,
 					// A width of 0 is the thinnest line the device can draw.
-					`stroke-width="${round(Math.max(state.lineWidth * factor, 0.25))}"`,
+					`stroke-width="${thousandths(Math.max(state.lineWidth * factor, 0.25))}"`,
 					`stroke-linecap="${CAPS[state.cap] ?? "butt"}"`,
 					`stroke-linejoin="${JOINS[state.join] ?? "miter"}"`,
-					`stroke-miterlimit="${round(state.miterLimit)}"`,
+					`stroke-miterlimit="${thousandths(state.miterLimit)}"`,
 				);
 
 				if (state.dash.length > 0 && state.dash.some((part) => part > 0)) {
 					attributes.push(
-						`stroke-dasharray="${state.dash.map((part) => round(part * factor)).join(" ")}"`,
-						`stroke-dashoffset="${round(state.dashOffset * factor)}"`,
+						`stroke-dasharray="${state.dash.map((part) => thousandths(part * factor)).join(" ")}"`,
+						`stroke-dashoffset="${thousandths(state.dashOffset * factor)}"`,
 					);
 				}
 
 				if (state.strokeAlpha < 1) {
-					attributes.push(`stroke-opacity="${round(state.strokeAlpha)}"`);
+					attributes.push(`stroke-opacity="${thousandths(state.strokeAlpha)}"`);
 				}
 			}
 
@@ -954,13 +954,13 @@ const drawContent = async (
 			// Paths.
 			case "m": {
 				const [x, y] = place(n[0] ?? 0, n[1] ?? 0);
-				path.push(`M${round(x)} ${round(y)}`);
+				path.push(`M${thousandths(x)} ${thousandths(y)}`);
 				current = [x, y];
 				break;
 			}
 			case "l": {
 				const [x, y] = place(n[0] ?? 0, n[1] ?? 0);
-				path.push(`L${round(x)} ${round(y)}`);
+				path.push(`L${thousandths(x)} ${thousandths(y)}`);
 				current = [x, y];
 				break;
 			}
@@ -977,7 +977,7 @@ const drawContent = async (
 				const second = place(corners[2] ?? 0, corners[3] ?? 0);
 				const end = place(corners[4] ?? 0, corners[5] ?? 0);
 				path.push(
-					`C${round(first[0])} ${round(first[1])} ${round(second[0])} ${round(second[1])} ${round(end[0])} ${round(end[1])}`,
+					`C${thousandths(first[0])} ${thousandths(first[1])} ${thousandths(second[0])} ${thousandths(second[1])} ${thousandths(end[0])} ${thousandths(end[1])}`,
 				);
 				current = end;
 				break;
@@ -988,7 +988,9 @@ const drawContent = async (
 			case "re": {
 				const [x, y, w, h] = [n[0] ?? 0, n[1] ?? 0, n[2] ?? 0, n[3] ?? 0];
 				const corners = [place(x, y), place(x + w, y), place(x + w, y + h), place(x, y + h)];
-				path.push(`M${corners.map(([px, py]) => `${round(px)} ${round(py)}`).join(" L")} Z`);
+				path.push(
+					`M${corners.map(([px, py]) => `${thousandths(px)} ${thousandths(py)}`).join(" L")} Z`,
+				);
 				current = corners[0];
 				break;
 			}
@@ -1216,7 +1218,7 @@ export const pdfToSvg = async (bytes: Uint8Array): Promise<IPdfArtwork | null> =
 		},
 		0,
 	);
-	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${round(width)}" height="${round(height)}" viewBox="0 0 ${round(width)} ${round(height)}">${drawing.paths.join("")}</svg>`;
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${thousandths(width)}" height="${thousandths(height)}" viewBox="0 0 ${thousandths(width)} ${thousandths(height)}">${drawing.paths.join("")}</svg>`;
 
 	return { svg, width, height, skippedCount: drawing.skippedCount };
 };
