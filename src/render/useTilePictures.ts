@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 
 import { DEFAULT_GRID } from "#/editor/patternLink";
 import type { TPatternSettings } from "#/editor/patterns";
@@ -15,6 +15,9 @@ const PART = { width: 960, height: 600 };
 
 /** A pattern left alone this long has its pictures drawn: one being changed keeps those it had. */
 const REST_MS = 350;
+
+/** Where nothing is shown meanwhile, it's waited for less. */
+const SHORT_REST_MS = 120;
 
 const PATTERNS_KEPT = 4;
 
@@ -67,7 +70,8 @@ export const useTilePictures = (
 	const height = Math.min(size.height, (width * PART.height) / PART.width);
 	const key = `${of} ${width} ${height}`;
 	const ids = wanted.map(({ id }) => id).join("\n");
-	useEffect(() => {
+	// Before the page is drawn, so those kept from before never show as missing first.
+	useLayoutEffect(() => {
 		const show = (ready: [string, ImageBitmap][]) =>
 			setShown((now) => ({
 				key,
@@ -89,38 +93,41 @@ export const useTilePictures = (
 			return;
 		}
 		let studio: ReturnType<typeof openVariationStudio> | null = null;
-		const timer = window.setTimeout(() => {
-			// One at a time: the worker keeps the pattern itself from one to the next.
-			const opened = openVariationStudio(1);
-			studio = opened;
-			const drawAll = missing.map(async (one) => {
-				const picture = {
-					settings: { ...one.settings, repeats: false },
-					width,
-					height,
-					grid: DEFAULT_GRID,
-				};
-				try {
-					const { image } = await opened.draw(one.id, picture, PICTURE_WIDTH);
-					const pictures = keepFor(key);
-					if (one.isPassing) {
-						for (const old of [...pictures.keys()]) {
-							if (old.startsWith(`${nameOf(one)} `)) {
-								pictures.delete(old);
+		const timer = window.setTimeout(
+			() => {
+				// One at a time: the worker keeps the pattern itself from one to the next.
+				const opened = openVariationStudio(1);
+				studio = opened;
+				const drawAll = missing.map(async (one) => {
+					const picture = {
+						settings: { ...one.settings, repeats: false },
+						width,
+						height,
+						grid: DEFAULT_GRID,
+					};
+					try {
+						const { image } = await opened.draw(one.id, picture, PICTURE_WIDTH);
+						const pictures = keepFor(key);
+						if (one.isPassing) {
+							for (const old of [...pictures.keys()]) {
+								if (old.startsWith(`${nameOf(one)} `)) {
+									pictures.delete(old);
+								}
 							}
 						}
+						pictures.set(one.id, image);
+						show([[nameOf(one), image]]);
+					} catch (error) {
+						if (!(error instanceof NotWantedError)) {
+							throw error;
+						}
 					}
-					pictures.set(one.id, image);
-					show([[nameOf(one), image]]);
-				} catch (error) {
-					if (!(error instanceof NotWantedError)) {
-						throw error;
-					}
-				}
-			});
-			// Its worker isn't needed again until the pattern is another.
-			void Promise.allSettled(drawAll).then(() => opened.close());
-		}, REST_MS);
+				});
+				// Its worker isn't needed again until the pattern is another.
+				void Promise.allSettled(drawAll).then(() => opened.close());
+			},
+			dropsOld ? SHORT_REST_MS : REST_MS,
+		);
 		return () => {
 			window.clearTimeout(timer);
 			studio?.close();

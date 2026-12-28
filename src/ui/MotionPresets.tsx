@@ -97,7 +97,7 @@ interface IFaceProps {
 const Face = ({ icon, pictures, preset }: IFaceProps) =>
 	pictures ? (
 		<span className={styles.pictured} data-plays={pictures.plays(preset) || undefined}>
-			<ImageCanvas image={pictures.of(preset)} className={styles.picture} />
+			<ImageCanvas image={pictures.of(preset)} className={styles.picture} showsWaiting />
 
 			<span className={styles.mark}>
 				<Icon name={icon} size={24} />

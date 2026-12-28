@@ -15,12 +15,13 @@ const LOOKS: { id: string; finishes: TFinish[] }[] = [
 
 /**
  * Each look on the pattern in hand, small, by the look's id, and its own finishes where they're no
- * look's (`own`).
+ * look's (`own`). With `dropsOld`, another pattern has none until its own are drawn.
  */
 export const useLookPictures = (
 	settings: TPatternSettings,
 	size: { width: number; height: number },
 	own: TFinish[] | null = null,
+	dropsOld = false,
 ): ReadonlyMap<string, ImageBitmap> => {
 	const looks = LOOKS.map(
 		({ id, finishes }): ITilePicture => ({
@@ -38,8 +39,10 @@ export const useLookPictures = (
 				},
 			]
 		: [];
-	return useTilePictures(JSON.stringify({ ...settings, finishes: [], repeats: false }), size, [
-		...ofOwn,
-		...looks,
-	]);
+	return useTilePictures(
+		JSON.stringify({ ...settings, finishes: [], repeats: false }),
+		size,
+		[...ofOwn, ...looks],
+		dropsOld,
+	);
 };

@@ -29,7 +29,7 @@ const movedBy = (settings: TPatternSettings, preset: IPatternMotionPreset, share
 
 /**
  * Each motion on the pattern in hand, small: a moment of it, and the one that's pointed at played,
- * as its pictures come. `null` asks for the pattern at rest.
+ * as its pictures come. Another pattern has none until its own are drawn. `null` asks for the pattern at rest.
  */
 export const useMotionPictures = (
 	settings: TPatternSettings,
@@ -42,10 +42,15 @@ export const useMotionPictures = (
 } => {
 	const seen = { ...settings, finishes: seenSmall(settings.finishes) };
 	const of = `motion ${JSON.stringify({ ...settings, repeats: false })}`;
-	const stills = useTilePictures(of, size, [
-		{ id: NOTHING_MOVES, settings: seen },
-		...presets.map((preset) => ({ id: preset.id, settings: movedBy(seen, preset, SHOWN_AT) })),
-	]);
+	const stills = useTilePictures(
+		of,
+		size,
+		[
+			{ id: NOTHING_MOVES, settings: seen },
+			...presets.map((preset) => ({ id: preset.id, settings: movedBy(seen, preset, SHOWN_AT) })),
+		],
+		true,
+	);
 	// From the moment its picture is of, so it goes on from there.
 	const frames = Array.from({ length: played ? FRAMES : 0 }, (_, index) => index).flatMap(
 		(index): ITilePicture[] =>
@@ -58,7 +63,6 @@ export const useMotionPictures = (
 					]
 				: [],
 	);
-	// Another pattern's frames would play the one before: better its icon until its own are drawn.
 	const film = useTilePictures(of, size, frames, true);
 	const playedId = played?.id;
 	const [at, setAt] = useState(0);
