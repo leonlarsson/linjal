@@ -48,6 +48,7 @@ import { newListReceiver, newListSender, openedList } from "../playing/patternWi
 
 const KINDS: TFinishKind[] = [
 	"ascii",
+	"wireframe",
 	"glass",
 	"grain",
 	"misprint",
@@ -209,6 +210,25 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 		"d727d58e8afbc265",
 		{ colors: PALE },
 	],
+	["wireframe", { kind: "wireframe", pointSize: 6 }, "1f4dfdd223057b09"],
+	[
+		"wireframe in one ink with all there is to it",
+		{
+			kind: "wireframe",
+			inks: "one",
+			paperColor: "#17407a",
+			fill: 0.2,
+			isSeeThrough: true,
+			pointSize: 9,
+			pointShape: "cross",
+			overshoot: 20,
+			handleStrength: 0.6,
+			gap: 0.3,
+			shift: 0.4,
+			echoes: 2,
+		},
+		"cb07ff0c28a04b99",
+	],
 	["glass", { kind: "glass" }, "dc9d38e2a526147c"],
 	[
 		"wavy glass at an angle over half the picture",
@@ -318,7 +338,11 @@ describe("finishes", () => {
 
 				return [
 					setting.path,
-					["columns", "rows"].includes(setting.path) ? 3 : setting.path === "copies" ? 5 : next,
+					["columns", "rows"].includes(setting.path)
+						? 3
+						: ["copies", "echoes"].includes(setting.path)
+							? 5
+							: next,
 				];
 			}),
 			...colors.map(({ path }) => [path, "#3366cc"]),
@@ -326,7 +350,8 @@ describe("finishes", () => {
 
 		for (const [path, value] of others(
 			finishSettingsOf(start, true).filter(
-				(one) => !one.isLeftOut?.(start),
+				// What runs on past sharp corners has none here, where all is round.
+				(one) => !one.isLeftOut?.(start) && one.path !== "overshoot",
 			) as unknown as TOwnSetting<never>[],
 			finishColorsOf(start),
 			start,
@@ -575,11 +600,12 @@ describe("finishes", () => {
 			newFinish([], "grain"),
 			newFinish([], "pixels"),
 			newFinish([], "ascii"),
+			finishOf("wireframe", { gap: 0.4 }),
 			newFinish([], "glass"),
 		]).settings;
 		let motion: TPatternMotion = { duration: 4, tracks: [] };
 
-		for (const id of ["grain", "light", "shimmer", "typing", "glass"]) {
+		for (const id of ["grain", "light", "shimmer", "typing", "running", "glass"]) {
 			const preset = PATTERN_MOTIONS.find((one) => one.id === id);
 			expect(preset?.whyOff?.(settings) ?? null).toBeNull();
 
@@ -589,7 +615,7 @@ describe("finishes", () => {
 			}
 		}
 
-		expect(motion.tracks).toHaveLength(5);
+		expect(motion.tracks).toHaveLength(6);
 		// Another look keeps what moves, on its own finishes, and drops what it has nothing to move by.
 		const moving = (id: string) => {
 			const finishes = FINISH_LOOKS.find((look) => look.id === id)?.finishes ?? [];

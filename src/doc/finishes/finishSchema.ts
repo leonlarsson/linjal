@@ -344,6 +344,37 @@ export const GlassFinishSchema = FinishIdSchema.extend({
 	shift: z.number().min(-1000).max(1000).default(0),
 });
 
+/** The picture as the lines it's built of: each shape its outline alone. */
+export const WireframeFinishSchema = FinishIdSchema.extend({
+	kind: z.literal("wireframe"),
+	lineWidth: z.number().min(0.25).max(40).default(1.6),
+	/** Whether lines take the color of what they go round, or are all of one ink. */
+	inks: z.enum(["own", "one"]).default("own"),
+	/** What the one ink is. */
+	color: ColorSchema.default("#7fe7ff"),
+	/** What it's drawn on; null is the picture's own ground. */
+	paperColor: ColorSchema.nullable().default(null),
+	/** How much of its color each shape keeps inside its outline. */
+	fill: z.number().min(0).max(1).default(0),
+	/** Whether the lines of what's behind a shape show through it. */
+	isSeeThrough: z.boolean().default(false),
+	/** How large the mark in each corner is; none at 0. */
+	pointSize: z.number().min(0).max(80).default(0),
+	pointShape: z.enum(["circle", "square", "cross"]).default("square"),
+	/** How far lines run on past sharp corners. */
+	overshoot: z.number().min(0).max(400).default(0),
+	/** How plainly the handles that bend its curves show. */
+	handleStrength: z.number().min(0).max(1).default(0),
+	/** How much of each line is left out, and how long a dash and its gap are together. */
+	gap: z.number().min(0).max(0.98).default(0),
+	dashLength: z.number().min(2).max(2000).default(24),
+	/** More lines round each outline, and how far apart. */
+	echoes: z.number().int().min(0).max(8).default(0),
+	echoDistance: z.number().min(1).max(200).default(8),
+	/** How far dashes have run along their lines, in dashes: each whole one is back where it started. */
+	shift: z.number().min(-1000).max(1000).default(0),
+});
+
 export const FinishSchema = z.discriminatedUnion("kind", [
 	GrainFinishSchema,
 	MisprintFinishSchema,
@@ -357,6 +388,7 @@ export const FinishSchema = z.discriminatedUnion("kind", [
 	PixelsFinishSchema,
 	AsciiFinishSchema,
 	GlassFinishSchema,
+	WireframeFinishSchema,
 ]);
 
 export type TFinish = z.output<typeof FinishSchema>;
