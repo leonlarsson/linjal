@@ -1,5 +1,11 @@
 import { HoleSchema } from "#/doc/patterns/blackHole/blackHoleSchema";
 import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
+import {
+	FillingSchema,
+	ScreenSchema,
+	type TFilling,
+	type TScreen,
+} from "#/doc/patterns/folded/foldedSchema";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { type TPatternSettings } from "#/doc/patterns/patternSchema";
 import { withOwnScaled } from "#/doc/patterns/settings/ownSettings";
@@ -41,6 +47,22 @@ export const FULL = ["#ffffff", "#000000"];
 const BULLSEYE = ["#ffffff", "#ffffff", "#ffffff", "#000000", "#ffffff", "#000000"];
 
 const GRAYS = ["#ffffff", "#c4c4c4", "#8c8c8c", "#4a4a4a", "#000000"];
+
+/** Folded paper in one ink, its lines clean and every panel filled alike. */
+const paperOf = (
+	screens: Partial<TScreen>[],
+	kind: TFilling["kind"] = "levels",
+): TPatternSettings["folded"] => ({
+	...DEFAULT_PATTERN.folded,
+	wear: 0,
+	shake: 0,
+	washed: 0,
+	edgeWidth: 1.4,
+	dealsScreens: false,
+	screens: screens.map((one, i) => ScreenSchema.parse({ id: `s${i + 1}`, ...one })),
+	dealsFillings: false,
+	fillings: [FillingSchema.parse({ id: "f1", kind, share: 1 })],
+});
 
 const plate = (
 	id: string,
@@ -245,6 +267,42 @@ export const PLATE_PATTERNS: IPlatePattern[] = [
 		variant: "snowflake",
 		size: 46,
 		coral: { ...DEFAULT_PATTERN.coral, coloring: "one", reach: 0.45 },
+	}),
+	plate("folding-screen", "Folding screen", "figure", {
+		kind: "folded",
+		variant: "screen",
+		size: 14,
+		folded: paperOf([{ width: 0.86, height: 0.5, panelCount: 7, depth: 0.55, overlap: 0.85 }]),
+	}),
+	plate("streamer", "Streamer", "lines", {
+		kind: "folded",
+		variant: "ribbon",
+		size: 14,
+		folded: paperOf([
+			{ fold: "wave", width: 1.5, height: 0.34, panelCount: 90, depth: 0.95, overlap: 0.4 },
+		]),
+	}),
+	plate("boxes", "Boxes", "figure", {
+		kind: "folded",
+		variant: "tower",
+		size: 14,
+		folded: {
+			...paperOf(
+				[0, 1, 2, 3].map((i) => ({
+					fold: "ring",
+					y: 0.74 - i * 0.15,
+					width: 0.72 - i * 0.1,
+					height: 0.15,
+					panelCount: 6,
+					depth: 0,
+					unevenness: 0,
+					turn: i * 21,
+				})),
+				"uprights",
+			),
+			above: 0.34,
+			solidity: 1,
+		},
 	}),
 	plate("circuit", "Circuit", "lines", {
 		kind: "circuitBoard",

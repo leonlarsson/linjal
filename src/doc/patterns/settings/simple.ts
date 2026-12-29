@@ -210,6 +210,8 @@ const underAll = (
 		[settings.kind === "flux", !settings.flux.dealsParts, "Parts"],
 		[settings.kind === "carved", !settings.carved.dealsPillars, "Pillars"],
 		[settings.kind === "blackHole", !settings.blackHole.dealsHoles, "Black holes"],
+		[settings.kind === "folded", !settings.folded.dealsScreens, "Strips"],
+		[settings.kind === "folded", !settings.folded.dealsFillings, "Fillings"],
 		[settings.kind === "coral", settings.coral.pieces.length > 0, "Pieces"],
 		[settings.kind === "map", settings.map.pieces.length > 0, "Places"],
 		[settings.kind === "figures", !settings.figures.dealsCards, "Cards"],

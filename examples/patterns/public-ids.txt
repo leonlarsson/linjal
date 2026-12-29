@@ -21,11 +21,13 @@ centrifuge
 charcoal
 chessboard
 circuit
+city-walls
 clay-country
 cloister
 coat-of-spots
 cobalt-quarry
 colonnade
+concertina
 conveyor
 copper-roots
 courier
@@ -98,6 +100,7 @@ grown-maze
 gumballs
 hackerman
 harbor-tide
+hat-boxes
 heartbeat
 heartstrings
 held-note
@@ -170,6 +173,8 @@ out-of-the-sea
 paper-fan
 paper-kaleidoscope
 paper-lagoon
+paper-screen
+paper-town
 parasol
 parquet
 passerby
@@ -242,6 +247,7 @@ swell
 taffy
 tall-echo
 tangram
+tape-loop
 terrazzo
 the-watcher
 thistle
@@ -252,6 +258,7 @@ ticket-fan
 tide
 tied-in-lines
 timepiece
+tinted-pages
 tiny-creatures
 totality
 tower-blocks

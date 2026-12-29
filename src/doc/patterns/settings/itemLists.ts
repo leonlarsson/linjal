@@ -41,6 +41,14 @@ import { FIGURE_CARD_SETTINGS, placedFigureCardsOf } from "../figures/figureSett
 import { partNameOf } from "../flux/fluxDeals";
 import type { TFluxPart } from "../flux/fluxSchema";
 import { FLUX_PART_SETTINGS, placedFluxPartsOf } from "../flux/fluxSettings";
+import type { TFilling, TScreen } from "../folded/foldedSchema";
+import {
+	FILLING_NAMES,
+	FILLING_SETTINGS,
+	FOLD_NAMES,
+	placedScreensOf,
+	SCREEN_SETTINGS,
+} from "../folded/foldedSettings";
 import { GLASS_LIGHT_SETTINGS, placedGlassLightsOf } from "../glassLights/glassLightSettings";
 import {
 	BORDER_SETTINGS,
@@ -213,6 +221,8 @@ export const placedListsOf = (settings: TPatternSettings, picture = FULL_HD): IP
 		case "blackHole":
 			return [placedHolesOf(settings)];
 
+		case "folded":
+			return [placedScreensOf(settings)];
 		case "coral":
 			return [placedCoralOf(settings)];
 		case "map":
@@ -354,6 +364,16 @@ const ITEM_LISTS: Record<
 		item: "Black hole",
 		itemOf: () => "Black hole",
 		settings: HOLE_SETTINGS,
+	},
+	"folded.screens": {
+		item: "Strip",
+		itemOf: (item) => FOLD_NAMES[(item as TScreen).fold],
+		settings: SCREEN_SETTINGS,
+	},
+	"folded.fillings": {
+		item: "Filling",
+		itemOf: (item) => FILLING_NAMES[(item as TFilling).kind],
+		settings: FILLING_SETTINGS,
 	},
 	"coral.pieces": {
 		item: "Piece",

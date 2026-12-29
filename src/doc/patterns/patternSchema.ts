@@ -15,6 +15,7 @@ import { DitherSchema } from "./dither/ditherSchema";
 import { EngravingSchema } from "./engraving/engravingSchema";
 import { FiguresSchema } from "./figures/figureSchema";
 import { FluxSchema } from "./flux/fluxSchema";
+import { FoldedSchema } from "./folded/foldedSchema";
 import { GlassLightsSchema } from "./glassLights/glassLightSchema";
 import { GrowthSchema } from "./growth/growthSchema";
 import { GuillocheSchema } from "./guilloche/guillocheSchema";
@@ -94,6 +95,7 @@ export const PATTERN_KIND_IDS = [
 	"flux",
 	"carved",
 	"blackHole",
+	"folded",
 	"map",
 ] as const;
 
@@ -299,6 +301,7 @@ export const PatternSchema = z.object({
 	flux: FluxSchema.prefault({}),
 	carved: CarvedSchema.prefault({}),
 	blackHole: BlackHoleSchema.prefault({}),
+	folded: FoldedSchema.prefault({}),
 	map: MapSchema.prefault({}),
 	/**
 	 * The box is one tile.

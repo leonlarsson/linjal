@@ -189,7 +189,8 @@ describe("the moving pattern examples", () => {
 				const namesAt = (at: number) => {
 					const names = shapesAt(at).map(({ name }) => name.replace(/^Light .*/, "Light"));
 
-					return isSized ? [...new Set(names)] : names;
+					// What's solid can go behind another as it turns, which is no loss.
+					return (isSized ? [...new Set(names)] : names).sort();
 				};
 				expect(namesAt(time + 1 / 30)).toEqual(namesAt(time));
 			}

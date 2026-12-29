@@ -2,6 +2,7 @@ import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { noDistance } from "#/doc/patterns/splitColor/splitColorSettings";
 
 import { holesIn } from "../blackHole/holes";
+import { screensAsShown } from "../folded/foldedSettings";
 
 export const GROWTH = "botanical.growth";
 
@@ -106,6 +107,17 @@ export const BREATHS: Partial<Record<TPatternSettings["kind"], IBreath>> = {
 		amount: 35,
 		step: 0.01,
 		most: 2,
+	},
+	folded: {
+		path: "folded.folded",
+		hint: "It folds up a little, and opens again.",
+		seconds: 8,
+		amount: 35,
+		step: 0.01,
+		most: 2,
+		adds: true,
+		whyOff: (settings) =>
+			screensAsShown(settings).length > 0 ? null : "There's no strip in it: add one first.",
 	},
 	blackHole: {
 		path: "blackHole.bend",

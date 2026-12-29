@@ -9,6 +9,7 @@ import { DitherSchema } from "./dither/ditherSchema";
 import { EngravingSchema } from "./engraving/engravingSchema";
 import { FiguresSchema } from "./figures/figureSchema";
 import { FluxSchema } from "./flux/fluxSchema";
+import { FoldedSchema } from "./folded/foldedSchema";
 import { GlassLightsSchema } from "./glassLights/glassLightSchema";
 import { GrowthSchema } from "./growth/growthSchema";
 import { partsOfStyle } from "./guilloche/guillocheLook";
@@ -98,6 +99,7 @@ export const DEFAULT_PATTERN: Omit<TPattern, "box"> = {
 	flux: FluxSchema.parse({}),
 	carved: CarvedSchema.parse({}),
 	blackHole: BlackHoleSchema.parse({}),
+	folded: FoldedSchema.parse({}),
 	map: MapSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",

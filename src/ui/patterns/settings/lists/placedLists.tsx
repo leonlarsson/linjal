@@ -3,6 +3,7 @@ import { Plants } from "./BotanicalLists";
 import { CarvedPillars } from "./CarvedPillars";
 import { CityPlaces } from "./CityLists";
 import { EngravingForms, EngravingLights } from "./EngravingLists";
+import { FoldedScreens } from "./FoldedLists";
 import { Ribbons, Rosettes } from "./GuillocheLists";
 import { Hotspots } from "./HeatLists";
 import { LineShapes } from "./OneLineLists";
@@ -57,6 +58,7 @@ export const PLACED_LISTS = {
 	coralPieces: CoralPieces,
 	fluxParts: FluxParts,
 	carvedPillars: CarvedPillars,
+	foldedScreens: FoldedScreens,
 	mapPieces: MapPieces,
 	circuitParts: CircuitParts,
 	turingPlaces: TuringPlaces,

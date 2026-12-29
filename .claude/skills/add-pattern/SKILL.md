@@ -316,6 +316,8 @@ Links are public and other apps make them, so what's in the data now stays.
 - Screenshots of the page: wait for the canvas, open the link the page would, and take the phone's too.
 - A change to how a kind draws moves what later kinds' grids throw, so on stacked branches retake those too, from the lowest up.
 - A test of grids that isn't about new kinds gives its grid a `kindsAsOf`. Without one it deals whatever came last, and fails for a kind it isn't about.
+- Before pushing a new kind, run `moods.test.ts` and `patterns.test.ts` too: a color on the edge between gray and a hue, or a color set named as another kind's is, fails there and nowhere else.
+- What's thrown for a part goes by what the part is, never by when it's drawn: parts put in order from far to near change places as they move, and everything on them would be thrown again.
 
 ## Done when
 

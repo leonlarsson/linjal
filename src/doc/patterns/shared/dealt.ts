@@ -38,6 +38,13 @@ const DEALT: Partial<Record<TPatternSettings["kind"], IDealt>> = {
 		goesByStyle: true,
 		goesByCount: false,
 	},
+	folded: {
+		group: "folded",
+		deals: "dealsScreens",
+		list: "screens",
+		goesByStyle: true,
+		goesByCount: false,
+	},
 	splitColor: {
 		group: "split",
 		deals: "dealsFigures",
