@@ -24,6 +24,7 @@ export const NewSizes = () => {
 	return (
 		<section aria-label="Start something new">
 			<h2>Start something new</h2>
+
 			<div className={styles.row}>
 				{" "}
 				{!isNarrow && (
@@ -46,6 +47,7 @@ export const NewSizes = () => {
 						))}
 					</ul>
 				)}
+
 				<Popover
 					side={isNarrow ? "bottom" : "top"}
 					label="New artboard"
@@ -59,6 +61,7 @@ export const NewSizes = () => {
 						<SizeList sizes={isNarrow ? ARTBOARD_SIZES : OTHERS} />
 					</div>
 				</Popover>
+
 				<span className={styles.files}>
 					{isTiny ? (
 						<IconButton icon="folder" label="Open file…" onClick={() => void openDocFromFile()} />
