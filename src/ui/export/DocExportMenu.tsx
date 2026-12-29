@@ -21,6 +21,7 @@ import { SupportMenuItem } from "../shell/SupportLink";
 import { usePrintKey } from "../shell/usePrintKey";
 
 import { ExportDocDialog } from "./ExportDocDialog";
+import { SvgMenuItem } from "./SvgMenuItem";
 
 const PNG_SCALES = [1, 2, 4];
 
@@ -102,11 +103,7 @@ export const DocExportMenu = ({ docNow, size, isCompact, variant }: IDocExportMe
 
 					<MenuSeparator />
 
-					<MenuItem
-						label="SVG"
-						description="Lines and shapes, sharp at any size"
-						onClick={() => void save("svg")}
-					/>
+					<SvgMenuItem docNow={docNow} onSave={() => void save("svg")} />
 
 					<MenuItem
 						label="Copy as PNG"

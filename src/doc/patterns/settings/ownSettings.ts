@@ -52,6 +52,7 @@ import { GUILLOCHE_GROUPS } from "../guilloche/guillocheSettings";
 import { HEAT_GROUPS } from "../heatMap/heatSettings";
 import { LIGHT_BAR_GROUPS } from "../lightBars/lightBarSettings";
 import { MAP_GROUPS } from "../map/mapSettings";
+import { MARBLING_GROUPS } from "../marbling/marblingSettings";
 import { NU_INDUSTRIAL_GROUPS } from "../nuIndustrial/nuIndustrialSettings";
 import { ONE_LINE_GROUPS } from "../oneLine/oneLineSettings";
 import { OP_ART_GROUPS } from "../opArt/opArtSettings";
@@ -100,6 +101,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	blackHole: BLACK_HOLE_GROUPS,
 	folded: FOLDED_GROUPS,
 	wireframe: WIREFRAME_GROUPS,
+	marbling: MARBLING_GROUPS,
 	map: MAP_GROUPS,
 	circuitBoard: CIRCUIT_GROUPS,
 	turing: TURING_GROUPS,
@@ -160,6 +162,7 @@ export const OWN_KEYS = [
 	"flux",
 	"carved",
 	"blackHole",
+	"marbling",
 	"map",
 	"circuitBoard",
 	"turing",

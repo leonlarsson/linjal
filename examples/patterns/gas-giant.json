@@ -1,0 +1,49 @@
+{
+	"name": "Gas Giant",
+	"note": "Bands of cloud on a very large planet, with storms turning in them.",
+	"v": 35,
+	"pattern": {
+		"kind": "marbling",
+		"variant": "storm",
+		"angle": 0,
+		"seed": 13,
+		"size": 110,
+		"count": 120,
+		"colors": [
+			"#f2e2c6",
+			"#c9824a",
+			"#8c3f2a",
+			"#e8c08a",
+			"#5f7f8f"
+		],
+		"marbling": {
+			"swirlCount": 3,
+			"swirlSize": 2.2,
+			"unevenness": 0.25
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 20,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 20,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

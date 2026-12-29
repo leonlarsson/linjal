@@ -20,6 +20,7 @@ import {
 } from "#/doc/patterns/lightBars/lightLook";
 import { MAP_PIECE_NAMES } from "#/doc/patterns/map/map";
 import { MAP_PIECE_SETTINGS } from "#/doc/patterns/map/mapSettings";
+import { INK_TOUCH_NAMES, INK_TOUCH_SETTINGS } from "#/doc/patterns/marbling/marblingSettings";
 import { READOUT_CARD_SETTINGS } from "#/doc/patterns/readouts/readoutSettings";
 import {
 	READOUT_NAMES,
@@ -48,6 +49,7 @@ import { CoralPieceSample } from "../samples/CoralPieceSample";
 import { FigureCardSample } from "../samples/FigureCardSample";
 import { FluxPartSample } from "../samples/FluxPartSample";
 import { GlassLightSample } from "../samples/GlassLightSample";
+import { InkTouchSample } from "../samples/InkTouchSample";
 import { LightRowSample } from "../samples/LightRowSample";
 import { MapPieceSample } from "../samples/MapPieceSample";
 import { ReadoutCardSample } from "../samples/ReadoutCardSample";
@@ -173,6 +175,25 @@ export const CoralPieces = ({ settings, picture: _picture, ...rest }: IOrbsProps
 			textOf={({ size }) => `${Math.round(size * 100)}%`}
 			sampleOf={({ kind }) => <CoralPieceSample kind={kind} colors={colors} />}
 			onItemsChange={(pieces) => rest.onChange({ coral: { ...coral, pieces } })}
+		/>
+	);
+};
+
+/** What's done to the ink by hand, and the settings of the one picked. */
+export const InkTouches = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
+	const { marbling, colors } = settings;
+
+	return (
+		<PlacedRows
+			{...rest}
+			items={marbling.touches}
+			path="marbling.touches"
+			itemSettings={INK_TOUCH_SETTINGS}
+			hint="Works the ink where you want it: swirls, strokes, combs, or more ink."
+			nameOf={({ kind }) => INK_TOUCH_NAMES[kind]}
+			textOf={({ size }) => `${Math.round(size * 100)}%`}
+			sampleOf={({ kind }) => <InkTouchSample kind={kind} colors={colors} />}
+			onItemsChange={(touches) => rest.onChange({ marbling: { ...marbling, touches } })}
 		/>
 	);
 };

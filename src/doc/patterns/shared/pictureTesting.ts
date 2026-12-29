@@ -51,9 +51,11 @@ export const enlarged = (list: IDisplayList, by: number): IDisplayList => {
 		Object.fromEntries(
 			Object.entries(one).map(([key, value]) => [
 				key,
-				["x1", "y1", "x2", "y2", "cx", "cy", "r", "far", "size"].includes(key)
+				["x1", "y1", "x2", "y2", "cx", "cy", "r", "far", "size", "unit"].includes(key)
 					? (value as number) * by
-					: value,
+					: key === "place"
+						? (value as TVec).map((side) => side * by)
+						: value,
 			]),
 		) as TResolvedPaint;
 	const item = (one: IDrawItem): IDrawItem => ({

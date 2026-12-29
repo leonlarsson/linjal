@@ -1,5 +1,6 @@
+import { boxOfSheet, inkPicture } from "#/doc/look/marbled/inkPicture";
 import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
-import { parseColor } from "#/lib/color";
+import { parseColor, toHex } from "#/lib/color";
 import { applyMatrix, type IBounds, scaleOf, type TMatrix, type TVec } from "#/lib/math";
 
 import type { IDrawGroup, IDrawItem } from "../display/drawList";
@@ -97,6 +98,9 @@ export interface ICounted {
 	alpha: number;
 }
 
+/** How fine a marbled sheet is looked over, along its longer side. */
+const INK_LOOKED_AT = 240;
+
 type TBetween = [from: string, to: string, share: number];
 
 const countedAt = (
@@ -115,6 +119,20 @@ const countedAt = (
 
 	if (paint.kind === "grain" || paint.kind === "specks") {
 		return { value: 0, alpha: 0, between: [paint.color, paint.color, 0] };
+	}
+
+	if (paint.kind === "marbled") {
+		const { width, height, data } = inkPicture(paint, INK_LOOKED_AT);
+		const box = boxOfSheet(paint);
+		const [x, y] = spot();
+		const placeIn = (share: number, count: number) =>
+			Math.min(Math.max(Math.floor(share * count), 0), count - 1);
+		const at =
+			placeIn((y - box.y) / box.height, height) * width + placeIn((x - box.x) / box.width, width);
+		const [r, g, b, a] = data.subarray(at * 4, at * 4 + 4);
+		const color = toHex({ r, g, b, a: a / 255 });
+
+		return { ...countOf(color), between: [color, color, 0] };
 	}
 
 	const along = alongOf(paint, spot());

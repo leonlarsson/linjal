@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { MarbledPaintSchema } from "./marbled";
 import { ColorSchema, VecSchema } from "./values";
 
 export const GradientStopSchema = z.object({
@@ -142,6 +143,7 @@ export const PaintSchema = z.discriminatedUnion("kind", [
 	DotsPaintSchema,
 	HatchPaintSchema,
 	GrainPaintSchema,
+	MarbledPaintSchema,
 ]);
 
 export type TPaint = z.output<typeof PaintSchema>;

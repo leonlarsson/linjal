@@ -81,9 +81,12 @@ const LargePicture = ({ shown, isPlaying }: ILargePictureProps) => {
 			const scale = Math.max(size.width / list.width, size.height / list.height);
 			const left = startOf(size.width, list.width * scale, focus[0]);
 			const top = startOf(size.height, list.height * scale, focus[1]);
-			drawDisplayList(ctx, list, [scale, 0, 0, scale, left, top], { clipsToArtboard: true });
+			drawDisplayList(ctx, list, [scale, 0, 0, scale, left, top], {
+				clipsToArtboard: true,
+				inkCare: moves ? "quick" : "shown",
+			});
 		}
-	}, [list, size]);
+	}, [list, size, moves]);
 
 	return (
 		<canvas

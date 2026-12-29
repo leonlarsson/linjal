@@ -1,4 +1,5 @@
 import { hasStops } from "#/doc/look/paint/gradients";
+import { mainColorOf } from "#/doc/look/paint/paintToCss";
 import type { TGradientStop, TPaint } from "#/doc/schema/paint";
 import { mixColors, withAlpha } from "#/lib/color";
 import { distance, radToDeg, type TVec } from "#/lib/math";
@@ -101,7 +102,7 @@ const stopsFrom = (paint: TPaint | null): TGradientStop[] => {
 
 	const { brush } = editor();
 	const color =
-		paint?.color ??
+		(paint && mainColorOf(paint)) ??
 		(brush.fill && "color" in brush.fill ? brush.fill.color : null) ??
 		("color" in brush.stroke.paint ? brush.stroke.paint.color : "#ffffff");
 

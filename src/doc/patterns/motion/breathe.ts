@@ -3,15 +3,22 @@ import { noDistance } from "#/doc/patterns/splitColor/splitColorSettings";
 
 import { holesIn } from "../blackHole/holes";
 import { screensAsShown } from "../folded/foldedSettings";
+import { whyNoPull } from "../marbling/marblingSettings";
 import { whyNoFaces } from "../wireframe/wireframeSettings";
 
 export const GROWTH = "botanical.growth";
 
 export const GROWN = "growth.grown";
 
+export const INKED = "marbling.progress";
+
+/** What says how much of it is there, on the kinds that grow. */
+export const growthOf = ({ kind }: Pick<TPatternSettings, "kind">) =>
+	kind === "growth" ? GROWN : kind === "marbling" ? INKED : GROWTH;
+
 /** How much of what grows is there, on the kinds that do. */
-export const grownShareOf = ({ kind, growth, botanical }: TPatternSettings) =>
-	kind === "growth" ? growth.grown : botanical.growth;
+export const grownShareOf = ({ kind, growth, botanical, marbling }: TPatternSettings) =>
+	kind === "growth" ? growth.grown : kind === "marbling" ? marbling.progress : botanical.growth;
 
 /**
  * When in a round of growing what's there stops waiting, has gone back, and sets out again.
@@ -140,6 +147,15 @@ export const BREATHS: Partial<Record<TPatternSettings["kind"], IBreath>> = {
 		most: 2,
 		adds: true,
 		whyOff: whyNoFaces,
+	},
+	marbling: {
+		path: "marbling.pull",
+		hint: "The combs pull further through the ink, and ease back.",
+		seconds: 10,
+		amount: 40,
+		step: 0.01,
+		most: 4,
+		whyOff: whyNoPull,
 	},
 	coral: {
 		path: "coral.grown",

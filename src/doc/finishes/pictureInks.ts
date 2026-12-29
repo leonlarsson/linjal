@@ -1,3 +1,4 @@
+import { boxOfSheet, inkPicture } from "#/doc/look/marbled/inkPicture";
 import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { parseColor } from "#/lib/color";
 import { applyMatrix, clamp, invert, scaleOf, TAU, type TMatrix, type TVec } from "#/lib/math";
@@ -72,8 +73,30 @@ export const inkOf = (
 		return null;
 	}
 
-	const ramp = rampOf(paint.stops);
 	const [a, b, c, d, e, f] = invert(toGrid);
+
+	if (paint.kind === "marbled") {
+		const box = boxOfSheet(paint);
+		// As many pixels as places are asked for, so none is worked out twice or passed over.
+		const { width, height, data } = inkPicture(
+			paint,
+			Math.max(box.width, box.height) * scaleOf(toGrid),
+		);
+
+		return (px, py) => {
+			const x = a * (px + 0.5) + c * (py + 0.5) + e;
+			const y = b * (px + 0.5) + d * (py + 0.5) + f;
+			const column = clamp(Math.floor(((x - box.x) / box.width) * width), 0, width - 1);
+			const row = clamp(Math.floor(((y - box.y) / box.height) * height), 0, height - 1);
+			const at = (row * width + column) * 4;
+
+			for (let k = 0; k < 4; k++) {
+				ink[k] = data[at + k] / 255;
+			}
+		};
+	}
+
+	const ramp = rampOf(paint.stops);
 	/** The ramp's color so far along it. */
 	const take = (along: number) => {
 		const at = clamp(Math.round(along * 255), 0, 255) * 4;

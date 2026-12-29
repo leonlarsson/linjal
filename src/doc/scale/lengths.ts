@@ -66,7 +66,7 @@ export const LENGTHS = {
 		"pattern.ridgelines.glowReach",
 		"pattern.oneLine.glows.*.reach",
 	],
-	paint: ["edgeReach", "dotSpacing", "lineSpacing", "lineWidth", "grainSize"],
+	paint: ["place.*", "unit", "edgeReach", "dotSpacing", "lineSpacing", "lineWidth", "grainSize"],
 	document: ["width", "height", "background.patternSize", "background.patternLineWidth"],
 	guide: ["position"],
 };

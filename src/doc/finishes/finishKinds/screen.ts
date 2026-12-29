@@ -2,6 +2,7 @@ import { amount, type IFinishKind, share } from "./kindParts";
 
 export const SCREEN_KIND: IFinishKind<"screen"> = {
 	name: "Screen",
+	drawsAnew: true,
 	hint: "Shows the picture as a screen does from close by, in short upright strokes of light.",
 	settings: [
 		amount(

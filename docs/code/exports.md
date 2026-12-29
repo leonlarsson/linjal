@@ -15,6 +15,14 @@ Video is encoded by the browser's own `VideoEncoder` and wrapped by `mediabunny`
 A still (PNG, SVG) is of the frame picked in the dialog, which starts at the playhead.
 The dialog opens on the format last exported, kept in this browser for documents that move and still ones apart (`render/exports/exportFormat.ts`); before that on PNG for a still one, and GIF, or video where it's long or large, for one that moves.
 
+### Where SVG isn't offered
+
+A pattern worked out a pixel at a time, as Marbling is, would only be a picture inside an SVG, which is no better than a PNG.
+Its kind says `hidesSvg` (`doc/patterns/kinds/kindTypes.ts`), and that's all a new kind like it has to say.
+`hidesSvg()` (`doc/svg/hidesSvg.ts`) then answers for a whole document: yes when everything in it is such a pattern, unless a finish draws it anew in shapes (`drawsAnew` on the finish's kind: Screen, ASCII, Pixels, Wireframe).
+Everything that offers SVG asks it: the dialog's formats (`exportFormatsOf()`), the Export menus (`SvgMenuItem` in `ui/export/`) and a finished print's label.
+It's left out rather than greyed, since nothing the user could do to that pattern would make an SVG worth having.
+
 ### Speed, part and loops
 
 Every animated format takes a `speed`: `exportDoc()` exports `retimeDoc(doc, 1 / speed)`, so half speed is the same loop twice as long, and the document isn't touched.

@@ -17,6 +17,7 @@ import { GuillocheSchema } from "./guilloche/guillocheSchema";
 import { HeatSchema } from "./heatMap/heatSchema";
 import { LightBarsSchema } from "./lightBars/lightBarSchema";
 import { MapSchema } from "./map/mapSchema";
+import { MarblingSchema } from "./marbling/marblingSchema";
 import { NuIndustrialSchema } from "./nuIndustrial/nuIndustrialSchema";
 import { OneLineSchema } from "./oneLine/oneLineSchema";
 import { OpArtSchema } from "./opArt/opArtSchema";
@@ -102,6 +103,7 @@ export const DEFAULT_PATTERN: Omit<TPattern, "box"> = {
 	carved: CarvedSchema.parse({}),
 	blackHole: BlackHoleSchema.parse({}),
 	folded: FoldedSchema.parse({}),
+	marbling: MarblingSchema.parse({}),
 	map: MapSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",

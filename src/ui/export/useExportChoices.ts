@@ -18,6 +18,7 @@ import {
 	canExportVideo,
 	defaultFrameRateOf,
 	EXPORT_FORMATS,
+	exportFormatsOf,
 	frameRatesOf,
 	type TExportFormat,
 	type TVideoQuality,
@@ -68,6 +69,7 @@ export const useExportChoices = (whole: TDoc, playhead: number, wants?: TWantedE
 	const [print, setPrint] = useState(() => startingPrintSettings(whole));
 	// How large a PNG or an SVG says it is: as many px as it has, until a unit is picked.
 	const [realSize, setRealSize] = useState(() => startingSizeOf(whole));
+	const formats = useMemo(() => exportFormatsOf(whole), [whole]);
 	const format = EXPORT_FORMATS.find((candidate) => candidate.id === formatId) ?? EXPORT_FORMATS[0];
 	// An animation that doesn't end where it starts wasn't made to loop: it plays once.
 	const closes = useMemo(
@@ -127,6 +129,7 @@ export const useExportChoices = (whole: TDoc, playhead: number, wants?: TWantedE
 		whole,
 		doc,
 		format,
+		formats,
 		setFormatId,
 		isPrint: format.id === "pdf",
 		isUnavailable,

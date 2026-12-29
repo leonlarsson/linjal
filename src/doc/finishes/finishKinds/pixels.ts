@@ -4,6 +4,7 @@ import { amount, type IFinishKind, share } from "./kindParts";
 
 export const PIXELS_KIND: IFinishKind<"pixels"> = {
 	name: "Pixels",
+	drawsAnew: true,
 	hint: "Draws the picture in large pixels and few colors, as pixel art is.",
 	settings: [
 		amount(

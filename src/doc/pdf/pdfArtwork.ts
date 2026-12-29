@@ -1,5 +1,6 @@
 import { hasSeam } from "#/doc/display/hasSeam";
 import { isOpaque } from "#/doc/display/isOpaque";
+import { boxOfSheet, inkPictureForFile } from "#/doc/look/marbled/inkPicture";
 import type { ISpecksPaint, TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { parseColor, splitAlpha, toHex } from "#/lib/color";
 import {
@@ -907,6 +908,27 @@ class ArtworkWriter {
 
 			const box = { minX: x, minY: y, maxX: x + width, maxY: y + height };
 			this.picture(content, await known, box, opacity);
+			content.restore();
+
+			return;
+		}
+
+		if (paint.kind === "marbled") {
+			const { x, y, width, height } = boxOfSheet(paint);
+			const picture = await addPicture(
+				this.file,
+				inkPictureForFile(paint),
+				null,
+				this.options.breathe,
+			);
+			content.save();
+			content.clip(path);
+			this.picture(
+				content,
+				picture,
+				{ minX: x, minY: y, maxX: x + width, maxY: y + height },
+				opacity,
+			);
 			content.restore();
 
 			return;

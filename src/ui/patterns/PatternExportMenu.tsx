@@ -15,6 +15,7 @@ import { copyAsPng } from "#/render/exports/copyPng";
 import type { TWantedExport } from "#/render/exports/exportFormat";
 
 import { ExportDocDialog } from "../export/ExportDocDialog";
+import { SvgMenuItem } from "../export/SvgMenuItem";
 import {
 	Menu,
 	MenuItem,
@@ -141,16 +142,6 @@ export const PatternExportMenu = ({
 						/>
 					))}
 
-					<MenuSeparator />
-
-					<MenuItem
-						label="SVG"
-						description={
-							repeats ? "One tile, sharp at any size" : "Lines and shapes, sharp at any size"
-						}
-						onClick={() => void save("svg")}
-					/>
-
 					{straight && (
 						<MenuItem
 							label="PNG of a straight tile"
@@ -170,6 +161,13 @@ export const PatternExportMenu = ({
 					)}
 
 					<MenuSeparator />
+
+					<SvgMenuItem
+						docNow={docNow}
+						description={repeats ? "One tile, sharp at any size" : undefined}
+						onSave={() => void save("svg")}
+						isApart
+					/>
 
 					<MenuItem
 						label="Copy as CSS"
@@ -207,7 +205,7 @@ export const PatternExportMenu = ({
 					{hasAnimation && (
 						<MenuItem
 							label="Export animation…"
-							description={moves ? "GIF, video or animated SVG of the loop" : "Pick a motion first"}
+							description={moves ? "GIF or video of the loop" : "Pick a motion first"}
 							disabled={!moves}
 							onClick={() => openDialog("animation")}
 						/>

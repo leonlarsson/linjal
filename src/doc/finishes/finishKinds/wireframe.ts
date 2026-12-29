@@ -2,6 +2,7 @@ import { amount, type IFinishKind, share } from "./kindParts";
 
 export const WIREFRAME_KIND: IFinishKind<"wireframe"> = {
 	name: "Wireframe",
+	drawsAnew: true,
 	hint: "The lines the picture is built of: every shape as its outline alone.",
 	startsWith: { pointSize: 6 },
 	settings: [

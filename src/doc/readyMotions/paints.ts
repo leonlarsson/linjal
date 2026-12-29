@@ -66,6 +66,10 @@ export const fadedPaint = (paint: TPaint, share: number): TPaint => {
 		return { ...paint, stops: paint.stops.map((stop) => ({ ...stop, color: faded(stop.color) })) };
 	}
 
+	if (paint.kind === "marbled") {
+		return { ...paint, waterColor: faded(paint.waterColor), colors: paint.colors.map(faded) };
+	}
+
 	if ("backgroundColor" in paint) {
 		return {
 			...paint,

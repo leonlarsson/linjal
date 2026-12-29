@@ -122,6 +122,7 @@ export interface IPlacedList extends IItemList {
 		| "blackHoles"
 		| "foldedScreens"
 		| "wireThings"
+		| "inkTouches"
 		| "mapPieces"
 		| "figureCards"
 		| "readoutCards";

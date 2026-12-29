@@ -70,6 +70,26 @@ It reaches the display list as a resolved paint of its own kind; the canvas make
 
 A paper texture over a whole picture is a locked rectangle on top filled with white grain and blended with Add, its colours under it lowered by what the grain adds on average.
 
+## Marbled ink
+
+Where: `doc/schema/marbled.ts`, `doc/look/marbled/`, `render/canvas/marbledShader.ts`, `render/canvas/drawMarbled.ts`.
+
+A `marbled` paint keeps what was done to the ink (drops, bands, combs, swirls, strokes, ripples), never what it came to.
+Each step can be undone exactly, so a pixel asks where it was before the last step, then the one before that, until it finds the drop it was in.
+That's why it's as sharp at any size: there's no grid of ink anywhere, and no frame needs the one before it.
+On the canvas a fragment shader works that out (WebGL 2, one context for the page); `inkAt()` is the same sums in TypeScript, for SVG, PDF and any browser without WebGL.
+**A change to one is a change to both.** They're meant to be the same picture to within a shade or two.
+A vector of it would be hundreds of thousands of points, so SVG and PDF hold it as a PNG (`inkPicture.ts`).
+
+It costs pixels times steps, so the looks a pixel takes go by the work there is (`WORK_WORTH`).
+While a sheet plays or changes it's drawn quickly (`inkCare`), and once more at its finest when it has rested (`INK_RESTS`).
+Without a graphics card (`isWithoutCard`) what's on the page is rougher and a file is as fine as anywhere, only slower.
+Without WebGL at all, `inkAt()` makes one picture that's scaled up, as large as the work allows (`WORK_BY_HAND`): soft, but there.
+While it plays, every pixel is drawn with the same looks on every card (`LOOKS_WHILE_PLAYING`), so a slow one shows fewer frames, never a worse picture.
+Pixels on a lit edge or among very thin streaks get more, or they'd show as steps and dots.
+It once went by how long each frame took, and the picture went soft and sharp again as it played: don't bring that back.
+A picture that rests or is exported takes four looks a pixel at the least, however large.
+
 ## Facets
 
 Where: `doc/look/facets.ts`.

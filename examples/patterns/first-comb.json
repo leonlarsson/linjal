@@ -1,0 +1,66 @@
+{
+	"name": "First Comb",
+	"note": "Watch it being made: drops fall on water, and a comb is drawn through them.",
+	"v": 35,
+	"pattern": {
+		"kind": "marbling",
+		"variant": "feathers",
+		"angle": 0,
+		"seed": 5,
+		"size": 105,
+		"count": 330,
+		"colors": [
+			"#fbeee6",
+			"#d8476b",
+			"#8b1e3f",
+			"#f4b4a6",
+			"#2b2440"
+		],
+		"marbling": {
+			"dropVariation": 0.4,
+			"bareShare": 0.05
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "marbling.progress",
+				"keys": [
+					{
+						"id": "marbling.progress-0",
+						"time": 0,
+						"value": 1,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "marbling.progress-1",
+						"time": 2.52,
+						"value": 1,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "marbling.progress-2",
+						"time": 5.32,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "marbling.progress-3",
+						"time": 5.74,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "marbling.progress-4",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

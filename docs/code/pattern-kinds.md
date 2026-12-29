@@ -573,6 +573,16 @@ Places are counted from the picture's corner until they're drawn, so the noise f
 In a sheet the dim lies under the bright, always in one order, and each shape is named by its light: that's how it's the same shape from frame to frame.
 What's outside the picture isn't worn or drawn, but takes its turn all the same: what's random is by a line's number.
 
+## Marbling
+
+Where: `doc/patterns/marbling/marbling.ts`, `doc/patterns/marbling/marblingSteps.ts`, `doc/patterns/marbling/marblingDrops.ts`.
+
+The whole pattern is one rectangle with a `marbled` paint (_Marbled ink_ in `docs/code/drawing.md`): the kind only writes the list of what's done to the ink.
+A style (`MARBLING_STYLES`) says how drops fall and which combs, swirls and strokes follow; the settings multiply that, so 1 is always as the style has it.
+`touches` come last, one step each, and are what's dragged on the picture.
+`progress` shows it being made: `upTo()` cuts the list by the work in it, not by its length, so three combs take as long to watch as two hundred drops.
+Flow gives each step a little sway of a whole number of turns, so a loop closes exactly; nothing is carried from frame to frame.
+
 ## Circuit board
 
 Where: `doc/patterns/circuitBoard/circuitBoard.ts`, `doc/patterns/circuitBoard/circuitRoutes.ts`.

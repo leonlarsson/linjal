@@ -86,6 +86,13 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Red Pillar](https://linjal.app/patterns/carved/red-pillar)** (Carved, Winding): Plaster walls that wind into the dark on a torn sheet, and one red thing among them.
 - **[Tower Blocks](https://linjal.app/patterns/carved/tower-blocks)** (Carved, Blocks): Blocks that lean out from one place, as towers do from right above.
 - **[White Paper](https://linjal.app/patterns/carved/white-paper)** (Carved, Flower, 32 s): Two whites and a soft shadow, with next to no wall, as stacked sheets of paper.
+- **[Cut Stone](https://linjal.app/patterns/marbling/cut-stone)** (Marbling, Agate, 24 s): A blue stone sawn through, one ring for each time it grew.
+- **[First Comb](https://linjal.app/patterns/marbling/first-comb)** (Marbling, Feathers, 14 s): Watch it being made: drops fall on water, and a comb is drawn through them.
+- **[Gas Giant](https://linjal.app/patterns/marbling/gas-giant)** (Marbling, Storm, 20 s): Bands of cloud on a very large planet, with storms turning in them.
+- **[Gold Vein](https://linjal.app/patterns/marbling/gold-vein)** (Marbling, Veined stone): Black stone with gold in it, and light falling across.
+- **[House Paint](https://linjal.app/patterns/marbling/house-paint)** (Marbling, Stirred, 16 s): Wet paint in five colors, stirred with a stick.
+- **[Loose Rings](https://linjal.app/patterns/marbling/loose-rings)** (Marbling, Rings on water, 18 s): Thin rings of ink that push each other out of shape.
+- **[Old Endpaper](https://linjal.app/patterns/marbling/old-endpaper)** (Marbling, Bouquet): Combed paper from the inside of a book cover, a little faded.
 
 ## Scattered
 

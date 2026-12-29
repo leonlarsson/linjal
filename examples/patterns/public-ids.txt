@@ -37,6 +37,7 @@ cube-drill
 curtain-call
 cut-glass
 cut-globe
+cut-stone
 cutaway
 cutouts
 deckchair
@@ -70,6 +71,7 @@ field-notes
 fiesta
 filigree
 fireflies
+first-comb
 first-lift
 first-photograph
 first-rain
@@ -87,6 +89,7 @@ frost-flower
 full-heart
 furnace
 garland
+gas-giant
 geode
 gilded-turbine
 glacier
@@ -95,6 +98,7 @@ glassblower
 glasshouse
 glow-worms
 glyphs
+gold-vein
 goldwork
 gossamer
 green-board
@@ -113,6 +117,7 @@ heliotrope
 here-be-serpents
 highlands
 honeycomb
+house-paint
 inkwell
 inner-weather
 jukebox
@@ -139,6 +144,7 @@ long-distance
 long-exposure
 lookout
 loom
+loose-rings
 lost-signal
 lotus
 lotus-root
@@ -168,6 +174,7 @@ no-reception
 noodles
 off-the-air
 office-hours
+old-endpaper
 old-screen
 one-breath
 one-ink-board

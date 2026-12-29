@@ -70,6 +70,8 @@ import { LIGHT_ROW_SETTINGS, placedLightRowsOf } from "../lightBars/lightBarSett
 import { LIGHT_SHAPE_NAMES, type TLightRow } from "../lightBars/lightLook";
 import { MAP_PIECE_NAMES } from "../map/map";
 import { MAP_PIECE_SETTINGS, placedMapOf } from "../map/mapSettings";
+import type { TInkTouch } from "../marbling/marblingSchema";
+import { INK_TOUCH_NAMES, INK_TOUCH_SETTINGS, placedTouchesOf } from "../marbling/marblingSettings";
 import {
 	COMPANION_SETTINGS,
 	companionNameOf,
@@ -229,6 +231,8 @@ export const placedListsOf = (settings: TPatternSettings, picture = FULL_HD): IP
 			return [placedThingsOf(settings)];
 		case "coral":
 			return [placedCoralOf(settings)];
+		case "marbling":
+			return [placedTouchesOf(settings)];
 		case "map":
 			return [placedMapOf(settings)];
 		case "figures":
@@ -383,6 +387,11 @@ const ITEM_LISTS: Record<
 		item: "Shape",
 		itemOf: (item) => WIRE_SHAPE_NAMES[(item as TWireThing).shape],
 		settings: THING_SETTINGS,
+	},
+	"marbling.touches": {
+		item: "Touch",
+		itemOf: (item) => INK_TOUCH_NAMES[(item as TInkTouch).kind],
+		settings: INK_TOUCH_SETTINGS,
 	},
 	"coral.pieces": {
 		item: "Piece",

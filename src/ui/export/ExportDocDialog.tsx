@@ -2,7 +2,6 @@ import { useRef } from "react";
 
 import type { TDoc } from "#/doc/schema";
 import type { TWantedExport } from "#/render/exports/exportFormat";
-import { EXPORT_FORMATS } from "#/render/exports/formats";
 import { printPdf } from "#/render/exports/printPdf";
 
 import { Dialog, SelectField, SliderField, TabPanel, Tabs } from "../kit";
@@ -108,7 +107,7 @@ export const ExportDocDialog = ({
 			<Tabs
 				value={format.id}
 				onChange={choices.setFormatId}
-				tabs={EXPORT_FORMATS.map((candidate) => ({
+				tabs={choices.formats.map((candidate) => ({
 					value: candidate.id,
 					label: candidate.label,
 					disabled: isBusy && candidate.id !== format.id,

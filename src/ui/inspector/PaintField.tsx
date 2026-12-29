@@ -18,6 +18,8 @@ import {
 import { GradientCenterField } from "./GradientCenterField";
 import { GradientStops } from "./GradientStops";
 
+/** A marbled sheet is what the pattern generator makes, so it can be there and not be picked. */
+type TPickedKind = Exclude<TPaintKind, "marbled">;
 type TChoice = TPaintKind | "none";
 
 const CHOICES: { value: TChoice; label: string }[] = [
@@ -33,7 +35,7 @@ const CHOICES: { value: TChoice; label: string }[] = [
 ];
 
 /** A paint of another kind that keeps the look as close as it can: the same main colour. */
-const paintOfKind = (kind: TPaintKind, from: TPaint | null, fallback: string): TPaint => {
+const paintOfKind = (kind: TPickedKind, from: TPaint | null, fallback: string): TPaint => {
 	const color = from ? mainColorOf(from) : fallback;
 	const stops: TGradientStop[] = hasStops(from)
 		? from.stops
@@ -131,7 +133,9 @@ export const PaintField = ({
 }: IPaintFieldProps) => {
 	const choices = isForStroke
 		? CHOICES.filter((choice) => ["solid", "linear", "radial", "conic"].includes(choice.value))
-		: CHOICES;
+		: value?.kind === "marbled"
+			? [...CHOICES, { value: "marbled" as const, label: "Marbled ink" }]
+			: CHOICES;
 	const spanField = value && "span" in value && !isForStroke && !isOneSurface && (
 		<SegmentedField
 			label="Fit to"
@@ -151,9 +155,11 @@ export const PaintField = ({
 			options={choices}
 			disabled={disabled}
 			action={action}
-			onChange={(kind) =>
-				onChange(kind === "none" ? null : paintOfKind(kind, value, fallbackColor))
-			}
+			onChange={(kind) => {
+				if (kind !== "marbled") {
+					onChange(kind === "none" ? null : paintOfKind(kind, value, fallbackColor));
+				}
+			}}
 		/>
 	);
 	const fields = (

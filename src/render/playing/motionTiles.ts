@@ -136,7 +136,10 @@ export const createTilePlayer = (
 			ctx.fillRect(0, 0, canvas.width, canvas.height);
 		}
 
-		drawDisplayList(ctx, buildDisplayList(tile.doc, time), view, { clipsToArtboard: false });
+		drawDisplayList(ctx, buildDisplayList(tile.doc, time), view, {
+			clipsToArtboard: false,
+			inkCare: "shown",
+		});
 
 		return { motionId, image: canvas.transferToImageBitmap() };
 	};

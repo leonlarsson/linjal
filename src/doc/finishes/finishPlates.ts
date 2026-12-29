@@ -301,6 +301,12 @@ const inkedPaint = (
 			return { kind: "solid", color: inked(paint.color) };
 		case "specks":
 			return { ...paint, color: inked(paint.color) };
+		case "marbled":
+			return {
+				...paint,
+				waterColor: inked(paint.waterColor),
+				colors: paint.colors.map(inked),
+			};
 		case "pixels":
 			// Plain lines by now (`withFlatPixels()`).
 			return paint;

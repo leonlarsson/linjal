@@ -117,6 +117,11 @@ export const styleOf = (
 		return pattern;
 	}
 
+	if (paint.kind === "marbled") {
+		// Laid down as a picture by itself (`drawMarbled()`).
+		return "transparent";
+	}
+
 	if (paint.kind === "pixels") {
 		// Laid down as a picture by itself (`drawPixelPicture()`).
 		return "transparent";

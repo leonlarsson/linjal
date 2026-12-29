@@ -255,6 +255,13 @@ const SECTIONS: (IPlacedSection | IListSection)[] = [
 		inSimple: "section",
 	},
 	{
+		list: "inkTouches",
+		foldId: "marbling-touches",
+		keywords: "swirl stroke comb drop flower ripple stylus hand place add move",
+		summary: inPicture,
+		inSimple: "section",
+	},
+	{
 		list: "coralPieces",
 		foldId: "coral-pieces-list",
 		keywords: "coral stone circle ring heart star place add move",

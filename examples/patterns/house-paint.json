@@ -1,0 +1,48 @@
+{
+	"name": "House Paint",
+	"note": "Wet paint in five colors, stirred with a stick.",
+	"v": 35,
+	"pattern": {
+		"kind": "marbling",
+		"variant": "stirred",
+		"angle": 0,
+		"seed": 21,
+		"size": 150,
+		"count": 70,
+		"colors": [
+			"#f8f3ea",
+			"#ff4b2e",
+			"#1f49c8",
+			"#ffc928",
+			"#101014"
+		],
+		"marbling": {
+			"relief": 0.95,
+			"reliefWidth": 0.02
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

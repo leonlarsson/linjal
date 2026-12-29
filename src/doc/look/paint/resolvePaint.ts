@@ -79,6 +79,15 @@ export const resolvePaint = (paint: TPaint, box: IBounds, hueShift: number): TRe
 				strength: paint.grainStrength,
 				seed: paint.grainSeed,
 			};
+		case "marbled":
+			// As it is while its hue stays, so what's drawn of it once is known again.
+			return hueShift === 0
+				? paint
+				: {
+						...paint,
+						waterColor: tint(paint.waterColor, hueShift),
+						colors: paint.colors.map((color) => tint(color, hueShift)),
+					};
 		default:
 			return { kind: "solid", color: tint(paint.color, hueShift) };
 	}

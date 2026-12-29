@@ -1,0 +1,25 @@
+{
+	"name": "Gold Vein",
+	"note": "Black stone with gold in it, and light falling across.",
+	"v": 35,
+	"pattern": {
+		"kind": "marbling",
+		"variant": "marble",
+		"angle": -28,
+		"seed": 43,
+		"size": 46,
+		"count": 120,
+		"colors": [
+			"#121214",
+			"#2a2a2f",
+			"#d8b15a",
+			"#0a0a0b"
+		],
+		"marbling": {
+			"relief": 0.35,
+			"bareShare": 0.3
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

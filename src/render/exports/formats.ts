@@ -1,6 +1,7 @@
 import { rateOfFrames } from "#/doc/pixels/picture/frames";
 import { type TPrintSettings } from "#/doc/print/paper";
 import { type TDoc } from "#/doc/schema";
+import { hidesSvg } from "#/doc/svg/hidesSvg";
 import { type ISvgWidth } from "#/doc/svg/svg";
 
 import { type ISpan } from "./spans";
@@ -97,6 +98,13 @@ export const EXPORT_FORMATS: IExportFormat[] = [
 		canRepeat: false,
 	},
 ];
+
+/** The formats a document is offered in: no SVG where that would only hold a picture. */
+export const exportFormatsOf = (doc: TDoc) => {
+	const isWithoutSvg = hidesSvg(doc);
+
+	return EXPORT_FORMATS.filter(({ extension }) => extension !== "svg" || !isWithoutSvg);
+};
 
 /** How closely a video keeps to what's drawn, best first: closer makes a larger file. */
 export const VIDEO_QUALITIES = [

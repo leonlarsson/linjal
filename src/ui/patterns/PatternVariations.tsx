@@ -224,6 +224,7 @@ export const PatternVariations = ({
 		const scale = shown.width / list.width;
 		drawDisplayList(ctx, list, [scale, 0, 0, shown.height / list.height, 0, 0], {
 			clipsToArtboard: true,
+			inkCare: "shown",
 		});
 	}, [list, layout.inHand.width, layout.inHand.height, sharpness, room.width]);
 

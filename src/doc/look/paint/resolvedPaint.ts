@@ -1,6 +1,8 @@
 import type { ISpeckLook } from "#/doc/look/specks";
 import type { IPixelPicture } from "#/doc/pixels/picture/draw";
+import type { TMarbledPaint } from "#/doc/schema/marbled";
 import type { TGradientStop } from "#/doc/schema/paint";
+
 /** A paint worked out for one place: a colour, or a gradient with its real coordinates. */
 export type TResolvedPaint =
 	| { kind: "solid"; color: string }
@@ -24,7 +26,8 @@ export type TResolvedPaint =
 			seed: number;
 	  }
 	| ISpecksPaint
-	| IPixelsPaint;
+	| IPixelsPaint
+	| TMarbledPaint;
 
 /**
  * Specks from a tile (`doc/look/specks.ts`): only finishes draw with them, so no document holds one.

@@ -1,5 +1,6 @@
 import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { NUMBERS_TAKEN } from "#/doc/motionSvg/numbersTaken";
+import type { TMarbledPaint } from "#/doc/schema/marbled";
 import { parseColor } from "#/lib/color";
 import { round } from "#/lib/math";
 
@@ -387,6 +388,7 @@ export const paintRow = (paint: TResolvedPaint): number[] => {
 			return colorRow(paint.color);
 		case "grain":
 		case "pixels":
+		case "marbled":
 			return [];
 		case "specks":
 			return [paint.x, paint.y];
@@ -404,6 +406,17 @@ export const paintRow = (paint: TResolvedPaint): number[] => {
 	}
 };
 
+const sheetNumbers = new WeakMap<TMarbledPaint, number>();
+let sheetCount = 0;
+
+/** A number for each marbled sheet, whose steps say too much to be compared. */
+const sheetNumber = (paint: TMarbledPaint) => {
+	const known = sheetNumbers.get(paint) ?? ++sheetCount;
+	sheetNumbers.set(paint, known);
+
+	return known;
+};
+
 const paintLook = (paint: TResolvedPaint) =>
 	paint.kind === "solid"
 		? "s"
@@ -413,7 +426,9 @@ const paintLook = (paint: TResolvedPaint) =>
 				? JSON.stringify({ ...paint, picture: pictureNumber(paint.picture) })
 				: paint.kind === "specks"
 					? JSON.stringify({ ...paint, x: 0, y: 0 })
-					: `${paint.kind}${paint.stops.length}`;
+					: paint.kind === "marbled"
+						? `ink${sheetNumber(paint)}`
+						: `${paint.kind}${paint.stops.length}`;
 
 /** Whether an item has a hairline of its own color round it, which hides the gap to its neighbor. */
 export const hasSeam = ({ fill, stroke }: IDrawItem) =>

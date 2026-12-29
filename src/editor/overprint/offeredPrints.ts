@@ -175,6 +175,15 @@ const OFFERED: IOffered[] = [
 			["wire-globe", 1, { x: -0.04 }],
 		],
 	},
+	{
+		id: "slow-water",
+		name: "Slow Water",
+		set: "lagoon",
+		inks: [
+			["eddies", 0],
+			["disc", 1, { scale: 0.5, x: 0.12, y: -0.16 }],
+		],
+	},
 ];
 
 const printOf = ({ set, inks }: IOffered): TOverprint => {
