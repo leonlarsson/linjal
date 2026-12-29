@@ -239,7 +239,7 @@ const drawnOrbits = (options: TPattern, pen: TPen, inks: string[]) => {
 		const reach = (hole.outer - hole.inner) * lensing.edge * unit;
 		const many = clamp(Math.round(reach / (size * 1.25)), 4, 90);
 
-		for (const { spots, tone, inward, side } of orbitsOf(
+		for (const { spots, tone, inward, side, isClosed } of orbitsOf(
 			options,
 			hole,
 			i,
@@ -252,6 +252,7 @@ const drawnOrbits = (options: TPattern, pen: TPen, inks: string[]) => {
 				color: inks[clamp(Math.floor(share * inks.length), 0, inks.length - 1)],
 				width: size * lerp(0.1, 0.62, tone),
 				isRound: true,
+				isClosed,
 			});
 		}
 

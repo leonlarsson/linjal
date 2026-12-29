@@ -1,7 +1,7 @@
 {
 	"name": "Chessboard",
 	"note": "A checkerboard for a sky, pulled in round the dark until it folds over itself.",
-	"v": 30,
+	"v": 32,
 	"pattern": {
 		"kind": "blackHole",
 		"variant": "lens",

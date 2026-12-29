@@ -14,7 +14,6 @@ const OUTSIDE = 330;
 /** Rays are followed closer together the nearer they are to the last one that gets away. */
 const NEAREST = 0.004;
 const FARTHEST = 70;
-const INSIDE_STEP = Math.log(1 + 3 / NEAREST) / (INSIDE - 1);
 const OUTSIDE_STEP = Math.log(1 + FARTHEST / NEAREST) / (OUTSIDE - 1);
 
 export interface ILensing {
@@ -33,21 +32,19 @@ const edgeFor = (bend: number) =>
 const made = (bend: number): ILensing => {
 	const edge = edgeFor(bend);
 	const rays = INSIDE + OUTSIDE;
+	// The first is all but at the middle, however large the dark is.
+	const insideStep = Math.log(1 + (edge - 0.02) / NEAREST) / (INSIDE - 1);
 	// How near it is, as one over how far.
 	const near = new Float32Array(rays * ANGLES);
 	const turns = new Float64Array(rays);
 	const pull = (u: number) => 1.5 * bend * u * u - u;
 	const offOf = (ray: number) =>
 		ray < INSIDE
-			? edge - (Math.exp((INSIDE - 1 - ray) * INSIDE_STEP) - 1) * NEAREST - 1e-5
+			? edge - (Math.exp((INSIDE - 1 - ray) * insideStep) - 1) * NEAREST - 1e-5
 			: edge + (Math.exp((ray - INSIDE) * OUTSIDE_STEP) - 1) * NEAREST + 1e-5;
 
 	for (let ray = 0; ray < rays; ray++) {
 		const off = offOf(ray);
-
-		if (off <= 0.01) {
-			continue;
-		}
 
 		let [u, v] = [0, 1 / off];
 		turns[ray] = FURTHEST_ANGLE - Math.PI;
@@ -81,7 +78,7 @@ const made = (bend: number): ILensing => {
 		const steps = Math.log(1 + by / NEAREST);
 
 		return off < edge
-			? clamp(INSIDE - 1 - steps / INSIDE_STEP, 0, INSIDE - 1)
+			? clamp(INSIDE - 1 - steps / insideStep, 0, INSIDE - 1)
 			: clamp(INSIDE + steps / OUTSIDE_STEP, INSIDE, rays - 1);
 	};
 

@@ -1,7 +1,7 @@
 {
 	"name": "Far Planet",
 	"note": "No bending at all, so it's a planet: thin clean rings, and a pale cloud behind.",
-	"v": 30,
+	"v": 32,
 	"pattern": {
 		"kind": "blackHole",
 		"variant": "rings",

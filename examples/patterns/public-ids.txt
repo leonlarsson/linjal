@@ -25,6 +25,7 @@ clay-country
 cloister
 coat-of-spots
 cobalt-quarry
+colonnade
 conveyor
 copper-roots
 courier
@@ -38,6 +39,7 @@ cutouts
 deckchair
 deep-water
 descent
+desert-road
 dial
 dock
 doodle
@@ -117,6 +119,7 @@ last-train
 last-transmission
 late-shift
 lava-lamp
+layer-cake
 lettuce-rows
 lido
 living-reef-head
@@ -135,6 +138,7 @@ meltwater
 mending
 midnight
 midnight-core
+mint-whirl
 mirrorball
 mixed-reports
 moon-over-the-sea
@@ -152,6 +156,7 @@ night-garden
 night-kite
 night-shift
 night-watch
+no-reception
 noodles
 off-the-air
 old-screen
@@ -185,7 +190,9 @@ quiet-opening
 radiator
 receding
 red-giant
+red-pillar
 red-sector
+red-strings
 riad
 ribbons
 ridge-walk
@@ -212,9 +219,12 @@ slow-whirlpool
 smoke-signal
 snowed-star
 soap-on-paper
+solar-storm
+solar-wind
 sorbet
 soundcheck
 spiral
+star-trails
 stemware
 stepped-hills
 stillwater
@@ -243,6 +253,8 @@ tide
 tied-in-lines
 timepiece
 tiny-creatures
+totality
+tower-blocks
 transit
 trellis
 two-links
@@ -259,9 +271,11 @@ volt
 vortex
 whirl
 whirlpool
+white-paper
 whorl
 wildfire
 wildflowers
+wire-planet
 wrung-light
 wrung-out
 zebra-crossing

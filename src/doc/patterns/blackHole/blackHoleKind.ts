@@ -8,7 +8,7 @@ export const blackHoleKind: IPatternKind = {
 	name: "Black hole",
 	family: "strewn",
 	uses: ["size"],
-	addedIn: 30,
+	addedIn: 32,
 	sizeHint: "How large a speck is, or how far lines are apart.",
 	variants: BLACK_HOLE_SCENES.map((value) => ({ value, label: SCENES[value].label })),
 	randomSizes: [2, 5],

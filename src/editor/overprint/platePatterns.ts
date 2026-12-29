@@ -72,6 +72,21 @@ const UNSHADED: Pick<TPatternSettings, "kind" | "botanical"> = {
 	botanical: { ...DEFAULT_PATTERN.botanical, shadows: [] },
 };
 
+/** A Carved as one ink takes it: no paper, wear, light or pillars of its own. */
+const PLAIN_CARVED: TPatternSettings["carved"] = {
+	...DEFAULT_PATTERN.carved,
+	dealsPillars: false,
+	shadowStrength: 0,
+	rimStrength: 0,
+	topShade: 0,
+	contrast: 0,
+	roughness: 0,
+	wear: 0,
+	fade: 0,
+	paperStrength: 0,
+	shadeColor: "#000000",
+};
+
 /** A black hole in one ink: nothing in the air round it, and nothing that spoils its signal. */
 const PLAIN_HOLE: TPatternSettings["blackHole"] = {
 	...DEFAULT_PATTERN.blackHole,
@@ -251,6 +266,30 @@ export const PLATE_PATTERNS: IPlatePattern[] = [
 			cornerRounding: 1,
 			traceWidth: 0.5,
 		},
+	}),
+	plate("ravine", "Ravine", "bold", {
+		kind: "carved",
+		variant: "winding",
+		count: 7,
+		carved: { ...PLAIN_CARVED, depth: 0 },
+	}),
+	plate("cliffs", "Cliffs", "bold", {
+		kind: "carved",
+		variant: "ribbons",
+		count: 6,
+		carved: { ...PLAIN_CARVED, depth: 0.14, darkness: 0.9 },
+	}),
+	plate("eddy", "Eddy", "bold", {
+		kind: "carved",
+		variant: "whirl",
+		count: 5,
+		carved: { ...PLAIN_CARVED, depth: 0.12, darkness: 0.9 },
+	}),
+	plate("towers", "Towers", "figure", {
+		kind: "carved",
+		variant: "domes",
+		count: 5,
+		carved: { ...PLAIN_CARVED, winding: 0, depth: 0.14, darkness: 0.9 },
 	}),
 	plate("burst", "Burst", "figure", {
 		kind: "figures",

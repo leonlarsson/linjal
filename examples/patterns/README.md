@@ -79,6 +79,13 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Snowed star](https://linjal.app/patterns/turing/snowed-star)** (Turing, Maze, 10 s): Grown from a star instead of specks.
 - **[Whorl](https://linjal.app/patterns/turing/whorl)** (Turing, Fingerprint, 14 s): One fingertip, as large as the picture.
 - **[Zebra crossing](https://linjal.app/patterns/turing/zebra-crossing)** (Turing, Stripes to spots, 12 s): Stripes that part and join, larger towards one side.
+- **[Colonnade](https://linjal.app/patterns/carved/colonnade)** (Carved, Domes): Domes in rows, each cut into rings of blue and cream that end in a wall.
+- **[Desert Road](https://linjal.app/patterns/carved/desert-road)** (Carved, Canyon, 32 s): One color goes over to the next all the way up out of a canyon.
+- **[Layer Cake](https://linjal.app/patterns/carved/layer-cake)** (Carved, Flower): Walls a third of the picture deep, with seven layers of the colors all the way down.
+- **[Mint Whirl](https://linjal.app/patterns/carved/mint-whirl)** (Carved, Whirl, 28 s): Two arms wound round each other, their walls going dark into deep red.
+- **[Red Pillar](https://linjal.app/patterns/carved/red-pillar)** (Carved, Winding): Plaster walls that wind into the dark on a torn sheet, and one red thing among them.
+- **[Tower Blocks](https://linjal.app/patterns/carved/tower-blocks)** (Carved, Blocks): Blocks that lean out from one place, as towers do from right above.
+- **[White Paper](https://linjal.app/patterns/carved/white-paper)** (Carved, Flower, 32 s): Two whites and a soft shadow, with next to no wall, as stacked sheets of paper.
 
 ## Scattered
 
@@ -284,3 +291,10 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Powder coated](https://linjal.app/patterns/circuit-board/powder-coated)** (Circuit board, Modules, 10 s): White on white, told apart by its shadow.
 - **[Radiator](https://linjal.app/patterns/circuit-board/radiator)** (Circuit board, Windings, 12 s): Traces that run back and forth, colored by how long they are.
 - **[Slow whirlpool](https://linjal.app/patterns/circuit-board/slow-whirlpool)** (Circuit board, Vortex, 12 s): Traces run round the chip instead of away from it.
+- **[No reception](https://linjal.app/patterns/flux/no-reception)** (Flux, Broken, 14 s): Four pictures torn off and stuck together, on tape that slips.
+- **[Red strings](https://linjal.app/patterns/flux/red-strings)** (Flux, Strings, 14 s): Rows of strings, each caught at every moment of its swing.
+- **[Solar storm](https://linjal.app/patterns/flux/solar-storm)** (Flux, Flare, 14 s): One great arch of light on the edge of a sun.
+- **[Solar wind](https://linjal.app/patterns/flux/solar-wind)** (Flux, Magnet, 14 s): Two magnets in a wind of light, which blows their fields out behind them.
+- **[Star trails](https://linjal.app/patterns/flux/star-trails)** (Flux, Warp, 14 s): Stars going round, in pencil on paper.
+- **[Totality](https://linjal.app/patterns/flux/totality)** (Flux, Eclipse, 14 s): A black disk with all of its light behind it.
+- **[Wire planet](https://linjal.app/patterns/flux/wire-planet)** (Flux, Globe, 14 s): A globe of wire with a ring, turning among the stars.

@@ -1,7 +1,7 @@
 {
 	"name": "Two Suns",
 	"note": "Two of them, each pulling the other's light about, in the colors of a radio telescope.",
-	"v": 30,
+	"v": 32,
 	"pattern": {
 		"kind": "blackHole",
 		"variant": "pair",

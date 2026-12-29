@@ -9,6 +9,7 @@ import type { TShape } from "../schema/shape";
 import { ascii as asciiDrawn } from "./ascii/ascii";
 import { blackHole } from "./blackHole/blackHole";
 import { botanicalIn } from "./botanical/botanical";
+import { carved } from "./carved/carved";
 import { circuitBoard } from "./circuitBoard/circuitBoard";
 import { isometricCityIn } from "./city/city";
 import { turnedColors } from "./colors";
@@ -16,6 +17,7 @@ import { coral } from "./coral/coral";
 import { ditherIn } from "./dither/dither";
 import { engravingIn } from "./engraving/engraving";
 import { figures as figuresDrawn } from "./figures/figures";
+import { flux } from "./flux/flux";
 import { clipOf, clippedToBox, frameShapes } from "./frame";
 import { glassLights as glassLightsDrawn } from "./glassLights/glassLights";
 import { grownIn } from "./growth/grown";
@@ -134,6 +136,8 @@ const OTHERS: Partial<Record<TPatternKind, (options: TPattern, wrap?: IWrap) => 
 	turing: turingDrawn,
 	circuitBoard,
 	coral,
+	flux,
+	carved,
 	blackHole,
 	map,
 };

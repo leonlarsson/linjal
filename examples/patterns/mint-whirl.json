@@ -1,0 +1,46 @@
+{
+	"name": "Mint Whirl",
+	"note": "Two arms wound round each other, their walls going dark into deep red.",
+	"v": 31,
+	"pattern": {
+		"kind": "carved",
+		"variant": "whirl",
+		"seed": 8,
+		"count": 8,
+		"colors": [
+			"#bfe3d0",
+			"#1d3f3a",
+			"#f6f1e2",
+			"#e2574c"
+		],
+		"carved": {
+			"depth": 0.24,
+			"shadeColor": "#8a1630",
+			"dealsPillars": false
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 28,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 28,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

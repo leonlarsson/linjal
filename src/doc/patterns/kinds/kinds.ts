@@ -1,12 +1,14 @@
 import { asciiKind } from "../ascii/asciiKind";
 import { blackHoleKind } from "../blackHole/blackHoleKind";
 import { botanicalKind } from "../botanical/botanicalKind";
+import { carvedKind } from "../carved/carvedKind";
 import { circuitBoardKind } from "../circuitBoard/circuitBoardKind";
 import { isometricCityKind } from "../city/isometricCityKind";
 import { coralKind } from "../coral/coralKind";
 import { ditherKind } from "../dither/ditherKind";
 import { engravingKind } from "../engraving/engravingKind";
 import { figuresKind } from "../figures/figuresKind";
+import { fluxKind } from "../flux/fluxKind";
 import { glassLightsKind } from "../glassLights/glassLightsKind";
 import { growthKind } from "../growth/growthKind";
 import { guillocheKind } from "../guilloche/guillocheKind";
@@ -120,8 +122,10 @@ export const PATTERN_KINDS: IPatternKind[] = [
 	turingKind,
 	circuitBoardKind,
 	coralKind,
+	carvedKind,
 	blackHoleKind,
 	mapKind,
+	fluxKind,
 ];
 
 /** A kind's entry; an unknown id is the first. */

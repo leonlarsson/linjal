@@ -1,7 +1,7 @@
 {
 	"name": "Slow Light",
 	"note": "The rings of a black hole's disk as fine lines, bright on the side that comes towards you.",
-	"v": 30,
+	"v": 32,
 	"pattern": {
 		"kind": "blackHole",
 		"variant": "horizon",

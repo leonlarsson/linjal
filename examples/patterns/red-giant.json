@@ -1,7 +1,7 @@
 {
 	"name": "Red Giant",
 	"note": "Black and cream on red, the way a paperback cover would print it.",
-	"v": 30,
+	"v": 32,
 	"pattern": {
 		"kind": "blackHole",
 		"variant": "horizon",

@@ -703,6 +703,42 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(29, [2, 5, 9, 14]),
 		related: ["contours", "ridgelines", "readouts", "isometricCity"],
 	},
+	flux: {
+		slug: "flux",
+		word: "Flux",
+		paragraphs: [
+			"Hundreds of fine lines of light that burn where they cross, worn as on an old screen: solar flares, eclipses, wire planets and torn signals.",
+		],
+		examples: [
+			{ id: "solar-storm" },
+			{ id: "solar-wind" },
+			{ id: "totality" },
+			{ id: "wire-planet" },
+			{ id: "star-trails" },
+			{ id: "red-strings" },
+			{ id: "no-reception" },
+		],
+		throws: thrownAsOf(32, [3, 7, 11, 20, 28, 19]),
+		related: ["spectrogram", "readouts", "lightBars", "guilloche"],
+	},
+	carved: {
+		slug: "carved",
+		word: "Carved",
+		paragraphs: [
+			"Land cut into steps with deep walls that fall into the dark, in a few flat colors and with the grain of an old print, for posters and wallpapers.",
+		],
+		examples: [
+			{ id: "red-pillar" },
+			{ id: "layer-cake" },
+			{ id: "colonnade" },
+			{ id: "mint-whirl" },
+			{ id: "white-paper" },
+			{ id: "tower-blocks" },
+			{ id: "desert-road" },
+		],
+		throws: thrownAsOf(31, [507, 521, 535, 563, 570, 577]),
+		related: ["coral", "contours", "turing", "arches"],
+	},
 	blackHole: {
 		slug: "black-hole",
 		word: "Black hole",

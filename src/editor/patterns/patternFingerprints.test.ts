@@ -9,6 +9,8 @@ import { HOLE_SETTINGS } from "#/doc/patterns/blackHole/blackHoleSettings";
 import { BotanicalSchema } from "#/doc/patterns/botanical/botanicalSchema";
 import { PLANT_SETTINGS, SPECIES_SETTINGS } from "#/doc/patterns/botanical/botanicalSettings";
 import { PLANT_NAMES, plantNamed } from "#/doc/patterns/botanical/plantsNamed";
+import { CarvedSchema } from "#/doc/patterns/carved/carvedSchema";
+import { CARVED_PILLAR_SETTINGS } from "#/doc/patterns/carved/carvedSettings";
 import { CircuitBoardSchema } from "#/doc/patterns/circuitBoard/circuitSchema";
 import { CIRCUIT_PART_SETTINGS } from "#/doc/patterns/circuitBoard/circuitSettings";
 import { CitySchema } from "#/doc/patterns/city/citySchema";
@@ -25,6 +27,8 @@ import {
 } from "#/doc/patterns/engraving/engravingSettings";
 import { FiguresSchema } from "#/doc/patterns/figures/figureSchema";
 import { FIGURE_CARD_SETTINGS } from "#/doc/patterns/figures/figureSettings";
+import { FluxSchema } from "#/doc/patterns/flux/fluxSchema";
+import { FLUX_PART_SETTINGS } from "#/doc/patterns/flux/fluxSettings";
 import { GlassLightsSchema } from "#/doc/patterns/glassLights/glassLightSchema";
 import { GLASS_LIGHT_SETTINGS } from "#/doc/patterns/glassLights/glassLightSettings";
 import { GuillocheSchema } from "#/doc/patterns/guilloche/guillocheSchema";
@@ -91,6 +95,7 @@ import { TURING_PLACE_SETTINGS } from "#/doc/patterns/turing/turingSettings";
 import { WeaveSchema } from "#/doc/patterns/weave/weaveSchema";
 import type { TEase } from "#/doc/schema/animation";
 import { PaintSchema } from "#/doc/schema/paint";
+import { inThisPart, itOnce } from "#/testParts";
 
 import { PATTERN_EXAMPLES } from "../examples/patternExamples";
 
@@ -108,6 +113,7 @@ import {
  * When one of these fails, the change makes the same settings draw something else.
  */
 const FINGERPRINTS: Record<string, string> = {
+	"carved.angularity 0.7": "8ca81b6af6a7e4a2",
 	"triangles seed 1": "a4cc7fdbaa7d5683",
 	"triangles seed 4242": "0220396a6b072023",
 	"triangles - gradient": "a4cc7fdbaa7d5683",
@@ -1853,7 +1859,13 @@ const FINGERPRINTS: Record<string, string> = {
 	"scanlines.pictures hour 16": "dd513d9928fac97e",
 	"scanlines.pictures minute 41": "bc237b5887188f2b",
 	"scanlines.pictures size 2.11": "18fef0ac24f5b6bd",
+	"scanlines.pictures count 28, number 1": "6115f58499dc7086",
+	"scanlines.pictures count 28, number 2": "ab84c8a1d671cf54",
+	"scanlines.pictures count 28, number 3": "862e471ddc921f37",
+	"scanlines.pictures count 28, number 4": "16cb3b8e141ec38d",
+	"scanlines.pictures count 28, number 5": "568c5c5775dbc21a",
 	"scanlines.pictures count 28": "bd7f47ac9f5f2743",
+	"scanlines.pictures count 9, number 1": "9b4dd22216595b11",
 	"scanlines.pictures count 9": "6f7f4f1d40d3e97f",
 	"scanlines.pictures count 18": "604fa8fece031020",
 	"scanlines.pictures count 17": "71038e360ce1d66b",
@@ -1889,11 +1901,11 @@ const FINGERPRINTS: Record<string, string> = {
 	"scanlines.ghosts x 0.4": "0523adcf19bfd0c6",
 	"scanlines.ghosts y 0.4": "91cc9afe17ed944f",
 	"scanlines.ghosts lag 0.7": "b626a1428379041f",
-	"grid seed 1": "ec8e950fb9f8758b",
-	"grid seed 7": "97d1f6ff339cd3d5",
-	"grid seed 99": "1d2b80f86a1db353",
+	"grid seed 1": "755debb58f5ae12e",
+	"grid seed 7": "1881c67509d33222",
+	"grid seed 99": "5071bb181269baed",
 	"random seed 3": "48d40c917b9048c3",
-	"random seed 1234": "0e9fd2fa2efaa8f1",
+	"random seed 1234": "bc60a199e4149dea",
 	"random seed 777": "71290140973b5259",
 	"random seed 31337": "d33d0dae72f769a1",
 	"spectrogram seed 1": "dce79c0de05d5354",
@@ -2887,8 +2899,8 @@ const FINGERPRINTS: Record<string, string> = {
 	"blackHole seed 4242": "fae698297ebcfe5d",
 	"blackHole horizon gradient": "215e338a154524f6",
 	"blackHole halo gradient": "ef630908a682eb4c",
-	"blackHole closeUp gradient": "412e60ad0ca45c6a",
-	"blackHole pair gradient": "333bc8d328a041ea",
+	"blackHole closeUp gradient": "b30c49e1d8b89531",
+	"blackHole pair gradient": "e62519a6a4758e70",
 	"blackHole swarm gradient": "193d075d90ddfd81",
 	"blackHole storm gradient": "8b63559b50bbf55c",
 	"blackHole jets gradient": "ff887c839700d562",
@@ -2908,10 +2920,10 @@ const FINGERPRINTS: Record<string, string> = {
 	"blackHole ends high": "e70a8a490af4d83c",
 	"blackHole.drawnWith specks": "1b9f81b8c554e1fd",
 	"blackHole.drawnWith dots": "d1a45a3efe7cc79e",
-	"blackHole.drawnWith ink": "1334609f76a5471d",
-	"blackHole.drawnWith scan": "a2bcf4acc04fcd35",
-	"blackHole.drawnWith orbits": "c88f8ea5cfd0a1b3",
-	"blackHole.bend 2.1": "ff81d8bdd594b4b2",
+	"blackHole.drawnWith ink": "468ea2c761705c4d",
+	"blackHole.drawnWith scan": "ee5c540bd51a8d4b",
+	"blackHole.drawnWith orbits": "b6e4a7dfe246cd49",
+	"blackHole.bend 2.1": "492fa6b97b6c623c",
 	"blackHole.brightness 4.2": "0b37b070f663bfde",
 	"blackHole.contrast 2.85": "98368397c866ea5b",
 	"blackHole.lopsided 1.4": "ca4156ccb7e5ed4c",
@@ -2919,8 +2931,8 @@ const FINGERPRINTS: Record<string, string> = {
 	"blackHole.haze 1.4": "580ab95b02a1cb57",
 	"blackHole.coloring light": "1b9f81b8c554e1fd",
 	"blackHole.coloring side": "b597bfca8aedb85f",
-	"blackHole.coloring distance": "9cbb72f2808c5880",
-	"blackHole.diskFade 0.7": "76b07169a96cbeae",
+	"blackHole.coloring distance": "e932df627a295e38",
+	"blackHole.diskFade 0.7": "5e2befc899ef8052",
 	"blackHole.thickness 0.7": "73eb66db9aa5cec9",
 	"blackHole.ringCount 56": "ee91cdd10a9ad214",
 	"blackHole.ringContrast 0.7": "b84d56970dabe5a6",
@@ -2929,7 +2941,7 @@ const FINGERPRINTS: Record<string, string> = {
 	"blackHole.armCount 8": "c7fa26bfb1906f32",
 	"blackHole.armStrength 0.7": "84e6435c94cd7c3a",
 	"blackHole.armWinding 2.4": "05964d23d69a4f71",
-	"blackHole.waveCount 17": "f0a9089f6c9bb33a",
+	"blackHole.waveCount 17": "885d9fd39eeb80cc",
 	"blackHole.waveStrength 0.7": "7b89e84c79b1d88a",
 	"blackHole.sky stars": "6c2953388b790236",
 	"blackHole.sky cloud": "1b9f81b8c554e1fd",
@@ -2941,15 +2953,15 @@ const FINGERPRINTS: Record<string, string> = {
 	"blackHole.skyStrength 1.4": "c141703f2a3bb43c",
 	"blackHole.skyScale 5.65": "f3b59b0ce254150e",
 	"blackHole.skyAngle 72": "7952142c0400d611",
-	"blackHole.method bayer2": "0a9f2d4b72e80876",
+	"blackHole.method bayer2": "1684498edb5bc676",
 	"blackHole.method bayer4": "3b6af9f98b695afd",
 	"blackHole.method bayer8": "1b9f81b8c554e1fd",
 	"blackHole.method dots": "270798aaab36ce5d",
-	"blackHole.method lines": "19a896fc862df73c",
+	"blackHole.method lines": "3e0d25a7fe708845",
 	"blackHole.method crosshatch": "4ef06fa10fa8c1ac",
 	"blackHole.method noise": "62d484dde258d91d",
-	"blackHole.method smooth": "db1f9baabd5bbd66",
-	"blackHole.method crisp": "733f18ed742f6bcb",
+	"blackHole.method smooth": "cf71e58cc5e7001d",
+	"blackHole.method crisp": "b8a8614679f02f34",
 	"blackHole.dithering 0.7": "7c194051a99bca88",
 	"blackHole.noise 0.7": "57b634e39ba0aa84",
 	"blackHole.slip 0.7": "05456d8bb7fc443f",
@@ -2957,7 +2969,7 @@ const FINGERPRINTS: Record<string, string> = {
 	"blackHole.ghostStrength 0.7": "611f2e27b3f97679",
 	"blackHole.ghostShift 0.4": "117335a15821dfc5",
 	"blackHole.washed 0.7": "76c5ab99453fbf5a",
-	"blackHole.holes size 2.1": "153ff5a4cb5ab6cf",
+	"blackHole.holes size 2.1": "23e0cac3d6f831f0",
 	"blackHole.holes tilt 72": "676674cbec6d7b95",
 	"blackHole.holes turn 72": "d35c8eb7e4ff3161",
 	"blackHole.holes light 2.8": "714f9d452f9ca020",
@@ -3141,9 +3153,155 @@ const FINGERPRINTS: Record<string, string> = {
 	"map.pieces height 1.1": "391832e7804a1fab",
 	"map.pieces x 1.1": "8330f815d20ba487",
 	"map.pieces y 1.1": "a173c60a8b977865",
+	"flux seed 1": "2017ecab5c6db59d",
+	"flux seed 4242": "2fb9b0195fbbb255",
+	"flux flare gradient": "2017ecab5c6db59d",
+	"flux eclipse gradient": "055c5f841eb64657",
+	"flux whirlpool gradient": "fa83593b5254e0b0",
+	"flux curtains gradient": "42aa9fdbeeb6c0ec",
+	"flux net gradient": "537521b94f45a55f",
+	"flux fountain gradient": "6c1fc696f680c1e5",
+	"flux strings gradient": "46c9bebfbe93915e",
+	"flux knot gradient": "a1de8f5a500727fb",
+	"flux meeting gradient": "73f0d93ff7657b26",
+	"flux lantern gradient": "4a78d98c74935ab0",
+	"flux broken gradient": "11f33eb4a8b3c7c1",
+	"flux magnet gradient": "bb073d57b179c623",
+	"flux halo gradient": "8def64b67ce577c0",
+	"flux globe gradient": "038eff57d3f09a2c",
+	"flux warp gradient": "14189342b640635b",
+	"flux marks mixed": "2017ecab5c6db59d",
+	"flux gradient linear": "2017ecab5c6db59d",
+	"flux gradient radial": "2017ecab5c6db59d",
+	"flux gradient conic": "2017ecab5c6db59d",
+	"flux gradient spiral": "2017ecab5c6db59d",
+	"flux lines solid": "2017ecab5c6db59d",
+	"flux lines dashed": "2017ecab5c6db59d",
+	"flux lines dotted": "2017ecab5c6db59d",
+	"flux shares gradient": "2017ecab5c6db59d",
+	"flux ends low": "70ecd7a8ae03b1cb",
+	"flux ends high": "9ede34e3a7c6f265",
+	"flux.power 1.4": "c6182c55bdc4efba",
+	"flux.burn 0.7": "5c9bfcd622046fbc",
+	"flux.bloom 1.4": "ee21ccc4fa1e6e26",
+	"flux.thickness 5.69": "d7bfcf5ddd8ff900",
+	"flux.wear 0.7": "84d89c158a91bcd1",
+	"flux.wearLength 5.63": "11437d451ef7a625",
+	"flux.washed 0.7": "51801c7477cfa259",
+	"flux.ghostStrength 1.05": "19a009de12cb2510",
+	"flux.ghostCount 5": "23c6351085ad83f3",
+	"flux.ghostShift 0.21": "fc55dae2899377ed",
+	"flux.ghostAngle 72": "601819523eebfd12",
+	"flux.slip 0.7": "d5bfc3ab350722f7",
+	"flux.slipCount 43": "340ef3ba1479a57e",
+	"flux.windStrength 0.7": "f88e2870600f0e40",
+	"flux.windRoughness 2.1": "40f4c3b8dafcc50e",
+	"flux.dust 0.7": "6f3fa5a2d8eea85e",
+	"flux.twist 1.2000000000000002": "78489466b7b302ab",
+	"flux.parts kind sweep": "713c7ec8b000e3b2",
+	"flux.parts kind rings": "297c28f31cffe222",
+	"flux.parts kind beam": "9a7bf903e435a2cb",
+	"flux.parts kind slab": "158f9b27a18d3759",
+	"flux.parts kind curtain": "14892b943ac34a8b",
+	"flux.parts kind strings": "3da7ec2a8ccabb1c",
+	"flux.parts kind knot": "5a718f0c4408ae23",
+	"flux.parts kind signal": "b47dd81b3ad19eb9",
+	"flux.parts kind magnet": "74de304d1245bd9c",
+	"flux.parts kind orbit": "24d902951cb59420",
+	"flux.parts kind loops": "c940a555c3263ec8",
+	"flux.parts kind globe": "cc332dad25ae4d53",
+	"flux.parts kind streaks": "8fb72f36529cb757",
+	"flux.parts size 2.81": "93e9069e85b4f609",
+	"flux.parts strength 2.1": "6ad3c701238318da",
+	"flux.parts lines 1400": "c91fcd8d511d02d5",
+	"flux.parts angle 72": "753cd6b0e5fc70d0",
+	"flux.parts spread 252": "fd505929f0012542",
+	"flux.parts bend 288": "1f3ef019385da858",
+	"flux.parts turns 28": "c34db98f70c8c597",
+	"flux.parts hollow 0.7": "3377f7ad577810e5",
+	"flux.parts uneven 0.7": "48643914a9910b52",
+	"flux.parts colorNumber 9": "2a9226a3775413eb",
+	"flux.parts endColorNumber 9": "b66bcac26d56d39a",
+	"flux.parts seenFrom 0.7": "50e4392fcbc3e31a",
+	"flux.parts seenTo 0.7": "accc01b12e1e5638",
+	"flux.parts x 1.5": "9ddaa357097fefbc",
+	"flux.parts y 1.5": "9ddaa357097fefbc",
+	"carved seed 1": "c87ca37d85ab0d00",
+	"carved seed 4242": "82697ce2a92c12af",
+	"carved winding gradient": "c87ca37d85ab0d00",
+	"carved ribbons gradient": "8e39adbed86598eb",
+	"carved hills gradient": "e2456754e7e9c257",
+	"carved canyon gradient": "a99c0d81be1401d0",
+	"carved dunes gradient": "ccea4747d1544bb7",
+	"carved bowl gradient": "d232ddb5393d6022",
+	"carved ripples gradient": "836f5f3a13761d88",
+	"carved whirl gradient": "adb1398f45775af1",
+	"carved islands gradient": "c757ab42f302bfa0",
+	"carved blocks gradient": "fe675cc580e4c798",
+	"carved crate gradient": "6a659f111697944c",
+	"carved flower gradient": "91f8c574a024ce34",
+	"carved domes gradient": "70d0209634f51cd5",
+	"carved marks mixed": "c87ca37d85ab0d00",
+	"carved gradient linear": "c87ca37d85ab0d00",
+	"carved gradient radial": "c87ca37d85ab0d00",
+	"carved gradient conic": "c87ca37d85ab0d00",
+	"carved gradient spiral": "c87ca37d85ab0d00",
+	"carved lines solid": "c87ca37d85ab0d00",
+	"carved lines dashed": "c87ca37d85ab0d00",
+	"carved lines dotted": "c87ca37d85ab0d00",
+	"carved shares gradient": "c87ca37d85ab0d00",
+	"carved ends low": "86e5550f9b6e89c8",
+	"carved ends high": "436b61a95f6dfc39",
+	"carved.scale 3.56": "149848efc3fcaf40",
+	"carved.winding 1.4": "bfe05f969ce0f5bd",
+	"carved.bunching 0.7": "fe34934622df6dd0",
+	"carved.bunchCount 6": "38a88feae56f12e4",
+	"carved.coloring turns": "6cf6081e8c2dd08d",
+	"carved.coloring height": "c15ab301ff11fa62",
+	"carved.coloring walls": "20c011736aa8a724",
+	"carved.depth 0.7": "8413d0d21dbda408",
+	"carved.depthGrowth 1.1": "ac0ea542003c8d39",
+	"carved.fallAngle 72": "0378f11d383776bc",
+	"carved.spread 0.8": "76a7836640fcc2a8",
+	"carved.spreadX 1.1": "dd6b0a2a503229f3",
+	"carved.spreadY 1.1": "180d8cbab85266fc",
+	"carved.bandCount 11": "a3e696519c4576aa",
+	"carved.darkness 0.7": "252cd56a4f4303f2",
+	"carved.shadeColor #3366cc": "351c385875dfe24b",
+	"carved.lightAngle 72": "8f6c267eee657a72",
+	"carved.contrast 0.7": "d774c599ddadcfef",
+	"carved.topShade 0.7": "113e2e382ed7c097",
+	"carved.rimStrength 0.7": "9a797bf5be1588d4",
+	"carved.rimWidth 5.66": "53f1d28963d989ed",
+	"carved.shadowStrength 0.7": "2942814df15077d6",
+	"carved.shadowLength 0.7": "edef99c33e54cc2b",
+	"carved.wear 0.7": "a7eb86c09d642547",
+	"carved.wearSize 4.23": "f07997b7295e8549",
+	"carved.fade 0.7": "0ae3932d996c2cd8",
+	"carved.roughness 0.7": "f27bdf4dc0c57c49",
+	"carved.paperStrength 0.7": "13fb95c0f60c0269",
+	"carved.paperSize 11.25": "d1f41f7d1dc5c342",
+	"carved.sheetMargin 0.31": "a8a5952975897f70",
+	"carved.tornEdge 0.7": "e75beea774dab7d6",
+	"carved.sheetColor #3366cc": "ad213d7a4b4de410",
+	"carved.pillars kind round": "55bc77d69439cf59",
+	"carved.pillars kind square": "8619b92a6302db84",
+	"carved.pillars kind triangle": "249491a55dd89057",
+	"carved.pillars kind star": "ec64fe03a1c2c68b",
+	"carved.pillars kind heart": "9cbce6439a01b1da",
+	"carved.pillars kind ring": "a49dc527d39e381d",
+	"carved.pillars kind cross": "8ace53c9d3d710c5",
+	"carved.pillars kind drop": "9919d8d870e45bc3",
+	"carved.pillars size 2.1": "88056a729037009b",
+	"carved.pillars height 5.6": "51b6725c3e952ee8",
+	"carved.pillars turn 72": "71c2920ce860663f",
+	"carved.pillars ringCount 6": "49dede00a949f098",
+	"carved.pillars colorNumber 9": "9fa6e0d3b11fedce",
+	"carved.pillars x 1.1": "a37c9b348d89934b",
+	"carved.pillars y 1.1": "bf74ff393c51f037",
 };
 
-const FINGERPRINTS_VERSION = 30;
+const FINGERPRINTS_VERSION = 32;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -3486,6 +3644,32 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 			folds: 0.3,
 			misprint: 0.2,
 			hasFrame: true,
+		},
+	}),
+	...(kind === "flux" && {
+		variant: "globe",
+		flowShift: 0.13,
+		count: 2,
+		flux: {
+			...DEFAULT_PATTERN.flux,
+			slip: 0.2,
+			slipCount: 6,
+			twist: 0.2,
+			windStrength: 0.3,
+			windRoughness: 0.5,
+		},
+	}),
+	...(kind === "carved" && {
+		flowShift: 0.13,
+		count: 4,
+		carved: {
+			...DEFAULT_PATTERN.carved,
+			dealsPillars: false,
+			pillars: [{ ...CarvedSchema.parse({ pillars: [{ id: "c1" }] }).pillars[0], size: 0.4 }],
+			depthGrowth: 0.4,
+			spread: 0.3,
+			bandCount: 2,
+			sheetMargin: 0.08,
 		},
 	}),
 	...(kind === "blackHole" && {
@@ -4139,6 +4323,37 @@ const CORAL_PIECE_ITEMS = CORAL_PIECE_SETTINGS.map((setting) => ({
 					...patch,
 				},
 			],
+		}),
+	}),
+}));
+
+const FLUX_PART_ITEMS = FLUX_PART_SETTINGS.map((setting) => ({
+	item: "flux.parts",
+	id: "f1",
+	setting,
+	showing: (patch: object): TPatternSettings => {
+		// Bend, Waves and the rest each show on some kinds only.
+		const kind = ["turns"].includes(setting.path) ? "strings" : "sweep";
+
+		return {
+			...withSomeOfAll("flux"),
+			flux: FluxSchema.parse({
+				dealsParts: false,
+				parts: [{ id: "f1", kind, endColorNumber: 3, ...patch }],
+			}),
+		};
+	},
+}));
+
+const CARVED_PILLAR_ITEMS = CARVED_PILLAR_SETTINGS.map((setting) => ({
+	item: "carved.pillars",
+	id: "c1",
+	setting,
+	showing: (patch: object): TPatternSettings => ({
+		...withSomeOfAll("carved"),
+		carved: CarvedSchema.parse({
+			dealsPillars: false,
+			pillars: [{ id: "c1", kind: "square", size: 0.4, isInFront: true, ...patch }],
 		}),
 	}),
 }));
@@ -4818,6 +5033,8 @@ const PICTURES: [string, IPatternPicture][] = [
 		...MAP_PIECE_ITEMS,
 		...HOLE_ITEMS,
 		...CORAL_PIECE_ITEMS,
+		...FLUX_PART_ITEMS,
+		...CARVED_PILLAR_ITEMS,
 		...CIRCUIT_PART_ITEMS,
 		...TURING_PLACE_ITEMS,
 	].flatMap(({ setting, item, showing }) =>
@@ -5155,7 +5372,21 @@ const VERSION_21_GRIDS: [number, string][] = [
 	[99, "7ed4f47872cc9613"],
 ];
 
-/** Grids of version 29 links, as they drew then: before Black hole. */
+/** Grids of version 31 links, as they drew then: before Black hole. */
+const VERSION_31_GRIDS: [number, string][] = [
+	[1, "b949f18578784404"],
+	[7, "0c02389636bd1187"],
+	[99, "46b93740d1567366"],
+];
+
+/** Grids of version 30 links, as they drew then: before Carved. */
+const VERSION_30_GRIDS: [number, string][] = [
+	[1, "01169ea63eae1cad"],
+	[7, "e87f565c1999f97c"],
+	[99, "954bf17a2c8f621b"],
+];
+
+/** Grids of version 29 links, as they drew then: before Flux. */
 const VERSION_29_GRIDS: [number, string][] = [
 	[1, "30e110c933824307"],
 	[7, "3750425c9bae5649"],
@@ -5270,11 +5501,14 @@ const openedVersion1 = (pattern: object, isTile: boolean) => {
 
 /** What moving links draw at a few moments of their loop, by their recipe in `MOVING`. */
 const MOVING_FINGERPRINTS: Record<string, string> = {
+	"setting carved.angularity at 0.85": "d61435ef7def1e68",
+	"setting carved.angularity at 0.4": "0df027495793723d",
+	"setting carved.angularity at 0.15": "d61435ef7def1e68",
 	"kind blackHole at 0.15": "f5934537d8017f36",
 	"kind blackHole at 0.4": "3f2c4a6a1e2e95a4",
 	"kind blackHole at 0.85": "f5934537d8017f36",
 	"setting blackHole.bend at 0.15": "f30f9e59f530fe91",
-	"setting blackHole.bend at 0.4": "2060d4b3ae57800b",
+	"setting blackHole.bend at 0.4": "ef30689937ae5dd0",
 	"setting blackHole.bend at 0.85": "f30f9e59f530fe91",
 	"setting blackHole.brightness at 0.15": "11946ce45b106731",
 	"setting blackHole.brightness at 0.4": "eed331be450f8263",
@@ -5307,11 +5541,11 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting blackHole.streakLength at 0.4": "fd940be5401e0ae5",
 	"setting blackHole.streakLength at 0.85": "47aa97353531c100",
 	"setting blackHole.armStrength at 0.15": "a58479d47d048728",
-	"setting blackHole.armStrength at 0.4": "1810fc21e010eaee",
+	"setting blackHole.armStrength at 0.4": "e607e6bece992184",
 	"setting blackHole.armStrength at 0.85": "a58479d47d048728",
-	"setting blackHole.armWinding at 0.15": "316b107f830052cd",
+	"setting blackHole.armWinding at 0.15": "d7af4327f65e3130",
 	"setting blackHole.armWinding at 0.4": "eab7524ea7d2c49c",
-	"setting blackHole.armWinding at 0.85": "316b107f830052cd",
+	"setting blackHole.armWinding at 0.85": "d7af4327f65e3130",
 	"setting blackHole.waveStrength at 0.15": "5c83f30db25947a2",
 	"setting blackHole.waveStrength at 0.4": "e3d7f9c6fb098f8d",
 	"setting blackHole.waveStrength at 0.85": "5c83f30db25947a2",
@@ -5325,7 +5559,7 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting blackHole.skyAngle at 0.4": "237b3ac187bd691a",
 	"setting blackHole.skyAngle at 0.85": "cc751bcd25e00d18",
 	"setting blackHole.dithering at 0.15": "5d03ec668376d16d",
-	"setting blackHole.dithering at 0.4": "6b9ddc448cf61199",
+	"setting blackHole.dithering at 0.4": "f018d0284a988f7c",
 	"setting blackHole.dithering at 0.85": "5d03ec668376d16d",
 	"setting blackHole.noise at 0.15": "6948983d2bcc1f9a",
 	"setting blackHole.noise at 0.4": "42458227f44970ff",
@@ -5345,14 +5579,14 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting blackHole.washed at 0.15": "dc036d2de96e4027",
 	"setting blackHole.washed at 0.4": "4863ce3c1850ab68",
 	"setting blackHole.washed at 0.85": "dc036d2de96e4027",
-	"setting blackHole.holes size at 0.15": "05683636855e124a",
-	"setting blackHole.holes size at 0.4": "cb72726eb1c4bace",
-	"setting blackHole.holes size at 0.85": "05683636855e124a",
+	"setting blackHole.holes size at 0.15": "f52fd14ea741942c",
+	"setting blackHole.holes size at 0.4": "f3ffa0ee9c0a5064",
+	"setting blackHole.holes size at 0.85": "f52fd14ea741942c",
 	"setting blackHole.holes tilt at 0.15": "565bec6161a0f58e",
 	"setting blackHole.holes tilt at 0.4": "45559ee89e76532b",
 	"setting blackHole.holes tilt at 0.85": "565bec6161a0f58e",
 	"setting blackHole.holes turn at 0.15": "f6cd8837bad17df7",
-	"setting blackHole.holes turn at 0.4": "548f30a5e8cf92bb",
+	"setting blackHole.holes turn at 0.4": "ad9aea4597fe34c9",
 	"setting blackHole.holes turn at 0.85": "f6cd8837bad17df7",
 	"setting blackHole.holes light at 0.15": "988ca6db31553046",
 	"setting blackHole.holes light at 0.4": "cdc7e1afd4de3096",
@@ -5360,9 +5594,9 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting blackHole.holes inner at 0.15": "679da774ac6ff72f",
 	"setting blackHole.holes inner at 0.4": "a05e769b0b88679f",
 	"setting blackHole.holes inner at 0.85": "679da774ac6ff72f",
-	"setting blackHole.holes outer at 0.15": "57275ff177e83183",
+	"setting blackHole.holes outer at 0.15": "3f2393113828209d",
 	"setting blackHole.holes outer at 0.4": "cce01958b3e30337",
-	"setting blackHole.holes outer at 0.85": "57275ff177e83183",
+	"setting blackHole.holes outer at 0.85": "3f2393113828209d",
 	"setting blackHole.holes jetStrength at 0.15": "31856a2b2faf7306",
 	"setting blackHole.holes jetStrength at 0.4": "aec64e29ea13e784",
 	"setting blackHole.holes jetStrength at 0.85": "31856a2b2faf7306",
@@ -7271,11 +7505,17 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting scanlines.pictures size at 0.15": "8a15977208eef426",
 	"setting scanlines.pictures size at 0.4": "18fef0ac24f5b6bd",
 	"setting scanlines.pictures size at 0.85": "8a15977208eef426",
+	"setting scanlines.pictures thickness, number 1 at 0.15": "fc7328d247fc8c1e",
 	"setting scanlines.pictures thickness at 0.15": "ebd239496946ec2a",
+	"setting scanlines.pictures thickness, number 1 at 0.4": "eaaca26038b855af",
 	"setting scanlines.pictures thickness at 0.4": "db3ccbf2f10fc3ee",
+	"setting scanlines.pictures thickness, number 1 at 0.85": "fc7328d247fc8c1e",
 	"setting scanlines.pictures thickness at 0.85": "ebd239496946ec2a",
+	"setting scanlines.pictures angle, number 1 at 0.15": "3b0b8d115f5882a7",
 	"setting scanlines.pictures angle at 0.15": "9dfc6d6dd8e88ad9",
+	"setting scanlines.pictures angle, number 1 at 0.4": "1f84a21f99c01ffe",
 	"setting scanlines.pictures angle at 0.4": "07e0898965fbf3d9",
+	"setting scanlines.pictures angle, number 1 at 0.85": "3b0b8d115f5882a7",
 	"setting scanlines.pictures angle at 0.85": "9dfc6d6dd8e88ad9",
 	"setting scanlines.pictures strength at 0.15": "b718f01326dd3f91",
 	"setting scanlines.pictures strength at 0.4": "7d646d67d675038d",
@@ -8189,6 +8429,198 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting map.pieces y at 0.15": "094a663e86425f3f",
 	"setting map.pieces y at 0.4": "fa943d5497a51e8d",
 	"setting map.pieces y at 0.85": "094a663e86425f3f",
+	"kind flux at 0.15": "cfddec919e2eeef7",
+	"kind flux at 0.4": "a9b0e77fd107114d",
+	"kind flux at 0.85": "cfddec919e2eeef7",
+	"setting flux.power at 0.15": "64d15f6bcaae838e",
+	"setting flux.power at 0.4": "22ab0cb413088d63",
+	"setting flux.power at 0.85": "64d15f6bcaae838e",
+	"setting flux.burn at 0.15": "4c82009ced2d0612",
+	"setting flux.burn at 0.4": "5c9bfcd622046fbc",
+	"setting flux.burn at 0.85": "4c82009ced2d0612",
+	"setting flux.bloom at 0.15": "6322806e4a390069",
+	"setting flux.bloom at 0.4": "e4d79f19dd49cb18",
+	"setting flux.bloom at 0.85": "6322806e4a390069",
+	"setting flux.thickness at 0.15": "bfbd5a6a81112592",
+	"setting flux.thickness at 0.4": "d802ef8b4dc6bbb8",
+	"setting flux.thickness at 0.85": "bfbd5a6a81112592",
+	"setting flux.wear at 0.15": "2648b6985c9947d6",
+	"setting flux.wear at 0.4": "c0320847f6e23a1c",
+	"setting flux.wear at 0.85": "2648b6985c9947d6",
+	"setting flux.wearLength at 0.15": "05fb3e7d8743a60c",
+	"setting flux.wearLength at 0.4": "2b096eff5096b812",
+	"setting flux.wearLength at 0.85": "05fb3e7d8743a60c",
+	"setting flux.washed at 0.15": "bcf82c9bc8dbcf68",
+	"setting flux.washed at 0.4": "51801c7477cfa259",
+	"setting flux.washed at 0.85": "bcf82c9bc8dbcf68",
+	"setting flux.ghostStrength at 0.15": "5bb4b5207db539c5",
+	"setting flux.ghostStrength at 0.4": "54ce0eb966dbf5af",
+	"setting flux.ghostStrength at 0.85": "5bb4b5207db539c5",
+	"setting flux.ghostShift at 0.15": "1ac927a998f5b77c",
+	"setting flux.ghostShift at 0.4": "0fbedc8a99593c58",
+	"setting flux.ghostShift at 0.85": "1ac927a998f5b77c",
+	"setting flux.ghostAngle at 0.15": "83dae51a45f2ccea",
+	"setting flux.ghostAngle at 0.4": "531ba623cdbbb2c8",
+	"setting flux.ghostAngle at 0.85": "83dae51a45f2ccea",
+	"setting flux.slip at 0.15": "a7b21529e74a4f27",
+	"setting flux.slip at 0.4": "868aed9e5a7e9619",
+	"setting flux.slip at 0.85": "a7b21529e74a4f27",
+	"setting flux.windStrength at 0.15": "3da6142c383ce52b",
+	"setting flux.windStrength at 0.4": "0e3df9ed2d0418c2",
+	"setting flux.windStrength at 0.85": "3da6142c383ce52b",
+	"setting flux.windRoughness at 0.15": "0af2db3b5af950ef",
+	"setting flux.windRoughness at 0.4": "b957509d6573b136",
+	"setting flux.windRoughness at 0.85": "0af2db3b5af950ef",
+	"setting flux.dust at 0.15": "9a938ad34afdf9ea",
+	"setting flux.dust at 0.4": "f3fd6a06c1a21443",
+	"setting flux.dust at 0.85": "9a938ad34afdf9ea",
+	"setting flux.twist at 0.15": "89eb6675cc7ac3a5",
+	"setting flux.twist at 0.4": "5935e29e1da3d9d3",
+	"setting flux.twist at 0.85": "89eb6675cc7ac3a5",
+	"setting flux.parts size at 0.15": "8cbd3368c1787f62",
+	"setting flux.parts size at 0.4": "bca580fa6f913c1b",
+	"setting flux.parts size at 0.85": "8cbd3368c1787f62",
+	"setting flux.parts strength at 0.15": "a3b96670b40a743c",
+	"setting flux.parts strength at 0.4": "d35e76316f310609",
+	"setting flux.parts strength at 0.85": "a3b96670b40a743c",
+	"setting flux.parts angle at 0.15": "d885662574c4cc6c",
+	"setting flux.parts angle at 0.4": "0ee23ad86e44910b",
+	"setting flux.parts angle at 0.85": "62d61cca4e73b90f",
+	"setting flux.parts spread at 0.15": "834e2c4906ee505c",
+	"setting flux.parts spread at 0.4": "92617d9dca391f58",
+	"setting flux.parts spread at 0.85": "6054dcb1dbc3f9da",
+	"setting flux.parts bend at 0.15": "7dfea895b1bec22a",
+	"setting flux.parts bend at 0.4": "1dc28ca03cae6b15",
+	"setting flux.parts bend at 0.85": "7dfea895b1bec22a",
+	"setting flux.parts turns at 0.15": "3da7ec2a8ccabb1c",
+	"setting flux.parts turns at 0.4": "2ce5e94d1cd3bc10",
+	"setting flux.parts turns at 0.85": "3da7ec2a8ccabb1c",
+	"setting flux.parts hollow at 0.15": "a98e7941d0c51518",
+	"setting flux.parts hollow at 0.4": "9488ffb48a6956d0",
+	"setting flux.parts hollow at 0.85": "bd3197b72a6d0fa9",
+	"setting flux.parts uneven at 0.15": "1b0e9e387e97593f",
+	"setting flux.parts uneven at 0.4": "a11293a5656067f1",
+	"setting flux.parts uneven at 0.85": "1b0e9e387e97593f",
+	"setting flux.parts colorNumber at 0.15": "713c7ec8b000e3b2",
+	"setting flux.parts colorNumber at 0.4": "2a9226a3775413eb",
+	"setting flux.parts colorNumber at 0.85": "713c7ec8b000e3b2",
+	"setting flux.parts endColorNumber at 0.15": "fd3029963e374184",
+	"setting flux.parts endColorNumber at 0.4": "b66bcac26d56d39a",
+	"setting flux.parts endColorNumber at 0.85": "fd3029963e374184",
+	"setting flux.parts seenFrom at 0.15": "713c7ec8b000e3b2",
+	"setting flux.parts seenFrom at 0.4": "8f51876c27413824",
+	"setting flux.parts seenFrom at 0.85": "713c7ec8b000e3b2",
+	"setting flux.parts seenTo at 0.15": "9ddaa357097fefbc",
+	"setting flux.parts seenTo at 0.4": "486152c096d5e4d4",
+	"setting flux.parts seenTo at 0.85": "9ddaa357097fefbc",
+	"setting flux.parts x at 0.15": "279ba3ea4e904f84",
+	"setting flux.parts x at 0.4": "9ddaa357097fefbc",
+	"setting flux.parts x at 0.85": "853aaf752196b7cc",
+	"setting flux.parts y at 0.15": "933cf1119989e47b",
+	"setting flux.parts y at 0.4": "9ddaa357097fefbc",
+	"setting flux.parts y at 0.85": "b440200f6a97bab3",
+	"kind carved at 0.15": "a2df09d684c1dfa2",
+	"kind carved at 0.4": "62a8d5e750e50028",
+	"kind carved at 0.85": "a2df09d684c1dfa2",
+	"setting carved.scale at 0.15": "997df539a0579f39",
+	"setting carved.scale at 0.4": "b2b5d7f70686dda4",
+	"setting carved.scale at 0.85": "997df539a0579f39",
+	"setting carved.winding at 0.15": "fca61c46ce90b440",
+	"setting carved.winding at 0.4": "a2411e7c1555ecae",
+	"setting carved.winding at 0.85": "fca61c46ce90b440",
+	"setting carved.bunching at 0.15": "612f21436e65ef3f",
+	"setting carved.bunching at 0.4": "bcc5ae3277cb34b2",
+	"setting carved.bunching at 0.85": "612f21436e65ef3f",
+	"setting carved.depth at 0.15": "bee655c91eae2f66",
+	"setting carved.depth at 0.4": "e00cd00204dfda76",
+	"setting carved.depth at 0.85": "bee655c91eae2f66",
+	"setting carved.depthGrowth at 0.15": "e21d7b5b75148223",
+	"setting carved.depthGrowth at 0.4": "343c1dd95cdd2a54",
+	"setting carved.depthGrowth at 0.85": "e21d7b5b75148223",
+	"setting carved.fallAngle at 0.15": "b6348b5303a2d02d",
+	"setting carved.fallAngle at 0.4": "dd1fd964f263f775",
+	"setting carved.fallAngle at 0.85": "b6348b5303a2d02d",
+	"setting carved.spread at 0.15": "4c270be213e218b3",
+	"setting carved.spread at 0.4": "3b08bd09f0c96f66",
+	"setting carved.spread at 0.85": "4c270be213e218b3",
+	"setting carved.spreadX at 0.15": "aff0eab7f68ddb04",
+	"setting carved.spreadX at 0.4": "0382351c1168c71e",
+	"setting carved.spreadX at 0.85": "aff0eab7f68ddb04",
+	"setting carved.spreadY at 0.15": "ddb06c60e30418d1",
+	"setting carved.spreadY at 0.4": "991db58ded40832f",
+	"setting carved.spreadY at 0.85": "ddb06c60e30418d1",
+	"setting carved.darkness at 0.15": "9753981c6bb518a2",
+	"setting carved.darkness at 0.4": "939b4a36f4ce9bdb",
+	"setting carved.darkness at 0.85": "9753981c6bb518a2",
+	"setting carved.shadeColor at 0.15": "b831a482f965db2a",
+	"setting carved.shadeColor at 0.4": "cce570f286c5b06c",
+	"setting carved.shadeColor at 0.85": "b831a482f965db2a",
+	"setting carved.lightAngle at 0.15": "750b552a9f8cb487",
+	"setting carved.lightAngle at 0.4": "8e45aadaf222c24e",
+	"setting carved.lightAngle at 0.85": "750b552a9f8cb487",
+	"setting carved.contrast at 0.15": "5eabd767822f249c",
+	"setting carved.contrast at 0.4": "aab7e8ecd618859a",
+	"setting carved.contrast at 0.85": "5eabd767822f249c",
+	"setting carved.topShade at 0.15": "8844d14161058d9c",
+	"setting carved.topShade at 0.4": "b3f48dc18329411f",
+	"setting carved.topShade at 0.85": "8844d14161058d9c",
+	"setting carved.rimStrength at 0.15": "a8fba7fd6babe379",
+	"setting carved.rimStrength at 0.4": "2c2d74e02e4d7f9d",
+	"setting carved.rimStrength at 0.85": "a8fba7fd6babe379",
+	"setting carved.rimWidth at 0.15": "93d3769df1a092ed",
+	"setting carved.rimWidth at 0.4": "a3693aa71eb0849f",
+	"setting carved.rimWidth at 0.85": "93d3769df1a092ed",
+	"setting carved.shadowStrength at 0.15": "21b20c0cd8956292",
+	"setting carved.shadowStrength at 0.4": "2942814df15077d6",
+	"setting carved.shadowStrength at 0.85": "21b20c0cd8956292",
+	"setting carved.shadowLength at 0.15": "be4f4a6a0ec882e5",
+	"setting carved.shadowLength at 0.4": "faf86fbb7cef9a5a",
+	"setting carved.shadowLength at 0.85": "be4f4a6a0ec882e5",
+	"setting carved.wear at 0.15": "215c7bafb8d96caf",
+	"setting carved.wear at 0.4": "147fcf3e07844bfa",
+	"setting carved.wear at 0.85": "215c7bafb8d96caf",
+	"setting carved.wearSize at 0.15": "c0d69bd67b056003",
+	"setting carved.wearSize at 0.4": "54e7544d4b61af0e",
+	"setting carved.wearSize at 0.85": "c0d69bd67b056003",
+	"setting carved.fade at 0.15": "014b110f6b563710",
+	"setting carved.fade at 0.4": "60245a945321a1d6",
+	"setting carved.fade at 0.85": "014b110f6b563710",
+	"setting carved.roughness at 0.15": "08a2e66411dfcd98",
+	"setting carved.roughness at 0.4": "74e1e8f3e1ed3f5a",
+	"setting carved.roughness at 0.85": "08a2e66411dfcd98",
+	"setting carved.paperStrength at 0.15": "c29d381c97d6cdd6",
+	"setting carved.paperStrength at 0.4": "b660f136091f5652",
+	"setting carved.paperStrength at 0.85": "c29d381c97d6cdd6",
+	"setting carved.paperSize at 0.15": "a0019811476cef56",
+	"setting carved.paperSize at 0.4": "c2c751b773b054de",
+	"setting carved.paperSize at 0.85": "a0019811476cef56",
+	"setting carved.sheetMargin at 0.15": "659ab7bbcb09d34d",
+	"setting carved.sheetMargin at 0.4": "1cbf8dfd17d858f8",
+	"setting carved.sheetMargin at 0.85": "659ab7bbcb09d34d",
+	"setting carved.tornEdge at 0.15": "caa1623326abd4e9",
+	"setting carved.tornEdge at 0.4": "00c1a0ded186d27d",
+	"setting carved.tornEdge at 0.85": "caa1623326abd4e9",
+	"setting carved.sheetColor at 0.15": "05984627b5fcf443",
+	"setting carved.sheetColor at 0.4": "9d145e0805c43815",
+	"setting carved.sheetColor at 0.85": "05984627b5fcf443",
+	"setting carved.pillars size at 0.15": "05f84a7f27282757",
+	"setting carved.pillars size at 0.4": "51095530079b2d7f",
+	"setting carved.pillars size at 0.85": "05f84a7f27282757",
+	"setting carved.pillars height at 0.15": "6fd5f6c9c8d00822",
+	"setting carved.pillars height at 0.4": "775cb65af2b152ef",
+	"setting carved.pillars height at 0.85": "6fd5f6c9c8d00822",
+	"setting carved.pillars turn at 0.15": "1b5d7b008ec92ef2",
+	"setting carved.pillars turn at 0.4": "33f7c35f5a188543",
+	"setting carved.pillars turn at 0.85": "1b5d7b008ec92ef2",
+	"setting carved.pillars colorNumber at 0.15": "1af93cf52976d721",
+	"setting carved.pillars colorNumber at 0.4": "9fa6e0d3b11fedce",
+	"setting carved.pillars colorNumber at 0.85": "1af93cf52976d721",
+	"setting carved.pillars x at 0.15": "a11a07d8b1edae06",
+	"setting carved.pillars x at 0.4": "24fa6174e139d89f",
+	"setting carved.pillars x at 0.85": "a11a07d8b1edae06",
+	"setting carved.pillars y at 0.15": "78f5c08011ab290d",
+	"setting carved.pillars y at 0.4": "b26c19139e1bfd3e",
+	"setting carved.pillars y at 0.85": "78f5c08011ab290d",
 };
 
 /** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */
@@ -8529,6 +8961,8 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 		...MAP_PIECE_ITEMS,
 		...HOLE_ITEMS,
 		...CORAL_PIECE_ITEMS,
+		...FLUX_PART_ITEMS,
+		...CARVED_PILLAR_ITEMS,
 		...CIRCUIT_PART_ITEMS,
 		...TURING_PLACE_ITEMS,
 	].flatMap(({ setting, item, id, showing }): (typeof MOVING)[number][] =>
@@ -8910,6 +9344,21 @@ const REPEATING_FINGERPRINTS: Record<string, string> = {
 };
 
 /** What's drawn, a kind at a time, with the grids together after them. */
+/**
+ * The same with a name each, since a fingerprint goes by it.
+ * Of those that share a name the last keeps it, and the ones before it are numbered.
+ */
+const eachNamed = <T>(all: [string, T][]) =>
+	all.map(([name, one], index): [string, T] => {
+		const isLast = !all.slice(index + 1).some(([other]) => other === name);
+		const before = all.slice(0, index).filter(([other]) => other === name).length;
+
+		return [isLast ? name : `${name}, number ${before + 1}`, one];
+	});
+
+const STILL_ONES = eachNamed(PICTURES);
+const MOVING_ONES = eachNamed(MOVING);
+
 const byKind = <T>(all: T[], pictureOf: (one: T) => IPatternPicture): [string, T[]][] => {
 	const kinds = new Map<string, T[]>();
 
@@ -8923,13 +9372,13 @@ const byKind = <T>(all: T[], pictureOf: (one: T) => IPatternPicture): [string, T
 };
 
 describe("what links draw", () => {
-	it("is taken again the same way each time", () => {
+	itOnce("is taken again the same way each time", () => {
 		const [, picture] = PICTURES[0];
 		expect(fingerprintOf(picture)).toBe(fingerprintOf(picture));
 	});
 
 	// The fingerprints can't see this.
-	it("shades a Facets pattern the same each time it's made", () => {
+	itOnce("shades a Facets pattern the same each time it's made", () => {
 		const picture: IPatternPicture = {
 			settings: { ...DEFAULT_PATTERN, kind: "triangles", coloring: "facets", seed: 4242 },
 			grid: DEFAULT_GRID,
@@ -8946,7 +9395,7 @@ describe("what links draw", () => {
 		expect(colorsOf()).not.toEqual(first);
 	});
 
-	it.each(VERSION_1_LINKS)(
+	it.each(inThisPart(VERSION_1_LINKS))(
 		"from version 1 draw %s as they did, alone and as a grid's tile",
 		(_name, pattern, alone, asTile) => {
 			expect(fingerprintOf(openedVersion1(pattern, false))).toBe(alone);
@@ -8955,38 +9404,44 @@ describe("what links draw", () => {
 	);
 
 	it.each(
-		(
-			[
-				[2, VERSION_2_GRIDS],
-				[3, VERSION_3_GRIDS],
-				[4, VERSION_4_GRIDS],
-				[5, VERSION_5_GRIDS],
-				[6, VERSION_6_GRIDS],
-				[7, VERSION_7_GRIDS],
-				[8, VERSION_8_GRIDS],
-				[9, VERSION_9_GRIDS],
-				[10, VERSION_10_GRIDS],
-				[11, VERSION_11_GRIDS],
-				[12, VERSION_12_GRIDS],
-				[13, VERSION_13_GRIDS],
-				[14, VERSION_14_GRIDS],
-				[15, VERSION_15_GRIDS],
-				[16, VERSION_16_GRIDS],
-				[17, VERSION_17_GRIDS],
-				[18, VERSION_18_GRIDS],
-				[19, VERSION_19_GRIDS],
-				[20, VERSION_20_GRIDS],
-				[21, VERSION_21_GRIDS],
-				[22, VERSION_22_GRIDS],
-				[23, VERSION_23_GRIDS],
-				[24, VERSION_24_GRIDS],
-				[25, VERSION_25_GRIDS],
-				[26, VERSION_26_GRIDS],
-				[27, VERSION_27_GRIDS],
-				[28, VERSION_28_GRIDS],
-				[29, VERSION_29_GRIDS],
-			] as const
-		).flatMap(([v, grids]) => grids.map(([seed, fingerprint]) => [v, seed, fingerprint] as const)),
+		inThisPart(
+			(
+				[
+					[2, VERSION_2_GRIDS],
+					[3, VERSION_3_GRIDS],
+					[4, VERSION_4_GRIDS],
+					[5, VERSION_5_GRIDS],
+					[6, VERSION_6_GRIDS],
+					[7, VERSION_7_GRIDS],
+					[8, VERSION_8_GRIDS],
+					[9, VERSION_9_GRIDS],
+					[10, VERSION_10_GRIDS],
+					[11, VERSION_11_GRIDS],
+					[12, VERSION_12_GRIDS],
+					[13, VERSION_13_GRIDS],
+					[14, VERSION_14_GRIDS],
+					[15, VERSION_15_GRIDS],
+					[16, VERSION_16_GRIDS],
+					[17, VERSION_17_GRIDS],
+					[18, VERSION_18_GRIDS],
+					[19, VERSION_19_GRIDS],
+					[20, VERSION_20_GRIDS],
+					[21, VERSION_21_GRIDS],
+					[22, VERSION_22_GRIDS],
+					[23, VERSION_23_GRIDS],
+					[24, VERSION_24_GRIDS],
+					[25, VERSION_25_GRIDS],
+					[26, VERSION_26_GRIDS],
+					[27, VERSION_27_GRIDS],
+					[28, VERSION_28_GRIDS],
+					[29, VERSION_29_GRIDS],
+					[30, VERSION_30_GRIDS],
+					[31, VERSION_31_GRIDS],
+				] as const
+			).flatMap(([v, grids]) =>
+				grids.map(([seed, fingerprint]) => [v, seed, fingerprint] as const),
+			),
+		),
 	)(
 		"from version %i keep what a grid of seed %i throws, from the kinds there were then",
 		(v, seed, fingerprint) => {
@@ -9013,28 +9468,31 @@ describe("what links draw", () => {
 		},
 	);
 
-	it.each(VERSION_13_WAVES)("from version 13 draw a land of %s as they did", (_name, land, was) => {
-		const settings = { variant: "waves", size: 60, count: 14, flowShift: 0.1, stray: 0.4 };
-		const link = Buffer.from(
-			JSON.stringify({
-				v: 13,
-				pattern: { kind: "ridgelines", ...settings, ridgelines: { landforms: [], ...land } },
-				width: 480,
-				height: 360,
-			}),
-		).toString("base64url");
-		const opened = patternFromLink(link, one("", {})[1]);
-		expect(opened && fingerprintOf(opened)).toBe(was);
-	});
+	it.each(inThisPart(VERSION_13_WAVES))(
+		"from version 13 draw a land of %s as they did",
+		(_name, land, was) => {
+			const settings = { variant: "waves", size: 60, count: 14, flowShift: 0.1, stray: 0.4 };
+			const link = Buffer.from(
+				JSON.stringify({
+					v: 13,
+					pattern: { kind: "ridgelines", ...settings, ridgelines: { landforms: [], ...land } },
+					width: 480,
+					height: 360,
+				}),
+			).toString("base64url");
+			const opened = patternFromLink(link, one("", {})[1]);
+			expect(opened && fingerprintOf(opened)).toBe(was);
+		},
+	);
 
-	it("were taken for this version of the generator", () => {
+	itOnce("were taken for this version of the generator", () => {
 		expect(
 			PATTERN_LINK_VERSION,
 			"PATTERN_LINK_VERSION went up: take the fingerprints again for the new version",
 		).toBe(FINGERPRINTS_VERSION);
 	});
 
-	it.each(byKind(PICTURES, ([, picture]) => picture))(
+	it.each(byKind(inThisPart(STILL_ONES), ([, picture]) => picture))(
 		"%s stays as it was for this version of the generator",
 		{ timeout: 180_000 },
 		(_kind, pictures) => {
@@ -9053,7 +9511,7 @@ describe("what links draw", () => {
 		},
 	);
 
-	it("repeats as it did, for each kind that can", { timeout: 60_000 }, () => {
+	itOnce("repeats as it did, for each kind that can", { timeout: 60_000 }, () => {
 		const now = Object.fromEntries(REPEATING.map(([name, picture]) => [name, takenOf(picture)]));
 
 		if (process.env.FINGERPRINTS) {
@@ -9068,7 +9526,7 @@ describe("what links draw", () => {
 		}
 	});
 
-	it.each(byKind(MOVING, ([, held]) => movingAt(held, MOMENTS[0])))(
+	it.each(byKind(inThisPart(MOVING_ONES), ([, held]) => movingAt(held, MOMENTS[0])))(
 		"%s moves as it did, at moments through each moving link's loop",
 		{ timeout: 180_000 },
 		(_kind, links) => {
@@ -9098,12 +9556,14 @@ describe("what links draw", () => {
 		},
 	);
 
-	it("has a moving link for every fingerprint of one", () => {
-		const now = new Set(MOVING.flatMap(([name]) => MOMENTS.map((share) => `${name} at ${share}`)));
+	itOnce("has a moving link for every fingerprint of one", () => {
+		const now = new Set(
+			MOVING_ONES.flatMap(([name]) => MOMENTS.map((share) => `${name} at ${share}`)),
+		);
 		expect(Object.keys(MOVING_FINGERPRINTS).filter((name) => !now.has(name))).toEqual([]);
 	});
 
-	it("has a moving link for every setting that takes keyframes", () => {
+	itOnce("has a moving link for every setting that takes keyframes", () => {
 		const moved = new Set(
 			MOVING.flatMap(([, { motion }]) =>
 				(motion as { tracks: { property: string }[] }).tracks.map((track) =>

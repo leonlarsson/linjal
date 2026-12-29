@@ -1,0 +1,47 @@
+{
+	"name": "White Paper",
+	"note": "Two whites and a soft shadow, with next to no wall, as stacked sheets of paper.",
+	"v": 31,
+	"pattern": {
+		"kind": "carved",
+		"variant": "flower",
+		"seed": 6,
+		"count": 9,
+		"colors": [
+			"#efeae0",
+			"#d9d2c4",
+			"#2b5fd9"
+		],
+		"carved": {
+			"depth": 0.03,
+			"bunching": 0.3,
+			"shadowLength": 0.09,
+			"shadowStrength": 0.7,
+			"dealsPillars": false
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 32,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 32,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

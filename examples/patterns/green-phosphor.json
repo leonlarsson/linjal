@@ -1,7 +1,7 @@
 {
 	"name": "Green Phosphor",
 	"note": "One wide arm winding in, on a screen with a row lost here and there.",
-	"v": 30,
+	"v": 32,
 	"pattern": {
 		"kind": "blackHole",
 		"variant": "torn",

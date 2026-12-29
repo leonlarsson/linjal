@@ -15,6 +15,8 @@ export interface IOrbitRun {
 	/** From the outer edge of the disk to the inner one, and from the side that goes to the one that comes. */
 	inward: number;
 	side: number;
+	/** Whether it goes all the way round. */
+	isClosed?: boolean;
 }
 
 const PLACES = 220;
@@ -65,8 +67,9 @@ export const orbitsOf = (
 		for (let ring = 0; ring < many; ring++) {
 			const share = ((ring + 0.5) / many) ** 1.35;
 			const far = lerp(from, to, share);
+			const first = runs.length;
 			let run: TVec[] = [];
-			let [last, towards] = [-1, 0];
+			let [last, towards, startsLit] = [-1, 0, false];
 			const end = () => {
 				if (run.length > 1 && last > 0) {
 					runs.push({ spots: run, tone: last / TONES, inward: 1 - share, side: towards });
@@ -100,12 +103,26 @@ export const orbitsOf = (
 					end();
 				}
 
+				if (i === 0) {
+					startsLit = tone > 0;
+				}
+
 				run.push(spot);
 				last = tone;
 				towards = 0.5 + shift * 1.15;
 			}
 
+			const isLit = last > 0;
 			end();
+
+			// Both ends are at one place: two of them there would show as a line across the rings.
+			if (isLit && runs.length === first + 1 && runs[first].spots.length > PLACES) {
+				runs[first].spots.pop();
+				runs[first].isClosed = true;
+			} else if (isLit && startsLit && runs[first].tone === runs[runs.length - 1].tone) {
+				const [ending] = runs.splice(-1);
+				runs[first].spots = [...ending.spots, ...runs[first].spots.slice(1)];
+			}
 		}
 	}
 

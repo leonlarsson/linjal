@@ -7,12 +7,14 @@ import { ColorSchema, PatternColorSchema } from "../schema/values";
 import { AsciiSchema } from "./ascii/asciiSchema";
 import { BlackHoleSchema } from "./blackHole/blackHoleSchema";
 import { BotanicalSchema } from "./botanical/botanicalSchema";
+import { CarvedSchema } from "./carved/carvedSchema";
 import { CircuitBoardSchema } from "./circuitBoard/circuitSchema";
 import { CitySchema } from "./city/citySchema";
 import { CoralSchema } from "./coral/coralSchema";
 import { DitherSchema } from "./dither/ditherSchema";
 import { EngravingSchema } from "./engraving/engravingSchema";
 import { FiguresSchema } from "./figures/figureSchema";
+import { FluxSchema } from "./flux/fluxSchema";
 import { GlassLightsSchema } from "./glassLights/glassLightSchema";
 import { GrowthSchema } from "./growth/growthSchema";
 import { GuillocheSchema } from "./guilloche/guillocheSchema";
@@ -89,6 +91,8 @@ export const PATTERN_KIND_IDS = [
 	"turing",
 	"circuitBoard",
 	"coral",
+	"flux",
+	"carved",
 	"blackHole",
 	"map",
 ] as const;
@@ -292,6 +296,8 @@ export const PatternSchema = z.object({
 	turing: TuringSchema.prefault({}),
 	circuitBoard: CircuitBoardSchema.prefault({}),
 	coral: CoralSchema.prefault({}),
+	flux: FluxSchema.prefault({}),
+	carved: CarvedSchema.prefault({}),
 	blackHole: BlackHoleSchema.prefault({}),
 	map: MapSchema.prefault({}),
 	/**

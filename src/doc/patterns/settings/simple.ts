@@ -206,6 +206,8 @@ const underAll = (
 		[settings.kind === "lightBars", !settings.lightBars.dealsRows, "Rows"],
 		[settings.kind === "turing", settings.turing.places.length > 0, "Places"],
 		[settings.kind === "circuitBoard", settings.circuitBoard.parts.length > 0, "Parts"],
+		[settings.kind === "flux", !settings.flux.dealsParts, "Parts"],
+		[settings.kind === "carved", !settings.carved.dealsPillars, "Pillars"],
 		[settings.kind === "blackHole", !settings.blackHole.dealsHoles, "Black holes"],
 		[settings.kind === "coral", settings.coral.pieces.length > 0, "Pieces"],
 		[settings.kind === "map", settings.map.pieces.length > 0, "Places"],
