@@ -45,6 +45,13 @@ const DEALT: Partial<Record<TPatternSettings["kind"], IDealt>> = {
 		goesByStyle: true,
 		goesByCount: false,
 	},
+	wireframe: {
+		group: "wireframe",
+		deals: "dealsThings",
+		list: "things",
+		goesByStyle: true,
+		goesByCount: false,
+	},
 	splitColor: {
 		group: "split",
 		deals: "dealsFigures",

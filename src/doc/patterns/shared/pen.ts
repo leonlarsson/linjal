@@ -78,7 +78,7 @@ interface IGathered {
 }
 
 /** The part of a straight line inside a box, as shares of the way along it, or null. */
-const insideOf = ([ax, ay]: TVec, [bx, by]: TVec, { x, y, width, height }: IRect) => {
+export const insideOf = ([ax, ay]: TVec, [bx, by]: TVec, { x, y, width, height }: IRect) => {
 	let [from, to] = [0, 1];
 
 	for (const [start, step, least, most] of [
@@ -304,25 +304,21 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		return window ? clipLine(bent, isClosed, window) : [{ spots: bent, isClosed }];
 	};
 
-	const line = (
-		spots: TVec[],
-		{
-			color,
-			width: wanted,
-			isClosed = false,
-			dash,
-			gap,
-			isRound,
-			glows,
-			isSmooth,
-			widthShares,
-			stroke,
-			name = "Lines",
-		}: IPenLine,
-	) => {
+	/** The shape lines of a kind are gathered in. */
+	const linesLike = ({
+		color,
+		width: wanted,
+		dash,
+		gap,
+		isRound,
+		glows,
+		stroke,
+		name = "Lines",
+	}: Omit<IPenLine, "isClosed" | "isSmooth" | "widthShares">) => {
 		const width = Math.min(wanted, WIDEST_LINE);
 		const key = `${areas} ${color} ${thousandths(width)} ${dash ?? 0} ${gap ?? 0} ${isRound ? 1 : 0} ${glows ? 1 : 0}`;
-		const into = gathered(key, name, () => ({
+
+		return gathered(key, name, () => ({
 			fill: null,
 			stroke: stroke ?? {
 				enabled: true,
@@ -343,6 +339,10 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 					},
 				}),
 		}));
+	};
+
+	const line = (spots: TVec[], { isClosed = false, isSmooth, widthShares, ...like }: IPenLine) => {
+		const into = linesLike(like);
 
 		for (const run of shownOf(spots, isClosed)) {
 			put(into, run.spots, run.isClosed, { isSmooth, widthShares });
@@ -572,6 +572,8 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		dots,
 		text,
 		ready,
+		/** Makes room for lines of a kind, in this order, though there may be none in this frame. */
+		linesLike,
 		/** Lets what's drawn from here on through this window only, bent on its way there. */
 		through: (box: IRect | null, by: ((at: TVec) => TVec) | null = null) => {
 			window = box;

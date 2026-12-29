@@ -79,6 +79,7 @@ import {
 } from "./tilings/tilings";
 import { turing as turingDrawn } from "./turing/turing";
 import { weaveIn } from "./weave/weave";
+import { wireframe } from "./wireframe/wireframe";
 
 const MESHES: Partial<Record<TPatternKind, (options: TPattern, wrap?: IWrap) => IMesh>> = {
 	triangles: trianglesIn,
@@ -132,6 +133,7 @@ const OTHERS: Partial<Record<TPatternKind, (options: TPattern, wrap?: IWrap) => 
 	lightBars: lightBarsIn,
 	glassLights: glassLightsDrawn,
 	ascii: asciiDrawn,
+	wireframe,
 	readouts: readoutsDrawn,
 	figures: figuresDrawn,
 	turing: turingDrawn,

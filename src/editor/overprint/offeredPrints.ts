@@ -166,6 +166,15 @@ const OFFERED: IOffered[] = [
 			["folding-screen", 1],
 		],
 	},
+	{
+		id: "night-landing",
+		name: "Night Landing",
+		set: "primary",
+		inks: [
+			["disc", 0, { scale: 0.62, x: -0.12, y: -0.06 }],
+			["wire-globe", 1, { x: -0.04 }],
+		],
+	},
 ];
 
 const printOf = ({ set, inks }: IOffered): TOverprint => {

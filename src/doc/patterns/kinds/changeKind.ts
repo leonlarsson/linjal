@@ -12,6 +12,7 @@ import { withScanlinesStyle } from "../scanlines/scanlinesStyles";
 import { WHOLE_PATTERN } from "../shared/crop";
 import { dealtAnew } from "../shared/dealt";
 import { withSpectrogramStyle } from "../spectrogram/spectrogramLook";
+import { withWireframeStyle } from "../wireframe/wireframeLook";
 
 import { patternKindOf, variantOf } from "./kinds";
 import type { TPatternKind, TPatternSettingsLike, TStartingSetting } from "./kindTypes";
@@ -93,6 +94,8 @@ export const withVariant = <T extends Omit<TPattern, "box">>(from: T, variant: s
 			return withScene(settings, variant);
 		case "folded":
 			return withFoldedStyle(settings, variant);
+		case "wireframe":
+			return withWireframeStyle(settings, variant);
 
 		case "ridgelines":
 			return withLandStyle(settings, variant);

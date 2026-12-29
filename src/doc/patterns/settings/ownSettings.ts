@@ -66,6 +66,7 @@ import { SPLIT_GROUPS } from "../splitColor/splitColorSettings";
 import { TRUCHET_GROUPS } from "../tilings/truchetSettings";
 import { TURING_GROUPS } from "../turing/turingSettings";
 import { WEAVE_GROUPS } from "../weave/weaveSettings";
+import { WIREFRAME_GROUPS } from "../wireframe/wireframeSettings";
 
 import type { IOwnGroup, TOwnSetting } from "./kinds";
 
@@ -98,6 +99,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	carved: CARVED_GROUPS,
 	blackHole: BLACK_HOLE_GROUPS,
 	folded: FOLDED_GROUPS,
+	wireframe: WIREFRAME_GROUPS,
 	map: MAP_GROUPS,
 	circuitBoard: CIRCUIT_GROUPS,
 	turing: TURING_GROUPS,
@@ -153,6 +155,7 @@ export const OWN_KEYS = [
 	"readouts",
 	"figures",
 	"folded",
+	"wireframe",
 	"coral",
 	"flux",
 	"carved",

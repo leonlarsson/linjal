@@ -41,6 +41,7 @@ import { withStripeColors } from "./weave/weaveStripes";
 
 const KINDS = [
 	"folded",
+	"wireframe",
 	"truchet",
 	"heatmap",
 	"dither",
@@ -114,6 +115,8 @@ const NEVER_MOVING = [
 	"blackHole.waveCount",
 	"folded.middleCount",
 	"folded.echoCount",
+	"wireframe.echoCount",
+	"wireframe.starCount",
 	"oneLine.pulses.*.speed",
 	"ridgelines.waveDrift",
 	// At every other value of these a Botanical grows another way, with nothing between.
@@ -199,6 +202,8 @@ describe("the settings only one kind goes by", () => {
 						"folded.dealsScreens",
 						"folded.fillings",
 						"folded.dealsFillings",
+						"wireframe.things",
+						"wireframe.dealsThings",
 						"botanical.plants",
 						"engraving.forms",
 						"engraving.lights",

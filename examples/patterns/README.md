@@ -305,3 +305,10 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Star trails](https://linjal.app/patterns/flux/star-trails)** (Flux, Warp, 14 s): Stars going round, in pencil on paper.
 - **[Totality](https://linjal.app/patterns/flux/totality)** (Flux, Eclipse, 14 s): A black disk with all of its light behind it.
 - **[Wire planet](https://linjal.app/patterns/flux/wire-planet)** (Flux, Globe, 14 s): A globe of wire with a ring, turning among the stars.
+- **[Cube Drill](https://linjal.app/patterns/wireframe/cube-drill)** (Wireframe, Rows, 16 s): Rows of the same cube, each turned a little further than the one before.
+- **[Deep Well](https://linjal.app/patterns/wireframe/deep-well)** (Wireframe, Well, 16 s): A sheet that sinks without end, and a ball about to go over the edge.
+- **[Engraved Planet](https://linjal.app/patterns/wireframe/engraved-planet)** (Wireframe, Planet, 30 s): A planet drawn on paper, dark on the side away from the light.
+- **[Evening Road](https://linjal.app/patterns/wireframe/evening-road)** (Wireframe, Land, 12 s): A road through the hills to a striped sun, coming towards you.
+- **[Glass Nest](https://linjal.app/patterns/wireframe/glass-nest)** (Wireframe, Nested, 20 s): Four solids one inside the other, each seen through the rest.
+- **[Office Hours](https://linjal.app/patterns/wireframe/office-hours)** (Wireframe, City): A city of plain blocks, its colors running up the towers.
+- **[Tight Knot](https://linjal.app/patterns/wireframe/tight-knot)** (Wireframe, Knot, 24 s): A tube tied in a knot, close by, in heavy and light lines.

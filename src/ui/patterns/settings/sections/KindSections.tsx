@@ -247,6 +247,14 @@ const SECTIONS: (IPlacedSection | IListSection)[] = [
 		inSimple: "section",
 	},
 	{
+		list: "wireThings",
+		foldId: "wireframe-shapes",
+		keywords:
+			"solid cube pyramid globe planet ring knot vase shell land tunnel city sun add move turn size",
+		summary: inPicture,
+		inSimple: "section",
+	},
+	{
 		list: "coralPieces",
 		foldId: "coral-pieces-list",
 		keywords: "coral stone circle ring heart star place add move",

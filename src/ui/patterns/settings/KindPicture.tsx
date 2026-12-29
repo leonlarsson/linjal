@@ -7,6 +7,7 @@ import type { TPatternKind } from "#/doc/patterns/kinds/kindTypes";
 import type { TPattern, TPatternSettings } from "#/doc/patterns/patternSchema";
 import { withOwnScaled } from "#/doc/patterns/settings/ownSettings";
 import { WHOLE_PATTERN } from "#/doc/patterns/shared/crop";
+import { WireThingSchema } from "#/doc/patterns/wireframe/wireframeSchema";
 import { drawKindSoon } from "#/render/pictures/drawKindSoon";
 
 import styles from "./PatternSettings.module.css";
@@ -81,6 +82,31 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				carved: DEFAULT_PATTERN.carved,
 				blackHole: DEFAULT_PATTERN.blackHole,
 				folded: DEFAULT_PATTERN.folded,
+				wireframe: {
+					...DEFAULT_PATTERN.wireframe,
+					wear: 0,
+					fade: 0.35,
+					lineWidth: 2.6,
+					dealsThings: false,
+					things: [
+						WireThingSchema.parse({
+							id: "t1",
+							shape: "globe",
+							size: 0.84,
+							tilt: 24,
+							lineCount: 16,
+						}),
+						WireThingSchema.parse({
+							id: "t2",
+							shape: "disc",
+							size: 1.56,
+							tilt: 24,
+							roll: -14,
+							form: 0.66,
+							lineCount: 14,
+						}),
+					],
+				},
 				map: DEFAULT_PATTERN.map,
 				circuitBoard: DEFAULT_PATTERN.circuitBoard,
 				turing: DEFAULT_PATTERN.turing,

@@ -259,6 +259,7 @@ Links are public and other apps make them, so what's in the data now stays.
 - **What grows starts somewhere someone can believe:** at an edge, a root, a joint. Look at the first tenth of it: a stem that began in the middle of the picture looked like a mistake, though the end was right.
 - To see that leaving the still doesn't jump, draw it at the end of its range and a ten-millionth from there, and compare the pixels, not the outlines: they may be gathered in other shapes.
 - **A drawing anchored to one of its movable parts whirls when that part moves.** Op art's tunnels looked neatest with the board laid out from midway between two ends, and then half the picture changed at each small step of a drag. Try each place someone can drag as motion, not only as stills, and measure how much of the picture changes from one frame to the next.
+- **What's thrown for a row goes with the row.** Rows that come towards you and start over at the far end get new numbers each time one goes by. Thrown by number, gaps and wear jump to the row behind and the whole picture flickers. Name a row by how many have gone by, and hold the first and last still, so none blinks out while it's in view. Then follow one gap by eye over several rows: counted the wrong way, the gaps step backwards while the ground comes forward, and no count of changed pixels tells.
 - A few pixels that change for one frame alone may only be corners sliding by. Take the same moment in steps five times as small: what's gone then was never a blink.
 - **One thing moves, the rest holds still.** An engraving's light, cloth and objects once all moved a little at once, and it read as a wobble. The light alone going round is a picture people watch, as long as every line it falls on stays where it is.
 - **Lines crawl when the points kept of them hang on something that changes.** Few points were kept of each line, picked by where its width turned; as the light moved others were picked, and a line that lay still shifted by up to 2 px. Hold the course first (within a fifth of a px), then the widths. The same goes for dashes: count them along the thing they lie on.
@@ -318,6 +319,9 @@ Links are public and other apps make them, so what's in the data now stays.
 - A test of grids that isn't about new kinds gives its grid a `kindsAsOf`. Without one it deals whatever came last, and fails for a kind it isn't about.
 - Before pushing a new kind, run `moods.test.ts` and `patterns.test.ts` too: a color on the edge between gray and a hue, or a color set named as another kind's is, fails there and nowhere else.
 - What's thrown for a part goes by what the part is, never by when it's drawn: parts put in order from far to near change places as they move, and everything on them would be thrown again.
+
+- What's in three dimensions hides its lines by exact geometry, never by looking at pixels: `patterns/wireframe/hiddenLines.ts` does it for any set of faces.
+- A picture made of parts at many strengths makes every shape it may need, though empty, from the first frame, or some come and go as it plays (`linesLike()` in `shared/pen.ts`).
 
 ## Done when
 

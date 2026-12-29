@@ -32,6 +32,7 @@ import { SplitSchema } from "./splitColor/splitColorSchema";
 import { TruchetSchema } from "./tilings/truchetSchema";
 import { TuringSchema } from "./turing/turingSchema";
 import { WeaveSchema } from "./weave/weaveSchema";
+import { WireframeSchema } from "./wireframe/wireframeSchema";
 
 export const DEFAULT_PATTERN: Omit<TPattern, "box"> = {
 	kind: "triangles",
@@ -91,6 +92,7 @@ export const DEFAULT_PATTERN: Omit<TPattern, "box"> = {
 	lightBars: LightBarsSchema.parse({}),
 	glassLights: GlassLightsSchema.parse({}),
 	ascii: AsciiSchema.parse({}),
+	wireframe: WireframeSchema.parse({}),
 	readouts: ReadoutsSchema.parse({}),
 	figures: FiguresSchema.parse({}),
 	turing: TuringSchema.parse({}),

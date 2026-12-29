@@ -33,6 +33,7 @@ import { spectrogramLook } from "./spectrogram/spectrogramLook";
 import { splitColorLook } from "./splitColor/splitLook";
 import { turingLook } from "./turing/turing";
 import { withWeaveLook } from "./weave/weaveLooks";
+import { wireframeLook } from "./wireframe/wireframeLook";
 
 /** How many a random pattern has, from the fewest: bands drawn as lines alone want many more of them. */
 export const thrownCountsOf = (options: Pick<TPattern, "kind" | "variant">): [number, number] => {
@@ -268,6 +269,10 @@ const withOwnLook = (
 
 	if (thrown.kind === "readouts") {
 		return readoutsLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+
+	if (thrown.kind === "wireframe") {
+		return wireframeLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 
 	if (thrown.kind === "ascii") {

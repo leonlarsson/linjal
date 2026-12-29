@@ -3,6 +3,7 @@ import { noDistance } from "#/doc/patterns/splitColor/splitColorSettings";
 
 import { holesIn } from "../blackHole/holes";
 import { screensAsShown } from "../folded/foldedSettings";
+import { whyNoFaces } from "../wireframe/wireframeSettings";
 
 export const GROWTH = "botanical.growth";
 
@@ -129,6 +130,16 @@ export const BREATHS: Partial<Record<TPatternSettings["kind"], IBreath>> = {
 		adds: true,
 		whyOff: (settings) =>
 			holesIn(settings).length > 0 ? null : "There's no black hole in it: add one first.",
+	},
+	wireframe: {
+		path: "wireframe.burst",
+		hint: "Its faces come apart, and go back together.",
+		seconds: 8,
+		amount: 30,
+		step: 0.01,
+		most: 2,
+		adds: true,
+		whyOff: whyNoFaces,
 	},
 	coral: {
 		path: "coral.grown",

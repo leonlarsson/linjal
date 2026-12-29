@@ -212,6 +212,7 @@ const underAll = (
 		[settings.kind === "blackHole", !settings.blackHole.dealsHoles, "Black holes"],
 		[settings.kind === "folded", !settings.folded.dealsScreens, "Strips"],
 		[settings.kind === "folded", !settings.folded.dealsFillings, "Fillings"],
+		[settings.kind === "wireframe", !settings.wireframe.dealsThings, "Shapes"],
 		[settings.kind === "coral", settings.coral.pieces.length > 0, "Pieces"],
 		[settings.kind === "map", settings.map.pieces.length > 0, "Places"],
 		[settings.kind === "figures", !settings.figures.dealsCards, "Cards"],

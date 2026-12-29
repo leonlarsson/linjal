@@ -7,6 +7,7 @@ import { patternKindOf } from "../kinds/kinds";
 import { whyNoMapFlow } from "../map/map";
 import { hasLife } from "../pixelLand/pixelDealt";
 import { whyNoSwell } from "../shared/truchet";
+import { thingsAsShown, whyWireframeIsStill } from "../wireframe/wireframeSettings";
 
 export const usesOf = (settings: TPatternSettings) => patternKindOf(settings.kind).uses;
 
@@ -30,6 +31,7 @@ const DRIFTING = [
 	"oneLine",
 	"blackHole",
 	"folded",
+	"wireframe",
 ];
 
 /** Why Drift moves nothing in these settings, or null when it does. */
@@ -39,7 +41,7 @@ export const whyNoDrift = (settings: TPatternSettings) => {
 	}
 
 	if (!DRIFTING.includes(settings.kind)) {
-		return "Only Contours, Truchet, Flow, Heat map, Dither, Ridgelines, One line, Black hole and Folded drift.";
+		return "Only Contours, Truchet, Flow, Heat map, Dither, Ridgelines, One line, Black hole, Folded and Wireframe drift.";
 	}
 
 	if (settings.kind === "blackHole") {
@@ -48,6 +50,12 @@ export const whyNoDrift = (settings: TPatternSettings) => {
 
 	if (settings.kind === "folded") {
 		return screensAsShown(settings).length === 0 ? "There's no strip in it: add one first." : null;
+	}
+
+	if (settings.kind === "wireframe") {
+		return thingsAsShown(settings).length === 0
+			? "There's nothing in it: add a Shape first."
+			: null;
 	}
 
 	if (settings.kind === "truchet") {
@@ -91,6 +99,10 @@ export const whyNoDrift = (settings: TPatternSettings) => {
 export const whyNoFlow = (settings: TPatternSettings) => {
 	if (settings.kind === "folded") {
 		return whyFoldedIsStill(settings);
+	}
+
+	if (settings.kind === "wireframe") {
+		return whyWireframeIsStill(settings);
 	}
 
 	if (settings.kind === "heatmap") {

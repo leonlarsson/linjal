@@ -25,6 +25,7 @@ import {
 import { PixelThings } from "./PixelThings";
 import { type IOrbsProps, Landforms, LineWaves, Orbs } from "./RidgelineLists";
 import { ScreenBands, ScreenFaults, ScreenPictures } from "./ScreenLists";
+import { WireThings } from "./WireframeLists";
 
 export type TUnplacedProps = Pick<IOrbsProps, "settings" | "keyOf" | "onChange">;
 
@@ -59,6 +60,7 @@ export const PLACED_LISTS = {
 	fluxParts: FluxParts,
 	carvedPillars: CarvedPillars,
 	foldedScreens: FoldedScreens,
+	wireThings: WireThings,
 	mapPieces: MapPieces,
 	circuitParts: CircuitParts,
 	turingPlaces: TuringPlaces,
