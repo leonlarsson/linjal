@@ -120,4 +120,4 @@ export const PILLAR_NAMES: Record<TCarvedPillarKind, string> = {
 };
 
 export const newPillar = (id: string, kind: TCarvedPillarKind) =>
-	CarvedPillarSchema.parse({ id, kind });
+	CarvedPillarSchema.parse({ id, kind, isInFront: true });

@@ -25,7 +25,7 @@ export const carvedKind: IPatternKind = {
 		{ name: "Plum cake", colors: ["#321d47", "#eabfce", "#ffd24a"] },
 		{ name: "Mustard", colors: ["#e8a917", "#3a2115", "#f6ead0", "#2f7d86"] },
 		{ name: "Swimming hole", colors: ["#0f6f78", "#f3ecd8", "#0b2b3a", "#ff7f50"] },
-		{ name: "Chalk", colors: ["#efeae0", "#d9d2c4", "#2b5fd9"] },
+		{ name: "Paper model", colors: ["#efeae0", "#d9d2c4", "#2b5fd9"] },
 		{ name: "Taxi rank", colors: ["#18181b", "#ece6d8", "#f4c430"] },
 		{ name: "Peach pit", colors: ["#f7c9a8", "#e4663f", "#7c2433", "#2c3f6b"] },
 		{ name: "Mint tin", colors: ["#bfe3d0", "#1d3f3a", "#f6f1e2", "#e2574c"] },

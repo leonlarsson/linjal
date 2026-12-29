@@ -105,6 +105,8 @@ export const placedPillarsOf = (settings: TPatternSettings): IPlacedList => {
 			}),
 			newOne: (id, what) => newPillar(id, CARVED_PILLARS.find((one) => one === what) ?? "round"),
 			isLike: (one, what) => one.kind === what,
+			// One that's just put in is seen, wherever that is.
+			changesInCopy: () => ({ isInFront: true }),
 		}),
 	};
 };
