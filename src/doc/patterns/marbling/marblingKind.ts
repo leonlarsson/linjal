@@ -9,6 +9,7 @@ export const marblingKind: IPatternKind = {
 	family: "layers",
 	uses: ["size", "count", "angle"],
 	addedIn: 35,
+	hidesSvg: true,
 	sizeName: "Drop size",
 	sizeHint: "How large each drop of ink is as it falls.",
 	countName: "Drops",

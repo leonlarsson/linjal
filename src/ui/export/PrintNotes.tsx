@@ -37,6 +37,9 @@ export const PrintFacts = ({ printable: { list, layout }, settings }: IPrintNote
 	const [page] = layout.pages;
 	const toMm = MM_PER_INCH / POINTS_PER_INCH;
 	const pictureCount = picturesIn(list);
+	const isMarbled = list.groups.some(({ items }) =>
+		items.some(({ fill }) => fill?.paint.kind === "marbled"),
+	);
 	const what = list.groups.some(({ layers }) => layers?.some(({ glass }) => glass))
 		? "part"
 		: "glow";
@@ -75,9 +78,11 @@ export const PrintFacts = ({ printable: { list, layout }, settings }: IPrintNote
 			)}
 
 			<li>
-				{pictureCount === 0
-					? "All lines and shapes, sharp at any size"
-					: `Lines and shapes, but ${pictureCount === 1 ? `1 ${what} is a picture` : `${pictureCount} ${what}s are pictures`} at up to 300 dpi`}
+				{isMarbled
+					? "Marbled ink is a picture, twice as fine as the drawing. All else is lines and shapes"
+					: pictureCount === 0
+						? "All lines and shapes, sharp at any size"
+						: `Lines and shapes, but ${pictureCount === 1 ? `1 ${what} is a picture` : `${pictureCount} ${what}s are pictures`} at up to 300 dpi`}
 			</li>
 
 			{drawsAddAsScreen(list) && (

@@ -4,6 +4,7 @@ import { amount, type IFinishKind, share } from "./kindParts";
 
 export const ASCII_KIND: IFinishKind<"ascii"> = {
 	name: "ASCII",
+	drawsAnew: true,
 	hint: "Types the picture in characters, with more ink where more of it stands out.",
 	settings: [
 		amount(

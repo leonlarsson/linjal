@@ -21,6 +21,8 @@ export interface IFinishKind<K extends TFinishKind> {
 	settings: TOwnSetting<TFinishOf<K>>[];
 	colors: IFinishColor[];
 	throws?: string;
+	/** It draws what's under it anew in shapes, so an SVG holds those even of a pattern that's a picture. */
+	drawsAnew?: boolean;
 	textOf: (finish: TFinishOf<K>) => string;
 	/** What one more starts with, where that isn't how the schema has it. */
 	startsWith?: Partial<TFinishOf<K>>;

@@ -1,4 +1,5 @@
 import { hasFinish } from "#/doc/finishes/finishSettings";
+import { hidesSvg } from "#/doc/svg/hidesSvg";
 import { canExportVideo } from "#/render/exports/formats";
 import { mostDotsPerInchOf } from "#/render/exports/realSize";
 
@@ -27,7 +28,8 @@ export const ExportNotes = ({
 						)
 					}
 				>
-					That's more pixels than a browser can draw. A PDF is sharp at any size.
+					That's more pixels than a browser can draw.
+					{!hidesSvg(whole) && " A PDF is sharp at any size."}
 				</Hint>
 			)}
 

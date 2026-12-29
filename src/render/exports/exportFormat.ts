@@ -2,7 +2,7 @@ import { docMoves } from "#/doc/animation/pose";
 import type { TDoc } from "#/doc/schema";
 import { APP_NAME } from "#/lib/app";
 
-import { canExportVideo, EXPORT_FORMATS, type TExportFormat } from "./formats";
+import { canExportVideo, EXPORT_FORMATS, exportFormatsOf, type TExportFormat } from "./formats";
 
 /** What an export was asked for as, where that says which formats it's about. */
 export type TWantedExport = "animation" | "print";
@@ -45,7 +45,8 @@ export const startingFormatOf = (doc: TDoc, wants?: TWantedExport): TExportForma
 	const wantsAnimation = wants === "animation";
 	const moves = docMoves(doc);
 	const last = lastUsed(moves);
-	const canUse = last && (last.id !== "video" || canExportVideo());
+	const canUse =
+		last && exportFormatsOf(doc).includes(last) && (last.id !== "video" || canExportVideo());
 
 	if (canUse && (last.isAnimated || !wantsAnimation)) {
 		return last.id;

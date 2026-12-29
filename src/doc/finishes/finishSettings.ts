@@ -89,6 +89,13 @@ export const hasFinish = ({ shapes }: Pick<TDoc, "shapes">, kind: TFinish["kind"
 			!isHidden && finish?.finishes.some((one) => one.kind === kind && !one.isHidden),
 	);
 
+/** Whether a finish that shows draws all of a document anew, in shapes of its own. */
+export const isDrawnAnew = ({ shapes }: Pick<TDoc, "shapes">) =>
+	shapes.some(
+		({ finish, isHidden }) =>
+			!isHidden && finish?.finishes.some((one) => KINDS[one.kind].drawsAnew && !one.isHidden),
+	);
+
 /** What a search finds the finishes by: their names and those of their settings. */
 export const FINISH_WORDS = FINISH_KINDS.flatMap((kind) => [
 	KINDS[kind].name,

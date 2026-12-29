@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import { savedSizeOf, type TOverprint } from "#/doc/print/overprint";
+import { hidesSvg } from "#/doc/svg/hidesSvg";
 import { inksSaidOf } from "#/editor/overprint/inks";
 import { nameOfOverprint } from "#/editor/overprint/offeredPrints";
 import { framedPrint } from "#/editor/overprint/sheets";
@@ -12,7 +13,7 @@ import { useMediaQuery } from "../shell/useMediaQuery";
 import { AnotherTooltip } from "./AnotherTooltip";
 import { InkCircles } from "./InkCircles";
 import type { TPrintStage } from "./PrintStage";
-import { usePrintSaving } from "./usePrintSaving";
+import { docToSave, usePrintSaving } from "./usePrintSaving";
 
 import styles from "./PrintLabel.module.css";
 
@@ -46,6 +47,7 @@ export const PrintLabel = ({
 			main.current?.focus({ preventScroll: true });
 		}
 	}, [isOnWall]);
+	const hasSvg = isOnWall && !hidesSvg(docToSave(print));
 	const { width, height } = savedSizeOf(print);
 	const scale = fitsInCanvas(width * 2, height * 2) ? 2 : 1;
 
@@ -89,9 +91,11 @@ export const PrintLabel = ({
 				</div>
 
 				<div className={styles.others}>
-					<Button {...other} isBusy={making === "svg"} onClick={() => void save("svg")}>
-						As SVG
-					</Button>
+					{hasSvg && (
+						<Button {...other} isBusy={making === "svg"} onClick={() => void save("svg")}>
+							As SVG
+						</Button>
+					)}
 
 					<Button {...other} onClick={onChangeIt}>
 						Change it

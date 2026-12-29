@@ -152,6 +152,8 @@ export interface IPatternKind {
 	 * In any others it looks broken, so none are suggested for it but those made for it.
 	 */
 	suitsOwnColorsAlone?: boolean;
+	/** It's worked out a pixel at a time, so an SVG would only hold a picture of it: none is offered. */
+	hidesSvg?: boolean;
 	takesColors?: (colors: string[]) => string[];
 	/** What it starts with where what any kind starts with doesn't suit it. */
 	startsWith?: Partial<Pick<TPattern, TStartingSetting>>;
