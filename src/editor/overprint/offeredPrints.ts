@@ -139,6 +139,15 @@ const OFFERED: IOffered[] = [
 			["disc", 3, { scale: 0.3, x: 0.12, y: -0.12 }],
 		],
 	},
+	{
+		id: "last-light",
+		name: "Last Light",
+		set: "dusk",
+		inks: [
+			["disc", 1, { scale: 0.72, y: -0.02 }],
+			["event-horizon", 3],
+		],
+	},
 ];
 
 const printOf = ({ set, inks }: IOffered): TOverprint => {
