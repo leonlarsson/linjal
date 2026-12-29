@@ -30,6 +30,7 @@ export interface ICarvedStep {
 	/** Colors in bands down its wall, besides its own. */
 	bands?: string[];
 	name: string;
+	isPillar?: boolean;
 }
 
 export interface ICarvedEdges {
@@ -274,9 +275,9 @@ export const cutterOf = (
 
 		if (own.shadowStrength > 0 && own.shadowLength > 0 && depth > 0) {
 			// A pillar's points are kept: on a round one, which of them go would be a toss-up.
-			const soft = outlines.map((one) =>
-				one.length > 150 ? simplified(one, short * 0.0025) : one,
-			);
+			const soft = step.isPillar
+				? outlines
+				: outlines.map((one) => simplified(one, short * 0.0025));
 
 			for (let k = SHADOW_STEPS; k > 0; k--) {
 				pen.area(

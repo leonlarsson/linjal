@@ -128,7 +128,7 @@ export const carved = (options: TPattern): IPatternMade => {
 	const cuts = levels.map((level) =>
 		contourLines(grid, level)
 			.map(({ spots }) => curvedThrough(spots, short * 0.003, 1 - Math.min(own.angularity * 5, 1)))
-			.map((spots) => simplified(spots, short * 0.00005))
+			.map((spots) => simplified(spots, short * 0.0001))
 			.filter((spots) => spots.length > 3),
 	);
 	edges.apart = finenessOf(cuts.flat(), short);
@@ -177,6 +177,7 @@ export const carved = (options: TPattern): IPatternMade => {
 				top: color,
 				wall: color,
 				bands: inks.bandsUnder(color),
+				isPillar: true,
 				name: `Pillar ${i + 1}`,
 			});
 

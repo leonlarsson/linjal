@@ -7,7 +7,7 @@ import { noiseField } from "../shared/noise";
 import { NO_STROKE, outlinesShape } from "../shared/outlinesShape";
 
 const MOST_FLECKS = 7000;
-const MOST_EDGE_POINTS = 14_000;
+const MOST_EDGE_POINTS = 10_000;
 
 /** An outline (or a line, when it's open) with points no further apart than that. */
 export const finely = (spots: TVec[], apart: number, isOpen = false) => {
