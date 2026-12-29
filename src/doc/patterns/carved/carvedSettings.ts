@@ -322,6 +322,12 @@ export const CARVED_GROUPS: IOwnGroup[] = [
 				thrown: [0, 30],
 				moods: { wild: 1 },
 			}),
+			percent(
+				"carved.angularity",
+				"Angular edges",
+				"Cuts edges straight from corner to corner instead of in curves.",
+				{ thrown: [10, 40], thrownOften: 0.12 },
+			),
 			percent("carved.paperStrength", "Paper grain", "How strongly the paper shows.", {
 				thrown: [15, 50],
 			}),

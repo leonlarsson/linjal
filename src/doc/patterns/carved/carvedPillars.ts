@@ -5,7 +5,7 @@ import { throwsOf } from "../shared/throws";
 
 import { CarvedPillarSchema, type TCarvedPillar, type TCarvedPillarKind } from "./carvedSchema";
 
-const round = (radius: (angle: number) => number, pieces = 96): TVec[] =>
+const round = (radius: (angle: number) => number, pieces = 144): TVec[] =>
 	Array.from({ length: pieces }, (_, i) => {
 		const angle = (i / pieces) * TAU;
 		const far = radius(angle);
@@ -31,8 +31,8 @@ const OUTLINES: Record<TCarvedPillarKind, () => TVec[][]> = {
 	triangle: () => [polygon(3).map(([x, y]): TVec => [x * 1.15, y * 1.15])],
 	star: () => [polygon(5, 0.48)],
 	heart: () => [
-		Array.from({ length: 80 }, (_, i): TVec => {
-			const t = (i / 80) * TAU;
+		Array.from({ length: 120 }, (_, i): TVec => {
+			const t = (i / 120) * TAU;
 
 			return [
 				(16 * Math.sin(t) ** 3) / 16,
@@ -61,8 +61,8 @@ const OUTLINES: Record<TCarvedPillarKind, () => TVec[][]> = {
 		}),
 	],
 	drop: () => [
-		Array.from({ length: 80 }, (_, i): TVec => {
-			const t = (i / 80) * TAU;
+		Array.from({ length: 120 }, (_, i): TVec => {
+			const t = (i / 120) * TAU;
 
 			return [Math.sin(t) * Math.sin(t / 2) ** 2 * 1.15, -Math.cos(t)];
 		}),
@@ -104,9 +104,24 @@ export const dealtPillars = ({ seed }: Pick<TDealtBy, "seed">): TCarvedPillar[] 
 export const pillarsOf = (settings: TDealtBy) =>
 	settings.carved.dealsPillars ? dealtPillars(settings) : settings.carved.pillars;
 
+/** A curve cut straight from corner to corner, as the edges round it are. */
+const cutAngular = (outline: TVec[], angularity: number) => {
+	const corners = Math.round(outline.length * 0.05 ** Math.sqrt(angularity));
+
+	return outline.length < 40 || angularity === 0
+		? outline
+		: Array.from(
+				{ length: corners },
+				(_, i) => outline[Math.floor((i / corners) * outline.length)],
+			);
+};
+
 /** The same with their outlines, as shares of the picture's shorter side. */
 export const pillarsIn = (settings: TDealtBy) =>
-	pillarsOf(settings).map((one) => ({ ...one, outlines: outlinesOf(one) }));
+	pillarsOf(settings).map((one) => ({
+		...one,
+		outlines: outlinesOf(one).map((outline) => cutAngular(outline, settings.carved.angularity)),
+	}));
 
 export const PILLAR_NAMES: Record<TCarvedPillarKind, string> = {
 	round: "Round",

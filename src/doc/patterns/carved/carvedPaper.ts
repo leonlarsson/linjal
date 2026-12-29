@@ -7,7 +7,7 @@ import { noiseField } from "../shared/noise";
 import { NO_STROKE, outlinesShape } from "../shared/outlinesShape";
 
 const MOST_FLECKS = 7000;
-const MOST_EDGE_POINTS = 7000;
+const MOST_EDGE_POINTS = 14_000;
 
 /** An outline (or a line, when it's open) with points no further apart than that. */
 export const finely = (spots: TVec[], apart: number, isOpen = false) => {
@@ -27,6 +27,52 @@ export const finely = (spots: TVec[], apart: number, isOpen = false) => {
 	return isOpen ? [...fine, spots[spots.length - 1]] : fine;
 };
 
+/**
+ * A closed outline as a curve through its points, in steps of about so long.
+ * With a roundness of 0 it runs straight from point to point, as it came.
+ */
+export const curvedThrough = (spots: TVec[], step: number, roundness: number): TVec[] => {
+	const apart = ([ax, ay]: TVec, [bx, by]: TVec) => Math.hypot(bx - ax, by - ay);
+	// Two all but on one spot have no way of their own from one to the other.
+	const all = spots.filter((spot, i) => apart(spot, spots[(i + 1) % spots.length]) > step * 0.5);
+
+	if (roundness <= 0 || all.length < 4) {
+		return spots;
+	}
+
+	const count = all.length;
+	const long = all.map((spot, i) => apart(spot, all[(i + 1) % count]));
+	const ways = all.map(([x, y], i): TVec => {
+		const [before, after] = [all[(i + count - 1) % count], all[(i + 1) % count]];
+		const [near, far] = [long[(i + count - 1) % count], long[i]];
+		const share = near / (near + far);
+
+		return [
+			lerp((x - before[0]) / near, (after[0] - x) / far, share),
+			lerp((y - before[1]) / near, (after[1] - y) / far, share),
+		];
+	});
+
+	return all.flatMap((from, i): TVec[] => {
+		const [to, out, back] = [all[(i + 1) % count], ways[i], ways[(i + 1) % count]];
+		const pieces = Math.ceil(long[i] / step);
+
+		return Array.from({ length: pieces }, (_, k): TVec => {
+			const t = k / pieces;
+			const [a, b] = [t * (1 - t) ** 2 * long[i], t * t * (1 - t) * long[i]];
+			const at = t * t * (3 - 2 * t);
+			const on = (axis: 0 | 1) =>
+				lerp(
+					lerp(from[axis], to[axis], t),
+					lerp(from[axis], to[axis], at) + out[axis] * a - back[axis] * b,
+					roundness,
+				);
+
+			return [on(0), on(1)];
+		});
+	});
+};
+
 /** How far apart points have to be to show a rough edge, without there being too many. */
 export const finenessOf = (outlines: TVec[][], short: number) => {
 	let long = 0;
@@ -39,7 +85,7 @@ export const finenessOf = (outlines: TVec[][], short: number) => {
 		}
 	}
 
-	return Math.max(short * 0.005, long / MOST_EDGE_POINTS);
+	return Math.max(short * 0.0035, long / MOST_EDGE_POINTS);
 };
 
 /** Moves a place a little, always the same way there, so what shares an edge still does. */

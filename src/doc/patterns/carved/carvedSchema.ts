@@ -100,6 +100,8 @@ export const CarvedSchema = z.object({
 	shadeColor: PatternColorSchema.nullable().default(null),
 	/** How rough every edge is, as if torn. */
 	roughness: z.number().min(0).max(1).default(0.12),
+	/** From smooth curves at 0 to edges cut straight from corner to corner. */
+	angularity: z.number().min(0).max(1).default(0),
 	/** Ink that's rubbed off in flecks, and how far all of it has faded. */
 	wear: z.number().min(0).max(1).default(0.25),
 	wearSize: z.number().min(0.1).max(6).default(1),

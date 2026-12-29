@@ -1,6 +1,6 @@
 import { makeGroup, rectShape } from "#/doc/makers";
 import type { IPatternMade } from "#/doc/patterns/shared/patternMade";
-import { type IBounds, mod, type TVec } from "#/lib/math";
+import { clamp, type IBounds, lerp, mod, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import { contourLines, type IContourGrid, isInsideOutline } from "../shared/contours";
@@ -11,16 +11,26 @@ import { makePen } from "../shared/pen";
 import { cutterOf, type ICarvedEdges } from "./carvedCut";
 import { carvedInks } from "./carvedInks";
 import { landIn, levelsOf, styleOfCarved } from "./carvedLands";
-import { finely, finenessOf, paperShapes, roughnessOf, sheetEdge, wornShape } from "./carvedPaper";
+import {
+	curvedThrough,
+	finely,
+	finenessOf,
+	paperShapes,
+	roughnessOf,
+	sheetEdge,
+	wornShape,
+} from "./carvedPaper";
 import { pillarsIn } from "./carvedPillars";
 
 /** How many samples the land is worked out from. */
 const SAMPLES = 26_000;
+/** The share of them that's left where edges are at their most angular. */
+const FEWEST_SAMPLES = 0.015;
 
 /** The land over a box as samples from 0 (its lowest) to 1, with nothing at the rim so steps close there. */
-const sampledLand = (around: IBounds, heightAt: (at: TVec) => number) => {
+const sampledLand = (around: IBounds, heightAt: (at: TVec) => number, samples: number) => {
 	const [wide, tall] = [around.maxX - around.minX, around.maxY - around.minY];
-	const side = Math.sqrt((wide * tall) / SAMPLES);
+	const side = Math.sqrt((wide * tall) / samples);
 	const [columns, rows] = [Math.ceil(wide / side) + 2, Math.ceil(tall / side) + 2];
 	const at = (c: number, r: number): TVec => [
 		around.minX + ((c - 1) * wide) / (columns - 2),
@@ -46,7 +56,21 @@ const sampledLand = (around: IBounds, heightAt: (at: TVec) => number) => {
 
 	const grid: IContourGrid = { columns, rows, values, at };
 
-	return { grid, shareOf, shareAt: (spot: TVec) => shareOf(heightAt(spot)) };
+	/** How high it is as the grid has it, which is what the edges were laid by. */
+	const shareAt = ([x, y]: TVec) => {
+		const c = clamp(((x - around.minX) / wide) * (columns - 2) + 1, 0, columns - 0.001);
+		const r = clamp(((y - around.minY) / tall) * (rows - 2) + 1, 0, rows - 0.001);
+		const [left, top] = [Math.floor(c), Math.floor(r)];
+		const valueAt = (column: number, row: number) => values[row * (columns + 1) + column];
+
+		return lerp(
+			lerp(valueAt(left, top), valueAt(left + 1, top), c - left),
+			lerp(valueAt(left, top + 1), valueAt(left + 1, top + 1), c - left),
+			r - top,
+		);
+	};
+
+	return { grid, shareOf, shareAt };
 };
 
 /** A land cut into steps, each with a flat top and a wall that falls straight from its edge. */
@@ -61,7 +85,7 @@ export const carved = (options: TPattern): IPatternMade => {
 	const inks = carvedInks(options);
 	const far = own.roughness * short * 0.018;
 	const edges: ICarvedEdges = {
-		rough: roughnessOf(seed, box, short * 0.02, far),
+		rough: (at) => at,
 		far: far / 2,
 		apart: short * 0.005,
 	};
@@ -92,15 +116,24 @@ export const carved = (options: TPattern): IPatternMade => {
 		return ([x, y]: TVec) => land((x - cx) / short, (y - cy) / short);
 	};
 	const time = mod(flowShift, 1);
-	const { grid, shareAt, shareOf } = sampledLand(around, heightAt(time));
+	// Read at fewer places, an edge runs straight from one to the next.
+	// The places stay where they are, so its corners slide as the land moves and never hop.
+	const { grid, shareAt, shareOf } = sampledLand(
+		around,
+		heightAt(time),
+		SAMPLES * FEWEST_SAMPLES ** Math.sqrt(own.angularity),
+	);
 	const atRest = heightAt(0);
 	const levels = levelsOf(steps, own.bunching, own.bunchCount);
 	const cuts = levels.map((level) =>
 		contourLines(grid, level)
-			.map(({ spots }) => simplified(spots, short * 0.0004))
+			.map(({ spots }) => curvedThrough(spots, short * 0.003, 1 - Math.min(own.angularity * 5, 1)))
+			.map((spots) => simplified(spots, short * 0.00005))
 			.filter((spots) => spots.length > 3),
 	);
 	edges.apart = finenessOf(cuts.flat(), short);
+	// Waves shorter than a few points would come out as corners.
+	edges.rough = roughnessOf(seed, box, Math.max(short * 0.02, edges.apart * 5), far);
 
 	const pillars = pillarsIn(options);
 	/**
