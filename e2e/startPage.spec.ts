@@ -29,19 +29,27 @@ test("the start page's patterns open in the generator, and Patterns their own st
 	page,
 }) => {
 	await openEditor(page, "/", true);
-	await page.getByRole("link", { name: "Open Marbling in pattern generator" }).click();
+	// Four of as many kinds, others at each visit.
+	const kinds = await page
+		.getByRole("region", { name: "Patterns" })
+		.locator("a img + span")
+		.allTextContents();
+	expect(new Set(kinds).size).toBe(4);
+	const open = (kind: string) =>
+		page.getByRole("link", { name: `Open ${kind} in pattern generator` }).click();
+	await open(kinds[0]);
 	await expect(page).toHaveURL(/\/patterns\/generator$/);
-	await expect(kindInHand(page)).toHaveText("Marbling");
+	await expect(kindInHand(page)).toHaveText(kinds[0]);
 	// It's one the site offered, not a link to go back to. Another from there is a step of its own.
 	await goToPage(page, "Editor");
 	await page.getByRole("link", { name: "See them all" }).click();
-	await expect(page.getByRole("link", { name: "Open this pattern: Marbling" })).toBeVisible();
+	await expect(page.getByRole("link", { name: `Open this pattern: ${kinds[0]}` })).toBeVisible();
 	await goToPage(page, "Editor");
-	await page.getByRole("link", { name: "Open Rays in pattern generator" }).click();
-	await expect(kindInHand(page)).toHaveText("Rays");
+	await open(kinds[1]);
+	await expect(kindInHand(page)).toHaveText(kinds[1]);
 	await expect(page.getByRole("button", { name: "Back to link" })).toHaveCount(0);
 	await page.getByRole("button", { name: "Undo", exact: true }).click();
-	await expect(kindInHand(page)).toHaveText("Marbling");
+	await expect(kindInHand(page)).toHaveText(kinds[0]);
 });
 
 test("the start page shows the last document first, and the next one once it's deleted", async ({

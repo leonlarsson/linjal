@@ -33,6 +33,12 @@ const USUAL_TEMPLATE = { width: 880, fps: 24, crf: 22, at: 0.3 };
 const STILLS = {
 	// Large and with nothing lost, so the edges of its pixels stay sharp.
 	scenes: { out: HOME, width: 1920, args: ["-lossless", "1", "-compression_level", "6"] },
+	// Drawn twice as large and brought down, so fine lines stay clean.
+	patterns: {
+		out: HOME,
+		width: 2560,
+		args: ["-vf", "scale=1280:-2:flags=lanczos", "-quality", "82"],
+	},
 	kinds: { out: PATTERNS_HOME, width: 540, quality: 80, shape: 1.6 },
 };
 /**
@@ -105,7 +111,10 @@ try {
 		const home = await import("/src/editor/patterns/patternsHome.ts");
 		const { tileOfKind } = await import("/src/editor/patterns/kindShowcase.ts");
 		const { PRINTS, pictureOfPrint } = await import("/src/editor/patterns/prints.ts");
-		const { pictureOfExample } = await import("/src/editor/examples/patternExamples.ts");
+		const { PATTERN_EXAMPLES, pictureOfExample } = await import(
+			"/src/editor/examples/patternExamples.ts"
+		);
+		const { ALWAYS_SHOWN, POOL } = await import("/src/editor/patterns/startPatterns.ts");
 		const { docOfPicture } = await import("/src/editor/patterns/patternLink.ts");
 		const { buildDisplayList } = await import("/src/doc/display/buildDisplayList.ts");
 		const { drawDisplayList } = await import("/src/render/canvas/drawCanvas.ts");
@@ -139,6 +148,9 @@ try {
 					},
 				),
 			)),
+			...PATTERN_EXAMPLES.filter(({ id }) => [...ALWAYS_SHOWN, ...POOL].includes(id)).map(
+				(example) => add("patterns", example.id, () => docOfPicture(pictureOfExample(example))),
+			),
 			...PRINTS.flatMap((print) =>
 				["upright", "wide"].map((sheet) => {
 					const picture = pictureOfPrint(print, sheet);

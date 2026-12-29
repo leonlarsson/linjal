@@ -1,7 +1,8 @@
 import { type CSSProperties, useRef, useState } from "react";
 
+import { PATTERN_EXAMPLES } from "#/editor/examples/patternExamples";
 import { startFromFiles } from "#/editor/importing";
-import { setOfVisit } from "#/editor/patterns/startPatterns";
+import { shownThisVisit } from "#/editor/patterns/startPatterns";
 
 import { useKeptDocs } from "../dialogs/useKeptDocs";
 import { useFileDrop } from "../shell/useFileDrop";
@@ -27,7 +28,8 @@ const QUESTION_GONE_MS = 400;
 export const HomeScreen = () => {
 	const { kept, read } = useKeptDocs();
 	const { isDropping, dropHandlers } = useFileDrop(startFromFiles);
-	const { kinds, ground, ink, paper, paperInk } = setOfVisit();
+	const { examples, colors } = shownThisVisit(PATTERN_EXAMPLES);
+	const { ground, ink, paper, paperInk } = colors;
 	const [showsAll, setShowsAll] = useState(false);
 	const documents = useRef<HTMLElement>(null);
 	const page = useRef<HTMLElement>(null);
@@ -70,7 +72,7 @@ export const HomeScreen = () => {
 				{kept && (
 					<>
 						<div className={halves.halves} data-returning={kept.length > 0 || undefined}>
-							<PatternsHalf kinds={kinds} />
+							<PatternsHalf examples={examples} />
 
 							<EditorHalf kept={kept} onSeeAll={seeAll} onChange={() => void readAgain()} />
 						</div>

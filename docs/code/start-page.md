@@ -19,28 +19,30 @@ Under them come sizes and files to start from (`NewSizes.tsx`), the kept documen
 That one stays quiet and doesn't say AI (the owner's choice: many who draw don't care for it).
 Nothing on the page moves by itself: a template plays while it's pointed at.
 
-### Its colors are the patterns'
+### Four patterns, others at each visit
 
-Where: `START_SETS` in `editor/patterns/startPatterns.ts`.
+Where: `editor/patterns/startPatterns.ts`.
 
-A set is four kinds that look well together and the page's colors from them: `ground` and `ink` for the patterns' half, `paper` and `paperInk` for the editor's and the rest of the page.
-Each visit shows another set than the one before, and someone new the first of them.
-Another set is another entry; a test says when its words can't be read or a picture is missing.
-The page gives the colors as `--ground`, `--ink`, `--paper` and `--paper-ink`, and what's under the first screen gives the kit's parts its tokens from them, as the patterns' start page does.
+`POOL` is the examples the four are drawn from, picked by the owner; `ALWAYS_SHOWN` is for any that should be there every time (none now).
+No two of the four are of one kind, and those of the visit before stay away while there are others (`examplesToShow()`).
+Another is its id in the pool and its picture (`node scripts/bake-start-page.mjs patterns <id>`); a test says when one is missing.
+
+The page's colors are another set at each visit too (`START_COLORS`), any of which goes with any patterns: `ground` and `ink` for the patterns' half, `paper` and `paperInk` for the editor's and the rest of the page.
+The page gives them as `--ground`, `--ink`, `--paper` and `--paper-ink`, and what's under the first screen gives the kit's parts its tokens from them, as the patterns' start page does.
 
 ### What it shows is lists
 
-The sets, the artboard sizes (`ARTBOARD_SIZES` in `editor/keeping/startingDocs.ts`) and the templates (`TEMPLATES` in `ui/shell/templates.ts`).
+The pool, the colors, the artboard sizes (`ARTBOARD_SIZES` in `editor/keeping/startingDocs.ts`) and the templates (`TEMPLATES` in `ui/shell/templates.ts`).
 Another is another entry.
 
 ### Its pictures are ready-made
 
-Where: `ui/home/pictures/`, and the kinds' own pages' pictures (`public/kind-pages/`).
+Where: `ui/home/pictures/`.
 
-The four patterns are the pictures at the top of their kinds' pages, which `node scripts/bake-kind-pages.mjs` writes.
+The patterns' are 1280 wide, and where that's more than is needed the example's own tile is used (`tileOfExample()`).
 The two pixel pictures are of `PIXEL_EXAMPLES` (`doc/pixels/examples.ts`) and open as those (`startScene()`).
 A template has a still and a loop, which begins on that still, so one takes over from the other unseen.
-`node scripts/bake-start-page.mjs` writes the pixel pictures, the stills and the loops from the very documents they open (needs the dev server and ffmpeg), one shelf or one picture at a time if named.
+`node scripts/bake-start-page.mjs` writes the patterns, the pixel pictures, the stills and the loops from the very documents they open (needs the dev server and ffmpeg), one shelf or one picture at a time if named.
 They stay in the repository for good, so they're no larger than twice the size they're shown and pressed as hard as nobody notices, and no harder: look at one beside the original, at 100% and 200%, before it's committed, and at a loop in the middle of its motion, not on its first frame, since that's where a hard-pressed one turns to mush.
 
 ### What's drawn on the spot is drawn off the page
