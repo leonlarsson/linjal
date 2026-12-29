@@ -57,13 +57,13 @@ export const ExportNotes = ({
 
 			{format.id === "animatedSvg" && hasFinish(doc, "glass") && (
 				<Hint tone="warning">
-					An animated SVG leaves out Ribbed glass. A GIF
+					An animated SVG leaves out the Glass finish. A GIF
 					{canExportVideo() && " or a video"} has it.
 				</Hint>
 			)}
 
 			{format.id === "svg" && hasFinish(doc, "glass") && (
-				<Hint>What's behind Ribbed glass is a picture in an SVG, not lines and shapes.</Hint>
+				<Hint>What's seen through Glass is a picture in an SVG, not lines and shapes.</Hint>
 			)}
 
 			{doc.background.isTransparent && format.id === "gif" && (

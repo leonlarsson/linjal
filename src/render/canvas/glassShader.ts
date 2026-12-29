@@ -1,12 +1,14 @@
 import type { IGlassPane } from "#/doc/finishes/finishGlass";
 import { clearOf, SHADE_COLOR } from "#/doc/finishes/finishGlass";
+import type { IRibWay } from "#/doc/finishes/glass/ribs";
 import { parseColor } from "#/lib/color";
 import { invert, multiply, scaleOf, type TMatrix } from "#/lib/math";
 
 import type { IRect, TContext } from "./context";
+import { cutNumberOf, GLASS_CUTS } from "./glassCutShader";
 
 /**
- * Ribbed glass (`doc/finishes/finishGlass.ts`) drawn by the graphics card, in one go over the picture.
+ * Glass (`doc/finishes/finishGlass.ts`) drawn by the graphics card, in one go over the picture.
  * `drawGlass.ts` draws the same where there's no such thing, and `seenThrough()` says it in numbers.
  */
 
@@ -65,7 +67,19 @@ uniform vec3 shadeColor;
 uniform bool isSolid;
 uniform bool isGlassOnly;
 uniform int taps;
+uniform int cut;
+uniform vec2 cell;
+uniform vec2 origin;
+uniform float frost;
+uniform float frostSize;
+uniform float frostLight;
+/** What brings a place on the glass back to where its specks are counted from. */
+uniform vec2 frostFrom;
+uniform vec2 swing;
+uniform vec2 rings[8];
+uniform int ringCount;
 out vec4 color;
+${GLASS_CUTS}
 
 float seenAt(float u) {
 	if (shape == 0) {
@@ -97,32 +111,73 @@ vec4 through(vec2 pixel) {
 		}
 		return whole(texture(sharp, (toSharp * vec3((toBox * vec3(spot, 1.0)).xy, 1.0)).xy));
 	}
-	int last = ribCount - 1;
-	float width = wide / float(last + 1);
-	int rib = clamp(int((spot.x - first) / width), 0, last);
-	float from = first + float(rib) * width;
-	if (!isEven) {
-		for (int i = 0; i < 12 && rib > 0 && texelFetch(edges, ivec2(rib, 0), 0).r > spot.x; i++) {
-			rib--;
-		}
-		for (int i = 0; i < 12 && rib < last && texelFetch(edges, ivec2(rib + 1, 0), 0).r <= spot.x; i++) {
-			rib++;
-		}
-		from = texelFetch(edges, ivec2(rib, 0), 0).r;
-		width = texelFetch(edges, ivec2(rib + 1, 0), 0).r - from;
+	vec2 stray = vec2(0.0);
+	float glint = 0.0;
+	if (frost > 0.0) {
+		ivec2 speck = ivec2(floor((spot + frostFrom) / frostSize));
+		stray = (vec2(thrown(speck.x, speck.y, 31, 5), thrown(speck.x, speck.y, 32, 5)) - 0.5) * frost;
+		glint = (thrown(speck.x, speck.y, 33, 5) - 0.5) * frostLight;
 	}
-	float u = (spot.x - from) / width * 2.0 - 1.0;
-	vec3 at = from + width * (0.5 + mix(vec3(u * 0.5), vec3(seenAt(u)), bends));
-	vec4 made = whole(lookUp(vec2(at.y, spot.y)));
+	vec2 way = vec2(1.0, 0.0);
+	vec3 move;
+	float shining;
+	float shading;
+	if (cut > 0) {
+		Seen one = seenThroughCut(cut, (spot - origin) / cell);
+		vec2 off = one.move * cell;
+		float far = length(off);
+		way = far > 0.0 ? off / far : way;
+		move = far * bends;
+		shining = one.shine;
+		shading = one.shade;
+	} else {
+		float place = spot.x;
+		if (ringCount > 0) {
+			place = 1e9;
+			for (int i = 0; i < ringCount; i++) {
+				vec2 off = spot - rings[i];
+				float far = length(off);
+				if (far < place) {
+					place = far;
+					way = off / max(far, 1e-4);
+				}
+			}
+		} else if (swing.x > 0.0) {
+			float turn = (spot.y - origin.y) / swing.y * TAU;
+			place -= swing.x * (sin(turn) + 0.35 * sin(turn * 2.3 + 1.7));
+		}
+		int last = ribCount - 1;
+		float width = wide / float(last + 1);
+		int rib = clamp(int((place - first) / width), 0, last);
+		float from = first + float(rib) * width;
+		if (!isEven) {
+			for (int i = 0; i < 12 && rib > 0 && texelFetch(edges, ivec2(rib, 0), 0).r > place; i++) {
+				rib--;
+			}
+			for (int i = 0; i < 12 && rib < last && texelFetch(edges, ivec2(rib + 1, 0), 0).r <= place; i++) {
+				rib++;
+			}
+			from = texelFetch(edges, ivec2(rib, 0), 0).r;
+			width = texelFetch(edges, ivec2(rib + 1, 0), 0).r - from;
+		}
+		float u = (place - from) / width * 2.0 - 1.0;
+		move = width * (seenAt(u) - u * 0.5) * bends;
+		shading = pow(abs(u), 7.0);
+		float off = (u + 0.35) / 0.24;
+		shining = exp(-off * off);
+	}
+	shining = max(shining, glint);
+	shading = max(shading, -glint);
+	spot += stray;
+	vec4 made = whole(lookUp(spot + way * move.y));
 	if (bends.x != bends.z) {
-		vec4 red = whole(lookUp(vec2(at.x, spot.y)));
-		vec4 blue = whole(lookUp(vec2(at.z, spot.y)));
+		vec4 red = whole(lookUp(spot + way * move.x));
+		vec4 blue = whole(lookUp(spot + way * move.z));
 		made = vec4(red.r, made.g, blue.b, max(made.a, max(red.a, blue.a)));
 	}
 	// Shade multiplies what's seen, and shine is laid over it, so black glass stays black.
-	made.rgb *= mix(vec3(1.0), shadeColor, pow(abs(u), 7.0) * shade);
-	float off = (u + 0.35) / 0.24;
-	made.rgb = mix(made.rgb, min(made.rgb * 2.0, vec3(made.a)), exp(-off * off) * shine);
+	made.rgb *= mix(vec3(1.0), shadeColor, min(shading * shade, 1.0));
+	made.rgb = mix(made.rgb, min(made.rgb * 2.0, vec3(made.a)), shining * shine);
 	return made;
 }
 
@@ -139,6 +194,19 @@ void main() {
 	}
 	color = sum / float(taps);
 }`;
+
+const STRAIGHT: IRibWay = { reach: 0, long: 1, rings: [] };
+
+const CUT_NUMBERS = [
+	"phase",
+	"variety",
+	"edgeWidth",
+	"rowShift",
+	"pointedness",
+	"facetCount",
+	"rainAmount",
+	"wind",
+] as const;
 
 const SHAPES: Record<IGlassPane["shape"], number> = { round: 0, wave: 1, flat: 2 };
 
@@ -371,9 +439,12 @@ export const drawByShader = (
 		canvas.height = height;
 	}
 
-	const { box, boxMatrix, matrix, edges, shape, bends } = pane;
+	const { box, boxMatrix, matrix, edges, shape, bends, more } = pane;
+	const { cut = null, way = STRAIGHT, origin = [0, 0] } = more ?? {};
 	// Counted from the middle of the picture, so the shader's numbers are small and exact.
 	const middle = (pane.start + pane.end) / 2;
+	// Rings are counted from their own middle, not from the picture's.
+	const edgesFrom = way.rings.length > 0 ? 0 : middle;
 	const fromMiddle: TMatrix = [1, 0, 0, 1, middle, 0];
 	const toDoc = multiply(matrix, fromMiddle);
 	const boxed: TMatrix = [box.maxX - box.minX, 0, 0, box.maxY - box.minY, box.minX, box.minY];
@@ -401,7 +472,7 @@ export const drawByShader = (
 	const ribCount = edges.length - 1;
 	const wide = edges[ribCount] - edges[0];
 	const isEven = edges.every((edge, i) => Math.abs(edges[0] + (wide * i) / ribCount - edge) < 1e-6);
-	gl.uniform1f(glass.at("first"), edges[0] - middle);
+	gl.uniform1f(glass.at("first"), edges[0] - edgesFrom);
 	gl.uniform1f(glass.at("wide"), wide);
 	gl.uniform1i(glass.at("ribCount"), ribCount);
 	gl.uniform1i(glass.at("isEven"), isEven ? 1 : 0);
@@ -413,7 +484,33 @@ export const drawByShader = (
 	gl.uniform1i(glass.at("isSolid"), pane.isSolid ? 1 : 0);
 	gl.uniform1i(glass.at("isGlassOnly"), isGlassOnly ? 1 : 0);
 	// Sharp pictures are squeezed several pixels into one, which one place alone would leave to chance.
-	gl.uniform1i(glass.at("taps"), spread > 2 ? 2 : 4);
+	gl.uniform1i(glass.at("taps"), spread > 2 && !cut ? 2 : 4);
+	gl.uniform1i(glass.at("cut"), cutNumberOf(cut?.glass));
+	gl.uniform2f(glass.at("cell"), ...(cut?.cell ?? ([1, 1] as const)));
+	gl.uniform2f(glass.at("origin"), origin[0] - middle, origin[1]);
+	gl.uniform1f(glass.at("frost"), more?.frost ?? 0);
+	gl.uniform1f(glass.at("frostLight"), more?.frostLight ?? 0);
+	gl.uniform1f(glass.at("frostSize"), more?.frostSize ?? 1);
+	gl.uniform2f(glass.at("frostFrom"), middle, 0);
+	gl.uniform2f(glass.at("swing"), way.reach, way.long);
+	gl.uniform1i(glass.at("ringCount"), way.rings.length);
+
+	if (way.rings.length > 0) {
+		gl.uniform2fv(
+			glass.at("rings"),
+			way.rings.flatMap(([x, y]) => [x - middle, y]),
+		);
+	}
+
+	if (cut) {
+		gl.uniform1i(glass.at("cutSeed"), cut.seed);
+		gl.uniform2f(glass.at("light"), ...cut.light);
+
+		for (const name of CUT_NUMBERS) {
+			gl.uniform1f(glass.at(name), cut[name]);
+		}
+	}
+
 	gl.uniform1i(glass.at("sharp"), 0);
 	gl.uniform1i(glass.at("seen"), 1);
 	gl.uniform1i(glass.at("edges"), 2);
@@ -428,7 +525,7 @@ export const drawByShader = (
 		0,
 		gl.RED,
 		gl.FLOAT,
-		Float32Array.from(edges, (edge) => edge - middle),
+		Float32Array.from(edges, (edge) => edge - edgesFrom),
 	);
 	gl.activeTexture(gl.TEXTURE1);
 	gl.bindTexture(gl.TEXTURE_2D, isBlurred ? textures.seen : textures.sharp);

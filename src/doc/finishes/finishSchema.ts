@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { ColorSchema, hasOwnIds, ItemIdSchema, OWN_IDS } from "../schema/values";
 
+import { CUT_GLASSES } from "./glass/glassCuts";
+
 /**
  * Finishes (`doc/finishes/index.ts`): what's done to a whole picture once it's drawn.
  * So it looks printed, lit or worn.
@@ -314,9 +316,20 @@ export const AsciiFinishSchema = FinishIdSchema.extend({
 	shift: z.number().min(-100).max(100).default(0),
 });
 
-/** Ribbed glass in front of the picture: each rib bends what's behind it. */
+/** Glass in front of the picture: each rib or piece of it bends what's behind it. */
+/** A place rings of glass go round. */
+export const GlassRingSchema = z.object({
+	id: ItemIdSchema,
+	x: z.number().min(-1).max(2).default(0.5),
+	y: z.number().min(-1).max(2).default(0.5),
+});
+
+export type TGlassRing = z.output<typeof GlassRingSchema>;
+
 export const GlassFinishSchema = FinishIdSchema.extend({
 	kind: z.literal("glass"),
+	/** What glass it is: ribs, straight or in rings, or cut into pieces. */
+	glass: z.enum(["ribbed", "rings", ...CUT_GLASSES]).default("ribbed"),
 	/** What a rib is like: round, rolling on into the next, or flat. */
 	shape: z.enum(["round", "wave", "flat"]).default("round"),
 	/** How wide a rib is. */
@@ -340,6 +353,31 @@ export const GlassFinishSchema = FinishIdSchema.extend({
 	paneEnd: z.number().min(0).max(1).default(1),
 	/** Which throw of uneven ribs it is. */
 	seed: z.number().int().min(0).max(9999).default(1),
+	/** How far ribs swing from side to side, and how far on they do it again, in rib widths. */
+	swing: z.number().min(0).max(20).default(0),
+	swingLength: z.number().min(1).max(200).default(16),
+	/** What rings go round: each place on the glass is in those of the nearest. */
+	rings: z
+		.array(GlassRingSchema)
+		.max(8)
+		.refine(hasOwnIds, OWN_IDS)
+		.default([{ id: "r1", x: 0.5, y: 0.5 }]),
+	/** How tall a piece is for its width, next to usual. */
+	stretch: z.number().min(0.1).max(10).default(1),
+	/** How unlike each other its pieces are. */
+	variety: z.number().min(0).max(1).default(0.7),
+	/** How wide the thick edge of a block is, or a crack. */
+	edgeWidth: z.number().min(0).max(1).default(0.35),
+	/** How far every other row of blocks is moved along. */
+	rowShift: z.number().min(0).max(1).default(0),
+	pointedness: z.number().min(0).max(1).default(0),
+	facetCount: z.number().min(1).max(12).default(3),
+	rainAmount: z.number().min(0).max(1).default(0.7),
+	wind: z.number().min(-3).max(3).default(0),
+	/** Where the light on its pieces comes from, in degrees: from above at -90. */
+	lightAngle: z.number().min(-360).max(360).default(-125),
+	/** How far each speck of a frosted face scatters what's behind it. */
+	frost: z.number().min(0).max(1).default(0),
 	/** How far the ribs have moved on, in ribs: each whole one is back where it started. */
 	shift: z.number().min(-1000).max(1000).default(0),
 });

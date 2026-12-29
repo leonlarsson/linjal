@@ -13,6 +13,7 @@ import {
 	type TContext,
 } from "./context";
 import { drawByStrips } from "./drawGlass";
+import { drawByPixels } from "./drawGlassPixels";
 import { drawItem, drawItems, hasSmallRows, withTallerRows } from "./drawItems";
 import { drawByShader } from "./glassShader";
 import {
@@ -281,7 +282,11 @@ const drawRun = (ctx: TContext, groups: IDrawGroup[], view: TMatrix, depth: numb
 			const behind = { source, shrink: smaller, rect, view, isSame: isKeptBehindGlass };
 
 			if (!drawByShader(ctx, layer.glass, behind, { canvasOf: spareCanvas, smallOf: glassSmall })) {
-				drawGlassByStrips(ctx, layer.glass, { source, small, smaller, view });
+				if (layer.glass.more) {
+					drawByPixels(ctx, layer.glass, layer.glass.more, { source, rect, small, view });
+				} else {
+					drawGlassByStrips(ctx, layer.glass, { source, small, smaller, view });
+				}
 			}
 		} else if (layer.prints) {
 			drawPrints(ctx, layer.prints, from.canvas, rect, view, drawnAt);

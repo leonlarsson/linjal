@@ -7,7 +7,7 @@ import { type TDoc } from "../schema";
 import { finestAsciiSize } from "./finishAscii";
 import { ASCII_KIND } from "./finishKinds/ascii";
 import { FOLDS_KIND } from "./finishKinds/folds";
-import { GLASS_KIND } from "./finishKinds/glass";
+import { GLASS_KIND, whyNoGlassThrow } from "./finishKinds/glass";
 import { GLOW_KIND } from "./finishKinds/glow";
 import { GRAIN_KIND } from "./finishKinds/grain";
 import { INK_KIND } from "./finishKinds/ink";
@@ -21,6 +21,7 @@ import { WEAR_KIND } from "./finishKinds/wear";
 import { WIREFRAME_KIND } from "./finishKinds/wireframe";
 import { isLight, LAMP_COLORS, LAMP_SETTINGS, lampsOf, newLamp } from "./finishLamps";
 import { finestPixelSize } from "./finishPixels";
+import { RING_SETTINGS, ringsOf } from "./finishRings";
 import { FinishSchema, MOST_FINISHES, type TFinish, type TFinishKind } from "./finishSchema";
 import { finestScreenSize } from "./finishScreen";
 
@@ -52,9 +53,7 @@ export const finishThrowOf = ({ kind }: TFinish) => KINDS[kind].throws;
 
 /** Why another throw of its seed would change nothing just now. */
 export const whyNoFinishThrow = (finish: TFinish) =>
-	finish.kind === "glass" && finish.unevenness === 0
-		? "The ribs are all alike. Turn up Uneven ribs first."
-		: undefined;
+	finish.kind === "glass" ? whyNoGlassThrow(finish) : undefined;
 
 export const finishColorsOf = (finish: TFinish) =>
 	KINDS[finish.kind].colors.filter((one) => !one.isLeftOut?.(finish));
@@ -164,6 +163,12 @@ export const finishSettingName = (
 		const place = lampsOf({ finishes }).findIndex((one) => path.startsWith(`finishes.${one.id}.`));
 
 		return `Lamp ${place + 1} ${named([...LAMP_SETTINGS, ...LAMP_COLORS], last)}`;
+	}
+
+	if (finish.kind === "glass" && first === "rings") {
+		const place = ringsOf({ finishes }).findIndex((one) => path.startsWith(`finishes.${one.id}.`));
+
+		return `Glass middle ${place + 1} ${named(RING_SETTINGS, last)}`;
 	}
 
 	const { name, settings, colors } = kindOf(finish.kind);
