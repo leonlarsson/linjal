@@ -102,6 +102,8 @@ import { SPLIT_FIGURE_NAMES } from "../splitColor/splitLook";
 import { TURING_PLACE_NAMES } from "../turing/turing";
 import { placedTuringOf, TURING_PLACE_SETTINGS } from "../turing/turingSettings";
 import { AREA_SETTINGS, STRIPE_SETTINGS } from "../weave/weaveSettings";
+import type { TWireThing } from "../wireframe/wireframeSchema";
+import { placedThingsOf, THING_SETTINGS, WIRE_SHAPE_NAMES } from "../wireframe/wireframeSettings";
 
 import { freeIdIn, type IPlacedList, insideMargin, withOneMoreBend } from "./items";
 
@@ -199,6 +201,8 @@ export const placedListsOf = (settings: TPatternSettings, picture = FULL_HD): IP
 			return [placedTuringOf(settings)];
 		case "circuitBoard":
 			return [placedCircuitOf(settings)];
+		case "wireframe":
+			return [placedThingsOf(settings)];
 		case "coral":
 			return [placedCoralOf(settings)];
 		case "map":
@@ -325,6 +329,11 @@ const ITEM_LISTS: Record<
 		item: "Place",
 		itemOf: (item) => MAP_PIECE_NAMES[(item as TMapPiece).kind],
 		settings: MAP_PIECE_SETTINGS,
+	},
+	"wireframe.things": {
+		item: "Shape",
+		itemOf: (item) => WIRE_SHAPE_NAMES[(item as TWireThing).shape],
+		settings: THING_SETTINGS,
 	},
 	"coral.pieces": {
 		item: "Piece",

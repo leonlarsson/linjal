@@ -61,6 +61,7 @@ import {
 } from "../tilings/tilingKinds";
 import { turingKind } from "../turing/turingKind";
 import { weaveKind } from "../weave/weaveKind";
+import { wireframeKind } from "../wireframe/wireframeKind";
 
 import type { IPatternKind, TPatternKind, TPatternSetting } from "./kindTypes";
 
@@ -120,6 +121,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 	circuitBoardKind,
 	coralKind,
 	mapKind,
+	wireframeKind,
 ];
 
 /** A kind's entry; an unknown id is the first. */

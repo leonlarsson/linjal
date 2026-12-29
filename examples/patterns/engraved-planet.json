@@ -1,0 +1,82 @@
+{
+	"name": "Engraved Planet",
+	"note": "A planet drawn on paper, dark on the side away from the light.",
+	"v": 30,
+	"pattern": {
+		"kind": "wireframe",
+		"variant": "planet",
+		"seed": 4,
+		"count": 20,
+		"colors": [
+			"#f3ede0",
+			"#2a2a2e",
+			"#a33b2a"
+		],
+		"wireframe": {
+			"perspective": 0.3,
+			"fade": 0.25,
+			"shade": 0.85,
+			"lineWidth": 2.3,
+			"lightAngle": -140,
+			"wear": 0.15,
+			"dealsThings": false,
+			"things": [
+				{
+					"id": "t1",
+					"shape": "globe",
+					"x": 0.46,
+					"y": 0.52,
+					"size": 0.72,
+					"tilt": 18,
+					"roll": -16,
+					"lineCount": 36
+				},
+				{
+					"id": "t2",
+					"shape": "disc",
+					"x": 0.46,
+					"y": 0.52,
+					"size": 1.46,
+					"tilt": 18,
+					"roll": -16,
+					"lineCount": 44,
+					"form": 0.64,
+					"colorNumber": 3
+				},
+				{
+					"id": "t3",
+					"shape": "globe",
+					"x": 0.86,
+					"y": 0.2,
+					"size": 0.1,
+					"lineCount": 12,
+					"nearness": -0.4
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 30,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 30,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

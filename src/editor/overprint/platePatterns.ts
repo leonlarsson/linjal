@@ -3,6 +3,7 @@ import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { type TPatternSettings } from "#/doc/patterns/patternSchema";
 import { withOwnScaled } from "#/doc/patterns/settings/ownSettings";
 import { cropOf, WHOLE_PATTERN } from "#/doc/patterns/shared/crop";
+import { type TWireThing, WireThingSchema } from "#/doc/patterns/wireframe/wireframeSchema";
 import { type TOverprint } from "#/doc/print/overprint";
 import { clamp } from "#/lib/math";
 
@@ -40,6 +41,21 @@ export const FULL = ["#ffffff", "#000000"];
 const BULLSEYE = ["#ffffff", "#ffffff", "#ffffff", "#000000", "#ffffff", "#000000"];
 
 const GRAYS = ["#ffffff", "#c4c4c4", "#8c8c8c", "#4a4a4a", "#000000"];
+
+/** Shapes drawn in one ink, clean, and all of a strength so the plate stays one color. */
+const wiresOf = (
+	things: Partial<TWireThing>[],
+	more: Partial<TPatternSettings["wireframe"]> = {},
+): TPatternSettings["wireframe"] => ({
+	...DEFAULT_PATTERN.wireframe,
+	wear: 0,
+	fade: 0,
+	thinning: 0,
+	lineWidth: 2.4,
+	...more,
+	dealsThings: false,
+	things: things.map((one, i) => WireThingSchema.parse({ id: `t${i + 1}`, ...one })),
+});
 
 const plate = (
 	id: string,
@@ -219,6 +235,33 @@ export const PLATE_PATTERNS: IPlatePattern[] = [
 		variant: "snowflake",
 		size: 46,
 		coral: { ...DEFAULT_PATTERN.coral, coloring: "one", reach: 0.45 },
+	}),
+	plate("wire-ring", "Wire ring", "figure", {
+		kind: "wireframe",
+		variant: "ring",
+		count: 20,
+		wireframe: wiresOf([{ shape: "ring", size: 0.86, tilt: 52, lineCount: 34 }]),
+	}),
+	plate("wire-globe", "Wire globe", "figure", {
+		kind: "wireframe",
+		variant: "planet",
+		count: 20,
+		wireframe: wiresOf([{ shape: "globe", size: 0.8, tilt: 20, roll: -18, lineCount: 28 }]),
+	}),
+	plate("sinkhole", "Sinkhole", "lines", {
+		kind: "wireframe",
+		variant: "well",
+		count: 20,
+		wireframe: wiresOf([{ shape: "funnel", y: 0.4, size: 2, tilt: 34, lineCount: 44, form: 0.6 }]),
+	}),
+	plate("stacked-blocks", "Blocks", "figure", {
+		kind: "wireframe",
+		variant: "city",
+		count: 20,
+		wireframe: wiresOf(
+			[{ shape: "city", y: 0.66, size: 0.9, tilt: 30, turn: 42, lineCount: 9, form: 0.45 }],
+			{ outlineWidth: 1.8 },
+		),
 	}),
 	plate("circuit", "Circuit", "lines", {
 		kind: "circuitBoard",

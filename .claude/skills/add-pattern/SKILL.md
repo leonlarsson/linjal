@@ -306,6 +306,8 @@ Links are public and other apps make them, so what's in the data now stays.
 - Screenshots of the page: wait for the canvas, open the link the page would, and take the phone's too.
 - A change to how a kind draws moves what later kinds' grids throw, so on stacked branches retake those too, from the lowest up.
 - A test of grids that isn't about new kinds gives its grid a `kindsAsOf`. Without one it deals whatever came last, and fails for a kind it isn't about.
+- What's in three dimensions hides its lines by exact geometry, never by looking at pixels: `patterns/wireframe/hiddenLines.ts` does it for any set of faces.
+- A picture made of parts at many strengths makes every shape it may need, though empty, from the first frame, or some come and go as it plays (`linesLike()` in `shared/pen.ts`).
 
 ## Done when
 

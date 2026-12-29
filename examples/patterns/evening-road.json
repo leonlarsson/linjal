@@ -1,0 +1,74 @@
+{
+	"name": "Evening Road",
+	"note": "A road through the hills to a striped sun, coming towards you.",
+	"v": 30,
+	"pattern": {
+		"kind": "wireframe",
+		"variant": "land",
+		"seed": 21,
+		"count": 20,
+		"colors": [
+			"#170a2c",
+			"#ff5fb8",
+			"#ff9a4d",
+			"#6fd6ff"
+		],
+		"wireframe": {
+			"perspective": 0.62,
+			"fade": 0.6,
+			"thinning": 0.5,
+			"lineWidth": 1.5,
+			"wear": 0.08,
+			"starCount": 110,
+			"dealsThings": false,
+			"things": [
+				{
+					"id": "t1",
+					"shape": "land",
+					"y": 0.74,
+					"size": 1,
+					"tilt": 0,
+					"turn": 0,
+					"lineCount": 34,
+					"form": 0.42
+				},
+				{
+					"id": "t2",
+					"shape": "sun",
+					"x": 0.5,
+					"y": 0.3,
+					"size": 4.6,
+					"nearness": -8,
+					"tilt": 0,
+					"turn": 0,
+					"lineCount": 13,
+					"colorNumber": 3
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

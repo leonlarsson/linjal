@@ -703,6 +703,24 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(29, [2, 5, 9, 14]),
 		related: ["contours", "ridgelines", "readouts", "isometricCity"],
 	},
+	wireframe: {
+		slug: "wireframe",
+		word: "Wireframe",
+		paragraphs: [
+			"Solids, planets, land, tunnels and whole cities as nothing but lines, as the first computers drew them.",
+		],
+		examples: [
+			{ id: "evening-road" },
+			{ id: "engraved-planet" },
+			{ id: "glass-nest" },
+			{ id: "office-hours" },
+			{ id: "deep-well" },
+			{ id: "tight-knot" },
+			{ id: "cube-drill" },
+		],
+		throws: thrownAsOf(30, [102, 106, 111, 115, 120, 124]),
+		related: ["figures", "ridgelines", "readouts", "opArt"],
+	},
 	coral: {
 		slug: "coral",
 		word: "Coral",

@@ -156,7 +156,10 @@ describe("a Botanical pattern", () => {
 	});
 
 	it("keeps the middle of a wreath empty, right to its center", () => {
-		const { things } = gardenOf({ ...randomPattern(286), box: WIDE }, undefined);
+		// Thrown from the kinds there were when this seed was a wreath: later ones made it something else.
+		const wreath = randomPattern(286, undefined, 15);
+		expect([wreath.kind, wreath.variant]).toEqual(["botanical", "wreath"]);
+		const { things } = gardenOf({ ...wreath, box: WIDE }, undefined);
 		const nearest = Math.min(
 			...things.flatMap(({ rounds }) =>
 				rounds.map(({ at, r }) => Math.hypot(at[0] - 960, at[1] - 540) - r),

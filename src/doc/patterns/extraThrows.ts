@@ -97,6 +97,8 @@ export const NEVER_THROWN: Record<string, string> = {
 	"nuIndustrial.heroes.*.turn": "What's lettered has to stand upright.",
 	"botanical.growth": UNFINISHED,
 	"botanical.breeze": MOVES,
+	"wireframe.tilt": PICKED,
+	"wireframe.turn": PICKED,
 	"sashiko.hems.*.inset": LAID,
 	"sashiko.hems.*.spacing": LAID,
 	"sashiko.hems.*.stitchScale": LAID,

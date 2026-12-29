@@ -1,0 +1,88 @@
+{
+	"name": "Glass Nest",
+	"note": "Four solids one inside the other, each seen through the rest.",
+	"v": 30,
+	"pattern": {
+		"kind": "wireframe",
+		"variant": "nested",
+		"seed": 4,
+		"count": 20,
+		"colors": [
+			"#07060f",
+			"#4be1ff",
+			"#ff4fa3",
+			"#ffe45c"
+		],
+		"wireframe": {
+			"behind": 1,
+			"fade": 0.62,
+			"perspective": 0.5,
+			"lineWidth": 1.7,
+			"wear": 0.05,
+			"pointSize": 3.5,
+			"dealsThings": false,
+			"things": [
+				{
+					"id": "t1",
+					"shape": "icosahedron",
+					"size": 0.92,
+					"lineCount": 2,
+					"tilt": 14,
+					"turn": 20
+				},
+				{
+					"id": "t2",
+					"shape": "dodecahedron",
+					"size": 0.66,
+					"lineCount": 1,
+					"tilt": -20,
+					"turn": 60,
+					"colorNumber": 3,
+					"spin": -1
+				},
+				{
+					"id": "t3",
+					"shape": "octahedron",
+					"size": 0.46,
+					"lineCount": 1,
+					"tilt": 30,
+					"turn": 10,
+					"colorNumber": 4
+				},
+				{
+					"id": "t4",
+					"shape": "cube",
+					"size": 0.24,
+					"lineCount": 1,
+					"tilt": 20,
+					"turn": 30,
+					"spin": -2
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 20,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 20,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

@@ -40,6 +40,7 @@ import { WeaveSchema } from "./weave/weaveSchema";
 import { withStripeColors } from "./weave/weaveStripes";
 
 const KINDS = [
+	"wireframe",
 	"truchet",
 	"heatmap",
 	"dither",
@@ -105,6 +106,8 @@ const LISTS = [
 
 /** The numbers that take no keyframes. */
 const NEVER_MOVING = [
+	"wireframe.echoCount",
+	"wireframe.starCount",
 	"oneLine.pulses.*.speed",
 	"ridgelines.waveDrift",
 	// At every other value of these a Botanical grows another way, with nothing between.
@@ -182,6 +185,8 @@ describe("the settings only one kind goes by", () => {
 						"guilloche.borders",
 						"guilloche.fields",
 						"botanical.species",
+						"wireframe.things",
+						"wireframe.dealsThings",
 						"botanical.plants",
 						"engraving.forms",
 						"engraving.lights",

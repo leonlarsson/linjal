@@ -277,3 +277,10 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Powder coated](https://linjal.app/patterns/circuit-board/powder-coated)** (Circuit board, Modules, 10 s): White on white, told apart by its shadow.
 - **[Radiator](https://linjal.app/patterns/circuit-board/radiator)** (Circuit board, Windings, 12 s): Traces that run back and forth, colored by how long they are.
 - **[Slow whirlpool](https://linjal.app/patterns/circuit-board/slow-whirlpool)** (Circuit board, Vortex, 12 s): Traces run round the chip instead of away from it.
+- **[Cube Drill](https://linjal.app/patterns/wireframe/cube-drill)** (Wireframe, Rows, 16 s): Rows of the same cube, each turned a little further than the one before.
+- **[Deep Well](https://linjal.app/patterns/wireframe/deep-well)** (Wireframe, Well, 16 s): A sheet that sinks without end, and a ball about to go over the edge.
+- **[Engraved Planet](https://linjal.app/patterns/wireframe/engraved-planet)** (Wireframe, Planet, 30 s): A planet drawn on paper, dark on the side away from the light.
+- **[Evening Road](https://linjal.app/patterns/wireframe/evening-road)** (Wireframe, Land, 12 s): A road through the hills to a striped sun, coming towards you.
+- **[Glass Nest](https://linjal.app/patterns/wireframe/glass-nest)** (Wireframe, Nested, 20 s): Four solids one inside the other, each seen through the rest.
+- **[Office Hours](https://linjal.app/patterns/wireframe/office-hours)** (Wireframe, City): A city of plain blocks, its colors running up the towers.
+- **[Tight Knot](https://linjal.app/patterns/wireframe/tight-knot)** (Wireframe, Knot, 24 s): A tube tied in a knot, close by, in heavy and light lines.

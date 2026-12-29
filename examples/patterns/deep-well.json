@@ -1,0 +1,70 @@
+{
+	"name": "Deep Well",
+	"note": "A sheet that sinks without end, and a ball about to go over the edge.",
+	"v": 30,
+	"pattern": {
+		"kind": "wireframe",
+		"variant": "well",
+		"seed": 4,
+		"count": 20,
+		"colors": [
+			"#06110c",
+			"#5dffb0",
+			"#d6ffe9"
+		],
+		"wireframe": {
+			"perspective": 0.55,
+			"fade": 0.55,
+			"lineWidth": 1.4,
+			"wear": 0.2,
+			"washed": 0.1,
+			"dealsThings": false,
+			"things": [
+				{
+					"id": "t1",
+					"shape": "funnel",
+					"y": 0.36,
+					"size": 1.9,
+					"tilt": 30,
+					"lineCount": 48,
+					"form": 0.55
+				},
+				{
+					"id": "t2",
+					"shape": "globe",
+					"x": 0.72,
+					"y": 0.27,
+					"size": 0.17,
+					"lineCount": 14,
+					"nearness": 0.12,
+					"colorNumber": 3,
+					"spin": 3
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

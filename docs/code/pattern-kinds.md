@@ -586,3 +586,16 @@ The files: `guillocheLines.ts` is the engine (rings to fitted curves), `guilloch
   Flow slides every ring by its `pace`; Breathe moves `relief`.
   No numbers, portraits or arms in it, ever: ornament alone.
   It can't be a tile that repeats.
+
+## Wireframe
+
+Where: `doc/patterns/wireframe/wireframe.ts`, `doc/patterns/wireframe/room.ts`, `doc/patterns/wireframe/hiddenLines.ts`.
+
+Every shape is a mesh: places in space, the lines drawn between them and the faces they're round (`IWireMesh`), made around the middle in a box from -1 to 1 (`solids.ts`, `surfaces.ts`).
+`standing()` turns one, bends it and moves it on, and the generator puts it in the picture and sees it from one eye (`seenAt`).
+What's hidden is worked out exactly (`hidingBy()`): in the picture's own places both a line and a face are straight in `w`, 1 over how far away something is, so each line is cut where a face covers it.
+No pixels are looked at, so it's sharp at any size and nothing jitters as it moves.
+A face of four corners that doesn't lie flat bends along its middle, and that bend is drawn when it's an outline (`folds`), or hills end in loose lines.
+How faint a line is goes in ten steps, and a shape is ready for each step of each color from the first frame, so none comes or goes as it plays.
+Land, tunnels, wells, rings of water and the four-dimensional cube run by themselves with Flow (`RUNS`); all else turns by its own `spin`.
+A new shape is a mesh in `surfaces.ts` or `solids.ts`, a line in `MADE` in `room.ts`, a name in `WIRE_SHAPE_NAMES` and a sample in `WireSample.tsx`.

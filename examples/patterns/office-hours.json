@@ -1,0 +1,40 @@
+{
+	"name": "Office Hours",
+	"note": "A city of plain blocks, its colors running up the towers.",
+	"v": 30,
+	"pattern": {
+		"kind": "wireframe",
+		"variant": "city",
+		"seed": 12,
+		"count": 20,
+		"colors": [
+			"#0b1530",
+			"#ff8a5c",
+			"#ffd9a0",
+			"#9db8ff"
+		],
+		"wireframe": {
+			"coloredBy": "height",
+			"perspective": 0.35,
+			"fade": 0.25,
+			"lineWidth": 1.3,
+			"outlineWidth": 2.2,
+			"wear": 0.05,
+			"dealsThings": false,
+			"things": [
+				{
+					"id": "t1",
+					"shape": "city",
+					"y": 0.71,
+					"size": 1.34,
+					"tilt": 27,
+					"turn": 38,
+					"lineCount": 15,
+					"form": 0.42
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

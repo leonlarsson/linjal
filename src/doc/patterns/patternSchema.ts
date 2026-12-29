@@ -31,6 +31,7 @@ import { SplitSchema } from "./splitColor/splitColorSchema";
 import { TruchetSchema } from "./tilings/truchetSchema";
 import { TuringSchema } from "./turing/turingSchema";
 import { WeaveSchema } from "./weave/weaveSchema";
+import { WireframeSchema } from "./wireframe/wireframeSchema";
 
 /** Shapes kept together in the layer list: see `doc/groups.ts`. */
 export const PATTERN_KIND_IDS = [
@@ -89,6 +90,7 @@ export const PATTERN_KIND_IDS = [
 	"circuitBoard",
 	"coral",
 	"map",
+	"wireframe",
 ] as const;
 
 /**
@@ -285,6 +287,7 @@ export const PatternSchema = z.object({
 	/** What only Glass lights goes by. */
 	glassLights: GlassLightsSchema.prefault({}),
 	ascii: AsciiSchema.prefault({}),
+	wireframe: WireframeSchema.prefault({}),
 	readouts: ReadoutsSchema.prefault({}),
 	figures: FiguresSchema.prefault({}),
 	turing: TuringSchema.prefault({}),

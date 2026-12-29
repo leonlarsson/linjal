@@ -29,6 +29,7 @@ copper-roots
 courier
 crossing
 crowded-sky
+cube-drill
 curtain-call
 cut-glass
 cut-globe
@@ -36,6 +37,7 @@ cutaway
 cutouts
 deckchair
 deep-water
+deep-well
 descent
 dial
 dock
@@ -54,6 +56,8 @@ edge-of-day
 eight-exhibits
 ember
 embers
+engraved-planet
+evening-road
 fathoms
 field-exercise
 field-notes
@@ -79,6 +83,7 @@ garland
 geode
 gilded-turbine
 glacier
+glass-nest
 glassblower
 glasshouse
 glow-worms
@@ -150,6 +155,7 @@ night-shift
 night-watch
 noodles
 off-the-air
+office-hours
 old-screen
 one-breath
 one-ink-board
@@ -235,6 +241,7 @@ three-sided
 ticket-fan
 tide
 tied-in-lines
+tight-knot
 timepiece
 tiny-creatures
 transit

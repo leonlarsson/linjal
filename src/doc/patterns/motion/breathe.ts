@@ -1,6 +1,8 @@
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { noDistance } from "#/doc/patterns/splitColor/splitColorSettings";
 
+import { whyNoFaces } from "../wireframe/wireframeSettings";
+
 export const GROWTH = "botanical.growth";
 
 export const GROWN = "growth.grown";
@@ -88,6 +90,16 @@ export const BREATHS: Partial<Record<TPatternSettings["kind"], IBreath>> = {
 		step: 0.001,
 		most: 1,
 		adds: true,
+	},
+	wireframe: {
+		path: "wireframe.burst",
+		hint: "Its faces come apart, and go back together.",
+		seconds: 8,
+		amount: 30,
+		step: 0.01,
+		most: 2,
+		adds: true,
+		whyOff: whyNoFaces,
 	},
 	coral: {
 		path: "coral.grown",
