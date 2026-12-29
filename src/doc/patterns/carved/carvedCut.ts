@@ -1,6 +1,6 @@
 import type { TPaint } from "#/doc/schema/paint";
 import { lightnessOf, withAlpha } from "#/lib/color";
-import { clamp, degToRad, type IBounds, mod, TAU, type TVec } from "#/lib/math";
+import { clamp, degToRad, type IBounds, lerp, mod, TAU, type TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 import { isInsideOutline } from "../shared/contours";
@@ -14,8 +14,8 @@ const SHADOW_STEPS = 9;
 /** How far a wall turns before its next piece has a shade of its own. */
 const TURN_STEP = 0.1;
 /** How much of its own depth a piece of wall may bend before it's cut in two. */
-const BEND = 0.28;
-const BANDED_BEND = 0.07;
+const BEND = 0.24;
+const BANDED_BEND = 0.14;
 const RIM = 0.0016;
 
 const dot = ([ax, ay]: TVec, [bx, by]: TVec) => ax * bx + ay * by;
@@ -45,6 +45,8 @@ interface IWall {
 	/** Straight out from it. */
 	normal: TVec;
 	near: number;
+	/** A place its shades start from: the next piece's do too, so the two meet. */
+	from: TVec;
 }
 
 const boundsOf = (spots: TVec[]): IBounds => {
@@ -104,6 +106,8 @@ export const cutterOf = (
 	const fall: TVec = [Math.cos(degToRad(own.fallAngle)), Math.sin(degToRad(own.fallAngle))];
 	const light: TVec = [Math.cos(degToRad(own.lightAngle)), Math.sin(degToRad(own.lightAngle))];
 	const bend = own.bandCount > 0 ? BANDED_BEND : BEND;
+	// The more the light tells, the finer: a wall shouldn't show it's made of pieces.
+	const turnStep = TURN_STEP / (1 + own.contrast * 1.8);
 	const lean = (own.spread * 2) / short;
 	const fallAt = ([x, y]: TVec): TVec => [fall[0] + (x - sx) * lean, fall[1] + (y - sy) * lean];
 	/** The further along the fall, the nearer to whoever looks. */
@@ -150,13 +154,18 @@ export const cutterOf = (
 			0,
 		);
 		let run: TVec[] = [];
+		let last: TVec = [0, 0];
 		let [sum, turn, turned, long]: [TVec, number, number, number] = [[0, 0], 0, 0, 0];
 		const end = () => {
 			if (run.length > 1) {
-				const size = Math.hypot(...sum) || 1;
+				// Straight from end to end, so both its ends are as far along its shades.
+				const [ax, ay] = run[0];
+				const across: TVec = [last[1] - ay, ax - last[0]];
+				const size = (Math.hypot(...across) || 1) * (dot(across, sum) < 0 ? -1 : 1);
 				walls.push({
 					spots: run,
-					normal: [sum[0] / size, sum[1] / size],
+					from: run[0],
+					normal: [across[0] / size, across[1] / size],
 					near: Math.round(Math.max(...run.map(nearOf)) * 100),
 				});
 			}
@@ -181,9 +190,13 @@ export const cutterOf = (
 			if (run.length > 0) {
 				turned = Math.abs(mod(angle - turn + Math.PI, TAU) - Math.PI);
 
-				if (turned > TURN_STEP || (turned > 0.008 && turned * (long + step) > depth * bend)) {
+				if (
+					(turned > turnStep && long > short * 0.003) ||
+					(turned > 0.008 && turned * (long + step) > depth * bend)
+				) {
 					// Each laps a little over the next, so no line shows between them.
-					run.push(next);
+					const lap = Math.min((short * 0.0015) / (step || 1), 1);
+					run.push([lerp(last[0], next[0], lap), lerp(last[1], next[1], lap)]);
 					end();
 				}
 			}
@@ -194,6 +207,7 @@ export const cutterOf = (
 			}
 
 			run.push(next);
+			last = next;
 			sum = [sum[0] + facing[i][0] * step, sum[1] + facing[i][1] * step];
 			long += step;
 		}
@@ -204,16 +218,11 @@ export const cutterOf = (
 	};
 
 	const wallPaint = (
-		{ spots, normal }: IWall,
+		{ from, normal }: IWall,
 		{ depth, wall, bands = [] }: ICarvedStep,
 		{ minX, minY, maxX, maxY }: IBounds,
 	): TPaint => {
 		const facing = dot(normal, light);
-		// Halfway into its bend, so the next piece's shades meet this one's.
-		const middle = spots[Math.floor(spots.length / 2)];
-		const into = spots.reduce((sum, spot) => sum + dot(spot, normal), 0) / spots.length;
-		const off = into - dot(middle, normal);
-		const from: TVec = [middle[0] + normal[0] * off, middle[1] + normal[1] * off];
 		const long = depth * dot(normal, fallAt(from));
 		const shareOf = ([x, y]: TVec): TVec => [
 			(x - minX) / (maxX - minX || 1),
@@ -288,9 +297,10 @@ export const cutterOf = (
 		if (depth > 0) {
 			// What's nearer covers what's behind it.
 			for (const wall of walls) {
-				// It starts a little under the top, whose edge is rough.
+				// It starts a little under the top, or what's below would show as a line between them.
 				const [nx, ny] = wall.normal;
-				const under = wall.spots.map(([x, y]): TVec => [x - nx * far, y - ny * far]);
+				const lap = Math.max(far, short * 0.0008);
+				const under = wall.spots.map(([x, y]): TVec => [x - nx * lap, y - ny * lap]);
 				const outline = [...under, ...moved(wall.spots, depth).reverse()];
 				const bounds = boundsOf(outline);
 

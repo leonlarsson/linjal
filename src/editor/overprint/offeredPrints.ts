@@ -130,6 +130,15 @@ const OFFERED: IOffered[] = [
 		],
 	},
 	{
+		id: "maelstrom",
+		name: "Maelstrom",
+		set: "sorbet",
+		inks: [
+			["disc", 1, { scale: 0.6, x: 0.1, y: -0.12 }],
+			["eddy", 3],
+		],
+	},
+	{
 		id: "orbit",
 		name: "Orbit",
 		set: "midnight",

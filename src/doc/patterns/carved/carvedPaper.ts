@@ -116,8 +116,11 @@ const flecksOf = ({ box, seed, carved: own }: TPattern): TVec[][] => {
 	const random = seededRandom(seed * 31 + 17);
 	const flecks: TVec[][] = [];
 
-	for (let y = side / 2; y < height; y += side) {
-		for (let x = side / 2; x < width; x += side) {
+	for (let row = 0; row * side < height; row++) {
+		const y = (row + 0.5) * side;
+
+		// Every other row is half a place along, or they'd line up into a grid.
+		for (let x = (row % 2) * side * 0.5; x < width; x += side) {
 			const [chance, size, turn, long] = [random(), random(), random(), random()];
 			const [across, down] = [random() - 0.5, random() - 0.5];
 			const ragged = [random(), random(), random(), random(), random(), random()];
