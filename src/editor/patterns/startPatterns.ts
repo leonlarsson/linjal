@@ -1,166 +1,78 @@
-import { patternKindOf } from "#/doc/patterns/kinds/kinds";
+import type { TPatternKind } from "#/doc/patterns/kinds/kindTypes";
 import { APP_NAME } from "#/lib/app";
-import { FULL_HD } from "#/lib/size";
 
-import { PATTERN_EXAMPLES } from "../examples/patternExamples";
-
-import { type IPatternPicture, pictureAcross } from "./patternLink";
-
-interface IThrow {
-	seed: number;
-	/** What stays when the picture is cut to a narrow tile, from the left in percent. */
-	position: number;
-}
-
-interface IStartPiece {
+/** What the start page shows at one visit: four kinds of pattern, and the page's colors from them. */
+export interface IStartSet {
 	id: string;
-	/** What stays when the picture is cut to a narrow tile, from the left in percent; its middle unless said. */
-	position?: number;
+	/** Each with the picture its own page opens with. */
+	kinds: [TPatternKind, TPatternKind, TPatternKind, TPatternKind];
+	/** Under the patterns' half, and the words on it. */
 	ground: string;
 	ink: string;
-	/** The throws of it to choose from: a dull one never shows, since each was looked at. */
-	throws?: IThrow[];
+	/** Under the editor's half and the rest of the page, and the words on it. */
+	paper: string;
+	paperInk: string;
 }
 
-/** The large tile's, one of them at each visit, of kinds the others don't show. They move once opened. */
-export const LARGE_PIECES: IStartPiece[] = [
-	{ id: "planets", position: 40, ground: "#05060f", ink: "#ffe9b0" },
-	{ id: "spiral", ground: "#08040f", ink: "#ffc53d" },
-	{ id: "vortex", ground: "#070404", ink: "#ff4a36" },
-	{ id: "portal", ground: "#0a0314", ink: "#ffd27a" },
-	{ id: "ribbons", ground: "#160a2b", ink: "#ff4f87" },
-	{ id: "rotor", position: 86, ground: "#0d0d0c", ink: "#ffd60a" },
-	{ id: "dial", position: 72, ground: "#0b0c0e", ink: "#c6f432" },
-	{ id: "wildfire", position: 40, ground: "#0a0306", ink: "#ffb347" },
-	{ id: "descent", ground: "#0d0a1c", ink: "#ff3d81" },
-	{ id: "rush-hour", position: 15, ground: "#0a0620", ink: "#ffd98a" },
-	{ id: "sun-and-moon", position: 62, ground: "#062338", ink: "#fff2b8" },
-];
-
-/** The other tiles', each in another throw at each visit. */
-export const STILL_PIECES: IStartPiece[] = [
+/** Four that look well together, and each apart from the other three. Another set is another entry. */
+export const START_SETS: IStartSet[] = [
 	{
-		...{ id: "ember", ground: "#160603", ink: "#ffb347" },
-		throws: [
-			{ seed: 5, position: 74 },
-			{ seed: 6, position: 28 },
-			{ seed: 15, position: 12 },
-			{ seed: 16, position: 34 },
-			{ seed: 20, position: 34 },
-			{ seed: 44, position: 76 },
-		],
+		id: "garden",
+		kinds: ["botanical", "ridgelines", "marbling", "rays"],
+		...{ ground: "#10201c", ink: "#f2dcc0", paper: "#e8c7a0", paperInk: "#1b1430" },
 	},
 	{
-		...{ id: "highlands", ground: "#0a0e18", ink: "#dfeaff" },
-		throws: [
-			{ seed: 2, position: 38 },
-			{ seed: 3, position: 24 },
-			{ seed: 8, position: 34 },
-			{ seed: 11, position: 30 },
-			{ seed: 15, position: 36 },
-			{ seed: 18, position: 34 },
-		],
+		id: "city",
+		kinds: ["isometricCity", "folded", "coral", "lightBars"],
+		...{ ground: "#2a1145", ink: "#ffd9cc", paper: "#ffc2ae", paperInk: "#2a1145" },
 	},
 	{
-		...{ id: "dust", ground: "#0a0906", ink: "#ffe8bd" },
-		throws: [
-			{ seed: 4, position: 40 },
-			{ seed: 6, position: 30 },
-			{ seed: 7, position: 50 },
-			{ seed: 13, position: 40 },
-			{ seed: 14, position: 30 },
-			{ seed: 18, position: 40 },
-		],
+		id: "atlas",
+		kinds: ["wireframe", "glassLights", "engraving", "map"],
+		...{ ground: "#20150d", ink: "#f3d9ac", paper: "#cfd8bd", paperInk: "#20150d" },
+	},
+	{
+		id: "orbit",
+		kinds: ["blackHole", "triangles", "guilloche", "rings"],
+		...{ ground: "#141a2e", ink: "#ffdcae", paper: "#f9ab55", paperInk: "#141a2e" },
+	},
+	{
+		id: "current",
+		kinds: ["flow", "splinters", "shards", "turing"],
+		...{ ground: "#0c2a35", ink: "#e6ddfa", paper: "#cbbaf0", paperInk: "#22123f" },
+	},
+	{
+		id: "signal",
+		kinds: ["opArt", "ascii", "flux", "peaks"],
+		...{ ground: "#251a47", ink: "#ffd5c8", paper: "#f5afc3", paperInk: "#251a47" },
 	},
 ];
 
-/** A piece as it is this visit. */
-export interface IStartPattern {
-	id: string;
-	kind: string;
-	ground: string;
-	ink: string;
-	/** Which throw of it; null for the example as it is. */
-	seed: number | null;
-	position: number;
-	picture: () => IPatternPicture;
-}
+/** The set the visit before showed, by its id. */
+const LAST_SHOWN_KEY = `${APP_NAME.toLowerCase()}:startSet`;
 
-const exampleOf = (id: string) => {
-	const example = PATTERN_EXAMPLES.find((one) => one.id === id);
-
-	if (!example) {
-		throw new Error(`No pattern example is called ${id}`);
-	}
-
-	return example;
-};
-
-export const startPatternOf = (
-	{ id, ground, ink, position = 50 }: IStartPiece,
-	thrown: IThrow | null = null,
-): IStartPattern => {
-	const { settings, motion } = exampleOf(id);
-
-	return {
-		...{ id, ground, ink, seed: thrown?.seed ?? null, position: thrown?.position ?? position },
-		kind: patternKindOf(settings.kind).name,
-		picture: () =>
-			pictureAcross({ ...settings, ...(thrown && { seed: thrown.seed }) }, FULL_HD, motion),
-	};
-};
-
-/** What the visit before showed: the large one's kind, and the seed of each of the others. */
-const LAST_SHOWN_KEY = `${APP_NAME.toLowerCase()}:startPatterns`;
-
-const readLastShown = (): Record<string, unknown> => {
-	try {
-		return Object(JSON.parse(window.sessionStorage.getItem(LAST_SHOWN_KEY) ?? "{}"));
-	} catch {
-		return {};
-	}
-};
-
-const oneOf = <T>(all: T[]): T => all[Math.floor(Math.random() * all.length)];
-
-interface IPatternsOfVisit {
-	large: IStartPattern;
-	still: Record<string, IStartPattern>;
-}
-
-const choose = (): IPatternsOfVisit => {
-	const last = readLastShown();
-	const all = LARGE_PIECES.map((piece) => startPatternOf(piece));
-	// A kind first, so one with many examples doesn't crowd out the rest.
-	const kind = oneOf([...new Set(all.map((one) => one.kind))].filter((one) => one !== last.kind));
-	const chosen: IPatternsOfVisit = {
-		large: oneOf(all.filter((one) => one.kind === kind)),
-		still: Object.fromEntries(
-			STILL_PIECES.map((piece) => [
-				piece.id,
-				startPatternOf(
-					piece,
-					oneOf((piece.throws ?? []).filter((one) => one.seed !== last[piece.id])),
-				),
-			]),
-		),
-	};
+const choose = () => {
+	let last: string | null = null;
 
 	try {
-		const seeds = Object.values(chosen.still).map(({ id, seed }) => [id, seed]);
-		window.sessionStorage.setItem(
-			LAST_SHOWN_KEY,
-			JSON.stringify({ kind, ...Object.fromEntries(seeds) }),
-		);
+		last = window.localStorage.getItem(LAST_SHOWN_KEY);
+	} catch {}
+
+	const others = START_SETS.filter(({ id }) => id !== last);
+	// Someone new gets the first, which was picked for that.
+	const chosen = last ? others[Math.floor(Math.random() * others.length)] : START_SETS[0];
+
+	try {
+		window.localStorage.setItem(LAST_SHOWN_KEY, chosen.id);
 	} catch {}
 
 	return chosen;
 };
 
-let ofThisVisit: IPatternsOfVisit | null = null;
+let ofThisVisit: IStartSet | null = null;
 
-/** What the tiles show this visit: others at the next, the same for as long as the page is open. */
-export const patternsOfVisit = (): IPatternsOfVisit => {
+/** What the page shows this visit: another at the next, the same for as long as the page is open. */
+export const setOfVisit = (): IStartSet => {
 	ofThisVisit ??= choose();
 
 	return ofThisVisit;

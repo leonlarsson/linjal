@@ -1,39 +1,24 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { patternFromLink, patternToLink } from "./patternLink";
-import { LARGE_PIECES, STILL_PIECES, startPatternOf } from "./startPatterns";
+import { contrastOf } from "#/lib/color";
 
-const has = (file: string) =>
-	existsSync(new URL(`../../ui/home/pictures/${file}`, import.meta.url).pathname);
+import { TOP_WIDTHS, topOfKind } from "./pageFiles";
+import { START_SETS } from "./startPatterns";
 
-describe("the start page's patterns", () => {
-	it("each have their pictures", () => {
-		for (const { id } of LARGE_PIECES) {
-			expect(has(`large/${id}.webp`), id).toBe(true);
-		}
+describe("the start page's sets of patterns", () => {
+	it.each(START_SETS)("$id has its pictures, and words that can be read", (set) => {
+		const { kinds, ground, ink, paper, paperInk } = set;
+		expect(new Set(kinds).size).toBe(4);
 
-		for (const { id, throws = [] } of STILL_PIECES) {
-			expect(throws.length, id).toBeGreaterThan(1);
-
-			for (const { seed } of throws) {
-				expect(has(`still/${id}-${seed}.webp`), `${id} ${seed}`).toBe(true);
+		for (const kind of kinds) {
+			for (const width of TOP_WIDTHS) {
+				const file = new URL(`../../../public${topOfKind(kind, width)}`, import.meta.url).pathname;
+				expect(existsSync(file), file).toBe(true);
 			}
 		}
-	});
 
-	it("open as they are through a link", () => {
-		const [piece] = STILL_PIECES;
-		const pictures = [
-			startPatternOf(LARGE_PIECES[0]).picture(),
-			startPatternOf(piece, piece.throws?.[0]).picture(),
-		];
-
-		for (const picture of pictures) {
-			const opened = patternFromLink(patternToLink(picture), pictures[1]);
-			expect(opened?.settings.kind).toBe(picture.settings.kind);
-			expect(opened?.settings.seed).toBe(picture.settings.seed);
-			expect(opened?.settings.colors).toEqual(picture.settings.colors);
-		}
+		expect(contrastOf(ground, ink)).toBeGreaterThan(7);
+		expect(contrastOf(paper, paperInk)).toBeGreaterThan(7);
 	});
 });

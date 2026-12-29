@@ -1,0 +1,57 @@
+.row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	margin-top: 14px;
+}
+
+/* Nothing in the row gives way: what there's no room for is in a list instead. */
+.row > * {
+	flex: none;
+}
+
+.sizes {
+	display: flex;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* A blank page drawn small, and its name. */
+.size {
+	all: unset;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	height: 44px;
+	padding: 0 16px;
+	border: 2px solid var(--text);
+	color: var(--text);
+	font-size: 15px;
+	font-weight: 500;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.size:hover {
+	background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.size:focus-visible {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: -1px;
+}
+
+.files {
+	display: flex;
+	gap: 6px;
+	margin-left: auto;
+}
+
+.panel {
+	width: 264px;
+	padding: 0 8px;
+}

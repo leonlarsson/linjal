@@ -30,6 +30,7 @@ export const HomeBar = ({ kept }: IHomeBarProps) => {
 
 	return (
 		<TopBar
+			isRoomy
 			keepsName={!isTiny}
 			narrow="ends"
 			lead={

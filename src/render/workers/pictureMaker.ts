@@ -1,32 +1,30 @@
-import type { TDrawingAsk, TDrawingReply } from "./drawingWorker";
+import { type IDocStillAsk, stillOf } from "../playing/docStill";
+
+import type { TDrawingReply } from "./drawingWorker";
 import { type IOffPage, workOffPage } from "./offPage";
 
-export const startDrawingWorker = () =>
+const startDrawingWorker = () =>
 	new Worker(new URL("./drawingWorker.ts", import.meta.url), { type: "module" });
 
 /** Takes the picture while it's called: what a worker made is let go after. */
 type TPictureAnswer = (picture: CanvasImageSource) => void;
 
-export interface IPictureMaker<TRequest> {
+export interface IPictureMaker {
 	/** Gives back a way to drop what's no longer wanted. */
-	ask: (wanted: Omit<TRequest, "id">, answer: TPictureAnswer) => () => void;
+	ask: (wanted: Omit<IDocStillAsk, "id">, answer: TPictureAnswer) => () => void;
 	stop: () => void;
 }
 
 /**
- * Someone to make pictures one after another, in the order they're asked for.
+ * Someone to make pictures of kept documents one after another, in the order they're asked for.
  * The next is sent once the one before is there, so what's dropped meanwhile is never made.
  */
-export const startPictureMaker = <TRequest extends { id: number }>(
-	kind: "lines" | "still",
-	toAsk: (request: TRequest) => TDrawingAsk,
-	drawHere: (request: TRequest) => HTMLCanvasElement | Promise<HTMLCanvasElement>,
-): IPictureMaker<TRequest> => {
-	const waiting: { request: TRequest; answer: TPictureAnswer | null }[] = [];
+export const startPictureMaker = (): IPictureMaker => {
+	const waiting: { request: IDocStillAsk; answer: TPictureAnswer | null }[] = [];
 	let lastId = 0;
 	let isBusy = false;
 	let isStopped = false;
-	let worker: IOffPage<TDrawingAsk> | null = null;
+	let worker: IOffPage<IDocStillAsk> | null = null;
 	/** Without a picture where none could be made: the next one is waiting for it. */
 	const done = (picture: CanvasImageSource | null) => {
 		const job = waiting.shift();
@@ -56,11 +54,11 @@ export const startPictureMaker = <TRequest extends { id: number }>(
 		isBusy = true;
 
 		if (worker) {
-			worker.ask(toAsk(first.request));
+			worker.ask(first.request);
 		} else {
 			window.setTimeout(async () => {
 				const picture = await Promise.resolve(first.request)
-					.then(drawHere)
+					.then(stillOf)
 					.catch(() => null);
 
 				if (!isStopped) {
@@ -75,12 +73,8 @@ export const startPictureMaker = <TRequest extends { id: number }>(
 		isBusy = false;
 		next();
 	};
-	worker = workOffPage<TDrawingAsk, TDrawingReply>(startDrawingWorker, {
+	worker = workOffPage<IDocStillAsk, TDrawingReply>(startDrawingWorker, {
 		onReply: (reply) => {
-			if (reply.kind !== kind) {
-				return;
-			}
-
 			if (!reply.bitmap) {
 				workHere();
 
@@ -96,8 +90,8 @@ export const startPictureMaker = <TRequest extends { id: number }>(
 	return {
 		ask: (wanted, answer) => {
 			lastId += 1;
-			const job = { request: { ...wanted, id: lastId } as TRequest, answer } as {
-				request: TRequest;
+			const job = { request: { ...wanted, id: lastId }, answer } as {
+				request: IDocStillAsk;
 				answer: TPictureAnswer | null;
 			};
 			waiting.push(job);

@@ -31,8 +31,8 @@ const TEMPLATES = {
 const USUAL_TEMPLATE = { width: 880, fps: 24, crf: 22, at: 0.3 };
 
 const STILLS = {
-	large: { out: HOME, width: 1920, quality: 82 },
-	still: { out: HOME, width: 960, quality: 82 },
+	// Large and with nothing lost, so the edges of its pixels stay sharp.
+	scenes: { out: HOME, width: 1920, args: ["-lossless", "1", "-compression_level", "6"] },
 	kinds: { out: PATTERNS_HOME, width: 540, quality: 80, shape: 1.6 },
 };
 /**
@@ -99,9 +99,9 @@ try {
 	await page.goto(`${baseURL}/kit`);
 	const shelves = await page.evaluate(async () => {
 		const { TEMPLATES } = await import("/src/ui/shell/templates.ts");
-		const { LARGE_PIECES, STILL_PIECES, startPatternOf } = await import(
-			"/src/editor/patterns/startPatterns.ts"
-		);
+		const { PIXEL_EXAMPLES } = await import("/src/doc/pixels/examples.ts");
+		const { repairDoc } = await import("/src/doc/checking/repair.ts");
+		const { blocksFor } = await import("/src/doc/pixels/block/blockLoader.ts");
 		const home = await import("/src/editor/patterns/patternsHome.ts");
 		const { tileOfKind } = await import("/src/editor/patterns/kindShowcase.ts");
 		const { PRINTS, pictureOfPrint } = await import("/src/editor/patterns/prints.ts");
@@ -129,16 +129,16 @@ try {
 		};
 		const listed = [
 			...TEMPLATES.map(({ id, create }) => add("templates", id, create)),
-			...LARGE_PIECES.map((piece) =>
-				add("large", piece.id, () => docOfPicture(startPatternOf(piece).picture())),
-			),
-			...STILL_PIECES.flatMap((piece) =>
-				piece.throws.map((thrown) =>
-					add("still", `${piece.id}-${thrown.seed}`, () =>
-						docOfPicture(startPatternOf(piece, thrown).picture()),
-					),
+			...(await Promise.all(
+				PIXEL_EXAMPLES.filter(({ id }) => ["lighthouse-at-dusk", "winter-night"].includes(id)).map(
+					async (scene) => {
+						const doc = repairDoc(scene.make());
+						await blocksFor(doc);
+
+						return add("scenes", scene.id, () => doc);
+					},
 				),
-			),
+			)),
 			...PRINTS.flatMap((print) =>
 				["upright", "wide"].map((sheet) => {
 					const picture = pictureOfPrint(print, sheet);
@@ -268,7 +268,7 @@ try {
 				1,
 				() => frame(still.at ?? 0, { ...size, focus }),
 				[],
-				["-c:v", "libwebp", "-quality", String(still.quality), name],
+				["-c:v", "libwebp", ...(still.args ?? ["-quality", String(still.quality)]), name],
 			);
 		await writeStill(still, `${file}.webp`);
 

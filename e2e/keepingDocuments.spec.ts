@@ -35,7 +35,7 @@ test("a first visit gets the start page, and the save status follows the work", 
 	// Closed, it's still kept, and the start page shows it first.
 	await page.getByRole("menuitem", { name: "File" }).click();
 	await page.getByRole("menuitem", { name: "Close" }).click();
-	await expect(screen.getByRole("heading", { level: 1 })).toHaveText("Mine");
+	await expect(screen.getByRole("heading", { level: 2 }).nth(0)).toHaveText("Mine");
 	await screen.getByRole("button", { name: "Continue" }).click();
 	await expect.poll(() => read(page, (s) => [s.isHome, s.doc.name])).toEqual([false, "Mine"]);
 });
@@ -67,7 +67,7 @@ test("several documents are kept: starting another loses nothing", async ({ page
 	await openEditor(page, "/", true);
 	const home = page.locator("[data-home]");
 	const screen = page.getByRole("dialog");
-	await home.getByRole("button", { name: "New", exact: true }).click();
+	await home.getByRole("button", { name: "New drawing" }).click();
 	await expect(home).toBeHidden();
 
 	// Named from the top bar, and changed: it's kept.

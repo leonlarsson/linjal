@@ -3,9 +3,8 @@ import { useEffect, useState } from "react";
 import { blocksFor } from "#/doc/pixels/block/blockLoader";
 import { pictureOf, pictureUrl } from "#/doc/pixels/picture/draw";
 import { type IPixelScene } from "#/doc/pixels/scenes/sceneParts";
-import { startDoc } from "#/editor/keeping/saving";
 import { closeBrowserIfNarrow } from "#/editor/pixels/browser";
-import { enterPixels } from "#/editor/pixels/pictures";
+import { startScene } from "#/editor/pixels/startScene";
 import { matchesFilter } from "#/lib/matchesFilter";
 import { PictureTile, Section } from "#/ui/kit";
 
@@ -77,12 +76,8 @@ export const Scenes = ({ query }: { query: string }) => {
 					label={`Open ${scene.name} as a new document`}
 					isPicked={false}
 					onPick={() => {
-						const doc = loaded?.docOfScene(scene);
-
-						if (doc) {
-							void startDoc(doc, { isFresh: true, then: () => enterPixels() });
-							closeBrowserIfNarrow();
-						}
+						void startScene(scene.id);
+						closeBrowserIfNarrow();
 					}}
 				>
 					<ScenePicture scene={scene} />

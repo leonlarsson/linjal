@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 
 import { keepOnHotReload } from "#/lib/hot";
-import { type IDocStillAsk, stillOf } from "#/render/playing/docStill";
 import { type IPictureMaker, startPictureMaker } from "#/render/workers/pictureMaker";
 
 import { useIsNear } from "../shell/useIsNear";
@@ -11,9 +10,9 @@ import styles from "./DocThumbnail.module.css";
 const made = keepOnHotReload("docThumbnails", () => new Map<string, HTMLCanvasElement>());
 const MOST_KEPT = 120;
 
-let maker: IPictureMaker<IDocStillAsk> | null = null;
+let maker: IPictureMaker | null = null;
 const makerOfAll = () => {
-	maker ??= startPictureMaker<IDocStillAsk>("still", (ask) => ({ kind: "still", ask }), stillOf);
+	maker ??= startPictureMaker();
 
 	return maker;
 };

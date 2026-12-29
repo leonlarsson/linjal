@@ -1,12 +1,4 @@
-/* What's under the start page's first screen: pictures in rows, few words between. */
-
-.section {
-	padding-top: 22px;
-}
-
-.section + .section {
-	margin-top: 40px;
-}
+/* The templates: pictures in rows, few words between. */
 
 .head {
 	display: flex;
@@ -14,23 +6,6 @@
 	align-items: baseline;
 	gap: 8px 20px;
 	margin-bottom: 14px;
-}
-
-.title {
-	margin: 0;
-	color: var(--text);
-	font-size: 26px;
-	font-weight: 600;
-	letter-spacing: -0.035em;
-	line-height: 1.2;
-}
-
-.about {
-	flex: 1;
-	margin: 0;
-	color: var(--text-muted);
-	font-size: var(--text-large);
-	line-height: 1.45;
 }
 
 .row {
@@ -104,34 +79,21 @@
 	white-space: normal;
 }
 
-/* Too narrow for the line beside the title: it goes under it. */
-@media (max-width: 1300px) {
-	.about {
-		flex-basis: 100%;
-		order: 1;
-	}
-}
-
 @media (max-width: 760px) {
-	.section + .section {
-		margin-top: 40px;
-	}
-
-	.row {
-		flex-direction: column;
-		gap: 14px;
-	}
-
 	.picture {
 		max-height: 440px;
 		width: 100%;
 	}
 
 	/* Two by two, all of one shape. */
-	.section[data-wraps-names] .row {
+	.rows {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 12px 10px;
+	}
+
+	.row {
+		display: contents;
 	}
 
 	.section[data-wraps-names] .picture {
