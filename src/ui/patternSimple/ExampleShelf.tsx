@@ -4,6 +4,7 @@ import type { TPatternKind } from "#/doc/patterns/kinds/kindTypes";
 import { addressOfExample } from "#/doc/patterns/pages";
 import { ALL_EXAMPLES, examplesFound } from "#/editor/examples/exampleList";
 import { type IPatternExample, PATTERN_EXAMPLES } from "#/editor/examples/patternExamples";
+import { tileOfExample } from "#/editor/patterns/pageFiles";
 
 import { Icon, PictureTile, SearchField } from "../kit";
 import { NoExampleFound } from "../patterns/examples/ExampleFilters";
@@ -67,7 +68,7 @@ export const ExampleShelf = ({ kind, inHand, onPick }: IExampleShelfProps) => {
 								<span className={styles.example} style={{ background: example.groundColor }}>
 									<img
 										className={styles.picture}
-										src={`/example-tiles/${example.id}.webp`}
+										src={tileOfExample(example)}
 										width={560}
 										height={315}
 										alt=""

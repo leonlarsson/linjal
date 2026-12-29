@@ -11,6 +11,7 @@ import {
 	otherExamples,
 	shownExamples,
 } from "#/editor/examples/shownExamples";
+import { tileOfExample } from "#/editor/patterns/pageFiles";
 
 import { Button, PageButton, Unseen } from "../kit";
 import { ExampleFilters, NoExampleFound } from "../patterns/examples/ExampleFilters";
@@ -24,8 +25,6 @@ import styles from "./Tiles.module.css";
 
 /** Up to how wide a window they're small enough for the small pictures; `Tiles.module.css` has it too. */
 const SMALL = "(max-width: 1100px)";
-
-const smallOf = ({ id }: IListedExample) => `/example-tiles/${id}.webp`;
 
 interface IExampleTileProps {
 	example: IListedExample;
@@ -54,7 +53,7 @@ const ExampleTile = ({ example, isLazy, isAmongAll, ...ofLink }: IExampleTilePro
 				style={{ backgroundColor: example.colors[0] }}
 			>
 				<picture>
-					<source media={SMALL} srcSet={smallOf(example)} type="image/webp" />
+					<source media={SMALL} srcSet={tileOfExample(example)} type="image/webp" />
 
 					<img
 						className={styles.preview}
@@ -114,7 +113,7 @@ export const ExampleTiles = ({ examples: sent, search }: IExampleTilesProps) => 
 	const randomize = async () => {
 		setBusy(true);
 		const others = otherExamples();
-		const fileOf = window.matchMedia(SMALL).matches ? smallOf : previewOfExample;
+		const fileOf = window.matchMedia(SMALL).matches ? tileOfExample : previewOfExample;
 		// Those there stay until the others can take their place at one time.
 		await Promise.all(others.map((one) => pictureReady({ src: fileOf(one) })));
 		setExamples(others);

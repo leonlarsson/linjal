@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import type { TPatternMotion } from "#/doc/patterns/motion/patternMotion";
@@ -13,7 +13,6 @@ import {
 } from "#/editor/examples/patternExamples";
 import { matchesFilter } from "#/lib/matchesFilter";
 import { Button, PictureTile, useFieldFilter, usePanelFilter } from "#/ui/kit";
-import { useIsNear } from "#/ui/shell/useIsNear";
 
 import { ExampleGallery } from "./ExampleGallery";
 import { ExamplePicture, saidOfExample } from "./ExamplePicture";
@@ -29,19 +28,15 @@ interface IRowTileProps {
 }
 
 const RowTile = ({ example, isInHand, onPick }: IRowTileProps) => {
-	const tile = useRef<HTMLButtonElement>(null);
-	const isNear = useIsNear(tile);
-
 	return (
 		<PictureTile
-			ref={tile}
 			name={example.name}
 			label={saidOfExample(example)}
 			isPicked={isInHand}
 			href={addressOfExample(example)}
 			onPick={() => onPick(example)}
 		>
-			<ExamplePicture example={example} isNear={isNear} />
+			<ExamplePicture example={example} />
 		</PictureTile>
 	);
 };

@@ -1,5 +1,12 @@
-import { Link, useHydrated } from "@tanstack/react-router";
-import { type ComponentPropsWithRef, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import {
+	type ComponentPropsWithRef,
+	type CSSProperties,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 
 import { PATTERN_KIND_PAGES } from "#/doc/patterns/kindPages";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
@@ -13,6 +20,7 @@ import {
 	otherKindsOf,
 	showcaseOfKind,
 } from "#/editor/patterns/kindShowcase";
+import { TOP_WIDTHS, topOfKind } from "#/editor/patterns/pageFiles";
 import { drawDisplayList } from "#/render/canvas/drawCanvas";
 import { usePatternList } from "#/render/playing/usePatternList";
 import { Button, PageButton, TooltipProvider } from "#/ui/kit";
@@ -20,7 +28,7 @@ import { ByWidth } from "#/ui/shell/ByWidth";
 import { PageMenu } from "#/ui/shell/PageMenu";
 import { SupportLink } from "#/ui/shell/SupportLink";
 import { TopBar } from "#/ui/shell/TopBar";
-import { useIsNear, useIsSeen } from "#/ui/shell/useIsNear";
+import { useIsSeen } from "#/ui/shell/useIsNear";
 import { useMediaQuery } from "#/ui/shell/useMediaQuery";
 
 import { generatorLinkTo } from "../generatorLink";
@@ -46,6 +54,26 @@ interface ILargePictureProps {
 	isPlaying: boolean;
 }
 
+/** What's large at the top, as a file: it's there before any script is, and nothing is drawn for it. */
+const LargeStill = ({ kind, shown }: { kind: TPatternKind; shown: IShownExample }) => {
+	const [x, y] = shown.focus ?? [0.5, 0.5];
+
+	return (
+		<img
+			className={styles.still}
+			style={{ "--focus-x": x, "--focus-y": y } as CSSProperties}
+			srcSet={TOP_WIDTHS.map((width) => `${topOfKind(kind, width)} ${width}w`).join(", ")}
+			// A narrow window shows it cut at the sides, larger than the window is wide.
+			sizes="(max-width: 600px) 150vw, 100vw"
+			src={topOfKind(kind, TOP_WIDTHS[0])}
+			alt=""
+			fetchPriority="high"
+			draggable={false}
+		/>
+	);
+};
+
+/** The same as it moves, drawn over the still one: there only once Play has been pressed. */
 const LargePicture = ({ shown, isPlaying }: ILargePictureProps) => {
 	const { example, opensAt = 0, focus = [0.5, 0.5] } = shown;
 	const canvas = useRef<HTMLCanvasElement>(null);
@@ -124,17 +152,14 @@ interface IShownTileProps {
 }
 
 const ShownTile = ({ shown, isPlaying, onPlay }: IShownTileProps) => {
-	const tile = useRef<HTMLAnchorElement>(null);
-	const isNear = useIsNear(tile);
 	const resting = useRef(0);
 	useEffect(() => () => window.clearTimeout(resting.current), []);
-	const { id, name, shownExample, picture } = shown;
+	const { id, name, shownExample, picture, file } = shown;
 	const link = useMemo(() => generatorLinkTo(picture, shownExample?.opensAt), [shown]);
 	const moves = !!shownExample && shownExample.example.seconds > 0;
 
 	return (
 		<PictureLink
-			ref={tile}
 			link={link}
 			example={shownExample?.example}
 			className={styles.tile}
@@ -166,16 +191,10 @@ const ShownTile = ({ shown, isPlaying, onPlay }: IShownTileProps) => {
 				<ExamplePicture
 					example={shownExample.example}
 					opensAt={shownExample.opensAt}
-					isNear={isNear}
 					isPlaying={isPlaying}
 				/>
 			) : (
-				<StillPicture
-					id={id}
-					pictureOf={() => picture}
-					groundColor={shown.groundColor}
-					isNear={isNear}
-				/>
+				<StillPicture file={file} groundColor={shown.groundColor} />
 			)}
 		</PictureLink>
 	);
@@ -206,19 +225,11 @@ const ShownTiles = ({ kind, isStill }: IShownTilesProps) => {
 };
 
 const KindTile = ({ kind, slug }: { kind: TPatternKind; slug: string }) => {
-	const tile = useRef<HTMLAnchorElement>(null);
-	const isNear = useIsNear(tile);
-	const { example, opensAt } = openingOfKind(kind);
+	const { example } = openingOfKind(kind);
 
 	return (
-		<Link
-			ref={tile}
-			to="/patterns/$kind"
-			params={{ kind: slug }}
-			className={styles.tile}
-			draggable={false}
-		>
-			<ExamplePicture example={example} opensAt={opensAt} isNear={isNear} hasMark={false} />
+		<Link to="/patterns/$kind" params={{ kind: slug }} className={styles.tile} draggable={false}>
+			<ExamplePicture example={example} hasMark={false} />
 
 			<span className={styles.kindName}>{patternKindOf(kind).name}</span>
 		</Link>
@@ -228,12 +239,12 @@ const KindTile = ({ kind, slug }: { kind: TPatternKind; slug: string }) => {
 /**
  * The page about one kind of pattern (`/patterns/weave`).
  * Its words and links are there without scripts.
- * Its pictures are drawn in the browser, each once it's near.
+ * So are its pictures, which are files: a pattern is drawn only once something is played.
  */
 export const KindPage = ({ kind }: { kind: TPatternKind }) => {
-	const isInBrowser = useHydrated();
 	const isStill = useMediaQuery("(prefers-reduced-motion: reduce)");
 	const [isOn, setOn] = useState(false);
+	const [hasPlayed, setHasPlayed] = useState(false);
 	const hero = useRef<HTMLDivElement>(null);
 	const isHeroSeen = useIsSeen(hero);
 	const { name } = patternKindOf(kind);
@@ -268,12 +279,21 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 						className={styles.heroLink}
 						aria-label={opening.example.name}
 					>
-						{isInBrowser && <LargePicture shown={opening} isPlaying={isPlaying} />}
+						<LargeStill kind={kind} shown={opening} />
+
+						{hasPlayed && <LargePicture shown={opening} isPlaying={isPlaying} />}
 					</PictureLink>
 
 					{moves && (
 						<div className={styles.play}>
-							<Button icon={isOn ? "pause" : "play"} size="lg" onClick={() => setOn(!isOn)}>
+							<Button
+								icon={isOn ? "pause" : "play"}
+								size="lg"
+								onClick={() => {
+									setOn(!isOn);
+									setHasPlayed(true);
+								}}
+							>
 								{isOn ? "Pause" : "Play"}
 							</Button>
 						</div>

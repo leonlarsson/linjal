@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
+import { tileOfExample } from "#/editor/patterns/pageFiles";
 import { type IPatternPicture, patternToLink } from "#/editor/patterns/patternLink";
 import { APP_NAME } from "#/lib/app";
 import { usePatternPicture } from "#/render/pictures/usePatternPicture";
@@ -50,7 +51,7 @@ export const PatternWelcome = ({ brought, stepCount, onStart, onSkip }: IPattern
 			) : (
 				<div className={styles.tiles}>
 					{SHOWN.map((id) => (
-						<img key={id} src={`/example-tiles/${id}.webp`} alt="" />
+						<img key={id} src={tileOfExample({ id })} alt="" />
 					))}
 				</div>
 			)
