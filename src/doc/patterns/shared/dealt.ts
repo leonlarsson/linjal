@@ -31,6 +31,13 @@ const DEALT: Partial<Record<TPatternSettings["kind"], IDealt>> = {
 		goesByStyle: true,
 		goesByCount: false,
 	},
+	blackHole: {
+		group: "blackHole",
+		deals: "dealsHoles",
+		list: "holes",
+		goesByStyle: true,
+		goesByCount: false,
+	},
 	splitColor: {
 		group: "split",
 		deals: "dealsFigures",

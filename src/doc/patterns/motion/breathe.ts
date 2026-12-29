@@ -1,6 +1,8 @@
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { noDistance } from "#/doc/patterns/splitColor/splitColorSettings";
 
+import { holesIn } from "../blackHole/holes";
+
 export const GROWTH = "botanical.growth";
 
 export const GROWN = "growth.grown";
@@ -104,6 +106,17 @@ export const BREATHS: Partial<Record<TPatternSettings["kind"], IBreath>> = {
 		amount: 35,
 		step: 0.01,
 		most: 2,
+	},
+	blackHole: {
+		path: "blackHole.bend",
+		hint: "Light bends further round it, and lets go again.",
+		seconds: 10,
+		amount: 25,
+		step: 0.01,
+		most: 3,
+		adds: true,
+		whyOff: (settings) =>
+			holesIn(settings).length > 0 ? null : "There's no black hole in it: add one first.",
 	},
 	coral: {
 		path: "coral.grown",

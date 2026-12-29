@@ -79,6 +79,7 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				coral: DEFAULT_PATTERN.coral,
 				flux: picture.flux ?? DEFAULT_PATTERN.flux,
 				carved: DEFAULT_PATTERN.carved,
+				blackHole: DEFAULT_PATTERN.blackHole,
 				map: DEFAULT_PATTERN.map,
 				circuitBoard: DEFAULT_PATTERN.circuitBoard,
 				turing: DEFAULT_PATTERN.turing,

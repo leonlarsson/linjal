@@ -5,6 +5,7 @@ import { PaintSchema } from "../schema/paint";
 import { ColorSchema, PatternColorSchema } from "../schema/values";
 
 import { AsciiSchema } from "./ascii/asciiSchema";
+import { BlackHoleSchema } from "./blackHole/blackHoleSchema";
 import { BotanicalSchema } from "./botanical/botanicalSchema";
 import { CarvedSchema } from "./carved/carvedSchema";
 import { CircuitBoardSchema } from "./circuitBoard/circuitSchema";
@@ -92,6 +93,7 @@ export const PATTERN_KIND_IDS = [
 	"coral",
 	"flux",
 	"carved",
+	"blackHole",
 	"map",
 ] as const;
 
@@ -296,6 +298,7 @@ export const PatternSchema = z.object({
 	coral: CoralSchema.prefault({}),
 	flux: FluxSchema.prefault({}),
 	carved: CarvedSchema.prefault({}),
+	blackHole: BlackHoleSchema.prefault({}),
 	map: MapSchema.prefault({}),
 	/**
 	 * The box is one tile.

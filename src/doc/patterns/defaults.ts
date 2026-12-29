@@ -1,4 +1,5 @@
 import { AsciiSchema } from "./ascii/asciiSchema";
+import { BlackHoleSchema } from "./blackHole/blackHoleSchema";
 import { BotanicalSchema } from "./botanical/botanicalSchema";
 import { CarvedSchema } from "./carved/carvedSchema";
 import { CircuitBoardSchema } from "./circuitBoard/circuitSchema";
@@ -96,6 +97,7 @@ export const DEFAULT_PATTERN: Omit<TPattern, "box"> = {
 	coral: CoralSchema.parse({}),
 	flux: FluxSchema.parse({}),
 	carved: CarvedSchema.parse({}),
+	blackHole: BlackHoleSchema.parse({}),
 	map: MapSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",

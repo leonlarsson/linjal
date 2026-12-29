@@ -7,6 +7,7 @@ import type { TGroup } from "../schema";
 import type { TShape } from "../schema/shape";
 
 import { ascii as asciiDrawn } from "./ascii/ascii";
+import { blackHole } from "./blackHole/blackHole";
 import { botanicalIn } from "./botanical/botanical";
 import { carved } from "./carved/carved";
 import { circuitBoard } from "./circuitBoard/circuitBoard";
@@ -137,6 +138,7 @@ const OTHERS: Partial<Record<TPatternKind, (options: TPattern, wrap?: IWrap) => 
 	coral,
 	flux,
 	carved,
+	blackHole,
 	map,
 };
 

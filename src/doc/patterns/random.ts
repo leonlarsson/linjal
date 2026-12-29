@@ -2,6 +2,7 @@ import { lightnessOf } from "#/lib/color";
 import { seededRandom } from "#/lib/math";
 
 import { asciiLook } from "./ascii/ascii";
+import { blackHoleLook } from "./blackHole/blackHoleLook";
 import { botanicalLook } from "./botanical/botanicalLooks";
 import { carvedLook } from "./carved/carvedLook";
 import { circuitLook } from "./circuitBoard/circuitStyles";
@@ -242,6 +243,10 @@ const withOwnLook = (
 
 	if (thrown.kind === "carved") {
 		return carvedLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+
+	if (thrown.kind === "blackHole") {
+		return blackHoleLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 
 	if (thrown.kind === "coral") {

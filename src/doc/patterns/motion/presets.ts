@@ -170,6 +170,10 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			id: "drift",
 			name: "Drift",
 			hint: "The land under the lines shifts and comes back.",
+			hintOf: ({ kind }) =>
+				kind === "blackHole"
+					? "The view leans to one side and the other, and comes back."
+					: "The land under the lines shifts and comes back.",
 			property: "fieldShift",
 			whyOff: whyNoDrift,
 			amount: {
@@ -238,21 +242,23 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 																							? "Waves go through the ridges, which swell and sway."
 																							: kind === "map"
 																								? "Planes, ships and trains set out, the weather goes over, and what climbs or scans does."
-																								: kind === "flux"
-																									? "Light runs outward and round, strings swing, and the wear drifts along the lines."
-																									: kind === "carved"
-																										? "The land moves under its steps, and every wall goes along."
-																										: kind === "coral"
-																											? "Waves go through its folds, and the water moves it about."
-																											: kind === "figures"
-																												? "The figure turns, folds or rises and falls, and comes back to where it was."
-																												: kind === "readouts"
-																													? "Every instrument runs: sweeps go round, pendulums swing, and what's written follows."
-																													: kind === "ascii"
-																														? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
-																														: kind === "glassLights"
-																															? "Light runs round every rim, and the pieces of glass float about."
-																															: "Its ripples, stripes or light travel on.",
+																								: kind === "blackHole"
+																									? "The disk goes round, its inner rings the fastest, and the stars go by."
+																									: kind === "flux"
+																										? "Light runs outward and round, strings swing, and the wear drifts along the lines."
+																										: kind === "carved"
+																											? "The land moves under its steps, and every wall goes along."
+																											: kind === "coral"
+																												? "Waves go through its folds, and the water moves it about."
+																												: kind === "figures"
+																													? "The figure turns, folds or rises and falls, and comes back to where it was."
+																													: kind === "readouts"
+																														? "Every instrument runs: sweeps go round, pendulums swing, and what's written follows."
+																														: kind === "ascii"
+																															? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
+																															: kind === "glassLights"
+																																? "Light runs round every rim, and the pieces of glass float about."
+																																: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			lengthFor: (settings) =>
 				settings.kind === "nuIndustrial"
@@ -280,7 +286,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 															: 1)
 													: settings.kind === "engraving"
 														? ENGRAVING_FLOWS[movesOf(settings.variant)].seconds
-														: ["spectrogram", "carved"].includes(settings.kind)
+														: ["spectrogram", "carved", "blackHole"].includes(settings.kind)
 															? 20
 															: ["scanlines", "growth"].includes(settings.kind)
 																? 8

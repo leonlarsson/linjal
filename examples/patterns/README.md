@@ -195,6 +195,13 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Quiet opening](https://linjal.app/patterns/coral/quiet-opening)** (Coral, Frame, 14 s): Folds all round, and room left in the middle.
 - **[Sea swirls](https://linjal.app/patterns/coral/sea-swirls)** (Coral, Coral, 14 s): Every fold curls the same way.
 - **[Tiny creatures](https://linjal.app/patterns/coral/tiny-creatures)** (Coral, Colony, 12 s): A colony with hair along every fold.
+- **[Chessboard](https://linjal.app/patterns/black-hole/chessboard)** (Black hole, Lens, 20 s): A checkerboard for a sky, pulled in round the dark until it folds over itself.
+- **[Far Planet](https://linjal.app/patterns/black-hole/far-planet)** (Black hole, Ringed): No bending at all, so it's a planet: thin clean rings, and a pale cloud behind.
+- **[First Photograph](https://linjal.app/patterns/black-hole/first-photograph)** (Black hole, Horizon): Drops of ink where the light was, as a slow plotter would have drawn it, on paper gone yellow.
+- **[Green Phosphor](https://linjal.app/patterns/black-hole/green-phosphor)** (Black hole, Torn star, 30 s): One wide arm winding in, on a screen with a row lost here and there.
+- **[Red Giant](https://linjal.app/patterns/black-hole/red-giant)** (Black hole, Horizon): Black and cream on red, the way a paperback cover would print it.
+- **[Slow Light](https://linjal.app/patterns/black-hole/slow-light)** (Black hole, Horizon, 24 s): The rings of a black hole's disk as fine lines, bright on the side that comes towards you.
+- **[Two Suns](https://linjal.app/patterns/black-hole/two-suns)** (Black hole, Pair, 24 s): Two of them, each pulling the other's light about, in the colors of a radio telescope.
 - **[Clay country](https://linjal.app/patterns/map/clay-country)** (Map, Survey, 14 s): Height lines on red clay.
 - **[Crowded sky](https://linjal.app/patterns/map/crowded-sky)** (Map, Flight, 20 s): A flight chart with airspace, beacons and warnings.
 - **[Echo canyon](https://linjal.app/patterns/map/echo-canyon)** (Map, Laser scan, 12 s): A canyon drawn from laser scan points.

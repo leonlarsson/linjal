@@ -718,7 +718,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			{ id: "red-strings" },
 			{ id: "no-reception" },
 		],
-		throws: thrownAsOf(30, [3, 7, 11, 20, 28, 19]),
+		throws: thrownAsOf(32, [3, 7, 11, 20, 28, 19]),
 		related: ["spectrogram", "readouts", "lightBars", "guilloche"],
 	},
 	carved: {
@@ -738,6 +738,24 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		],
 		throws: thrownAsOf(31, [507, 521, 535, 563, 570, 577]),
 		related: ["coral", "contours", "turing", "arches"],
+	},
+	blackHole: {
+		slug: "black-hole",
+		word: "Black hole",
+		paragraphs: [
+			"A disk of light round a dark that bends it, in specks, printed dots, ink or fine lines, like a picture from an old observatory.",
+		],
+		examples: [
+			{ id: "slow-light" },
+			{ id: "first-photograph" },
+			{ id: "red-giant" },
+			{ id: "green-phosphor" },
+			{ id: "chessboard" },
+			{ id: "far-planet" },
+			{ id: "two-suns" },
+		],
+		throws: thrownAsOf(30, [101, 104, 113, 121, 127, 118]),
+		related: ["ascii", "dither", "scanlines", "glassLights"],
 	},
 	coral: {
 		slug: "coral",

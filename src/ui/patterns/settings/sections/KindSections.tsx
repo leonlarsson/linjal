@@ -225,6 +225,13 @@ const SECTIONS: (IPlacedSection | IListSection)[] = [
 		inSimple: "section",
 	},
 	{
+		list: "blackHoles",
+		foldId: "black-holes",
+		keywords: "black hole star planet disk gravity jet place add move tilt size",
+		summary: inPicture,
+		inSimple: "section",
+	},
+	{
 		list: "coralPieces",
 		foldId: "coral-pieces-list",
 		keywords: "coral stone circle ring heart star place add move",
