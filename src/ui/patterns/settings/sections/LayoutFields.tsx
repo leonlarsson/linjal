@@ -136,6 +136,16 @@ export const SizeField = () => {
 	);
 };
 
+/** The settings of the kind's own that belong with its style and size. */
+export const LayoutOwnFields = () => {
+	const { kind } = useSettingsPanel();
+	const isOwnShown = useOwnShown();
+
+	return ownSettingsOf(kind.id)
+		.filter((one) => kind.layoutOwn?.includes(one.path) && isOwnShown(one))
+		.map((one) => <KindField key={one.path} setting={one} />);
+};
+
 /** The few settings of the kind's own that Simple shows too. */
 export const SimpleOwnFields = () => {
 	const { kind, isAll } = useSettingsPanel();

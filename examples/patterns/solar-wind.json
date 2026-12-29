@@ -1,0 +1,45 @@
+{
+	"name": "Solar wind",
+	"note": "Two magnets in a wind of light, which blows their fields out behind them.",
+	"v": 30,
+	"pattern": {
+		"kind": "flux",
+		"variant": "magnet",
+		"seed": 11,
+		"colors": [
+			"#04070c",
+			"#dfe9e4",
+			"#e8702a",
+			"#2f6fe8"
+		],
+		"flux": {
+			"power": 1.4,
+			"windStrength": 0.35,
+			"windRoughness": 0.3
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

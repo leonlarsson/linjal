@@ -4,6 +4,9 @@ export const listed = (names: string[]) =>
 
 export const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
+/** "a globe", "an orb". */
+export const withArticle = (name: string) => `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
+
 /** A share as a whole number of percent. */
 export const percentOf = (share: number) => Math.round(share * 100);
 

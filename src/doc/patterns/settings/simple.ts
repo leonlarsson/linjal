@@ -118,7 +118,8 @@ const underAll = (
 					!one.whyOff?.(settings) &&
 					!one.isLeftOut?.(settings) &&
 					!one.isForMotion &&
-					!kind.simpleOwn?.includes(one.path),
+					!kind.simpleOwn?.includes(one.path) &&
+					!kind.layoutOwn?.includes(one.path),
 			)
 			.map((one): [boolean, boolean, string] => [
 				true,
@@ -206,6 +207,12 @@ const underAll = (
 		[settings.kind === "lightBars", !settings.lightBars.dealsRows, "Rows"],
 		[settings.kind === "turing", settings.turing.places.length > 0, "Places"],
 		[settings.kind === "circuitBoard", settings.circuitBoard.parts.length > 0, "Parts"],
+		[settings.kind === "flux", !settings.flux.dealsParts, "Parts"],
+		[settings.kind === "carved", !settings.carved.dealsPillars, "Pillars"],
+		[settings.kind === "blackHole", !settings.blackHole.dealsHoles, "Black holes"],
+		[settings.kind === "folded", !settings.folded.dealsScreens, "Strips"],
+		[settings.kind === "folded", !settings.folded.dealsFillings, "Fillings"],
+		[settings.kind === "wireframe", !settings.wireframe.dealsThings, "Shapes"],
 		[settings.kind === "coral", settings.coral.pieces.length > 0, "Pieces"],
 		[settings.kind === "map", settings.map.pieces.length > 0, "Places"],
 		[settings.kind === "figures", !settings.figures.dealsCards, "Cards"],

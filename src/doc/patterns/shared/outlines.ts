@@ -335,6 +335,22 @@ export const simplified = (spots: TVec[], tolerance: number): TVec[] => {
 	return spots.filter((_, i) => keep[i]);
 };
 
+/** The same for a line whose ends may meet, which has no straight way from one to the other to go by. */
+export const simplifiedLoop = (spots: TVec[], tolerance: number): TVec[] => {
+	const [a, b] = [spots[0], spots[spots.length - 1]];
+
+	if (spots.length < 4 || Math.hypot(b[0] - a[0], b[1] - a[1]) > tolerance) {
+		return simplified(spots, tolerance);
+	}
+
+	const half = spots.length >> 1;
+
+	return [
+		...simplified(spots.slice(0, half + 1), tolerance),
+		...simplified(spots.slice(half), tolerance).slice(1),
+	];
+};
+
 /** A handle the other way round, without a -0 (which a document read back from JSON loses). */
 export const backOf = ([x, y]: TVec): TVec => [x === 0 ? 0 : -x, y === 0 ? 0 : -y];
 

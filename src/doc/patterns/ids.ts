@@ -82,6 +82,18 @@ export const pairedPlaces = (
 		return fresh.map((_, i) => i);
 	}
 
+	const placeOf = new Map(old.map((shape, i) => [nameOf(shape), i]));
+
+	// Each called something of its own, and the same ones in another order: one went behind another.
+	if (
+		placeOf.size === old.length &&
+		new Set(fresh.map(nameOf)).size === old.length &&
+		old.length === fresh.length &&
+		fresh.every((shape) => placeOf.has(nameOf(shape)))
+	) {
+		return fresh.map((shape) => placeOf.get(nameOf(shape)) ?? null);
+	}
+
 	const [rows, columns] = [old.length, fresh.length];
 
 	if (rows * columns > MOST_PAIRS) {

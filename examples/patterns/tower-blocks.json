@@ -1,0 +1,25 @@
+{
+	"name": "Tower Blocks",
+	"note": "Blocks that lean out from one place, as towers do from right above.",
+	"v": 31,
+	"pattern": {
+		"kind": "carved",
+		"variant": "blocks",
+		"seed": 11,
+		"count": 7,
+		"colors": [
+			"#efe7d6",
+			"#c9492f",
+			"#1f3a4d"
+		],
+		"carved": {
+			"depth": 0.16,
+			"spread": 1.5,
+			"spreadX": 0.45,
+			"spreadY": 0.1,
+			"bunching": 0.1
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

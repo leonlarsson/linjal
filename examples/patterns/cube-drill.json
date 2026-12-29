@@ -1,0 +1,359 @@
+{
+	"name": "Cube Drill",
+	"note": "Rows of the same cube, each turned a little further than the one before.",
+	"v": 34,
+	"pattern": {
+		"kind": "wireframe",
+		"variant": "rows",
+		"seed": 4,
+		"count": 20,
+		"colors": [
+			"#e7e2f2",
+			"#3c2f86",
+			"#d2467c",
+			"#1f8a83"
+		],
+		"wireframe": {
+			"perspective": 0,
+			"fade": 0,
+			"thinning": 0,
+			"lineWidth": 1.5,
+			"wear": 0.05,
+			"dealsThings": false,
+			"things": [
+				{
+					"id": "t1",
+					"shape": "cube",
+					"x": 0.071,
+					"y": 0.125,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 12,
+					"turn": 0,
+					"colorNumber": 2
+				},
+				{
+					"id": "t2",
+					"shape": "cube",
+					"x": 0.214,
+					"y": 0.125,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 12,
+					"turn": 13,
+					"colorNumber": 2
+				},
+				{
+					"id": "t3",
+					"shape": "cube",
+					"x": 0.357,
+					"y": 0.125,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 12,
+					"turn": 26,
+					"colorNumber": 2
+				},
+				{
+					"id": "t4",
+					"shape": "cube",
+					"x": 0.5,
+					"y": 0.125,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 12,
+					"turn": 39,
+					"colorNumber": 2
+				},
+				{
+					"id": "t5",
+					"shape": "cube",
+					"x": 0.643,
+					"y": 0.125,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 12,
+					"turn": 52,
+					"colorNumber": 2
+				},
+				{
+					"id": "t6",
+					"shape": "cube",
+					"x": 0.786,
+					"y": 0.125,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 12,
+					"turn": 65,
+					"colorNumber": 2
+				},
+				{
+					"id": "t7",
+					"shape": "cube",
+					"x": 0.929,
+					"y": 0.125,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 12,
+					"turn": 78,
+					"colorNumber": 2
+				},
+				{
+					"id": "t8",
+					"shape": "cube",
+					"x": 0.071,
+					"y": 0.375,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 26,
+					"turn": 0,
+					"colorNumber": 3
+				},
+				{
+					"id": "t9",
+					"shape": "cube",
+					"x": 0.214,
+					"y": 0.375,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 26,
+					"turn": 13,
+					"colorNumber": 3
+				},
+				{
+					"id": "t10",
+					"shape": "cube",
+					"x": 0.357,
+					"y": 0.375,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 26,
+					"turn": 26,
+					"colorNumber": 3
+				},
+				{
+					"id": "t11",
+					"shape": "cube",
+					"x": 0.5,
+					"y": 0.375,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 26,
+					"turn": 39,
+					"colorNumber": 3
+				},
+				{
+					"id": "t12",
+					"shape": "cube",
+					"x": 0.643,
+					"y": 0.375,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 26,
+					"turn": 52,
+					"colorNumber": 3
+				},
+				{
+					"id": "t13",
+					"shape": "cube",
+					"x": 0.786,
+					"y": 0.375,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 26,
+					"turn": 65,
+					"colorNumber": 3
+				},
+				{
+					"id": "t14",
+					"shape": "cube",
+					"x": 0.929,
+					"y": 0.375,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 26,
+					"turn": 78,
+					"colorNumber": 3
+				},
+				{
+					"id": "t15",
+					"shape": "cube",
+					"x": 0.071,
+					"y": 0.625,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 40,
+					"turn": 0,
+					"colorNumber": 4
+				},
+				{
+					"id": "t16",
+					"shape": "cube",
+					"x": 0.214,
+					"y": 0.625,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 40,
+					"turn": 13,
+					"colorNumber": 4
+				},
+				{
+					"id": "t17",
+					"shape": "cube",
+					"x": 0.357,
+					"y": 0.625,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 40,
+					"turn": 26,
+					"colorNumber": 4
+				},
+				{
+					"id": "t18",
+					"shape": "cube",
+					"x": 0.5,
+					"y": 0.625,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 40,
+					"turn": 39,
+					"colorNumber": 4
+				},
+				{
+					"id": "t19",
+					"shape": "cube",
+					"x": 0.643,
+					"y": 0.625,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 40,
+					"turn": 52,
+					"colorNumber": 4
+				},
+				{
+					"id": "t20",
+					"shape": "cube",
+					"x": 0.786,
+					"y": 0.625,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 40,
+					"turn": 65,
+					"colorNumber": 4
+				},
+				{
+					"id": "t21",
+					"shape": "cube",
+					"x": 0.929,
+					"y": 0.625,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 40,
+					"turn": 78,
+					"colorNumber": 4
+				},
+				{
+					"id": "t22",
+					"shape": "cube",
+					"x": 0.071,
+					"y": 0.875,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 54,
+					"turn": 0,
+					"colorNumber": 2
+				},
+				{
+					"id": "t23",
+					"shape": "cube",
+					"x": 0.214,
+					"y": 0.875,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 54,
+					"turn": 13,
+					"colorNumber": 2
+				},
+				{
+					"id": "t24",
+					"shape": "cube",
+					"x": 0.357,
+					"y": 0.875,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 54,
+					"turn": 26,
+					"colorNumber": 2
+				},
+				{
+					"id": "t25",
+					"shape": "cube",
+					"x": 0.5,
+					"y": 0.875,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 54,
+					"turn": 39,
+					"colorNumber": 2
+				},
+				{
+					"id": "t26",
+					"shape": "cube",
+					"x": 0.643,
+					"y": 0.875,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 54,
+					"turn": 52,
+					"colorNumber": 2
+				},
+				{
+					"id": "t27",
+					"shape": "cube",
+					"x": 0.786,
+					"y": 0.875,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 54,
+					"turn": 65,
+					"colorNumber": 2
+				},
+				{
+					"id": "t28",
+					"shape": "cube",
+					"x": 0.929,
+					"y": 0.875,
+					"size": 0.215,
+					"lineCount": 2,
+					"tilt": 54,
+					"turn": 78,
+					"colorNumber": 2
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

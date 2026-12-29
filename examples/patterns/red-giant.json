@@ -1,0 +1,40 @@
+{
+	"name": "Red Giant",
+	"note": "Black and cream on red, the way a paperback cover would print it.",
+	"v": 32,
+	"pattern": {
+		"kind": "blackHole",
+		"variant": "horizon",
+		"seed": 107,
+		"size": 6,
+		"colors": [
+			"#d8321f",
+			"#1a0b0b",
+			"#f7e3cf"
+		],
+		"blackHole": {
+			"drawnWith": "orbits",
+			"sky": "none",
+			"haze": 0,
+			"bend": 1.4,
+			"streaks": 0.3,
+			"ringContrast": 0.35,
+			"brightness": 1.7,
+			"dealsHoles": false,
+			"holes": [
+				{
+					"id": "h1",
+					"x": 0.5,
+					"y": 0.5,
+					"size": 0.42,
+					"tilt": 80,
+					"turn": 6,
+					"outer": 5.4,
+					"isReversed": true
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}
