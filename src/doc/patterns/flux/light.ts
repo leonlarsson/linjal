@@ -115,8 +115,9 @@ export const makeLight = (
 				name,
 				draw: () => {
 					pen.through({ ...window, x: window.x + corner[0], y: window.y + corner[1] });
-					// A wide line hides more of a corner than a fine one.
-					const fewer = simplifiedLoop(spots, Math.max(short * 0.0004, wide * 0.25));
+					// A wide line hides more of a corner than a fine one, but up close its bends still show.
+					const off = clamp(wide * 0.05, short * 0.0003, short * 0.0008);
+					const fewer = simplifiedLoop(spots, off);
 					const there = fewer.map(([x, y]): TVec => [x + corner[0], y + corner[1]]);
 					pen.line(there, { color: shade, width: wide, name });
 				},

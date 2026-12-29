@@ -80,7 +80,7 @@ const DRAWN: Record<TFluxPartKind, (part: TFluxPart, room: IPartDrawn) => TPartR
 			const angle = aim + (share - 0.5) * opens;
 			const turn = degToRad(bend) * lerp(1, 0.35 + share * 0.9, Math.min(uneven * 2, 1));
 			const long = far * lerp(1, 0.6 + random() * 0.6, uneven);
-			const pieces = 48 + Math.round(Math.abs(bend) / 14);
+			const pieces = 90 + Math.round(Math.abs(bend) / 7);
 			const inner = hollow * far;
 			let [x, y] = [at[0] + Math.cos(angle) * inner, at[1] + Math.sin(angle) * inner];
 			const spots: TVec[] = [[x, y]];
@@ -109,7 +109,7 @@ const DRAWN: Record<TFluxPartKind, (part: TFluxPart, room: IPartDrawn) => TPartR
 			const half = (opens / 2) * (1 - random() * uneven * 0.5);
 
 			return {
-				spots: arcOf(at, radius, aim - half, aim + half, 110),
+				spots: arcOf(at, radius, aim - half, aim + half, 220),
 				share,
 				level: (0.45 + random() * 0.55) * comesAndGoes(share),
 				width: 1.1,
@@ -124,7 +124,7 @@ const DRAWN: Record<TFluxPartKind, (part: TFluxPart, room: IPartDrawn) => TPartR
 			const strong = lerp(1, 0.3 + random(), uneven);
 
 			return {
-				spots: arcOf(at, radius, a, b, 30),
+				spots: arcOf(at, radius, a, b, 90),
 				share,
 				level: 0.75 * (1 - share * 0.75) * strong * comesAndGoes(share),
 				width: clamp((far / count / thin) * 0.72, 0.8, 60),
@@ -194,7 +194,7 @@ const DRAWN: Record<TFluxPartKind, (part: TFluxPart, room: IPartDrawn) => TPartR
 			const lean = Math.sin(fold * 0.5 + 0.7) * degToRad(bend) * long * 0.3;
 
 			return {
-				spots: along(14, (k) => [x + lean * k * k, y - long * k]),
+				spots: along(30, (k) => [x + lean * k * k, y - long * k]),
 				share,
 				level: 0.55 + 0.8 * Math.cos(fold) ** 2,
 				width: 1.2,
@@ -432,7 +432,7 @@ const DRAWN: Record<TFluxPartKind, (part: TFluxPart, room: IPartDrawn) => TPartR
 			const wound = degToRad(turns * 20) / far;
 
 			return {
-				spots: along(turns === 0 ? 1 : 10, (k) => {
+				spots: along(turns === 0 ? 1 : 40, (k) => {
 					const radius = from + long * k;
 					const way = angle + radius * wound;
 
@@ -455,11 +455,11 @@ const DRAWN: Record<TFluxPartKind, (part: TFluxPart, room: IPartDrawn) => TPartR
 				orbitAt(at, [size, size * flat], aim + i * 0.09 * uneven, share);
 
 			return [
-				{ spots: along(130, on), share: 0, level: 0.75, width: 1.2, wear: 0.9 },
+				{ spots: along(240, on), share: 0, level: 0.75, width: 1.2, wear: 0.9 },
 				// What goes round on it, with the trail it leaves.
 				...[0.16, 0.08, 0.03].map(
 					(long, k): TPartRay => ({
-						spots: along(24, (s) => on(starts + time - s * long)),
+						spots: along(48, (s) => on(starts + time - s * long)),
 						share: 0.5,
 						level: 0.5 + k * 0.25,
 						width: 1.4 + k * 1.3,
