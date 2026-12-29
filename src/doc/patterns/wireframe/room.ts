@@ -137,6 +137,7 @@ const burst = (mesh: IWireMesh, by: number): IWireMesh => {
 		ways: loops.map((loop) => [...loop, loop[0]]),
 		faces: loops,
 		isClosed: false,
+		...(mesh.rolls && { rolls: { ...mesh.rolls, isByFace: true } }),
 	};
 };
 

@@ -258,15 +258,18 @@ export const funnel = ({ lines, form }: IMadeBy): IWireMesh => {
 export const tunnel = ({ lines, form, flow }: IMadeBy): IWireMesh => {
 	const sides = Math.max(lines, 3);
 	const apart = clamp(TAU / sides, 0.12, 1.2);
-	const rows = Math.min(Math.round(16 / apart), 110);
+	const rows = Math.min(Math.round(16 / apart), 110) + 1;
+	// The first and last rings stay at the tunnel's ends, or a ring would blink out while it's in view.
+	const end = 3.4 - (rows - 1) * apart;
 	// The rings come nearer by whole steps, so the last frame is the first.
-	const comes = Math.max(Math.round(3 / apart), 1) * apart * (flow - Math.floor(flow));
-
-	return gridMesh(
+	const again = Math.max(Math.round(3 / apart), 1);
+	const gone = again * (flow - Math.floor(flow));
+	const into = gone - Math.floor(gone);
+	const mesh = gridMesh(
 		rows,
 		sides,
 		(row, place) => {
-			const far = 3.4 - row * apart + (comes % apart) + 0;
+			const far = clamp(3.4 - (row - into) * apart, end, 3.4);
 			const angle = (place / sides) * TAU;
 			const winds = form * Math.min(far - 1.5, 0) * 0.5;
 			const aside = Math.sin(winds * 0.9) * form * 2.2;
@@ -276,6 +279,8 @@ export const tunnel = ({ lines, form, flow }: IMadeBy): IWireMesh => {
 		},
 		{ wrapsAcross: true },
 	);
+
+	return { ...mesh, rolls: { gone, again, rows, across: sides } };
 };
 
 /** How far the land goes in what it's made of, away from you and to the sides. */
@@ -303,19 +308,23 @@ const heightOf = (x: number, z: number, seed: number) => {
 export const land = ({ lines, form, flow, seed }: IMadeBy): IWireMesh => {
 	const again = Math.max(Math.round(lines / 2), 3);
 	const step = LAND.repeats / again;
-	const rows = Math.min(Math.ceil((LAND.near + LAND.far) / step), 150);
+	const rows = Math.min(Math.ceil((LAND.near + LAND.far) / step), 150) + 1;
+	// The first and last rows stay at the land's ends, or a row would blink out while it's in view.
+	const end = LAND.near + step - (rows - 1) * step;
 	const half = Math.min(Math.ceil(LAND.aside / step), 60);
 	const gone = (flow - Math.floor(flow)) * again;
 	const into = gone - Math.floor(gone);
 
-	return gridMesh(rows, half * 2, (row, place) => {
+	const mesh = gridMesh(rows, half * 2, (row, place) => {
 		const x = (place - half) * step;
-		const z = LAND.near + step - (row - into) * step;
+		const z = clamp(LAND.near + step - (row - into) * step, end, LAND.near + step);
 		const away = z - gone * step;
 		const rises = smoothstep(0.25, 3.4, Math.abs(x)) * 0.95 + 0.05;
 
 		return [x, -Math.max(heightOf(x, away, seed) - 0.22, 0) * rises * form * 7.5, z];
 	});
+
+	return { ...mesh, rolls: { gone, again, rows, across: half * 2 } };
 };
 
 /** Water that something fell into; `form` is how high its rings stand. */

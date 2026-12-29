@@ -87,7 +87,7 @@ const TWISTS: ((throws: TThrows) => TLook)[] = [
 		echoShift: between(0.12, 0.4),
 		echoAngle: between(-180, 180),
 	}),
-	({ between }) => ({ loss: between(0.12, 0.4) }),
+	({ between }) => ({ loss: between(0.1, 0.28) }),
 	({ pick }) => ({ coloredBy: pick(COLORED_BY.slice(1)) }),
 	({ pick }) => ({ coloredBy: pick(COLORED_BY.slice(1)) }),
 	({ between }) => ({ lineWidth: between(2, 3.4) }),
@@ -135,6 +135,15 @@ export const wireframeLook = <T extends TPatternSettings>(
 		look.roundness = 0;
 		look.behind = Math.min(look.behind ?? 0, 0.3);
 		look.melt = 0;
+		// With no outline to go by, more gone than this only looks broken.
+		look.loss = Math.min(look.loss ?? 0, 0.16);
+		look.fade = Math.min(look.fade ?? 0.5, thrown.variant === "tunnel" ? 0.6 : 0.75);
+	}
+
+	// A few long lines on the dark are lost when they're thin.
+	if (thrown.variant === "tunnel") {
+		look.lineWidth = Math.max(look.lineWidth ?? 1, 2);
+		look.thinning = 0.45;
 	}
 
 	// A sheet pushed onto a ball is only a crumpled sheet.

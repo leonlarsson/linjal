@@ -84,6 +84,8 @@ export type TColoredBy = (typeof COLORED_BY)[number];
 
 /** The settings of Wireframe. */
 export const WireframeSchema = z.object({
+	/** How large everything is, next to how its style has it. */
+	zoom: z.number().min(0.1).max(6).default(1),
 	/** Turns all of it, in degrees, over how each thing is turned. */
 	tilt: z.number().min(-360).max(360).default(0),
 	turn: z.number().min(-360).max(360).default(0),

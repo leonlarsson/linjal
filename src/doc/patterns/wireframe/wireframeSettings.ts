@@ -274,6 +274,12 @@ export const WIREFRAME_GROUPS: IOwnGroup[] = [
 		keywords:
 			"camera angle perspective tilt turn rotate distance fade light shading engraving stars",
 		settings: [
+			percent("wireframe.zoom", "Zoom", "How large everything is: 100% is as the style has it.", {
+				min: 10,
+				max: 600,
+				step: 5,
+				whyOff: noThings,
+			}),
 			percent(
 				"wireframe.perspective",
 				"Perspective",

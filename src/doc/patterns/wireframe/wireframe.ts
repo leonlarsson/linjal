@@ -11,7 +11,7 @@ import { insideOf, makePen } from "../shared/pen";
 import { markColorsOf, rampOf, throwAt } from "../shared/shares";
 
 import { hidingBy, type TSeen } from "./hiddenLines";
-import type { IWireMesh } from "./mesh";
+import { type IWireMesh, nameOfLine } from "./mesh";
 import { GOES_ON, isGone, normalOf, standing } from "./room";
 import { thingsIn } from "./wireframeDeals";
 import type { TWireThing } from "./wireframeSchema";
@@ -135,7 +135,7 @@ export const wireframe = (options: TPattern): IPatternMade => {
 	const seenAt = ([x, y, z]: TVec3): TSeen => {
 		const w = eye / (eye - z);
 
-		return [cx + x * w, cy + y * w, w];
+		return [cx + x * w * own.zoom, cy + y * w * own.zoom, w];
 	};
 	const lightTurn = degToRad(own.lightAngle);
 	const light = unit3([Math.cos(lightTurn), Math.sin(lightTurn), 0.55]);
@@ -298,7 +298,13 @@ export const wireframe = (options: TPattern): IPatternMade => {
 		for (const one of all) {
 			const { thing, mesh, placed, key } = one;
 			const { folds, beside } = besides(one, eye, light);
-			const seen = placed.map(seenAt);
+			// Where it's drawn, so what hides it is asked there and not where the thing itself is.
+			const drawnAt = (spot: TVec3): TSeen => {
+				const [x, y, w] = seenAt(spot);
+
+				return [x + aside[0], y + aside[1], w];
+			};
+			const seen = placed.map(drawnAt);
 			// A sun is far away and still bright.
 			const dims = thing.shape === "sun" ? 0.45 : 0.94;
 			const paintAt = ([, y, w]: TSeen) =>
@@ -329,21 +335,25 @@ export const wireframe = (options: TPattern): IPatternMade => {
 					run = null;
 				};
 				// Here and there the pen runs dry, always in the same place of the same line.
-				const [dryAt, dries, off] = [1, 2, 3].map((nth) => throwAt(w * 5 + nth, 11, key));
+				const [dryAt, dries, off] = [1, 2, 3].map((nth) =>
+					throwAt(nameOfLine(mesh, w, 0).line * 5 + nth, 11, key),
+				);
 				const isDry = dries < own.wear * 0.85;
 
 				for (let i = 1; i < way.length; i++) {
 					const [from, to] = [placed[way[i - 1]], placed[way[i]]];
 					const part = beforeEye(from, to, nearest);
 
-					if (!part || isGone(w, i, key, own.loss)) {
+					const name = nameOfLine(mesh, w, i);
+
+					if (!part || (!name.isEnd && isGone(name.line, name.piece, key, own.loss))) {
 						put();
 						continue;
 					}
 
 					const isWhole = part[0] === 0 && part[1] === 1;
-					const a = isWhole ? seen[way[i - 1]] : seenAt(between(from, to, part[0]));
-					const b = isWhole ? seen[way[i]] : seenAt(between(from, to, part[1]));
+					const a = isWhole ? seen[way[i - 1]] : drawnAt(between(from, to, part[0]));
+					const b = isWhole ? seen[way[i]] : drawnAt(between(from, to, part[1]));
 					const shown = insideOf([a[0], a[1]], [b[0], b[1]], window);
 
 					if (!shown) {
@@ -407,7 +417,7 @@ export const wireframe = (options: TPattern): IPatternMade => {
 
 							const pointAt = (t: number) => {
 								const [x, y, near] = spot(t);
-								const along = i - 1 + t;
+								const along = name.along - 1 + t;
 								const dry = isDry
 									? clamp(
 											Math.abs(along / (way.length - 1) - dryAt) * 3.2,
@@ -420,8 +430,8 @@ export const wireframe = (options: TPattern): IPatternMade => {
 
 								return {
 									at: [
-										x + aside[0] + asides[paint][0] + Math.sin(wave * 1.7) * shakes,
-										y + aside[1] + asides[paint][1] + Math.cos(wave * 1.3 + dryAt * 9) * shakes,
+										x + asides[paint][0] + Math.sin(wave * 1.7) * shakes,
+										y + asides[paint][1] + Math.cos(wave * 1.3 + dryAt * 9) * shakes,
 									] as TVec,
 									share: clamp(heavy * worn * (1 - own.thinning * 0.88 * farOf(near)), 0.02, 1),
 								};
@@ -481,10 +491,7 @@ export const wireframe = (options: TPattern): IPatternMade => {
 						pen.dots(
 							[
 								{
-									at: [
-										spot[0] + aside[0] + asides[paint][0],
-										spot[1] + aside[1] + asides[paint][1],
-									],
+									at: [spot[0] + asides[paint][0], spot[1] + asides[paint][1]],
 									share: Math.max(1 - own.thinning * 0.88 * far, 1 / dotSizes),
 								},
 							],

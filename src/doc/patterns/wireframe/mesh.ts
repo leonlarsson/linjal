@@ -1,3 +1,4 @@
+import { mod } from "#/lib/math";
 import type { TVec3 } from "#/lib/vector3";
 
 /**
@@ -12,7 +13,51 @@ export interface IWireMesh {
 	faces: number[][];
 	/** Whether it has an inside nobody sees into, so only the faces turned this way hide anything. */
 	isClosed: boolean;
+	/** Where its rows come towards you: how many have gone by, and what they're made of. */
+	rolls?: IRolls;
 }
+
+interface IRolls {
+	gone: number;
+	/** After so many rows it's the same again. */
+	again: number;
+	rows: number;
+	across: number;
+	/** Whether each line is round a face of its own. */
+	isByFace?: boolean;
+}
+
+/** What a line goes by whichever row it has come to, and where along it a place is. */
+export const nameOfLine = ({ rolls, ways }: IWireMesh, way: number, place: number) => {
+	if (!rolls) {
+		return { line: way, piece: place, along: place, isEnd: false };
+	}
+
+	const { again, rows, across, isByFace } = rolls;
+
+	// What's at either end is always there, for the others to come out of and go into.
+	if (!isByFace && (way === 0 || way === rows)) {
+		return { line: 0, piece: place, along: place, isEnd: true };
+	}
+
+	const by = Math.floor(rolls.gone);
+	const face = isByFace ? way % ways.length : way - ways.length;
+
+	if (face >= 0) {
+		const row = mod(Math.floor(face / across) - by, again);
+
+		return {
+			line: ways.length + row * across + (face % across),
+			piece: place,
+			along: place,
+			isEnd: false,
+		};
+	}
+
+	return way <= rows
+		? { line: mod(way - by, again), piece: place, along: place, isEnd: false }
+		: { line: way, piece: mod(place - by, again), along: place - (rolls.gone - by), isEnd: false };
+};
 
 /** Corners in rows, joined along the rows and across them, each row or the whole of it closed if asked. */
 export const gridMesh = (
