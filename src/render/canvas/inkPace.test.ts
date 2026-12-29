@@ -16,9 +16,9 @@ const played = (
 	});
 
 describe("how finely marbling is drawn while it plays", () => {
-	it("is as fine as it gets on a quick card, and has fewer pixels on a slow one", () => {
+	it("is as fine as it gets on a quick card, and gives up pixels only on one that can't keep up", () => {
 		expect(played(newInkPace(), () => 0.8).at(-1)).toEqual({ fineness: 1, looks: 4 });
-		expect(played(newInkPace(), () => 5).at(-1)).toEqual({ fineness: 1, looks: 1 });
+		expect(played(newInkPace(), () => 12).at(-1)).toEqual({ fineness: 1, looks: 1 });
 		expect(played(newInkPace(), () => 40).at(-1)).toEqual({ fineness: 0.5, looks: 1 });
 	});
 
