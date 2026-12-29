@@ -40,11 +40,14 @@ const workerOf = (): Worker | null => {
 /**
  * How many workers make a moving pattern's frames.
  * Frames don't wait on each other, so a few make a loop that many times sooner.
- * One makes everything else.
+ * A phone has fewer: each takes memory, and it closes a page that takes too much.
  */
 const FRAME_WORKERS = Math.max(
 	1,
-	Math.min(4, (typeof navigator === "undefined" ? 2 : navigator.hardwareConcurrency) - 1),
+	Math.min(
+		isSmallDevice() ? 2 : 4,
+		(typeof navigator === "undefined" ? 2 : navigator.hardwareConcurrency) - 1,
+	),
 );
 
 /** How far back from the playhead a frame already made may stand in for the one not made yet. */

@@ -1,12 +1,20 @@
+import { isSmallDevice } from "./smallDevice";
+
 /**
  * A few workers with one queue, for pictures that don't wait on each other.
  * Where there are no workers, or none that can draw, the page makes them, one at a time.
  */
 
-/** The page keeps a core to itself, and what's in hand has a worker of its own already. */
+/**
+ * The page keeps a core to itself, and what's in hand has a worker of its own already.
+ * A phone has one: each takes memory, and it closes a page that takes too much.
+ */
 export const WORKERS = Math.max(
 	1,
-	Math.min(3, (typeof navigator === "undefined" ? 2 : navigator.hardwareConcurrency) - 1),
+	Math.min(
+		isSmallDevice() ? 1 : 3,
+		(typeof navigator === "undefined" ? 2 : navigator.hardwareConcurrency) - 1,
+	),
 );
 
 /** Why something that was asked for never came: it's no longer wanted. */
