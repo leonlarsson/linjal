@@ -2,7 +2,7 @@ import { mixColors } from "#/lib/color";
 import { clamp, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import { noiseField } from "../shared/noise";
-import { simplified } from "../shared/outlines";
+import { simplifiedLoop } from "../shared/outlines";
 import type { IRect, TPen } from "../shared/pen";
 
 import type { TFlux } from "./fluxSchema";
@@ -116,7 +116,7 @@ export const makeLight = (
 				draw: () => {
 					pen.through({ ...window, x: window.x + corner[0], y: window.y + corner[1] });
 					// A wide line hides more of a corner than a fine one.
-					const fewer = simplified(spots, Math.max(short * 0.0004, wide * 0.25));
+					const fewer = simplifiedLoop(spots, Math.max(short * 0.0004, wide * 0.25));
 					const there = fewer.map(([x, y]): TVec => [x + corner[0], y + corner[1]]);
 					pen.line(there, { color: shade, width: wide, name });
 				},
