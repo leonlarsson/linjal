@@ -1854,7 +1854,13 @@ const FINGERPRINTS: Record<string, string> = {
 	"scanlines.pictures hour 16": "dd513d9928fac97e",
 	"scanlines.pictures minute 41": "bc237b5887188f2b",
 	"scanlines.pictures size 2.11": "18fef0ac24f5b6bd",
+	"scanlines.pictures count 28, number 1": "6115f58499dc7086",
+	"scanlines.pictures count 28, number 2": "ab84c8a1d671cf54",
+	"scanlines.pictures count 28, number 3": "862e471ddc921f37",
+	"scanlines.pictures count 28, number 4": "16cb3b8e141ec38d",
+	"scanlines.pictures count 28, number 5": "568c5c5775dbc21a",
 	"scanlines.pictures count 28": "bd7f47ac9f5f2743",
+	"scanlines.pictures count 9, number 1": "9b4dd22216595b11",
 	"scanlines.pictures count 9": "6f7f4f1d40d3e97f",
 	"scanlines.pictures count 18": "604fa8fece031020",
 	"scanlines.pictures count 17": "71038e360ce1d66b",
@@ -7158,11 +7164,17 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting scanlines.pictures size at 0.15": "8a15977208eef426",
 	"setting scanlines.pictures size at 0.4": "18fef0ac24f5b6bd",
 	"setting scanlines.pictures size at 0.85": "8a15977208eef426",
+	"setting scanlines.pictures thickness, number 1 at 0.15": "fc7328d247fc8c1e",
 	"setting scanlines.pictures thickness at 0.15": "ebd239496946ec2a",
+	"setting scanlines.pictures thickness, number 1 at 0.4": "eaaca26038b855af",
 	"setting scanlines.pictures thickness at 0.4": "db3ccbf2f10fc3ee",
+	"setting scanlines.pictures thickness, number 1 at 0.85": "fc7328d247fc8c1e",
 	"setting scanlines.pictures thickness at 0.85": "ebd239496946ec2a",
+	"setting scanlines.pictures angle, number 1 at 0.15": "3b0b8d115f5882a7",
 	"setting scanlines.pictures angle at 0.15": "9dfc6d6dd8e88ad9",
+	"setting scanlines.pictures angle, number 1 at 0.4": "1f84a21f99c01ffe",
 	"setting scanlines.pictures angle at 0.4": "07e0898965fbf3d9",
+	"setting scanlines.pictures angle, number 1 at 0.85": "3b0b8d115f5882a7",
 	"setting scanlines.pictures angle at 0.85": "9dfc6d6dd8e88ad9",
 	"setting scanlines.pictures strength at 0.15": "b718f01326dd3f91",
 	"setting scanlines.pictures strength at 0.4": "7d646d67d675038d",
@@ -8887,6 +8899,21 @@ const REPEATING_FINGERPRINTS: Record<string, string> = {
 };
 
 /** What's drawn, a kind at a time, with the grids together after them. */
+/**
+ * The same with a name each, since a fingerprint goes by it.
+ * Of those that share a name the last keeps it, and the ones before it are numbered.
+ */
+const eachNamed = <T>(all: [string, T][]) =>
+	all.map(([name, one], index): [string, T] => {
+		const isLast = !all.slice(index + 1).some(([other]) => other === name);
+		const before = all.slice(0, index).filter(([other]) => other === name).length;
+
+		return [isLast ? name : `${name}, number ${before + 1}`, one];
+	});
+
+const STILL_ONES = eachNamed(PICTURES);
+const MOVING_ONES = eachNamed(MOVING);
+
 const byKind = <T>(all: T[], pictureOf: (one: T) => IPatternPicture): [string, T[]][] => {
 	const kinds = new Map<string, T[]>();
 
@@ -9018,7 +9045,7 @@ describe("what links draw", () => {
 		).toBe(FINGERPRINTS_VERSION);
 	});
 
-	it.each(byKind(inThisPart(PICTURES), ([, picture]) => picture))(
+	it.each(byKind(inThisPart(STILL_ONES), ([, picture]) => picture))(
 		"%s stays as it was for this version of the generator",
 		{ timeout: 180_000 },
 		(_kind, pictures) => {
@@ -9052,7 +9079,7 @@ describe("what links draw", () => {
 		}
 	});
 
-	it.each(byKind(inThisPart(MOVING), ([, held]) => movingAt(held, MOMENTS[0])))(
+	it.each(byKind(inThisPart(MOVING_ONES), ([, held]) => movingAt(held, MOMENTS[0])))(
 		"%s moves as it did, at moments through each moving link's loop",
 		{ timeout: 180_000 },
 		(_kind, links) => {
@@ -9083,7 +9110,9 @@ describe("what links draw", () => {
 	);
 
 	itOnce("has a moving link for every fingerprint of one", () => {
-		const now = new Set(MOVING.flatMap(([name]) => MOMENTS.map((share) => `${name} at ${share}`)));
+		const now = new Set(
+			MOVING_ONES.flatMap(([name]) => MOMENTS.map((share) => `${name} at ${share}`)),
+		);
 		expect(Object.keys(MOVING_FINGERPRINTS).filter((name) => !now.has(name))).toEqual([]);
 	});
 
