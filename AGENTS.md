@@ -48,7 +48,7 @@ What the app is known to lack is in `docs/code/known-gaps.md`.
 | Command | What it does |
 |---|---|
 | `pnpm dev` | Dev server on http://localhost:3100 |
-| `pnpm test` | Vitest unit tests (`src/**/*.test.ts`) |
+| `pnpm test` | Vitest unit tests (`src/**/*.test.ts`); a file that takes minutes is split into parts that run at once (`vitest.config.ts`, `src/testParts.ts`) |
 | `pnpm e2e` | Playwright end-to-end tests (`e2e/*.spec.ts`) against the dev server |
 | `pnpm bench` | The performance bench (`e2e/bench/`): what frames of panning, zooming, selecting, playing and editing cost, a slider dragged on the patterns page, and making every kind of pattern; see `PERFORMANCE.md` |
 | `pnpm examples` | Checks the pattern examples and writes the list in `examples/patterns/README.md`; run it after adding one |

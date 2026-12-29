@@ -8,8 +8,14 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request stops the checks of the one before.
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 jobs:
-  checks:
+  code:
+    name: Lint, format and types
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,6 +35,34 @@ jobs:
       - name: Types
         run: pnpm typecheck
 
-      - name: Unit tests
-        run: pnpm test
+  tests:
+    name: Unit tests (${{ matrix.share }} of 5)
+    runs-on: ubuntu-latest
+    strategy:
+      # One that fails doesn't hide what else does.
+      fail-fast: false
+      matrix:
+        share: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
 
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Unit tests
+        run: pnpm test --shard ${{ matrix.share }}/5
+
+  # One answer for all of the above.
+  checks:
+    if: always()
+    needs: [code, tests]
+    runs-on: ubuntu-latest
+    steps:
+      - if: needs.code.result != 'success' || needs.tests.result != 'success'
+        run: exit 1

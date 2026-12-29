@@ -15,6 +15,7 @@ import { addressOfExample } from "#/doc/patterns/pages";
 import { paintPixelLand } from "#/doc/patterns/pixelLand/pixelLand";
 import { APP_URL } from "#/lib/app";
 import { FULL_HD } from "#/lib/size";
+import { inThisPart, itOnce } from "#/testParts";
 
 import { DEFAULT_GRID, docOfPicture, patternFromLink } from "../patterns/patternLink";
 
@@ -74,31 +75,34 @@ const readmeOf = (examples: IPatternExample[]) =>
 const BOX = { minX: 0, minY: 0, maxX: 640, maxY: 360 };
 
 describe("the pattern examples", () => {
-	it("are all offered, each file by itself", () => {
+	itOnce("are all offered, each file by itself", () => {
 		expect(PATTERN_EXAMPLES.map((one) => one.id).sort()).toEqual([...NAMES].sort());
 		expect(new Set(PATTERN_EXAMPLES.map((one) => one.name)).size).toBe(NAMES.length);
 	});
 
-	it.each(NAMES)("%s opens as it's listed, at the size examples are made for", (name) => {
-		const picture = pictureOf(name);
-		const file = fileOf(name);
-		expect(file.name, `${name}.json has no name`).toBeTruthy();
-		expect(file.note, `${name}.json has no note`).toBeTruthy();
-		expect(PATTERN_KINDS.map((kind) => kind.id)).toContain(file.pattern?.kind);
-		expect(picture).toMatchObject(FULL_HD);
-		const example = PATTERN_EXAMPLES.find((one) => one.id === name);
-		expect(example?.settings).toEqual(picture?.settings);
-		expect(example?.kind).toBe(picture?.settings.kind);
-		expect(example?.seconds).toBe(picture?.motion?.duration ?? 0);
-	});
+	it.each(inThisPart(NAMES))(
+		"%s opens as it's listed, at the size examples are made for",
+		(name) => {
+			const picture = pictureOf(name);
+			const file = fileOf(name);
+			expect(file.name, `${name}.json has no name`).toBeTruthy();
+			expect(file.note, `${name}.json has no note`).toBeTruthy();
+			expect(PATTERN_KINDS.map((kind) => kind.id)).toContain(file.pattern?.kind);
+			expect(picture).toMatchObject(FULL_HD);
+			const example = PATTERN_EXAMPLES.find((one) => one.id === name);
+			expect(example?.settings).toEqual(picture?.settings);
+			expect(example?.kind).toBe(picture?.settings.kind);
+			expect(example?.seconds).toBe(picture?.motion?.duration ?? 0);
+		},
+	);
 
 	// `pnpm examples` writes it.
-	it("are listed in their README, which is written from the files", async () => {
+	itOnce("are listed in their README, which is written from the files", async () => {
 		await expect(readmeOf(PATTERN_EXAMPLES)).toMatchFileSnapshot(`../../../${FOLDER}/README.md`);
 	});
 
 	// `pnpm examples` adds the new ones. Links to them are out there, so none is ever taken off.
-	it("lead somewhere from every id there's been", async () => {
+	itOnce("lead somewhere from every id there's been", async () => {
 		const file = `${FOLDER}/public-ids.txt`;
 		const listed = readFileSync(file, "utf8").split("\n").filter(Boolean);
 
@@ -116,7 +120,7 @@ describe("the pattern examples", () => {
 		await expect(`${[...all].sort().join("\n")}\n`).toMatchFileSnapshot(`../../../${file}`);
 	});
 
-	it("are each settings of their own", () => {
+	itOnce("are each settings of their own", () => {
 		const nameBySettings = new Map<string, string>();
 
 		for (const { id, settings } of PATTERN_EXAMPLES) {
@@ -129,11 +133,13 @@ describe("the pattern examples", () => {
 
 // Settled by eye, pixel by pixel: whatever's added to the kind, these two don't change.
 describe("the two lakes", () => {
-	it.each([
-		["mountain-lake", 0, "aeb30c031774"],
-		["mountain-lake", 80 / 192, "05f51fd54a39"],
-		["forest-shore", 0, "84fbdb5ee967"],
-	])("%s is drawn as it was, %f of the way round", (name, flowShift, print) => {
+	it.each(
+		inThisPart([
+			["mountain-lake", 0, "aeb30c031774"],
+			["mountain-lake", 80 / 192, "05f51fd54a39"],
+			["forest-shore", 0, "84fbdb5ee967"],
+		] as const),
+	)("%s is drawn as it was, %f of the way round", (name, flowShift, print) => {
 		const settings = PATTERN_EXAMPLES.find((one) => one.id === name)?.settings;
 		const box = { minX: 0, minY: 0, maxX: 1920, maxY: 1080 };
 		const { pixels, palette } = paintPixelLand({
@@ -148,14 +154,14 @@ describe("the two lakes", () => {
 });
 
 describe("the moving pattern examples", () => {
-	it("are there, and are only those with a motion", () => {
+	itOnce("are there, and are only those with a motion", () => {
 		expect(MOVING_EXAMPLES.length).toBeGreaterThan(0);
 		expect(MOVING_EXAMPLES.map((one) => one.id).sort()).toEqual(
 			NAMES.filter((name) => fileOf(name).motion).sort(),
 		);
 	});
 
-	it.each(MOVING_EXAMPLES.map((one) => one.id))(
+	it.each(inThisPart(MOVING_EXAMPLES).map((one) => one.id))(
 		"%s loops without a jump, and nothing drops out frame to frame",
 		(name) => {
 			const example = PATTERN_EXAMPLES.find((one) => one.id === name);
@@ -190,7 +196,7 @@ describe("the moving pattern examples", () => {
 		},
 	);
 
-	it.each(MOVING_EXAMPLES.map((one) => one.id))(
+	it.each(inThisPart(MOVING_EXAMPLES).map((one) => one.id))(
 		"%s has the same shapes under the same ids all the way, so what's selected stays so",
 		{ timeout: 60_000 },
 		(name) => {
@@ -234,7 +240,7 @@ describe("the moving pattern examples", () => {
 	);
 
 	// Whatever they're called, since anyone can rename a shape, and a copy is called one.
-	it.each(MOVING_EXAMPLES.map((one) => one.id))(
+	it.each(inThisPart(MOVING_EXAMPLES).map((one) => one.id))(
 		"%s keeps the same ids when it's duplicated and its shapes are renamed",
 		{ timeout: 60_000 },
 		(name) => {
@@ -255,21 +261,24 @@ describe("the moving pattern examples", () => {
 		},
 	);
 
-	it("vortex keeps every ray's color, on the frames where one touches itself at the edge", () => {
-		const vortex = PATTERN_EXAMPLES.find((one) => one.id === "vortex");
-		const box = { minX: 0, minY: 0, maxX: 1920, maxY: 1080 };
+	itOnce(
+		"vortex keeps every ray's color, on the frames where one touches itself at the edge",
+		() => {
+			const vortex = PATTERN_EXAMPLES.find((one) => one.id === "vortex");
+			const box = { minX: 0, minY: 0, maxX: 1920, maxY: 1080 };
 
-		for (const frame of [156, 189, 196, 224, 256, 284, 291, 324]) {
-			const settings = vortex && settingsAt(vortex.settings, vortex.motion, frame / 30);
-			const [mesh] = makePattern({ ...DEFAULT_PATTERN, ...settings, box }).shapes;
-			const surfaces = freshTopologyOf(mesh).surfaces;
-			expect(surfaces.length).toBeGreaterThan(30);
-			expect(
-				surfaces.filter(({ key }) => !mesh.surfaces[key]).length,
-				`rays without a color on frame ${frame}`,
-			).toBe(0);
-		}
-	});
+			for (const frame of [156, 189, 196, 224, 256, 284, 291, 324]) {
+				const settings = vortex && settingsAt(vortex.settings, vortex.motion, frame / 30);
+				const [mesh] = makePattern({ ...DEFAULT_PATTERN, ...settings, box }).shapes;
+				const surfaces = freshTopologyOf(mesh).surfaces;
+				expect(surfaces.length).toBeGreaterThan(30);
+				expect(
+					surfaces.filter(({ key }) => !mesh.surfaces[key]).length,
+					`rays without a color on frame ${frame}`,
+				).toBe(0);
+			}
+		},
+	);
 });
 
 describe("examples as a list", () => {
@@ -278,7 +287,7 @@ describe("examples as a list", () => {
 		...more,
 	});
 
-	it("takes a file with nothing in it but a link's JSON", () => {
+	itOnce("takes a file with nothing in it but a link's JSON", () => {
 		const [example] = examplesOf({
 			"../x/night-tide.json": fileOfKind("waves", {
 				motion: { duration: 8, tracks: [{ property: "angle" }] },
@@ -299,18 +308,21 @@ describe("examples as a list", () => {
 		}
 	});
 
-	it("is found by how dark it is: by its ground for marks and lines, by all its colors for the rest", () => {
-		const list = examplesOf({
-			"lines.json": fileOfKind("flow"),
-			"tiles.json": fileOfKind("triangles"),
-		});
-		expect(list.map((one) => [one.id, one.words.includes("dark")])).toEqual([
-			["tiles", false],
-			["lines", true],
-		]);
-	});
+	itOnce(
+		"is found by how dark it is: by its ground for marks and lines, by all its colors for the rest",
+		() => {
+			const list = examplesOf({
+				"lines.json": fileOfKind("flow"),
+				"tiles.json": fileOfKind("triangles"),
+			});
+			expect(list.map((one) => [one.id, one.words.includes("dark")])).toEqual([
+				["tiles", false],
+				["lines", true],
+			]);
+		},
+	);
 
-	it("comes in the order of the kinds, by name within one", () => {
+	itOnce("comes in the order of the kinds, by name within one", () => {
 		const list = examplesOf({
 			"b.json": fileOfKind("flow"),
 			"z.json": fileOfKind("triangles"),
@@ -319,25 +331,28 @@ describe("examples as a list", () => {
 		expect(list.map((one) => one.id)).toEqual(["z", "a", "b"]);
 	});
 
-	it("has a row for a kind: four at most, moving among still, the one in hand always there", () => {
-		const list = examplesOf(
-			Object.fromEntries(
-				[...Array(9).keys()].map((n) => [
-					`e${n}.json`,
-					fileOfKind("flow", n > 6 ? { motion: { duration: 4, tracks: [{}] } } : {}),
-				]),
-			),
-		);
-		const row = rowOfExamples(list, null);
-		expect(row).toHaveLength(4);
-		expect(row.some((one) => one.seconds > 0)).toBe(true);
-		const last = list.find((one) => !row.includes(one)) ?? null;
-		expect(rowOfExamples(list, last)).toHaveLength(4);
-		expect(rowOfExamples(list, last)).toContain(last);
-		expect(rowOfExamples([], last)).toEqual([]);
-	});
+	itOnce(
+		"has a row for a kind: four at most, moving among still, the one in hand always there",
+		() => {
+			const list = examplesOf(
+				Object.fromEntries(
+					[...Array(9).keys()].map((n) => [
+						`e${n}.json`,
+						fileOfKind("flow", n > 6 ? { motion: { duration: 4, tracks: [{}] } } : {}),
+					]),
+				),
+			);
+			const row = rowOfExamples(list, null);
+			expect(row).toHaveLength(4);
+			expect(row.some((one) => one.seconds > 0)).toBe(true);
+			const last = list.find((one) => !row.includes(one)) ?? null;
+			expect(rowOfExamples(list, last)).toHaveLength(4);
+			expect(rowOfExamples(list, last)).toContain(last);
+			expect(rowOfExamples([], last)).toEqual([]);
+		},
+	);
 
-	it("knows the one in hand, whatever the loop's length, until something is changed", () => {
+	itOnce("knows the one in hand, whatever the loop's length, until something is changed", () => {
 		const [example] = MOVING_EXAMPLES;
 		const { settings, motion } = example;
 		const inHand = (...held: [typeof settings, typeof motion?]) =>
@@ -349,7 +364,7 @@ describe("examples as a list", () => {
 		expect(inHand({ ...settings, seed: settings.seed + 1 }, motion)).toBeNull();
 	});
 
-	it("mixes families and kinds, however many there are of one", () => {
+	itOnce("mixes families and kinds, however many there are of one", () => {
 		const list = examplesOf(
 			Object.fromEntries(
 				[...Array(12).keys()].flatMap((n) => [
