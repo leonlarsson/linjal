@@ -39,9 +39,10 @@ uniform vec2 uneven;
 uniform int seed;
 uniform int taps;
 uniform bool isRough;
-/** How far apart a pixel's two sides lay on the water before it was combed, in pixels. */
+/** How many times further apart a pixel's two sides lay on the water before it was combed. */
 float maxStretch = 0.0;
-const float STREAKED = 10.0;
+/** So far apart that ink is drawn out thinner than a pixel, or near it: the closer it's seen, the less there is. */
+const float STREAKED = 1.0 / 64.0;
 /** Whether an edge with light on one side and shade on the other runs through the pixel. */
 bool isOnLitEdge = false;
 out vec4 color;
@@ -285,7 +286,7 @@ void main() {
 		sum += inkOnSheet((toSheet * vec3(pixel + off, 1.0)).xy);
 	}
 	// Streaks finer than a pixel show as dots unless they're looked at in many places, and lit edges as steps.
-	bool isFine = maxStretch > STREAKED || (isOnLitEdge && taps < 4);
+	bool isFine = maxStretch * pixelSize > STREAKED || (isOnLitEdge && taps < 4);
 	int more = isFine && !isRough ? 3 * taps : 0;
 	for (int i = 0; i < more; i++) {
 		vec2 off = fract((float(i) + 0.5) * vec2(0.7548777, 0.5698403)) - 0.5;
