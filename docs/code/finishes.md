@@ -35,14 +35,23 @@ Where: `doc/finishes/finishAscii.ts`.
 Characters are typed after what's printed and before a screen: the picture is read the same way, two places by two for each character, and typed by how far each place is from the picture's ground, with the sets, cells and strays of the ASCII kind (`doc/finishes/asciiCharacters.ts`, shared by both).
 It's judged by the picture's colors as set, never by those in it at the moment, or a loop would flicker.
 
-### Ribbed glass
+### Glass
 
-Where: `doc/finishes/finishGlass.ts`.
+Where: `doc/finishes/finishGlass.ts`, `doc/finishes/glass/`.
 
-Ribbed glass is the one finish that isn't draw groups: ribs are the same all along their length, so a pane (`IDrawLayer`'s `glass`) only says where they meet and how far one bends what's behind it.
+Glass is the one finish that isn't draw groups: ribs are the same all along their length, so a pane (`IDrawLayer`'s `glass`) only says where they meet and how far one bends what's behind it.
 Everything it's in front of is drawn once, and then each pixel looks up which part of that it shows: by the graphics card, in one go (`render/canvas/glassShader.ts`, WebGL onto a canvas of its own that's put on the page's), or strip by strip in canvas calls where a browser has none (`render/canvas/drawGlass.ts`, from `glassPasses()`).
 The two have to look alike, so what a rib does (`SEEN`, `shadeAt()`, `shineAt()`) is changed in both.
 What's behind it is kept between drawings (`behindGlassOf()`), so sliding ribs or a dragged slider cost the same over any pattern.
+
+Which glass it is (`glass`) is one choice, and bend, blur, frost, color split, shine and shade are shared by all.
+A pane of plain ribs says only that. Any other carries `more`: ribs that swing or go in rings round places (`way`), or a glass cut into pieces (`cut`).
+What a cut glass does is one function each in `doc/finishes/glass/glassCuts.ts`: given a place, counted in pieces, it says how far off that place is seen from and how light falls on it.
+The graphics card runs the same functions from `render/canvas/glassCutShader.ts`, written out line for line, and a browser without one runs the first a pixel at a time (`render/canvas/drawGlassPixels.ts`). Change both; an end-to-end test draws every glass both ways and compares them.
+
+A new glass is a name in `CUT_GLASSES`, its function in both files, its place in `CUTS` (how large a piece is) and `MOST_MOVED` (how far off it can show, which a unit test checks), and its settings and name in `doc/finishes/finishKinds/glass.ts`.
+It takes everything it throws from whole numbers (`thrownFor()`), since each graphics card rounds a sine its own way, and moves by `phase` in whole turns only, so a loop closes.
+The middles of rings are a list (`doc/finishes/finishRings.ts`), placed on the picture as lamps are.
 
 SVG, CSS and PDF get it as a picture (`render/exports/layerPicture.ts`), an animated SVG leaves it out and the export dialog says so.
 
@@ -85,7 +94,7 @@ They're the whole picture's: over all of a grid and not each tile (`finishSheetO
 
 ### Finishes that move
 
-Some settings are for motion, and close their loop: `shift` of a grain (twelve throws a turn; the Live grain preset), `shift` of a split (its colors go round each other; Color orbit), of characters (typed over and back; Retype) and of glass (a rib on at each whole one; Slide glass), and a lamp's place (Move light).
+Some settings are for motion, and close their loop: `shift` of a grain (twelve throws a turn; the Live grain preset), `shift` of a split (its colors go round each other; Color orbit), of characters (typed over and back; Retype) and of glass (ribs are a rib on at each whole one, other glass is back where it was; Move glass), and a lamp's place (Move light).
 
 ### What's kept between drawings
 

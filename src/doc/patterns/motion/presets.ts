@@ -23,10 +23,11 @@ import {
 	FLICKER,
 	firstLampOf,
 	flickerTurnsIn,
-	glassRibsIn,
+	glassTurnsIn,
 	going,
 	grainTurnsIn,
 	isNear,
+	isRibsOfGlass,
 	LAND_DAY,
 	lapsOf,
 	orbitTurnsIn,
@@ -37,6 +38,7 @@ import {
 	swaying,
 	sweepOrLine,
 	typingTurnsIn,
+	whyNoMovingGlass,
 } from "./movements";
 import { settingValue } from "./patternMotion";
 import type { IPatternMotionPreset } from "./presetTypes";
@@ -631,8 +633,8 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 	},
 	{
 		id: "glass",
-		name: "Slide glass",
-		hint: "The ribs slide along over the picture, which stays where it is.",
+		name: "Move glass",
+		hint: "Ribs slide along, drops run down and the pieces of other glass tilt. The picture stays.",
 		property: "finishes.glass1.shift",
 		propertyIn: ({ finishes }) => {
 			const glass = finishes.find(({ kind }) => kind === "glass");
@@ -640,24 +642,22 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			return glass ? `finishes.${glass.id}.shift` : null;
 		},
 		whyOff: (settings) =>
-			isRepeating(settings)
-				? "A tile that repeats has no finishes."
-				: settings.finishes.some(({ kind }) => kind === "glass")
-					? null
-					: "Needs glass: add Ribbed glass under Finish.",
-		// A rib on every two seconds, whatever the loop's length.
+			isRepeating(settings) ? "A tile that repeats has no finishes." : whyNoMovingGlass(settings),
+		// A rib on every two seconds, whatever the loop's length, or a turn of other glass every six.
 		trackFor: (settings, duration, { speed }) => {
 			const glass = settings.finishes.find((one) => one.kind === "glass");
 
 			return evenly(
 				`finishes.${glass?.id}.shift`,
 				glass?.shift ?? 0,
-				speed * glassRibsIn(duration),
+				speed * glassTurnsIn(duration, !glass || isRibsOfGlass(glass)),
 				duration,
 			);
 		},
-		tuneOf: (track, _settings, duration) => {
-			const speed = lapsOf(track, duration, glassRibsIn(duration));
+		tuneOf: (track, { finishes }, duration) => {
+			const glass = finishes.find((one) => one.kind === "glass");
+			const turns = glassTurnsIn(duration, !glass || isRibsOfGlass(glass));
+			const speed = lapsOf(track, duration, turns);
 
 			return speed === null ? null : { speed, amount: 0 };
 		},

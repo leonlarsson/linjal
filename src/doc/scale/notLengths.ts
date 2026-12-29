@@ -84,6 +84,19 @@ const FINISH_NUMBERS = [
 	"softness",
 	"turn",
 	"unevenness",
+	"swing",
+	"swingLength",
+	"rings.*.x",
+	"rings.*.y",
+	"edgeWidth",
+	"rowShift",
+	"pointedness",
+	"facetCount",
+	"variety",
+	"rainAmount",
+	"wind",
+	"lightAngle",
+	"frost",
 ];
 
 const finishNumbersIn = (list: string) => FINISH_NUMBERS.map((path) => `${list}.*.${path}`);

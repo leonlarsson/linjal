@@ -96,6 +96,33 @@ export const FINISH_LOOKS: IFinishLook[] = [
 	look("glass", "Ribbed glass", "Seen through the ribbed glass of a shower door.", [
 		{ id: "glass1", kind: "glass" },
 	]),
+	look("glassWave", "Wavy glass", "Ribs that swing from side to side.", [
+		{ id: "glass1", kind: "glass", size: 48, swing: 1.6, swingLength: 13 },
+	]),
+	look("glassRings", "Bullseye glass", "Rings of ribbed glass round a middle.", [
+		{ id: "glass1", kind: "glass", glass: "rings", size: 60 },
+	]),
+	look("glassBlocks", "Glass blocks", "A wall of thick square blocks.", [
+		{ id: "glass1", kind: "glass", glass: "blocks", size: 75, softness: 3 },
+	]),
+	look("glassHammered", "Hammered glass", "Uneven dimples, each a small lens.", [
+		{ id: "glass1", kind: "glass", glass: "hammered", size: 72 },
+	]),
+	look("glassScales", "Fish scales", "Rows of scales with the light on their rims.", [
+		{ id: "glass1", kind: "glass", glass: "scales", size: 96, softness: 3 },
+	]),
+	look("glassPrism", "Prism", "Cut in diamonds, each face looking another way.", [
+		{ id: "glass1", kind: "glass", glass: "prism", size: 72, softness: 3 },
+	]),
+	look("glassCrackle", "Cracked glass", "Broken in pieces with bright cracks between.", [
+		{ id: "glass1", kind: "glass", glass: "crackle", size: 80, softness: 3 },
+	]),
+	look("glassRain", "Rainy window", "Drops run down and draw the picture with them.", [
+		{ id: "glass1", kind: "glass", glass: "rain", size: 80, shine: 0.6 },
+	]),
+	look("glassFrosted", "Frosted glass", "Soft shapes behind a rough face.", [
+		{ id: "glass1", kind: "glass", glass: "frosted", softness: 6, frost: 0.15 },
+	]),
 	look("screen", "RGB screen", "Shown as a screen does from close by, in red, green and blue.", [
 		{ id: "screen1", kind: "screen" },
 		{

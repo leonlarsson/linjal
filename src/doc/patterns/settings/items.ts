@@ -109,6 +109,7 @@ export interface IPlacedList extends IItemList {
 		| "faults"
 		| "lamps"
 		| "splitMiddles"
+		| "glassRings"
 		| "figures"
 		| "lightRows"
 		| "glassLights"

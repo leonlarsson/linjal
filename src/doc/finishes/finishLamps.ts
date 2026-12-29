@@ -8,6 +8,7 @@ import { type TOwnSetting } from "../patterns/settings/kinds";
 import { isRepeating } from "../patterns/shared/repeats/whyNoRepeat";
 
 import { amount, type IFinishColor, share, type TFinishOf } from "./finishKinds/kindParts";
+import { placedRingsOf } from "./finishRings";
 import { FinishLampSchema, type TFinish } from "./finishSchema";
 import { hasSplitMiddle } from "./finishSplit";
 
@@ -174,7 +175,9 @@ const splitMiddlesOf = ({ finishes }: Pick<TPatternSettings, "finishes">): IPlac
 export const allPlacedOf = (settings: TPatternSettings, picture?: ISize): IPlacedList[] => {
 	const ofFinishes = isRepeating(settings)
 		? []
-		: [placedLampsOf(settings), splitMiddlesOf(settings)].filter((one) => one !== null);
+		: [placedLampsOf(settings), splitMiddlesOf(settings), placedRingsOf(settings)].filter(
+				(one) => one !== null,
+			);
 
 	return [...placedListsOf(settings, picture), ...ofFinishes];
 };
