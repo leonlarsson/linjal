@@ -195,7 +195,7 @@ export const cutterOf = (
 					(turned > 0.008 && turned * (long + step) > depth * bend)
 				) {
 					// Each laps a little over the next, so no line shows between them.
-					const lap = Math.min((short * 0.0015) / (step || 1), 1);
+					const lap = Math.min((short * 0.006) / (step || 1), 1);
 					run.push([lerp(last[0], next[0], lap), lerp(last[1], next[1], lap)]);
 					end();
 				}
@@ -299,7 +299,7 @@ export const cutterOf = (
 			for (const wall of walls) {
 				// It starts a little under the top, or what's below would show as a line between them.
 				const [nx, ny] = wall.normal;
-				const lap = Math.max(far, short * 0.0008);
+				const lap = Math.max(far, short * 0.002);
 				const under = wall.spots.map(([x, y]): TVec => [x - nx * lap, y - ny * lap]);
 				const outline = [...under, ...moved(wall.spots, depth).reverse()];
 				const bounds = boundsOf(outline);
