@@ -6,6 +6,7 @@ import { CoralSchema } from "./coral/coralSchema";
 import { DitherSchema } from "./dither/ditherSchema";
 import { EngravingSchema } from "./engraving/engravingSchema";
 import { FiguresSchema } from "./figures/figureSchema";
+import { FoldedSchema } from "./folded/foldedSchema";
 import { GlassLightsSchema } from "./glassLights/glassLightSchema";
 import { GrowthSchema } from "./growth/growthSchema";
 import { partsOfStyle } from "./guilloche/guillocheLook";
@@ -85,6 +86,7 @@ export const DEFAULT_PATTERN: Omit<TPattern, "box"> = {
 	growth: GrowthSchema.parse({}),
 	split: SplitSchema.parse({}),
 	lightBars: LightBarsSchema.parse({}),
+	folded: FoldedSchema.parse({}),
 	glassLights: GlassLightsSchema.parse({}),
 	ascii: AsciiSchema.parse({}),
 	readouts: ReadoutsSchema.parse({}),

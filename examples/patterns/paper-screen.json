@@ -1,0 +1,89 @@
+{
+	"name": "Paper Screen",
+	"note": "A folding screen in ruled lines, which shimmer where one panel stands before another.",
+	"v": 30,
+	"pattern": {
+		"kind": "folded",
+		"variant": "screen",
+		"seed": 9,
+		"size": 9,
+		"colors": [
+			"#eed6b0",
+			"#231f20",
+			"#1f6aa5",
+			"#c8503c",
+			"#3f8f7f"
+		],
+		"folded": {
+			"above": 0.42,
+			"wear": 0.18,
+			"shake": 0.08,
+			"washed": 0,
+			"dealsScreens": false,
+			"screens": [
+				{
+					"id": "s1",
+					"x": 0.5,
+					"y": 0.5,
+					"width": 1.62,
+					"height": 0.54,
+					"panelCount": 9,
+					"depth": 0.55,
+					"overlap": 0.85,
+					"unevenness": 0.55
+				}
+			],
+			"dealsFillings": false,
+			"fillings": [
+				{
+					"id": "f1",
+					"kind": "levels",
+					"share": 1,
+					"colorNumber": 4
+				},
+				{
+					"id": "f2",
+					"kind": "levels",
+					"share": 0.7,
+					"colorNumber": 3
+				},
+				{
+					"id": "f3",
+					"kind": "uprights",
+					"share": 0.35,
+					"colorNumber": 2
+				},
+				{
+					"id": "f4",
+					"kind": "none",
+					"share": 0.3,
+					"colorNumber": 2
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

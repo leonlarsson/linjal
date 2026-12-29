@@ -496,6 +496,20 @@ letters are gathered into a shape to a character, so whatever may say another nu
 What stands on the shore is placed by the water at rest, so a tide moves only the water.
 The letters are faces of the dots' `character` (`face`, outlines baked by `scripts/bake-characters.mjs`).
 
+## Folded
+
+Where: `doc/patterns/folded/folded.ts`, `doc/patterns/folded/plan.ts`, `doc/patterns/folded/foldedDeals.ts`.
+
+A strip is laid out from above first (`planOf()`): where each fold is on the floor, and nothing of how tall or what's drawn.
+Every panel keeps its length however far it's folded, so folding one up looks like paper and not like a picture squeezed.
+Then the floor is seen from `above`, and a panel is a way from a place on it (across, up) to a place in the picture (`IPanel.at`).
+Everything drawn on a panel is given in the panel's own places, the breaks in a line and its shake too, so they stay on the paper as it moves.
+What's thrown for a panel goes by its strip and its place in it (`key`), never by the order they're drawn in.
+Panels are put in order from far to near only when they're solid: see-through ones look the same in any order, and an order that changes blinks.
+The shimmer where panels overlap is nothing but their lines crossing.
+Colors are laid over each other as ink is on light paper, and as light is on dark.
+A style is a list of strips (`FOLDED_SCENES`), dealt from the seed until someone changes one, and so are the fillings.
+
 ## Coral
 
 Where: `doc/patterns/coral/coral.ts`, `doc/patterns/coral/coralGrowth.ts`.

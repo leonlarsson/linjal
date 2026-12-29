@@ -139,6 +139,15 @@ const OFFERED: IOffered[] = [
 			["disc", 3, { scale: 0.3, x: 0.12, y: -0.12 }],
 		],
 	},
+	{
+		id: "paper-moon",
+		name: "Paper Moon",
+		set: "primary",
+		inks: [
+			["disc", 0, { scale: 0.66, x: 0.1, y: -0.08 }],
+			["folding-screen", 1],
+		],
+	},
 ];
 
 const printOf = ({ set, inks }: IOffered): TOverprint => {

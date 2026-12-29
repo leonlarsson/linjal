@@ -265,6 +265,13 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Stemware](https://linjal.app/patterns/split-color/stemware)** (Split color, Mesh): One goblet as an open mesh you see through (`showsFarSide`), in two colors set far apart (`distance` 0.13): where both lie the lines turn white, and what they share is a figure of its own. Wide cells and thin lines keep it easy on the eye.
 - **[Three minds](https://linjal.app/patterns/split-color/three-minds)** (Split color, Scribble, 16 s): A knot whose colors don't part to the side but in depth: each is turned further than the last (`turnLag`), and none is shifted (`distance` 0).
 - **[Wrung out](https://linjal.app/patterns/split-color/wrung-out)** (Split color, Scribble, 18 s): A ball in straight pieces, four corners to a turn, wrung (`wring`) and rippled (`rippleDepth`): three sliders and it's something nobody planned.
+- **[City Walls](https://linjal.app/patterns/folded/city-walls)** (Folded, Maze, 40 s): Five walls, one inside the other, each turning at a pace of its own.
+- **[Concertina](https://linjal.app/patterns/folded/concertina)** (Folded, Accordion, 18 s): Black on white, folded so tight that the lines run together.
+- **[Hat Boxes](https://linjal.app/patterns/folded/hat-boxes)** (Folded, Tower): Five boxes stacked a little askew, in chalk on a green board.
+- **[Paper Screen](https://linjal.app/patterns/folded/paper-screen)** (Folded, Screen, 16 s): A folding screen in ruled lines, which shimmer where one panel stands before another.
+- **[Paper Town](https://linjal.app/patterns/folded/paper-town)** (Folded, Village): Small houses with arched doors, folded out of brick red paper, with long pale shadows.
+- **[Tape Loop](https://linjal.app/patterns/folded/tape-loop)** (Folded, Ribbon, 14 s): A long ribbon on its way past, leaving a little of itself behind.
+- **[Tinted Pages](https://linjal.app/patterns/folded/tinted-pages)** (Folded, Book, 36 s): A book stood open all the way round, its pages of colored glass.
 - **[A few lines home](https://linjal.app/patterns/circuit-board/a-few-lines-home)** (Circuit board, A few traces, 9 s): Next to nothing: a bundle of traces and the light on them.
 - **[Board with a hole](https://linjal.app/patterns/circuit-board/board-with-a-hole)** (Circuit board, Board, 10 s): A hole put in the middle by hand, and the traces find a way round.
 - **[Copper roots](https://linjal.app/patterns/circuit-board/copper-roots)** (Circuit board, Processor, 14 s): The same board, melted.

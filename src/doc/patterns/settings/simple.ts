@@ -206,6 +206,8 @@ const underAll = (
 		[settings.kind === "lightBars", !settings.lightBars.dealsRows, "Rows"],
 		[settings.kind === "turing", settings.turing.places.length > 0, "Places"],
 		[settings.kind === "circuitBoard", settings.circuitBoard.parts.length > 0, "Parts"],
+		[settings.kind === "folded", !settings.folded.dealsScreens, "Strips"],
+		[settings.kind === "folded", !settings.folded.dealsFillings, "Fillings"],
 		[settings.kind === "coral", settings.coral.pieces.length > 0, "Pieces"],
 		[settings.kind === "map", settings.map.pieces.length > 0, "Places"],
 		[settings.kind === "figures", !settings.figures.dealsCards, "Cards"],

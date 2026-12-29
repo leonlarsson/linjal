@@ -1,6 +1,7 @@
 import { Plants } from "./BotanicalLists";
 import { CityPlaces } from "./CityLists";
 import { EngravingForms, EngravingLights } from "./EngravingLists";
+import { FoldedScreens } from "./FoldedLists";
 import { Ribbons, Rosettes } from "./GuillocheLists";
 import { Hotspots } from "./HeatLists";
 import { LineShapes } from "./OneLineLists";
@@ -51,6 +52,7 @@ export const PLACED_LISTS = {
 	readoutCards: ReadoutCards,
 	figureCards: FigureCards,
 	coralPieces: CoralPieces,
+	foldedScreens: FoldedScreens,
 	mapPieces: MapPieces,
 	circuitParts: CircuitParts,
 	turingPlaces: TuringPlaces,

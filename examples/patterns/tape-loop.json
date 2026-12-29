@@ -1,0 +1,87 @@
+{
+	"name": "Tape Loop",
+	"note": "A long ribbon on its way past, leaving a little of itself behind.",
+	"v": 30,
+	"pattern": {
+		"kind": "folded",
+		"variant": "ribbon",
+		"seed": 1,
+		"size": 8,
+		"colors": [
+			"#0f1526",
+			"#f2e3c2",
+			"#ff7a4d",
+			"#5fa8d8"
+		],
+		"folded": {
+			"above": 0.44,
+			"echoCount": 4,
+			"echoStrength": 0.3,
+			"echoFold": 0.05,
+			"echoShift": 0.05,
+			"echoAngle": -90,
+			"edgeWidth": 0.6,
+			"washed": 0.1,
+			"dealsScreens": false,
+			"screens": [
+				{
+					"id": "s1",
+					"fold": "wave",
+					"x": 0.5,
+					"y": 0.54,
+					"width": 2,
+					"height": 0.4,
+					"panelCount": 110,
+					"depth": 0.9,
+					"overlap": 0.62,
+					"turn": 0
+				}
+			],
+			"dealsFillings": false,
+			"fillings": [
+				{
+					"id": "f1",
+					"kind": "levels",
+					"share": 1,
+					"colorNumber": 4
+				},
+				{
+					"id": "f2",
+					"kind": "levels",
+					"share": 0.45,
+					"colorNumber": 3
+				},
+				{
+					"id": "f3",
+					"kind": "uprights",
+					"share": 0.3,
+					"colorNumber": 2
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

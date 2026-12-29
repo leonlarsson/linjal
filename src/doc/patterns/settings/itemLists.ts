@@ -34,6 +34,14 @@ import {
 	placedFormsOf,
 } from "../engraving/engravingSettings";
 import { FIGURE_CARD_SETTINGS, placedFigureCardsOf } from "../figures/figureSettings";
+import type { TFilling, TScreen } from "../folded/foldedSchema";
+import {
+	FILLING_NAMES,
+	FILLING_SETTINGS,
+	FOLD_NAMES,
+	placedScreensOf,
+	SCREEN_SETTINGS,
+} from "../folded/foldedSettings";
 import { GLASS_LIGHT_SETTINGS, placedGlassLightsOf } from "../glassLights/glassLightSettings";
 import {
 	BORDER_SETTINGS,
@@ -199,6 +207,8 @@ export const placedListsOf = (settings: TPatternSettings, picture = FULL_HD): IP
 			return [placedTuringOf(settings)];
 		case "circuitBoard":
 			return [placedCircuitOf(settings)];
+		case "folded":
+			return [placedScreensOf(settings)];
 		case "coral":
 			return [placedCoralOf(settings)];
 		case "map":
@@ -325,6 +335,16 @@ const ITEM_LISTS: Record<
 		item: "Place",
 		itemOf: (item) => MAP_PIECE_NAMES[(item as TMapPiece).kind],
 		settings: MAP_PIECE_SETTINGS,
+	},
+	"folded.screens": {
+		item: "Strip",
+		itemOf: (item) => FOLD_NAMES[(item as TScreen).fold],
+		settings: SCREEN_SETTINGS,
+	},
+	"folded.fillings": {
+		item: "Filling",
+		itemOf: (item) => FILLING_NAMES[(item as TFilling).kind],
+		settings: FILLING_SETTINGS,
 	},
 	"coral.pieces": {
 		item: "Piece",

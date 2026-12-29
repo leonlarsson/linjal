@@ -703,6 +703,24 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(29, [2, 5, 9, 14]),
 		related: ["contours", "ridgelines", "readouts", "isometricCity"],
 	},
+	folded: {
+		slug: "folded",
+		word: "Folded",
+		paragraphs: [
+			"Strips of paper folded like a screen and seen from above, with ruled lines that cross and shimmer where panels overlap.",
+		],
+		examples: [
+			{ id: "paper-screen" },
+			{ id: "tape-loop" },
+			{ id: "city-walls" },
+			{ id: "paper-town" },
+			{ id: "hat-boxes" },
+			{ id: "tinted-pages" },
+			{ id: "concertina" },
+		],
+		throws: thrownAsOf(30, [102, 109, 110, 112, 118, 123]),
+		related: ["opArt", "lightBars", "figures", "engraving"],
+	},
 	coral: {
 		slug: "coral",
 		word: "Coral",

@@ -1,0 +1,54 @@
+{
+	"name": "Paper Town",
+	"note": "Small houses with arched doors, folded out of brick red paper, with long pale shadows.",
+	"v": 30,
+	"pattern": {
+		"kind": "folded",
+		"variant": "village",
+		"seed": 117,
+		"size": 13,
+		"colors": [
+			"#c9482e",
+			"#fbe8cf",
+			"#1d1a1e",
+			"#f3b23c"
+		],
+		"folded": {
+			"above": 0.36,
+			"solidity": 1,
+			"echoCount": 9,
+			"echoStrength": 0.32,
+			"echoFold": 0,
+			"echoShift": 0.035,
+			"echoAngle": 35,
+			"edgeWidth": 1.1,
+			"washed": 0.05,
+			"dealsFillings": false,
+			"fillings": [
+				{
+					"id": "f1",
+					"kind": "arches",
+					"share": 1,
+					"colorNumber": 4,
+					"closeness": 0.6,
+					"thickness": 1.2
+				},
+				{
+					"id": "f2",
+					"kind": "none",
+					"share": 0.5,
+					"colorNumber": 2
+				},
+				{
+					"id": "f3",
+					"kind": "levels",
+					"share": 0.3,
+					"colorNumber": 2,
+					"closeness": 0.8
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

@@ -1,0 +1,83 @@
+{
+	"name": "Concertina",
+	"note": "Black on white, folded so tight that the lines run together.",
+	"v": 30,
+	"pattern": {
+		"kind": "folded",
+		"variant": "accordion",
+		"seed": 3,
+		"size": 9,
+		"colors": [
+			"#f2ecdf",
+			"#1a1a1e"
+		],
+		"folded": {
+			"above": 0.3,
+			"edgeWidth": 0.8,
+			"fillWidth": 1.1,
+			"wear": 0.1,
+			"shake": 0,
+			"washed": 0.05,
+			"dealsScreens": false,
+			"screens": [
+				{
+					"id": "s1",
+					"x": 0.5,
+					"y": 0.5,
+					"width": 2,
+					"height": 0.98,
+					"panelCount": 31,
+					"depth": 0.8,
+					"overlap": 0.7,
+					"unevenness": 0.35,
+					"turn": -6
+				}
+			],
+			"dealsFillings": false,
+			"fillings": [
+				{
+					"id": "f1",
+					"kind": "levels",
+					"share": 1,
+					"colorNumber": 2
+				},
+				{
+					"id": "f2",
+					"kind": "diagonals",
+					"share": 0.35,
+					"colorNumber": 2
+				},
+				{
+					"id": "f3",
+					"kind": "none",
+					"share": 0.25,
+					"colorNumber": 2
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 18,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 18,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

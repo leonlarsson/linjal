@@ -1,0 +1,90 @@
+{
+	"name": "Tinted Pages",
+	"note": "A book stood open all the way round, its pages of colored glass.",
+	"v": 30,
+	"pattern": {
+		"kind": "folded",
+		"variant": "book",
+		"seed": 12,
+		"size": 14,
+		"colors": [
+			"#f5c9c4",
+			"#3a1730",
+			"#c22f55",
+			"#2f4fa8"
+		],
+		"folded": {
+			"above": 0.5,
+			"tint": 0.32,
+			"edgeWidth": 0.8,
+			"misprint": 0.12,
+			"washed": 0.12,
+			"dealsScreens": false,
+			"screens": [
+				{
+					"id": "s1",
+					"fold": "fan",
+					"x": 0.5,
+					"y": 0.5,
+					"width": 1.5,
+					"height": 0.5,
+					"panelCount": 11,
+					"depth": 1,
+					"unevenness": 0.35,
+					"turn": 12
+				}
+			],
+			"dealsFillings": false,
+			"fillings": [
+				{
+					"id": "f1",
+					"kind": "levels",
+					"share": 0.8,
+					"colorNumber": 4
+				},
+				{
+					"id": "f2",
+					"kind": "uprights",
+					"share": 1,
+					"colorNumber": 3
+				},
+				{
+					"id": "f3",
+					"kind": "fan",
+					"share": 0.4,
+					"colorNumber": 4
+				},
+				{
+					"id": "f4",
+					"kind": "none",
+					"share": 0.2,
+					"colorNumber": 2
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 36,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 36,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

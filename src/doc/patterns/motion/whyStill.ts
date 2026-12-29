@@ -1,6 +1,7 @@
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 
 import { movesOf } from "../engraving/engravingLook";
+import { screensAsShown, whyFoldedIsStill } from "../folded/foldedSettings";
 import { patternKindOf } from "../kinds/kinds";
 import { whyNoMapFlow } from "../map/map";
 import { hasLife } from "../pixelLand/pixelDealt";
@@ -19,7 +20,7 @@ export const ENGRAVING_FLOWS: Record<
 	sky: { hint: "Rays go round the light, and the swell rolls in.", seconds: 20 },
 };
 
-const DRIFTING = ["truchet", "contours", "flow", "heatmap", "dither", "oneLine"];
+const DRIFTING = ["truchet", "contours", "flow", "heatmap", "dither", "oneLine", "folded"];
 
 /** Why Drift moves nothing in these settings, or null when it does. */
 export const whyNoDrift = (settings: TPatternSettings) => {
@@ -28,7 +29,11 @@ export const whyNoDrift = (settings: TPatternSettings) => {
 	}
 
 	if (!DRIFTING.includes(settings.kind)) {
-		return "Only Contours, Truchet, Flow, Heat map, Dither, Ridgelines and One line drift.";
+		return "Only Contours, Truchet, Flow, Heat map, Dither, Ridgelines, One line and Folded drift.";
+	}
+
+	if (settings.kind === "folded") {
+		return screensAsShown(settings).length === 0 ? "There's no strip in it: add one first." : null;
 	}
 
 	if (settings.kind === "truchet") {
@@ -70,6 +75,10 @@ export const whyNoDrift = (settings: TPatternSettings) => {
 
 /** Why Flow moves nothing in these settings, or null when it does. */
 export const whyNoFlow = (settings: TPatternSettings) => {
+	if (settings.kind === "folded") {
+		return whyFoldedIsStill(settings);
+	}
+
 	if (settings.kind === "heatmap") {
 		const { pulseStrength, pathCount, specks, connections } = settings.heat;
 

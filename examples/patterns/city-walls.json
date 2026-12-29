@@ -1,0 +1,134 @@
+{
+	"name": "City Walls",
+	"note": "Five walls, one inside the other, each turning at a pace of its own.",
+	"v": 30,
+	"pattern": {
+		"kind": "folded",
+		"variant": "maze",
+		"seed": 4,
+		"size": 10,
+		"colors": [
+			"#f3e7d0",
+			"#2a2320",
+			"#a8482f",
+			"#2f5d73"
+		],
+		"folded": {
+			"above": 0.52,
+			"solidity": 0.94,
+			"tint": 0.12,
+			"wear": 0.12,
+			"shake": 0.1,
+			"dealsScreens": false,
+			"screens": [
+				{
+					"id": "s1",
+					"fold": "ring",
+					"x": 0.5,
+					"y": 0.52,
+					"width": 0.28,
+					"height": 0.21,
+					"panelCount": 6,
+					"turn": 0,
+					"depth": 0
+				},
+				{
+					"id": "s2",
+					"fold": "ring",
+					"x": 0.5,
+					"y": 0.52,
+					"width": 0.5900000000000001,
+					"height": 0.29000000000000004,
+					"panelCount": 8,
+					"turn": 17,
+					"depth": 0
+				},
+				{
+					"id": "s3",
+					"fold": "ring",
+					"x": 0.5,
+					"y": 0.52,
+					"width": 0.9,
+					"height": 0.19,
+					"panelCount": 10,
+					"turn": 34,
+					"depth": 0
+				},
+				{
+					"id": "s4",
+					"fold": "ring",
+					"x": 0.5,
+					"y": 0.52,
+					"width": 1.21,
+					"height": 0.31,
+					"panelCount": 12,
+					"turn": 51,
+					"depth": 0
+				},
+				{
+					"id": "s5",
+					"fold": "ring",
+					"x": 0.5,
+					"y": 0.52,
+					"width": 1.52,
+					"height": 0.23,
+					"panelCount": 14,
+					"turn": 68,
+					"depth": 0
+				}
+			],
+			"dealsFillings": false,
+			"fillings": [
+				{
+					"id": "f1",
+					"kind": "levels",
+					"share": 1,
+					"colorNumber": 3
+				},
+				{
+					"id": "f2",
+					"kind": "uprights",
+					"share": 0.9,
+					"colorNumber": 4
+				},
+				{
+					"id": "f3",
+					"kind": "diagonals",
+					"share": 0.5,
+					"colorNumber": 2,
+					"closeness": 0.8
+				},
+				{
+					"id": "f4",
+					"kind": "none",
+					"share": 0.35,
+					"colorNumber": 2
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 40,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 40,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

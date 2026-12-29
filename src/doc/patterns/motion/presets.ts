@@ -115,7 +115,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 										? "A tunnel has a whole number of squares round it, so they can't grow a little."
 										: ["pixelLand", "growth"].includes(settings.kind)
 											? "Its pixels are whole px, so they'd grow in jumps."
-											: settings.kind === "spectrogram"
+											: ["spectrogram", "folded"].includes(settings.kind)
 												? "At every size its cells lie elsewhere, so they can't grow a little."
 												: whyNoGrowing(settings),
 			amount: {
@@ -170,6 +170,10 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			id: "drift",
 			name: "Drift",
 			hint: "The land under the lines shifts and comes back.",
+			hintOf: ({ kind }) =>
+				kind === "folded"
+					? "It's seen from one side and the other, and comes back."
+					: "The land under the lines shifts and comes back.",
 			property: "fieldShift",
 			whyOff: whyNoDrift,
 			amount: {
@@ -238,17 +242,19 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 																							? "Waves go through the ridges, which swell and sway."
 																							: kind === "map"
 																								? "Planes, ships and trains set out, the weather goes over, and what climbs or scans does."
-																								: kind === "coral"
-																									? "Waves go through its folds, and the water moves it about."
-																									: kind === "figures"
-																										? "The figure turns, folds or rises and falls, and comes back to where it was."
-																										: kind === "readouts"
-																											? "Every instrument runs: sweeps go round, pendulums swing, and what's written follows."
-																											: kind === "ascii"
-																												? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
-																												: kind === "glassLights"
-																													? "Light runs round every rim, and the pieces of glass float about."
-																													: "Its ripples, stripes or light travel on.",
+																								: kind === "folded"
+																									? "Strips open and close like a screen, and rings of panels go round."
+																									: kind === "coral"
+																										? "Waves go through its folds, and the water moves it about."
+																										: kind === "figures"
+																											? "The figure turns, folds or rises and falls, and comes back to where it was."
+																											: kind === "readouts"
+																												? "Every instrument runs: sweeps go round, pendulums swing, and what's written follows."
+																												: kind === "ascii"
+																													? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
+																													: kind === "glassLights"
+																														? "Light runs round every rim, and the pieces of glass float about."
+																														: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			lengthFor: (settings) =>
 				settings.kind === "nuIndustrial"
