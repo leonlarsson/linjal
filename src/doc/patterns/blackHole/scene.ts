@@ -86,6 +86,17 @@ export const lightIn = (options: TPattern, grid: IGrid): ISeen => {
 		}
 	}
 
+	// Whose dark each place is in, counted from 1: only its own disk goes before it.
+	const darks = new Uint8Array(all);
+
+	for (const [k, { offs }] of traces.entries()) {
+		for (let i = 0; i < all; i++) {
+			if (offs[i] < lensing.edge) {
+				darks[i] = k + 1;
+			}
+		}
+	}
+
 	for (const [k, trace] of traces.entries()) {
 		const hole = holes[k];
 		const disk = diskLightOf(options, k);
@@ -100,6 +111,11 @@ export const lightIn = (options: TPattern, grid: IGrid): ISeen => {
 
 		for (let i = 0; i < trace.cells.length; i++) {
 			const at = trace.cells[i];
+
+			if (darks[at] > 0 && darks[at] !== k + 1) {
+				continue;
+			}
+
 			const shift = trace.shifts[i];
 			const share = trace.shares[i];
 			const here =
@@ -119,6 +135,10 @@ export const lightIn = (options: TPattern, grid: IGrid): ISeen => {
 		}
 
 		for (let i = 0; i < all; i++) {
+			if (darks[i] > 0 && darks[i] !== k + 1) {
+				continue;
+			}
+
 			const off = trace.offs[i];
 			const isCaught = off < lensing.edge;
 			let more = 0;

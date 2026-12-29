@@ -46,6 +46,8 @@ export const orbitsOf = (
 	index: number,
 	lensing: ILensing,
 	many: number,
+	/** Whether a place is in the dark of another, which only that one's disk goes before. */
+	isInDark: (spot: TVec) => boolean,
 ): IOrbitRun[] => {
 	const { box, blackHole: own } = options;
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
@@ -89,7 +91,9 @@ export const orbitsOf = (
 					Math.exp(shift * own.lopsided * 3.4) *
 					hole.light *
 					(order === 0 ? 1 : 0.55);
-				const tone = Math.round((1 - Math.exp(-lit * own.brightness * 1.5)) * TONES);
+				const tone = isInDark(spot)
+					? 0
+					: Math.round((1 - Math.exp(-lit * own.brightness * 1.5)) * TONES);
 
 				if (tone !== last) {
 					run.push(spot);

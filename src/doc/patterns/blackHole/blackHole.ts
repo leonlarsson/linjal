@@ -224,13 +224,29 @@ const drawnOrbits = (options: TPattern, pen: TPen, inks: string[]) => {
 	const { box, size, blackHole: own } = options;
 	const short = Math.min(box.maxX - box.minX, box.maxY - box.minY);
 	const lensing = lensingOf(own.bend);
+	const holes = holesIn(options);
+	const darks = holes.map((hole) => ({
+		x: box.minX + hole.x * (box.maxX - box.minX),
+		y: box.minY + hole.y * (box.maxY - box.minY),
+		reach: lensing.edge * unitOf(hole, short, lensing),
+	}));
 
-	for (const [i, hole] of holesIn(options).entries()) {
+	for (const [i, hole] of holes.entries()) {
+		const isInDark = ([x, y]: TVec) =>
+			darks.some((dark, k) => k !== i && Math.hypot(x - dark.x, y - dark.y) < dark.reach);
+
 		const unit = unitOf(hole, short, lensing);
 		const reach = (hole.outer - hole.inner) * lensing.edge * unit;
 		const many = clamp(Math.round(reach / (size * 1.25)), 4, 90);
 
-		for (const { spots, tone, inward, side } of orbitsOf(options, hole, i, lensing, many)) {
+		for (const { spots, tone, inward, side } of orbitsOf(
+			options,
+			hole,
+			i,
+			lensing,
+			many,
+			isInDark,
+		)) {
 			const share = own.coloring === "light" ? tone : own.coloring === "side" ? side : inward;
 			pen.line(spots, {
 				color: inks[clamp(Math.floor(share * inks.length), 0, inks.length - 1)],

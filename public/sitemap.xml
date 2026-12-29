@@ -60,13 +60,6 @@
 	<url><loc>https://linjal.app/patterns/turing</loc></url>
 	<url><loc>https://linjal.app/patterns/circuit-board</loc></url>
 	<url><loc>https://linjal.app/patterns/black-hole</loc></url>
-	<url><loc>https://linjal.app/patterns/black-hole/chessboard</loc></url>
-	<url><loc>https://linjal.app/patterns/black-hole/far-planet</loc></url>
-	<url><loc>https://linjal.app/patterns/black-hole/first-photograph</loc></url>
-	<url><loc>https://linjal.app/patterns/black-hole/green-phosphor</loc></url>
-	<url><loc>https://linjal.app/patterns/black-hole/red-giant</loc></url>
-	<url><loc>https://linjal.app/patterns/black-hole/slow-light</loc></url>
-	<url><loc>https://linjal.app/patterns/black-hole/two-suns</loc></url>
 	<url><loc>https://linjal.app/patterns/coral</loc></url>
 	<url><loc>https://linjal.app/patterns/map</loc></url>
 	<url><loc>https://linjal.app/patterns/examples</loc></url>
@@ -91,6 +84,7 @@
 	<url><loc>https://linjal.app/patterns/cells/cathedral</loc></url>
 	<url><loc>https://linjal.app/patterns/split-color/centrifuge</loc></url>
 	<url><loc>https://linjal.app/patterns/heat-map/charcoal</loc></url>
+	<url><loc>https://linjal.app/patterns/black-hole/chessboard</loc></url>
 	<url><loc>https://linjal.app/patterns/truchet/circuit</loc></url>
 	<url><loc>https://linjal.app/patterns/map/clay-country</loc></url>
 	<url><loc>https://linjal.app/patterns/arches/cloister</loc></url>
@@ -126,6 +120,7 @@
 	<url><loc>https://linjal.app/patterns/figures/eight-exhibits</loc></url>
 	<url><loc>https://linjal.app/patterns/contours/ember</loc></url>
 	<url><loc>https://linjal.app/patterns/dither/embers</loc></url>
+	<url><loc>https://linjal.app/patterns/black-hole/far-planet</loc></url>
 	<url><loc>https://linjal.app/patterns/spectrogram/fathoms</loc></url>
 	<url><loc>https://linjal.app/patterns/map/field-exercise</loc></url>
 	<url><loc>https://linjal.app/patterns/spectrogram/field-notes</loc></url>
@@ -133,6 +128,7 @@
 	<url><loc>https://linjal.app/patterns/guilloche/filigree</loc></url>
 	<url><loc>https://linjal.app/patterns/weave/fireflies</loc></url>
 	<url><loc>https://linjal.app/patterns/map/first-lift</loc></url>
+	<url><loc>https://linjal.app/patterns/black-hole/first-photograph</loc></url>
 	<url><loc>https://linjal.app/patterns/glass-lights/first-rain</loc></url>
 	<url><loc>https://linjal.app/patterns/figures/flipped-tiles</loc></url>
 	<url><loc>https://linjal.app/patterns/map/folded-rock</loc></url>
@@ -158,6 +154,7 @@
 	<url><loc>https://linjal.app/patterns/sashiko/goldwork</loc></url>
 	<url><loc>https://linjal.app/patterns/guilloche/gossamer</loc></url>
 	<url><loc>https://linjal.app/patterns/circuit-board/green-board</loc></url>
+	<url><loc>https://linjal.app/patterns/black-hole/green-phosphor</loc></url>
 	<url><loc>https://linjal.app/patterns/ridgelines/groundswell</loc></url>
 	<url><loc>https://linjal.app/patterns/coral/growing-up</loc></url>
 	<url><loc>https://linjal.app/patterns/coral/grown-maze</loc></url>
@@ -252,6 +249,7 @@
 	<url><loc>https://linjal.app/patterns/coral/quiet-opening</loc></url>
 	<url><loc>https://linjal.app/patterns/circuit-board/radiator</loc></url>
 	<url><loc>https://linjal.app/patterns/split-color/receding</loc></url>
+	<url><loc>https://linjal.app/patterns/black-hole/red-giant</loc></url>
 	<url><loc>https://linjal.app/patterns/map/red-sector</loc></url>
 	<url><loc>https://linjal.app/patterns/penrose/riad</loc></url>
 	<url><loc>https://linjal.app/patterns/weave/ribbons</loc></url>
@@ -273,6 +271,7 @@
 	<url><loc>https://linjal.app/patterns/steps/skyline</loc></url>
 	<url><loc>https://linjal.app/patterns/split-color/slipstream</loc></url>
 	<url><loc>https://linjal.app/patterns/figures/slow-basalt</loc></url>
+	<url><loc>https://linjal.app/patterns/black-hole/slow-light</loc></url>
 	<url><loc>https://linjal.app/patterns/glass-lights/slow-shutter</loc></url>
 	<url><loc>https://linjal.app/patterns/circuit-board/slow-whirlpool</loc></url>
 	<url><loc>https://linjal.app/patterns/split-color/smoke-signal</loc></url>
@@ -313,6 +312,7 @@
 	<url><loc>https://linjal.app/patterns/botanical/trellis</loc></url>
 	<url><loc>https://linjal.app/patterns/ascii/two-links</loc></url>
 	<url><loc>https://linjal.app/patterns/light-bars/two-moons</loc></url>
+	<url><loc>https://linjal.app/patterns/black-hole/two-suns</loc></url>
 	<url><loc>https://linjal.app/patterns/growth/undergrowth</loc></url>
 	<url><loc>https://linjal.app/patterns/readouts/unsteady-hand</loc></url>
 	<url><loc>https://linjal.app/patterns/one-line/unwind</loc></url>

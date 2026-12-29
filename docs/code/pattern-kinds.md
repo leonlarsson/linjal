@@ -507,7 +507,7 @@ A trace goes by the hole and the grid only and is kept, so a disk that turns cos
 
 Each ring of the disk goes round a whole number of times a loop, the inner ones more often, so the loop closes and the disk still winds as it should.
 The bright side is `lopsided`: light that comes towards you is brighter, by how fast its ring goes and how steeply it's seen.
-Placed holes are drawn one after the other, each bending the sky but not the others' disks.
+Holes are drawn one after the other, each bending the sky but not the others' disks, and only its own disk goes before the dark of each.
 Orbits are lines and not marks on the grid: `orbitsOf()` asks the same table the other way round, for how far off the middle a ring is seen at each angle.
 A signal's faults (`throughScreen()`) move the light before it's drawn, so every way of drawing it has them.
 The ways to lay out specks are shared with Dither, in `doc/patterns/dither/ditherLevels.ts`.
