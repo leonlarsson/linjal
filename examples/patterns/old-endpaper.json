@@ -1,7 +1,7 @@
 {
 	"name": "Old Endpaper",
 	"note": "Combed paper from the inside of a book cover, a little faded.",
-	"v": 30,
+	"v": 35,
 	"pattern": {
 		"kind": "marbling",
 		"variant": "bouquet",

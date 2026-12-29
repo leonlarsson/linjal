@@ -1,7 +1,7 @@
 {
 	"name": "First Comb",
 	"note": "Watch it being made: drops fall on water, and a comb is drawn through them.",
-	"v": 30,
+	"v": 35,
 	"pattern": {
 		"kind": "marbling",
 		"variant": "feathers",

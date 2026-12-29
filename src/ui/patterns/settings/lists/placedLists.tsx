@@ -1,6 +1,9 @@
+import { BlackHoles } from "./BlackHoles";
 import { Plants } from "./BotanicalLists";
+import { CarvedPillars } from "./CarvedPillars";
 import { CityPlaces } from "./CityLists";
 import { EngravingForms, EngravingLights } from "./EngravingLists";
+import { FoldedScreens } from "./FoldedLists";
 import { Ribbons, Rosettes } from "./GuillocheLists";
 import { Hotspots } from "./HeatLists";
 import { LineShapes } from "./OneLineLists";
@@ -10,6 +13,7 @@ import {
 	CircuitParts,
 	CoralPieces,
 	FigureCards,
+	FluxParts,
 	GlassLights,
 	InkTouches,
 	LightRows,
@@ -22,6 +26,7 @@ import {
 import { PixelThings } from "./PixelThings";
 import { type IOrbsProps, Landforms, LineWaves, Orbs } from "./RidgelineLists";
 import { ScreenBands, ScreenFaults, ScreenPictures } from "./ScreenLists";
+import { WireThings } from "./WireframeLists";
 
 export type TUnplacedProps = Pick<IOrbsProps, "settings" | "keyOf" | "onChange">;
 
@@ -51,7 +56,12 @@ export const PLACED_LISTS = {
 	asciiScenes: AsciiScenes,
 	readoutCards: ReadoutCards,
 	figureCards: FigureCards,
+	blackHoles: BlackHoles,
 	coralPieces: CoralPieces,
+	fluxParts: FluxParts,
+	carvedPillars: CarvedPillars,
+	foldedScreens: FoldedScreens,
+	wireThings: WireThings,
 	inkTouches: InkTouches,
 	mapPieces: MapPieces,
 	circuitParts: CircuitParts,

@@ -12,6 +12,7 @@ import type { IPlacedList } from "#/doc/patterns/settings/items";
 import { SpeciesRows } from "../lists/BotanicalLists";
 import { CITY_THINGS, CityThings } from "../lists/CityLists";
 import { Folds, Hatches } from "../lists/EngravingLists";
+import { FoldedFillings } from "../lists/FoldedLists";
 import { GuillocheBorders, GuillocheFields } from "../lists/GuillocheLists";
 import { Connections } from "../lists/HeatLists";
 import { LinesBeside } from "../lists/OneLineLists";
@@ -206,6 +207,50 @@ const SECTIONS: (IPlacedSection | IListSection)[] = [
 		list: "figureCards",
 		foldId: "figure-cards-list",
 		keywords: "card panel figure chart add place move ground",
+		summary: inPicture,
+		inSimple: "section",
+	},
+	{
+		list: "fluxParts",
+		foldId: "flux-parts",
+		keywords:
+			"sweep rings beam torn block slab curtain strings knot signal magnet orbit loops flare sun globe planet streaks stars place add move cut",
+		summary: inPicture,
+		inSimple: "section",
+	},
+	{
+		list: "foldedScreens",
+		foldId: "folded-screens",
+		keywords: "strip screen panel accordion ring spiral fan wave place add move turn width height",
+		summary: inPicture,
+		inSimple: "section",
+	},
+	{
+		kind: "folded",
+		List: FoldedFillings,
+		foldId: "folded-fillings",
+		keywords: "lines dots grid rays arches slanted upright level hatch pattern panel color empty",
+		title: () => "Fillings",
+	},
+	{
+		list: "carvedPillars",
+		foldId: "carved-pillars",
+		keywords: "pillar column cylinder tower round square star heart ring stand place add move",
+		summary: inPicture,
+		inSimple: "section",
+	},
+	{
+		list: "blackHoles",
+		foldId: "black-holes",
+		keywords: "black hole star planet disk gravity jet place add move tilt size",
+		summary: inPicture,
+		inSimple: "section",
+	},
+	{
+		list: "wireThings",
+		foldId: "wireframe-shapes",
+		keywords:
+			"solid cube pyramid globe planet ring knot vase shell land tunnel city sun add move turn size",
 		summary: inPicture,
 		inSimple: "section",
 	},

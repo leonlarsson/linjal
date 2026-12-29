@@ -7,6 +7,7 @@ import {
 	lampsOf,
 	withLamps,
 } from "#/doc/finishes/finishLamps";
+import { RING_SETTINGS, ringsOf, withRings } from "#/doc/finishes/finishRings";
 import type { TFinish } from "#/doc/finishes/finishSchema";
 import {
 	FINISH_WORDS,
@@ -24,7 +25,7 @@ import { pickedIn } from "#/doc/patterns/settings/itemLists";
 import { isRepeating } from "#/doc/patterns/shared/repeats/whyNoRepeat";
 import { FULL_HD } from "#/lib/size";
 import { percentOf } from "#/lib/words";
-import { Button, FieldRow, Hint, OwnedFields } from "#/ui/kit";
+import { Button, FieldRow, Hint, Icon, OwnedFields } from "#/ui/kit";
 
 import {
 	FinishColors,
@@ -77,6 +78,7 @@ const FinishRows = ({
 	const list = finishListOf(settings);
 	const put = (next: TFinish[]) => onChange({ finishes: next });
 	const lampList = allPlacedOf(settings).find((one) => one.id === "lamps");
+	const ringList = allPlacedOf(settings).find((one) => one.id === "glassRings");
 	const lampPlaces = placesOfList(places, "lamps");
 	const throwName = picked && finishThrowOf(picked);
 	const middlePlaces = placesOfList(places, "splitMiddles");
@@ -86,7 +88,7 @@ const FinishRows = ({
 			<PickList
 				label="Finishes"
 				keywords={finishes.length === 0 ? FINISH_WORDS : ""}
-				hint="What's done to the whole picture once it's drawn, each to what those above it left. A misprint always comes first, since the rest happens to the print, then a split and a screen, wherever they are in the list."
+				hint="What's done to the whole picture once it's drawn, each to what those above it left. A wireframe always comes first, then a misprint, since the rest happens to the print, then a split and a screen, wherever they are in the list."
 				add={
 					<PlacingButtons
 						list={list}
@@ -208,6 +210,24 @@ const FinishRows = ({
 					keyOf={keyOf}
 					onChange={(patch) => put(patch.finishes ?? finishes)}
 					onItemsChange={(lamps) => put(withLamps(finishes, lamps))}
+				/>
+			)}
+
+			{ringList && (
+				<PlacedRows
+					list={ringList}
+					places={placesOfList(places, "glassRings")}
+					items={ringsOf(settings)}
+					label="Middles"
+					path="finishes"
+					itemSettings={RING_SETTINGS}
+					hint="One more middle for rings to go round. Each place is in the rings of the nearest."
+					nameOf={() => "Middle"}
+					sampleOf={() => <Icon name="target" size={13} />}
+					textOf={({ x, y }) => `${percentOf(x)}% across, ${percentOf(y)}% down`}
+					keyOf={keyOf}
+					onChange={(patch) => put(patch.finishes ?? finishes)}
+					onItemsChange={(rings) => put(withRings(finishes, rings))}
 				/>
 			)}
 		</>

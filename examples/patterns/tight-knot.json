@@ -1,0 +1,63 @@
+{
+	"name": "Tight Knot",
+	"note": "A tube tied in a knot, close by, in heavy and light lines.",
+	"v": 34,
+	"pattern": {
+		"kind": "wireframe",
+		"variant": "knot",
+		"seed": 5,
+		"count": 20,
+		"colors": [
+			"#e0562f",
+			"#1c0f0c",
+			"#fff0dc"
+		],
+		"wireframe": {
+			"perspective": 0.45,
+			"fade": 0,
+			"thinning": 0.1,
+			"shade": 1,
+			"lineWidth": 3,
+			"lightAngle": -70,
+			"wear": 0.1,
+			"dealsThings": false,
+			"things": [
+				{
+					"id": "t1",
+					"shape": "knot",
+					"x": 0.55,
+					"y": 0.52,
+					"size": 1.72,
+					"tilt": 62,
+					"turn": 40,
+					"lineCount": 44,
+					"form": 0.8
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 24,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 24,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

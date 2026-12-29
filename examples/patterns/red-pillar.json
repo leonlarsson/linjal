@@ -1,0 +1,36 @@
+{
+	"name": "Red Pillar",
+	"note": "Plaster walls that wind into the dark on a torn sheet, and one red thing among them.",
+	"v": 31,
+	"pattern": {
+		"kind": "carved",
+		"variant": "winding",
+		"seed": 12,
+		"count": 9,
+		"colors": [
+			"#25252b",
+			"#ddd5c0",
+			"#d32b38"
+		],
+		"carved": {
+			"depth": 0.16,
+			"sheetMargin": 0.05,
+			"wear": 0.3,
+			"fade": 0.2,
+			"roughness": 0.2,
+			"dealsPillars": false,
+			"pillars": [
+				{
+					"id": "c1",
+					"x": 0.62,
+					"y": 0.32,
+					"size": 0.26,
+					"height": 1.6,
+					"colorNumber": 3
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

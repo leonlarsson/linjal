@@ -171,7 +171,10 @@ describe("a sky someone placed, over a new land", () => {
 					continue;
 				}
 
-				expect(leastSeen(settings, PICTURES[0]), change).toBeGreaterThan(0.24);
+				// A layout thrown afresh has suns of its own, which may well set behind the land.
+				if (settings.ridgelines.orbs.some(({ isPlaced }) => isPlaced)) {
+					expect(leastSeen(settings, PICTURES[0]), change).toBeGreaterThan(0.24);
+				}
 
 				if (/colors|hues/i.test(change)) {
 					expect(placesOf(settings), change).toEqual(placesOf(placed));

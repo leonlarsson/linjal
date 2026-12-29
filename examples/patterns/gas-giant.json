@@ -1,7 +1,7 @@
 {
 	"name": "Gas Giant",
 	"note": "Bands of cloud on a very large planet, with storms turning in them.",
-	"v": 30,
+	"v": 35,
 	"pattern": {
 		"kind": "marbling",
 		"variant": "storm",

@@ -79,6 +79,7 @@ test("a look is drawn on the page as it's saved, and undo takes it off again", a
 		["Old poster", "poster"],
 		["Slipped inks", "inks"],
 		["Ribbed glass", "glass"],
+		["Fish scales", "glassScales"],
 	]) {
 		await page.getByRole("button", { name, exact: true }).click();
 		await expect.poll(() => offFrom(page, id), { timeout: 20_000 }).toBeLessThan(5);
@@ -86,9 +87,70 @@ test("a look is drawn on the page as it's saved, and undo takes it off again", a
 	}
 
 	await page.getByRole("button", { name: "Undo" }).click();
+	await expect.poll(() => offFrom(page, "glass"), { timeout: 20_000 }).toBeLessThan(5);
+	await page.getByRole("button", { name: "Undo" }).click();
 	await expect.poll(() => offFrom(page, "inks"), { timeout: 20_000 }).toBeLessThan(5);
 	await page.getByRole("button", { name: "Undo" }).click();
 	await expect.poll(() => offFrom(page, "poster"), { timeout: 20_000 }).toBeLessThan(5);
 	await page.getByRole("button", { name: "Undo" }).click();
 	await expect.poll(() => offFrom(page, null), { timeout: 20_000 }).toBeLessThan(5);
+});
+
+test("every glass looks the same with a graphics card and without one", async ({
+	page,
+	context,
+}) => {
+	const without = await context.newPage();
+	await without.addInitScript(() => {
+		const contextOf = HTMLCanvasElement.prototype.getContext;
+		HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...given: never) {
+			return given[0] === "webgl2" ? null : contextOf.apply(this, given);
+		} as typeof contextOf;
+	});
+	/** The colors of each glass in squares of 20 px, whether a graphics card drew it or not. */
+	const colorsOn = async (on: Page) => {
+		await on.goto("/kit");
+
+		return on.evaluate(async () => {
+			const { FINISH_LOOKS } = await import("/src/doc/finishes/finishLooks.ts" as string);
+			const { randomPattern } = await import("/src/doc/patterns/random.ts" as string);
+			const { listOfPicture } = await import("/src/render/pictures/pictureList.ts" as string);
+			const { renderToCanvas } = await import("/src/render/canvas/drawCanvas.ts" as string);
+			const { DEFAULT_GRID } = await import("/src/editor/patterns/patternLink.ts" as string);
+			const looks = FINISH_LOOKS.filter(({ id }: { id: string }) => id.startsWith("glass"));
+
+			return looks.map(({ id, finishes }: { id: string; finishes: object[] }) => {
+				const drawn: HTMLCanvasElement = renderToCanvas(
+					listOfPicture({
+						width: 960,
+						height: 540,
+						settings: { ...randomPattern(7, "wash"), finishes },
+						grid: DEFAULT_GRID,
+					}),
+					1,
+				);
+				const small = document.createElement("canvas");
+				small.width = 48;
+				small.height = 27;
+				const ctx = small.getContext("2d");
+
+				if (ctx) {
+					ctx.imageSmoothingQuality = "high";
+					ctx.drawImage(drawn, 0, 0, 48, 27);
+				}
+
+				return { id, colors: [...(ctx?.getImageData(0, 0, 48, 27).data ?? [])] };
+			});
+		});
+	};
+	const [withCard, withNone] = [await colorsOn(page), await colorsOn(without)];
+	expect(withCard.length).toBeGreaterThan(8);
+
+	for (const [i, { id, colors }] of withCard.entries()) {
+		const apart = colors.map((color: number, at: number) =>
+			Math.abs(color - withNone[i].colors[at]),
+		);
+		const mean = apart.reduce((sum: number, one: number) => sum + one, 0) / apart.length;
+		expect(mean, id).toBeLessThan(3);
+	}
 });

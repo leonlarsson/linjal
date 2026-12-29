@@ -1,7 +1,7 @@
 {
 	"name": "Loose Rings",
 	"note": "Thin rings of ink that push each other out of shape.",
-	"v": 30,
+	"v": 35,
 	"pattern": {
 		"kind": "marbling",
 		"variant": "rings",

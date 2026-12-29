@@ -5,13 +5,17 @@ import { PaintSchema } from "../schema/paint";
 import { ColorSchema, PatternColorSchema } from "../schema/values";
 
 import { AsciiSchema } from "./ascii/asciiSchema";
+import { BlackHoleSchema } from "./blackHole/blackHoleSchema";
 import { BotanicalSchema } from "./botanical/botanicalSchema";
+import { CarvedSchema } from "./carved/carvedSchema";
 import { CircuitBoardSchema } from "./circuitBoard/circuitSchema";
 import { CitySchema } from "./city/citySchema";
 import { CoralSchema } from "./coral/coralSchema";
 import { DitherSchema } from "./dither/ditherSchema";
 import { EngravingSchema } from "./engraving/engravingSchema";
 import { FiguresSchema } from "./figures/figureSchema";
+import { FluxSchema } from "./flux/fluxSchema";
+import { FoldedSchema } from "./folded/foldedSchema";
 import { GlassLightsSchema } from "./glassLights/glassLightSchema";
 import { GrowthSchema } from "./growth/growthSchema";
 import { GuillocheSchema } from "./guilloche/guillocheSchema";
@@ -32,6 +36,7 @@ import { SplitSchema } from "./splitColor/splitColorSchema";
 import { TruchetSchema } from "./tilings/truchetSchema";
 import { TuringSchema } from "./turing/turingSchema";
 import { WeaveSchema } from "./weave/weaveSchema";
+import { WireframeSchema } from "./wireframe/wireframeSchema";
 
 /** Shapes kept together in the layer list: see `doc/groups.ts`. */
 export const PATTERN_KIND_IDS = [
@@ -89,8 +94,13 @@ export const PATTERN_KIND_IDS = [
 	"turing",
 	"circuitBoard",
 	"coral",
+	"flux",
+	"carved",
+	"blackHole",
+	"folded",
 	"marbling",
 	"map",
+	"wireframe",
 ] as const;
 
 /**
@@ -287,11 +297,16 @@ export const PatternSchema = z.object({
 	/** What only Glass lights goes by. */
 	glassLights: GlassLightsSchema.prefault({}),
 	ascii: AsciiSchema.prefault({}),
+	wireframe: WireframeSchema.prefault({}),
 	readouts: ReadoutsSchema.prefault({}),
 	figures: FiguresSchema.prefault({}),
 	turing: TuringSchema.prefault({}),
 	circuitBoard: CircuitBoardSchema.prefault({}),
 	coral: CoralSchema.prefault({}),
+	flux: FluxSchema.prefault({}),
+	carved: CarvedSchema.prefault({}),
+	blackHole: BlackHoleSchema.prefault({}),
+	folded: FoldedSchema.prefault({}),
 	marbling: MarblingSchema.prefault({}),
 	map: MapSchema.prefault({}),
 	/**

@@ -1,7 +1,7 @@
 {
 	"name": "House Paint",
 	"note": "Wet paint in five colors, stirred with a stick.",
-	"v": 30,
+	"v": 35,
 	"pattern": {
 		"kind": "marbling",
 		"variant": "stirred",

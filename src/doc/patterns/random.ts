@@ -2,7 +2,9 @@ import { lightnessOf } from "#/lib/color";
 import { seededRandom } from "#/lib/math";
 
 import { asciiLook } from "./ascii/ascii";
+import { blackHoleLook } from "./blackHole/blackHoleLook";
 import { botanicalLook } from "./botanical/botanicalLooks";
+import { carvedLook } from "./carved/carvedLook";
 import { circuitLook } from "./circuitBoard/circuitStyles";
 import { cityLook } from "./city/cityPlaces";
 import { PATTERN_COLOR_SETS } from "./colors";
@@ -10,6 +12,8 @@ import { coralLook } from "./coral/coralStyles";
 import { DEFAULT_PATTERN } from "./defaults";
 import { engravingLook } from "./engraving/engravingLook";
 import { figuresLook } from "./figures/figures";
+import { fluxLook } from "./flux/fluxDeals";
+import { foldedLook } from "./folded/foldedLook";
 import { glassLightsLook } from "./glassLights/glassLayout";
 import { guillocheLook } from "./guilloche/guillocheLook";
 import { PATTERN_KINDS, patternKindOf } from "./kinds/kinds";
@@ -30,6 +34,7 @@ import { spectrogramLook } from "./spectrogram/spectrogramLook";
 import { splitColorLook } from "./splitColor/splitLook";
 import { turingLook } from "./turing/turing";
 import { withWeaveLook } from "./weave/weaveLooks";
+import { wireframeLook } from "./wireframe/wireframeLook";
 
 /** How many a random pattern has, from the fewest: bands drawn as lines alone want many more of them. */
 export const thrownCountsOf = (options: Pick<TPattern, "kind" | "variant">): [number, number] => {
@@ -141,6 +146,10 @@ const withOwnLook = (
 ): Omit<TPattern, "box"> => {
 	const thrown = withOwnThrown(settings, random);
 
+	if (thrown.kind === "folded") {
+		return foldedLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+
 	if (thrown.kind === "marbling") {
 		return marblingLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
@@ -239,6 +248,18 @@ const withOwnLook = (
 		return circuitLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 
+	if (thrown.kind === "flux") {
+		return fluxLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+
+	if (thrown.kind === "carved") {
+		return carvedLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+
+	if (thrown.kind === "blackHole") {
+		return blackHoleLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+
 	if (thrown.kind === "coral") {
 		return coralLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
@@ -253,6 +274,10 @@ const withOwnLook = (
 
 	if (thrown.kind === "readouts") {
 		return readoutsLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+
+	if (thrown.kind === "wireframe") {
+		return wireframeLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 
 	if (thrown.kind === "ascii") {

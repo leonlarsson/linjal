@@ -13,6 +13,7 @@ A Poster is composed rather than dealt (`layPoster()`, a composition each: `comp
 
 `heroes` and `grids` are lists, the fields working the first.
 A kind can name settings of its own that Simple shows too (`simpleOwn`: Nu Industrial's Fullness, the one between calm and busy).
+One that belongs with the style and size goes in `layoutOwn` (Black hole's Hole size): it's shown there, in Simple too, and not in its own group.
 Its lines are round its plates (`plates` in `linesOf()`).
 Its colors turn by a wipe (`wipeOf()`): the whole sheet drawn in the next colors, the ground's too, in a clipped group over the one before, so everything is always in the set's own colors with an ink picked for its ground.
 
@@ -496,6 +497,53 @@ letters are gathered into a shape to a character, so whatever may say another nu
 What stands on the shore is placed by the water at rest, so a tide moves only the water.
 The letters are faces of the dots' `character` (`face`, outlines baked by `scripts/bake-characters.mjs`).
 
+## Carved
+
+Where: `doc/patterns/carved/carved.ts`, `doc/patterns/carved/carvedCut.ts`, `doc/patterns/carved/carvedLands.ts`.
+
+A land is a height at every place (`CARVED_LANDS`), cut at `count` levels; each level's outline is a step, with a flat top and a wall that falls from its edge.
+`cutterOf()` draws a step and knows nothing of lands, so a pillar is cut by it too: anything with an outline can be.
+A new land is an id in `CARVED_STYLES` and an entry in `CARVED_LANDS`; it has to be smooth, or its walls show kinks.
+
+The land is read on a grid, and an edge is a curve through where it crosses (`curvedThrough()`).
+`angularity` reads it at fewer places and leaves the curve out; which side of an edge is higher is asked of that same grid, or walls would face the wrong way.
+
+Walls are drawn from the far one to the near one (`near`), in pieces that each have one gradient.
+A piece's gradient starts from the line between its two ends, so the next piece's shade is the same where they meet, and it laps over that one by a pixel only.
+A wall starts a little under its top, or what's below shows as a line between the two.
+How many steps are behind a pillar goes by the land at rest, so it doesn't jump from one side of a step to the other as they move.
+The paper, the chips of lost ink and the torn edge are in `doc/patterns/carved/carvedPaper.ts`, which draws over anything.
+
+## Black hole
+
+Where: `doc/patterns/blackHole/blackHole.ts`, `doc/patterns/blackHole/scene.ts`, `doc/patterns/blackHole/lensing.ts`.
+
+A picture is a light at every place of a grid (`lightIn()`), then marks: what draws it (`drawnWith`) knows nothing of where the light came from.
+How light is bent is worked out once for each amount of bending (`lensingOf()`): for a ray that comes in so far off the middle, how far out it is after so many degrees, and how far it's turned in all.
+`traceHole()` finds where each place's ray meets the disk, once, twice or three times: that's the arch over the dark and the ring under it.
+A trace goes by the hole and the grid only and is kept, so a disk that turns costs a look at its light and no rays.
+
+Each ring of the disk goes round a whole number of times a loop, the inner ones more often, so the loop closes and the disk still winds as it should.
+The bright side is `lopsided`: light that comes towards you is brighter, by how fast its ring goes and how steeply it's seen.
+Holes are drawn one after the other, each bending the sky but not the others' disks, and only its own disk goes before the dark of each.
+Orbits are lines and not marks on the grid: `orbitsOf()` asks the same table the other way round, for how far off the middle a ring is seen at each angle.
+A signal's faults (`throughScreen()`) move the light before it's drawn, so every way of drawing it has them.
+The ways to lay out specks are shared with Dither, in `doc/patterns/dither/ditherLevels.ts`.
+
+## Folded
+
+Where: `doc/patterns/folded/folded.ts`, `doc/patterns/folded/plan.ts`, `doc/patterns/folded/foldedDeals.ts`.
+
+A strip is laid out from above first (`planOf()`): where each fold is on the floor, and nothing of how tall or what's drawn.
+Every panel keeps its length however far it's folded, so folding one up looks like paper and not like a picture squeezed.
+Then the floor is seen from `above`, and a panel is a way from a place on it (across, up) to a place in the picture (`IPanel.at`).
+Everything drawn on a panel is given in the panel's own places, the breaks in a line and its shake too, so they stay on the paper as it moves.
+What's thrown for a panel goes by its strip and its place in it (`key`), never by the order they're drawn in.
+Panels are put in order from far to near only when they're solid: see-through ones look the same in any order, and an order that changes blinks.
+The shimmer where panels overlap is nothing but their lines crossing.
+Colors are laid over each other as ink is on light paper, and as light is on dark.
+A style is a list of strips (`FOLDED_SCENES`), dealt from the seed until someone changes one, and so are the fillings.
+
 ## Coral
 
 Where: `doc/patterns/coral/coral.ts`, `doc/patterns/coral/coralGrowth.ts`.
@@ -509,6 +557,21 @@ A coral has at most `MOST_POINTS`, past which its folds are made wider.
 What starts to grow is `bedOf()`: a style (`CORALS`) says from what and where, `pieces` come first, and a stone a coral started round is a hole in it.
 The bed is kept for the last few patterns (`bedFor()`), by the settings it's grown from: one that only changes how it's drawn belongs outside that key.
 Ripples and sway move what's drawn, never what's grown.
+
+## Flux
+
+Where: `doc/patterns/flux/flux.ts`, `doc/patterns/flux/partRays.ts`, `doc/patterns/flux/light.ts`.
+
+A Flux is a list of parts, each lines of light: a style (`FLUX_SCENES`) only says what a seed deals, and `fluxPartsIn()` gives those or somebody's own.
+`DRAWN` has a function to a part's kind, which gives its lines and knows nothing of how they're drawn; `makeLight()` wears them, ghosts them and draws them, and knows nothing of what they are.
+Adding a kind of part is an id in `FLUX_PARTS`, a function in `DRAWN`, its name and what a new one starts with in `fluxDeals.ts`, and its small picture.
+
+Light adds up without a blur: lines are dealt into sheets (`burn` says how many) that are blended one onto the other, and in a sheet lines alike in color, strength and width are one shape.
+On a light ground it's ink instead: sheets multiply, and what fades goes to white.
+A line is worn mostly by a place of its own in the noise. Worn by where it lies alone, lines side by side break off together and it reads as blocks.
+Places are counted from the picture's corner until they're drawn, so the noise falls alike wherever the pattern is.
+In a sheet the dim lies under the bright, always in one order, and each shape is named by its light: that's how it's the same shape from frame to frame.
+What's outside the picture isn't worn or drawn, but takes its turn all the same: what's random is by a line's number.
 
 ## Marbling
 
@@ -596,3 +659,19 @@ The files: `guillocheLines.ts` is the engine (rings to fitted curves), `guilloch
   Flow slides every ring by its `pace`; Breathe moves `relief`.
   No numbers, portraits or arms in it, ever: ornament alone.
   It can't be a tile that repeats.
+
+## Wireframe
+
+Where: `doc/patterns/wireframe/wireframe.ts`, `doc/patterns/wireframe/room.ts`, `doc/patterns/wireframe/hiddenLines.ts`.
+
+Every shape is a mesh: places in space, the lines drawn between them and the faces they're round (`IWireMesh`), made around the middle in a box from -1 to 1 (`solids.ts`, `surfaces.ts`).
+`standing()` turns one, bends it and moves it on, and the generator puts it in the picture and sees it from one eye (`seenAt`).
+What's hidden is worked out exactly (`hidingBy()`): in the picture's own places both a line and a face are straight in `w`, 1 over how far away something is, so each line is cut where a face covers it.
+No pixels are looked at, so it's sharp at any size and nothing jitters as it moves.
+A face of four corners that doesn't lie flat bends along its middle, and that bend is drawn when it's an outline (`folds`), or hills end in loose lines.
+How faint a line is goes in ten steps, and a shape is ready for each step of each color from the first frame, so none comes or goes as it plays.
+Land, tunnels, wells, rings of water and the four-dimensional cube run by themselves with Flow (`RUNS`); all else turns by its own `spin`.
+Land and tunnels come towards you by whole rows: a row that has gone by is put at the far end again.
+So what's thrown for a line goes by `nameOfLine()`, which counts the rows gone by, or wear and gaps would hop from row to row.
+Their first and last rows stay put, for the others to come out of and go into.
+A new shape is a mesh in `surfaces.ts` or `solids.ts`, a line in `MADE` in `room.ts`, a name in `WIRE_SHAPE_NAMES` and a sample in `WireSample.tsx`.

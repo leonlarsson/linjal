@@ -1,7 +1,7 @@
 {
 	"name": "Gold Vein",
 	"note": "Black stone with gold in it, and light falling across.",
-	"v": 30,
+	"v": 35,
 	"pattern": {
 		"kind": "marbling",
 		"variant": "marble",

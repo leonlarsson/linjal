@@ -1,7 +1,7 @@
 {
 	"name": "Cut Stone",
 	"note": "A blue stone sawn through, one ring for each time it grew.",
-	"v": 30,
+	"v": 35,
 	"pattern": {
 		"kind": "marbling",
 		"variant": "agate",

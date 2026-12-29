@@ -6,6 +6,7 @@ import type { IPlacedItem, IPlacedList } from "#/doc/patterns/settings/items";
 import { placeSeenAt, seenAt, type TCrop } from "#/doc/patterns/shared/crop";
 import { boxInsideMargin } from "#/doc/patterns/sizes";
 import { clamp, type TVec } from "#/lib/math";
+import { withArticle } from "#/lib/words";
 import {
 	Button,
 	Menu,
@@ -70,7 +71,7 @@ export const PlacingBar = ({ placing }: IPlacingBarProps) => {
 		<div className={styles.bar}>
 			<span className={styles.words}>
 				{(list.count ?? list.items.length) < list.most
-					? `Click the picture to add a ${name}. ${howToMove}`
+					? `Click the picture to add ${withArticle(name)}. ${howToMove}`
 					: list.least === list.most
 						? howToMove
 						: `That's ${list.most} ${list.names.toLowerCase()}, the most there can be. ${howToMove}`}

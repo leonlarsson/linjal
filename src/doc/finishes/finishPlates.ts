@@ -16,6 +16,7 @@ import { distance3, lerp3 } from "#/lib/vector3";
 
 import type { IDrawGroup, IDrawItem, IDrawLayer, IPrint } from "../display/drawList";
 import { withFlatPixels } from "../pixels/picture/flat";
+import type { TBlend } from "../schema/look";
 import type { TGradientStop } from "../schema/paint";
 
 import { boxPath, filled, grownBox, type IFinishSheet, laid, sheetCut } from "./finishParts";
@@ -75,7 +76,8 @@ const losesOn = (ground: string, groups: IDrawGroup[], { colors }: IFinishSheet)
 	);
 };
 
-const groundOf = (groups: IDrawGroup[], sheet: IFinishSheet): string | null => {
+/** The color of the box a picture starts with, where that's what it is drawn on. */
+export const groundOf = (groups: IDrawGroup[], sheet: IFinishSheet): string | null => {
 	const first = groups.at(0);
 	const item = first?.items.at(0);
 
@@ -331,21 +333,23 @@ const inkedPaint = (
 /** Items in other colors, each paint worked out once however many items share it. */
 export const recolored = (
 	groups: IDrawGroup[],
-	inked: (color: string, isAdded: boolean) => string,
+	inked: (color: string, isAdded: boolean, blend: TBlend) => string,
 ): IDrawGroup[] => {
-	const known = [false, true].map(() => ({
+	const makeKnown = () => ({
 		paints: new Map<TResolvedPaint, TResolvedPaint>(),
 		stops: new Map<string, TGradientStop[]>(),
-	}));
+	});
+	const known = new Map<TBlend, ReturnType<typeof makeKnown>>();
 
 	return withFlatPixels(groups).map((group) => {
 		const isAdded = group.blend === "add" || group.blend === "screen";
-		const { paints, stops } = known[isAdded ? 1 : 0];
+		const { paints, stops } = known.get(group.blend) ?? makeKnown();
+		known.set(group.blend, { paints, stops });
 		const paintOf = (paint: TResolvedPaint) => {
 			let made = paints.get(paint);
 
 			if (!made) {
-				made = inkedPaint(paint, (color) => inked(color, isAdded), stops);
+				made = inkedPaint(paint, (color) => inked(color, isAdded, group.blend), stops);
 				paints.set(paint, made);
 			}
 
@@ -356,7 +360,7 @@ export const recolored = (
 			...group,
 			glow: group.glow && {
 				...group.glow,
-				color: group.glow.color && inked(group.glow.color, isAdded),
+				color: group.glow.color && inked(group.glow.color, isAdded, group.blend),
 			},
 			items: group.items.map(
 				(item): IDrawItem => ({
@@ -503,6 +507,8 @@ export const misprinted = (
 				...group,
 				shapeId: `${group.shapeId}:${finish.id}-${k}`,
 				drawnWithId: sheet.id,
+				// A plate for dark paper starts black, where nothing that darkens would show.
+				blend: isDark && group.blend === "multiply" ? "normal" : group.blend,
 				layers: [
 					...(group.layers ?? []).slice(0, depth),
 					layer,
