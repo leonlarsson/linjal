@@ -27,36 +27,37 @@ interface IRolls {
 	isByFace?: boolean;
 }
 
-/** What a line goes by whichever row it has come to, and where along it a place is. */
+/**
+ * What a line goes by whichever row it has come to, and where along it a place is.
+ * `turn` is after how many places along it the line is the same again, if it moves along itself.
+ */
 export const nameOfLine = ({ rolls, ways }: IWireMesh, way: number, place: number) => {
+	const still = { piece: place, along: place, turn: null, isEnd: false };
+
 	if (!rolls) {
-		return { line: way, piece: place, along: place, isEnd: false };
+		return { ...still, line: way };
 	}
 
 	const { again, rows, across, isByFace } = rolls;
+	const by = Math.floor(rolls.gone);
+	// Once one has gone by, each row has the number of the one that was nearer.
+	const nowAt = (row: number) => mod(row + by, again);
+	const face = isByFace ? way % ways.length : way - ways.length;
 
 	// What's at either end is always there, for the others to come out of and go into.
 	if (!isByFace && (way === 0 || way === rows)) {
-		return { line: 0, piece: place, along: place, isEnd: true };
+		return { ...still, line: 0, isEnd: true };
 	}
 
-	const by = Math.floor(rolls.gone);
-	const face = isByFace ? way % ways.length : way - ways.length;
-
 	if (face >= 0) {
-		const row = mod(Math.floor(face / across) - by, again);
+		const row = nowAt(Math.floor(face / across));
 
-		return {
-			line: ways.length + row * across + (face % across),
-			piece: place,
-			along: place,
-			isEnd: false,
-		};
+		return { ...still, line: ways.length + row * across + (face % across) };
 	}
 
 	return way <= rows
-		? { line: mod(way - by, again), piece: place, along: place, isEnd: false }
-		: { line: way, piece: mod(place - by, again), along: place - (rolls.gone - by), isEnd: false };
+		? { ...still, line: nowAt(way) }
+		: { line: way, piece: nowAt(place), along: nowAt(place), turn: again, isEnd: false };
 };
 
 /** Corners in rows, joined along the rows and across them, each row or the whole of it closed if asked. */

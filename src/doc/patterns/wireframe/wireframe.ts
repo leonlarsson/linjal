@@ -95,6 +95,10 @@ const beforeEye = (a: TVec3, b: TVec3, nearest: number): [number, number] | null
 	return a[2] > nearest ? [share, 1] : b[2] > nearest ? [0, share] : [0, 1];
 };
 
+/** A pace of waves along a line, a whole number of them where the line is the same again. */
+const wholeWaves = (pace: number, turn: number | null) =>
+	turn ? (Math.round((pace * turn) / TAU) * TAU) / turn : pace;
+
 const between = (a: TVec3, b: TVec3, t: number): TVec3 => [
 	lerp(a[0], b[0], t),
 	lerp(a[1], b[1], t),
@@ -418,20 +422,23 @@ export const wireframe = (options: TPattern): IPatternMade => {
 							const pointAt = (t: number) => {
 								const [x, y, near] = spot(t);
 								const along = name.along - 1 + t;
+								const from = Math.abs(along / (name.turn ?? way.length - 1) - dryAt);
 								const dry = isDry
 									? clamp(
-											Math.abs(along / (way.length - 1) - dryAt) * 3.2,
+											(name.turn ? Math.min(from, 1 - from) : from) * 3.2,
 											lerp(0.6, 0.1, own.wear),
 											1,
 										)
 									: 1;
 								const worn = (1 - own.wear * 0.45 * off) * dry;
-								const wave = along * 2.3 + off * 40;
+								const [across, down] = [3.91, 2.99].map(
+									(pace) => along * wholeWaves(pace, name.turn) + off * 40,
+								);
 
 								return {
 									at: [
-										x + asides[paint][0] + Math.sin(wave * 1.7) * shakes,
-										y + asides[paint][1] + Math.cos(wave * 1.3 + dryAt * 9) * shakes,
+										x + asides[paint][0] + Math.sin(across) * shakes,
+										y + asides[paint][1] + Math.cos(down + dryAt * 9) * shakes,
 									] as TVec,
 									share: clamp(heavy * worn * (1 - own.thinning * 0.88 * farOf(near)), 0.02, 1),
 								};

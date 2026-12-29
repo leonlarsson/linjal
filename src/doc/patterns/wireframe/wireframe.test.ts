@@ -38,7 +38,15 @@ describe("wireframe", () => {
 			made({ lines, form: 0.5, flow: gone / again, seed: 7 }),
 		);
 
-		expect(nameOfLine(after, 5, 1)).toEqual(nameOfLine(before, 4, 1));
+		// Whichever row is where that one was, a fifth of a step further on, is the same one.
+		const depthOf = (mesh: typeof before, row: number) =>
+			mesh.spots[(row * mesh.spots.length) / ((mesh.rolls?.rows ?? 0) + 1)][2];
+		const step = depthOf(before, 4) - depthOf(before, 5);
+		const row = [3, 4, 5].find(
+			(one) => Math.abs(depthOf(after, one) - depthOf(before, 4) - step * 0.2) < step * 0.01,
+		);
+
+		expect(nameOfLine(after, row ?? -1, 1)).toEqual(nameOfLine(before, 4, 1));
 		expect(nameOfLine(after, 0, 1)).toEqual(nameOfLine(before, 0, 1));
 	});
 
