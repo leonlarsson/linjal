@@ -140,9 +140,12 @@ export const useOwnGroups = () => {
 	const { kind } = useSettingsPanel();
 	const isOwnShown = useOwnShown();
 
-	return ownGroupsOf(kind.id).filter(
-		({ settings }) => settings.length === 0 || settings.some(isOwnShown),
-	);
+	return ownGroupsOf(kind.id)
+		.map((group) => ({
+			...group,
+			settings: group.settings.filter((one) => !kind.layoutOwn?.includes(one.path)),
+		}))
+		.filter(({ settings }) => settings.length === 0 || settings.some(isOwnShown));
 };
 
 /** Every group of settings only the kind in hand goes by. */

@@ -2,6 +2,7 @@ import type { z } from "zod";
 
 import { surfaceKeyOf } from "#/doc/geometry/topology/findSurfaces";
 import { newShapeOf } from "#/doc/makers";
+import type { TPaint } from "#/doc/schema/paint";
 import type { ShapeSchema, TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { letterWidth, type TLetterFace } from "#/doc/text/characters";
 import { clamp, lerp, TAU, type TVec, thousandths } from "#/lib/math";
@@ -27,6 +28,8 @@ export interface IRect {
 }
 
 export interface IPenLine {
+	/** What its shape is called, which is also how it's told from the rest while it moves. */
+	name?: string;
 	color: string;
 	width: number;
 	isClosed?: boolean;
@@ -75,7 +78,7 @@ interface IGathered {
 }
 
 /** The part of a straight line inside a box, as shares of the way along it, or null. */
-const insideOf = ([ax, ay]: TVec, [bx, by]: TVec, { x, y, width, height }: IRect) => {
+export const insideOf = ([ax, ay]: TVec, [bx, by]: TVec, { x, y, width, height }: IRect) => {
 	let [from, to] = [0, 1];
 
 	for (const [start, step, least, most] of [
@@ -301,24 +304,21 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		return window ? clipLine(bent, isClosed, window) : [{ spots: bent, isClosed }];
 	};
 
-	const line = (
-		spots: TVec[],
-		{
-			color,
-			width: wanted,
-			isClosed = false,
-			dash,
-			gap,
-			isRound,
-			glows,
-			isSmooth,
-			widthShares,
-			stroke,
-		}: IPenLine,
-	) => {
+	/** The shape lines of a kind are gathered in. */
+	const linesLike = ({
+		color,
+		width: wanted,
+		dash,
+		gap,
+		isRound,
+		glows,
+		stroke,
+		name = "Lines",
+	}: Omit<IPenLine, "isClosed" | "isSmooth" | "widthShares">) => {
 		const width = Math.min(wanted, WIDEST_LINE);
 		const key = `${areas} ${color} ${thousandths(width)} ${dash ?? 0} ${gap ?? 0} ${isRound ? 1 : 0} ${glows ? 1 : 0}`;
-		const into = gathered(key, "Lines", () => ({
+
+		return gathered(key, name, () => ({
 			fill: null,
 			stroke: stroke ?? {
 				enabled: true,
@@ -339,6 +339,10 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 					},
 				}),
 		}));
+	};
+
+	const line = (spots: TVec[], { isClosed = false, isSmooth, widthShares, ...like }: IPenLine) => {
+		const into = linesLike(like);
 
 		for (const run of shownOf(spots, isClosed)) {
 			put(into, run.spots, run.isClosed, { isSmooth, widthShares });
@@ -351,7 +355,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 	 */
 	const area = (
 		outlines: TVec[][],
-		color: string,
+		color: string | TPaint,
 		name = "Area",
 		holes: ReadonlySet<number> | null = null,
 		{ isSmooth, line: round }: { isSmooth?: boolean; line?: { color: string; width: number } } = {},
@@ -359,7 +363,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		areas++;
 		const surfaces: TShape["surfaces"] = {};
 		const into = gathered(`${areas} area`, name, () => ({
-			fill: { kind: "solid", color },
+			fill: typeof color === "string" ? { kind: "solid", color } : color,
 			stroke: round
 				? {
 						enabled: true,
@@ -568,6 +572,8 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		dots,
 		text,
 		ready,
+		/** Makes room for lines of a kind, in this order, though there may be none in this frame. */
+		linesLike,
 		/** Lets what's drawn from here on through this window only, bent on its way there. */
 		through: (box: IRect | null, by: ((at: TVec) => TVec) | null = null) => {
 			window = box;

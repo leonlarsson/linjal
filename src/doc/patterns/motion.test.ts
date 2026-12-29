@@ -396,7 +396,9 @@ describe("patterns that move", () => {
 			}
 
 			// These move finishes, which this has none of (`render/canvas/finishes.test.ts` has them loop).
-			if (["grain", "light", "orbit", "shimmer", "typing", "glass"].includes(preset.id)) {
+			if (
+				["grain", "light", "orbit", "shimmer", "typing", "running", "glass"].includes(preset.id)
+			) {
 				expect(reason, preset.id).toMatch(/under Finish/);
 				continue;
 			}

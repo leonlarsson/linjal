@@ -44,6 +44,7 @@ export type TMotionPresetId =
 	| "shimmer"
 	| "light"
 	| "typing"
+	| "running"
 	| "glass"
 	| "grow"
 	| "roll"

@@ -965,37 +965,35 @@ describe("every browser", () => {
 		vi.restoreAllMocks();
 	});
 
-	it("draws the same pattern, however its engine sorts", () => {
-		const drawn = () =>
-			PATTERN_KINDS.map(({ id }) => {
-				const { shapes } = makePattern(optionsFor({ ...randomPattern(31, id), size: 40 }));
+	it.each(PATTERN_KINDS.map(({ id }) => id))(
+		"draws the same %s, however its engine sorts",
+		(id) => {
+			const drawn = () =>
+				makePattern(optionsFor({ ...randomPattern(31, id), size: 40 })).shapes.map(
+					({ points, fill }) => [points.map(({ x, y }) => [x, y]), fill],
+				);
+			const asIs = drawn();
+			vi.spyOn(Array.prototype, "sort").mockImplementation(function (
+				this: unknown[],
+				compare = (a: unknown, b: unknown) => (String(a) < String(b) ? -1 : Number(a !== b)),
+			) {
+				for (let i = 1; i < this.length; i++) {
+					const item = this[i];
+					let at = i;
 
-				return [id, shapes.map(({ points, fill }) => [points.map(({ x, y }) => [x, y]), fill])];
-			});
-		const asIs = drawn();
-		vi.spyOn(Array.prototype, "sort").mockImplementation(function (
-			this: unknown[],
-			compare = (a: unknown, b: unknown) => (String(a) < String(b) ? -1 : Number(a !== b)),
-		) {
-			for (let i = 1; i < this.length; i++) {
-				const item = this[i];
-				let at = i;
+					while (at > 0 && compare(this[at - 1], item) > 0) {
+						this[at] = this[at - 1];
+						at--;
+					}
 
-				while (at > 0 && compare(this[at - 1], item) > 0) {
-					this[at] = this[at - 1];
-					at--;
+					this[at] = item;
 				}
 
-				this[at] = item;
-			}
-
-			return this;
-		});
-		const otherwise = drawn();
-		vi.restoreAllMocks();
-
-		for (const [i, [id, shapes]] of asIs.entries()) {
-			expect(otherwise[i][1], `${id}`).toEqual(shapes);
-		}
-	});
+				return this;
+			});
+			const otherwise = drawn();
+			vi.restoreAllMocks();
+			expect(otherwise).toEqual(asIs);
+		},
+	);
 });

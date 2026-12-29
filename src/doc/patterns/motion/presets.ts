@@ -18,6 +18,7 @@ import { lengthOfLine, loopOf, loopOfFlow } from "./loopLengths";
 import {
 	CITY_HOUR,
 	DRAW_SHIFT,
+	dashesIn,
 	daysFrom,
 	evenly,
 	FLICKER,
@@ -117,7 +118,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 										? "A tunnel has a whole number of squares round it, so they can't grow a little."
 										: ["pixelLand", "growth"].includes(settings.kind)
 											? "Its pixels are whole px, so they'd grow in jumps."
-											: settings.kind === "spectrogram"
+											: ["spectrogram", "folded", "wireframe"].includes(settings.kind)
 												? "At every size its cells lie elsewhere, so they can't grow a little."
 												: whyNoGrowing(settings),
 			amount: {
@@ -172,6 +173,12 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			id: "drift",
 			name: "Drift",
 			hint: "The land under the lines shifts and comes back.",
+			hintOf: ({ kind }) =>
+				kind === "blackHole"
+					? "The view leans to one side and the other, and comes back."
+					: ["folded", "wireframe"].includes(kind)
+						? "It's seen from one side and the other, and comes back."
+						: "The land under the lines shifts and comes back.",
 			property: "fieldShift",
 			whyOff: whyNoDrift,
 			amount: {
@@ -240,17 +247,27 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 																							? "Waves go through the ridges, which swell and sway."
 																							: kind === "map"
 																								? "Planes, ships and trains set out, the weather goes over, and what climbs or scans does."
-																								: kind === "coral"
-																									? "Waves go through its folds, and the water moves it about."
-																									: kind === "figures"
-																										? "The figure turns, folds or rises and falls, and comes back to where it was."
-																										: kind === "readouts"
-																											? "Every instrument runs: sweeps go round, pendulums swing, and what's written follows."
-																											: kind === "ascii"
-																												? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
-																												: kind === "glassLights"
-																													? "Light runs round every rim, and the pieces of glass float about."
-																													: "Its ripples, stripes or light travel on.",
+																								: kind === "wireframe"
+																									? "Solids turn, the land comes towards you, and rings run out over the water."
+																									: kind === "folded"
+																										? "Strips open and close like a screen, and rings of panels go round."
+																										: kind === "blackHole"
+																											? "The disk goes round, its inner rings the fastest, and the stars go by."
+																											: kind === "flux"
+																												? "Light runs outward and round, strings swing, and the wear drifts along the lines."
+																												: kind === "carved"
+																													? "The land moves under its steps, and every wall goes along."
+																													: kind === "coral"
+																														? "Waves go through its folds, and the water moves it about."
+																														: kind === "figures"
+																															? "The figure turns, folds or rises and falls, and comes back to where it was."
+																															: kind === "readouts"
+																																? "Every instrument runs: sweeps go round, pendulums swing, and what's written follows."
+																																: kind === "ascii"
+																																	? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
+																																	: kind === "glassLights"
+																																		? "Light runs round every rim, and the pieces of glass float about."
+																																		: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			lengthFor: (settings) =>
 				settings.kind === "nuIndustrial"
@@ -278,11 +295,13 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 															: 1)
 													: settings.kind === "engraving"
 														? ENGRAVING_FLOWS[movesOf(settings.variant)].seconds
-														: settings.kind === "spectrogram"
+														: ["spectrogram", "carved", "blackHole"].includes(settings.kind)
 															? 20
 															: ["scanlines", "growth"].includes(settings.kind)
 																? 8
-																: ["splitColor", "lightBars", "glassLights"].includes(settings.kind)
+																: ["splitColor", "lightBars", "glassLights", "flux"].includes(
+																			settings.kind,
+																		)
 																	? 12
 																	: null,
 			whyOff: whyNoFlow,
@@ -627,6 +646,43 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		},
 		tuneOf: (track, _settings, duration) => {
 			const speed = lapsOf(track, duration, typingTurnsIn(duration));
+
+			return speed === null ? null : { speed, amount: 0 };
+		},
+	},
+	{
+		id: "running",
+		name: "Run lines",
+		hint: "The dashes of a wireframe run along their lines.",
+		property: "finishes.wireframe1.shift",
+		propertyIn: ({ finishes }) => {
+			const wire = finishes.find(({ kind }) => kind === "wireframe");
+
+			return wire ? `finishes.${wire.id}.shift` : null;
+		},
+		whyOff: (settings) => {
+			const wire = settings.finishes.find((one) => one.kind === "wireframe");
+
+			return isRepeating(settings)
+				? "A tile that repeats has no finishes."
+				: !wire
+					? "Needs a wireframe: add it under Finish."
+					: wire.gap === 0
+						? "Needs dashes: turn Gaps up under Finish."
+						: null;
+		},
+		trackFor: (settings, duration, { speed }) => {
+			const wire = settings.finishes.find((one) => one.kind === "wireframe");
+
+			return evenly(
+				`finishes.${wire?.id}.shift`,
+				wire?.shift ?? 0,
+				speed * dashesIn(duration),
+				duration,
+			);
+		},
+		tuneOf: (track, _settings, duration) => {
+			const speed = lapsOf(track, duration, dashesIn(duration));
 
 			return speed === null ? null : { speed, amount: 0 };
 		},

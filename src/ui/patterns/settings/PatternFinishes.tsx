@@ -86,6 +86,7 @@ const KIND_ICONS: Record<TFinishKind, TIconName> = {
 	split: "exclude",
 	pixels: "grid",
 	ascii: "text",
+	wireframe: "spline",
 	glass: "ribs",
 };
 

@@ -23,7 +23,7 @@ import type { TShape } from "#/doc/schema/shape";
 import { mixColors, parseColor } from "#/lib/color";
 import { clamp, hashToUnit, type IBounds, lerp, mod, seededRandom, thousandths } from "#/lib/math";
 
-import { bayerOf } from "../dither/dither";
+import { bayerOf } from "../dither/ditherLevels";
 import type { TPattern } from "../patternSchema";
 import { middleOf } from "../shared/outlines";
 import { backdropOf, NO_STROKE, numberedIds } from "../shared/outlinesShape";

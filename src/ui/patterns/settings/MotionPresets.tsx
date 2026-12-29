@@ -35,6 +35,7 @@ const MOTION_ICONS: Record<TMotionPresetId, TIconName> = {
 	shimmer: "grid",
 	light: "sun",
 	typing: "text",
+	running: "dashes",
 	glass: "ribs",
 	grow: "sprout",
 	roll: "arrowDown",

@@ -18,6 +18,7 @@ import { PIXELS_KIND } from "./finishKinds/pixels";
 import { SCREEN_KIND } from "./finishKinds/screen";
 import { SPLIT_KIND } from "./finishKinds/split";
 import { WEAR_KIND } from "./finishKinds/wear";
+import { WIREFRAME_KIND } from "./finishKinds/wireframe";
 import { isLight, LAMP_COLORS, LAMP_SETTINGS, lampsOf, newLamp } from "./finishLamps";
 import { finestPixelSize } from "./finishPixels";
 import { RING_SETTINGS, ringsOf } from "./finishRings";
@@ -37,6 +38,7 @@ const KINDS: { [K in TFinishKind]: IFinishKind<K> } = {
 	pixels: PIXELS_KIND,
 	ascii: ASCII_KIND,
 	glass: GLASS_KIND,
+	wireframe: WIREFRAME_KIND,
 };
 
 const FINISH_KINDS = Object.keys(KINDS) as TFinishKind[];
@@ -115,7 +117,9 @@ export const newFinish = (finishes: TFinish[], kind: TFinishKind): TFinish => {
 		...KINDS[kind].startsWith,
 		...more,
 		...(kind === "light" && { lamps: [newLamp([])] }),
-		...(!["glow", "ink", "screen", "split"].includes(kind) && { seed: alike.length + 1 }),
+		...(!["glow", "ink", "screen", "split", "wireframe"].includes(kind) && {
+			seed: alike.length + 1,
+		}),
 		id: freeIdIn(finishes, kind),
 		kind,
 	});

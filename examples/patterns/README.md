@@ -79,6 +79,13 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Snowed star](https://linjal.app/patterns/turing/snowed-star)** (Turing, Maze, 10 s): Grown from a star instead of specks.
 - **[Whorl](https://linjal.app/patterns/turing/whorl)** (Turing, Fingerprint, 14 s): One fingertip, as large as the picture.
 - **[Zebra crossing](https://linjal.app/patterns/turing/zebra-crossing)** (Turing, Stripes to spots, 12 s): Stripes that part and join, larger towards one side.
+- **[Colonnade](https://linjal.app/patterns/carved/colonnade)** (Carved, Domes): Domes in rows, each cut into rings of blue and cream that end in a wall.
+- **[Desert Road](https://linjal.app/patterns/carved/desert-road)** (Carved, Canyon, 32 s): One color goes over to the next all the way up out of a canyon.
+- **[Layer Cake](https://linjal.app/patterns/carved/layer-cake)** (Carved, Flower): Walls a third of the picture deep, with seven layers of the colors all the way down.
+- **[Mint Whirl](https://linjal.app/patterns/carved/mint-whirl)** (Carved, Whirl, 28 s): Two arms wound round each other, their walls going dark into deep red.
+- **[Red Pillar](https://linjal.app/patterns/carved/red-pillar)** (Carved, Winding): Plaster walls that wind into the dark on a torn sheet, and one red thing among them.
+- **[Tower Blocks](https://linjal.app/patterns/carved/tower-blocks)** (Carved, Blocks): Blocks that lean out from one place, as towers do from right above.
+- **[White Paper](https://linjal.app/patterns/carved/white-paper)** (Carved, Flower, 32 s): Two whites and a soft shadow, with next to no wall, as stacked sheets of paper.
 
 ## Scattered
 
@@ -188,6 +195,13 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Quiet opening](https://linjal.app/patterns/coral/quiet-opening)** (Coral, Frame, 14 s): Folds all round, and room left in the middle.
 - **[Sea swirls](https://linjal.app/patterns/coral/sea-swirls)** (Coral, Coral, 14 s): Every fold curls the same way.
 - **[Tiny creatures](https://linjal.app/patterns/coral/tiny-creatures)** (Coral, Colony, 12 s): A colony with hair along every fold.
+- **[Chessboard](https://linjal.app/patterns/black-hole/chessboard)** (Black hole, Lens, 20 s): A checkerboard for a sky, pulled in round the dark until it folds over itself.
+- **[Far Planet](https://linjal.app/patterns/black-hole/far-planet)** (Black hole, Ringed): No bending at all, so it's a planet: thin clean rings, and a pale cloud behind.
+- **[First Photograph](https://linjal.app/patterns/black-hole/first-photograph)** (Black hole, Horizon): Drops of ink where the light was, as a slow plotter would have drawn it, on paper gone yellow.
+- **[Green Phosphor](https://linjal.app/patterns/black-hole/green-phosphor)** (Black hole, Torn star, 30 s): One wide arm winding in, on a screen with a row lost here and there.
+- **[Red Giant](https://linjal.app/patterns/black-hole/red-giant)** (Black hole, Horizon): Black and cream on red, the way a paperback cover would print it.
+- **[Slow Light](https://linjal.app/patterns/black-hole/slow-light)** (Black hole, Horizon, 24 s): The rings of a black hole's disk as fine lines, bright on the side that comes towards you.
+- **[Two Suns](https://linjal.app/patterns/black-hole/two-suns)** (Black hole, Pair, 24 s): Two of them, each pulling the other's light about, in the colors of a radio telescope.
 - **[Clay country](https://linjal.app/patterns/map/clay-country)** (Map, Survey, 14 s): Height lines on red clay.
 - **[Crowded sky](https://linjal.app/patterns/map/crowded-sky)** (Map, Flight, 20 s): A flight chart with airspace, beacons and warnings.
 - **[Echo canyon](https://linjal.app/patterns/map/echo-canyon)** (Map, Laser scan, 12 s): A canyon drawn from laser scan points.
@@ -265,6 +279,13 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Stemware](https://linjal.app/patterns/split-color/stemware)** (Split color, Mesh): One goblet as an open mesh you see through (`showsFarSide`), in two colors set far apart (`distance` 0.13): where both lie the lines turn white, and what they share is a figure of its own. Wide cells and thin lines keep it easy on the eye.
 - **[Three minds](https://linjal.app/patterns/split-color/three-minds)** (Split color, Scribble, 16 s): A knot whose colors don't part to the side but in depth: each is turned further than the last (`turnLag`), and none is shifted (`distance` 0).
 - **[Wrung out](https://linjal.app/patterns/split-color/wrung-out)** (Split color, Scribble, 18 s): A ball in straight pieces, four corners to a turn, wrung (`wring`) and rippled (`rippleDepth`): three sliders and it's something nobody planned.
+- **[City Walls](https://linjal.app/patterns/folded/city-walls)** (Folded, Maze, 40 s): Five walls, one inside the other, each turning at a pace of its own.
+- **[Concertina](https://linjal.app/patterns/folded/concertina)** (Folded, Accordion, 18 s): Black on white, folded so tight that the lines run together.
+- **[Hat Boxes](https://linjal.app/patterns/folded/hat-boxes)** (Folded, Tower): Five boxes stacked a little askew, in chalk on a green board.
+- **[Paper Screen](https://linjal.app/patterns/folded/paper-screen)** (Folded, Screen, 16 s): A folding screen in ruled lines, which shimmer where one panel stands before another.
+- **[Paper Town](https://linjal.app/patterns/folded/paper-town)** (Folded, Village): Small houses with arched doors, folded out of brick red paper, with long pale shadows.
+- **[Tape Loop](https://linjal.app/patterns/folded/tape-loop)** (Folded, Ribbon, 14 s): A long ribbon on its way past, leaving a little of itself behind.
+- **[Tinted Pages](https://linjal.app/patterns/folded/tinted-pages)** (Folded, Book, 36 s): A book stood open all the way round, its pages of colored glass.
 - **[A few lines home](https://linjal.app/patterns/circuit-board/a-few-lines-home)** (Circuit board, A few traces, 9 s): Next to nothing: a bundle of traces and the light on them.
 - **[Board with a hole](https://linjal.app/patterns/circuit-board/board-with-a-hole)** (Circuit board, Board, 10 s): A hole put in the middle by hand, and the traces find a way round.
 - **[Copper roots](https://linjal.app/patterns/circuit-board/copper-roots)** (Circuit board, Processor, 14 s): The same board, melted.
@@ -277,3 +298,17 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Powder coated](https://linjal.app/patterns/circuit-board/powder-coated)** (Circuit board, Modules, 10 s): White on white, told apart by its shadow.
 - **[Radiator](https://linjal.app/patterns/circuit-board/radiator)** (Circuit board, Windings, 12 s): Traces that run back and forth, colored by how long they are.
 - **[Slow whirlpool](https://linjal.app/patterns/circuit-board/slow-whirlpool)** (Circuit board, Vortex, 12 s): Traces run round the chip instead of away from it.
+- **[No reception](https://linjal.app/patterns/flux/no-reception)** (Flux, Broken, 14 s): Four pictures torn off and stuck together, on tape that slips.
+- **[Red strings](https://linjal.app/patterns/flux/red-strings)** (Flux, Strings, 14 s): Rows of strings, each caught at every moment of its swing.
+- **[Solar storm](https://linjal.app/patterns/flux/solar-storm)** (Flux, Flare, 14 s): One great arch of light on the edge of a sun.
+- **[Solar wind](https://linjal.app/patterns/flux/solar-wind)** (Flux, Magnet, 14 s): Two magnets in a wind of light, which blows their fields out behind them.
+- **[Star trails](https://linjal.app/patterns/flux/star-trails)** (Flux, Warp, 14 s): Stars going round, in pencil on paper.
+- **[Totality](https://linjal.app/patterns/flux/totality)** (Flux, Eclipse, 14 s): A black disk with all of its light behind it.
+- **[Wire planet](https://linjal.app/patterns/flux/wire-planet)** (Flux, Globe, 14 s): A globe of wire with a ring, turning among the stars.
+- **[Cube Drill](https://linjal.app/patterns/wireframe/cube-drill)** (Wireframe, Rows, 16 s): Rows of the same cube, each turned a little further than the one before.
+- **[Deep Well](https://linjal.app/patterns/wireframe/deep-well)** (Wireframe, Well, 16 s): A sheet that sinks without end, and a ball about to go over the edge.
+- **[Engraved Planet](https://linjal.app/patterns/wireframe/engraved-planet)** (Wireframe, Planet, 30 s): A planet drawn on paper, dark on the side away from the light.
+- **[Evening Road](https://linjal.app/patterns/wireframe/evening-road)** (Wireframe, Land, 12 s): A road through the hills to a striped sun, coming towards you.
+- **[Glass Nest](https://linjal.app/patterns/wireframe/glass-nest)** (Wireframe, Nested, 20 s): Four solids one inside the other, each seen through the rest.
+- **[Office Hours](https://linjal.app/patterns/wireframe/office-hours)** (Wireframe, City): A city of plain blocks, its colors running up the towers.
+- **[Tight Knot](https://linjal.app/patterns/wireframe/tight-knot)** (Wireframe, Knot, 24 s): A tube tied in a knot, close by, in heavy and light lines.

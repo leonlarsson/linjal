@@ -154,6 +154,21 @@ export const FINISH_LOOKS: IFinishLook[] = [
 	look("split", "Split color", "Its red, green and blue come apart.", [
 		{ id: "split1", kind: "split" },
 	]),
+	look("wireframe", "Wireframe", "The lines it's built of, with a point in every corner.", [
+		{ id: "wireframe1", kind: "wireframe", pointSize: 6 },
+	]),
+	look("blueprint", "Blueprint", "White lines on blue that run on past every corner.", [
+		{
+			id: "wireframe1",
+			kind: "wireframe",
+			inks: "one",
+			color: "#e6f0ff",
+			paperColor: "#1b4a8f",
+			lineWidth: 1.25,
+			overshoot: 14,
+		},
+		{ id: "grain1", kind: "grain", strength: 0.25, size: 1.4 },
+	]),
 	look("pixels", "Pixel art", "In large pixels and few colors.", [
 		{ id: "pixels1", kind: "pixels" },
 	]),
@@ -176,6 +191,7 @@ const COARSER = {
 	pixels: 3,
 	ascii: 4,
 	glass: 3,
+	wireframe: 3,
 };
 
 /** Finishes for a picture as small as a button: the same ones, coarse enough to be told apart. */
@@ -200,6 +216,12 @@ export const seenSmall = (finishes: TFinish[]): TFinish[] =>
 				return { ...finish, size: finish.size * COARSER.ascii };
 			case "glass":
 				return { ...finish, size: finish.size * COARSER.glass };
+			case "wireframe":
+				return {
+					...finish,
+					lineWidth: finish.lineWidth * COARSER.wireframe,
+					pointSize: finish.pointSize * COARSER.wireframe,
+				};
 			default:
 				return finish;
 		}

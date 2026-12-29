@@ -1,0 +1,43 @@
+{
+	"name": "Red strings",
+	"note": "Rows of strings, each caught at every moment of its swing.",
+	"v": 30,
+	"pattern": {
+		"kind": "flux",
+		"variant": "strings",
+		"seed": 5,
+		"colors": [
+			"#0d0305",
+			"#ffe4d6",
+			"#ff2d2d",
+			"#a3143a"
+		],
+		"flux": {
+			"power": 1.2
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

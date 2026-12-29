@@ -173,6 +173,8 @@ export const daysFrom = (from: number, days: number, duration: number) => {
 };
 
 /** How many times typed characters are typed over in a loop: eight changes a second. */
+export const dashesIn = (duration: number) => Math.max(Math.round(duration), 1);
+
 export const typingTurnsIn = (duration: number) => Math.max(Math.round(duration / 3), 1);
 
 /** How many turns grain goes through in a loop to be another twelve times a second. */

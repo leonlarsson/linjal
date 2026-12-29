@@ -1,0 +1,61 @@
+{
+	"name": "Slow Light",
+	"note": "The rings of a black hole's disk as fine lines, bright on the side that comes towards you.",
+	"v": 32,
+	"pattern": {
+		"kind": "blackHole",
+		"variant": "horizon",
+		"seed": 2,
+		"size": 5,
+		"colors": [
+			"#0b0b10",
+			"#6b1f1a",
+			"#d9622b",
+			"#f3b04c",
+			"#fff1cf"
+		],
+		"blackHole": {
+			"drawnWith": "orbits",
+			"ringContrast": 0.6,
+			"streaks": 0.6,
+			"skyStrength": 0.6,
+			"haze": 0.05,
+			"dealsHoles": false,
+			"holes": [
+				{
+					"id": "h1",
+					"x": 0.5,
+					"y": 0.5,
+					"size": 0.36,
+					"tilt": 79,
+					"turn": -13,
+					"outer": 6
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 24,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 24,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
