@@ -198,3 +198,7 @@ export const dealtHoles = ({ seed, variant }: Pick<TDealtBy, "seed" | "variant">
 /** Those in one: somebody's own, or what's dealt. */
 export const holesIn = (settings: TDealtBy) =>
 	settings.blackHole.dealsHoles ? dealtHoles(settings) : settings.blackHole.holes;
+
+/** Those in one, as large as they're drawn. */
+export const drawnHoles = (settings: TDealtBy): THole[] =>
+	holesIn(settings).map((hole) => ({ ...hole, size: hole.size * settings.blackHole.holeScale }));

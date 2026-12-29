@@ -72,6 +72,8 @@ export const BLACK_HOLE_COLORINGS = ["light", "side", "distance"] as const;
 
 /** The settings of Black hole. */
 export const BlackHoleSchema = z.object({
+	/** How large every black hole is, next to its own size. */
+	holeScale: z.number().min(0.1).max(5).default(1),
 	/** How far light is bent: 1 is as it really is, 0 leaves it straight, as round a planet. */
 	bend: z.number().min(0).max(3).default(1),
 	/** How much brighter the side that comes towards you is. */

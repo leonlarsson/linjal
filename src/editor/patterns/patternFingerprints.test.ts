@@ -115,6 +115,7 @@ import {
  * When one of these fails, the change makes the same settings draw something else.
  */
 const FINGERPRINTS: Record<string, string> = {
+	"blackHole.holeScale 3.55": "58878be590711f66",
 	"folded.overrun 0.7": "339c142d0ce9a11d",
 	"blackHole.angularity 0.7": "fc21ee60a4a54681",
 	"carved.angularity 0.7": "8ca81b6af6a7e4a2",
@@ -5631,6 +5632,9 @@ const openedVersion1 = (pattern: object, isTile: boolean) => {
 
 /** What moving links draw at a few moments of their loop, by their recipe in `MOVING`. */
 const MOVING_FINGERPRINTS: Record<string, string> = {
+	"setting blackHole.holeScale at 0.85": "de2562aa3c728167",
+	"setting blackHole.holeScale at 0.4": "e34032c728ff4387",
+	"setting blackHole.holeScale at 0.15": "de2562aa3c728167",
 	"setting folded.overrun at 0.85": "dac88a2226decb6f",
 	"setting folded.overrun at 0.4": "a06ce6bbe6459e23",
 	"setting folded.overrun at 0.15": "dac88a2226decb6f",

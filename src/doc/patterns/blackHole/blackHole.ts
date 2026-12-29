@@ -11,7 +11,7 @@ import type { IPatternMade } from "../shared/patternMade";
 import { makePen, type TPen } from "../shared/pen";
 import { markColorsOf } from "../shared/shares";
 
-import { holesIn } from "./holes";
+import { drawnHoles } from "./holes";
 import { lensingOf } from "./lensing";
 import { cornersOf, orbitsOf } from "./orbits";
 import { type ISeen, lightIn } from "./scene";
@@ -224,7 +224,7 @@ const drawnOrbits = (options: TPattern, pen: TPen, inks: string[]) => {
 	const { box, size, blackHole: own } = options;
 	const short = Math.min(box.maxX - box.minX, box.maxY - box.minY);
 	const lensing = lensingOf(own.bend);
-	const holes = holesIn(options);
+	const holes = drawnHoles(options);
 	const darks = holes.map((hole) => ({
 		x: box.minX + hole.x * (box.maxX - box.minX),
 		y: box.minY + hole.y * (box.maxY - box.minY),
@@ -315,8 +315,9 @@ export const blackHole = (options: TPattern): IPatternMade => {
 			blackHole: {
 				...own,
 				dealsHoles: false,
+				holeScale: 1,
 				ringStrength: 0,
-				holes: holesIn(options).map((hole) => ({ ...hole, light: 0 })),
+				holes: drawnHoles(options).map((hole) => ({ ...hole, light: 0 })),
 			},
 		};
 

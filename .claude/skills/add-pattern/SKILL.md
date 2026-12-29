@@ -222,6 +222,7 @@ Links are public and other apps make them, so what's in the data now stays.
 - **What reaches past the edge goes in a clipped group,** with the box as its mask.
 
 **Settings**
+- **Size changes the size of what's in the picture.** Black hole's only made its lines thicker, while the hole's own size hid in a list. If the kind's `size` is of marks or lines, give it a `sizeName` that says so, and put the size of the thing itself above it (`layoutOwn`). Then drag every slider under Layout on the page and ask whether it did what its name says.
 - Every setting must change the picture or say why not (`whyOff`), in every style, and at both ends of the settings beside it: Thickness did nothing once Breath was at 100%, and a test that tried 50% never saw it. While you build, try them all in every style and state with a probe: it finds a dozen mistakes the first time. What stays as a test is only the few looks that between them reach every reason there is, each style in one of them: every style in every state took five minutes of each run and found nothing more.
 - An amount only adds as it goes up, and moving one thing moves nothing else. Take a place whether or not it's filled, and keep what a large mark covers apart from the grid the rest is laid out on. Test it: every point at 30% is still there at 60%.
 - Deal from the whole list and go on to the next that fits (`dealtOf()`), rather than from a list of those that fit: when one stops fitting, only what had it changes.
