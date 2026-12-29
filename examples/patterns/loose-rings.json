@@ -1,0 +1,47 @@
+{
+	"name": "Loose Rings",
+	"note": "Thin rings of ink that push each other out of shape.",
+	"v": 30,
+	"pattern": {
+		"kind": "marbling",
+		"variant": "rings",
+		"angle": 0,
+		"seed": 71,
+		"size": 60,
+		"count": 150,
+		"colors": [
+			"#f4f1ea",
+			"#1b2a49",
+			"#e4572e",
+			"#3f8f8a"
+		],
+		"marbling": {
+			"hollowShare": 1,
+			"ringCount": 9
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 18,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 18,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

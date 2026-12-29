@@ -17,6 +17,7 @@ import { PATTERN_FAMILIES, type TPatternKind } from "./kinds/kindTypes";
 import { lightBarsLook } from "./lightBars/lightLook";
 import { drawsLines, linesOf } from "./lines";
 import { mapLook } from "./map/map";
+import { marblingLook } from "./marbling/marblingLook";
 import { withOneLineLook } from "./oneLine/oneLineLooks";
 import { opArtLook } from "./opArt/opArtLook";
 import type { TPattern } from "./patternSchema";
@@ -139,6 +140,10 @@ const withOwnLook = (
 	random: () => number,
 ): Omit<TPattern, "box"> => {
 	const thrown = withOwnThrown(settings, random);
+
+	if (thrown.kind === "marbling") {
+		return marblingLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
 
 	if (thrown.kind === "oneLine") {
 		return withOneLineLook(settings, random);

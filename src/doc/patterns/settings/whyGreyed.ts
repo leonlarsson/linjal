@@ -3,7 +3,8 @@ import { patternKindOf, variantOf, whyLeftOut } from "../kinds/kinds";
 import type { TPatternKind } from "../kinds/kindTypes";
 import { linesOf } from "../lines";
 import { whyNoMapAngle } from "../map/map";
-import type { TPattern } from "../patternSchema";
+import { whyNoMarblingAngle } from "../marbling/marblingSettings";
+import type { TPattern, TPatternSettings } from "../patternSchema";
 import { markColorsOf } from "../shared/shares";
 
 /** Whether a pattern's angle only turns its colors, its shapes staying where they are. */
@@ -28,11 +29,16 @@ export const whyNoAngle = (
 		| "lineColor"
 		| "oneLine"
 		| "coral"
+		| "marbling"
 		| "map"
 	>,
 ): string | null => {
 	if (options.kind === "map") {
 		return whyNoMapAngle(options);
+	}
+
+	if (options.kind === "marbling") {
+		return whyNoMarblingAngle(options as TPatternSettings);
 	}
 
 	if (options.kind === "coral") {

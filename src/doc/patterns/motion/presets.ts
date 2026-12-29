@@ -13,7 +13,7 @@ import {
 import { whyNoGrowing, whyNoTurning } from "../shared/repeats/gridRepeats";
 import { isRepeating } from "../shared/repeats/whyNoRepeat";
 
-import { BREATHS, GROWN, GROWTH, grownAgain, grownShareOf } from "./breathe";
+import { BREATHS, GROWTH, grownAgain, grownShareOf, growthOf } from "./breathe";
 import { lengthOfLine, loopOf, loopOfFlow } from "./loopLengths";
 import {
 	CITY_HOUR,
@@ -238,17 +238,19 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 																							? "Waves go through the ridges, which swell and sway."
 																							: kind === "map"
 																								? "Planes, ships and trains set out, the weather goes over, and what climbs or scans does."
-																								: kind === "coral"
-																									? "Waves go through its folds, and the water moves it about."
-																									: kind === "figures"
-																										? "The figure turns, folds or rises and falls, and comes back to where it was."
-																										: kind === "readouts"
-																											? "Every instrument runs: sweeps go round, pendulums swing, and what's written follows."
-																											: kind === "ascii"
-																												? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
-																												: kind === "glassLights"
-																													? "Light runs round every rim, and the pieces of glass float about."
-																													: "Its ripples, stripes or light travel on.",
+																								: kind === "marbling"
+																									? "Combs pass on through the ink, swirls ease and pull, and the water moves it all about."
+																									: kind === "coral"
+																										? "Waves go through its folds, and the water moves it about."
+																										: kind === "figures"
+																											? "The figure turns, folds or rises and falls, and comes back to where it was."
+																											: kind === "readouts"
+																												? "Every instrument runs: sweeps go round, pendulums swing, and what's written follows."
+																												: kind === "ascii"
+																													? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
+																													: kind === "glassLights"
+																														? "Light runs round every rim, and the pieces of glass float about."
+																														: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			lengthFor: (settings) =>
 				settings.kind === "nuIndustrial"
@@ -280,7 +282,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 															? 20
 															: ["scanlines", "growth"].includes(settings.kind)
 																? 8
-																: ["splitColor", "lightBars", "glassLights"].includes(settings.kind)
+																: ["splitColor", "lightBars", "glassLights", "marbling"].includes(
+																			settings.kind,
+																		)
 																	? 12
 																	: null,
 			whyOff: whyNoFlow,
@@ -370,15 +374,17 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		hintOf: ({ kind }) =>
 			kind === "growth"
 				? "It draws back to the side it grew from, and grows again strand by strand."
-				: "Plants go back into the ground and grow again: stems, then leaves, and flowers open last.",
+				: kind === "marbling"
+					? "Back to clear water, and it's made again: drops fall one by one, then combs go through."
+					: "Plants go back into the ground and grow again: stems, then leaves, and flowers open last.",
 		property: GROWTH,
-		propertyIn: ({ kind }) => (kind === "growth" ? GROWN : GROWTH),
-		lengthFor: ({ kind }) => (kind === "growth" ? 10 : 16),
+		propertyIn: growthOf,
+		lengthFor: ({ kind }) => (kind === "growth" ? 10 : kind === "marbling" ? 14 : 16),
 		whyOff: (settings) =>
-			!["botanical", "growth"].includes(settings.kind)
-				? "Only Botanical and Growth grow."
+			!["botanical", "growth", "marbling"].includes(settings.kind)
+				? "Only Botanical, Growth and Marbling grow."
 				: grownShareOf(settings) === 0
-					? "Turn up Grown first: it's under Animate."
+					? "Turn up Grown or Finished first: it's under Animate."
 					: null,
 		amount: {
 			label: "Grows from",
@@ -391,9 +397,8 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		},
 		trackFor: (settings, duration, { speed, amount }) => {
 			const whole = grownShareOf(settings);
-			const property = settings.kind === "growth" ? GROWN : GROWTH;
 
-			return grownAgain(property, whole, Math.min(amount / 100, whole), duration, speed);
+			return grownAgain(growthOf(settings), whole, Math.min(amount / 100, whole), duration, speed);
 		},
 		tuneOf: (track, _settings, duration) => {
 			const times = (track.keys.length - 1) / 4;

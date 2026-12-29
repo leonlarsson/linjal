@@ -220,6 +220,27 @@ export const PLATE_PATTERNS: IPlatePattern[] = [
 		size: 46,
 		coral: { ...DEFAULT_PATTERN.coral, coloring: "one", reach: 0.45 },
 	}),
+	plate("combed-ink", "Combed ink", "bold", {
+		kind: "marbling",
+		variant: "nonpareil",
+		size: 90,
+		count: 170,
+		marbling: { ...DEFAULT_PATTERN.marbling, bareShare: 0.5 },
+	}),
+	plate("eddies", "Eddies", "bold", {
+		kind: "marbling",
+		variant: "storm",
+		size: 110,
+		count: 60,
+		marbling: { ...DEFAULT_PATTERN.marbling, bareShare: 0.45 },
+	}),
+	plate("ink-rings", "Ink rings", "lines", {
+		kind: "marbling",
+		variant: "rings",
+		size: 90,
+		count: 120,
+		marbling: { ...DEFAULT_PATTERN.marbling, hollowShare: 1, ringCount: 9 },
+	}),
 	plate("circuit", "Circuit", "lines", {
 		kind: "circuitBoard",
 		variant: "vortex",

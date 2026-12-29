@@ -306,6 +306,7 @@ Links are public and other apps make them, so what's in the data now stays.
 - Screenshots of the page: wait for the canvas, open the link the page would, and take the phone's too.
 - A change to how a kind draws moves what later kinds' grids throw, so on stacked branches retake those too, from the lowest up.
 - A test of grids that isn't about new kinds gives its grid a `kindsAsOf`. Without one it deals whatever came last, and fails for a kind it isn't about.
+- **What's too heavy as paths can be a paint worked out for each pixel** (`marbled`), if every step has an exact way back. Keep it as steps in the document, write the sums twice (shader and TypeScript) and compare the two pictures pixel by pixel. Draw it quickly while it changes and finely once it rests, and say plainly that SVG and PDF hold a picture of it.
 
 ## Done when
 

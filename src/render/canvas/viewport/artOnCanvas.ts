@@ -3,6 +3,7 @@ import type { TMatrix } from "#/lib/math";
 
 import type { IRect } from "../context";
 import { drawDisplayList } from "../drawCanvas";
+import { holdsInk, INK_RESTS } from "../drawMarbled";
 import { isSameZoom, newLayerKeep, nextLayerFrame } from "../keptLayers";
 import { reachOfList } from "../layers";
 
@@ -88,13 +89,16 @@ interface IKeptArt {
  * Once it has rested it's kept as a picture, put back in one go while only the view moves.
  * The pieces of groups that glow, fade or blend are kept too, while they and the zoom stay the same.
  */
-export const artOnCanvas = () => {
+export const artOnCanvas = (schedule: () => void) => {
 	const keptLayers = newLayerKeep();
 	let kept: IKeptArt | null = null;
 	let lastList: IDisplayList | null = null;
 	let lastView: TMatrix | null = null;
+	let resting = 0;
 
 	const letGo = () => {
+		window.clearTimeout(resting);
+
 		if (kept) {
 			kept.canvas.width = 0;
 			kept.canvas.height = 0;
@@ -124,6 +128,7 @@ export const artOnCanvas = () => {
 			drawDisplayList(art, list, [view[0], 0, 0, view[3], view[4] - rect.x, view[5] - rect.y], {
 				clipsToArtboard: clips,
 				keptLayers,
+				inkCare: "shown",
 			});
 			kept = { list, view, reach, rect, canvas, clips };
 		}
@@ -164,7 +169,13 @@ export const artOnCanvas = () => {
 				kept.rect.y + Math.floor(view[5]) - Math.floor(kept.view[5]),
 			);
 		} else {
-			drawDisplayList(ctx, list, view, { clipsToArtboard: clips, keptLayers });
+			const hasInk = holdsInk(list);
+			drawDisplayList(ctx, list, view, { clipsToArtboard: clips, keptLayers, inkCare: "quick" });
+
+			if (hasInk) {
+				window.clearTimeout(resting);
+				resting = window.setTimeout(schedule, INK_RESTS);
+			}
 		}
 
 		lastList = list;

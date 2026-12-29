@@ -40,6 +40,7 @@ import { WeaveSchema } from "./weave/weaveSchema";
 import { withStripeColors } from "./weave/weaveStripes";
 
 const KINDS = [
+	"marbling",
 	"truchet",
 	"heatmap",
 	"dither",
@@ -105,6 +106,12 @@ const LISTS = [
 
 /** The numbers that take no keyframes. */
 const NEVER_MOVING = [
+	"marbling.ringCount",
+	"marbling.swirlCount",
+	"marbling.strokeCount",
+	"marbling.speckCount",
+	"marbling.foldCount",
+	"marbling.sliceCount",
 	"oneLine.pulses.*.speed",
 	"ridgelines.waveDrift",
 	// At every other value of these a Botanical grows another way, with nothing between.
@@ -194,6 +201,7 @@ describe("the settings only one kind goes by", () => {
 						"turing.places",
 						"circuitBoard.parts",
 						"coral.pieces",
+						"marbling.touches",
 						"map.pieces",
 						"readouts.dealsCards",
 						"readouts.cards",

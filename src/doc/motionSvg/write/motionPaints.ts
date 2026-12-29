@@ -1,4 +1,5 @@
 import { GRAIN_TILE, grainDataUrl } from "#/doc/look/grain";
+import { boxOfSheet, inkUrl } from "#/doc/look/marbled/inkPicture";
 import type { ISpecksPaint, TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { SPECK_TILE, speckUrl } from "#/doc/look/specks";
 import { pictureUrl } from "#/doc/pixels/picture/draw";
@@ -166,6 +167,29 @@ export class MotionPaints extends MotionValues {
 							["style", "image-rendering:pixelated"],
 						]),
 					],
+				),
+			);
+			onto.attributes.set(name, `url(#${id})`);
+
+			return;
+		}
+
+		if (paint.kind === "marbled") {
+			const { x, y, width, height } = boxOfSheet(paint);
+			const box: [string, string][] = [
+				["width", numberOf(width, 3)],
+				["height", numberOf(height, 3)],
+			];
+			const id = this.define(
+				node(
+					"pattern",
+					[
+						["patternUnits", "userSpaceOnUse"],
+						["x", numberOf(x, 3)],
+						["y", numberOf(y, 3)],
+						...box,
+					],
+					[node("image", [["href", inkUrl(paint)], ...box, ["preserveAspectRatio", "none"]])],
 				),
 			);
 			onto.attributes.set(name, `url(#${id})`);

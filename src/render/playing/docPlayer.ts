@@ -57,7 +57,7 @@ const drawOn = (target: OffscreenCanvas, at: number) => {
 		ctx as unknown as CanvasRenderingContext2D,
 		list,
 		[scale, 0, 0, target.height / doc.height, 0, 0],
-		{ clipsToArtboard: true, keptLayers },
+		{ clipsToArtboard: true, keptLayers, inkCare: "quick" },
 	);
 };
 

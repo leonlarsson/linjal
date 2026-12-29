@@ -703,6 +703,24 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(29, [2, 5, 9, 14]),
 		related: ["contours", "ridgelines", "readouts", "isometricCity"],
 	},
+	marbling: {
+		slug: "marbling",
+		word: "Marbling",
+		paragraphs: [
+			"Ink dropped on water, then combed, swirled and stirred, as bookbinders have done it for centuries.",
+		],
+		examples: [
+			{ id: "gas-giant" },
+			{ id: "house-paint" },
+			{ id: "old-endpaper" },
+			{ id: "gold-vein" },
+			{ id: "cut-stone" },
+			{ id: "first-comb" },
+			{ id: "loose-rings" },
+		],
+		throws: thrownAsOf(30, [2, 5, 9, 14]),
+		related: ["growth", "coral", "oneLine", "glassLights"],
+	},
 	coral: {
 		slug: "coral",
 		word: "Coral",

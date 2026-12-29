@@ -26,6 +26,7 @@ import { layersIn, ringsIn, washIn } from "./layers/layers";
 import { lightBars as lightBarsIn } from "./lightBars/lightBars";
 import { takesOutlines } from "./lines";
 import { map } from "./map/map";
+import { marbling } from "./marbling/marbling";
 import { blobsIn, bubblesIn, dotsIn } from "./marks/marks";
 import { nuIndustrialIn } from "./nuIndustrial/nuIndustrial";
 import { oneLineIn } from "./oneLine/oneLine";
@@ -133,6 +134,7 @@ const OTHERS: Partial<Record<TPatternKind, (options: TPattern, wrap?: IWrap) => 
 	turing: turingDrawn,
 	circuitBoard,
 	coral,
+	marbling,
 	map,
 };
 

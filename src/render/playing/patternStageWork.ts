@@ -57,7 +57,7 @@ const drawnAs = (list: IDisplayList, width: number) => {
 			layer.ctx as unknown as CanvasRenderingContext2D,
 			list,
 			[scale, 0, 0, scale, 0, 0],
-			{ clipsToArtboard: true },
+			{ clipsToArtboard: true, inkCare: "shown" },
 		);
 	}
 

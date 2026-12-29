@@ -45,7 +45,10 @@ const PlayingPicture = ({
 
 		if (ctx && list) {
 			const scale = PLAYED_WIDTH / list.width;
-			drawDisplayList(ctx, list, [scale, 0, 0, scale, 0, 0], { clipsToArtboard: true });
+			drawDisplayList(ctx, list, [scale, 0, 0, scale, 0, 0], {
+				clipsToArtboard: true,
+				inkCare: "shown",
+			});
 		}
 	}, [list]);
 

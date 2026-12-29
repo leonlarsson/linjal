@@ -510,6 +510,16 @@ What starts to grow is `bedOf()`: a style (`CORALS`) says from what and where, `
 The bed is kept for the last few patterns (`bedFor()`), by the settings it's grown from: one that only changes how it's drawn belongs outside that key.
 Ripples and sway move what's drawn, never what's grown.
 
+## Marbling
+
+Where: `doc/patterns/marbling/marbling.ts`, `doc/patterns/marbling/marblingSteps.ts`, `doc/patterns/marbling/marblingDrops.ts`.
+
+The whole pattern is one rectangle with a `marbled` paint (_Marbled ink_ in `docs/code/drawing.md`): the kind only writes the list of what's done to the ink.
+A style (`MARBLING_STYLES`) says how drops fall and which combs, swirls and strokes follow; the settings multiply that, so 1 is always as the style has it.
+`touches` come last, one step each, and are what's dragged on the picture.
+`progress` shows it being made: `upTo()` cuts the list by the work in it, not by its length, so three combs take as long to watch as two hundred drops.
+Flow gives each step a little sway of a whole number of turns, so a loop closes exactly; nothing is carried from frame to frame.
+
 ## Circuit board
 
 Where: `doc/patterns/circuitBoard/circuitBoard.ts`, `doc/patterns/circuitBoard/circuitRoutes.ts`.

@@ -18,6 +18,7 @@ import { GuillocheSchema } from "./guilloche/guillocheSchema";
 import { HeatSchema } from "./heatMap/heatSchema";
 import { LightBarsSchema } from "./lightBars/lightBarSchema";
 import { MapSchema } from "./map/mapSchema";
+import { MarblingSchema } from "./marbling/marblingSchema";
 import { NuIndustrialSchema } from "./nuIndustrial/nuIndustrialSchema";
 import { OneLineSchema } from "./oneLine/oneLineSchema";
 import { OpArtSchema } from "./opArt/opArtSchema";
@@ -88,6 +89,7 @@ export const PATTERN_KIND_IDS = [
 	"turing",
 	"circuitBoard",
 	"coral",
+	"marbling",
 	"map",
 ] as const;
 
@@ -290,6 +292,7 @@ export const PatternSchema = z.object({
 	turing: TuringSchema.prefault({}),
 	circuitBoard: CircuitBoardSchema.prefault({}),
 	coral: CoralSchema.prefault({}),
+	marbling: MarblingSchema.prefault({}),
 	map: MapSchema.prefault({}),
 	/**
 	 * The box is one tile.

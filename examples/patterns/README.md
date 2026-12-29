@@ -79,6 +79,13 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Snowed star](https://linjal.app/patterns/turing/snowed-star)** (Turing, Maze, 10 s): Grown from a star instead of specks.
 - **[Whorl](https://linjal.app/patterns/turing/whorl)** (Turing, Fingerprint, 14 s): One fingertip, as large as the picture.
 - **[Zebra crossing](https://linjal.app/patterns/turing/zebra-crossing)** (Turing, Stripes to spots, 12 s): Stripes that part and join, larger towards one side.
+- **[Cut Stone](https://linjal.app/patterns/marbling/cut-stone)** (Marbling, Agate, 24 s): A blue stone sawn through, one ring for each time it grew.
+- **[First Comb](https://linjal.app/patterns/marbling/first-comb)** (Marbling, Feathers, 14 s): Watch it being made: drops fall on water, and a comb is drawn through them.
+- **[Gas Giant](https://linjal.app/patterns/marbling/gas-giant)** (Marbling, Storm, 20 s): Bands of cloud on a very large planet, with storms turning in them.
+- **[Gold Vein](https://linjal.app/patterns/marbling/gold-vein)** (Marbling, Veined stone): Black stone with gold in it, and light falling across.
+- **[House Paint](https://linjal.app/patterns/marbling/house-paint)** (Marbling, Stirred, 16 s): Wet paint in five colors, stirred with a stick.
+- **[Loose Rings](https://linjal.app/patterns/marbling/loose-rings)** (Marbling, Rings on water, 18 s): Thin rings of ink that push each other out of shape.
+- **[Old Endpaper](https://linjal.app/patterns/marbling/old-endpaper)** (Marbling, Bouquet): Combed paper from the inside of a book cover, a little faded.
 
 ## Scattered
 

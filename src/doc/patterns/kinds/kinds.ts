@@ -22,6 +22,7 @@ import {
 } from "../layers/layerKinds";
 import { lightBarsKind } from "../lightBars/lightBarsKind";
 import { mapKind } from "../map/mapKind";
+import { marblingKind } from "../marbling/marblingKind";
 import {
 	blobsKind,
 	bubblesKind,
@@ -119,6 +120,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 	turingKind,
 	circuitBoardKind,
 	coralKind,
+	marblingKind,
 	mapKind,
 ];
 

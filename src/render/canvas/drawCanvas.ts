@@ -34,6 +34,7 @@ import {
 	stampLayers,
 } from "./layers";
 import { wholeLookOf } from "./looks";
+import { drawWithCare, type TInkCare } from "./marbledShader";
 import { drawPrints, isRead, placeOfLayer, viewForPrints } from "./prints";
 import {
 	type IStillRun,
@@ -438,6 +439,8 @@ interface IDrawOptions {
 	keptLayers?: ILayerKeep;
 	/** Where a canvas that plays a pattern keeps what stands still in it. */
 	stillRuns?: IStillRuns;
+	/** How finely what takes long is drawn: `full` unless it's for a page that has to keep up. */
+	inkCare?: TInkCare;
 }
 
 /** Draws the list with `view` taking document space to the canvas's pixels. */
@@ -461,6 +464,7 @@ export const drawDisplayList = (
 		onto.restore();
 	};
 	keeping = options.keptLayers ?? null;
+	drawWithCare(options.inkCare ?? "full");
 
 	try {
 		const { stillRuns } = options;
@@ -476,6 +480,7 @@ export const drawDisplayList = (
 		}
 	} finally {
 		keeping = null;
+		drawWithCare("full");
 	}
 };
 

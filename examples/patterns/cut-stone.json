@@ -1,0 +1,51 @@
+{
+	"name": "Cut Stone",
+	"note": "A blue stone sawn through, one ring for each time it grew.",
+	"v": 30,
+	"pattern": {
+		"kind": "marbling",
+		"variant": "agate",
+		"angle": 0,
+		"seed": 52,
+		"size": 70,
+		"count": 110,
+		"colors": [
+			"#0f2a4a",
+			"#e9f0f2",
+			"#2f74b5",
+			"#9cc7e0",
+			"#143b66",
+			"#f3c98b"
+		],
+		"marbling": {
+			"thinning": 0.35,
+			"unevenness": 0.35,
+			"rimStrength": 0.25,
+			"rimWidth": 0.1
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 24,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 24,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

@@ -3,6 +3,8 @@ import { type RefObject, useLayoutEffect, useMemo, useRef, useState } from "reac
 import { type IPatternPicture, wholeSizeOf } from "#/editor/patterns/patternLink";
 import type { ISize } from "#/lib/size";
 import { drawDisplayList } from "#/render/canvas/drawCanvas";
+import { holdsInk, INK_RESTS } from "#/render/canvas/drawMarbled";
+import type { TInkCare } from "#/render/canvas/marbledShader";
 import { newStillRuns } from "#/render/canvas/stillRuns";
 import { canvasTokens } from "#/render/canvas/tokens";
 import { newPictureFollower } from "#/render/pictures/pictureFollower";
@@ -163,8 +165,11 @@ export const usePictureDrawing = ({
 			return drawGrid(shown, picture, placing, drawnTiles.current);
 		}
 
-		ctx.setTransform(1, 0, 0, 1, 0, 0);
-		ctx.clearRect(0, 0, width, height);
+		const clear = () => {
+			ctx.setTransform(1, 0, 0, 1, 0, 0);
+			ctx.clearRect(0, 0, width, height);
+		};
+		clear();
 
 		if (copies && tile) {
 			const { text, bg } = canvasTokens();
@@ -188,14 +193,28 @@ export const usePictureDrawing = ({
 			return;
 		}
 
-		drawDisplayList(ctx, list, [placing.scale, 0, 0, placing.scale, placing.x, placing.y], {
-			clipsToArtboard: true,
-			...(loop && { stillRuns: stillRuns.current }),
-		});
+		const drawPlaced = (inkCare: TInkCare) =>
+			drawDisplayList(ctx, list, [placing.scale, 0, 0, placing.scale, placing.x, placing.y], {
+				clipsToArtboard: true,
+				...(loop && { stillRuns: stillRuns.current }),
+				inkCare,
+			});
+		const hasInk = holdsInk(list);
+		drawPlaced("quick");
+
+		if (hasInk && !isPlaying) {
+			const resting = window.setTimeout(() => {
+				clear();
+				drawPlaced("shown");
+			}, INK_RESTS);
+
+			return () => window.clearTimeout(resting);
+		}
 	}, [
 		drawnFrom,
 		list,
 		isPainted,
+		isPlaying,
 		painter.count,
 		zoom,
 		left,

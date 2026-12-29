@@ -206,6 +206,7 @@ const underAll = (
 		[settings.kind === "lightBars", !settings.lightBars.dealsRows, "Rows"],
 		[settings.kind === "turing", settings.turing.places.length > 0, "Places"],
 		[settings.kind === "circuitBoard", settings.circuitBoard.parts.length > 0, "Parts"],
+		[settings.kind === "marbling", settings.marbling.touches.length > 0, "By hand"],
 		[settings.kind === "coral", settings.coral.pieces.length > 0, "Pieces"],
 		[settings.kind === "map", settings.map.pieces.length > 0, "Places"],
 		[settings.kind === "figures", !settings.figures.dealsCards, "Cards"],

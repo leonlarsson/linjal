@@ -1,0 +1,28 @@
+{
+	"name": "Old Endpaper",
+	"note": "Combed paper from the inside of a book cover, a little faded.",
+	"v": 30,
+	"pattern": {
+		"kind": "marbling",
+		"variant": "bouquet",
+		"angle": 0,
+		"seed": 33,
+		"size": 80,
+		"count": 200,
+		"colors": [
+			"#f1e6cd",
+			"#8c3a30",
+			"#2f5266",
+			"#d0a24a"
+		],
+		"marbling": {
+			"thinning": 0.35,
+			"rimStrength": 0.2,
+			"rimWidth": 0.08,
+			"combGap": 1.35,
+			"speckCount": 10
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

@@ -8,7 +8,7 @@ export const mainColorOf = (paint: TPaint): string => {
 		return paint.stops[0]?.color ?? "#000000";
 	}
 
-	return paint.color;
+	return paint.kind === "marbled" ? paint.colors[0] : paint.color;
 };
 
 /** A paint as a CSS background, for swatches in the panels. */
@@ -39,6 +39,8 @@ export const paintToCss = (paint: TPaint | null): string => {
 			return `radial-gradient(circle, ${paint.color} 38%, ${paint.backgroundColor ?? "transparent"} 42%) 0 0 / 6px 6px`;
 		case "hatch":
 			return `repeating-linear-gradient(${paint.hatchAngle + 90}deg, ${paint.color} 0 1px, ${paint.backgroundColor ?? "transparent"} 1px 4px)`;
+		case "marbled":
+			return `linear-gradient(120deg, ${[paint.waterColor, ...paint.colors].join(", ")})`;
 		case "grain":
 			return `radial-gradient(circle at 30% 40%, ${paint.color} 0 1px, transparent 1.5px) 0 0 / 5px 5px, radial-gradient(circle at 70% 75%, ${paint.color} 0 0.8px, transparent 1.2px) 0 0 / 7px 7px, ${paint.backgroundColor ?? "transparent"}`;
 	}

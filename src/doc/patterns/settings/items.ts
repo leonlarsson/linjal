@@ -116,6 +116,7 @@ export interface IPlacedList extends IItemList {
 		| "turingPlaces"
 		| "circuitParts"
 		| "coralPieces"
+		| "inkTouches"
 		| "mapPieces"
 		| "figureCards"
 		| "readoutCards";

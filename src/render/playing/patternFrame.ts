@@ -117,6 +117,7 @@ export const drawFrame = <TCanvas extends HTMLCanvasElement | OffscreenCanvas>(
 
 	drawDisplayList(ctx, list, [scale, 0, 0, scale, phase[0] - rect.x, phase[1] - rect.y], {
 		clipsToArtboard: false,
+		inkCare: "quick",
 	});
 
 	return {

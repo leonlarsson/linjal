@@ -5,6 +5,7 @@ import type { TPath } from "#/doc/geometry/path";
 import { multiply, scaleOf, type TMatrix } from "#/lib/math";
 
 import type { TContext } from "./context";
+import { drawMarbled } from "./drawMarbled";
 import { styleOf } from "./fillStyles";
 import { drawPicture, drawPixelPicture, type IPicturedItem } from "./pixelPictures";
 import { clipTo, keptPathOf, rowPartsOf, trace } from "./tracePaths";
@@ -134,6 +135,8 @@ export const drawItem = (ctx: TContext, item: IPicturedItem, view: TMatrix, isSa
 
 	if (item.fill?.paint.kind === "pixels") {
 		drawPixelPicture(ctx, item.fill.paint, item.path);
+	} else if (item.fill?.paint.kind === "marbled") {
+		drawMarbled(ctx, item.fill.paint, item.path);
 	} else if (item.fill) {
 		const style = styleOf(ctx, item.fill.paint);
 		ctx.fillStyle = style;

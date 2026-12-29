@@ -139,6 +139,15 @@ const OFFERED: IOffered[] = [
 			["disc", 3, { scale: 0.3, x: 0.12, y: -0.12 }],
 		],
 	},
+	{
+		id: "slow-water",
+		name: "Slow Water",
+		set: "lagoon",
+		inks: [
+			["eddies", 0],
+			["disc", 1, { scale: 0.5, x: 0.12, y: -0.16 }],
+		],
+	},
 ];
 
 const printOf = ({ set, inks }: IOffered): TOverprint => {

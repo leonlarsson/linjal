@@ -69,7 +69,7 @@ export const openCanvas = (asked: ICanvasAsked) => {
 		}
 	};
 	const lists = keptLists();
-	const art = artOnCanvas();
+	const art = artOnCanvas(schedule);
 	const playing = playedFrames(schedule);
 
 	const draw = () => {

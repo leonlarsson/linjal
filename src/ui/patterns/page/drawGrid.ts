@@ -71,6 +71,7 @@ export const drawGrid = (
 		const { list } = last;
 		drawDisplayList(ctx, list, [at.width / list.width, 0, 0, at.height / list.height, at.x, at.y], {
 			clipsToArtboard: true,
+			inkCare: "shown",
 		});
 	};
 	ctx.setTransform(1, 0, 0, 1, 0, 0);

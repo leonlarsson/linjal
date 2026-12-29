@@ -1,3 +1,4 @@
+import { boxOfSheet, inkUrl } from "#/doc/look/marbled/inkPicture";
 import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { splitAlpha } from "#/lib/color";
 import { isIdentity, round, type TMatrix } from "#/lib/math";
@@ -89,6 +90,18 @@ const paintAttribute = (
 			"pattern",
 			`patternUnits="userSpaceOnUse" x="${n(paint.x)}" y="${n(paint.y)}" width="${side}" height="${side}"`,
 			`<use href="#${image}" transform="scale(${n(paint.size)})"/>`,
+		);
+
+		return `${which}="url(#${id})"`;
+	}
+
+	if (paint.kind === "marbled") {
+		const { x, y, width, height } = boxOfSheet(paint);
+		const box = `width="${n(width)}" height="${n(height)}"`;
+		const id = definitions.add(
+			"pattern",
+			`patternUnits="userSpaceOnUse" x="${n(x)}" y="${n(y)}" ${box}`,
+			`<image href="${inkUrl(paint)}" ${box} preserveAspectRatio="none"/>`,
 		);
 
 		return `${which}="url(#${id})"`;
