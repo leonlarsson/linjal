@@ -41,7 +41,9 @@ export const PatternsHalf = ({ examples }: { examples: IPatternExample[] }) => (
 		</div>
 
 		<div className={styles.words}>
-			<h1 className={styles.name}>Patterns</h1>
+			<h1 className={styles.name}>
+				<PatternLink className={styles.nameLink}>Patterns</PatternLink>
+			</h1>
 
 			<p className={styles.about}>
 				{`${PATTERN_KINDS.length} kinds, each yours to change, set in motion and save.`}

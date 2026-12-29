@@ -90,8 +90,8 @@ test("someone new sees a vector and a pixel picture, and each opens as a documen
 test("all the kept documents are a press away, once there are more than the column holds", async ({
 	page,
 }) => {
-	await keepDocs(page, ["One", "Two"]);
-	await page.getByRole("button", { name: "See all 2" }).click();
+	await keepDocs(page, ["One", "Two", "Three", "Four", "Five"]);
+	await page.getByRole("button", { name: "See all 5" }).click();
 	const list = page.getByRole("region", { name: "Your documents" });
 	await expect(list).toBeInViewport();
 	await list.getByRole("button", { name: /^One/ }).click();

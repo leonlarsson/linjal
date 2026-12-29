@@ -1,84 +1,90 @@
-/* Quiet, at the foot of the page. */
+/* One box: the picture along its side, and what's said, chosen and copied beside it. */
 .ask {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 16px 24px;
+	display: grid;
+	grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+	max-width: 1040px;
+	background: var(--surface-raised);
+
+	--accent: var(--paper-ink);
+	--accent-hover: color-mix(in srgb, var(--paper-ink) 86%, var(--paper));
+	/* What's chosen is of one color with the words it chose. */
+	--control-on: var(--paper);
 }
 
 .picture {
-	all: unset;
-	position: relative;
-	flex: none;
-	width: 176px;
-	aspect-ratio: 16 / 9;
-	overflow: hidden;
-	cursor: pointer;
-}
-
-.picture img {
 	display: block;
 	width: 100%;
 	height: 100%;
+	min-height: 0;
 	object-fit: cover;
-}
-
-.picture:hover {
-	outline: 2px solid var(--text);
-}
-
-.picture:focus-visible {
-	outline: 2px solid var(--focus-ring);
+	contain: size;
 }
 
 .words {
-	flex: 0 1 27em;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
 	min-width: 0;
-}
-
-.words .title {
-	margin-bottom: 4px;
-	font-size: 18px;
-	letter-spacing: -0.025em;
-}
-
-.about,
-.prompt {
-	margin: 0;
-	font-size: 14px;
-	line-height: 1.45;
+	padding: 28px 32px 32px;
 }
 
 .about {
+	margin: 6px 0 20px;
 	color: var(--text-muted);
+	font-size: 15px;
+	line-height: 1.45;
 }
 
+.words [role="group"] {
+	height: 38px;
+}
+
+.words [role="group"] button {
+	padding: 0 14px;
+	font-size: 14px;
+}
+
+/* The words and their button are one field. */
 .asking {
 	display: flex;
-	flex: 0 1 auto;
 	align-items: center;
-	gap: 16px;
-	min-width: 0;
+	gap: 14px;
+	width: 100%;
+	margin-top: 10px;
+	padding: 10px 10px 10px 16px;
+	background: var(--paper);
+}
+
+.asking button {
+	flex: none;
 }
 
 .prompt {
-	max-width: 27em;
-	padding-left: 16px;
-	border-left: 2px solid var(--border-strong);
+	flex: 1;
+	min-width: 0;
+	min-height: 2.9em;
+	margin: 0;
+	font-size: 15px;
+	line-height: 1.45;
 	overflow-wrap: anywhere;
 	user-select: text;
 }
 
-.copy {
-	flex: none;
-}
-
 @media (max-width: 760px) {
+	.ask {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
 	.picture {
-		width: 112px;
+		height: 150px;
+		contain: none;
 	}
 
 	.words {
-		flex: 1;
+		padding: 18px 16px 16px;
+	}
+
+	.prompt {
+		font-size: 14px;
 	}
 }

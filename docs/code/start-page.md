@@ -7,16 +7,16 @@ The first screen of the app.
 Where: `ui/home/HomeScreen.tsx`, its parts in `ui/home/`.
 
 The first screen is two halves (`Halves.module.css`).
-- **Patterns** (`PatternsHalf.tsx`): four patterns, each opening in the generator as the very one it is, with Make a pattern (the generator) and See them all (the patterns' start page).
+- **Patterns** (`PatternsHalf.tsx`): four patterns, each opening in the generator as the very one it is, with Make a pattern (the generator) and See them all (the patterns' start page), as the half's name also does.
 - **Editor** (`EditorHalf.tsx`): for someone new, a vector picture and a pixel one that open as documents, with New drawing and New pixel art.
-  For someone with kept documents it's their last one with Continue, and the three before it in a slim column whose See all goes to the whole list further down.
+  For someone with kept documents it's their last one with Continue, and up to three before it over the picture's corner; where there are more, See all goes to the whole list further down.
 
 The patterns are what most come for, so their half is wider for someone new (three to two).
 The halves are as wide as each other once there's a document to come back to.
 On a phone one comes after the other, the patterns first.
 
-Under them come sizes and files to start from (`NewSizes.tsx`), the kept documents (`KeptDocuments.tsx`), the templates, and last and small how to have a program draw a scene (`AskAgent.tsx`).
-That one stays quiet and doesn't say AI (the owner's choice: many who draw don't care for it).
+Under them come sizes and files to start from (`NewSizes.tsx`), the kept documents (`KeptDocuments.tsx`), the templates, and last how to have an AI make a pattern, vector art or pixel art (`AskAgent.tsx`).
+That one says it once and in plain words, and stays at the foot of the page: many who draw don't care for it.
 Nothing on the page moves by itself: a template plays while it's pointed at.
 
 ### Four patterns, others at each visit

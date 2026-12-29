@@ -48,11 +48,8 @@
 
 .last {
 	grid-template-rows: minmax(0, 1fr);
-	grid-template-columns: minmax(0, 1fr) clamp(124px, 9.5cqw, 200px);
-}
-
-.last[data-is-alone] {
 	grid-template-columns: minmax(0, 1fr);
+	container: last / size;
 }
 
 .picture {
@@ -100,10 +97,21 @@
 	color: var(--under);
 }
 
+.last > .picture {
+	grid-area: 1 / 1;
+}
+
+/* Over the picture's corner, no larger than what's in it: one document is no empty column. */
 .beside {
-	container: beside / size;
+	position: relative;
+	grid-area: 1 / 1;
 	display: flex;
 	flex-direction: column;
+	align-self: start;
+	justify-self: end;
+	box-sizing: border-box;
+	width: clamp(124px, 9.5vw, 200px);
+	max-height: 100%;
 	padding: 12px;
 	background: var(--words);
 	color: var(--under);
@@ -122,13 +130,13 @@
 }
 
 /* Only as many as are seen whole. */
-@container beside (max-height: 490px) {
+@container last (max-height: 490px) {
 	.others li:nth-child(3) {
 		display: none;
 	}
 }
 
-@container beside (max-height: 340px) {
+@container last (max-height: 340px) {
 	.others li:nth-child(2) {
 		display: none;
 	}
@@ -182,6 +190,23 @@
 .words {
 	min-width: 0;
 	padding: 20px var(--edge) 28px;
+}
+
+/* The same words, and the way to the patterns' own page. */
+.nameLink {
+	color: inherit;
+	text-decoration: none;
+}
+
+.nameLink:hover {
+	text-decoration: underline;
+	text-decoration-thickness: 0.06em;
+	text-underline-offset: 0.14em;
+}
+
+.nameLink:focus-visible {
+	outline: 2px solid var(--words);
+	outline-offset: -2px;
 }
 
 .nameRow {
@@ -298,10 +323,6 @@
 		line-height: 38px;
 	}
 
-	.last {
-		grid-template-columns: minmax(0, 1fr);
-	}
-
 	.beside {
 		display: none;
 	}
@@ -331,16 +352,15 @@
 	}
 
 	.last {
-		grid-template-rows: 58cqw auto;
-		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.last[data-is-alone] {
-		grid-template-rows: 58cqw;
+		grid-template-rows: 58vw;
+		grid-auto-rows: auto;
+		container-type: normal;
 	}
 
 	.beside {
-		container-type: normal;
+		grid-area: 2 / 1;
+		justify-self: stretch;
+		width: auto;
 		padding: 12px 16px 6px;
 	}
 

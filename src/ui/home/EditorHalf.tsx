@@ -98,7 +98,7 @@ const BackAgain = ({ kept, onSeeAll, onChange }: IBackAgainProps) => {
 
 	return (
 		<section className={styles.half} data-half="editor" aria-label="Your last document">
-			<div className={styles.last} data-is-alone={others.length === 0 || undefined}>
+			<div className={styles.last}>
 				<button type="button" className={styles.picture} tabIndex={-1} aria-hidden onClick={open}>
 					<DocCover key={last.id} kept={last} />
 				</button>
@@ -119,9 +119,11 @@ const BackAgain = ({ kept, onSeeAll, onChange }: IBackAgainProps) => {
 							))}
 						</ul>
 
-						<button type="button" className={styles.all} onClick={onSeeAll}>
-							{`See all ${kept.length}`}
-						</button>
+						{others.length > MOST_BESIDE && (
+							<button type="button" className={styles.all} onClick={onSeeAll}>
+								{`See all ${kept.length}`}
+							</button>
+						)}
 					</div>
 				)}
 			</div>
