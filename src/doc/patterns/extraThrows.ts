@@ -103,6 +103,7 @@ export const NEVER_THROWN: Record<string, string> = {
 		"Light goes round a black hole in smooth rings, so corners are for someone to choose.",
 	"botanical.growth": UNFINISHED,
 	"botanical.breeze": MOVES,
+	"folded.openReach": MOVES,
 	"sashiko.hems.*.inset": LAID,
 	"sashiko.hems.*.spacing": LAID,
 	"sashiko.hems.*.stitchScale": LAID,

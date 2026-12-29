@@ -718,7 +718,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			{ id: "red-strings" },
 			{ id: "no-reception" },
 		],
-		throws: thrownAsOf(32, [3, 7, 11, 20, 28, 19]),
+		throws: thrownAsOf(30, [3, 7, 11, 20, 28, 19]),
 		related: ["spectrogram", "readouts", "lightBars", "guilloche"],
 	},
 	carved: {
@@ -754,8 +754,26 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			{ id: "far-planet" },
 			{ id: "two-suns" },
 		],
-		throws: thrownAsOf(30, [101, 104, 113, 121, 127, 118]),
+		throws: thrownAsOf(32, [101, 104, 113, 121, 127, 118]),
 		related: ["ascii", "dither", "scanlines", "glassLights"],
+	},
+	folded: {
+		slug: "folded",
+		word: "Folded",
+		paragraphs: [
+			"Strips of paper folded like a screen and seen from above, with ruled lines that cross and shimmer where panels overlap.",
+		],
+		examples: [
+			{ id: "paper-screen" },
+			{ id: "tape-loop" },
+			{ id: "city-walls" },
+			{ id: "paper-town" },
+			{ id: "hat-boxes" },
+			{ id: "tinted-pages" },
+			{ id: "concertina" },
+		],
+		throws: thrownAsOf(33, [102, 109, 110, 112, 118, 123]),
+		related: ["opArt", "lightBars", "figures", "engraving"],
 	},
 	coral: {
 		slug: "coral",

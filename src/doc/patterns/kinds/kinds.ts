@@ -9,6 +9,7 @@ import { ditherKind } from "../dither/ditherKind";
 import { engravingKind } from "../engraving/engravingKind";
 import { figuresKind } from "../figures/figuresKind";
 import { fluxKind } from "../flux/fluxKind";
+import { foldedKind } from "../folded/foldedKind";
 import { glassLightsKind } from "../glassLights/glassLightsKind";
 import { growthKind } from "../growth/growthKind";
 import { guillocheKind } from "../guilloche/guillocheKind";
@@ -115,6 +116,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 	growthKind,
 	splitColorKind,
 	lightBarsKind,
+	foldedKind,
 	glassLightsKind,
 	asciiKind,
 	readoutsKind,

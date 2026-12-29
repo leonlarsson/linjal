@@ -64,6 +64,7 @@
 	<url><loc>https://linjal.app/patterns/map</loc></url>
 	<url><loc>https://linjal.app/patterns/flux</loc></url>
 	<url><loc>https://linjal.app/patterns/carved</loc></url>
+	<url><loc>https://linjal.app/patterns/folded</loc></url>
 	<url><loc>https://linjal.app/patterns/examples</loc></url>
 	<url><loc>https://linjal.app/patterns/circuit-board/a-few-lines-home</loc></url>
 	<url><loc>https://linjal.app/patterns/spectrogram/adagio</loc></url>
@@ -88,11 +89,13 @@
 	<url><loc>https://linjal.app/patterns/heat-map/charcoal</loc></url>
 	<url><loc>https://linjal.app/patterns/black-hole/chessboard</loc></url>
 	<url><loc>https://linjal.app/patterns/truchet/circuit</loc></url>
+	<url><loc>https://linjal.app/patterns/folded/city-walls</loc></url>
 	<url><loc>https://linjal.app/patterns/map/clay-country</loc></url>
 	<url><loc>https://linjal.app/patterns/arches/cloister</loc></url>
 	<url><loc>https://linjal.app/patterns/turing/coat-of-spots</loc></url>
 	<url><loc>https://linjal.app/patterns/figures/cobalt-quarry</loc></url>
 	<url><loc>https://linjal.app/patterns/carved/colonnade</loc></url>
+	<url><loc>https://linjal.app/patterns/folded/concertina</loc></url>
 	<url><loc>https://linjal.app/patterns/nu-industrial/conveyor</loc></url>
 	<url><loc>https://linjal.app/patterns/circuit-board/copper-roots</loc></url>
 	<url><loc>https://linjal.app/patterns/one-line/courier</loc></url>
@@ -165,6 +168,7 @@
 	<url><loc>https://linjal.app/patterns/dots/gumballs</loc></url>
 	<url><loc>https://linjal.app/patterns/ascii/hackerman</loc></url>
 	<url><loc>https://linjal.app/patterns/map/harbor-tide</loc></url>
+	<url><loc>https://linjal.app/patterns/folded/hat-boxes</loc></url>
 	<url><loc>https://linjal.app/patterns/one-line/heartbeat</loc></url>
 	<url><loc>https://linjal.app/patterns/split-color/heartstrings</loc></url>
 	<url><loc>https://linjal.app/patterns/glass-lights/held-note</loc></url>
@@ -237,6 +241,8 @@
 	<url><loc>https://linjal.app/patterns/light-bars/paper-fan</loc></url>
 	<url><loc>https://linjal.app/patterns/ascii/paper-kaleidoscope</loc></url>
 	<url><loc>https://linjal.app/patterns/map/paper-lagoon</loc></url>
+	<url><loc>https://linjal.app/patterns/folded/paper-screen</loc></url>
+	<url><loc>https://linjal.app/patterns/folded/paper-town</loc></url>
 	<url><loc>https://linjal.app/patterns/scales/parasol</loc></url>
 	<url><loc>https://linjal.app/patterns/herringbone/parquet</loc></url>
 	<url><loc>https://linjal.app/patterns/split-color/passerby</loc></url>
@@ -309,6 +315,7 @@
 	<url><loc>https://linjal.app/patterns/op-art/taffy</loc></url>
 	<url><loc>https://linjal.app/patterns/figures/tall-echo</loc></url>
 	<url><loc>https://linjal.app/patterns/quilt/tangram</loc></url>
+	<url><loc>https://linjal.app/patterns/folded/tape-loop</loc></url>
 	<url><loc>https://linjal.app/patterns/cells/terrazzo</loc></url>
 	<url><loc>https://linjal.app/patterns/ascii/the-watcher</loc></url>
 	<url><loc>https://linjal.app/patterns/dither/thistle</loc></url>
@@ -319,6 +326,7 @@
 	<url><loc>https://linjal.app/patterns/scales/tide</loc></url>
 	<url><loc>https://linjal.app/patterns/figures/tied-in-lines</loc></url>
 	<url><loc>https://linjal.app/patterns/guilloche/timepiece</loc></url>
+	<url><loc>https://linjal.app/patterns/folded/tinted-pages</loc></url>
 	<url><loc>https://linjal.app/patterns/coral/tiny-creatures</loc></url>
 	<url><loc>https://linjal.app/patterns/flux/totality</loc></url>
 	<url><loc>https://linjal.app/patterns/carved/tower-blocks</loc></url>

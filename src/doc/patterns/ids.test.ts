@@ -29,6 +29,12 @@ describe("which shape is which when a pattern is made again", () => {
 		expect(pairedPlaces(more, old, false)).toEqual([0, 2, 4, 6]);
 	});
 
+	it("goes by what each is called when one has gone behind another", () => {
+		const boxes = shapesOf("Paper1 #111111", "Lines1 #222222", "Paper2 #111111", "Lines2 #222222");
+		const turned = shapesOf("Paper2 #111111", "Lines2 #222222", "Paper1 #111111", "Lines1 #222222");
+		expect(pairedPlaces(boxes, turned, false)).toEqual([2, 3, 0, 1]);
+	});
+
 	it("goes by their order alone when as many are drawn in other colors", () => {
 		const turned = shapesOf("Leaf #222222", "Leaf #333333", "Flower #111111", "Flower #222222");
 		expect(pairedPlaces(old, turned, false)).toEqual([0, 1, 2, 3]);

@@ -40,6 +40,7 @@ import { WeaveSchema } from "./weave/weaveSchema";
 import { withStripeColors } from "./weave/weaveStripes";
 
 const KINDS = [
+	"folded",
 	"truchet",
 	"heatmap",
 	"dither",
@@ -111,6 +112,8 @@ const NEVER_MOVING = [
 	"blackHole.ringCount",
 	"blackHole.armCount",
 	"blackHole.waveCount",
+	"folded.middleCount",
+	"folded.echoCount",
 	"oneLine.pulses.*.speed",
 	"ridgelines.waveDrift",
 	// At every other value of these a Botanical grows another way, with nothing between.
@@ -192,6 +195,10 @@ describe("the settings only one kind goes by", () => {
 						"guilloche.borders",
 						"guilloche.fields",
 						"botanical.species",
+						"folded.screens",
+						"folded.dealsScreens",
+						"folded.fillings",
+						"folded.dealsFillings",
 						"botanical.plants",
 						"engraving.forms",
 						"engraving.lights",
