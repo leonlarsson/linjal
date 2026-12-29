@@ -590,6 +590,7 @@ export const NOT_LENGTHS = {
 		"pattern.carved.shadowLength",
 		"pattern.carved.topShade",
 		"pattern.carved.roughness",
+		"pattern.carved.angularity",
 		"pattern.carved.wear",
 		"pattern.carved.wearSize",
 		"pattern.carved.fade",

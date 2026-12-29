@@ -273,9 +273,9 @@ export const cutterOf = (
 		);
 
 		if (own.shadowStrength > 0 && own.shadowLength > 0 && depth > 0) {
-			// A pillar's few points are kept: on a round one, which of them go would be a toss-up.
+			// A pillar's points are kept: on a round one, which of them go would be a toss-up.
 			const soft = outlines.map((one) =>
-				one.length > 100 ? simplified(one, short * 0.0025) : one,
+				one.length > 150 ? simplified(one, short * 0.0025) : one,
 			);
 
 			for (let k = SHADOW_STEPS; k > 0; k--) {
