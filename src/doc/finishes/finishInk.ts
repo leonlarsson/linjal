@@ -1,10 +1,11 @@
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
-import { labOf, parseColor, type TLab, toHex } from "#/lib/color";
+import { labOf, lightnessOf, parseColor, type TLab, toHex } from "#/lib/color";
 import { clamp, lerp } from "#/lib/math";
 import { dot3 } from "#/lib/vector3";
 
 import type { IDrawGroup } from "../display/drawList";
 import type { TPattern } from "../patterns/patternSchema";
+import type { TBlend } from "../schema/look";
 
 import { boundsOnPage, boxPath, filled, grownBox, type IFinishSheet, laid } from "./finishParts";
 import type { IShade } from "./finishPixels";
@@ -195,6 +196,22 @@ const coatOf = (paper: string, ink: string, cover: number, alpha: number) => {
 	});
 };
 
+/** What a coat has to be to come out as itself once it's mixed in with its paper by a blend. */
+const mixedOnto = (paper: string, coat: string, blend: TBlend) => {
+	const [under, wanted] = [parseColor(paper), parseColor(coat)];
+	const part = (from: number, to: number) =>
+		blend === "multiply"
+			? Math.min((to / Math.max(from, 1)) * 255, 255)
+			: Math.max(255 - ((255 - to) / Math.max(255 - from, 1)) * 255, 0);
+
+	return toHex({
+		r: part(under.r, wanted.r),
+		g: part(under.g, wanted.g),
+		b: part(under.b, wanted.b),
+		a: wanted.a,
+	});
+};
+
 /** What a picture is judged by for its one ink: its colors, how much there is of each, and what's bare. */
 export interface IInkReading {
 	colors: ISeenColor[];
@@ -218,19 +235,39 @@ export const inOneInk = (
 	const { colors, bare } = sheet.atRest ?? inkReadingOf(groups, sheet);
 	const coverOf = coversOf(colors, bare, prints);
 	const known = new Map<string, string>();
+	const isInkDarker = lightnessOf(ink) < lightnessOf(paperColor);
+	/** Light that's added goes on as ink, or it's lost on pale paper, and what darkens likewise on dark. */
+	const blendOf = (blend: TBlend): TBlend => {
+		const isLight = blend === "add" || blend === "screen";
+
+		// Light in a lighter ink shows as it is, and so does what darkens in a darker one.
+		if ((!isLight && blend !== "multiply") || isLight !== isInkDarker) {
+			return blend;
+		}
+
+		// What changes nothing when it's mixed in: as paper it has to go on changing nothing.
+		const isPaperNothing = coverOf(blend === "multiply" ? "#ffffff" : "#000000") < 0.5;
+		const darkens = isPaperNothing === isInkDarker;
+
+		return darkens === (blend === "multiply") ? blend : darkens ? "multiply" : "screen";
+	};
 
 	return [
 		laid(sheet, `${id}-paper`, [filled(boxPath(grownBox(sheet.box, 1)), paperColor)]),
-		...recolored(groups, (color) => {
-			let made = known.get(color);
+		...recolored(groups, (color, _isAdded, blend) => {
+			const mixed = blendOf(blend);
+			// What was mixed in another way until now has the paper's own color taken out.
+			const name = mixed === blend ? color : `${color} ${mixed}`;
+			let made = known.get(name);
 
 			if (!made) {
 				made = coatOf(paperColor, ink, coverOf(color) * strength, parseColor(color).a);
-				known.set(color, made);
+				made = mixed === blend ? made : mixedOnto(paperColor, made, mixed);
+				known.set(name, made);
 			}
 
 			return made;
-		}),
+		}).map((group) => ({ ...group, blend: blendOf(group.blend) })),
 	];
 };
 
