@@ -141,6 +141,12 @@ export const BLACK_HOLE_GROUPS: IOwnGroup[] = [
 		title: "Light",
 		keywords: "gravity lens bend bright glow ring photon doppler exposure contrast space",
 		settings: [
+			percent(
+				"blackHole.holeScale",
+				"Hole size",
+				"How large the black hole is, with its disk and all: 100% is as the style has it.",
+				{ min: 10, max: 500, step: 5, whyOff: noHoles },
+			),
 			{
 				type: "choice",
 				path: "blackHole.drawnWith",

@@ -13,6 +13,7 @@ A Poster is composed rather than dealt (`layPoster()`, a composition each: `comp
 
 `heroes` and `grids` are lists, the fields working the first.
 A kind can name settings of its own that Simple shows too (`simpleOwn`: Nu Industrial's Fullness, the one between calm and busy).
+One that belongs with the style and size goes in `layoutOwn` (Black hole's Hole size): it's shown there, in Simple too, and not in its own group.
 Its lines are round its plates (`plates` in `linesOf()`).
 Its colors turn by a wipe (`wipeOf()`): the whole sheet drawn in the next colors, the ground's too, in a clipped group over the one before, so everything is always in the set's own colors with an ink picked for its ground.
 

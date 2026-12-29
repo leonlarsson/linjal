@@ -131,6 +131,8 @@ export interface IPatternKind {
 	 */
 	simpleAmount?: "size" | "count";
 	simpleOwn?: string[];
+	/** Settings of its own that belong with its style and size, by their paths: shown there, in Simple too. */
+	layoutOwn?: string[];
 	/**
 	 * The settings, by their paths.
 	 * For the one or two a picture says far more of than a word, or it's all pictures.

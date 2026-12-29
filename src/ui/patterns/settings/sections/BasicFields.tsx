@@ -6,6 +6,7 @@ import { useSettingsPanel } from "../settingsPanel";
 import {
 	CountField,
 	HeightField,
+	LayoutOwnFields,
 	MarkShapeField,
 	SimpleOwnFields,
 	SizeField,
@@ -23,6 +24,8 @@ export const BasicFields = () => {
 			<StyleField />
 
 			<MarkShapeField />
+
+			<LayoutOwnFields />
 
 			<SizeField />
 

@@ -113,6 +113,7 @@ import {
  * When one of these fails, the change makes the same settings draw something else.
  */
 const FINGERPRINTS: Record<string, string> = {
+	"blackHole.holeScale 3.55": "58878be590711f66",
 	"blackHole.angularity 0.7": "fc21ee60a4a54681",
 	"carved.angularity 0.7": "8ca81b6af6a7e4a2",
 	"triangles seed 1": "a4cc7fdbaa7d5683",
@@ -5506,6 +5507,9 @@ const openedVersion1 = (pattern: object, isTile: boolean) => {
 
 /** What moving links draw at a few moments of their loop, by their recipe in `MOVING`. */
 const MOVING_FINGERPRINTS: Record<string, string> = {
+	"setting blackHole.holeScale at 0.85": "de2562aa3c728167",
+	"setting blackHole.holeScale at 0.4": "e34032c728ff4387",
+	"setting blackHole.holeScale at 0.15": "de2562aa3c728167",
 	"setting blackHole.angularity at 0.85": "f03f2fbe4b2dd6ca",
 	"setting blackHole.angularity at 0.4": "2f594b422385bf28",
 	"setting blackHole.angularity at 0.15": "f03f2fbe4b2dd6ca",

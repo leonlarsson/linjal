@@ -118,7 +118,8 @@ const underAll = (
 					!one.whyOff?.(settings) &&
 					!one.isLeftOut?.(settings) &&
 					!one.isForMotion &&
-					!kind.simpleOwn?.includes(one.path),
+					!kind.simpleOwn?.includes(one.path) &&
+					!kind.layoutOwn?.includes(one.path),
 			)
 			.map((one): [boolean, boolean, string] => [
 				true,

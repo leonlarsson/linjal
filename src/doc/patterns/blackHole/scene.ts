@@ -4,7 +4,7 @@ import type { TPattern } from "../patternSchema";
 
 import type { THole } from "./blackHoleSchema";
 import { diskLightOf, jetLightOf } from "./diskLight";
-import { holesIn } from "./holes";
+import { drawnHoles } from "./holes";
 import { lensingOf } from "./lensing";
 import { skyOf } from "./sky";
 import { type IGrid, keptTrace, unitOf } from "./trace";
@@ -47,7 +47,7 @@ export const lightIn = (options: TPattern, grid: IGrid): ISeen => {
 	const lensing = lensingOf(own.bend);
 	const light = new Float64Array(all);
 	const tints = new Float32Array(all);
-	const holes = holesIn(options).map((hole, i) => leant(hole, options, i));
+	const holes = drawnHoles(options).map((hole, i) => leant(hole, options, i));
 	const traces = holes.map((hole) => keptTrace(hole, own.bend, lensing, grid));
 	const cell = width / columns;
 

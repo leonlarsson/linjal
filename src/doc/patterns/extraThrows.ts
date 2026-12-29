@@ -99,6 +99,7 @@ export const NEVER_THROWN: Record<string, string> = {
 	"nuIndustrial.heroes.*.take": PICKED,
 	"nuIndustrial.heroes.*.turn": "What's lettered has to stand upright.",
 	"carved.sheetColor": PICKED,
+	"blackHole.holeScale": "Every style throws its holes at sizes that suit it already.",
 	"blackHole.angularity":
 		"Light goes round a black hole in smooth rings, so corners are for someone to choose.",
 	"botanical.growth": UNFINISHED,
