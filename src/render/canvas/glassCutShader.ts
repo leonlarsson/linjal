@@ -70,8 +70,9 @@ Seen blocksAt(vec2 p) {
 	float joint = soft(-0.035, -0.0105, away);
 	Seen seen = lighted(move, dot(way, light) * sin(steep * TAU * 0.4) * 1.1
 		+ waveOf(at.x + at.y, thrown(x, y, 5, cutSeed), thrown(x, y, 6, cutSeed)) * poured * 0.8);
+	seen.move *= 1.0 - joint;
 	seen.shine *= 1.0 - joint;
-	seen.shade = max(seen.shade, joint);
+	seen.shade = max(seen.shade, joint * 1.8);
 	return seen;
 }
 

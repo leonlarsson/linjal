@@ -150,7 +150,7 @@ export const drawByPixels = (
 			const at = (row * w + column) * 4;
 
 			for (const channel of [0, 1, 2]) {
-				const shaded = one[channel] * lerp(1, tints[channel], seen.shade * pane.shade);
+				const shaded = one[channel] * lerp(1, tints[channel], Math.min(seen.shade * pane.shade, 1));
 				made.data[at + channel] = lerp(shaded, Math.min(shaded * 2, 255), seen.shine * pane.shine);
 			}
 

@@ -78,6 +78,9 @@ const BLOCK_CORNER = 0.24;
 
 const BLOCK_JOINT = 0.035;
 
+/** How much darker the joint is than the darkest glass: more than 1, so it stays dark at a low Edge shade. */
+const JOINT_SHADE = 1.8;
+
 const blocksAt = (x: number, y: number, cut: IGlassCut): ISeenAt => {
 	const row = Math.floor(y);
 	const along = x + mod(row, 2) * cut.rowShift;
@@ -107,11 +110,12 @@ const blocksAt = (x: number, y: number, cut: IGlassCut): ISeenAt => {
 			wave(u + v, 5) * poured * 0.8,
 	);
 
+	// The joint isn't glass: it bends nothing, and is dark whatever is lit next to it.
 	return {
-		across: u * wide - nx * turned + wave(v + u * 0.7, 1) * poured,
-		down: v * wide - ny * turned + wave(u - v * 0.6, 3) * poured,
+		across: (u * wide - nx * turned + wave(v + u * 0.7, 1) * poured) * (1 - joint),
+		down: (v * wide - ny * turned + wave(u - v * 0.6, 3) * poured) * (1 - joint),
 		shine: shine * (1 - joint),
-		shade: Math.max(shade, joint),
+		shade: Math.max(shade, joint * JOINT_SHADE),
 	};
 };
 

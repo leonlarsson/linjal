@@ -113,12 +113,31 @@ describe("other glass", () => {
 				expect(end.down).toBeCloseTo(start.down, 1);
 				expect(start.shine).toBeGreaterThanOrEqual(0);
 				expect(start.shine).toBeLessThanOrEqual(1);
-				expect(start.shade).toBeLessThanOrEqual(1);
+				// What's between blocks is darker than any glass.
+				expect(start.shade).toBeLessThanOrEqual(glass === "blocks" ? 2 : 1);
 				const { across, down } = seenThroughCut(x / 17, y / 17, cut);
 				expect(Math.hypot(across, down)).toBeLessThanOrEqual(MOST_MOVED[glass]);
 			}
 		},
 	);
+
+	test("the corners between blocks bend nothing, so no light from a block fills them", () => {
+		const cut = paneOf({ glass: "blocks", variety: 1 }).more?.cut;
+
+		if (!cut) {
+			throw new Error("not cut");
+		}
+
+		for (const [x, y] of [
+			[0.01, 0.01],
+			[0.99, 0.01],
+			[2.99, 1.99],
+		]) {
+			const { across, down, shade } = seenThroughCut(x, y, cut);
+			expect(Math.abs(across) + Math.abs(down)).toBe(0);
+			expect(shade).toBeGreaterThan(1);
+		}
+	});
 
 	test("rings of glass look the same all the way round their middle", () => {
 		const first = lookAt({ glass: "rings" }, 680, 270);

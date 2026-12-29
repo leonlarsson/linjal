@@ -176,7 +176,7 @@ vec4 through(vec2 pixel) {
 		made = vec4(red.r, made.g, blue.b, max(made.a, max(red.a, blue.a)));
 	}
 	// Shade multiplies what's seen, and shine is laid over it, so black glass stays black.
-	made.rgb *= mix(vec3(1.0), shadeColor, shading * shade);
+	made.rgb *= mix(vec3(1.0), shadeColor, min(shading * shade, 1.0));
 	made.rgb = mix(made.rgb, min(made.rgb * 2.0, vec3(made.a)), shining * shine);
 	return made;
 }
