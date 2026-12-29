@@ -81,6 +81,9 @@ On the canvas a fragment shader works that out (WebGL 2, one context for the pag
 **A change to one is a change to both.** They're meant to be the same picture to within a shade or two.
 A vector of it would be hundreds of thousands of points, so SVG and PDF hold it as a PNG (`inkPicture.ts`).
 
+What's stirred is smooth, so the card takes a coarse net of places back through the stirring first (`castNet()`) and each pixel is read between them; a comb's teeth are too sharp for that, and so is ink drawn out very thin, where a pixel is taken back all the way.
+More than one place in a pixel is looked at only where an edge of ink runs through it.
+
 It costs pixels times steps, so the looks a pixel takes go by the work there is (`WORK_WORTH`).
 While a sheet plays or changes it's drawn quickly (`inkCare`), and once more at its finest when it has rested (`INK_RESTS`).
 Without a graphics card (`isWithoutCard`) what's on the page is rougher and a file is as fine as anywhere, only slower.
