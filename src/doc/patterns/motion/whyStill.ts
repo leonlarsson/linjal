@@ -99,6 +99,7 @@ export const whyNoFlow = (settings: TPatternSettings) => {
 			"figures",
 			"coral",
 			"flux",
+			"carved",
 			"circuitBoard",
 			"turing",
 		].includes(settings.kind)

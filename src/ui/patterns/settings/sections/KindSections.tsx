@@ -218,6 +218,13 @@ const SECTIONS: (IPlacedSection | IListSection)[] = [
 		inSimple: "section",
 	},
 	{
+		list: "carvedPillars",
+		foldId: "carved-pillars",
+		keywords: "pillar column cylinder tower round square star heart ring stand place add move",
+		summary: inPicture,
+		inSimple: "section",
+	},
+	{
 		list: "coralPieces",
 		foldId: "coral-pieces-list",
 		keywords: "coral stone circle ring heart star place add move",

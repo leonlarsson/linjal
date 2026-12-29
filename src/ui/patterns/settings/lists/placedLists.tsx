@@ -1,4 +1,5 @@
 import { Plants } from "./BotanicalLists";
+import { CarvedPillars } from "./CarvedPillars";
 import { CityPlaces } from "./CityLists";
 import { EngravingForms, EngravingLights } from "./EngravingLists";
 import { Ribbons, Rosettes } from "./GuillocheLists";
@@ -53,6 +54,7 @@ export const PLACED_LISTS = {
 	figureCards: FigureCards,
 	coralPieces: CoralPieces,
 	fluxParts: FluxParts,
+	carvedPillars: CarvedPillars,
 	mapPieces: MapPieces,
 	circuitParts: CircuitParts,
 	turingPlaces: TuringPlaces,

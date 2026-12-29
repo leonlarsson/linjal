@@ -161,7 +161,10 @@ describe.each(MOVED)("$kind with one of its $id moved", ({ kind, id, moved }) =>
 			(one) => !one.isForOldLinks && !one.isMadeByHand && one.value !== moved.variant,
 		);
 
-		if (!other || !hasOwnThings(moved) || kind === "splitColor") {
+		// In these two, what's placed belongs to no style, so it stays.
+		const stays = kind === "splitColor" || kind === "carved";
+
+		if (!other || !hasOwnThings(moved) || stays) {
 			return;
 		}
 

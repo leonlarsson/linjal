@@ -48,7 +48,7 @@ Being bold doesn't lower the bar above: the first look is still calm and lovely,
 5. **Settings:** a group under the kind's own name in `PatternSchema`, and one list in the kind's own `<name>Settings.ts`. Fields, search, random throws, the count under All, and timeline names all come from that list. Size, the count and the moods show the pattern along their tracks by themselves; a setting a picture says far more of than a word can be named in the entry's `pictured` (one or two at most, each looked at).
 6. **Wire it in** (the checklist below).
 7. **Motion, as its own pass** (*A pass on motion* below). A quick look at Flow isn't one: that's how a kind once went out with colors that turned to mud and plates that blinked.
-8. **Random throws:** a sheet of 24 or more of `randomPattern(seed, kind)`, and one of `randomPattern(seed)` among the other kinds. Tune the ranges until nearly every one is a keeper.
+8. **Random throws:** a sheet of 24 or more of `randomPattern(seed, kind)`, and one of `randomPattern(seed)` among the other kinds. Tune the ranges until nearly every one is a keeper. **A throw stays within taste, the setting goes all the way:** the slider's range is as free as it can be, extremes that look broken or wild too, and the narrower range a throw takes is the entry's `thrown` (and `thrownOften`).
 9. **The moods and the six variations:** each mood at both ends and the middle (every stop should be a good picture), and Variations on a few seeds. They work by the kind's entry, with no code of their own. The same goes for its color sets, each a small picture of the pattern (`render/pictures/patternPieces.ts`): look whether it can be told in them.
 10. **The real page:** desktop, phone, a grid, the start page, playing, the kind's thumbnail, its color sets, Open in editor. There, select it and change it in the dialog too: what the editor draws round a selection hid a Spectrogram whole, since every one of its thousands of rows was outlined.
 11. **Tests, then fingerprints last,** once nothing about the drawing will change. Before you take them, `node scripts/nudge-math.mjs <kind> --times 20 --throws 40` has to name nothing: see *a last digit* below.
@@ -140,6 +140,9 @@ Links are public and other apps make them, so what's in the data now stays.
 - **Nothing with an id, and nothing random, is made at the top of a module.** `newShape()` there works in the dev server and in the build, but the Workers runtime makes nothing random while code loads, so every page answers with a 500. Make it when it's first asked for (`plainShapeOf()` in `src/doc/plainShape.ts`). `src/doc/loadsOnServer.test.ts` loads the server's code that way.
 - **No link may freeze a page.** Anyone writes links, and the settings that are safe one by one aren't together: a picture 8000 × 16 in eight rows, forty sounds of sixty lines each. Look for every count that's multiplied by another, or by the picture's width over its height, and cap the product, not each. Then test the ends of the schema all at once, on a box far too wide, far too high and hardly there, and count the work (calls, points), never seconds.
 - **Never sort by a random comparison.** Each browser gives another order (issue #8). Shuffle from the seed.
+- **A curved wall in pieces shows its seams** unless both ends of each piece are as far along its gradient. Start the gradient from the line between the ends, not from the middle, and lap the next piece by a pixel, not by a whole side. Look at it at full size: on a contact sheet it's all smooth.
+- Two shapes of one color that share an edge show a hairline of what's under them. Let one start a little under the other.
+- Wear cut from noise reads as dirt up close. Chips laid one by one read as print.
 - **Every area edges enclose is a surface,** and takes the shape's fill: gaps between cells of one color fill in (issue #7). Set those surfaces to `null`.
 - Loops in one shape must not cross, or the surfaces come out as something else. Loops that touch along a side are fine since `findTopology()` asks which side of the line each lies on. Before that, rounding decided whether a plate was a hole in the one beside it, in about 1 of 20 drawings of plates, and as tapes ran past the plates blinked. A fault like that belongs fixed in the shared code, with its cause, not nudged away in the kind.
 - **What can lie on something of another color needs a level of its own** (field, plate, what's printed on it). Gathered by color alone, what's on top hangs on which color came first, and plates vanish under their own tape.
@@ -236,7 +239,8 @@ Links are public and other apps make them, so what's in the data now stays.
 - Color is never the only signal: pair it with a word, an icon or a shape.
 
 - **A few sliders nobody expects give the most variety.** Wring, ripple, slip and lag what's drawn, or let what looked like a fault (corners where a curve was too coarse) be a setting. Each works on what's there already, so every one multiplies all the others.
-- Curves are looked at closely in an 8K export: zoom in on a round one before calling it done.
+- **Before a pattern is shown to anyone, look at it up close as an 8K export has it** (four px to one of the page), at three places or more of every example and a few throws: every curve, edge, end and join. Two kinds went out with curves that were smooth on the sheet and made of straight pieces up close. The causes were too few points where a line was laid, points left out by a tolerance that grew with the line's width, and a rough edge whose waves were shorter than a few of its points.
+- **A fault that looks interesting is a setting.** Edges with corners were a fault as the default and are lovely as a choice: make the default clean, and give the look a slider of its own.
 - A group's place among the settings is the same in the schema, `DEFAULT_PATTERN` and `randomPattern()`: pictures are told apart as text, and a print stops being known as one when the order differs.
 - A color set's name is its own among every kind's (a test counts them): there are several inks on paper by now, so look before naming.
 
@@ -314,6 +318,7 @@ Links are public and other apps make them, so what's in the data now stays.
 
 - The built site answers: `pnpm build`, then `pnpm exec vite preview`, and `/` and `/patterns` both give a 200.
 - The default, the thumbnail and nearly every random throw are good, at the calm end and the full end.
+- Every example has been looked at up close at 8K, and its curves are curves.
 - It loops in every style, something moves in each, and every preset is good on every style or greyed with a reason.
 - Older links and grids draw exactly what they drew.
 - Every setting it goes by, its own and the shared ones, is an amount of the whole picture or in a list, and it's been checked one by one.
