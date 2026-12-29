@@ -43,8 +43,6 @@ uniform bool isRough;
 /** How far apart a pixel's two sides lay on the water before it was combed, in pixels. */
 float maxStretch = 0.0;
 const float STREAKED = 10.0;
-/** Whether an edge with light on one side and shade on the other runs through the pixel. */
-bool isOnLitEdge = false;
 out vec4 color;
 
 const float TAU = 6.283185307179586;
@@ -196,7 +194,6 @@ vec4 inkOnSheet(vec2 start) {
 					rim *= 1.0 - exp(-off / rimLook.y);
 				}
 				if (relief.x > 0.0) {
-					isOnLitEdge = isOnLitEdge || off < pixelSize;
 					lit -= (deep <= 0.0 ? -1.0 : 1.0) * dot(grows, light) / steep * exp(-off / relief.y);
 				}
 				float shows = 0.0;
@@ -228,7 +225,6 @@ vec4 inkOnSheet(vec2 start) {
 			rim *= 1.0 - exp(-off / rimLook.y);
 		}
 		if (relief.x > 0.0) {
-			isOnLitEdge = isOnLitEdge || off < pixelSize;
 			lit -= (isIn ? -1.0 : 1.0) * dot(grows, light) / steep * exp(-off / relief.y);
 		}
 		if (isIn) {
@@ -285,9 +281,8 @@ void main() {
 		);
 		sum += inkOnSheet((toSheet * vec3(pixel + off, 1.0)).xy);
 	}
-	// Streaks finer than a pixel show as dots unless they're looked at in many places, and lit edges as steps.
-	bool isFine = maxStretch > STREAKED || (isOnLitEdge && taps < 4);
-	int more = isFine && !isRough ? 3 * taps : 0;
+	// Streaks finer than a pixel show as dots unless they're looked at in many places.
+	int more = maxStretch > STREAKED && !isRough ? 3 * taps : 0;
 	for (int i = 0; i < more; i++) {
 		vec2 off = fract((float(i) + 0.5) * vec2(0.7548777, 0.5698403)) - 0.5;
 		sum += inkOnSheet((toSheet * vec3(pixel + off, 1.0)).xy);
@@ -600,7 +595,7 @@ export const marbledByShader = (
 	const playing = care === "quick" && !has.isWithoutCard ? pace.levelNow() : null;
 	const taps =
 		playing?.looks ?? [16, 8, 4, 2].find((one) => one <= least || work * one < worth) ?? 1;
-	gl.uniform1i(at("isRough"), Number(playing ? playing.fineness < 1 : least === 1));
+	gl.uniform1i(at("isRough"), Number(playing ? playing.looks < FEWEST_LOOKS : least === 1));
 	gl.uniform1i(at("count"), count);
 	gl.uniform1f(at("high"), canvas.height);
 	gl.uniformMatrix3fv(at("toSheet"), false, asMat3(toSheet));
