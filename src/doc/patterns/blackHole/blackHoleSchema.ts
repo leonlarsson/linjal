@@ -85,6 +85,8 @@ export const BlackHoleSchema = z.object({
 	/** Rings the disk is made of, how unlike they are, and streaks along them. */
 	ringCount: z.number().int().min(1).max(80).default(26),
 	ringContrast: z.number().min(0).max(1).default(0.45),
+	/** From round rings at 0 to ones cut straight from corner to corner, where they're drawn as lines. */
+	angularity: z.number().min(0).max(1).default(0),
 	streaks: z.number().min(0).max(1).default(0.5),
 	streakLength: z.number().min(0).max(1).default(0.5),
 	/** Arms that wind out through the disk. */

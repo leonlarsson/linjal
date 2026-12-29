@@ -247,6 +247,16 @@ export const BLACK_HOLE_GROUPS: IOwnGroup[] = [
 				ownerPath: "blackHole.ringCount",
 				label: "Contrast",
 			}),
+			percent(
+				"blackHole.angularity",
+				"Angular rings",
+				"Cuts the rings straight from corner to corner instead of round.",
+				{
+					whyOff: (settings) =>
+						noDisks(settings) ??
+						(isLines(settings) ? null : "Only Orbits draws the rings as lines."),
+				},
+			),
 			percent("blackHole.streaks", "Streaks", "How streaky each ring is.", {
 				thrown: [10, 85],
 				moods: { wild: 1 },

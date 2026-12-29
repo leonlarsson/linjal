@@ -611,6 +611,7 @@ export const NOT_LENGTHS = {
 		"pattern.blackHole.ringStrength",
 		"pattern.blackHole.ringCount",
 		"pattern.blackHole.ringContrast",
+		"pattern.blackHole.angularity",
 		"pattern.blackHole.streaks",
 		"pattern.blackHole.streakLength",
 		"pattern.blackHole.armCount",

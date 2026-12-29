@@ -1,7 +1,7 @@
 import { makeGroup, newShapeOf } from "#/doc/makers";
 import type { TPoint, TShape } from "#/doc/schema/shape";
 import { mixColors } from "#/lib/color";
-import { clamp, lerp, seededRandom, type TVec, thousandths } from "#/lib/math";
+import { clamp, degToRad, lerp, seededRandom, type TVec, thousandths } from "#/lib/math";
 
 import { levelsFor } from "../dither/ditherLevels";
 import type { TPattern } from "../patternSchema";
@@ -13,7 +13,7 @@ import { markColorsOf } from "../shared/shares";
 
 import { holesIn } from "./holes";
 import { lensingOf } from "./lensing";
-import { orbitsOf } from "./orbits";
+import { cornersOf, orbitsOf } from "./orbits";
 import { type ISeen, lightIn } from "./scene";
 import { throughScreen } from "./screen";
 import { type IGrid, unitOf } from "./trace";
@@ -262,9 +262,10 @@ const drawnOrbits = (options: TPattern, pen: TPen, inks: string[]) => {
 				box.minY + hole.y * (box.maxY - box.minY),
 			];
 			const far = lensing.edge * unit * 1.01;
+			const sides = cornersOf(own.angularity) || 180;
 			pen.line(
-				Array.from({ length: 120 }, (_, k): TVec => {
-					const angle = (k / 120) * Math.PI * 2;
+				Array.from({ length: sides }, (_, k): TVec => {
+					const angle = degToRad(hole.turn) - (k / sides) * Math.PI * 2;
 
 					return [x + Math.cos(angle) * far, y + Math.sin(angle) * far];
 				}),

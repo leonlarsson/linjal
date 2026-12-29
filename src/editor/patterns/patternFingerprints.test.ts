@@ -113,6 +113,7 @@ import {
  * When one of these fails, the change makes the same settings draw something else.
  */
 const FINGERPRINTS: Record<string, string> = {
+	"blackHole.angularity 0.7": "fc21ee60a4a54681",
 	"carved.angularity 0.7": "8ca81b6af6a7e4a2",
 	"triangles seed 1": "a4cc7fdbaa7d5683",
 	"triangles seed 4242": "0220396a6b072023",
@@ -2922,7 +2923,7 @@ const FINGERPRINTS: Record<string, string> = {
 	"blackHole.drawnWith dots": "d1a45a3efe7cc79e",
 	"blackHole.drawnWith ink": "468ea2c761705c4d",
 	"blackHole.drawnWith scan": "ee5c540bd51a8d4b",
-	"blackHole.drawnWith orbits": "b6e4a7dfe246cd49",
+	"blackHole.drawnWith orbits": "14c99227f88b2bf9",
 	"blackHole.bend 2.1": "492fa6b97b6c623c",
 	"blackHole.brightness 4.2": "0b37b070f663bfde",
 	"blackHole.contrast 2.85": "98368397c866ea5b",
@@ -4045,6 +4046,10 @@ const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSett
 	if (path === "turing.dotGap") {
 		// Only dots have one.
 		return { ...settings, turing: { ...settings.turing, drawnAs: "dots" } };
+	}
+
+	if (path === "blackHole.angularity") {
+		return { ...settings, blackHole: { ...settings.blackHole, drawnWith: "orbits" } };
 	}
 
 	if (path === "map.railways") {
@@ -5501,6 +5506,9 @@ const openedVersion1 = (pattern: object, isTile: boolean) => {
 
 /** What moving links draw at a few moments of their loop, by their recipe in `MOVING`. */
 const MOVING_FINGERPRINTS: Record<string, string> = {
+	"setting blackHole.angularity at 0.85": "f03f2fbe4b2dd6ca",
+	"setting blackHole.angularity at 0.4": "2f594b422385bf28",
+	"setting blackHole.angularity at 0.15": "f03f2fbe4b2dd6ca",
 	"setting carved.angularity at 0.85": "d61435ef7def1e68",
 	"setting carved.angularity at 0.4": "0df027495793723d",
 	"setting carved.angularity at 0.15": "d61435ef7def1e68",

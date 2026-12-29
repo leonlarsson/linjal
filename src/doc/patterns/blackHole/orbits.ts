@@ -19,7 +19,11 @@ export interface IOrbitRun {
 	isClosed?: boolean;
 }
 
-const PLACES = 220;
+const PLACES = 260;
+
+/** How many corners a ring has when it's cut that much, or 0 where it's round. */
+export const cornersOf = (angularity: number) =>
+	angularity > 0 ? Math.round(lerp(48, 5, Math.min(angularity, 1) ** 0.5)) : 0;
 const TONES = 8;
 
 /** How far off the middle a ring is seen, the first time a ray meets the disk or the second. */
@@ -62,6 +66,17 @@ export const orbitsOf = (
 	const way = hole.isReversed ? -1 : 1;
 	const [mx, my] = [box.minX + hole.x * width, box.minY + hole.y * height];
 	const runs: IOrbitRun[] = [];
+	const corners = cornersOf(own.angularity);
+	const isCut = corners > 0;
+	const spotAt = (at: number, order: number, far: number) => {
+		const [across, high] = [Math.cos(at), Math.sin(at)];
+		const angle = mod(Math.atan2(-flat, high * up), Math.PI) + order * Math.PI;
+		const off = offOf(lensing, angle, far);
+		const [x, y] = [across * off, high * off];
+		const spot: TVec = [mx + (x * cos + y * sin) * unit, my + (x * sin - y * cos) * unit];
+
+		return { across, high, angle, off, spot };
+	};
 
 	for (const order of own.bend > 0.25 ? [1, 0] : [0]) {
 		for (let ring = 0; ring < many; ring++) {
@@ -78,13 +93,25 @@ export const orbitsOf = (
 				run = [];
 			};
 
+			const cut = Array.from(
+				{ length: isCut ? corners + 1 : 0 },
+				(_, corner) => spotAt((corner / corners) * TAU, order, far).spot,
+			);
+			const onSide = (i: number): TVec => {
+				const along = (i / PLACES) * corners;
+				const side = Math.min(Math.floor(along), corners - 1);
+				const [a, b] = [cut[side], cut[side + 1]];
+
+				return [lerp(a[0], b[0], along - side), lerp(a[1], b[1], along - side)];
+			};
+
 			for (let i = 0; i <= PLACES; i++) {
-				const at = (i / PLACES) * TAU;
-				const [across, high] = [Math.cos(at), Math.sin(at)];
-				const angle = mod(Math.atan2(-flat, high * up), Math.PI) + order * Math.PI;
-				const off = offOf(lensing, angle, far);
-				const [x, y] = [across * off, high * off];
-				const spot: TVec = [mx + (x * cos + y * sin) * unit, my + (x * sin - y * cos) * unit];
+				// Closer together at its two tips, where a ring seen from the side turns sharply.
+				const even = (i / PLACES) * TAU;
+				const at = isCut ? even : even - 0.47 * Math.abs(up) * Math.sin(2 * even);
+				const place = spotAt(at, order, far);
+				const { across, high, angle, off } = place;
+				const spot = isCut ? onSide(i) : place.spot;
 				const speed = Math.sqrt(0.5 / Math.max(far, 1.6));
 				const shift = -Math.log(1 + speed * way * up * across * Math.min(off / far, 1.6));
 				const [cp, sp] = [Math.cos(angle), Math.sin(angle)];
