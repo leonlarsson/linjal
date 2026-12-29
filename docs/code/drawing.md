@@ -83,6 +83,8 @@ A vector of it would be hundreds of thousands of points, so SVG and PDF hold it 
 
 What's stirred is smooth, so the card takes a coarse net of places back through the stirring first (`castNet()`) and each pixel is read between them; a comb's teeth are too sharp for that, and so is ink drawn out very thin, where a pixel is taken back all the way.
 More than one place in a pixel is looked at only where an edge of ink runs through it.
+Its list takes a millisecond or two, so the page makes it itself (`isMadeAtOnce()`): the workers only took a phone's memory.
+While it plays, no frame is asked for before the graphics card is done with the last (`isBusyWith()`).
 
 It costs pixels times steps, so the looks a pixel takes go by the work there is (`WORK_WORTH`).
 While a sheet plays or changes it's drawn quickly (`inkCare`), and once more at its finest when it has rested (`INK_RESTS`).

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { IDisplayList } from "#/doc/display/drawList";
 import type { IPatternPicture } from "#/editor/patterns/patternLink";
 
-import { listOfPicture } from "../pictures/pictureList";
+import { isMadeAtOnce, listOfPicture } from "../pictures/pictureList";
 import type { IPatternReply, IPatternRequest } from "../workers/patternWorker";
 import { isSmallDevice } from "../workers/smallDevice";
 import { startPatternWorker } from "../workers/startPatternWorker";
@@ -70,6 +70,7 @@ export const usePatternList = (
 	loop?: IPatternLoop,
 	{ waits = false, rests = false, isIdle = false } = {},
 ): IDisplayList | null => {
+	const isMadeHere = isMadeAtOnce(picture);
 	const isGrid = picture.grid.enabled && picture.settings.finishes.length === 0;
 	const isWaiting = useRef(waits || isIdle);
 
@@ -182,9 +183,11 @@ export const usePatternList = (
 	};
 
 	useEffect(() => {
-		const first = workerOf();
+		const first = isMadeHere ? null : workerOf();
 
 		if (!first) {
+			addWorkers.current = () => {};
+
 			return;
 		}
 
@@ -250,7 +253,7 @@ export const usePatternList = (
 			busy.current.clear();
 			making.current.clear();
 		};
-	}, []);
+	}, [isMadeHere]);
 
 	const isFirst = useRef(!isWaiting.current);
 	useEffect(() => {
@@ -327,13 +330,13 @@ export const usePatternList = (
 			stop();
 			playing.current = null;
 		};
-	}, [loop, isPlayed]);
+	}, [loop, isPlayed, isMadeHere]);
 	useEffect(() => {
 		if (loop && isPlayed && !rests) {
 			addWorkers.current();
 			pump();
 		}
-	}, [loop, isPlayed, rests]);
+	}, [loop, isPlayed, rests, isMadeHere]);
 
 	return isGrid || isIdle ? null : (list ?? madeNow);
 };

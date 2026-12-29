@@ -431,6 +431,8 @@ interface IBench {
 	/** The steps the graphics card holds now, and the picture that's on the canvas. */
 	steps: Float32Array | null;
 	drawn: { paint: TMarbledPaint; key: string } | null;
+	/** Told once the graphics card is done with the last picture. */
+	done: WebGLSync | null;
 }
 
 /** Undefined until a sheet is first drawn, null where it can't be drawn so. */
@@ -559,6 +561,7 @@ const newBench = (): IBench | null => {
 		largest: Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), 4096),
 		steps: null,
 		drawn: null,
+		done: null,
 	};
 };
 
@@ -736,6 +739,24 @@ const castNet = (
 	return stirred;
 };
 
+/**
+ * Whether the graphics card is still at the frame before of the same sheet, which then shows a little longer.
+ * Frames asked for faster than they're drawn pile up, until a phone closes the page.
+ */
+const isBusyWith = ({ gl, done, drawn, isWithoutCard }: IBench, paint: TMarbledPaint) => {
+	const isSameSheet =
+		drawn?.paint.look.seed === paint.look.seed &&
+		drawn.paint.steps.length === paint.steps.length &&
+		drawn.paint.waterColor === paint.waterColor;
+
+	return (
+		isSameSheet &&
+		!isWithoutCard &&
+		done !== null &&
+		gl.getSyncParameter(done, gl.SYNC_STATUS) === gl.UNSIGNALED
+	);
+};
+
 /** A sheet on a canvas so large, `matrix` taking the page to its pixels; null where it can't be. */
 export const marbledByShader = (
 	paint: TMarbledPaint,
@@ -753,6 +774,10 @@ export const marbledByShader = (
 	const key = [care, width, height, ...matrix].join();
 
 	if (has.drawn?.paint === paint && has.drawn.key === key) {
+		return canvas;
+	}
+
+	if (care === "quick" && has.drawn?.key === key && isBusyWith(has, paint)) {
 		return canvas;
 	}
 
@@ -826,6 +851,9 @@ export const marbledByShader = (
 		return null;
 	}
 
+	gl.deleteSync(has.done);
+	has.done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+	gl.flush();
 	has.drawn = { paint, key };
 
 	return canvas;
