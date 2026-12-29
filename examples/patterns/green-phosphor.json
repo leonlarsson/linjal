@@ -1,0 +1,65 @@
+{
+	"name": "Green Phosphor",
+	"note": "One wide arm winding in, on a screen with a row lost here and there.",
+	"v": 30,
+	"pattern": {
+		"kind": "blackHole",
+		"variant": "torn",
+		"seed": 5,
+		"size": 5,
+		"colors": [
+			"#04120c",
+			"#0d5a3a",
+			"#2fc27a",
+			"#d3ffe0"
+		],
+		"blackHole": {
+			"armCount": 2,
+			"armStrength": 0.95,
+			"armWinding": 1.5,
+			"ringContrast": 0.15,
+			"streaks": 0.55,
+			"diskFade": 0.12,
+			"lopsided": 0.4,
+			"slip": 0.12,
+			"lostRows": 0.06,
+			"washed": 0.12,
+			"dealsHoles": false,
+			"holes": [
+				{
+					"id": "h1",
+					"x": 0.54,
+					"y": 0.52,
+					"size": 0.2,
+					"tilt": 48,
+					"turn": -22,
+					"outer": 9
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 30,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 30,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

@@ -1,3 +1,4 @@
+import { HoleSchema } from "#/doc/patterns/blackHole/blackHoleSchema";
 import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { type TPatternSettings } from "#/doc/patterns/patternSchema";
@@ -69,6 +70,16 @@ const plate = (
 const UNSHADED: Pick<TPatternSettings, "kind" | "botanical"> = {
 	kind: "botanical",
 	botanical: { ...DEFAULT_PATTERN.botanical, shadows: [] },
+};
+
+/** A black hole in one ink: nothing in the air round it, and nothing that spoils its signal. */
+const PLAIN_HOLE: TPatternSettings["blackHole"] = {
+	...DEFAULT_PATTERN.blackHole,
+	sky: "none",
+	haze: 0,
+	noise: 0,
+	dealsHoles: false,
+	holes: [HoleSchema.parse({ id: "h1", size: 0.34 })],
 };
 
 /** A figure without the words, small type and lines its card has round it. */
@@ -254,6 +265,25 @@ export const PLATE_PATTERNS: IPlatePattern[] = [
 		{ kind: "figures", variant: "rings", count: 1, figures: { ...BARE_FIGURE, weight: 1.6 } },
 		{ hasEcho: true },
 	),
+	plate("event-horizon", "Event horizon", "figure", {
+		kind: "blackHole",
+		variant: "horizon",
+		size: 7,
+		blackHole: { ...PLAIN_HOLE, drawnWith: "orbits" },
+	}),
+	plate("bent-lines", "Bent lines", "lines", {
+		kind: "blackHole",
+		variant: "lens",
+		size: 3,
+		blackHole: {
+			...PLAIN_HOLE,
+			sky: "stripes",
+			skyStrength: 2,
+			brightness: 6,
+			dithering: 0,
+			holes: [HoleSchema.parse({ id: "h1", size: 0.3, light: 0 })],
+		},
+	}),
 	plate("blinds", "Blinds", "figure", {
 		kind: "figures",
 		variant: "orb",

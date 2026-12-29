@@ -19,6 +19,7 @@ canyon
 cathedral
 centrifuge
 charcoal
+chessboard
 circuit
 clay-country
 cloister
@@ -54,6 +55,7 @@ edge-of-day
 eight-exhibits
 ember
 embers
+far-planet
 fathoms
 field-exercise
 field-notes
@@ -61,6 +63,7 @@ fiesta
 filigree
 fireflies
 first-lift
+first-photograph
 first-rain
 flipped-tiles
 folded-rock
@@ -86,6 +89,7 @@ glyphs
 goldwork
 gossamer
 green-board
+green-phosphor
 groundswell
 growing-up
 grown-maze
@@ -180,6 +184,7 @@ quayside
 quiet-opening
 radiator
 receding
+red-giant
 red-sector
 riad
 ribbons
@@ -201,6 +206,7 @@ six-instruments
 skyline
 slipstream
 slow-basalt
+slow-light
 slow-shutter
 slow-whirlpool
 smoke-signal
@@ -241,6 +247,7 @@ transit
 trellis
 two-links
 two-moons
+two-suns
 undergrowth
 unsteady-hand
 unwind

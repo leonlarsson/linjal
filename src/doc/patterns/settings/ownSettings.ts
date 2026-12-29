@@ -35,6 +35,7 @@ import { seededRandom } from "#/lib/math";
 import { MOST_SEED, seedOfText } from "#/lib/seedText";
 
 import { ASCII_GROUPS } from "../ascii/asciiSettings";
+import { BLACK_HOLE_GROUPS } from "../blackHole/blackHoleSettings";
 import { BOTANICAL_GROUPS } from "../botanical/botanicalSettings";
 import { CIRCUIT_GROUPS } from "../circuitBoard/circuitSettings";
 import { CITY_GROUPS } from "../city/citySettings";
@@ -90,6 +91,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	readouts: READOUTS_GROUPS,
 	figures: FIGURES_GROUPS,
 	coral: CORAL_GROUPS,
+	blackHole: BLACK_HOLE_GROUPS,
 	map: MAP_GROUPS,
 	circuitBoard: CIRCUIT_GROUPS,
 	turing: TURING_GROUPS,
@@ -145,6 +147,7 @@ export const OWN_KEYS = [
 	"readouts",
 	"figures",
 	"coral",
+	"blackHole",
 	"map",
 	"circuitBoard",
 	"turing",

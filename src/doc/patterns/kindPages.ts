@@ -703,6 +703,24 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(29, [2, 5, 9, 14]),
 		related: ["contours", "ridgelines", "readouts", "isometricCity"],
 	},
+	blackHole: {
+		slug: "black-hole",
+		word: "Black hole",
+		paragraphs: [
+			"A disk of light round a dark that bends it, in specks, printed dots, ink or fine lines, like a picture from an old observatory.",
+		],
+		examples: [
+			{ id: "slow-light" },
+			{ id: "first-photograph" },
+			{ id: "red-giant" },
+			{ id: "green-phosphor" },
+			{ id: "chessboard" },
+			{ id: "far-planet" },
+			{ id: "two-suns" },
+		],
+		throws: thrownAsOf(30, [101, 104, 113, 121, 127, 118]),
+		related: ["ascii", "dither", "scanlines", "glassLights"],
+	},
 	coral: {
 		slug: "coral",
 		word: "Coral",

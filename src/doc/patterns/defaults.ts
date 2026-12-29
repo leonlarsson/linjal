@@ -1,4 +1,5 @@
 import { AsciiSchema } from "./ascii/asciiSchema";
+import { BlackHoleSchema } from "./blackHole/blackHoleSchema";
 import { BotanicalSchema } from "./botanical/botanicalSchema";
 import { CircuitBoardSchema } from "./circuitBoard/circuitSchema";
 import { CitySchema } from "./city/citySchema";
@@ -92,6 +93,7 @@ export const DEFAULT_PATTERN: Omit<TPattern, "box"> = {
 	turing: TuringSchema.parse({}),
 	circuitBoard: CircuitBoardSchema.parse({}),
 	coral: CoralSchema.parse({}),
+	blackHole: BlackHoleSchema.parse({}),
 	map: MapSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",

@@ -496,6 +496,22 @@ letters are gathered into a shape to a character, so whatever may say another nu
 What stands on the shore is placed by the water at rest, so a tide moves only the water.
 The letters are faces of the dots' `character` (`face`, outlines baked by `scripts/bake-characters.mjs`).
 
+## Black hole
+
+Where: `doc/patterns/blackHole/blackHole.ts`, `doc/patterns/blackHole/scene.ts`, `doc/patterns/blackHole/lensing.ts`.
+
+A picture is a light at every place of a grid (`lightIn()`), then marks: what draws it (`drawnWith`) knows nothing of where the light came from.
+How light is bent is worked out once for each amount of bending (`lensingOf()`): for a ray that comes in so far off the middle, how far out it is after so many degrees, and how far it's turned in all.
+`traceHole()` finds where each place's ray meets the disk, once, twice or three times: that's the arch over the dark and the ring under it.
+A trace goes by the hole and the grid only and is kept, so a disk that turns costs a look at its light and no rays.
+
+Each ring of the disk goes round a whole number of times a loop, the inner ones more often, so the loop closes and the disk still winds as it should.
+The bright side is `lopsided`: light that comes towards you is brighter, by how fast its ring goes and how steeply it's seen.
+Placed holes are drawn one after the other, each bending the sky but not the others' disks.
+Orbits are lines and not marks on the grid: `orbitsOf()` asks the same table the other way round, for how far off the middle a ring is seen at each angle.
+A signal's faults (`throughScreen()`) move the light before it's drawn, so every way of drawing it has them.
+The ways to lay out specks are shared with Dither, in `doc/patterns/dither/ditherLevels.ts`.
+
 ## Coral
 
 Where: `doc/patterns/coral/coral.ts`, `doc/patterns/coral/coralGrowth.ts`.

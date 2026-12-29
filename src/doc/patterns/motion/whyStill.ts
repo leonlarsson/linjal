@@ -1,5 +1,6 @@
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 
+import { holesIn } from "../blackHole/holes";
 import { movesOf } from "../engraving/engravingLook";
 import { patternKindOf } from "../kinds/kinds";
 import { whyNoMapFlow } from "../map/map";
@@ -19,7 +20,7 @@ export const ENGRAVING_FLOWS: Record<
 	sky: { hint: "Rays go round the light, and the swell rolls in.", seconds: 20 },
 };
 
-const DRIFTING = ["truchet", "contours", "flow", "heatmap", "dither", "oneLine"];
+const DRIFTING = ["truchet", "contours", "flow", "heatmap", "dither", "oneLine", "blackHole"];
 
 /** Why Drift moves nothing in these settings, or null when it does. */
 export const whyNoDrift = (settings: TPatternSettings) => {
@@ -28,7 +29,11 @@ export const whyNoDrift = (settings: TPatternSettings) => {
 	}
 
 	if (!DRIFTING.includes(settings.kind)) {
-		return "Only Contours, Truchet, Flow, Heat map, Dither, Ridgelines and One line drift.";
+		return "Only Contours, Truchet, Flow, Heat map, Dither, Ridgelines, One line and Black hole drift.";
+	}
+
+	if (settings.kind === "blackHole") {
+		return whyNoFlow(settings);
 	}
 
 	if (settings.kind === "truchet") {
@@ -78,6 +83,15 @@ export const whyNoFlow = (settings: TPatternSettings) => {
 			connections.some((one) => one.sway > 0 || (one.pulseStrength > 0 && one.pulseSpeed !== 0))
 			? null
 			: "Turn up Pulses or Twinkle first.";
+	}
+
+	if (settings.kind === "blackHole") {
+		const { sky, skyStrength } = settings.blackHole;
+		const isMoving = holesIn(settings).some(({ light, jetStrength }) => light + jetStrength > 0);
+
+		return isMoving || (sky !== "none" && skyStrength > 0)
+			? null
+			: "Needs a disk or a sky: turn one up under All.";
 	}
 
 	if (

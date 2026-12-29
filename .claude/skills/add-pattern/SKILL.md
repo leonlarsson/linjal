@@ -303,6 +303,8 @@ Links are public and other apps make them, so what's in the data now stays.
 - When stills change, so do the pictures in the pull request, the thumbnails and the seeds picked by hand. Look at them all again.
 - Judge pictures made by the code as it is now: a contact sheet from before the last edit has fooled us.
 - **The scaling test draws every kind at two sizes and compares the outlines** (`artboard.test.ts`, through `doc/patterns/shared/pictureTesting.ts`). In a group with a mask it looks only at what the mask lets show: a plant that runs over the picture's edge is cut off outside it at another place at another size, where nobody sees it, and the test called that a difference. It also looks for each spot from the piece the last one was by, or outlines of thousands of points take minutes.
+- **Fingerprints are checked by the Node version GitHub uses,** whose `Math` can differ from yours in the last digit. Run a new kind's there before pushing: a drawing that comes out otherwise divides by next to nothing or stands on an edge somewhere, and a browser would show it too.
+- Before pushing a new kind, run `artboard.test.ts` (drawn at two sizes) and `holds.test.ts` too: neither is about the kind, and both have caught one.
 - Screenshots of the page: wait for the canvas, open the link the page would, and take the phone's too.
 - A change to how a kind draws moves what later kinds' grids throw, so on stacked branches retake those too, from the lowest up.
 - A test of grids that isn't about new kinds gives its grid a `kindsAsOf`. Without one it deals whatever came last, and fails for a kind it isn't about.

@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { AsciiSchema } from "#/doc/patterns/ascii/asciiSchema";
 import { ASCII_SCENE_SETTINGS } from "#/doc/patterns/ascii/asciiSettings";
+import { BlackHoleSchema } from "#/doc/patterns/blackHole/blackHoleSchema";
+import { HOLE_SETTINGS } from "#/doc/patterns/blackHole/blackHoleSettings";
 import { BotanicalSchema } from "#/doc/patterns/botanical/botanicalSchema";
 import { PLANT_SETTINGS, SPECIES_SETTINGS } from "#/doc/patterns/botanical/botanicalSettings";
 import { PLANT_NAMES, plantNamed } from "#/doc/patterns/botanical/plantsNamed";
@@ -3057,7 +3059,7 @@ const FINGERPRINTS: Record<string, string> = {
 	"map.pieces y 1.1": "a173c60a8b977865",
 };
 
-const FINGERPRINTS_VERSION = 29;
+const FINGERPRINTS_VERSION = 30;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -3400,6 +3402,21 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 			folds: 0.3,
 			misprint: 0.2,
 			hasFrame: true,
+		},
+	}),
+	...(kind === "blackHole" && {
+		size: 5,
+		flowShift: 0.13,
+		blackHole: {
+			...DEFAULT_PATTERN.blackHole,
+			dealsHoles: false,
+			holes: [BlackHoleSchema.parse({ holes: [{ id: "h1", jetStrength: 0.8 }] }).holes[0]],
+			armCount: 2,
+			waveCount: 3,
+			ghostStrength: 0.4,
+			slip: 0.2,
+			lostRows: 0.1,
+			sky: "cloud",
 		},
 	}),
 	...(kind === "coral" && {
@@ -4006,6 +4023,19 @@ const MAP_PIECE_ITEMS = MAP_PIECE_SETTINGS.map((setting) => ({
 	showing: (patch: object): TPatternSettings => ({
 		...withSomeOfAll("map"),
 		map: MapSchema.parse({ pieces: [{ id: "m1", kind: "hill", size: 0.3, ...patch }] }),
+	}),
+}));
+
+const HOLE_ITEMS = HOLE_SETTINGS.map((setting) => ({
+	item: "blackHole.holes",
+	id: "h1",
+	setting,
+	showing: (patch: object): TPatternSettings => ({
+		...withSomeOfAll("blackHole"),
+		blackHole: BlackHoleSchema.parse({
+			dealsHoles: false,
+			holes: [{ id: "h1", jetStrength: 0.8, ...patch }],
+		}),
 	}),
 }));
 
@@ -4701,6 +4731,7 @@ const PICTURES: [string, IPatternPicture][] = [
 		...READOUT_CARD_ITEMS,
 		...FIGURE_CARD_ITEMS,
 		...MAP_PIECE_ITEMS,
+		...HOLE_ITEMS,
 		...CORAL_PIECE_ITEMS,
 		...CIRCUIT_PART_ITEMS,
 		...TURING_PLACE_ITEMS,
@@ -5037,6 +5068,13 @@ const VERSION_21_GRIDS: [number, string][] = [
 	[1, "ed95751cd548a3da"],
 	[7, "fadef87653bd2727"],
 	[99, "7ed4f47872cc9613"],
+];
+
+/** Grids of version 29 links, as they drew then: before Black hole. */
+const VERSION_29_GRIDS: [number, string][] = [
+	[1, "30e110c933824307"],
+	[7, "3750425c9bae5649"],
+	[99, "6decd55f76bee82e"],
 ];
 
 /** Grids of version 28 links, as they drew then: before Map. */
@@ -8299,6 +8337,7 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 		...READOUT_CARD_ITEMS,
 		...FIGURE_CARD_ITEMS,
 		...MAP_PIECE_ITEMS,
+		...HOLE_ITEMS,
 		...CORAL_PIECE_ITEMS,
 		...CIRCUIT_PART_ITEMS,
 		...TURING_PLACE_ITEMS,
@@ -8755,6 +8794,7 @@ describe("what links draw", () => {
 				[26, VERSION_26_GRIDS],
 				[27, VERSION_27_GRIDS],
 				[28, VERSION_28_GRIDS],
+				[29, VERSION_29_GRIDS],
 			] as const
 		).flatMap(([v, grids]) => grids.map(([seed, fingerprint]) => [v, seed, fingerprint] as const)),
 	)(

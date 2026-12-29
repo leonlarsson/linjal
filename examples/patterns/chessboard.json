@@ -1,0 +1,58 @@
+{
+	"name": "Chessboard",
+	"note": "A checkerboard for a sky, pulled in round the dark until it folds over itself.",
+	"v": 30,
+	"pattern": {
+		"kind": "blackHole",
+		"variant": "lens",
+		"seed": 3,
+		"size": 4,
+		"colors": [
+			"#101a4a",
+			"#2f55d4",
+			"#e9ecf2"
+		],
+		"blackHole": {
+			"sky": "checks",
+			"skyAngle": 20,
+			"skyScale": 1.1,
+			"skyStrength": 1.4,
+			"haze": 0,
+			"noise": 0,
+			"dealsHoles": false,
+			"holes": [
+				{
+					"id": "h1",
+					"x": 0.5,
+					"y": 0.5,
+					"size": 0.36,
+					"light": 0
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 20,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 20,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

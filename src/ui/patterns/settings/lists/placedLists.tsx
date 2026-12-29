@@ -1,3 +1,4 @@
+import { BlackHoles } from "./BlackHoles";
 import { Plants } from "./BotanicalLists";
 import { CityPlaces } from "./CityLists";
 import { EngravingForms, EngravingLights } from "./EngravingLists";
@@ -50,6 +51,7 @@ export const PLACED_LISTS = {
 	asciiScenes: AsciiScenes,
 	readoutCards: ReadoutCards,
 	figureCards: FigureCards,
+	blackHoles: BlackHoles,
 	coralPieces: CoralPieces,
 	mapPieces: MapPieces,
 	circuitParts: CircuitParts,

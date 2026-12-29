@@ -9,6 +9,7 @@ import { thousandths } from "#/lib/math";
 import { FULL_HD } from "#/lib/size";
 
 import { ASCII_SCENE_SETTINGS, placedAsciiScenesOf } from "../ascii/asciiSettings";
+import { HOLE_SETTINGS, placedHolesOf } from "../blackHole/blackHoleSettings";
 import type { TSpecies } from "../botanical/botanicalLooks";
 import {
 	PLANT_SETTINGS,
@@ -199,6 +200,9 @@ export const placedListsOf = (settings: TPatternSettings, picture = FULL_HD): IP
 			return [placedTuringOf(settings)];
 		case "circuitBoard":
 			return [placedCircuitOf(settings)];
+		case "blackHole":
+			return [placedHolesOf(settings)];
+
 		case "coral":
 			return [placedCoralOf(settings)];
 		case "map":
@@ -325,6 +329,11 @@ const ITEM_LISTS: Record<
 		item: "Place",
 		itemOf: (item) => MAP_PIECE_NAMES[(item as TMapPiece).kind],
 		settings: MAP_PIECE_SETTINGS,
+	},
+	"blackHole.holes": {
+		item: "Black hole",
+		itemOf: () => "Black hole",
+		settings: HOLE_SETTINGS,
 	},
 	"coral.pieces": {
 		item: "Piece",

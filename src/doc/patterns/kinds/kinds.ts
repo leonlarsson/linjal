@@ -1,4 +1,5 @@
 import { asciiKind } from "../ascii/asciiKind";
+import { blackHoleKind } from "../blackHole/blackHoleKind";
 import { botanicalKind } from "../botanical/botanicalKind";
 import { circuitBoardKind } from "../circuitBoard/circuitBoardKind";
 import { isometricCityKind } from "../city/isometricCityKind";
@@ -119,6 +120,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 	turingKind,
 	circuitBoardKind,
 	coralKind,
+	blackHoleKind,
 	mapKind,
 ];
 
