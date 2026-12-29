@@ -124,13 +124,15 @@ export interface IPatternKind {
 		lineWidth?: number;
 		cellGap?: number;
 		seed?: number;
-	} & Partial<Pick<TPattern, "engraving" | "spectrogram" | "scanlines">>;
+	} & Partial<Pick<TPattern, "engraving" | "spectrogram" | "scanlines" | "flux">>;
 	/**
 	 * The one amount the Simple settings show (`simpleSettingsOf()`).
 	 * Left out, its size if it has one.
 	 */
 	simpleAmount?: "size" | "count";
 	simpleOwn?: string[];
+	/** Settings of its own that belong with its style and size, by their paths: shown there, in Simple too. */
+	layoutOwn?: string[];
 	/**
 	 * The settings, by their paths.
 	 * For the one or two a picture says far more of than a word, or it's all pictures.

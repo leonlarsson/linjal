@@ -1,11 +1,15 @@
 import { AsciiSchema } from "./ascii/asciiSchema";
+import { BlackHoleSchema } from "./blackHole/blackHoleSchema";
 import { BotanicalSchema } from "./botanical/botanicalSchema";
+import { CarvedSchema } from "./carved/carvedSchema";
 import { CircuitBoardSchema } from "./circuitBoard/circuitSchema";
 import { CitySchema } from "./city/citySchema";
 import { CoralSchema } from "./coral/coralSchema";
 import { DitherSchema } from "./dither/ditherSchema";
 import { EngravingSchema } from "./engraving/engravingSchema";
 import { FiguresSchema } from "./figures/figureSchema";
+import { FluxSchema } from "./flux/fluxSchema";
+import { FoldedSchema } from "./folded/foldedSchema";
 import { GlassLightsSchema } from "./glassLights/glassLightSchema";
 import { GrowthSchema } from "./growth/growthSchema";
 import { partsOfStyle } from "./guilloche/guillocheLook";
@@ -28,6 +32,7 @@ import { SplitSchema } from "./splitColor/splitColorSchema";
 import { TruchetSchema } from "./tilings/truchetSchema";
 import { TuringSchema } from "./turing/turingSchema";
 import { WeaveSchema } from "./weave/weaveSchema";
+import { WireframeSchema } from "./wireframe/wireframeSchema";
 
 export const DEFAULT_PATTERN: Omit<TPattern, "box"> = {
 	kind: "triangles",
@@ -87,11 +92,16 @@ export const DEFAULT_PATTERN: Omit<TPattern, "box"> = {
 	lightBars: LightBarsSchema.parse({}),
 	glassLights: GlassLightsSchema.parse({}),
 	ascii: AsciiSchema.parse({}),
+	wireframe: WireframeSchema.parse({}),
 	readouts: ReadoutsSchema.parse({}),
 	figures: FiguresSchema.parse({}),
 	turing: TuringSchema.parse({}),
 	circuitBoard: CircuitBoardSchema.parse({}),
 	coral: CoralSchema.parse({}),
+	flux: FluxSchema.parse({}),
+	carved: CarvedSchema.parse({}),
+	blackHole: BlackHoleSchema.parse({}),
+	folded: FoldedSchema.parse({}),
 	map: MapSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",

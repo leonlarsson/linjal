@@ -1,3 +1,4 @@
+import type { TFinishOf } from "#/doc/finishes/finishKinds/kindParts";
 import { lampsOf } from "#/doc/finishes/finishLamps";
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 
@@ -172,13 +173,31 @@ export const daysFrom = (from: number, days: number, duration: number) => {
 };
 
 /** How many times typed characters are typed over in a loop: eight changes a second. */
+export const dashesIn = (duration: number) => Math.max(Math.round(duration), 1);
+
 export const typingTurnsIn = (duration: number) => Math.max(Math.round(duration / 3), 1);
 
 /** How many turns grain goes through in a loop to be another twelve times a second. */
 export const grainTurnsIn = (duration: number) => Math.max(Math.round(duration), 1);
 
 /** How many ribs glass moves on by in a loop. */
-export const glassRibsIn = (duration: number) => Math.max(Math.round(duration / 2), 1);
+/** Whether a glass is ribs, straight or round, which move on by a rib at a time. */
+export const isRibsOfGlass = ({ glass }: TFinishOf<"glass">) =>
+	glass === "ribbed" || glass === "rings";
+
+/** Why nothing of a glass would move, or null when it would. */
+export const whyNoMovingGlass = ({ finishes }: Pick<TPatternSettings, "finishes">) => {
+	const glass = finishes.find((one) => one.kind === "glass");
+
+	if (!glass) {
+		return "Needs glass: add Glass under Finish.";
+	}
+
+	return glass.glass === "frosted" ? "Frosted glass has nothing in it that moves." : null;
+};
+
+export const glassTurnsIn = (duration: number, isRibs: boolean) =>
+	Math.max(Math.round(duration / (isRibs ? 2 : 6)), 1);
 
 export const FLICKER = "scanlines.flickerShift";
 

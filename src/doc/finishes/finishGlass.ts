@@ -23,9 +23,11 @@ import { transformPath } from "../geometry/path";
 
 import { boxPath, filled, type IFinishSheet, laid, sheetCut } from "./finishParts";
 import type { TFinish } from "./finishSchema";
+import { CUTS, type IGlassCut, MOST_MOVED } from "./glass/glassCuts";
+import { type IRibWay, MOST_SWING, SEEN, SEEN_AWAY, shadeAt, shineAt } from "./glass/ribs";
 
 /**
- * Ribbed glass in front of a picture: each rib bends what's behind it.
+ * Glass in front of a picture. In ribbed glass each rib bends what's behind it.
  * Ribs are the same all along their length.
  * So what glass does is told by where its ribs lie across it and what one of them does (`IGlassPane`).
  */
@@ -33,6 +35,21 @@ import type { TFinish } from "./finishSchema";
 type TGlass = Extract<TFinish, { kind: "glass" }>;
 
 /** Glass that a group is drawn behind (`IDrawLayer.glass`). */
+/** What glass has that plain ribs haven't. */
+export interface IGlassMore {
+	/** The middle of the picture, in the glass's own space. */
+	origin: TVec;
+	/** Which way its ribs run. */
+	way: IRibWay;
+	/** What it's cut into instead of ribs, each piece so wide and high in px. */
+	cut: (IGlassCut & { cell: TVec }) | null;
+	/** How far frost scatters what's behind it, and how large a speck of it is. */
+	frost: number;
+	/** How much its specks glint, from 0 to 1. */
+	frostLight: number;
+	frostSize: number;
+}
+
 export interface IGlassPane {
 	/** From the glass's own space, in which `x` runs across the ribs, to the document's. */
 	matrix: TMatrix;
@@ -42,6 +59,8 @@ export interface IGlassPane {
 	/** Where the ribs meet, across all of `bounds`. */
 	edges: number[];
 	shape: TGlass["shape"];
+	/** What makes it other than plain ribs from side to side, which strips of the picture can show. */
+	more?: IGlassMore;
 	bends: [number, number, number];
 	shine: number;
 	shade: number;
@@ -65,19 +84,9 @@ export interface IGlassStrip {
 
 export type TGlassLight = "all" | "red" | "green" | "blue";
 
-const RIB_SEES = 2.4;
-const SEEN_AWAY: Record<TGlass["shape"], number> = { round: 1.95, wave: 0.8, flat: 1.2 };
 /** How much further one color is bent than the next where they're parted as far as they go. */
 const MOST_PARTED = 0.2;
 const UNEVEN_RIBS = 13;
-
-/** Where on the picture a place in a rib shows, from its middle in rib widths; `u` runs from -1 to 1. */
-const SEEN: Record<TGlass["shape"], (u: number) => number> = {
-	round: (u) => Math.sin((u * Math.PI) / 2) * RIB_SEES,
-	// Rolls on from one rib to the next without an edge.
-	wave: (u) => u / 2 + Math.sin(u * Math.PI) * 0.8,
-	flat: (u) => u * RIB_SEES * 0.7,
-};
 
 /** Into how many strips a rib is cut: as many as its curve needs, and flat glass has no curve. */
 const stripsIn = ({ shape, edges, blur }: IGlassPane) => {
@@ -124,6 +133,17 @@ const edgesOf = ({ size, unevenness, shift, seed }: TGlass, unit: number, bounds
 	return edges;
 };
 
+/** Where rings end from the middle out; the first is a disc, as far out on its other side. */
+const ringEdgesOf = (finish: TGlass, unit: number, furthest: number) => {
+	const width = finish.size * unit;
+	const edges = edgesOf(finish, unit, { minX: 0, maxX: furthest * 2 + width, minY: 0, maxY: 0 });
+	// They're laid from the middle of what they cover, so they're moved back to start at its edge.
+	const back = furthest;
+	const out = edges.map((edge) => edge - back).filter((edge) => edge > width * 1e-6);
+
+	return [-out[0], ...out];
+};
+
 /** The part of strips from `start` to `end`, those that lie across an end cut there. */
 const within = (strips: IGlassStrip[], start: number, end: number) =>
 	strips.flatMap((strip): IGlassStrip[] => {
@@ -151,6 +171,9 @@ const boundsIn = ({ minX, minY, maxX, maxY }: IBounds, matrix: TMatrix) => {
 
 	return boundsOf(corners.map((corner) => applyMatrix(into, corner)));
 };
+
+/** How far the roughest frost scatters what's behind it, in px. */
+const FROST_FAR = 70;
 
 const isParted = ({ bends: [red, , blue] }: IGlassPane) => red !== blue;
 
@@ -220,9 +243,6 @@ export const mirrorsOf = ({ box, boxMatrix }: IGlassPane): TMatrix[] => {
 		.map((mirror) => multiply(boxMatrix, multiply(mirror, back)));
 };
 
-const SHINE_AT = -0.35;
-const shineAt = (u: number) => Math.exp(-(((u - SHINE_AT) / 0.24) ** 2));
-const shadeAt = (u: number) => Math.abs(u) ** 7;
 const SHINE_STOPS = [-1, -0.8, -0.65, -0.52, -0.42, -0.35, -0.28, -0.18, -0.05, 0.12, 1];
 const SHADE_STOPS = [-1, -0.94, -0.86, -0.76, -0.62, -0.4, 0.4, 0.62, 0.76, 0.86, 0.94, 1];
 
@@ -308,7 +328,60 @@ export const behindGlass = (
 		return groups;
 	}
 
-	const edges = edgesOf(finish, unit, bounds);
+	const isRings = finish.glass === "rings" && finish.rings.length > 0;
+	const cutGlass = finish.glass === "ribbed" || finish.glass === "rings" ? null : finish.glass;
+	const width = finish.size * unit;
+	const reachOfSwing = finish.glass === "ribbed" ? finish.swing * width : 0;
+	const into = invert(turned);
+	const rings = isRings
+		? finish.rings.map(({ x, y }) =>
+				applyMatrix(into, [lerp(box.minX, box.maxX, x), lerp(box.minY, box.maxY, y)]),
+			)
+		: [];
+	const furthest = Math.max(
+		...rings.map(([x, y]) =>
+			Math.hypot(
+				Math.max(x - bounds.minX, bounds.maxX - x),
+				Math.max(y - bounds.minY, bounds.maxY - y),
+			),
+		),
+		0,
+	);
+	const edges = isRings
+		? ringEdgesOf(finish, unit, furthest)
+		: edgesOf(finish, unit, {
+				...bounds,
+				minX: bounds.minX - reachOfSwing * MOST_SWING,
+				maxX: bounds.maxX + reachOfSwing * MOST_SWING,
+			});
+	const cutBy = cutGlass && CUTS[cutGlass];
+	const cell: TVec = cutBy
+		? [width * cutBy.width, width * cutBy.width * cutBy.tallness * finish.stretch]
+		: [width, width];
+	const frost = cutGlass === "frosted" ? lerp(0.25, 1, finish.frost) : finish.frost;
+	const isPlain = !cutGlass && !isRings && reachOfSwing === 0 && frost === 0;
+	const lightTurn = degToRad(finish.lightAngle - turn);
+	const more: IGlassMore = {
+		origin: middle,
+		way: { reach: reachOfSwing, long: finish.swingLength * width, rings },
+		cut: cutGlass && {
+			glass: cutGlass,
+			cell,
+			seed: finish.seed,
+			phase: mod(finish.shift, 1),
+			variety: finish.variety,
+			edgeWidth: finish.edgeWidth,
+			rowShift: finish.rowShift,
+			pointedness: finish.pointedness,
+			facetCount: Math.round(finish.facetCount),
+			rainAmount: finish.rainAmount,
+			wind: finish.wind,
+			light: [Math.cos(lightTurn), Math.sin(lightTurn)],
+		},
+		frost: frost * unit * FROST_FAR,
+		frostLight: frost,
+		frostSize: unit * (cutGlass === "frosted" ? finish.size / 28 : 2),
+	};
 	const widest = edges.slice(1).reduce((most, to, i) => Math.max(most, to - edges[i]), 0);
 	const parted = parting * MOST_PARTED;
 	const scale = scaleOf(matrix);
@@ -325,11 +398,17 @@ export const behindGlass = (
 			end,
 			edges,
 			shape,
+			...(isPlain ? {} : { more }),
 			bends: [bend * (1 - parted), bend, bend * (1 + parted)],
 			shine,
 			shade,
-			blur: softness * unit * scale * 2,
-			reach: Math.abs(bend) * (1 + parted) * SEEN_AWAY[shape] * widest * scale,
+			blur: softness * unit * scale * 2 * (cutBy?.blur ?? 1),
+			reach:
+				(Math.abs(bend) *
+					(1 + parted) *
+					(cutGlass ? MOST_MOVED[cutGlass] * Math.max(...cell) : SEEN_AWAY[shape] * widest) +
+					(frost * unit * FROST_FAR) / 2) *
+				scale,
 			box,
 			boxMatrix: matrix,
 			isSolid: !!sheet.ground,

@@ -4,7 +4,7 @@ import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { lightnessOf } from "#/lib/color";
 import { clamp } from "#/lib/math";
 
-import { bayerOf } from "../dither/dither";
+import { bayerOf } from "../dither/ditherLevels";
 import type { TPattern } from "../patternSchema";
 import { middleOf } from "../shared/outlines";
 import { numberedIds } from "../shared/outlinesShape";
