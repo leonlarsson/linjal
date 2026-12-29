@@ -210,7 +210,7 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 		"d727d58e8afbc265",
 		{ colors: PALE },
 	],
-	["wireframe", { kind: "wireframe", pointSize: 6 }, "7063d7366870e3e8"],
+	["wireframe", { kind: "wireframe", pointSize: 6 }, "1f4dfdd223057b09"],
 	[
 		"wireframe in one ink with all there is to it",
 		{
@@ -227,7 +227,7 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 			shift: 0.4,
 			echoes: 2,
 		},
-		"1bc647cbd4607886",
+		"cb07ff0c28a04b99",
 	],
 	["glass", { kind: "glass" }, "dc9d38e2a526147c"],
 	[

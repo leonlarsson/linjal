@@ -125,7 +125,10 @@ const coversAll = ({ path, matrix }: IDrawItem, sheet: IFinishSheet) => {
 };
 
 /** How many lines' widths thick something has to be to have an outline of its own. */
-const THIN = 2.1;
+const THIN = 2.6;
+
+/** How large a point is at most, as a share of how thick its shape is: more for points that are asked large. */
+const pointShare = (pointSize: number) => 0.2 + pointSize / 40;
 
 /** How many rings a light that fades out from its middle is drawn as. */
 const RINGS = 7;
@@ -240,8 +243,8 @@ export const inWires = (groups: IDrawGroup[], finish: TWire, sheet: IFinishSheet
 				item.stroke && !item.fill ? item.stroke.paint : (item.fill ?? item.stroke)?.paint;
 			const place = { path, matrix, ...(clip && { clip }) };
 			const [mark] = path;
-			const isSpeck =
-				mark?.[0] === "D" ? mark[2] * scale < width * 3 : thicknessOf(path) * scale < width * THIN;
+			const thickness = thicknessOf(path) * scale;
+			const isSpeck = mark?.[0] === "D" ? mark[2] * scale < width * 3 : thickness < width * THIN;
 
 			if (!paint) {
 				return;
@@ -351,8 +354,14 @@ export const inWires = (groups: IDrawGroup[], finish: TWire, sheet: IFinishSheet
 				});
 			}
 
-			if (finish.pointSize > 0) {
-				const spots = marksAt(corners, finish.pointSize * unit, pointShape);
+			// Points shrink with what they're on, or they'd hide a small letter's shape.
+			const pointSize = Math.min(
+				finish.pointSize * unit,
+				item.fill ? thickness * pointShare(finish.pointSize) : Number.POSITIVE_INFINITY,
+			);
+
+			if (pointSize > width * 1.4 || (pointSize > 0 && !item.fill)) {
+				const spots = marksAt(corners, pointSize, pointShape);
 
 				if (spots.length > 0) {
 					over.push(pointShape === "cross" ? drawn(spots, width, 1) : filled(spots, flat));
