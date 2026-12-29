@@ -120,8 +120,8 @@ export const cutterOf = (
 			return [spot[0] + dx * by, spot[1] + dy * by];
 		});
 
-	const isInView = ({ minX, minY, maxX, maxY }: IBounds) =>
-		maxX > box.minX && minX < box.maxX && maxY > box.minY && minY < box.maxY;
+	const isInView = ({ minX, minY, maxX, maxY }: IBounds, by = 0) =>
+		maxX + by > box.minX && minX - by < box.maxX && maxY + by > box.minY && minY - by < box.maxY;
 
 	/** A flat top, lighter on the side the light comes from. */
 	const flat = (color: string, { minX, minY, maxX, maxY }: IBounds): TPaint => {
@@ -166,7 +166,7 @@ export const cutterOf = (
 					spots: run,
 					from: run[0],
 					normal: [across[0] / size, across[1] / size],
-					near: Math.round(Math.max(...run.map(nearOf)) * 100),
+					near: Math.round((Math.max(...run.map(nearOf)) / short) * 1e5),
 				});
 			}
 
@@ -316,10 +316,21 @@ export const cutterOf = (
 		if (own.rimStrength > 0) {
 			const color = lit(top, own.rimStrength * (lightnessOf(top) > 0.5 ? 0.85 : 0.35));
 
+			const width = short * RIM * own.rimWidth;
+
 			for (const { spots } of walls) {
-				pen.line(far > 0 ? finely(spots, apart, true).map(rough) : spots, {
+				const line = far > 0 ? finely(spots, apart, true).map(rough) : spots;
+				const isShown = line.some(
+					(at, i) => i > 0 && isInView(boundsOf([line[i - 1], at]), width / 2),
+				);
+
+				if (!isShown) {
+					continue;
+				}
+
+				pen.line(line, {
 					color,
-					width: short * RIM * own.rimWidth,
+					width,
 					isRound: true,
 				});
 			}
