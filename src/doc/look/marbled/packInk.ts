@@ -21,8 +21,10 @@ export const INK_STEP = {
 
 /** How blunt a stylus is, as a share of its reach: the ink nearest it goes along whole. */
 export const BLUNT = 0.35;
-/** How far off the ink still feels it, in reaches. */
-export const FELT = 9;
+/** How far off the ink still feels it, in reaches: it fades to nothing there, so nothing beyond is worked out. */
+export const FELT = 5;
+/** What a push without an end would still come to there, which is taken off all of it. */
+export const LEFT_AT_END = Math.exp(BLUNT - FELT);
 /** A stylus pushes this often along its way, in reaches, so ink flows round it rather than jumping. */
 const PUSH_EVERY = 0.35;
 const MOST_PUSHES = 90;

@@ -1,7 +1,16 @@
 import type { TMarbledPaint } from "#/doc/schema/marbled";
 import { clamp, lerp, TAU } from "#/lib/math";
 
-import { BLUNT, FELT, INK_NUMBERS, INK_STEP, packInk, sheetOf, type TInkSheet } from "./packInk";
+import {
+	BLUNT,
+	FELT,
+	INK_NUMBERS,
+	INK_STEP,
+	LEFT_AT_END,
+	packInk,
+	sheetOf,
+	type TInkSheet,
+} from "./packInk";
 
 /**
  * The color of a marbled sheet at one place, worked out just as the graphics card does it.
@@ -112,14 +121,17 @@ const undoPush = (at: IPlace, n: Float32Array, i: number) => {
 	const e = n[i + 5];
 	const ahead = d * px + e * py;
 	const aside = d * py - e * px;
-	const g = n[i + 6] * Math.exp((blunt - far) / c);
-	const k = -g / (c * far);
+	const pushed = n[i + 6] * Math.exp((blunt - far) / c);
+	const end = n[i + 6] * LEFT_AT_END;
+	// Both it and how it changes are nothing where it ends, so no seam shows.
+	const g = pushed - end * (1 + FELT - far / c);
+	const k = (end - pushed) / (c * far);
 	const forward = g + k * aside * aside;
 	const side = -k * ahead * aside;
 	// How those change with a step ahead and a step aside.
-	const fade = -(1 / c + 1 / far) / far;
-	const ka = k * fade * ahead;
-	const kb = k * fade * aside;
+	const fade = (pushed / (c * c) - k) / (far * far);
+	const ka = fade * ahead;
+	const kb = fade * aside;
 	const fa = k * ahead + ka * aside * aside;
 	const fb = k * aside + kb * aside * aside + 2 * k * aside;
 	const sa = -(ka * ahead * aside + k * aside);

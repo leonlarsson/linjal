@@ -1,5 +1,5 @@
 import { HOLLOW_LINE } from "#/doc/look/marbled/inkAt";
-import { BLUNT, FELT, INK_STEP, packInk, sheetOf } from "#/doc/look/marbled/packInk";
+import { BLUNT, FELT, INK_STEP, LEFT_AT_END, packInk, sheetOf } from "#/doc/look/marbled/packInk";
 import type { TMarbledPaint } from "#/doc/schema/marbled";
 import { invert, multiply, scaleOf, type TMatrix } from "#/lib/math";
 
@@ -142,11 +142,13 @@ void undoStep(vec4 one, vec4 two, inout vec2 at, inout mat2 moves) {
 	vec2 m = two.xy;
 	float ahead = dot(m, p);
 	float aside = m.x * p.y - m.y * p.x;
-	float g = two.z * exp((blunt - far) / c);
-	float k = -g / (c * far);
-	float fade = -(1.0 / c + 1.0 / far) / far;
-	float ka = k * fade * ahead;
-	float kb = k * fade * aside;
+	float pushed = two.z * exp((blunt - far) / c);
+	float end = two.z * ${LEFT_AT_END.toFixed(8)};
+	float g = pushed - end * (1.0 + ${FELT.toFixed(4)} - far / c);
+	float k = (end - pushed) / (c * far);
+	float fade = (pushed / (c * c) - k) / (far * far);
+	float ka = fade * ahead;
+	float kb = fade * aside;
 	float fa = k * ahead + ka * aside * aside;
 	float fb = k * aside + kb * aside * aside + 2.0 * k * aside;
 	float sa = -(ka * ahead * aside + k * aside);
