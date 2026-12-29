@@ -5,7 +5,7 @@ import type { TMarbledPaint } from "#/doc/schema/marbled";
 import { applyMatrix, type TMatrix, type TVec } from "#/lib/math";
 
 import { contextOf, spareCanvas, type TContext } from "./context";
-import { finenessNow, largestMarbled, marbledByShader } from "./marbledShader";
+import { finenessNow, isForFile, largestMarbled, marbledByShader } from "./marbledShader";
 import { clipTo } from "./tracePaths";
 
 /** Marbled ink (`doc/look/marbled/`) on a canvas: drawn at the very pixels it's shown at, however close. */
@@ -30,14 +30,18 @@ export const holdsInk = (list: IDisplayList) => {
 	return known;
 };
 
-const byHand = new WeakMap<TMarbledPaint, HTMLCanvasElement>();
+const byHand = {
+	file: new WeakMap<object, HTMLCanvasElement>(),
+	page: new WeakMap<object, HTMLCanvasElement>(),
+};
 
 /** Without a graphics card it's one picture, not a large one, that's made larger. */
 const pictureByHand = (paint: TMarbledPaint) => {
-	let canvas = byHand.get(paint);
+	const use = isForFile() ? "file" : "page";
+	let canvas = byHand[use].get(paint);
 
 	if (!canvas) {
-		const { width, height, data } = inkPicture(paint, SQUARE);
+		const { width, height, data } = inkPicture(paint, SQUARE, use);
 		canvas = spareCanvas();
 		canvas.width = width;
 		canvas.height = height;
@@ -46,7 +50,7 @@ const pictureByHand = (paint: TMarbledPaint) => {
 			0,
 			0,
 		);
-		byHand.set(paint, canvas);
+		byHand[use].set(paint, canvas);
 	}
 
 	return canvas;

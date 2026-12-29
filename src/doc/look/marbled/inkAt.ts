@@ -21,73 +21,86 @@ interface IPlace {
 	yy: number;
 }
 
-const undoStep = (at: IPlace, n: Float32Array, i: number) => {
-	const kind = n[i];
-	const [a, b, c, d, e, f] = [n[i + 1], n[i + 2], n[i + 3], n[i + 4], n[i + 5], n[i + 6]];
-	/** Moves it by a map whose own changes are known. */
-	const move = (x: number, y: number, m: [number, number, number, number]) => {
-		const [xx, yx, xy, yy] = [at.xx, at.yx, at.xy, at.yy];
-		at.x = x;
-		at.y = y;
-		at.xx = m[0] * xx + m[1] * yx;
-		at.yx = m[2] * xx + m[3] * yx;
-		at.xy = m[0] * xy + m[1] * yy;
-		at.yy = m[2] * xy + m[3] * yy;
-	};
-	/** Moves it along a way, by as much as how far across it lies says. */
-	const slide = (by: number, slope: number) =>
-		move(at.x + a * by, at.y + b * by, [
-			1 - a * b * slope,
-			a * a * slope,
-			-b * b * slope,
-			1 + a * b * slope,
-		]);
-	const across = a * at.y - b * at.x;
+/** Moves a place by a map whose own changes are known. */
+const move = (at: IPlace, x: number, y: number, a: number, b: number, c: number, d: number) => {
+	const { xx, yx, xy, yy } = at;
+	at.x = x;
+	at.y = y;
+	at.xx = a * xx + b * yx;
+	at.yx = c * xx + d * yx;
+	at.xy = a * xy + b * yy;
+	at.yy = c * xy + d * yy;
+};
 
-	if (kind === INK_STEP.ripple) {
-		const turn = TAU * (across / d + e);
-		slide(c * Math.sin(turn), ((c * TAU) / d) * Math.cos(turn));
+/** Moves a place along a way, by as much as how far across it lies says. */
+const slide = (at: IPlace, a: number, b: number, by: number, slope: number) =>
+	move(
+		at,
+		at.x + a * by,
+		at.y + b * by,
+		1 - a * b * slope,
+		a * a * slope,
+		-b * b * slope,
+		1 + a * b * slope,
+	);
 
-		return;
-	}
+const undoComb = (at: IPlace, n: Float32Array, i: number) => {
+	const a = n[i + 1];
+	const b = n[i + 2];
+	const spacing = n[i + 3];
+	const pull = n[i + 5];
+	const grip = n[i + 6];
+	const teeth = (a * at.y - b * at.x - n[i + 4]) / spacing;
+	const h = (teeth - Math.floor(teeth) - 0.5) * 2;
 
-	if (kind === INK_STEP.comb) {
-		const teeth = (across - d) / c;
-		const h = (teeth - Math.floor(teeth) - 0.5) * 2;
-		const isLoose = f < 0.02;
-		const most = isLoose ? 1 : Math.cosh(f) - 1;
-		const share = isLoose ? h * h : (Math.cosh(f * h) - 1) / most;
-		const slope = isLoose ? 4 * h : (2 * f * Math.sinh(f * h)) / most;
-		slide(e * (share - 0.5), (e * slope) / c);
+	if (grip < 0.02) {
+		slide(at, a, b, pull * (h * h - 0.5), (pull * 4 * h) / spacing);
 
 		return;
 	}
 
-	const [px, py] = [at.x - a, at.y - b];
+	const most = Math.cosh(grip) - 1;
+	const share = (Math.cosh(grip * h) - 1) / most;
+	const slope = (2 * grip * Math.sinh(grip * h)) / most;
+	slide(at, a, b, pull * (share - 0.5), (pull * slope) / spacing);
+};
 
-	if (kind === INK_STEP.swirl) {
-		const far = Math.hypot(px, py);
+const undoSwirl = (at: IPlace, n: Float32Array, i: number) => {
+	const a = n[i + 1];
+	const b = n[i + 2];
+	const reach = n[i + 3];
+	const turn = n[i + 4];
+	const px = at.x - a;
+	const py = at.y - b;
+	const far = Math.sqrt(px * px + py * py);
 
-		if (far >= c) {
-			return;
-		}
-
-		const left = 1 - far / c;
-		const angle = d * left * left;
-		const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-		const [qx, qy] = [px * cos - py * sin, px * sin + py * cos];
-		const change = far > 1e-6 ? (-2 * d * left) / (c * far) : 0;
-		move(a + qx, b + qy, [
-			cos - qy * change * px,
-			-sin - qy * change * py,
-			sin + qx * change * px,
-			cos + qx * change * py,
-		]);
-
+	if (far >= reach) {
 		return;
 	}
 
-	// A push: a stream along with it, and back again to either side, so no ink is made or lost.
+	const left = 1 - far / reach;
+	const angle = turn * left * left;
+	const cos = Math.cos(angle);
+	const sin = Math.sin(angle);
+	const qx = px * cos - py * sin;
+	const qy = px * sin + py * cos;
+	const change = far > 1e-6 ? (-2 * turn * left) / (reach * far) : 0;
+	move(
+		at,
+		a + qx,
+		b + qy,
+		cos - qy * change * px,
+		-sin - qy * change * py,
+		sin + qx * change * px,
+		cos + qx * change * py,
+	);
+};
+
+/** A push: a stream along with it, and back again to either side, so no ink is made or lost. */
+const undoPush = (at: IPlace, n: Float32Array, i: number) => {
+	const c = n[i + 3];
+	const px = at.x - n[i + 1];
+	const py = at.y - n[i + 2];
 	const blunt = c * BLUNT;
 	const far = Math.sqrt(px * px + py * py + blunt * blunt);
 
@@ -95,30 +108,56 @@ const undoStep = (at: IPlace, n: Float32Array, i: number) => {
 		return;
 	}
 
-	const [ahead, aside] = [d * px + e * py, d * py - e * px];
-	const g = f * Math.exp((blunt - far) / c);
+	const d = n[i + 4];
+	const e = n[i + 5];
+	const ahead = d * px + e * py;
+	const aside = d * py - e * px;
+	const g = n[i + 6] * Math.exp((blunt - far) / c);
 	const k = -g / (c * far);
 	const forward = g + k * aside * aside;
 	const side = -k * ahead * aside;
-	/** How those change with a step ahead and a step aside. */
-	const [ga, gb] = [k * ahead, k * aside];
+	// How those change with a step ahead and a step aside.
 	const fade = -(1 / c + 1 / far) / far;
-	const [ka, kb] = [k * fade * ahead, k * fade * aside];
-	const fa = ga + ka * aside * aside;
-	const fb = gb + kb * aside * aside + 2 * k * aside;
+	const ka = k * fade * ahead;
+	const kb = k * fade * aside;
+	const fa = k * ahead + ka * aside * aside;
+	const fb = k * aside + kb * aside * aside + 2 * k * aside;
 	const sa = -(ka * ahead * aside + k * aside);
 	const sb = -(kb * ahead * aside + k * ahead);
-	/** Turned from the push's own way to the sheet's. */
-	const turned = (u: number, v: number): [number, number] => [d * u - e * v, e * u + d * v];
-	const [xa, ya] = turned(fa, sa);
-	const [xb, yb] = turned(fb, sb);
-	const [mx, my] = turned(forward, side);
-	move(at.x + mx, at.y + my, [
+	// Turned from the push's own way to the sheet's.
+	const xa = d * fa - e * sa;
+	const ya = e * fa + d * sa;
+	const xb = d * fb - e * sb;
+	const yb = e * fb + d * sb;
+	move(
+		at,
+		at.x + d * forward - e * side,
+		at.y + e * forward + d * side,
 		1 + xa * d - xb * e,
 		xa * e + xb * d,
 		ya * d - yb * e,
 		1 + ya * e + yb * d,
-	]);
+	);
+};
+
+/** Asked for every place and every step, so nothing here makes an array or a function. */
+const undoStep = (at: IPlace, n: Float32Array, i: number) => {
+	const kind = n[i];
+
+	if (kind === INK_STEP.comb) {
+		undoComb(at, n, i);
+	} else if (kind === INK_STEP.swirl) {
+		undoSwirl(at, n, i);
+	} else if (kind === INK_STEP.push) {
+		undoPush(at, n, i);
+	} else {
+		const a = n[i + 1];
+		const b = n[i + 2];
+		const height = n[i + 3];
+		const long = n[i + 4];
+		const turn = TAU * ((a * at.y - b * at.x) / long + n[i + 5]);
+		slide(at, a, b, height * Math.sin(turn), ((height * TAU) / long) * Math.cos(turn));
+	}
 };
 
 /** Whole numbers mixed up, the same in every browser and on every graphics card. */
@@ -193,8 +232,13 @@ const inkOnSheet = (
 	};
 	/** Counts an edge so far off, the ink lying away from it by this way. */
 	const passEdge = (off: number, awayX: number, awayY: number) => {
-		rim *= 1 - Math.exp(-off / sheet.rim[1]);
-		lit -= (awayX * sheet.light[0] + awayY * sheet.light[1]) * Math.exp(-off / sheet.relief[1]);
+		if (sheet.rim[0] > 0) {
+			rim *= 1 - Math.exp(-off / sheet.rim[1]);
+		}
+
+		if (sheet.relief[0] > 0) {
+			lit -= (awayX * sheet.light[0] + awayY * sheet.light[1]) * Math.exp(-off / sheet.relief[1]);
+		}
 	};
 
 	for (let step = 0; step < count && left > 0.004; step++) {
@@ -202,7 +246,10 @@ const inkOnSheet = (
 		const kind = n[i];
 
 		if (kind === INK_STEP.passOver) {
-			if (Math.hypot(at.x - n[i + 1], at.y - n[i + 2]) > n[i + 3]) {
+			const overX = at.x - n[i + 1];
+			const overY = at.y - n[i + 2];
+
+			if (overX * overX + overY * overY > n[i + 3] * n[i + 3]) {
 				step += n[i + 4];
 			}
 
@@ -235,13 +282,16 @@ const inkOnSheet = (
 			continue;
 		}
 
-		const [px, py] = [at.x - n[i + 1], at.y - n[i + 2]];
+		const px = at.x - n[i + 1];
+		const py = at.y - n[i + 2];
 		const radius = Math.abs(n[i + 3]);
-		const far = Math.max(Math.hypot(px, py), 1e-7);
-		const [ux, uy] = [px / far, py / far];
+		const far = Math.max(Math.sqrt(px * px + py * py), 1e-7);
+		const ux = px / far;
+		const uy = py / far;
 		// How fast the way to the drop's middle grows, as the place looked at moves right and down.
-		const [gx, gy] = [ux * at.xx + uy * at.yx, ux * at.xy + uy * at.yy];
-		const steep = Math.max(Math.hypot(gx, gy), 1e-7);
+		const gx = ux * at.xx + uy * at.yx;
+		const gy = ux * at.xy + uy * at.yy;
+		const steep = Math.max(Math.sqrt(gx * gx + gy * gy), 1e-7);
 		const off = Math.abs(far - radius) / steep;
 		const isIn = far <= radius;
 		const sign = isIn ? -1 : 1;
@@ -266,14 +316,12 @@ const inkOnSheet = (
 		const share = (radius * radius) / (far * far);
 		const kept = Math.max(Math.sqrt(1 - share), 1e-4);
 		const change = share / kept / far;
-		const alongX = ux * at.xx + uy * at.yx;
-		const alongY = ux * at.xy + uy * at.yy;
 		at.x = n[i + 1] + px * kept;
 		at.y = n[i + 2] + py * kept;
-		at.xx = at.xx * kept + px * change * alongX;
-		at.yx = at.yx * kept + py * change * alongX;
-		at.xy = at.xy * kept + px * change * alongY;
-		at.yy = at.yy * kept + py * change * alongY;
+		at.xx = at.xx * kept + px * change * gx;
+		at.yx = at.yx * kept + py * change * gx;
+		at.xy = at.xy * kept + px * change * gy;
+		at.yy = at.yy * kept + py * change * gy;
 	}
 
 	const water = sheet.water;

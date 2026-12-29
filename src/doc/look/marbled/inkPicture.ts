@@ -3,6 +3,7 @@ import type { TMarbledPaint } from "#/doc/schema/marbled";
 import { clamp } from "#/lib/math";
 
 import { inkReader } from "./inkAt";
+import { packInk } from "./packInk";
 
 /** A whole sheet as pixels: red, green, blue and how solid, a row after the other. */
 export interface IInkPicture {
@@ -24,10 +25,7 @@ export const setInkDrawer = (one: IInkDrawer) => {
 	drawer = one;
 };
 
-/** Without a graphics card a picture is worked out place by place, so it's kept small. */
-const MOST_BY_HAND = 640;
-
-const pictures = new WeakMap<TMarbledPaint, Map<number, IInkPicture>>();
+const pictures = new WeakMap<TMarbledPaint, Map<string, IInkPicture>>();
 
 /** Where a sheet lies on the page. */
 export const boxOfSheet = ({ place, unit, sheetSize }: TMarbledPaint) => ({
@@ -44,12 +42,31 @@ const sizeWithin = (paint: TMarbledPaint, longer: number) => {
 	return [width, height].map((side) => Math.max(Math.round(side * by), 1));
 };
 
+/**
+ * Without a graphics card a picture is worked out place by place, so its size goes by the work there is.
+ * That many steps take a file some ten seconds, and a page less than one.
+ */
+const WORK_BY_HAND = { file: 1e8, page: 1e7 };
+const LEAST_BY_HAND = 240;
+
+/** How long the longer side can be when it's worked out by hand. */
+const mostByHand = (paint: TMarbledPaint, use: keyof typeof WORK_BY_HAND) => {
+	const [width, height] = sizeWithin(paint, 1000);
+	const pixels = WORK_BY_HAND[use] / Math.max(packInk(paint).count, 1);
+
+	return Math.max(Math.sqrt((pixels * 1e6) / (width * height)), LEAST_BY_HAND);
+};
+
 /** A sheet as a picture whose longer side is about so many pixels. */
-export const inkPicture = (paint: TMarbledPaint, longer: number): IInkPicture => {
+export const inkPicture = (
+	paint: TMarbledPaint,
+	longer: number,
+	use: keyof typeof WORK_BY_HAND = "file",
+): IInkPicture => {
 	const asked = clamp(Math.round(longer), 1, 4096);
-	const kept = pictures.get(paint) ?? new Map<number, IInkPicture>();
+	const kept = pictures.get(paint) ?? new Map<string, IInkPicture>();
 	pictures.set(paint, kept);
-	const known = kept.get(asked);
+	const known = kept.get(`${use} ${asked}`);
 
 	if (known) {
 		return known;
@@ -60,7 +77,7 @@ export const inkPicture = (paint: TMarbledPaint, longer: number): IInkPicture =>
 	let data = drawer?.pixels(paint, width, height) ?? null;
 
 	if (!data) {
-		[width, height] = sizeWithin(paint, Math.min(asked, MOST_BY_HAND));
+		[width, height] = sizeWithin(paint, Math.min(asked, mostByHand(paint, use)));
 		data = new Uint8ClampedArray(width * height * 4);
 		const [across, down] = [box.width / width, box.height / height];
 		const read = inkReader(paint, across);
@@ -77,7 +94,7 @@ export const inkPicture = (paint: TMarbledPaint, longer: number): IInkPicture =>
 	}
 
 	const made = { width, height, data };
-	kept.set(asked, made);
+	kept.set(`${use} ${asked}`, made);
 
 	return made;
 };

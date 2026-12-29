@@ -321,10 +321,19 @@ const glOf = (failIfMajorPerformanceCaveat: boolean) => {
 	return { canvas, gl };
 };
 
+/** What browsers call drawing without a graphics card, when they don't own up to it. */
+const SLOW_CARDS = /swiftshader|llvmpipe|basic render|software/i;
+
+const nameOfCard = (gl: WebGL2RenderingContext | null) => {
+	const names = gl?.getExtension("WEBGL_debug_renderer_info");
+
+	return names ? String(gl?.getParameter(names.UNMASKED_RENDERER_WEBGL)) : "";
+};
+
 const newBench = (): IBench | null => {
 	const card = glOf(true);
 	const { canvas, gl } = card.gl ? card : glOf(false);
-	const isWithoutCard = !card.gl;
+	const isWithoutCard = !card.gl || SLOW_CARDS.test(nameOfCard(gl));
 	const program = gl?.createProgram();
 
 	if (!gl || !program) {
@@ -459,6 +468,9 @@ const keepPace = (gl: WebGL2RenderingContext) => {
 export const drawWithCare = (now: TInkCare) => {
 	care = now;
 };
+
+/** Whether it's a file that's drawn now, not something on the page. */
+export const isForFile = () => care === "full";
 
 /** How much work a sheet is worth, and how few looks a pixel can do with. */
 const worthNow = (isWithoutCard: boolean) => {

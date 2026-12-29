@@ -84,6 +84,7 @@ A vector of it would be hundreds of thousands of points, so SVG and PDF hold it 
 It costs pixels times steps, so the looks a pixel takes go by the work there is (`WORK_WORTH`).
 While a sheet plays or changes it's drawn quickly (`inkCare`), and once more at its finest when it has rested (`INK_RESTS`).
 Without a graphics card (`isWithoutCard`) what's on the page is rougher and a file is as fine as anywhere, only slower.
+Without WebGL at all, `inkAt()` makes one picture that's scaled up, as large as the work allows (`WORK_BY_HAND`): soft, but there.
 Frames that come late while it plays are drawn smaller and scaled up (`keepPace()`), never under half the pixels each way.
 A picture that rests or is exported takes four looks a pixel at the least, however large.
 
