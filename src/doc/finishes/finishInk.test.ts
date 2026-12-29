@@ -10,9 +10,10 @@ import { FinishesSchema } from "./finishSchema";
 const [WIDTH, HEIGHT] = [480, 270];
 
 /** How a Light bars' light is mixed in once it's one ink on a paper. */
-const blendsOn = (paperColor: string, color: string) => {
+const blendsOn = (paperColor: string, color: string, colors?: string[]) => {
 	const { shapes, groups } = makePattern({
 		...startingSettingsOf("lightBars"),
+		...(colors && { colors }),
 		finishes: FinishesSchema.parse([{ id: "a", kind: "ink", paperColor, color }]),
 		box: { minX: 0, minY: 0, maxX: WIDTH, maxY: HEIGHT },
 	});
@@ -28,5 +29,9 @@ describe("one ink", () => {
 		const onDark = blendsOn("#101014", "#ffd9a0");
 		expect(onDark.has("multiply")).toBe(false);
 		expect(onDark.size).toBeGreaterThan(0);
+	});
+	it("leaves what darkens a pale picture as it was, in a dark ink", () => {
+		const pale = ["#f5f1e6", "#ff6a2b", "#2b4bff"];
+		expect(blendsOn("#ffffff", "#d02010", pale)).toEqual(new Set(["multiply"]));
 	});
 });
