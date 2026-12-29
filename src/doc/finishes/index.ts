@@ -25,6 +25,7 @@ import { shareSeen } from "./finishReading";
 import type { TFinish, TFinishKind } from "./finishSchema";
 import { screened } from "./finishScreen";
 import { splitApart } from "./finishSplit";
+import { inWires } from "./finishWire";
 
 /**
  * Finishes: a list of things done to a whole picture once it's drawn.
@@ -302,7 +303,7 @@ const foldsOver: TOverlay<"folds"> = (finish, sheet) => {
 const OVERLAYS: {
 	[K in Exclude<
 		TFinishKind,
-		"ink" | "misprint" | "glow" | "split" | "pixels" | "ascii" | "screen" | "glass"
+		"wireframe" | "ink" | "misprint" | "glow" | "split" | "pixels" | "ascii" | "screen" | "glass"
 	>]: TOverlay<K>;
 } = {
 	grain: grainOver,
@@ -440,7 +441,14 @@ export const withFinishes = (
 	sheet: IFinishSheet,
 ): IDrawGroup[] => {
 	const finishes = shownOf(all);
-	const printed = inPlates(inked(groups, finishes, sheet), finishes, sheet);
+	const wired = finishes.reduce(
+		(drawn, finish) =>
+			finish.kind === "wireframe"
+				? madeOnce([finish, sheet], drawn, () => inWires(drawn, finish, sheet))
+				: drawn,
+		groups,
+	);
+	const printed = inPlates(inked(wired, finishes, sheet), finishes, sheet);
 	const split = finishes.reduce(
 		(drawn, finish) =>
 			finish.kind === "split"
@@ -494,10 +502,11 @@ export const withFinishes = (
 				: drawn,
 		shown,
 	);
-	const picture = seen === split ? groups : seen;
+	const picture = seen === split ? wired : seen;
 
 	return finishes.reduce((drawn, finish) => {
 		switch (finish.kind) {
+			case "wireframe":
 			case "ink":
 			case "misprint":
 			case "split":

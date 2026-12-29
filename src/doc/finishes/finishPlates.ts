@@ -75,7 +75,8 @@ const losesOn = (ground: string, groups: IDrawGroup[], { colors }: IFinishSheet)
 	);
 };
 
-const groundOf = (groups: IDrawGroup[], sheet: IFinishSheet): string | null => {
+/** The color of the box a picture starts with, where that's what it is drawn on. */
+export const groundOf = (groups: IDrawGroup[], sheet: IFinishSheet): string | null => {
 	const first = groups.at(0);
 	const item = first?.items.at(0);
 

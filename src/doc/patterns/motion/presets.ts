@@ -18,6 +18,7 @@ import { lengthOfLine, loopOf, loopOfFlow } from "./loopLengths";
 import {
 	CITY_HOUR,
 	DRAW_SHIFT,
+	dashesIn,
 	daysFrom,
 	evenly,
 	FLICKER,
@@ -625,6 +626,43 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		},
 		tuneOf: (track, _settings, duration) => {
 			const speed = lapsOf(track, duration, typingTurnsIn(duration));
+
+			return speed === null ? null : { speed, amount: 0 };
+		},
+	},
+	{
+		id: "running",
+		name: "Run lines",
+		hint: "The dashes of a wireframe run along their lines.",
+		property: "finishes.wireframe1.shift",
+		propertyIn: ({ finishes }) => {
+			const wire = finishes.find(({ kind }) => kind === "wireframe");
+
+			return wire ? `finishes.${wire.id}.shift` : null;
+		},
+		whyOff: (settings) => {
+			const wire = settings.finishes.find((one) => one.kind === "wireframe");
+
+			return isRepeating(settings)
+				? "A tile that repeats has no finishes."
+				: !wire
+					? "Needs a wireframe: add it under Finish."
+					: wire.gap === 0
+						? "Needs dashes: turn Gaps up under Finish."
+						: null;
+		},
+		trackFor: (settings, duration, { speed }) => {
+			const wire = settings.finishes.find((one) => one.kind === "wireframe");
+
+			return evenly(
+				`finishes.${wire?.id}.shift`,
+				wire?.shift ?? 0,
+				speed * dashesIn(duration),
+				duration,
+			);
+		},
+		tuneOf: (track, _settings, duration) => {
+			const speed = lapsOf(track, duration, dashesIn(duration));
 
 			return speed === null ? null : { speed, amount: 0 };
 		},
