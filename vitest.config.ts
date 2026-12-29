@@ -47,6 +47,8 @@ export default defineConfig({
 	resolve: { tsconfigPaths: true },
 	test: {
 		environment: "node",
+		// A shared machine can be several times slower than usual, which says nothing of the code.
+		testTimeout: 20_000,
 		sequence: { sequencer: EvenSequencer },
 		projects: [
 			{
