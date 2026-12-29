@@ -26,7 +26,6 @@ export const NewSizes = () => {
 			<h2>Start something new</h2>
 
 			<div className={styles.row}>
-				{" "}
 				{!isNarrow && (
 					<ul className={styles.sizes}>
 						{USUAL.map((size) => (
@@ -79,7 +78,7 @@ export const NewSizes = () => {
 						</Button>
 					)}
 				</span>
-			</div>{" "}
+			</div>
 		</section>
 	);
 };

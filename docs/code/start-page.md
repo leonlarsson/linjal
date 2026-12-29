@@ -15,7 +15,8 @@ The patterns are what most come for, so their half is wider for someone new (thr
 The halves are as wide as each other once there's a document to come back to.
 On a phone one comes after the other, the patterns first.
 
-Under them come how to ask an AI for pixel art (`AskAgent.tsx`), sizes and files to start from (`NewSizes.tsx`), the kept documents (`KeptDocuments.tsx`) and the templates.
+Under them come sizes and files to start from (`NewSizes.tsx`), the kept documents (`KeptDocuments.tsx`), the templates, and last and small how to have a program draw a scene (`AskAgent.tsx`).
+That one stays quiet and doesn't say AI (the owner's choice: many who draw don't care for it).
 Nothing on the page moves by itself: a template plays while it's pointed at.
 
 ### Its colors are the patterns'

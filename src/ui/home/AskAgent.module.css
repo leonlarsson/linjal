@@ -1,15 +1,16 @@
-/* The other way round from the patterns' half, so it's a part of its own under both. */
+/* Quiet, at the foot of the page. */
 .ask {
-	display: grid;
-	grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-	background: var(--ground);
-	color: var(--ink);
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 16px 24px;
 }
 
 .picture {
 	all: unset;
 	position: relative;
-	display: block;
+	flex: none;
+	width: 176px;
 	aspect-ratio: 16 / 9;
 	overflow: hidden;
 	cursor: pointer;
@@ -22,74 +23,62 @@
 	object-fit: cover;
 }
 
-.picture:hover::after,
-.picture:focus-visible::after {
-	position: absolute;
-	inset: 0;
-	border: 3px solid var(--ink);
-	content: "";
+.picture:hover {
+	outline: 2px solid var(--text);
+}
+
+.picture:focus-visible {
+	outline: 2px solid var(--focus-ring);
 }
 
 .words {
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	gap: 16px;
-	padding: 28px var(--edge);
+	flex: 0 1 27em;
+	min-width: 0;
 }
 
-.title {
-	margin: 0;
-	font-size: clamp(28px, 2.4cqw, 46px);
-	font-weight: 500;
-	letter-spacing: -0.045em;
-	line-height: 1.1;
+.words .title {
+	margin-bottom: 4px;
+	font-size: 18px;
+	letter-spacing: -0.025em;
 }
 
 .about,
 .prompt {
-	max-width: 34em;
 	margin: 0;
-	font-size: 16px;
-	line-height: 1.5;
+	font-size: 14px;
+	line-height: 1.45;
+}
+
+.about {
+	color: var(--text-muted);
+}
+
+.asking {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 16px;
+	min-width: 0;
 }
 
 .prompt {
-	padding: 14px 16px;
-	background: var(--ink);
-	color: var(--ground);
+	max-width: 27em;
+	padding-left: 16px;
+	border-left: 2px solid var(--border-strong);
 	overflow-wrap: anywhere;
 	user-select: text;
 }
 
 .copy {
-	all: unset;
-	box-sizing: border-box;
-	align-self: flex-start;
-	min-width: 124px;
-	padding: 0 22px;
-	border: 2px solid var(--ink);
-	font-size: 16px;
-	font-weight: 600;
-	line-height: 42px;
-	text-align: center;
-	cursor: pointer;
+	flex: none;
 }
 
-@media (hover: hover) {
-	.copy:hover {
-		background: var(--ink);
-		color: var(--ground);
+@media (max-width: 760px) {
+	.picture {
+		width: 112px;
 	}
-}
 
-.copy:focus-visible {
-	outline: 3px solid var(--ink);
-	outline-offset: 3px;
-}
-
-@media (max-width: 1000px) {
-	.ask {
-		grid-template-columns: minmax(0, 1fr);
+	.words {
+		flex: 1;
 	}
 }

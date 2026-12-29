@@ -3,7 +3,7 @@ import { startScene } from "#/editor/pixels/startScene";
 import { AGENT_PATHS } from "#/lib/agentAnswers";
 import { APP_URL } from "#/lib/app";
 
-import { useDone } from "../kit";
+import { Button, useDone } from "../kit";
 
 import { pixelSceneOf } from "./pixelScenes";
 
@@ -12,7 +12,10 @@ import styles from "./AskAgent.module.css";
 const SCENE = pixelSceneOf("winter-night");
 const ASK = `Read ${APP_URL.replace("https://", "")}${AGENT_PATHS.index}, then make me a pixel art scene of a snowy village at night.`;
 
-/** That a program can draw here too, with the words to ask one with. */
+/**
+ * That a program can draw here too, with the words to ask one with.
+ * Small and last on the page, and without the word AI: many who draw don't care for it.
+ */
 export const AskAgent = () => {
 	const { isDone, markDone } = useDone();
 	const copy = async () => {
@@ -25,7 +28,7 @@ export const AskAgent = () => {
 	};
 
 	return (
-		<section className={styles.ask} aria-label="Ask an AI to draw it">
+		<section className={styles.ask} aria-label="Not an artist?">
 			<button
 				type="button"
 				className={styles.picture}
@@ -36,18 +39,22 @@ export const AskAgent = () => {
 			</button>
 
 			<div className={styles.words}>
-				<h2 className={styles.title}>Ask an AI to draw it</h2>
+				<h2 className={styles.title}>Not an artist?</h2>
 
 				<p className={styles.about}>
-					An AI agent that can open web pages can make pixel art here. It reads the guide, builds
-					the scene from over 600 ready-made things, and gives you a drawing to open and change.
+					No problem. A chat assistant that reads web pages can make pixel art for you to open here.
+					Paste it this.
 				</p>
+			</div>
 
+			<div className={styles.asking}>
 				<p className={styles.prompt}>{ASK}</p>
 
-				<button type="button" className={styles.copy} onClick={() => void copy()}>
-					{isDone() ? "Copied" : "Copy this"}
-				</button>
+				<span className={styles.copy}>
+					<Button icon="copy" isDone={isDone()} onClick={() => void copy()}>
+						Copy
+					</Button>
+				</span>
 			</div>
 		</section>
 	);

@@ -75,8 +75,6 @@ export const HomeScreen = () => {
 							<EditorHalf kept={kept} onSeeAll={seeAll} onChange={() => void readAgain()} />
 						</div>
 
-						<AskAgent />
-
 						<div className={styles.below}>
 							<NewSizes />
 
@@ -91,6 +89,8 @@ export const HomeScreen = () => {
 							)}
 
 							<Templates />
+
+							<AskAgent />
 						</div>
 					</>
 				)}
