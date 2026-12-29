@@ -73,6 +73,8 @@ export const EXTRA_THROWS: Record<string, IExtraThrow> = {
 	"coral.currentSize": { between: [0.5, 2] },
 	"coral.drawnAs": {},
 	"coral.coloring": { isOfColors: true },
+	"flux.ghostCount": { between: [1, 5] },
+	"flux.ghostShift": { between: [0.004, 0.06] },
 	"map.railways": { between: [0.4, 1.7] },
 	"map.gridSpacing": { between: [0.6, 1.8] },
 	"map.names": { between: [0.5, 1.5] },

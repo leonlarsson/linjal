@@ -27,6 +27,8 @@ export interface IRect {
 }
 
 export interface IPenLine {
+	/** What its shape is called, which is also how it's told from the rest while it moves. */
+	name?: string;
 	color: string;
 	width: number;
 	isClosed?: boolean;
@@ -314,11 +316,12 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 			isSmooth,
 			widthShares,
 			stroke,
+			name = "Lines",
 		}: IPenLine,
 	) => {
 		const width = Math.min(wanted, WIDEST_LINE);
 		const key = `${areas} ${color} ${thousandths(width)} ${dash ?? 0} ${gap ?? 0} ${isRound ? 1 : 0} ${glows ? 1 : 0}`;
-		const into = gathered(key, "Lines", () => ({
+		const into = gathered(key, name, () => ({
 			fill: null,
 			stroke: stroke ?? {
 				enabled: true,

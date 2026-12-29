@@ -89,6 +89,14 @@ export const BREATHS: Partial<Record<TPatternSettings["kind"], IBreath>> = {
 		most: 1,
 		adds: true,
 	},
+	flux: {
+		path: "flux.power",
+		hint: "The light swells until it burns, and dims again.",
+		seconds: 8,
+		amount: 35,
+		step: 0.01,
+		most: 2,
+	},
 	coral: {
 		path: "coral.grown",
 		hint: "It shrinks back towards its first outline, and grows again.",

@@ -703,6 +703,24 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(29, [2, 5, 9, 14]),
 		related: ["contours", "ridgelines", "readouts", "isometricCity"],
 	},
+	flux: {
+		slug: "flux",
+		word: "Flux",
+		paragraphs: [
+			"Hundreds of fine lines of light that burn where they cross, worn as on an old screen: solar flares, eclipses, wire planets and torn signals.",
+		],
+		examples: [
+			{ id: "solar-storm" },
+			{ id: "solar-wind" },
+			{ id: "totality" },
+			{ id: "wire-planet" },
+			{ id: "star-trails" },
+			{ id: "red-strings" },
+			{ id: "no-reception" },
+		],
+		throws: thrownAsOf(30, [3, 7, 11, 20, 28, 19]),
+		related: ["spectrogram", "readouts", "lightBars", "guilloche"],
+	},
 	coral: {
 		slug: "coral",
 		word: "Coral",

@@ -156,6 +156,9 @@ Links are public and other apps make them, so what's in the data now stays.
 - **Get one picture right by hand before writing what throws them.** Two lakes settled with somebody looking on, detail by detail, taught more than forty throws did, and then the throws were built from the same parts. Hold such a picture by a fingerprint from that day on: every improvement since has tried to change it.
 - **Pixel art is whole pixels and few colors, or it's a small photo.** Keep a step on a row of colors for each pixel, not a color, and turn steps into colors once at the end. Dither where a large tone turns into the next and nowhere else; draw what's small (a boat, a person) for the size it has in pixels, by a recipe, and look at it at 1:1 and at 6:1. A lone pixel is noise unless it's a star.
 - **Near things need more than large ones.** A tree blown up is a silhouette. Close by it has bark, boughs with sky between them and moss, and each of those is a drawing of its own.
+- **A picture that's too clean can lack force.** What gives lines of light theirs is light adding up where they cross, lines each worn on their own, faint copies and black that isn't quite black. Each is a setting, and one amount goes from calm to full.
+- What a seed deals should be a composition: what's in it, where, how near and in which order of colors. Styles that only vary their numbers look alike after three presses of Shuffle. Judge 36 throws on one sheet.
+- Noise read at the page's own places makes the picture another one when the pattern is moved. Count from the pattern's corner.
 - `-0` from a mirrored coordinate reads back from a file as `0`, and "opens as it is" fails. Add `0`.
 - **A mark a quarter turn leaves as it was, but a flip doesn't, can be read as a swastika.** Test for it. Numbers and words too: a generator will find 88 by itself.
 - One shape per mark is slow. Gather by color into few shapes. Glow costs the most per frame.

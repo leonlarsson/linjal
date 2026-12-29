@@ -1,0 +1,43 @@
+{
+	"name": "Wire planet",
+	"note": "A globe of wire with a ring, turning among the stars.",
+	"v": 30,
+	"pattern": {
+		"kind": "flux",
+		"variant": "globe",
+		"seed": 11,
+		"colors": [
+			"#07100f",
+			"#e9f2df",
+			"#2fa59a",
+			"#e2603a"
+		],
+		"flux": {
+			"power": 1.2
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

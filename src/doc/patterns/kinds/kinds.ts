@@ -6,6 +6,7 @@ import { coralKind } from "../coral/coralKind";
 import { ditherKind } from "../dither/ditherKind";
 import { engravingKind } from "../engraving/engravingKind";
 import { figuresKind } from "../figures/figuresKind";
+import { fluxKind } from "../flux/fluxKind";
 import { glassLightsKind } from "../glassLights/glassLightsKind";
 import { growthKind } from "../growth/growthKind";
 import { guillocheKind } from "../guilloche/guillocheKind";
@@ -120,6 +121,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 	circuitBoardKind,
 	coralKind,
 	mapKind,
+	fluxKind,
 ];
 
 /** A kind's entry; an unknown id is the first. */
