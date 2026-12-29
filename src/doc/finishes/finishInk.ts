@@ -1,10 +1,11 @@
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
-import { labOf, parseColor, type TLab, toHex } from "#/lib/color";
+import { labOf, lightnessOf, parseColor, type TLab, toHex } from "#/lib/color";
 import { clamp, lerp } from "#/lib/math";
 import { dot3 } from "#/lib/vector3";
 
 import type { IDrawGroup } from "../display/drawList";
 import type { TPattern } from "../patterns/patternSchema";
+import type { TBlend } from "../schema/look";
 
 import { boundsOnPage, boxPath, filled, grownBox, type IFinishSheet, laid } from "./finishParts";
 import type { IShade } from "./finishPixels";
@@ -218,6 +219,19 @@ export const inOneInk = (
 	const { colors, bare } = sheet.atRest ?? inkReadingOf(groups, sheet);
 	const coverOf = coversOf(colors, bare, prints);
 	const known = new Map<string, string>();
+	const isInkDarker = lightnessOf(ink) < lightnessOf(paperColor);
+	/** Light that's added goes on as ink, or it's lost on pale paper, and what darkens likewise on dark. */
+	const blendOf = (blend: TBlend): TBlend => {
+		if (blend !== "add" && blend !== "screen" && blend !== "multiply") {
+			return blend;
+		}
+
+		// What changes nothing when it's mixed in: as paper it has to go on changing nothing.
+		const isPaperNothing = coverOf(blend === "multiply" ? "#ffffff" : "#000000") < 0.5;
+		const darkens = isPaperNothing === isInkDarker;
+
+		return darkens === (blend === "multiply") ? blend : darkens ? "multiply" : "screen";
+	};
 
 	return [
 		laid(sheet, `${id}-paper`, [filled(boxPath(grownBox(sheet.box, 1)), paperColor)]),
@@ -230,7 +244,7 @@ export const inOneInk = (
 			}
 
 			return made;
-		}),
+		}).map((group) => ({ ...group, blend: blendOf(group.blend) })),
 	];
 };
 

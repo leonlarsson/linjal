@@ -497,6 +497,8 @@ export const misprinted = (
 				...group,
 				shapeId: `${group.shapeId}:${finish.id}-${k}`,
 				drawnWithId: sheet.id,
+				// A plate for dark paper starts black, where nothing that darkens would show.
+				blend: isDark && group.blend === "multiply" ? "normal" : group.blend,
 				layers: [
 					...(group.layers ?? []).slice(0, depth),
 					layer,
