@@ -1,6 +1,8 @@
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { noDistance } from "#/doc/patterns/splitColor/splitColorSettings";
 
+import { holesIn } from "../blackHole/holes";
+import { screensAsShown } from "../folded/foldedSettings";
 import { whyNoFaces } from "../wireframe/wireframeSettings";
 
 export const GROWTH = "botanical.growth";
@@ -50,6 +52,14 @@ export const BREATHS: Partial<Record<TPatternSettings["kind"], IBreath>> = {
 		most: 0.3,
 		whyOff: (settings) => noDistance(settings),
 	},
+	carved: {
+		path: "carved.depth",
+		hint: "Every wall gets deeper, and shallow again.",
+		seconds: 8,
+		amount: 35,
+		step: 0.005,
+		most: 1,
+	},
 	lightBars: {
 		path: "lightBars.width",
 		hint: "Every copy widens over its neighbors, and narrows again.",
@@ -90,6 +100,36 @@ export const BREATHS: Partial<Record<TPatternSettings["kind"], IBreath>> = {
 		step: 0.001,
 		most: 1,
 		adds: true,
+	},
+	flux: {
+		path: "flux.power",
+		hint: "The light swells until it burns, and dims again.",
+		seconds: 8,
+		amount: 35,
+		step: 0.01,
+		most: 2,
+	},
+	folded: {
+		path: "folded.folded",
+		hint: "It folds up a little, and opens again.",
+		seconds: 8,
+		amount: 35,
+		step: 0.01,
+		most: 2,
+		adds: true,
+		whyOff: (settings) =>
+			screensAsShown(settings).length > 0 ? null : "There's no strip in it: add one first.",
+	},
+	blackHole: {
+		path: "blackHole.bend",
+		hint: "Light bends further round it, and lets go again.",
+		seconds: 10,
+		amount: 25,
+		step: 0.01,
+		most: 3,
+		adds: true,
+		whyOff: (settings) =>
+			holesIn(settings).length > 0 ? null : "There's no black hole in it: add one first.",
 	},
 	wireframe: {
 		path: "wireframe.burst",

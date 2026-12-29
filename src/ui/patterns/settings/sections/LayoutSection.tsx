@@ -15,6 +15,7 @@ import {
 	CountField,
 	GapField,
 	HeightField,
+	LayoutOwnFields,
 	MarkShapeField,
 	ShadingField,
 	SimpleOwnFields,
@@ -48,6 +49,8 @@ export const LayoutSection = ({ seed }: ILayoutSectionProps) => {
 			<MarkShapeField />
 
 			<HeldNote of="layout" />
+
+			<LayoutOwnFields />
 
 			<SizeField />
 

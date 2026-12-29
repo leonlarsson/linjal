@@ -1,6 +1,9 @@
+import { BlackHoles } from "./BlackHoles";
 import { Plants } from "./BotanicalLists";
+import { CarvedPillars } from "./CarvedPillars";
 import { CityPlaces } from "./CityLists";
 import { EngravingForms, EngravingLights } from "./EngravingLists";
+import { FoldedScreens } from "./FoldedLists";
 import { Ribbons, Rosettes } from "./GuillocheLists";
 import { Hotspots } from "./HeatLists";
 import { LineShapes } from "./OneLineLists";
@@ -10,6 +13,7 @@ import {
 	CircuitParts,
 	CoralPieces,
 	FigureCards,
+	FluxParts,
 	GlassLights,
 	LightRows,
 	MapPieces,
@@ -51,7 +55,11 @@ export const PLACED_LISTS = {
 	asciiScenes: AsciiScenes,
 	readoutCards: ReadoutCards,
 	figureCards: FigureCards,
+	blackHoles: BlackHoles,
 	coralPieces: CoralPieces,
+	fluxParts: FluxParts,
+	carvedPillars: CarvedPillars,
+	foldedScreens: FoldedScreens,
 	wireThings: WireThings,
 	mapPieces: MapPieces,
 	circuitParts: CircuitParts,

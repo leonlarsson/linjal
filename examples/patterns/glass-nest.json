@@ -1,7 +1,7 @@
 {
 	"name": "Glass Nest",
 	"note": "Four solids one inside the other, each seen through the rest.",
-	"v": 30,
+	"v": 34,
 	"pattern": {
 		"kind": "wireframe",
 		"variant": "nested",

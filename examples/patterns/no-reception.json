@@ -1,0 +1,44 @@
+{
+	"name": "No reception",
+	"note": "Four pictures torn off and stuck together, on tape that slips.",
+	"v": 30,
+	"pattern": {
+		"kind": "flux",
+		"variant": "broken",
+		"seed": 7,
+		"colors": [
+			"#030906",
+			"#e4ffd9",
+			"#3fdc6a",
+			"#1f8f7a"
+		],
+		"flux": {
+			"slip": 0.25,
+			"slipCount": 14
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

@@ -48,7 +48,7 @@ Being bold doesn't lower the bar above: the first look is still calm and lovely,
 5. **Settings:** a group under the kind's own name in `PatternSchema`, and one list in the kind's own `<name>Settings.ts`. Fields, search, random throws, the count under All, and timeline names all come from that list. Size, the count and the moods show the pattern along their tracks by themselves; a setting a picture says far more of than a word can be named in the entry's `pictured` (one or two at most, each looked at).
 6. **Wire it in** (the checklist below).
 7. **Motion, as its own pass** (*A pass on motion* below). A quick look at Flow isn't one: that's how a kind once went out with colors that turned to mud and plates that blinked.
-8. **Random throws:** a sheet of 24 or more of `randomPattern(seed, kind)`, and one of `randomPattern(seed)` among the other kinds. Tune the ranges until nearly every one is a keeper.
+8. **Random throws:** a sheet of 24 or more of `randomPattern(seed, kind)`, and one of `randomPattern(seed)` among the other kinds. Tune the ranges until nearly every one is a keeper. **A throw stays within taste, the setting goes all the way:** the slider's range is as free as it can be, extremes that look broken or wild too, and the narrower range a throw takes is the entry's `thrown` (and `thrownOften`).
 9. **The moods and the six variations:** each mood at both ends and the middle (every stop should be a good picture), and Variations on a few seeds. They work by the kind's entry, with no code of their own. The same goes for its color sets, each a small picture of the pattern (`render/pictures/patternPieces.ts`): look whether it can be told in them.
 10. **The real page:** desktop, phone, a grid, the start page, playing, the kind's thumbnail, its color sets, Open in editor. There, select it and change it in the dialog too: what the editor draws round a selection hid a Spectrogram whole, since every one of its thousands of rows was outlined.
 11. **Tests, then fingerprints last,** once nothing about the drawing will change. Before you take them, `node scripts/nudge-math.mjs <kind> --times 20 --throws 40` has to name nothing: see *a last digit* below.
@@ -140,6 +140,9 @@ Links are public and other apps make them, so what's in the data now stays.
 - **Nothing with an id, and nothing random, is made at the top of a module.** `newShape()` there works in the dev server and in the build, but the Workers runtime makes nothing random while code loads, so every page answers with a 500. Make it when it's first asked for (`plainShapeOf()` in `src/doc/plainShape.ts`). `src/doc/loadsOnServer.test.ts` loads the server's code that way.
 - **No link may freeze a page.** Anyone writes links, and the settings that are safe one by one aren't together: a picture 8000 × 16 in eight rows, forty sounds of sixty lines each. Look for every count that's multiplied by another, or by the picture's width over its height, and cap the product, not each. Then test the ends of the schema all at once, on a box far too wide, far too high and hardly there, and count the work (calls, points), never seconds.
 - **Never sort by a random comparison.** Each browser gives another order (issue #8). Shuffle from the seed.
+- **A curved wall in pieces shows its seams** unless both ends of each piece are as far along its gradient. Start the gradient from the line between the ends, not from the middle, and lap the next piece by a pixel, not by a whole side. Look at it at full size: on a contact sheet it's all smooth.
+- Two shapes of one color that share an edge show a hairline of what's under them. Let one start a little under the other.
+- Wear cut from noise reads as dirt up close. Chips laid one by one read as print.
 - **Every area edges enclose is a surface,** and takes the shape's fill: gaps between cells of one color fill in (issue #7). Set those surfaces to `null`.
 - Loops in one shape must not cross, or the surfaces come out as something else. Loops that touch along a side are fine since `findTopology()` asks which side of the line each lies on. Before that, rounding decided whether a plate was a hole in the one beside it, in about 1 of 20 drawings of plates, and as tapes ran past the plates blinked. A fault like that belongs fixed in the shared code, with its cause, not nudged away in the kind.
 - **What can lie on something of another color needs a level of its own** (field, plate, what's printed on it). Gathered by color alone, what's on top hangs on which color came first, and plates vanish under their own tape.
@@ -156,6 +159,9 @@ Links are public and other apps make them, so what's in the data now stays.
 - **Get one picture right by hand before writing what throws them.** Two lakes settled with somebody looking on, detail by detail, taught more than forty throws did, and then the throws were built from the same parts. Hold such a picture by a fingerprint from that day on: every improvement since has tried to change it.
 - **Pixel art is whole pixels and few colors, or it's a small photo.** Keep a step on a row of colors for each pixel, not a color, and turn steps into colors once at the end. Dither where a large tone turns into the next and nowhere else; draw what's small (a boat, a person) for the size it has in pixels, by a recipe, and look at it at 1:1 and at 6:1. A lone pixel is noise unless it's a star.
 - **Near things need more than large ones.** A tree blown up is a silhouette. Close by it has bark, boughs with sky between them and moss, and each of those is a drawing of its own.
+- **A picture that's too clean can lack force.** What gives lines of light theirs is light adding up where they cross, lines each worn on their own, faint copies and black that isn't quite black. Each is a setting, and one amount goes from calm to full.
+- What a seed deals should be a composition: what's in it, where, how near and in which order of colors. Styles that only vary their numbers look alike after three presses of Shuffle. Judge 36 throws on one sheet.
+- Noise read at the page's own places makes the picture another one when the pattern is moved. Count from the pattern's corner.
 - `-0` from a mirrored coordinate reads back from a file as `0`, and "opens as it is" fails. Add `0`.
 - **A mark a quarter turn leaves as it was, but a flip doesn't, can be read as a swastika.** Test for it. Numbers and words too: a generator will find 88 by itself.
 - One shape per mark is slow. Gather by color into few shapes. Glow costs the most per frame.
@@ -216,6 +222,7 @@ Links are public and other apps make them, so what's in the data now stays.
 - **What reaches past the edge goes in a clipped group,** with the box as its mask.
 
 **Settings**
+- **Size changes the size of what's in the picture.** Black hole's only made its lines thicker, while the hole's own size hid in a list. If the kind's `size` is of marks or lines, give it a `sizeName` that says so, and put the size of the thing itself above it (`layoutOwn`). Then drag every slider under Layout on the page and ask whether it did what its name says.
 - Every setting must change the picture or say why not (`whyOff`), in every style, and at both ends of the settings beside it: Thickness did nothing once Breath was at 100%, and a test that tried 50% never saw it. While you build, try them all in every style and state with a probe: it finds a dozen mistakes the first time. What stays as a test is only the few looks that between them reach every reason there is, each style in one of them: every style in every state took five minutes of each run and found nothing more.
 - An amount only adds as it goes up, and moving one thing moves nothing else. Take a place whether or not it's filled, and keep what a large mark covers apart from the grid the rest is laid out on. Test it: every point at 30% is still there at 60%.
 - Deal from the whole list and go on to the next that fits (`dealtOf()`), rather than from a list of those that fit: when one stops fitting, only what had it changes.
@@ -233,7 +240,8 @@ Links are public and other apps make them, so what's in the data now stays.
 - Color is never the only signal: pair it with a word, an icon or a shape.
 
 - **A few sliders nobody expects give the most variety.** Wring, ripple, slip and lag what's drawn, or let what looked like a fault (corners where a curve was too coarse) be a setting. Each works on what's there already, so every one multiplies all the others.
-- Curves are looked at closely in an 8K export: zoom in on a round one before calling it done.
+- **Before a pattern is shown to anyone, look at it up close as an 8K export has it** (four px to one of the page), at three places or more of every example and a few throws: every curve, edge, end and join. Two kinds went out with curves that were smooth on the sheet and made of straight pieces up close. The causes were too few points where a line was laid, points left out by a tolerance that grew with the line's width, and a rough edge whose waves were shorter than a few of its points.
+- **A fault that looks interesting is a setting.** Edges with corners were a fault as the default and are lovely as a choice: make the default clean, and give the look a slider of its own.
 - A group's place among the settings is the same in the schema, `DEFAULT_PATTERN` and `randomPattern()`: pictures are told apart as text, and a print stops being known as one when the order differs.
 - A color set's name is its own among every kind's (a test counts them): there are several inks on paper by now, so look before naming.
 
@@ -251,6 +259,7 @@ Links are public and other apps make them, so what's in the data now stays.
 - **What grows starts somewhere someone can believe:** at an edge, a root, a joint. Look at the first tenth of it: a stem that began in the middle of the picture looked like a mistake, though the end was right.
 - To see that leaving the still doesn't jump, draw it at the end of its range and a ten-millionth from there, and compare the pixels, not the outlines: they may be gathered in other shapes.
 - **A drawing anchored to one of its movable parts whirls when that part moves.** Op art's tunnels looked neatest with the board laid out from midway between two ends, and then half the picture changed at each small step of a drag. Try each place someone can drag as motion, not only as stills, and measure how much of the picture changes from one frame to the next.
+- **What's thrown for a row goes with the row.** Rows that come towards you and start over at the far end get new numbers each time one goes by. Thrown by number, gaps and wear jump to the row behind and the whole picture flickers. Name a row by how many have gone by, and hold the first and last still, so none blinks out while it's in view.
 - A few pixels that change for one frame alone may only be corners sliding by. Take the same moment in steps five times as small: what's gone then was never a blink.
 - **One thing moves, the rest holds still.** An engraving's light, cloth and objects once all moved a little at once, and it read as a wobble. The light alone going round is a picture people watch, as long as every line it falls on stays where it is.
 - **Lines crawl when the points kept of them hang on something that changes.** Few points were kept of each line, picked by where its width turned; as the light moved others were picked, and a line that lay still shifted by up to 2 px. Hold the course first (within a fifth of a px), then the widths. The same goes for dashes: count them along the thing they lie on.
@@ -303,9 +312,14 @@ Links are public and other apps make them, so what's in the data now stays.
 - When stills change, so do the pictures in the pull request, the thumbnails and the seeds picked by hand. Look at them all again.
 - Judge pictures made by the code as it is now: a contact sheet from before the last edit has fooled us.
 - **The scaling test draws every kind at two sizes and compares the outlines** (`artboard.test.ts`, through `doc/patterns/shared/pictureTesting.ts`). In a group with a mask it looks only at what the mask lets show: a plant that runs over the picture's edge is cut off outside it at another place at another size, where nobody sees it, and the test called that a difference. It also looks for each spot from the piece the last one was by, or outlines of thousands of points take minutes.
+- **Fingerprints are checked by the Node version GitHub uses,** whose `Math` can differ from yours in the last digit. Run a new kind's there before pushing: a drawing that comes out otherwise divides by next to nothing or stands on an edge somewhere, and a browser would show it too.
+- Before pushing a new kind, run `artboard.test.ts` (drawn at two sizes) and `holds.test.ts` too: neither is about the kind, and both have caught one.
 - Screenshots of the page: wait for the canvas, open the link the page would, and take the phone's too.
 - A change to how a kind draws moves what later kinds' grids throw, so on stacked branches retake those too, from the lowest up.
 - A test of grids that isn't about new kinds gives its grid a `kindsAsOf`. Without one it deals whatever came last, and fails for a kind it isn't about.
+- Before pushing a new kind, run `moods.test.ts` and `patterns.test.ts` too: a color on the edge between gray and a hue, or a color set named as another kind's is, fails there and nowhere else.
+- What's thrown for a part goes by what the part is, never by when it's drawn: parts put in order from far to near change places as they move, and everything on them would be thrown again.
+
 - What's in three dimensions hides its lines by exact geometry, never by looking at pixels: `patterns/wireframe/hiddenLines.ts` does it for any set of faces.
 - A picture made of parts at many strengths makes every shape it may need, though empty, from the first frame, or some come and go as it plays (`linesLike()` in `shared/pen.ts`).
 
@@ -313,6 +327,7 @@ Links are public and other apps make them, so what's in the data now stays.
 
 - The built site answers: `pnpm build`, then `pnpm exec vite preview`, and `/` and `/patterns` both give a 200.
 - The default, the thumbnail and nearly every random throw are good, at the calm end and the full end.
+- Every example has been looked at up close at 8K, and its curves are curves.
 - It loops in every style, something moves in each, and every preset is good on every style or greyed with a reason.
 - Older links and grids draw exactly what they drew.
 - Every setting it goes by, its own and the shared ones, is an amount of the whole picture or in a list, and it's been checked one by one.

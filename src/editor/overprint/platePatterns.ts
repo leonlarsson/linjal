@@ -1,4 +1,11 @@
+import { HoleSchema } from "#/doc/patterns/blackHole/blackHoleSchema";
 import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
+import {
+	FillingSchema,
+	ScreenSchema,
+	type TFilling,
+	type TScreen,
+} from "#/doc/patterns/folded/foldedSchema";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { type TPatternSettings } from "#/doc/patterns/patternSchema";
 import { withOwnScaled } from "#/doc/patterns/settings/ownSettings";
@@ -41,6 +48,22 @@ export const FULL = ["#ffffff", "#000000"];
 const BULLSEYE = ["#ffffff", "#ffffff", "#ffffff", "#000000", "#ffffff", "#000000"];
 
 const GRAYS = ["#ffffff", "#c4c4c4", "#8c8c8c", "#4a4a4a", "#000000"];
+
+/** Folded paper in one ink, its lines clean and every panel filled alike. */
+const paperOf = (
+	screens: Partial<TScreen>[],
+	kind: TFilling["kind"] = "levels",
+): TPatternSettings["folded"] => ({
+	...DEFAULT_PATTERN.folded,
+	wear: 0,
+	shake: 0,
+	washed: 0,
+	edgeWidth: 1.4,
+	dealsScreens: false,
+	screens: screens.map((one, i) => ScreenSchema.parse({ id: `s${i + 1}`, ...one })),
+	dealsFillings: false,
+	fillings: [FillingSchema.parse({ id: "f1", kind, share: 1 })],
+});
 
 /** Shapes drawn in one ink, clean, and all of a strength so the plate stays one color. */
 const wiresOf = (
@@ -85,6 +108,31 @@ const plate = (
 const UNSHADED: Pick<TPatternSettings, "kind" | "botanical"> = {
 	kind: "botanical",
 	botanical: { ...DEFAULT_PATTERN.botanical, shadows: [] },
+};
+
+/** A Carved as one ink takes it: no paper, wear, light or pillars of its own. */
+const PLAIN_CARVED: TPatternSettings["carved"] = {
+	...DEFAULT_PATTERN.carved,
+	dealsPillars: false,
+	shadowStrength: 0,
+	rimStrength: 0,
+	topShade: 0,
+	contrast: 0,
+	roughness: 0,
+	wear: 0,
+	fade: 0,
+	paperStrength: 0,
+	shadeColor: "#000000",
+};
+
+/** A black hole in one ink: nothing in the air round it, and nothing that spoils its signal. */
+const PLAIN_HOLE: TPatternSettings["blackHole"] = {
+	...DEFAULT_PATTERN.blackHole,
+	sky: "none",
+	haze: 0,
+	noise: 0,
+	dealsHoles: false,
+	holes: [HoleSchema.parse({ id: "h1", size: 0.34 })],
 };
 
 /** A figure without the words, small type and lines its card has round it. */
@@ -236,6 +284,43 @@ export const PLATE_PATTERNS: IPlatePattern[] = [
 		size: 46,
 		coral: { ...DEFAULT_PATTERN.coral, coloring: "one", reach: 0.45 },
 	}),
+	plate("folding-screen", "Folding screen", "figure", {
+		kind: "folded",
+		variant: "screen",
+		size: 14,
+		folded: paperOf([{ width: 0.86, height: 0.5, panelCount: 7, depth: 0.55, overlap: 0.85 }]),
+	}),
+	plate("streamer", "Streamer", "lines", {
+		kind: "folded",
+		variant: "ribbon",
+		size: 14,
+		folded: paperOf([
+			{ fold: "wave", width: 1.5, height: 0.34, panelCount: 90, depth: 0.95, overlap: 0.4 },
+		]),
+	}),
+	plate("boxes", "Boxes", "figure", {
+		kind: "folded",
+		variant: "tower",
+		size: 14,
+		folded: {
+			...paperOf(
+				[0, 1, 2, 3].map((i) => ({
+					fold: "ring",
+					y: 0.74 - i * 0.15,
+					width: 0.72 - i * 0.1,
+					height: 0.15,
+					panelCount: 6,
+					depth: 0,
+					unevenness: 0,
+					turn: i * 21,
+				})),
+				"uprights",
+			),
+			above: 0.34,
+			solidity: 1,
+		},
+	}),
+
 	plate("wire-ring", "Wire ring", "figure", {
 		kind: "wireframe",
 		variant: "ring",
@@ -284,6 +369,30 @@ export const PLATE_PATTERNS: IPlatePattern[] = [
 			traceWidth: 0.5,
 		},
 	}),
+	plate("ravine", "Ravine", "bold", {
+		kind: "carved",
+		variant: "winding",
+		count: 7,
+		carved: { ...PLAIN_CARVED, depth: 0 },
+	}),
+	plate("cliffs", "Cliffs", "bold", {
+		kind: "carved",
+		variant: "ribbons",
+		count: 6,
+		carved: { ...PLAIN_CARVED, depth: 0.14, darkness: 0.9 },
+	}),
+	plate("eddy", "Eddy", "bold", {
+		kind: "carved",
+		variant: "whirl",
+		count: 5,
+		carved: { ...PLAIN_CARVED, depth: 0.12, darkness: 0.9 },
+	}),
+	plate("towers", "Towers", "figure", {
+		kind: "carved",
+		variant: "domes",
+		count: 5,
+		carved: { ...PLAIN_CARVED, winding: 0, depth: 0.14, darkness: 0.9 },
+	}),
 	plate("burst", "Burst", "figure", {
 		kind: "figures",
 		variant: "burst",
@@ -297,6 +406,25 @@ export const PLATE_PATTERNS: IPlatePattern[] = [
 		{ kind: "figures", variant: "rings", count: 1, figures: { ...BARE_FIGURE, weight: 1.6 } },
 		{ hasEcho: true },
 	),
+	plate("event-horizon", "Event horizon", "figure", {
+		kind: "blackHole",
+		variant: "horizon",
+		size: 7,
+		blackHole: { ...PLAIN_HOLE, drawnWith: "orbits" },
+	}),
+	plate("bent-lines", "Bent lines", "lines", {
+		kind: "blackHole",
+		variant: "lens",
+		size: 3,
+		blackHole: {
+			...PLAIN_HOLE,
+			sky: "stripes",
+			skyStrength: 2,
+			brightness: 6,
+			dithering: 0,
+			holes: [HoleSchema.parse({ id: "h1", size: 0.3, light: 0 })],
+		},
+	}),
 	plate("blinds", "Blinds", "figure", {
 		kind: "figures",
 		variant: "orb",

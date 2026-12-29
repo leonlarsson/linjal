@@ -1,7 +1,7 @@
 {
 	"name": "Tight Knot",
 	"note": "A tube tied in a knot, close by, in heavy and light lines.",
-	"v": 30,
+	"v": 34,
 	"pattern": {
 		"kind": "wireframe",
 		"variant": "knot",

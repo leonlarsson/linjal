@@ -1,7 +1,7 @@
 {
 	"name": "Cube Drill",
 	"note": "Rows of the same cube, each turned a little further than the one before.",
-	"v": 30,
+	"v": 34,
 	"pattern": {
 		"kind": "wireframe",
 		"variant": "rows",

@@ -78,6 +78,10 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				glassLights: DEFAULT_PATTERN.glassLights,
 				ascii: DEFAULT_PATTERN.ascii,
 				coral: DEFAULT_PATTERN.coral,
+				flux: picture.flux ?? DEFAULT_PATTERN.flux,
+				carved: DEFAULT_PATTERN.carved,
+				blackHole: DEFAULT_PATTERN.blackHole,
+				folded: DEFAULT_PATTERN.folded,
 				wireframe: {
 					...DEFAULT_PATTERN.wireframe,
 					wear: 0,

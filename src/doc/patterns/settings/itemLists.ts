@@ -9,6 +9,7 @@ import { thousandths } from "#/lib/math";
 import { FULL_HD } from "#/lib/size";
 
 import { ASCII_SCENE_SETTINGS, placedAsciiScenesOf } from "../ascii/asciiSettings";
+import { HOLE_SETTINGS, placedHolesOf } from "../blackHole/blackHoleSettings";
 import type { TSpecies } from "../botanical/botanicalLooks";
 import {
 	PLANT_SETTINGS,
@@ -16,6 +17,9 @@ import {
 	SPECIES_SETTINGS,
 	speciesNameOf,
 } from "../botanical/botanicalSettings";
+import { PILLAR_NAMES } from "../carved/carvedPillars";
+import type { TCarvedPillar } from "../carved/carvedSchema";
+import { CARVED_PILLAR_SETTINGS, placedPillarsOf } from "../carved/carvedSettings";
 import { CIRCUIT_PART_SETTINGS, placedCircuitOf } from "../circuitBoard/circuitSettings";
 import { CIRCUIT_PART_NAMES } from "../circuitBoard/circuitStyles";
 import { CITY_PLACE_NAMES } from "../city/cityPlaces";
@@ -34,6 +38,17 @@ import {
 	placedFormsOf,
 } from "../engraving/engravingSettings";
 import { FIGURE_CARD_SETTINGS, placedFigureCardsOf } from "../figures/figureSettings";
+import { partNameOf } from "../flux/fluxDeals";
+import type { TFluxPart } from "../flux/fluxSchema";
+import { FLUX_PART_SETTINGS, placedFluxPartsOf } from "../flux/fluxSettings";
+import type { TFilling, TScreen } from "../folded/foldedSchema";
+import {
+	FILLING_NAMES,
+	FILLING_SETTINGS,
+	FOLD_NAMES,
+	placedScreensOf,
+	SCREEN_SETTINGS,
+} from "../folded/foldedSettings";
 import { GLASS_LIGHT_SETTINGS, placedGlassLightsOf } from "../glassLights/glassLightSettings";
 import {
 	BORDER_SETTINGS,
@@ -201,6 +216,15 @@ export const placedListsOf = (settings: TPatternSettings, picture = FULL_HD): IP
 			return [placedTuringOf(settings)];
 		case "circuitBoard":
 			return [placedCircuitOf(settings)];
+		case "flux":
+			return [placedFluxPartsOf(settings)];
+		case "carved":
+			return [placedPillarsOf(settings)];
+		case "blackHole":
+			return [placedHolesOf(settings)];
+
+		case "folded":
+			return [placedScreensOf(settings)];
 		case "wireframe":
 			return [placedThingsOf(settings)];
 		case "coral":
@@ -329,6 +353,31 @@ const ITEM_LISTS: Record<
 		item: "Place",
 		itemOf: (item) => MAP_PIECE_NAMES[(item as TMapPiece).kind],
 		settings: MAP_PIECE_SETTINGS,
+	},
+	"flux.parts": {
+		item: "Part",
+		itemOf: (item) => partNameOf(item as TFluxPart),
+		settings: FLUX_PART_SETTINGS,
+	},
+	"carved.pillars": {
+		item: "Pillar",
+		itemOf: (item) => PILLAR_NAMES[(item as TCarvedPillar).kind],
+		settings: CARVED_PILLAR_SETTINGS,
+	},
+	"blackHole.holes": {
+		item: "Black hole",
+		itemOf: () => "Black hole",
+		settings: HOLE_SETTINGS,
+	},
+	"folded.screens": {
+		item: "Strip",
+		itemOf: (item) => FOLD_NAMES[(item as TScreen).fold],
+		settings: SCREEN_SETTINGS,
+	},
+	"folded.fillings": {
+		item: "Filling",
+		itemOf: (item) => FILLING_NAMES[(item as TFilling).kind],
+		settings: FILLING_SETTINGS,
 	},
 	"wireframe.things": {
 		item: "Shape",

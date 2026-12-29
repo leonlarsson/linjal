@@ -1,7 +1,7 @@
 {
 	"name": "Office Hours",
 	"note": "A city of plain blocks, its colors running up the towers.",
-	"v": 30,
+	"v": 34,
 	"pattern": {
 		"kind": "wireframe",
 		"variant": "city",

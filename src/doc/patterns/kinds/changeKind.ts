@@ -1,6 +1,8 @@
+import { withScene } from "../blackHole/blackHoleLook";
 import { colorSetPatch, colorSetsFor, colorsFor, PATTERN_COLOR_SETS } from "../colors";
 import { DEFAULT_PATTERN } from "../defaults";
 import { withEngravingStyle } from "../engraving/engravingLook";
+import { withFoldedStyle } from "../folded/foldedLook";
 import { withGuillocheStyle } from "../guilloche/guillocheLook";
 import { MAP_COLOR_SETS, withMapStyle } from "../map/map";
 import { withOpArtStyle } from "../opArt/opArtLook";
@@ -88,6 +90,10 @@ export const withVariant = <T extends Omit<TPattern, "box">>(from: T, variant: s
 		variant === variantOf(from) ? from : { ...from, ...dealtAnew(from, "goesByStyle") };
 
 	switch (settings.kind) {
+		case "blackHole":
+			return withScene(settings, variant);
+		case "folded":
+			return withFoldedStyle(settings, variant);
 		case "wireframe":
 			return withWireframeStyle(settings, variant);
 

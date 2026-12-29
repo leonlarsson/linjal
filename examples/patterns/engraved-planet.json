@@ -1,7 +1,7 @@
 {
 	"name": "Engraved Planet",
 	"note": "A planet drawn on paper, dark on the side away from the light.",
-	"v": 30,
+	"v": 34,
 	"pattern": {
 		"kind": "wireframe",
 		"variant": "planet",

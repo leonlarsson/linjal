@@ -458,8 +458,41 @@ What works: two colors, or a dark ground with a gradient of two or three inks ac
 
 What works: `size` 150 to 250 at 1920 wide, so names can be read; behind a page's text, `relief`, `cutPaper` or `survey` with `names`, `symbols` and `overprint` at 0. A wallpaper wants one thing to look at: an island, a volcano, a coast.
 
+**Carved** (`kind: "carved"`) is land cut into steps with flat tops and deep walls, seen from above at a slant, on worn paper. `count` is how many steps (4 to 12 look best), and `variant` the land: `winding`, `ribbons`, `hills`, `canyon`, `dunes`, `bowl`, `ripples`, `whirl`, `islands`, `blocks`, `crate`, `flower` or `domes`. The first color is the lowest ground, the others the steps in turn; with more than two, the last is kept for pillars.
+
+Its own settings are in `carved`, shares of the whole unless it says otherwise:
+- The land: `scale`, `winding` (how far edges wander), `bunching` and `bunchCount` (steps gathered in bunches, with calm land between), `coloring` (`turns`, `height`, or `walls`, which leaves the tops alike).
+- Its edges: `angularity` (0 is smooth curves, 1 is cut straight from corner to corner, pillars too; 0.1 to 0.4 looks hand cut).
+- The walls: `depth` (of the shorter side; 0 is flat bands), `depthGrowth`, `fallAngle` (degrees, 90 is down), `spread` with `spreadX` and `spreadY` (walls lean out from that place, as towers do seen from above), `bandCount` (bands of the colors through every wall, as in rock).
+- The light: `darkness` (how dark walls get on their way down), `contrast` and `lightAngle`, `rimStrength` and `rimWidth` (the bright line along an edge), `shadowStrength` and `shadowLength`, `topShade`, `shadeColor`.
+- Its print: `roughness`, `wear` and `wearSize` (chips of lost ink), `fade`, `paperStrength` and `paperSize`, `sheetMargin` (bare paper round it), `tornEdge`, `sheetColor`. All at 0 is a clean picture.
+- By hand: `dealsPillars: false` and `pillars`, each an `id`, a `kind` (`round`, `square`, `triangle`, `star`, `heart`, `ring`, `cross`, `drop`), `x`, `y`, `size`, `height` (next to a step's depth), `turn`, `colorNumber`, `ringCount` and `isInFront`.
+
+What works: two quiet colors, one of them pale, and one strong color on a single pillar. `bunching` high gives thin lines beside wide calm land. `spread` near 1 looks straight down on towers. `flowShift` from 0 to 1 moves the land, slowly: 20 s or more.
+
+**Black hole** (`kind: "blackHole"`) is a disk of light round a dark that bends it, as an old observatory would have printed it. `size` is how large a speck is, or how far apart lines are (3 to 6 at 1920 wide). `variant` lays it out: `horizon`, `halo` (from above), `closeUp`, `pair`, `swarm`, `storm`, `jets`, `torn`, `lens` (no disk, only the sky bent) or `rings` (a ringed planet). The first color is the ground, the others go from faint to bright. Its own settings are in `blackHole`:
+- How large it is: `holeScale` (1 is as the style has it, 2 is twice as wide, its disk too).
+- What draws it: `drawnWith` is `specks`, `dots` (larger the lighter), `ink` (drops lying loosely), `scan` (level lines, thicker the lighter) or `orbits` (the disk's rings as fine lines, round unless `angularity` cuts them straight from corner to corner). `method` and `dithering` lay out specks. `coloring` is `light`, `side` (one end of the colors for the side that comes towards you) or `distance`.
+- The light: `bend` (1 is real, 0 leaves light straight), `brightness`, `contrast`, `lopsided`, `ringStrength` (the thin ring round the dark), `haze`.
+- The disk: `diskFade`, `thickness`, `ringCount` and `ringContrast`, `streaks` and `streakLength`, `armCount`, `armStrength` and `armWinding`, `waveCount` and `waveStrength`.
+- The sky: `sky` (`stars`, `cloud`, `stripes`, `grid`, `rings`, `checks`, `none`), `skyStrength`, `skyScale`, `skyAngle`.
+- Its signal: `noise`, `slip` (rows out of step), `lostRows`, `ghostStrength` and `ghostShift`, `washed` (a pale ground).
+- By hand: `dealsHoles: false` and `holes`, each an `id`, `x`, `y`, `size` (how wide the dark is, of the shorter side), `tilt` (0 from above, 90 edge on), `turn`, `inner` and `outer` (the disk, next to how wide the dark is), `light` (0 is no disk), `isReversed`, `jetStrength`, `jetLength`.
+
+What works: `orbits` with a large hole (`size` 0.36) at a `tilt` near 80 is the finest of them. `ink` with two colors, dark on paper, reads as a scientific plate. A `lens` before `checks` or `stripes` shows best what bending does. Small holes need small specks. `flowShift` from 0 to 1 turns the disk: 20 s or more.
+
+**Folded** (`kind: "folded"`) is strips of paper folded like a screen, stood on end and seen from above, ruled with lines. The first color is the ground, the second the panels' edges, the rest what fills them. `variant` lays the strips out: `screen`, `accordion`, `rows`, `carousel`, `scroll`, `book`, `ribbon`, `stairs`, `tower`, `village`, `crossing` or `maze`; `size` is how far apart lines are in px (6 to 14 at 1920 wide). Its own settings are in `folded`:
+- How it's seen: `above` (0 straight on, 1 from the top), `perspective`, `folded` (0 flat, 1 as laid out, 2 shut), `openReach` (how far it opens as it moves).
+- The panels: `solidity` (1 hides what's behind), `tint`, `edgeWidth`, `fillWidth`, `middleStrength` and `middleCount` (lines along the middle).
+- The pen: `taper`, `wear` (lines that run dry), `shake`, `overrun` (lines that run past the edges, as in a quick drawing: 0.2 to 0.6), `misprint` (colors out of place), `washed` (paler).
+- Echoes, fainter copies behind: `echoCount`, `echoStrength`, `echoFold`, `echoShift`, `echoAngle`.
+- By hand: `dealsScreens: false` and `screens`, each an `id`, `fold` (`zigzag`, `ring`, `spiral`, `fan`, `wave`), `x`, `y`, `width` and `height` (of the shorter side), `panelCount`, `depth`, `overlap`, `unevenness`, `turn`, `climb`.
+- What fills the panels: `dealsFillings: false` and `fillings`, each an `id`, `kind` (`none`, `uprights`, `levels`, `grid`, `diagonals`, `fan`, `arches`, `dots`), `share`, `colorNumber`, `closeness`, `thickness`.
+
+What works: `levels` in two colors with `overlap` over 0.7 shimmers best. Leave a panel in four empty. Boxes, walls and houses want `solidity: 1`; a screen or a book wants 0. Echoes on two colors come to a block past four. `flowShift` from 0 to 1 opens a screen and shuts it again, or turns a ring once: 14 s or more.
+
 **Wireframe** (`kind: "wireframe"`) is solids, planets, land, tunnels and cities in nothing but lines, with what's behind them hidden. The first color is the ground, the rest are for the shapes. `variant` lays them out: `solid`, `nested`, `swarm`, `planet`, `ring`, `knot`, `vase`, `shell`, `land`, `ripples`, `well`, `tunnel`, `city`, `hypercube`, `gyroscope`, `spiral` or `rows`; `count` is how many lines everything has, and 20 is what each shape asks for. Its own settings are in `wireframe`:
-- How it's seen: `perspective` (0 a technical drawing, 1 very near), `tilt` and `turn` of all of it, `behind` (0 hides what's behind, 1 shows all of it).
+- How it's seen: `zoom` (1 is as the style has it, 2 is twice as large), `perspective` (0 a technical drawing, 1 very near), `tilt` and `turn` of all of it, `behind` (0 hides what's behind, 1 shows all of it).
 - The lines: `lineWidth`, `outlineWidth`, `pointSize` (dots where lines meet), `loss` (the share that's gone), `coloredBy` (`thing`, `depth`, `height`).
 - Depth: `fade` and `thinning` with distance, `shade` and `lightAngle` (heavier lines away from the light, as in an engraving), `starCount`.
 - Odd ones: `melt`, `roundness`, `burst` (its faces pulled apart).
@@ -477,6 +510,16 @@ What works: one large shape, or a horizon with a `sun` far behind it (`nearness:
 - By hand: `pieces`, each an `id`, a `kind` (a start as above, or `stone`, which corals grow round), `x`, `y`, `size` and `turn`.
 
 What works: two or three colors, and one coral with room round it. `twist` near 1 or `boxiness: 1` each make another picture of it. Keyframe `grown` from 0 to 1, and it grows over the loop. A page with text on it wants `frame` or `small`.
+
+**Flux** (`kind: "flux"`) is hundreds of fine lines of light that burn towards white where they cross, worn and ghosted as on an old screen. The first color is the ground, the rest are the lights; on a light ground it's ink on paper. `variant` is `flare` (loops standing on the edge of a sun), `eclipse`, `whirlpool`, `curtains`, `net`, `fountain`, `strings` (each at every moment of its swing), `knot`, `meeting` (rings from two or three places), `lantern` (beams), `broken` (pictures torn off side by side), `magnet` (a field in a wind), `halo`, `globe` (a wire planet) or `warp` (stars rushing past), and the seed composes it: what's in it, where, how near and in which colors.
+
+Its own settings are in `flux`, shares of the whole unless it says otherwise:
+- Its light: `power` (0 to 2, the one that goes from calm to full), `burn` (how much adds up where lines cross), `bloom` (soft light round every line), `thickness` (next to usual); the pattern's own `count` is how many lines (5 is usual, 1 to 15).
+- Its age: `wear` (0 is clean lines) and `wearLength`, `washed` (how far black is from black), `ghostStrength`, `ghostCount`, `ghostShift` and `ghostAngle` (faint copies), `slip` and `slipCount` (bands of the picture slipped sideways, as on worn tape).
+- Behind it: `windStrength` and `windRoughness` (long faint lines blowing across), `dust`, and `twist` (radians, the whole picture wound round its middle).
+- By hand: `dealsParts: false` and `parts`, each an `id`, a `kind` (`sweep`, `rings`, `beam`, `slab`, `curtain`, `strings`, `knot`, `signal`, `magnet`, `orbit`, `loops`, `globe`, `streaks`), `x`, `y`, `size` (of the picture's shorter side), `angle` and `spread` in degrees, `bend`, `turns`, `lines`, `strength`, `hollow`, `uneven`, `colorNumber` and `endColorNumber` (2 is the first light), and `seenFrom` and `seenTo`, between which alone it's seen.
+
+What works: a nearly black ground, one pale light and one or two strong ones, and one thing larger than the rest, off the middle or half out of the picture. `flowShift` from 0 to 1 moves all of it, best over 12 s or more; keyframe `power` for a flash. For something behind text, `power` at 0.5 and `burn` at 0.2.
 
 **Circuit board** (`kind: "circuitBoard"`) is chips, pads and traces that each find their own way over a grid and never touch, with light running along them. The first color is the board, the second the traces, the third the pads and a few traces, the fourth the chips and the fifth the light; two colors are enough. `variant` is `board` (chips anywhere), `processor` or `round` (one in the middle, traces leading away), `modules` (chips in rows), `traces` (no chips), `bus` (everything from the left), `ribbon`, `vortex` (traces round the chip), `windings` (back and forth), `streets` (square corners), `honey` (six ways) or `calm` (a few traces); `size` is the way from one trace to the next in px (24 to 40 at 1920 wide), `count` the chips and `angle` turns the board. Its own settings are in `circuitBoard`:
 - The traces: `fullness`, `traceLength` (in steps), `straightness`, `togetherness` (how closely they keep to each other), `windings`, `corners` (`eighths`, `square`, `hex`), `cornerRounding`.

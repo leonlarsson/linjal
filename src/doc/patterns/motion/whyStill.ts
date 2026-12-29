@@ -1,6 +1,8 @@
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 
+import { holesIn } from "../blackHole/holes";
 import { movesOf } from "../engraving/engravingLook";
+import { screensAsShown, whyFoldedIsStill } from "../folded/foldedSettings";
 import { patternKindOf } from "../kinds/kinds";
 import { whyNoMapFlow } from "../map/map";
 import { hasLife } from "../pixelLand/pixelDealt";
@@ -20,7 +22,17 @@ export const ENGRAVING_FLOWS: Record<
 	sky: { hint: "Rays go round the light, and the swell rolls in.", seconds: 20 },
 };
 
-const DRIFTING = ["truchet", "contours", "flow", "heatmap", "dither", "oneLine", "wireframe"];
+const DRIFTING = [
+	"truchet",
+	"contours",
+	"flow",
+	"heatmap",
+	"dither",
+	"oneLine",
+	"blackHole",
+	"folded",
+	"wireframe",
+];
 
 /** Why Drift moves nothing in these settings, or null when it does. */
 export const whyNoDrift = (settings: TPatternSettings) => {
@@ -29,7 +41,15 @@ export const whyNoDrift = (settings: TPatternSettings) => {
 	}
 
 	if (!DRIFTING.includes(settings.kind)) {
-		return "Only Contours, Truchet, Flow, Heat map, Dither, Ridgelines, One line and Wireframe drift.";
+		return "Only Contours, Truchet, Flow, Heat map, Dither, Ridgelines, One line, Black hole, Folded and Wireframe drift.";
+	}
+
+	if (settings.kind === "blackHole") {
+		return whyNoFlow(settings);
+	}
+
+	if (settings.kind === "folded") {
+		return screensAsShown(settings).length === 0 ? "There's no strip in it: add one first." : null;
 	}
 
 	if (settings.kind === "wireframe") {
@@ -77,6 +97,10 @@ export const whyNoDrift = (settings: TPatternSettings) => {
 
 /** Why Flow moves nothing in these settings, or null when it does. */
 export const whyNoFlow = (settings: TPatternSettings) => {
+	if (settings.kind === "folded") {
+		return whyFoldedIsStill(settings);
+	}
+
 	if (settings.kind === "wireframe") {
 		return whyWireframeIsStill(settings);
 	}
@@ -89,6 +113,15 @@ export const whyNoFlow = (settings: TPatternSettings) => {
 			connections.some((one) => one.sway > 0 || (one.pulseStrength > 0 && one.pulseSpeed !== 0))
 			? null
 			: "Turn up Pulses or Twinkle first.";
+	}
+
+	if (settings.kind === "blackHole") {
+		const { sky, skyStrength } = settings.blackHole;
+		const isMoving = holesIn(settings).some(({ light, jetStrength }) => light + jetStrength > 0);
+
+		return isMoving || (sky !== "none" && skyStrength > 0)
+			? null
+			: "Needs a disk or a sky: turn one up under All.";
 	}
 
 	if (
@@ -109,6 +142,8 @@ export const whyNoFlow = (settings: TPatternSettings) => {
 			"readouts",
 			"figures",
 			"coral",
+			"flux",
+			"carved",
 			"circuitBoard",
 			"turing",
 		].includes(settings.kind)
