@@ -496,6 +496,20 @@ letters are gathered into a shape to a character, so whatever may say another nu
 What stands on the shore is placed by the water at rest, so a tide moves only the water.
 The letters are faces of the dots' `character` (`face`, outlines baked by `scripts/bake-characters.mjs`).
 
+## Carved
+
+Where: `doc/patterns/carved/carved.ts`, `doc/patterns/carved/carvedCut.ts`, `doc/patterns/carved/carvedLands.ts`.
+
+A land is a height at every place (`CARVED_LANDS`), cut at `count` levels; each level's outline is a step, with a flat top and a wall that falls from its edge.
+`cutterOf()` draws a step and knows nothing of lands, so a pillar is cut by it too: anything with an outline can be.
+A new land is an id in `CARVED_STYLES` and an entry in `CARVED_LANDS`; it has to be smooth, or its walls show kinks.
+
+Walls are drawn from the far one to the near one (`near`), in pieces that each have one gradient.
+A piece's gradient starts from the line between its two ends, so the next piece's shade is the same where they meet, and it laps over that one by a pixel only.
+A wall starts a little under its top, or what's below shows as a line between the two.
+How many steps are behind a pillar goes by the land at rest, so it doesn't jump from one side of a step to the other as they move.
+The paper, the chips of lost ink and the torn edge are in `doc/patterns/carved/carvedPaper.ts`, which draws over anything.
+
 ## Coral
 
 Where: `doc/patterns/coral/coral.ts`, `doc/patterns/coral/coralGrowth.ts`.
