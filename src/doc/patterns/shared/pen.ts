@@ -2,6 +2,7 @@ import type { z } from "zod";
 
 import { surfaceKeyOf } from "#/doc/geometry/topology/findSurfaces";
 import { newShapeOf } from "#/doc/makers";
+import type { TPaint } from "#/doc/schema/paint";
 import type { ShapeSchema, TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { letterWidth, type TLetterFace } from "#/doc/text/characters";
 import { clamp, lerp, TAU, type TVec, thousandths } from "#/lib/math";
@@ -27,6 +28,8 @@ export interface IRect {
 }
 
 export interface IPenLine {
+	/** What its shape is called, which is also how it's told from the rest while it moves. */
+	name?: string;
 	color: string;
 	width: number;
 	isClosed?: boolean;
@@ -314,11 +317,12 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 			isSmooth,
 			widthShares,
 			stroke,
+			name = "Lines",
 		}: IPenLine,
 	) => {
 		const width = Math.min(wanted, WIDEST_LINE);
 		const key = `${areas} ${color} ${thousandths(width)} ${dash ?? 0} ${gap ?? 0} ${isRound ? 1 : 0} ${glows ? 1 : 0}`;
-		const into = gathered(key, "Lines", () => ({
+		const into = gathered(key, name, () => ({
 			fill: null,
 			stroke: stroke ?? {
 				enabled: true,
@@ -351,7 +355,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 	 */
 	const area = (
 		outlines: TVec[][],
-		color: string,
+		color: string | TPaint,
 		name = "Area",
 		holes: ReadonlySet<number> | null = null,
 		{ isSmooth, line: round }: { isSmooth?: boolean; line?: { color: string; width: number } } = {},
@@ -359,7 +363,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		areas++;
 		const surfaces: TShape["surfaces"] = {};
 		const into = gathered(`${areas} area`, name, () => ({
-			fill: { kind: "solid", color },
+			fill: typeof color === "string" ? { kind: "solid", color } : color,
 			stroke: round
 				? {
 						enabled: true,

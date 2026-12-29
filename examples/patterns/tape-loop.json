@@ -1,7 +1,7 @@
 {
 	"name": "Tape Loop",
 	"note": "A long ribbon on its way past, leaving a little of itself behind.",
-	"v": 30,
+	"v": 33,
 	"pattern": {
 		"kind": "folded",
 		"variant": "ribbon",

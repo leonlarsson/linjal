@@ -211,6 +211,14 @@ const SECTIONS: (IPlacedSection | IListSection)[] = [
 		inSimple: "section",
 	},
 	{
+		list: "fluxParts",
+		foldId: "flux-parts",
+		keywords:
+			"sweep rings beam torn block slab curtain strings knot signal magnet orbit loops flare sun globe planet streaks stars place add move cut",
+		summary: inPicture,
+		inSimple: "section",
+	},
+	{
 		list: "foldedScreens",
 		foldId: "folded-screens",
 		keywords: "strip screen panel accordion ring spiral fan wave place add move turn width height",
@@ -223,6 +231,20 @@ const SECTIONS: (IPlacedSection | IListSection)[] = [
 		foldId: "folded-fillings",
 		keywords: "lines dots grid rays arches slanted upright level hatch pattern panel color empty",
 		title: () => "Fillings",
+	},
+	{
+		list: "carvedPillars",
+		foldId: "carved-pillars",
+		keywords: "pillar column cylinder tower round square star heart ring stand place add move",
+		summary: inPicture,
+		inSimple: "section",
+	},
+	{
+		list: "blackHoles",
+		foldId: "black-holes",
+		keywords: "black hole star planet disk gravity jet place add move tilt size",
+		summary: inPicture,
+		inSimple: "section",
 	},
 	{
 		list: "coralPieces",

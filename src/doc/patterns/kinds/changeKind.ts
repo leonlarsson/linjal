@@ -1,3 +1,4 @@
+import { withScene } from "../blackHole/blackHoleLook";
 import { colorSetPatch, colorSetsFor, colorsFor, PATTERN_COLOR_SETS } from "../colors";
 import { DEFAULT_PATTERN } from "../defaults";
 import { withEngravingStyle } from "../engraving/engravingLook";
@@ -88,6 +89,8 @@ export const withVariant = <T extends Omit<TPattern, "box">>(from: T, variant: s
 		variant === variantOf(from) ? from : { ...from, ...dealtAnew(from, "goesByStyle") };
 
 	switch (settings.kind) {
+		case "blackHole":
+			return withScene(settings, variant);
 		case "folded":
 			return withFoldedStyle(settings, variant);
 

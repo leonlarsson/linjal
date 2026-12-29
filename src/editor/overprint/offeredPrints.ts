@@ -130,6 +130,15 @@ const OFFERED: IOffered[] = [
 		],
 	},
 	{
+		id: "maelstrom",
+		name: "Maelstrom",
+		set: "sorbet",
+		inks: [
+			["disc", 1, { scale: 0.6, x: 0.1, y: -0.12 }],
+			["eddy", 3],
+		],
+	},
+	{
 		id: "orbit",
 		name: "Orbit",
 		set: "midnight",
@@ -137,6 +146,15 @@ const OFFERED: IOffered[] = [
 			["globe", 1, { x: -0.07, y: -0.05 }],
 			["globe", 0, { x: 0.07, y: 0.05 }],
 			["disc", 3, { scale: 0.3, x: 0.12, y: -0.12 }],
+		],
+	},
+	{
+		id: "last-light",
+		name: "Last Light",
+		set: "dusk",
+		inks: [
+			["disc", 1, { scale: 0.72, y: -0.02 }],
+			["event-horizon", 3],
 		],
 	},
 	{

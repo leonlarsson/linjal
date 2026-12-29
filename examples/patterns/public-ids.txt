@@ -19,12 +19,14 @@ canyon
 cathedral
 centrifuge
 charcoal
+chessboard
 circuit
 city-walls
 clay-country
 cloister
 coat-of-spots
 cobalt-quarry
+colonnade
 concertina
 conveyor
 copper-roots
@@ -39,6 +41,7 @@ cutouts
 deckchair
 deep-water
 descent
+desert-road
 dial
 dock
 doodle
@@ -56,6 +59,7 @@ edge-of-day
 eight-exhibits
 ember
 embers
+far-planet
 fathoms
 field-exercise
 field-notes
@@ -63,6 +67,7 @@ fiesta
 filigree
 fireflies
 first-lift
+first-photograph
 first-rain
 flipped-tiles
 folded-rock
@@ -88,6 +93,7 @@ glyphs
 goldwork
 gossamer
 green-board
+green-phosphor
 groundswell
 growing-up
 grown-maze
@@ -116,6 +122,7 @@ last-train
 last-transmission
 late-shift
 lava-lamp
+layer-cake
 lettuce-rows
 lido
 living-reef-head
@@ -134,6 +141,7 @@ meltwater
 mending
 midnight
 midnight-core
+mint-whirl
 mirrorball
 mixed-reports
 moon-over-the-sea
@@ -151,6 +159,7 @@ night-garden
 night-kite
 night-shift
 night-watch
+no-reception
 noodles
 off-the-air
 old-screen
@@ -185,7 +194,10 @@ quayside
 quiet-opening
 radiator
 receding
+red-giant
+red-pillar
 red-sector
+red-strings
 riad
 ribbons
 ridge-walk
@@ -206,14 +218,18 @@ six-instruments
 skyline
 slipstream
 slow-basalt
+slow-light
 slow-shutter
 slow-whirlpool
 smoke-signal
 snowed-star
 soap-on-paper
+solar-storm
+solar-wind
 sorbet
 soundcheck
 spiral
+star-trails
 stemware
 stepped-hills
 stillwater
@@ -244,10 +260,13 @@ tied-in-lines
 timepiece
 tinted-pages
 tiny-creatures
+totality
+tower-blocks
 transit
 trellis
 two-links
 two-moons
+two-suns
 undergrowth
 unsteady-hand
 unwind
@@ -259,9 +278,11 @@ volt
 vortex
 whirl
 whirlpool
+white-paper
 whorl
 wildfire
 wildflowers
+wire-planet
 wrung-light
 wrung-out
 zebra-crossing

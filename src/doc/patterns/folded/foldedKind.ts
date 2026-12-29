@@ -8,7 +8,7 @@ export const foldedKind: IPatternKind = {
 	name: "Folded",
 	family: "lines",
 	uses: ["size"],
-	addedIn: 30,
+	addedIn: 33,
 	sizeName: "Line spacing",
 	sizeHint: "How far apart the lines on a panel are.",
 	variants: FOLDED_STYLES.map((value) => ({ value, label: FOLDED_SCENES[value].label })),

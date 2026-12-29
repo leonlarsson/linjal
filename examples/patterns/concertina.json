@@ -1,7 +1,7 @@
 {
 	"name": "Concertina",
 	"note": "Black on white, folded so tight that the lines run together.",
-	"v": 30,
+	"v": 33,
 	"pattern": {
 		"kind": "folded",
 		"variant": "accordion",

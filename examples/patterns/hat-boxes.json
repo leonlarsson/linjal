@@ -1,7 +1,7 @@
 {
 	"name": "Hat Boxes",
 	"note": "Five boxes stacked a little askew, in chalk on a green board.",
-	"v": 30,
+	"v": 33,
 	"pattern": {
 		"kind": "folded",
 		"variant": "tower",

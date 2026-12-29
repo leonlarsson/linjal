@@ -1,7 +1,7 @@
 {
 	"name": "Paper Town",
 	"note": "Small houses with arched doors, folded out of brick red paper, with long pale shadows.",
-	"v": 30,
+	"v": 33,
 	"pattern": {
 		"kind": "folded",
 		"variant": "village",

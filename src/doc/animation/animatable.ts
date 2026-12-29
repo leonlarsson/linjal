@@ -31,6 +31,9 @@ export interface ISetting {
 
 /** What isn't keyframed though the schema holds it as a number or a colour. */
 const LEFT_OUT = [
+	"pattern.blackHole.ringCount",
+	"pattern.blackHole.armCount",
+	"pattern.blackHole.waveCount",
 	"text",
 	"pixels",
 	"points",
@@ -68,6 +71,12 @@ const LEFT_OUT = [
 	"pattern.turing.layerCount",
 	"pattern.circuitBoard.lightRounds",
 	"pattern.map.climb",
+	"pattern.flux.ghostCount",
+	"pattern.flux.slipCount",
+	"pattern.flux.parts.*.lines",
+	"pattern.carved.bunchCount",
+	"pattern.carved.bandCount",
+	"pattern.carved.pillars.*.ringCount",
 	"pattern.coral.symmetry",
 	"pattern.coral.layerCount",
 	"pattern.figures.lobeCount",

@@ -1,7 +1,7 @@
 {
 	"name": "Tinted Pages",
 	"note": "A book stood open all the way round, its pages of colored glass.",
-	"v": 30,
+	"v": 33,
 	"pattern": {
 		"kind": "folded",
 		"variant": "book",

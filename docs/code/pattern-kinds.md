@@ -496,6 +496,39 @@ letters are gathered into a shape to a character, so whatever may say another nu
 What stands on the shore is placed by the water at rest, so a tide moves only the water.
 The letters are faces of the dots' `character` (`face`, outlines baked by `scripts/bake-characters.mjs`).
 
+## Carved
+
+Where: `doc/patterns/carved/carved.ts`, `doc/patterns/carved/carvedCut.ts`, `doc/patterns/carved/carvedLands.ts`.
+
+A land is a height at every place (`CARVED_LANDS`), cut at `count` levels; each level's outline is a step, with a flat top and a wall that falls from its edge.
+`cutterOf()` draws a step and knows nothing of lands, so a pillar is cut by it too: anything with an outline can be.
+A new land is an id in `CARVED_STYLES` and an entry in `CARVED_LANDS`; it has to be smooth, or its walls show kinks.
+
+The land is read on a grid, and an edge is a curve through where it crosses (`curvedThrough()`).
+`angularity` reads it at fewer places and leaves the curve out; which side of an edge is higher is asked of that same grid, or walls would face the wrong way.
+
+Walls are drawn from the far one to the near one (`near`), in pieces that each have one gradient.
+A piece's gradient starts from the line between its two ends, so the next piece's shade is the same where they meet, and it laps over that one by a pixel only.
+A wall starts a little under its top, or what's below shows as a line between the two.
+How many steps are behind a pillar goes by the land at rest, so it doesn't jump from one side of a step to the other as they move.
+The paper, the chips of lost ink and the torn edge are in `doc/patterns/carved/carvedPaper.ts`, which draws over anything.
+
+## Black hole
+
+Where: `doc/patterns/blackHole/blackHole.ts`, `doc/patterns/blackHole/scene.ts`, `doc/patterns/blackHole/lensing.ts`.
+
+A picture is a light at every place of a grid (`lightIn()`), then marks: what draws it (`drawnWith`) knows nothing of where the light came from.
+How light is bent is worked out once for each amount of bending (`lensingOf()`): for a ray that comes in so far off the middle, how far out it is after so many degrees, and how far it's turned in all.
+`traceHole()` finds where each place's ray meets the disk, once, twice or three times: that's the arch over the dark and the ring under it.
+A trace goes by the hole and the grid only and is kept, so a disk that turns costs a look at its light and no rays.
+
+Each ring of the disk goes round a whole number of times a loop, the inner ones more often, so the loop closes and the disk still winds as it should.
+The bright side is `lopsided`: light that comes towards you is brighter, by how fast its ring goes and how steeply it's seen.
+Holes are drawn one after the other, each bending the sky but not the others' disks, and only its own disk goes before the dark of each.
+Orbits are lines and not marks on the grid: `orbitsOf()` asks the same table the other way round, for how far off the middle a ring is seen at each angle.
+A signal's faults (`throughScreen()`) move the light before it's drawn, so every way of drawing it has them.
+The ways to lay out specks are shared with Dither, in `doc/patterns/dither/ditherLevels.ts`.
+
 ## Folded
 
 Where: `doc/patterns/folded/folded.ts`, `doc/patterns/folded/plan.ts`, `doc/patterns/folded/foldedDeals.ts`.
@@ -523,6 +556,21 @@ A coral has at most `MOST_POINTS`, past which its folds are made wider.
 What starts to grow is `bedOf()`: a style (`CORALS`) says from what and where, `pieces` come first, and a stone a coral started round is a hole in it.
 The bed is kept for the last few patterns (`bedFor()`), by the settings it's grown from: one that only changes how it's drawn belongs outside that key.
 Ripples and sway move what's drawn, never what's grown.
+
+## Flux
+
+Where: `doc/patterns/flux/flux.ts`, `doc/patterns/flux/partRays.ts`, `doc/patterns/flux/light.ts`.
+
+A Flux is a list of parts, each lines of light: a style (`FLUX_SCENES`) only says what a seed deals, and `fluxPartsIn()` gives those or somebody's own.
+`DRAWN` has a function to a part's kind, which gives its lines and knows nothing of how they're drawn; `makeLight()` wears them, ghosts them and draws them, and knows nothing of what they are.
+Adding a kind of part is an id in `FLUX_PARTS`, a function in `DRAWN`, its name and what a new one starts with in `fluxDeals.ts`, and its small picture.
+
+Light adds up without a blur: lines are dealt into sheets (`burn` says how many) that are blended one onto the other, and in a sheet lines alike in color, strength and width are one shape.
+On a light ground it's ink instead: sheets multiply, and what fades goes to white.
+A line is worn mostly by a place of its own in the noise. Worn by where it lies alone, lines side by side break off together and it reads as blocks.
+Places are counted from the picture's corner until they're drawn, so the noise falls alike wherever the pattern is.
+In a sheet the dim lies under the bright, always in one order, and each shape is named by its light: that's how it's the same shape from frame to frame.
+What's outside the picture isn't worn or drawn, but takes its turn all the same: what's random is by a line's number.
 
 ## Circuit board
 

@@ -2,7 +2,9 @@ import { lightnessOf } from "#/lib/color";
 import { seededRandom } from "#/lib/math";
 
 import { asciiLook } from "./ascii/ascii";
+import { blackHoleLook } from "./blackHole/blackHoleLook";
 import { botanicalLook } from "./botanical/botanicalLooks";
+import { carvedLook } from "./carved/carvedLook";
 import { circuitLook } from "./circuitBoard/circuitStyles";
 import { cityLook } from "./city/cityPlaces";
 import { PATTERN_COLOR_SETS } from "./colors";
@@ -10,6 +12,7 @@ import { coralLook } from "./coral/coralStyles";
 import { DEFAULT_PATTERN } from "./defaults";
 import { engravingLook } from "./engraving/engravingLook";
 import { figuresLook } from "./figures/figures";
+import { fluxLook } from "./flux/fluxDeals";
 import { foldedLook } from "./folded/foldedLook";
 import { glassLightsLook } from "./glassLights/glassLayout";
 import { guillocheLook } from "./guilloche/guillocheLook";
@@ -237,6 +240,18 @@ const withOwnLook = (
 
 	if (thrown.kind === "circuitBoard") {
 		return circuitLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+
+	if (thrown.kind === "flux") {
+		return fluxLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+
+	if (thrown.kind === "carved") {
+		return carvedLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+
+	if (thrown.kind === "blackHole") {
+		return blackHoleLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 
 	if (thrown.kind === "coral") {

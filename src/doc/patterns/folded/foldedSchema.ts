@@ -96,6 +96,8 @@ export const FoldedSchema = z.object({
 	taper: z.number().min(0).max(1).default(0),
 	wear: z.number().min(0).max(1).default(0.12),
 	shake: z.number().min(0).max(1).default(0.1),
+	/** How far lines run past the panels' edges. */
+	overrun: z.number().min(0).max(1).default(0),
 	/** Fainter copies behind, each a little further folded and a little aside. */
 	echoCount: z.number().int().min(0).max(12).default(0),
 	echoStrength: z.number().min(0).max(1).default(0.5),

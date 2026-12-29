@@ -1,7 +1,7 @@
 {
 	"name": "Paper Screen",
 	"note": "A folding screen in ruled lines, which shimmer where one panel stands before another.",
-	"v": 30,
+	"v": 33,
 	"pattern": {
 		"kind": "folded",
 		"variant": "screen",

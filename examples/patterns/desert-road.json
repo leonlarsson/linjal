@@ -1,0 +1,47 @@
+{
+	"name": "Desert Road",
+	"note": "One color goes over to the next all the way up out of a canyon.",
+	"v": 31,
+	"pattern": {
+		"kind": "carved",
+		"variant": "canyon",
+		"seed": 8,
+		"count": 10,
+		"colors": [
+			"#f6cf9a",
+			"#e88a4a",
+			"#b8452f",
+			"#6b1f2f",
+			"#2b1a33"
+		],
+		"carved": {
+			"depth": 0.13,
+			"coloring": "height",
+			"dealsPillars": false
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 32,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 32,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

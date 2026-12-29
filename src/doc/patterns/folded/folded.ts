@@ -134,14 +134,23 @@ const linesOf = ({ filling, flat: [long, tall] }: IPanel, apart: number): TVec[]
 	}
 };
 
+/** One end of a line that much nearer the next place on it, or further out below 0. */
+const movedTowards = ([x, y]: TVec, [nextX, nextY]: TVec, by: number): TVec => {
+	const far = Math.hypot(nextX - x, nextY - y);
+	const share = far > 0 ? Math.min(by / far, 0.45) : 0;
+
+	return [lerp(x, nextX, share), lerp(y, nextY, share)];
+};
+
 /** Draws lines on panels as a pen that's worn and a hand that shakes would. */
 const drawnBy = (
 	pen: TPen,
-	{ taper, wear, shake }: { taper: number; wear: number; shake: number },
+	{ taper, wear, shake, overrun }: Pick<TPattern["folded"], "taper" | "wear" | "shake" | "overrun">,
 	short: number,
 ) => {
 	const step = short * 0.035;
 	const by = shake * short * 0.0042;
+	const past = overrun * short * 0.045;
 	const isPlain = by === 0 && wear === 0 && taper === 0;
 
 	/** The places are on the panel, so a line is in as many pieces however it's folded. */
@@ -153,6 +162,18 @@ const drawnBy = (
 		{ color, width, isEdge = false }: { color: string; width: number; isEdge?: boolean },
 	) => {
 		const [sort, start, gone, from] = [random(), random() * TAU, random(), random()];
+		// A line's round ends stay inside its panel; an edge's meet at the corners.
+		const inset = isEdge ? 0 : width / 2;
+		const withEnds = (spots: TVec[]) => {
+			const [first, second] = spots;
+			const [before, last] = spots.slice(-2);
+
+			return [
+				movedTowards(first, second, inset - past * sort),
+				...spots.slice(1, -1),
+				movedTowards(last, before, inset - past * gone),
+			];
+		};
 		const spotOf = ([across, up]: TVec): TVec => {
 			const [x, y] = at(across, up);
 
@@ -160,7 +181,7 @@ const drawnBy = (
 		};
 
 		if (isPlain) {
-			pen.line(places.map(spotOf), { color, width, isRound: true });
+			pen.line(withEnds(places.map(spotOf)), { color, width, isRound: true });
 
 			return;
 		}
@@ -186,14 +207,16 @@ const drawnBy = (
 		const isDry = gone < wear * 0.8;
 		const middle = from * last;
 		pen.line(
-			fine.map((place, i) => {
-				const [x, y] = spotOf(place);
+			withEnds(
+				fine.map((place, i): TVec => {
+					const [x, y] = spotOf(place);
 
-				return [
-					x + Math.sin(start + i * 1.7 + sort * 5) * by,
-					y + Math.cos(start * 1.3 + i * 1.3) * by,
-				];
-			}),
+					return [
+						x + Math.sin(start + i * 1.7 + sort * 5) * by,
+						y + Math.cos(start * 1.3 + i * 1.3) * by,
+					];
+				}),
+			),
 			{
 				color,
 				width,

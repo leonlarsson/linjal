@@ -60,6 +60,7 @@ export const LENGTHS = {
 		"pattern.heat.specks.*.size",
 		"pattern.dither.glowReach",
 		"pattern.lightBars.grainSize",
+		"pattern.carved.paperSize",
 		"pattern.glassLights.grainSize",
 		"pattern.ascii.glowReach",
 		"pattern.ridgelines.glowReach",

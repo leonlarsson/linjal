@@ -65,6 +65,9 @@ const KINDS = [
 	"readouts",
 	"figures",
 	"coral",
+	"flux",
+	"carved",
+	"blackHole",
 	"map",
 	"circuitBoard",
 	"turing",
@@ -106,6 +109,9 @@ const LISTS = [
 
 /** The numbers that take no keyframes. */
 const NEVER_MOVING = [
+	"blackHole.ringCount",
+	"blackHole.armCount",
+	"blackHole.waveCount",
 	"folded.middleCount",
 	"folded.echoCount",
 	"oneLine.pulses.*.speed",
@@ -124,8 +130,12 @@ const NEVER_MOVING = [
 	"lightBars.rowCount",
 	"lightBars.cutCount",
 	"turing.layerCount",
+	"flux.ghostCount",
+	"flux.slipCount",
 	"circuitBoard.lightRounds",
 	"map.climb",
+	"carved.bunchCount",
+	"carved.bandCount",
 	"coral.symmetry",
 	"coral.layerCount",
 	"figures.lobeCount",
@@ -151,7 +161,7 @@ describe("the settings only one kind goes by", () => {
 		const listed = KINDS.flatMap((kind) => ownSettingsOf(kind).map((one) => one.path)).sort();
 		const held = OWN_KEYS.flatMap((key) =>
 			Object.entries(startingSettingsOf("heatmap")[key]).flatMap(([name, value]) =>
-				LISTS.includes(name) && key !== "city" && key !== "engraving"
+				LISTS.includes(name) && key !== "blackHole" && key !== "city" && key !== "engraving"
 					? Object.keys((value as object[])[0])
 							.filter((part) => part !== "id")
 							.map((part) => `${key}.${name}.*.${part}`)
@@ -201,6 +211,12 @@ describe("the settings only one kind goes by", () => {
 						"turing.places",
 						"circuitBoard.parts",
 						"coral.pieces",
+						"flux.dealsParts",
+						"flux.parts",
+						"carved.dealsPillars",
+						"carved.pillars",
+						"blackHole.holes",
+						"blackHole.dealsHoles",
 						"map.pieces",
 						"readouts.dealsCards",
 						"readouts.cards",

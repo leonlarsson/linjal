@@ -35,13 +35,16 @@ import { seededRandom } from "#/lib/math";
 import { MOST_SEED, seedOfText } from "#/lib/seedText";
 
 import { ASCII_GROUPS } from "../ascii/asciiSettings";
+import { BLACK_HOLE_GROUPS } from "../blackHole/blackHoleSettings";
 import { BOTANICAL_GROUPS } from "../botanical/botanicalSettings";
+import { CARVED_GROUPS } from "../carved/carvedSettings";
 import { CIRCUIT_GROUPS } from "../circuitBoard/circuitSettings";
 import { CITY_GROUPS } from "../city/citySettings";
 import { CORAL_GROUPS } from "../coral/coralSettings";
 import { DITHER_GROUPS } from "../dither/ditherSettings";
 import { ENGRAVING_GROUPS } from "../engraving/engravingSettings";
 import { FIGURES_GROUPS } from "../figures/figureSettings";
+import { FLUX_GROUPS } from "../flux/fluxSettings";
 import { FOLDED_GROUPS } from "../folded/foldedSettings";
 import { GLASS_LIGHT_GROUPS } from "../glassLights/glassLightSettings";
 import { GROWTH_GROUPS } from "../growth/growthSettings";
@@ -91,6 +94,9 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	readouts: READOUTS_GROUPS,
 	figures: FIGURES_GROUPS,
 	coral: CORAL_GROUPS,
+	flux: FLUX_GROUPS,
+	carved: CARVED_GROUPS,
+	blackHole: BLACK_HOLE_GROUPS,
 	folded: FOLDED_GROUPS,
 	map: MAP_GROUPS,
 	circuitBoard: CIRCUIT_GROUPS,
@@ -148,6 +154,9 @@ export const OWN_KEYS = [
 	"figures",
 	"folded",
 	"coral",
+	"flux",
+	"carved",
+	"blackHole",
 	"map",
 	"circuitBoard",
 	"turing",

@@ -367,6 +367,12 @@ export const FOLDED_GROUPS: IOwnGroup[] = [
 				moods: { wild: 1 },
 				whyOff: noLines,
 			}),
+			percent(
+				"folded.overrun",
+				"Overrun",
+				"How far lines run past the edges of a panel, as in a quick drawing.",
+				{ thrown: [10, 60], thrownOften: 0.2, moods: { wild: 1 }, whyOff: noLines },
+			),
 			percent("folded.taper", "Taper", "How far lines thin out along their way.", {
 				whyOff: noLines,
 			}),
