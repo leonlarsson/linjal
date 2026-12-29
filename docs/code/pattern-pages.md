@@ -310,8 +310,10 @@ What's out of view or paused has no more frames made (`usePatternList()`'s `rest
 
 ### What's on it
 
-The example, live across the top and playing if it moves (a pause beside the main action; paused from the start under reduced motion, and while scrolled away), the name, the description and Make your own; then the kind's other examples, made up to six by throws picked by eye (`showcaseOfKind()`, the `throws` of its page, thrown as of the version they were picked at), so no page is empty and each shows how different one kind can be; then six other kinds, the next in the list and five far from it, so a search engine gets from any page to all.
-Each picture is made by a worker once it's near, and shared with the examples gallery by its id.
+The example across the top, still until Play is pressed, the name, the description and Make your own; then the kind's other examples, made up to six by throws picked by eye (`showcaseOfKind()`, the `throws` of its page, thrown as of the version they were picked at), so no page is empty and each shows how different one kind can be; then six other kinds, the next in the list and five far from it, so a search engine gets from any page to all.
+Every picture is a file, and nothing is drawn until something is played: drawing them took hundreds of megabytes, and an iPhone closed the page.
+An example's is its `public/example-tiles/<id>.webp`; the one across the top (in two sizes) and the throws are in `public/kind-pages/`, named by `editor/patterns/pageFiles.ts`.
+`node scripts/bake-kind-pages.mjs` writes those missing, with the dev server up, or a kind's again by its id after its page, first example or drawing changes; a test says which are missing.
 
 ### Into the generator
 
@@ -383,7 +385,7 @@ The page and the editor's dialog share all that; in the dialog an example's keyf
 
 ### What keeps it quick with hundreds
 
-A tile near the view (`useIsNear()`, one observer to a scroller) shows a still picture, made once a visit by a few workers in the order asked (`usePatternPicture()`), and the rest are their first color alone; those scrolled past before their turn are never made.
+A tile shows its file in `public/example-tiles/`, fetched once it's near, over its first color.
 One example plays at a time: the one pointed at for a moment or held by the keyboard, so none does under a finger.
 None does under `prefers-reduced-motion`.
 What plays behind the gallery waits while it's open.

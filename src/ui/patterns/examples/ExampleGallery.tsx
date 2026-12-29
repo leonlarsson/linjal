@@ -1,19 +1,10 @@
-import {
-	memo,
-	type RefObject,
-	useDeferredValue,
-	useEffect,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from "react";
+import { memo, useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { addressOfExample } from "#/doc/patterns/pages";
 import { ALL_EXAMPLES, examplesFound, type ILookedFor } from "#/editor/examples/exampleList";
 import type { IPatternExample } from "#/editor/examples/patternExamples";
 import { keepOnHotReload } from "#/lib/hot";
 import { AddressButton, Dialog, Hint } from "#/ui/kit";
-import { useIsNear } from "#/ui/shell/useIsNear";
 import { useMediaQuery } from "#/ui/shell/useMediaQuery";
 
 import { heldWords, useHeld } from "../settings/PatternHolds";
@@ -41,17 +32,15 @@ interface ITileProps {
 	isInHand: boolean;
 	isStop: boolean;
 	isPlaying: boolean;
-	scroller: RefObject<HTMLDivElement | null>;
 	onPick: (example: IPatternExample) => void;
 	onPlay: (id: string | null) => void;
 	onStop: (id: string) => void;
 }
 
 const Tile = memo(
-	({ example, isInHand, isStop, isPlaying, scroller, onPick, onPlay, onStop }: ITileProps) => {
+	({ example, isInHand, isStop, isPlaying, onPick, onPlay, onStop }: ITileProps) => {
 		const tile = useRef<HTMLButtonElement>(null);
 		const resting = useRef(0);
-		const isNear = useIsNear(tile, scroller);
 		const moves = example.seconds > 0;
 		useEffect(() => () => window.clearTimeout(resting.current), []);
 
@@ -88,7 +77,7 @@ const Tile = memo(
 				onBlur={() => onPlay(null)}
 			>
 				<span className={styles.picture}>
-					<ExamplePicture example={example} isNear={isNear} isPlaying={isPlaying} saysLength />
+					<ExamplePicture example={example} isPlaying={isPlaying} saysLength />
 				</span>
 
 				<span className={styles.caption}>
@@ -154,7 +143,6 @@ const Gallery = ({ examples, inHand, onPick }: IGalleryProps) => {
 								isInHand={example === inHand}
 								isStop={example.id === stopId}
 								isPlaying={example.id === playing}
-								scroller={scroller}
 								onPick={onPick}
 								onPlay={play}
 								onStop={onStop}

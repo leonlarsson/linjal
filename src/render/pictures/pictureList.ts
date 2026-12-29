@@ -1,5 +1,6 @@
 import { buildDisplayList, finishedList } from "#/doc/display/buildDisplayList";
 import type { IDisplayList } from "#/doc/display/drawList";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import {
 	docOfPicture,
 	finishSheetOfPicture,
@@ -46,3 +47,10 @@ export const isHeavy = ({ groups }: IDisplayList) => {
 
 	return weight > HEAVY;
 };
+
+/**
+ * Whether a picture's list is made in a millisecond or two, and all the work is the graphics card's.
+ * Workers for one would only take memory, which a phone has little of.
+ */
+export const isMadeAtOnce = ({ settings, grid }: IPatternPicture) =>
+	!grid.enabled && settings.finishes.length === 0 && !!patternKindOf(settings.kind).hidesSvg;

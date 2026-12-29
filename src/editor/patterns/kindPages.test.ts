@@ -6,6 +6,7 @@ import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
 import { addressOfKind, kindOfSlug, previewOfKind } from "#/doc/patterns/pages";
 import { APP_URL } from "#/lib/app";
 
+import { PICTURES_OF_KIND_PAGES } from "./kindPagePictures";
 import { openingOfKind, otherKindsOf, ownPreviewOfKind, showcaseOfKind } from "./kindShowcase";
 import { patternFromLink, patternToLink } from "./patternLink";
 
@@ -22,6 +23,11 @@ describe("the page of each kind", () => {
 			expect(slug).toMatch(/^[a-z]+(-[a-z]+)*$/);
 			expect(kindOfSlug(slug)).toBe(kind);
 		}
+	});
+
+	it("has its pictures ready: `node scripts/bake-kind-pages.mjs` makes those missing", () => {
+		const files = PICTURES_OF_KIND_PAGES().map(({ file }) => file.replace("/kind-pages/", ""));
+		expect(readdirSync("public/kind-pages").sort()).toEqual(files.sort());
 	});
 
 	it("never takes an address that's another page's, or kept for one", () => {

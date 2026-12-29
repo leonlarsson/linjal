@@ -20,6 +20,7 @@ import {
 	pictureOfExample,
 } from "../examples/patternExamples";
 
+import { throwFileOf, tileOfExample } from "./pageFiles";
 import { DEFAULT_GRID, type IPatternPicture } from "./patternLink";
 
 /** The kind a picture on the patterns page is of: a grid is of none. */
@@ -80,6 +81,8 @@ export interface IShownPattern {
 	/** What it lies on, to show until it's drawn. */
 	groundColor: string;
 	picture: IPatternPicture;
+	/** Its ready-made picture's address. */
+	file: string;
 	/** The example it is, or nothing for a throw picked for the page. */
 	shownExample?: IShownExample;
 }
@@ -101,6 +104,7 @@ const throwOf = (
 		name: [style, marks, ...colorWordsOf(settings.colors)].filter(Boolean).join(", "),
 		groundColor: groundColorOf(settings),
 		picture: { settings, grid: DEFAULT_GRID, ...FULL_HD },
+		file: throwFileOf(kind, at),
 	};
 };
 
@@ -131,6 +135,7 @@ export const showcaseOfKind = (kind: TPatternKind): IShownPattern[] => {
 		name: shownExample.example.name,
 		groundColor: shownExample.example.groundColor,
 		picture: pictureOfExample(shownExample.example),
+		file: tileOfExample(shownExample.example),
 		shownExample,
 	}));
 	const missing = Math.max(0, LEAST_SHOWN - examples.length);

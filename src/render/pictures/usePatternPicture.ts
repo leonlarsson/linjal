@@ -64,9 +64,6 @@ const ask = async (job: IJob) => {
 	}
 };
 
-/** Whether any picture asked for is still to be made. */
-const arePicturesWaiting = () => pictures.asked.size > 0;
-
 const subscribe = (listener: () => void) => {
 	pictures.listeners.add(listener);
 
@@ -74,10 +71,6 @@ const subscribe = (listener: () => void) => {
 		pictures.listeners.delete(listener);
 	};
 };
-
-/** The same, for what plays beside them to leave the processor to them meanwhile. */
-export const usePicturesWaiting = () =>
-	useSyncExternalStore(subscribe, arePicturesWaiting, () => false);
 
 /**
  * The address of a pattern's small picture, or null until it's made (empty when it can't be).

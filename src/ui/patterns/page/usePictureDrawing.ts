@@ -14,10 +14,14 @@ import { drawTiled, type IKeptTile, type ITiling, wholeTile } from "#/render/pic
 import { usePainter } from "#/render/pictures/usePainter";
 import type { IPatternLoop } from "#/render/playing/patternLoop";
 import { pictureOfList, usePatternList } from "#/render/playing/usePatternList";
+import { isSmallDevice } from "#/render/workers/smallDevice";
 
 import type { ITilesLook } from "../TilesLook";
 
 import { drawGrid, type IDrawnTile } from "./drawGrid";
+
+/** A phone has three pixels to a px: two look the same there, for less than half the work. */
+const FINEST_ON_PHONE = 2;
 
 /** Where the view puts the picture in its room, in px of the page. */
 interface ISeen {
@@ -74,7 +78,7 @@ export const usePictureDrawing = ({
 	const stillRuns = useRef(newStillRuns());
 	const rested = useRef(newRestedDrawing());
 	const [isGripped, setIsGripped] = useState(false);
-	const sharpness = window.devicePixelRatio;
+	const sharpness = Math.min(window.devicePixelRatio, isSmallDevice() ? FINEST_ON_PHONE : 4);
 	const tile = copies && tileSeen(wholeSizeOf(picture), seen, sharpness, copies);
 	const placing = {
 		x: Math.round(left * sharpness),

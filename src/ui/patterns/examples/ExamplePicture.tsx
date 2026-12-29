@@ -1,11 +1,10 @@
 import { type ReactNode, useEffect, useRef } from "react";
 
-import { settingsAt } from "#/doc/patterns/motion/patternMotion";
 import { type IPatternExample, pictureOfExample } from "#/editor/examples/patternExamples";
+import { tileOfExample } from "#/editor/patterns/pageFiles";
 import type { IPatternPicture } from "#/editor/patterns/patternLink";
 import { FULL_HD } from "#/lib/size";
 import { drawDisplayList } from "#/render/canvas/drawCanvas";
-import { usePatternPicture, usePicturesWaiting } from "#/render/pictures/usePatternPicture";
 import { usePatternList } from "#/render/playing/usePatternList";
 import { Icon } from "#/ui/kit";
 
@@ -32,7 +31,7 @@ const PlayingPicture = ({
 		picture.current,
 		opensAt * example.seconds,
 	);
-	const list = usePatternList(shownPicture, loop, { waits: true, rests: usePicturesWaiting() });
+	const list = usePatternList(shownPicture, loop, { waits: true });
 	// From where the still picture is, once its first frame is made, so it moves on from that.
 	const isReady = list !== null;
 	useEffect(() => {
@@ -64,32 +63,24 @@ const PlayingPicture = ({
 };
 
 interface IStillPictureProps {
-	/** What the picture is kept by for the visit: two of the same are made once. */
-	id: string;
-	pictureOf: () => IPatternPicture;
-	/** Its first color, shown until it's made. */
+	/** A ready-made picture's address: nothing here is drawn for one that's still. */
+	file: string;
+	/** Its first color, shown until the picture is there. */
 	groundColor: string;
-	/** In view: only then is it asked for, or held on to by the page. */
-	isNear: boolean;
 	children?: ReactNode;
 }
 
-const MadePicture = ({ id, pictureOf }: Pick<IStillPictureProps, "id" | "pictureOf">) => {
-	const address = usePatternPicture(id, pictureOf);
-
-	return address && <img className={styles.image} src={address} alt="" draggable={false} />;
-};
-
-/** A pattern as a small picture, as wide as the box it's in, made once it's near. */
-export const StillPicture = ({
-	id,
-	pictureOf,
-	groundColor,
-	isNear,
-	children,
-}: IStillPictureProps) => (
+/** A pattern as a small picture, as wide as the box it's in, fetched once it's near. */
+export const StillPicture = ({ file, groundColor, children }: IStillPictureProps) => (
 	<span className={styles.picture} style={{ background: groundColor }}>
-		{isNear && <MadePicture id={id} pictureOf={pictureOf} />}
+		<img
+			className={styles.image}
+			src={file}
+			alt=""
+			loading="lazy"
+			decoding="async"
+			draggable={false}
+		/>
 
 		{children}
 	</span>
@@ -97,43 +88,28 @@ export const StillPicture = ({
 
 interface IExamplePictureProps {
 	example: IPatternExample;
-	/** In view: only then is its picture asked for, or held on to by the page. */
-	isNear: boolean;
 	isPlaying?: boolean;
-	/** How far into its loop it's shown and starts to play, from 0 to 1. */
+	/** How far into its loop it starts to play, from 0 to 1. */
 	opensAt?: number;
 	saysLength?: boolean;
 	/** The mark of one that moves; none where it never plays. */
 	hasMark?: boolean;
 }
 
-/** An example's picture as it is so far into its loop, which is all of one that's still. */
-const stillOfExample = (example: IPatternExample, opensAt: number): IPatternPicture => ({
-	...pictureOfExample(example),
-	settings: settingsAt(example.settings, example.motion, opensAt * example.motion.duration),
-	motion: undefined,
-});
-
 /** An example's name for a screen reader, which says what the picture's mark shows. */
 export const saidOfExample = ({ name, kindName, seconds }: IPatternExample) =>
 	[name, kindName, seconds > 0 && `moves, a loop of ${seconds} seconds`].filter(Boolean).join(", ");
 
-/** An example's picture, its first color until it's made, with a mark on one that moves. */
+/** An example's picture, its first color until it's there, with a mark on one that moves. */
 export const ExamplePicture = ({
 	example,
-	isNear,
 	isPlaying = false,
 	opensAt = 0,
 	saysLength = false,
 	hasMark = true,
 }: IExamplePictureProps) => (
-	<StillPicture
-		id={`example ${example.id} ${opensAt}`}
-		pictureOf={() => stillOfExample(example, opensAt)}
-		groundColor={example.groundColor}
-		isNear={isNear}
-	>
-		{isNear && isPlaying && <PlayingPicture example={example} opensAt={opensAt} />}
+	<StillPicture file={tileOfExample(example)} groundColor={example.groundColor}>
+		{isPlaying && <PlayingPicture example={example} opensAt={opensAt} />}
 
 		{hasMark && example.seconds > 0 && (
 			<span className={styles.mark} aria-hidden>
