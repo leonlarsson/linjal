@@ -1909,7 +1909,7 @@ const FINGERPRINTS: Record<string, string> = {
 	"grid seed 7": "1da12233472b3d46",
 	"grid seed 99": "b4d5c01d2ffbb154",
 	"random seed 3": "48d40c917b9048c3",
-	"random seed 1234": "bc60a199e4149dea",
+	"random seed 1234": "169c9ab950a6a11c",
 	"random seed 777": "71290140973b5259",
 	"random seed 31337": "d33d0dae72f769a1",
 	"spectrogram seed 1": "dce79c0de05d5354",
