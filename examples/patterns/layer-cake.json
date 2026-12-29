@@ -1,7 +1,7 @@
 {
 	"name": "Layer Cake",
 	"note": "Walls a third of the picture deep, with seven layers of the colors all the way down.",
-	"v": 30,
+	"v": 31,
 	"pattern": {
 		"kind": "carved",
 		"variant": "flower",

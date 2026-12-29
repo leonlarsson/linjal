@@ -1,7 +1,7 @@
 {
 	"name": "Colonnade",
 	"note": "Domes in rows, each cut into rings of blue and cream that end in a wall.",
-	"v": 30,
+	"v": 31,
 	"pattern": {
 		"kind": "carved",
 		"variant": "domes",

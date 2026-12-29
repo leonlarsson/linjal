@@ -8,7 +8,7 @@ export const carvedKind: IPatternKind = {
 	name: "Carved",
 	family: "layers",
 	uses: ["count"],
-	addedIn: 30,
+	addedIn: 31,
 	countName: "Steps",
 	countHint: "How many steps the land is cut into, from the lowest place to the highest.",
 	countRange: [1, 40],

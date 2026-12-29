@@ -6,6 +6,9 @@ import { CORAL_PIECE_SETTINGS } from "#/doc/patterns/coral/coralSettings";
 import { CORAL_PIECE_NAMES } from "#/doc/patterns/coral/coralStyles";
 import { FIGURE_CARD_SETTINGS } from "#/doc/patterns/figures/figureSettings";
 import { FIGURE_NAMES, figureCardsToEdit, withFigureCards } from "#/doc/patterns/figures/figures";
+import { fluxPartsIn, partNameOf } from "#/doc/patterns/flux/fluxDeals";
+import type { TFluxPart } from "#/doc/patterns/flux/fluxSchema";
+import { FLUX_PART_SETTINGS } from "#/doc/patterns/flux/fluxSettings";
 import type { TGlassLight } from "#/doc/patterns/glassLights/glassLayout";
 import { GLASS_LIGHT_SETTINGS, glassLightsAt } from "#/doc/patterns/glassLights/glassLightSettings";
 import { GLASS_SHAPE_NAMES, glassShapeOf } from "#/doc/patterns/glassLights/glassShapes";
@@ -43,6 +46,7 @@ import { AsciiSceneSample } from "../samples/AsciiSceneSample";
 import { CircuitPartSample } from "../samples/CircuitPartSample";
 import { CoralPieceSample } from "../samples/CoralPieceSample";
 import { FigureCardSample } from "../samples/FigureCardSample";
+import { FluxPartSample } from "../samples/FluxPartSample";
 import { GlassLightSample } from "../samples/GlassLightSample";
 import { LightRowSample } from "../samples/LightRowSample";
 import { MapPieceSample } from "../samples/MapPieceSample";
@@ -79,6 +83,37 @@ export const Sounds = ({ settings, ...rest }: IOrbsProps) => {
 				<BackToAuto
 					hint="Drops these and lets the seed put sounds in the picture again."
 					onClick={() => withVoices(true, [])}
+				/>
+			)}
+		</>
+	);
+};
+
+/** What a Flux is put together from, as a list, and the settings of the one picked. */
+export const FluxParts = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
+	const { colors, flux } = settings;
+	const withParts = (dealsParts: boolean, parts: TFluxPart[]) =>
+		rest.onChange({ flux: { ...flux, dealsParts, parts } });
+
+	return (
+		<>
+			<PlacedRows
+				{...rest}
+				keyOf={flux.dealsParts ? () => null : rest.keyOf}
+				items={fluxPartsIn(settings)}
+				path="flux.parts"
+				itemSettings={FLUX_PART_SETTINGS}
+				hint="Puts one more part in the picture."
+				nameOf={partNameOf}
+				textOf={({ lines }) => `${lines} lines`}
+				sampleOf={(part) => <FluxPartSample {...part} colors={colors} />}
+				onItemsChange={(parts) => withParts(false, parts)}
+			/>
+
+			{!flux.dealsParts && (
+				<BackToAuto
+					hint="Drops these and lets the seed put parts in the picture again."
+					onClick={() => withParts(true, [])}
 				/>
 			)}
 		</>

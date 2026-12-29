@@ -462,6 +462,7 @@ What works: `size` 150 to 250 at 1920 wide, so names can be read; behind a page'
 
 Its own settings are in `carved`, shares of the whole unless it says otherwise:
 - The land: `scale`, `winding` (how far edges wander), `bunching` and `bunchCount` (steps gathered in bunches, with calm land between), `coloring` (`turns`, `height`, or `walls`, which leaves the tops alike).
+- Its edges: `angularity` (0 is smooth curves, 1 is cut straight from corner to corner, pillars too; 0.1 to 0.4 looks hand cut).
 - The walls: `depth` (of the shorter side; 0 is flat bands), `depthGrowth`, `fallAngle` (degrees, 90 is down), `spread` with `spreadX` and `spreadY` (walls lean out from that place, as towers do seen from above), `bandCount` (bands of the colors through every wall, as in rock).
 - The light: `darkness` (how dark walls get on their way down), `contrast` and `lightAngle`, `rimStrength` and `rimWidth` (the bright line along an edge), `shadowStrength` and `shadowLength`, `topShade`, `shadeColor`.
 - Its print: `roughness`, `wear` and `wearSize` (chips of lost ink), `fade`, `paperStrength` and `paperSize`, `sheetMargin` (bare paper round it), `tornEdge`, `sheetColor`. All at 0 is a clean picture.
@@ -477,6 +478,16 @@ What works: two quiet colors, one of them pale, and one strong color on a single
 - By hand: `pieces`, each an `id`, a `kind` (a start as above, or `stone`, which corals grow round), `x`, `y`, `size` and `turn`.
 
 What works: two or three colors, and one coral with room round it. `twist` near 1 or `boxiness: 1` each make another picture of it. Keyframe `grown` from 0 to 1, and it grows over the loop. A page with text on it wants `frame` or `small`.
+
+**Flux** (`kind: "flux"`) is hundreds of fine lines of light that burn towards white where they cross, worn and ghosted as on an old screen. The first color is the ground, the rest are the lights; on a light ground it's ink on paper. `variant` is `flare` (loops standing on the edge of a sun), `eclipse`, `whirlpool`, `curtains`, `net`, `fountain`, `strings` (each at every moment of its swing), `knot`, `meeting` (rings from two or three places), `lantern` (beams), `broken` (pictures torn off side by side), `magnet` (a field in a wind), `halo`, `globe` (a wire planet) or `warp` (stars rushing past), and the seed composes it: what's in it, where, how near and in which colors.
+
+Its own settings are in `flux`, shares of the whole unless it says otherwise:
+- Its light: `power` (0 to 2, the one that goes from calm to full), `burn` (how much adds up where lines cross), `bloom` (soft light round every line), `thickness` (next to usual); the pattern's own `count` is how many lines (5 is usual, 1 to 15).
+- Its age: `wear` (0 is clean lines) and `wearLength`, `washed` (how far black is from black), `ghostStrength`, `ghostCount`, `ghostShift` and `ghostAngle` (faint copies), `slip` and `slipCount` (bands of the picture slipped sideways, as on worn tape).
+- Behind it: `windStrength` and `windRoughness` (long faint lines blowing across), `dust`, and `twist` (radians, the whole picture wound round its middle).
+- By hand: `dealsParts: false` and `parts`, each an `id`, a `kind` (`sweep`, `rings`, `beam`, `slab`, `curtain`, `strings`, `knot`, `signal`, `magnet`, `orbit`, `loops`, `globe`, `streaks`), `x`, `y`, `size` (of the picture's shorter side), `angle` and `spread` in degrees, `bend`, `turns`, `lines`, `strength`, `hollow`, `uneven`, `colorNumber` and `endColorNumber` (2 is the first light), and `seenFrom` and `seenTo`, between which alone it's seen.
+
+What works: a nearly black ground, one pale light and one or two strong ones, and one thing larger than the rest, off the middle or half out of the picture. `flowShift` from 0 to 1 moves all of it, best over 12 s or more; keyframe `power` for a flash. For something behind text, `power` at 0.5 and `burn` at 0.2.
 
 **Circuit board** (`kind: "circuitBoard"`) is chips, pads and traces that each find their own way over a grid and never touch, with light running along them. The first color is the board, the second the traces, the third the pads and a few traces, the fourth the chips and the fifth the light; two colors are enough. `variant` is `board` (chips anywhere), `processor` or `round` (one in the middle, traces leading away), `modules` (chips in rows), `traces` (no chips), `bus` (everything from the left), `ribbon`, `vortex` (traces round the chip), `windings` (back and forth), `streets` (square corners), `honey` (six ways) or `calm` (a few traces); `size` is the way from one trace to the next in px (24 to 40 at 1920 wide), `count` the chips and `angle` turns the board. Its own settings are in `circuitBoard`:
 - The traces: `fullness`, `traceLength` (in steps), `straightness`, `togetherness` (how closely they keep to each other), `windings`, `corners` (`eighths`, `square`, `hex`), `cornerRounding`.

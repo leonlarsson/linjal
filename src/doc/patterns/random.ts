@@ -11,6 +11,7 @@ import { coralLook } from "./coral/coralStyles";
 import { DEFAULT_PATTERN } from "./defaults";
 import { engravingLook } from "./engraving/engravingLook";
 import { figuresLook } from "./figures/figures";
+import { fluxLook } from "./flux/fluxDeals";
 import { glassLightsLook } from "./glassLights/glassLayout";
 import { guillocheLook } from "./guilloche/guillocheLook";
 import { PATTERN_KINDS, patternKindOf } from "./kinds/kinds";
@@ -233,6 +234,10 @@ const withOwnLook = (
 
 	if (thrown.kind === "circuitBoard") {
 		return circuitLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+
+	if (thrown.kind === "flux") {
+		return fluxLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 
 	if (thrown.kind === "carved") {

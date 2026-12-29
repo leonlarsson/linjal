@@ -37,6 +37,9 @@ import {
 	placedFormsOf,
 } from "../engraving/engravingSettings";
 import { FIGURE_CARD_SETTINGS, placedFigureCardsOf } from "../figures/figureSettings";
+import { partNameOf } from "../flux/fluxDeals";
+import type { TFluxPart } from "../flux/fluxSchema";
+import { FLUX_PART_SETTINGS, placedFluxPartsOf } from "../flux/fluxSettings";
 import { GLASS_LIGHT_SETTINGS, placedGlassLightsOf } from "../glassLights/glassLightSettings";
 import {
 	BORDER_SETTINGS,
@@ -202,6 +205,8 @@ export const placedListsOf = (settings: TPatternSettings, picture = FULL_HD): IP
 			return [placedTuringOf(settings)];
 		case "circuitBoard":
 			return [placedCircuitOf(settings)];
+		case "flux":
+			return [placedFluxPartsOf(settings)];
 		case "carved":
 			return [placedPillarsOf(settings)];
 		case "coral":
@@ -330,6 +335,11 @@ const ITEM_LISTS: Record<
 		item: "Place",
 		itemOf: (item) => MAP_PIECE_NAMES[(item as TMapPiece).kind],
 		settings: MAP_PIECE_SETTINGS,
+	},
+	"flux.parts": {
+		item: "Part",
+		itemOf: (item) => partNameOf(item as TFluxPart),
+		settings: FLUX_PART_SETTINGS,
 	},
 	"carved.pillars": {
 		item: "Pillar",

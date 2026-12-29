@@ -16,6 +16,7 @@ import { coral } from "./coral/coral";
 import { ditherIn } from "./dither/dither";
 import { engravingIn } from "./engraving/engraving";
 import { figures as figuresDrawn } from "./figures/figures";
+import { flux } from "./flux/flux";
 import { clipOf, clippedToBox, frameShapes } from "./frame";
 import { glassLights as glassLightsDrawn } from "./glassLights/glassLights";
 import { grownIn } from "./growth/grown";
@@ -134,6 +135,7 @@ const OTHERS: Partial<Record<TPatternKind, (options: TPattern, wrap?: IWrap) => 
 	turing: turingDrawn,
 	circuitBoard,
 	coral,
+	flux,
 	carved,
 	map,
 };

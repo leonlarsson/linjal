@@ -1,0 +1,43 @@
+{
+	"name": "Totality",
+	"note": "A black disk with all of its light behind it.",
+	"v": 30,
+	"pattern": {
+		"kind": "flux",
+		"variant": "eclipse",
+		"seed": 1,
+		"colors": [
+			"#07090d",
+			"#ffffff",
+			"#8fa3bd",
+			"#4a5a74"
+		],
+		"flux": {
+			"washed": 0.15
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

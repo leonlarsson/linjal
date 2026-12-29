@@ -43,6 +43,7 @@ import { CORAL_GROUPS } from "../coral/coralSettings";
 import { DITHER_GROUPS } from "../dither/ditherSettings";
 import { ENGRAVING_GROUPS } from "../engraving/engravingSettings";
 import { FIGURES_GROUPS } from "../figures/figureSettings";
+import { FLUX_GROUPS } from "../flux/fluxSettings";
 import { GLASS_LIGHT_GROUPS } from "../glassLights/glassLightSettings";
 import { GROWTH_GROUPS } from "../growth/growthSettings";
 import { GUILLOCHE_GROUPS } from "../guilloche/guillocheSettings";
@@ -91,6 +92,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	readouts: READOUTS_GROUPS,
 	figures: FIGURES_GROUPS,
 	coral: CORAL_GROUPS,
+	flux: FLUX_GROUPS,
 	carved: CARVED_GROUPS,
 	map: MAP_GROUPS,
 	circuitBoard: CIRCUIT_GROUPS,
@@ -147,6 +149,7 @@ export const OWN_KEYS = [
 	"readouts",
 	"figures",
 	"coral",
+	"flux",
 	"carved",
 	"map",
 	"circuitBoard",

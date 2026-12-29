@@ -504,6 +504,9 @@ A land is a height at every place (`CARVED_LANDS`), cut at `count` levels; each 
 `cutterOf()` draws a step and knows nothing of lands, so a pillar is cut by it too: anything with an outline can be.
 A new land is an id in `CARVED_STYLES` and an entry in `CARVED_LANDS`; it has to be smooth, or its walls show kinks.
 
+The land is read on a grid, and an edge is a curve through where it crosses (`curvedThrough()`).
+`angularity` reads it at fewer places and leaves the curve out; which side of an edge is higher is asked of that same grid, or walls would face the wrong way.
+
 Walls are drawn from the far one to the near one (`near`), in pieces that each have one gradient.
 A piece's gradient starts from the line between its two ends, so the next piece's shade is the same where they meet, and it laps over that one by a pixel only.
 A wall starts a little under its top, or what's below shows as a line between the two.
@@ -523,6 +526,21 @@ A coral has at most `MOST_POINTS`, past which its folds are made wider.
 What starts to grow is `bedOf()`: a style (`CORALS`) says from what and where, `pieces` come first, and a stone a coral started round is a hole in it.
 The bed is kept for the last few patterns (`bedFor()`), by the settings it's grown from: one that only changes how it's drawn belongs outside that key.
 Ripples and sway move what's drawn, never what's grown.
+
+## Flux
+
+Where: `doc/patterns/flux/flux.ts`, `doc/patterns/flux/partRays.ts`, `doc/patterns/flux/light.ts`.
+
+A Flux is a list of parts, each lines of light: a style (`FLUX_SCENES`) only says what a seed deals, and `fluxPartsIn()` gives those or somebody's own.
+`DRAWN` has a function to a part's kind, which gives its lines and knows nothing of how they're drawn; `makeLight()` wears them, ghosts them and draws them, and knows nothing of what they are.
+Adding a kind of part is an id in `FLUX_PARTS`, a function in `DRAWN`, its name and what a new one starts with in `fluxDeals.ts`, and its small picture.
+
+Light adds up without a blur: lines are dealt into sheets (`burn` says how many) that are blended one onto the other, and in a sheet lines alike in color, strength and width are one shape.
+On a light ground it's ink instead: sheets multiply, and what fades goes to white.
+A line is worn mostly by a place of its own in the noise. Worn by where it lies alone, lines side by side break off together and it reads as blocks.
+Places are counted from the picture's corner until they're drawn, so the noise falls alike wherever the pattern is.
+In a sheet the dim lies under the bright, always in one order, and each shape is named by its light: that's how it's the same shape from frame to frame.
+What's outside the picture isn't worn or drawn, but takes its turn all the same: what's random is by a line's number.
 
 ## Circuit board
 

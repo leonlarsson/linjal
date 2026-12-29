@@ -1,7 +1,7 @@
 {
 	"name": "Tower Blocks",
 	"note": "Blocks that lean out from one place, as towers do from right above.",
-	"v": 30,
+	"v": 31,
 	"pattern": {
 		"kind": "carved",
 		"variant": "blocks",

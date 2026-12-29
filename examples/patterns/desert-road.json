@@ -1,7 +1,7 @@
 {
 	"name": "Desert Road",
 	"note": "One color goes over to the next all the way up out of a canyon.",
-	"v": 30,
+	"v": 31,
 	"pattern": {
 		"kind": "carved",
 		"variant": "canyon",

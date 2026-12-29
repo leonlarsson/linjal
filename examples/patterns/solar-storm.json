@@ -1,0 +1,44 @@
+{
+	"name": "Solar storm",
+	"note": "One great arch of light on the edge of a sun.",
+	"v": 30,
+	"pattern": {
+		"kind": "flux",
+		"variant": "flare",
+		"seed": 10,
+		"colors": [
+			"#0b0a09",
+			"#e6e0c0",
+			"#e4541a",
+			"#9fc4b4"
+		],
+		"flux": {
+			"power": 1.1,
+			"ghostStrength": 0.5
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

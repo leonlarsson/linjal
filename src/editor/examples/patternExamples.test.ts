@@ -177,11 +177,11 @@ describe("the moving pattern examples", () => {
 
 			for (const share of [0.2, 0.55, 0.85]) {
 				const time = share * motion.duration;
-				// A dither has a shape to each size of dot, and a Carved one to each stretch of wall.
-				// How many can differ from frame to frame: which colors and steps there are can't.
-				const isSized = ["dither", "carved"].includes(settings.kind);
+				// A dither has a shape to each size of dot, Flux to each strength of light, Carved to each stretch of wall.
+				// One of those can be empty for a frame: a color can't.
+				const isSized = ["dither", "flux", "carved"].includes(settings.kind);
 				const namesAt = (at: number) => {
-					const names = shapesAt(at).map((shape) => shape.name);
+					const names = shapesAt(at).map(({ name }) => name.replace(/^Light .*/, "Light"));
 
 					return isSized ? [...new Set(names)] : names;
 				};

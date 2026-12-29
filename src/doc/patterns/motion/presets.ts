@@ -238,19 +238,21 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 																							? "Waves go through the ridges, which swell and sway."
 																							: kind === "map"
 																								? "Planes, ships and trains set out, the weather goes over, and what climbs or scans does."
-																								: kind === "carved"
-																									? "The land moves under its steps, and every wall goes along."
-																									: kind === "coral"
-																										? "Waves go through its folds, and the water moves it about."
-																										: kind === "figures"
-																											? "The figure turns, folds or rises and falls, and comes back to where it was."
-																											: kind === "readouts"
-																												? "Every instrument runs: sweeps go round, pendulums swing, and what's written follows."
-																												: kind === "ascii"
-																													? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
-																													: kind === "glassLights"
-																														? "Light runs round every rim, and the pieces of glass float about."
-																														: "Its ripples, stripes or light travel on.",
+																								: kind === "flux"
+																									? "Light runs outward and round, strings swing, and the wear drifts along the lines."
+																									: kind === "carved"
+																										? "The land moves under its steps, and every wall goes along."
+																										: kind === "coral"
+																											? "Waves go through its folds, and the water moves it about."
+																											: kind === "figures"
+																												? "The figure turns, folds or rises and falls, and comes back to where it was."
+																												: kind === "readouts"
+																													? "Every instrument runs: sweeps go round, pendulums swing, and what's written follows."
+																													: kind === "ascii"
+																														? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
+																														: kind === "glassLights"
+																															? "Light runs round every rim, and the pieces of glass float about."
+																															: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			lengthFor: (settings) =>
 				settings.kind === "nuIndustrial"
@@ -282,7 +284,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 															? 20
 															: ["scanlines", "growth"].includes(settings.kind)
 																? 8
-																: ["splitColor", "lightBars", "glassLights"].includes(settings.kind)
+																: ["splitColor", "lightBars", "glassLights", "flux"].includes(
+																			settings.kind,
+																		)
 																	? 12
 																	: null,
 			whyOff: whyNoFlow,

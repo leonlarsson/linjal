@@ -38,6 +38,13 @@ const DEALT: Partial<Record<TPatternSettings["kind"], IDealt>> = {
 		goesByStyle: false,
 		goesByCount: false,
 	},
+	flux: {
+		group: "flux",
+		deals: "dealsParts",
+		list: "parts",
+		goesByStyle: true,
+		goesByCount: false,
+	},
 	carved: {
 		group: "carved",
 		deals: "dealsPillars",

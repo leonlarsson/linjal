@@ -1,7 +1,7 @@
 {
 	"name": "Red Pillar",
 	"note": "Plaster walls that wind into the dark on a torn sheet, and one red thing among them.",
-	"v": 30,
+	"v": 31,
 	"pattern": {
 		"kind": "carved",
 		"variant": "winding",
