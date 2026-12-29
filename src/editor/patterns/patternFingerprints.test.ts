@@ -91,6 +91,7 @@ import { TURING_PLACE_SETTINGS } from "#/doc/patterns/turing/turingSettings";
 import { WeaveSchema } from "#/doc/patterns/weave/weaveSchema";
 import type { TEase } from "#/doc/schema/animation";
 import { PaintSchema } from "#/doc/schema/paint";
+import { inThisPart, itOnce } from "#/testParts";
 
 import { PATTERN_EXAMPLES } from "../examples/patternExamples";
 
@@ -8899,13 +8900,13 @@ const byKind = <T>(all: T[], pictureOf: (one: T) => IPatternPicture): [string, T
 };
 
 describe("what links draw", () => {
-	it("is taken again the same way each time", () => {
+	itOnce("is taken again the same way each time", () => {
 		const [, picture] = PICTURES[0];
 		expect(fingerprintOf(picture)).toBe(fingerprintOf(picture));
 	});
 
 	// The fingerprints can't see this.
-	it("shades a Facets pattern the same each time it's made", () => {
+	itOnce("shades a Facets pattern the same each time it's made", () => {
 		const picture: IPatternPicture = {
 			settings: { ...DEFAULT_PATTERN, kind: "triangles", coloring: "facets", seed: 4242 },
 			grid: DEFAULT_GRID,
@@ -8922,7 +8923,7 @@ describe("what links draw", () => {
 		expect(colorsOf()).not.toEqual(first);
 	});
 
-	it.each(VERSION_1_LINKS)(
+	it.each(inThisPart(VERSION_1_LINKS))(
 		"from version 1 draw %s as they did, alone and as a grid's tile",
 		(_name, pattern, alone, asTile) => {
 			expect(fingerprintOf(openedVersion1(pattern, false))).toBe(alone);
@@ -8931,38 +8932,42 @@ describe("what links draw", () => {
 	);
 
 	it.each(
-		(
-			[
-				[2, VERSION_2_GRIDS],
-				[3, VERSION_3_GRIDS],
-				[4, VERSION_4_GRIDS],
-				[5, VERSION_5_GRIDS],
-				[6, VERSION_6_GRIDS],
-				[7, VERSION_7_GRIDS],
-				[8, VERSION_8_GRIDS],
-				[9, VERSION_9_GRIDS],
-				[10, VERSION_10_GRIDS],
-				[11, VERSION_11_GRIDS],
-				[12, VERSION_12_GRIDS],
-				[13, VERSION_13_GRIDS],
-				[14, VERSION_14_GRIDS],
-				[15, VERSION_15_GRIDS],
-				[16, VERSION_16_GRIDS],
-				[17, VERSION_17_GRIDS],
-				[18, VERSION_18_GRIDS],
-				[19, VERSION_19_GRIDS],
-				[20, VERSION_20_GRIDS],
-				[21, VERSION_21_GRIDS],
-				[22, VERSION_22_GRIDS],
-				[23, VERSION_23_GRIDS],
-				[24, VERSION_24_GRIDS],
-				[25, VERSION_25_GRIDS],
-				[26, VERSION_26_GRIDS],
-				[27, VERSION_27_GRIDS],
-				[28, VERSION_28_GRIDS],
-				[29, VERSION_29_GRIDS],
-			] as const
-		).flatMap(([v, grids]) => grids.map(([seed, fingerprint]) => [v, seed, fingerprint] as const)),
+		inThisPart(
+			(
+				[
+					[2, VERSION_2_GRIDS],
+					[3, VERSION_3_GRIDS],
+					[4, VERSION_4_GRIDS],
+					[5, VERSION_5_GRIDS],
+					[6, VERSION_6_GRIDS],
+					[7, VERSION_7_GRIDS],
+					[8, VERSION_8_GRIDS],
+					[9, VERSION_9_GRIDS],
+					[10, VERSION_10_GRIDS],
+					[11, VERSION_11_GRIDS],
+					[12, VERSION_12_GRIDS],
+					[13, VERSION_13_GRIDS],
+					[14, VERSION_14_GRIDS],
+					[15, VERSION_15_GRIDS],
+					[16, VERSION_16_GRIDS],
+					[17, VERSION_17_GRIDS],
+					[18, VERSION_18_GRIDS],
+					[19, VERSION_19_GRIDS],
+					[20, VERSION_20_GRIDS],
+					[21, VERSION_21_GRIDS],
+					[22, VERSION_22_GRIDS],
+					[23, VERSION_23_GRIDS],
+					[24, VERSION_24_GRIDS],
+					[25, VERSION_25_GRIDS],
+					[26, VERSION_26_GRIDS],
+					[27, VERSION_27_GRIDS],
+					[28, VERSION_28_GRIDS],
+					[29, VERSION_29_GRIDS],
+				] as const
+			).flatMap(([v, grids]) =>
+				grids.map(([seed, fingerprint]) => [v, seed, fingerprint] as const),
+			),
+		),
 	)(
 		"from version %i keep what a grid of seed %i throws, from the kinds there were then",
 		(v, seed, fingerprint) => {
@@ -8989,28 +8994,31 @@ describe("what links draw", () => {
 		},
 	);
 
-	it.each(VERSION_13_WAVES)("from version 13 draw a land of %s as they did", (_name, land, was) => {
-		const settings = { variant: "waves", size: 60, count: 14, flowShift: 0.1, stray: 0.4 };
-		const link = Buffer.from(
-			JSON.stringify({
-				v: 13,
-				pattern: { kind: "ridgelines", ...settings, ridgelines: { landforms: [], ...land } },
-				width: 480,
-				height: 360,
-			}),
-		).toString("base64url");
-		const opened = patternFromLink(link, one("", {})[1]);
-		expect(opened && fingerprintOf(opened)).toBe(was);
-	});
+	it.each(inThisPart(VERSION_13_WAVES))(
+		"from version 13 draw a land of %s as they did",
+		(_name, land, was) => {
+			const settings = { variant: "waves", size: 60, count: 14, flowShift: 0.1, stray: 0.4 };
+			const link = Buffer.from(
+				JSON.stringify({
+					v: 13,
+					pattern: { kind: "ridgelines", ...settings, ridgelines: { landforms: [], ...land } },
+					width: 480,
+					height: 360,
+				}),
+			).toString("base64url");
+			const opened = patternFromLink(link, one("", {})[1]);
+			expect(opened && fingerprintOf(opened)).toBe(was);
+		},
+	);
 
-	it("were taken for this version of the generator", () => {
+	itOnce("were taken for this version of the generator", () => {
 		expect(
 			PATTERN_LINK_VERSION,
 			"PATTERN_LINK_VERSION went up: take the fingerprints again for the new version",
 		).toBe(FINGERPRINTS_VERSION);
 	});
 
-	it.each(byKind(PICTURES, ([, picture]) => picture))(
+	it.each(byKind(inThisPart(PICTURES), ([, picture]) => picture))(
 		"%s stays as it was for this version of the generator",
 		{ timeout: 180_000 },
 		(_kind, pictures) => {
@@ -9029,7 +9037,7 @@ describe("what links draw", () => {
 		},
 	);
 
-	it("repeats as it did, for each kind that can", { timeout: 60_000 }, () => {
+	itOnce("repeats as it did, for each kind that can", { timeout: 60_000 }, () => {
 		const now = Object.fromEntries(REPEATING.map(([name, picture]) => [name, takenOf(picture)]));
 
 		if (process.env.FINGERPRINTS) {
@@ -9044,7 +9052,7 @@ describe("what links draw", () => {
 		}
 	});
 
-	it.each(byKind(MOVING, ([, held]) => movingAt(held, MOMENTS[0])))(
+	it.each(byKind(inThisPart(MOVING), ([, held]) => movingAt(held, MOMENTS[0])))(
 		"%s moves as it did, at moments through each moving link's loop",
 		{ timeout: 180_000 },
 		(_kind, links) => {
@@ -9074,12 +9082,12 @@ describe("what links draw", () => {
 		},
 	);
 
-	it("has a moving link for every fingerprint of one", () => {
+	itOnce("has a moving link for every fingerprint of one", () => {
 		const now = new Set(MOVING.flatMap(([name]) => MOMENTS.map((share) => `${name} at ${share}`)));
 		expect(Object.keys(MOVING_FINGERPRINTS).filter((name) => !now.has(name))).toEqual([]);
 	});
 
-	it("has a moving link for every setting that takes keyframes", () => {
+	itOnce("has a moving link for every setting that takes keyframes", () => {
 		const moved = new Set(
 			MOVING.flatMap(([, { motion }]) =>
 				(motion as { tracks: { property: string }[] }).tracks.map((track) =>
