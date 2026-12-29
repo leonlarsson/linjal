@@ -4,7 +4,6 @@ import type { TMarbledPaint } from "#/doc/schema/marbled";
 import { invert, multiply, scaleOf, type TMatrix } from "#/lib/math";
 
 import { spareCanvas } from "./context";
-import { type IInkLevel, newInkPace } from "./inkPace";
 
 /**
  * A marbled sheet drawn by the graphics card, each pixel taken back to the drop its ink came from.
@@ -43,6 +42,8 @@ uniform bool isRough;
 /** How far apart a pixel's two sides lay on the water before it was combed, in pixels. */
 float maxStretch = 0.0;
 const float STREAKED = 10.0;
+/** Whether an edge with light on one side and shade on the other runs through the pixel. */
+bool isOnLitEdge = false;
 out vec4 color;
 
 const float TAU = 6.283185307179586;
@@ -194,6 +195,7 @@ vec4 inkOnSheet(vec2 start) {
 					rim *= 1.0 - exp(-off / rimLook.y);
 				}
 				if (relief.x > 0.0) {
+					isOnLitEdge = isOnLitEdge || off < pixelSize;
 					lit -= (deep <= 0.0 ? -1.0 : 1.0) * dot(grows, light) / steep * exp(-off / relief.y);
 				}
 				float shows = 0.0;
@@ -225,6 +227,7 @@ vec4 inkOnSheet(vec2 start) {
 			rim *= 1.0 - exp(-off / rimLook.y);
 		}
 		if (relief.x > 0.0) {
+			isOnLitEdge = isOnLitEdge || off < pixelSize;
 			lit -= (isIn ? -1.0 : 1.0) * dot(grows, light) / steep * exp(-off / relief.y);
 		}
 		if (isIn) {
@@ -281,8 +284,9 @@ void main() {
 		);
 		sum += inkOnSheet((toSheet * vec3(pixel + off, 1.0)).xy);
 	}
-	// Streaks finer than a pixel show as dots unless they're looked at in many places.
-	int more = maxStretch > STREAKED && !isRough ? 3 * taps : 0;
+	// Streaks finer than a pixel show as dots unless they're looked at in many places, and lit edges as steps.
+	bool isFine = maxStretch > STREAKED || (isOnLitEdge && taps < 4);
+	int more = isFine && !isRough ? 3 * taps : 0;
 	for (int i = 0; i < more; i++) {
 		vec2 off = fract((float(i) + 0.5) * vec2(0.7548777, 0.5698403)) - 0.5;
 		sum += inkOnSheet((toSheet * vec3(pixel + off, 1.0)).xy);
@@ -290,19 +294,12 @@ void main() {
 	color = sum / float(taps + more);
 }`;
 
-interface ITimer {
-	TIME_ELAPSED_EXT: number;
-	GPU_DISJOINT_EXT: number;
-}
-
 interface IBench {
 	canvas: HTMLCanvasElement;
 	gl: WebGL2RenderingContext;
 	program: WebGLProgram;
 	/** The browser has no graphics card to draw with, and works it out itself. */
 	isWithoutCard: boolean;
-	/** Tells how long the card takes; not every browser has it. */
-	timer: ITimer | null;
 	at: (name: string) => WebGLUniformLocation | null;
 	largest: number;
 	/** The steps the graphics card holds now, and the picture that's on the canvas. */
@@ -378,18 +375,13 @@ const newBench = (): IBench | null => {
 	// biome-ignore lint/correctness/useHookAtTopLevel: it isn't a hook of React, only named like one.
 	gl.useProgram(program);
 	gl.disable(gl.BLEND);
-	const timer = gl.getExtension("EXT_disjoint_timer_query_webgl2") as ITimer | null;
 	const known = new Map<string, WebGLUniformLocation | null>();
-
-	timed = [];
-	unfinished = [];
 
 	return {
 		canvas,
 		gl,
 		program,
 		isWithoutCard,
-		timer,
 		at: (name) => {
 			if (!known.has(name)) {
 				known.set(name, gl.getUniformLocation(program, name));
@@ -431,106 +423,23 @@ const FEWEST_LOOKS = 4;
 
 /** The share of the pixels each way that's drawn while it plays where there's no card. */
 const FINENESS_WITHOUT_CARD = 0.35;
-/** Where a browser doesn't tell how long a sheet took, a card is behind with so many older than so many ms. */
-const [FRAMES_BEHIND, LONG_AGO] = [3, 24];
-/** So many sheets are timed at once at most. */
-const MOST_TIMED = 8;
+/**
+ * How many places in a pixel are looked at while it plays. It's the same on every card, however slow:
+ * a look that comes and goes is seen at once, and fewer frames hardly are.
+ */
+const LOOKS_WHILE_PLAYING = 2;
 
 /** `quick` while it changes, `shown` once it rests on the page, `full` in a file. */
 export type TInkCare = "quick" | "shown" | "full";
 
 let care: TInkCare = "full";
-const pace = newInkPace();
-/** The sheets that the card hasn't said it's done with. */
-let timed: { query: WebGLQuery; level: IInkLevel }[] = [];
-let unfinished: { sync: WebGLSync; since: number }[] = [];
-
-/** How many of the pixels each way a sheet is drawn with: all, but where it plays on a slow card. */
-export const finenessNow = () => {
-	if (care !== "quick") {
-		return 1;
-	}
-
-	return bench?.isWithoutCard ? FINENESS_WITHOUT_CARD : pace.levelNow().fineness;
-};
-
-/** Hands on how long the sheets took that the card is done with. */
-const readTimes = (gl: WebGL2RenderingContext, timer: ITimer) => {
-	const isTrue = !gl.getParameter(timer.GPU_DISJOINT_EXT);
-
-	while (timed.length > 0 && gl.getQueryParameter(timed[0].query, gl.QUERY_RESULT_AVAILABLE)) {
-		const [{ query, level }] = timed;
-		timed = timed.slice(1);
-
-		if (isTrue) {
-			pace.add(gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6, level);
-		}
-
-		gl.deleteQuery(query);
-	}
-};
-
-const forgetUnfinished = (gl: WebGL2RenderingContext) => {
-	for (const { sync } of unfinished) {
-		gl.deleteSync(sync);
-	}
-
-	unfinished = [];
-};
-
-/** Draws a sheet that plays, and sees how long the card takes, so the next are as fine as there's time for. */
-const drawTimed = (has: IBench, level: IInkLevel, draw: () => void) => {
-	const { gl, timer } = has;
-
-	if (timer) {
-		readTimes(gl, timer);
-		const query = timed.length < MOST_TIMED ? gl.createQuery() : null;
-
-		if (!query) {
-			return draw();
-		}
-
-		gl.beginQuery(timer.TIME_ELAPSED_EXT, query);
-		draw();
-		gl.endQuery(timer.TIME_ELAPSED_EXT);
-		timed = [...timed, { query, level }];
-
-		return;
-	}
-
-	const now = performance.now();
-	unfinished = unfinished.filter(({ sync }) => {
-		const isDone = gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.SIGNALED;
-
-		if (isDone) {
-			gl.deleteSync(sync);
-		}
-
-		return !isDone;
-	});
-
-	if (unfinished.filter(({ since }) => now - since > LONG_AGO).length >= FRAMES_BEHIND) {
-		pace.fallBehind();
-		forgetUnfinished(gl);
-	}
-
-	draw();
-	const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-
-	if (sync) {
-		unfinished = [...unfinished, { sync, since: now }];
-	}
-};
+/** How many of the pixels each way a sheet is drawn with: all, but where it plays without a card. */
+export const finenessNow = () =>
+	care === "quick" && bench?.isWithoutCard ? FINENESS_WITHOUT_CARD : 1;
 
 /** Has sheets drawn with so much care until it's told otherwise. */
 export const drawWithCare = (now: TInkCare) => {
 	care = now;
-
-	// A card that couldn't be timed gets another chance each time a sheet rests.
-	if (now === "shown" && bench && !bench.timer) {
-		pace.startOver();
-		forgetUnfinished(bench.gl);
-	}
 };
 
 /** Whether it's a file that's drawn now, not something on the page. */
@@ -592,10 +501,11 @@ export const marbledByShader = (
 	);
 	const work = count * width * height;
 	const [worth, least] = worthNow(has.isWithoutCard);
-	const playing = care === "quick" && !has.isWithoutCard ? pace.levelNow() : null;
 	const taps =
-		playing?.looks ?? [16, 8, 4, 2].find((one) => one <= least || work * one < worth) ?? 1;
-	gl.uniform1i(at("isRough"), Number(playing ? playing.looks < FEWEST_LOOKS : least === 1));
+		care === "quick" && !has.isWithoutCard
+			? LOOKS_WHILE_PLAYING
+			: ([16, 8, 4, 2].find((one) => one <= least || work * one < worth) ?? 1);
+	gl.uniform1i(at("isRough"), Number(care === "quick" && has.isWithoutCard));
 	gl.uniform1i(at("count"), count);
 	gl.uniform1f(at("high"), canvas.height);
 	gl.uniformMatrix3fv(at("toSheet"), false, asMat3(toSheet));
@@ -622,18 +532,10 @@ export const marbledByShader = (
 	gl.enable(gl.SCISSOR_TEST);
 	const rows = Math.max(Math.floor(WORK_AT_ONCE / Math.max(count * width * taps, 1)), 16);
 
-	const draw = () => {
-		for (let y = 0; y < height; y += rows) {
-			gl.scissor(0, canvas.height - Math.min(y + rows, height), width, Math.min(rows, height - y));
-			gl.drawArrays(gl.TRIANGLES, 0, 3);
-			gl.flush();
-		}
-	};
-
-	if (playing) {
-		drawTimed(has, playing, draw);
-	} else {
-		draw();
+	for (let y = 0; y < height; y += rows) {
+		gl.scissor(0, canvas.height - Math.min(y + rows, height), width, Math.min(rows, height - y));
+		gl.drawArrays(gl.TRIANGLES, 0, 3);
+		gl.flush();
 	}
 
 	if (gl.isContextLost()) {
