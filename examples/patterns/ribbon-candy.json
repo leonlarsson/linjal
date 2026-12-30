@@ -1,0 +1,44 @@
+{
+	"name": "Ribbon Candy",
+	"note": "Four striped ribbons that wave through each other, with a new color at every crossing.",
+	"v": 36,
+	"pattern": {
+		"kind": "midCentury",
+		"angle": 0,
+		"variant": "ribbons",
+		"seed": 21,
+		"count": 4,
+		"colors": [
+			"#fdf6ea",
+			"#1899a8",
+			"#f28a6a",
+			"#f7c948",
+			"#17465a",
+			"#bfe0d8"
+		]
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0.0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16.0,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

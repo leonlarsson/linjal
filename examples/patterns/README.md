@@ -142,6 +142,13 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Two moons](https://linjal.app/patterns/light-bars/two-moons)** (Light bars, Bloom, 14 s): Hoops round two middles, each running its colors the other way.
 - **[Venetian](https://linjal.app/patterns/light-bars/venetian)** (Light bars, Side by side, 16 s): Cuts slice every bar like a blind, and step along from one to the next.
 - **[Wrung light](https://linjal.app/patterns/light-bars/wrung-light)** (Light bars, Side by side, 18 s): Twist turns each bar a little further than the last, so a flat row folds over itself.
+- **[Breakfast Table](https://linjal.app/patterns/mid-century/breakfast-table)** (Mid-century, Mix, 12 s): A ribbon, an arch, a sun and a leaf of cut paper that slide over each other.
+- **[Night Leaves](https://linjal.app/patterns/mid-century/night-leaves)** (Mid-century, Leaves): Leaves in one ink on paper, light where they pass the horizon.
+- **[Pink Moon](https://linjal.app/patterns/mid-century/pink-moon)** (Mid-century, Hills, 16 s): Blue hills under a large pale moon, all of it drifting a little.
+- **[Ribbon Candy](https://linjal.app/patterns/mid-century/ribbon-candy)** (Mid-century, Ribbons, 16 s): Four striped ribbons that wave through each other, with a new color at every crossing.
+- **[Rumpus Room](https://linjal.app/patterns/mid-century/rumpus-room)** (Mid-century, Atomic, 12 s): Boomerangs, stars and a target that hang in the air and sway.
+- **[Stacking Toys](https://linjal.app/patterns/mid-century/stacking-toys)** (Mid-century, Totem): Half circles, eyes and rings in two tall stacks, one by day and one by night.
+- **[Sunny Side](https://linjal.app/patterns/mid-century/sunny-side)** (Mid-century, Arches): One huge arch in bands of yellow, with smaller ones and rolling bands cut off behind it.
 - **[Deep water](https://linjal.app/patterns/glass-lights/deep-water)** (Glass lights, Planet, 18 s): Film lets a bubble glow right through, and the whole of it becomes a world.
 - **[Double moon](https://linjal.app/patterns/glass-lights/double-moon)** (Glass lights, Loose, 18 s): Two bubbles placed by hand, each running its light the other way.
 - **[Edge of day](https://linjal.app/patterns/glass-lights/edge-of-day)** (Glass lights, Horizon, 20 s): A bubble so large that only its edge is in the picture, like a sunrise seen from far up.

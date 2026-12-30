@@ -121,6 +121,8 @@ export interface IPlacedList extends IItemList {
 		| "carvedPillars"
 		| "blackHoles"
 		| "foldedScreens"
+		| "midCenturyPieces"
+		| "midCenturyCuts"
 		| "wireThings"
 		| "inkTouches"
 		| "mapPieces"

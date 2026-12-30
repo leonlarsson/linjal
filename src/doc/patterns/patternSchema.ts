@@ -23,6 +23,7 @@ import { HeatSchema } from "./heatMap/heatSchema";
 import { LightBarsSchema } from "./lightBars/lightBarSchema";
 import { MapSchema } from "./map/mapSchema";
 import { MarblingSchema } from "./marbling/marblingSchema";
+import { MidCenturySchema } from "./midCentury/midCenturySchema";
 import { NuIndustrialSchema } from "./nuIndustrial/nuIndustrialSchema";
 import { OneLineSchema } from "./oneLine/oneLineSchema";
 import { OpArtSchema } from "./opArt/opArtSchema";
@@ -98,6 +99,7 @@ export const PATTERN_KIND_IDS = [
 	"carved",
 	"blackHole",
 	"folded",
+	"midCentury",
 	"marbling",
 	"map",
 	"wireframe",
@@ -307,6 +309,7 @@ export const PatternSchema = z.object({
 	carved: CarvedSchema.prefault({}),
 	blackHole: BlackHoleSchema.prefault({}),
 	folded: FoldedSchema.prefault({}),
+	midCentury: MidCenturySchema.prefault({}),
 	marbling: MarblingSchema.prefault({}),
 	map: MapSchema.prefault({}),
 	/**

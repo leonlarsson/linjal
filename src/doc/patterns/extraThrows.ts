@@ -109,6 +109,8 @@ export const NEVER_THROWN: Record<string, string> = {
 	"botanical.growth": UNFINISHED,
 	"botanical.breeze": MOVES,
 	"folded.openReach": MOVES,
+	"midCentury.drift": MOVES,
+	"midCentury.sway": MOVES,
 	"wireframe.zoom": "Every style throws its things at sizes that suit it already.",
 	"wireframe.tilt": PICKED,
 	"wireframe.turn": PICKED,

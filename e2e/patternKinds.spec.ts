@@ -1,3 +1,5 @@
+import type { TMidCentury } from "#/doc/patterns/midCentury/midCenturySchema";
+
 import { expect, pickPatternKind, read, test } from "./editor";
 import { keptPattern, onCleanPatternsPage } from "./patternPages";
 
@@ -281,4 +283,42 @@ test("One line keeps to its room by Thickness, draws a shape, is drawn and taken
 		return edges.length > 20 && left.size === 0 ? "one line" : `${left.size} edges apart`;
 	});
 	expect(walked).toBe("one line");
+});
+
+test("Mid-century's shapes are added, dragged on the picture and taken away", async ({ page }) => {
+	const picture = {
+		v: 36,
+		pattern: { kind: "midCentury", variant: "hills", count: 4, angle: 0 },
+		width: 960,
+		height: 540,
+	};
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const own = async () => (await keptPattern(page)).pattern?.midCentury as TMidCentury;
+
+	await page.getByRole("button", { name: "Add shape" }).click();
+	await page.getByRole("menuitem", { name: "Star" }).click();
+	// What the style laid out stays, and is a list of one's own from then on.
+	await expect.poll(async () => (await own()).dealsPieces).toBe(false);
+	const { pieces } = await own();
+	const last = pieces[pieces.length - 1];
+	expect(last.shape).toBe("star");
+
+	const handle = page.getByRole("button", { name: "Star on the picture" });
+	const box = await handle.boundingBox();
+
+	if (!box) {
+		throw new Error("The new star has no handle.");
+	}
+
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 30, { steps: 5 });
+	await page.mouse.up();
+	await expect
+		.poll(async () => (await own()).pieces.find(({ id }) => id === last.id)?.x)
+		.toBeGreaterThan(last.x);
+
+	await page.getByRole("button", { name: `Remove star ${pieces.length}` }).click();
+	await expect.poll(async () => (await own()).pieces.length).toBe(pieces.length - 1);
 });

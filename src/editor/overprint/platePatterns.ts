@@ -370,6 +370,18 @@ export const PLATE_PATTERNS: IPlatePattern[] = [
 		count: 120,
 		marbling: { ...DEFAULT_PATTERN.marbling, hollowShare: 1, ringCount: 9 },
 	}),
+	plate("cut-paper", "Cut paper", "bold", {
+		kind: "midCentury",
+		variant: "leaves",
+		count: 5,
+		midCentury: DEFAULT_PATTERN.midCentury,
+	}),
+	plate("ribbons", "Ribbons", "bold", {
+		kind: "midCentury",
+		variant: "ribbons",
+		count: 3,
+		midCentury: DEFAULT_PATTERN.midCentury,
+	}),
 	plate("circuit", "Circuit", "lines", {
 		kind: "circuitBoard",
 		variant: "vortex",

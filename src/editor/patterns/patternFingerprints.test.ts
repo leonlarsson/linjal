@@ -49,6 +49,11 @@ import { MapSchema } from "#/doc/patterns/map/mapSchema";
 import { MAP_PIECE_SETTINGS } from "#/doc/patterns/map/mapSettings";
 import { InkTouchSchema } from "#/doc/patterns/marbling/marblingSchema";
 import { INK_TOUCH_SETTINGS } from "#/doc/patterns/marbling/marblingSettings";
+import { MidCenturySchema } from "#/doc/patterns/midCentury/midCenturySchema";
+import {
+	MID_CENTURY_CUT_SETTINGS,
+	MID_CENTURY_PIECE_SETTINGS,
+} from "#/doc/patterns/midCentury/midCenturySettings";
 import { isKeyframable, settingsAt, settingValue } from "#/doc/patterns/motion/patternMotion";
 import { NuIndustrialSchema } from "#/doc/patterns/nuIndustrial/nuIndustrialSchema";
 import { OneLineSchema } from "#/doc/patterns/oneLine/oneLineSchema";
@@ -115,7 +120,7 @@ import {
 	patternToLink,
 } from "./patternLink";
 
-const FINGERPRINTS_VERSION = 35;
+const FINGERPRINTS_VERSION = 36;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -579,6 +584,19 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 			touches: [InkTouchSchema.parse({ id: "t1" })],
 		},
 	}),
+	...(kind === "midCentury" && {
+		variant: "mix",
+		count: 4,
+		midCentury: {
+			...DEFAULT_PATTERN.midCentury,
+			bandCount: 3,
+			mixShare: 0.8,
+			wobble: 0.2,
+			ripple: 0.2,
+			swirl: 40,
+			stripSlide: 0.2,
+		},
+	}),
 	...(kind === "figures" && {
 		variant: "rings",
 		flowShift: 0.13,
@@ -938,6 +956,16 @@ const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSett
 		return { ...settings, variant, map: { ...settings.map, [mapPart]: 0.1 } };
 	}
 
+	if (path === "midCentury.mixShare") {
+		// It turns shapes over one at a time, so it goes from none to all.
+		return { ...settings, midCentury: { ...settings.midCentury, mixShare: 0 } };
+	}
+
+	if (/^midCentury\.(drift|sway)$/.test(path)) {
+		// What they do shows once Flow has played a little.
+		return { ...settings, flowShift: 0.2 };
+	}
+
 	if (path === "coral.crowding") {
 		// It has to have grown until there's no room, or there's no crowd.
 		return { ...settings, coral: { ...settings.coral, grown: 1, reach: 1, growsAt: "everywhere" } };
@@ -1294,6 +1322,32 @@ const INK_TOUCH_ITEMS = INK_TOUCH_SETTINGS.map((setting) => ({
 				}),
 			],
 		},
+	}),
+}));
+
+const MID_CENTURY_ITEMS = [
+	...MID_CENTURY_PIECE_SETTINGS.map((setting) => ({
+		setting,
+		item: "midCentury.pieces",
+		id: "p1",
+	})),
+	...MID_CENTURY_CUT_SETTINGS.map((setting) => ({ setting, item: "midCentury.cuts", id: "c1" })),
+].map(({ setting, item, id }) => ({
+	setting,
+	item,
+	id,
+	showing: (patch: object): TPatternSettings => ({
+		...withSomeOfAll("midCentury"),
+		midCentury: MidCenturySchema.parse({
+			dealsPieces: false,
+			dealsCuts: false,
+			pieces: [
+				// Only some shapes have a bend.
+				{ id: "p1", shape: "leaf", x: 0.4, size: 0.7, ...(id === "p1" && patch) },
+				{ id: "p2", shape: "disc", x: 0.6, size: 0.6 },
+			],
+			cuts: [{ id: "c1", x: 0.45, ...(id === "c1" && patch) }],
+		}),
 	}),
 }));
 
@@ -1966,6 +2020,7 @@ const PICTURES: [string, IPatternPicture][] = [
 		...SPLIT_ITEMS,
 		...LIGHT_ITEMS,
 		...GLASS_ITEMS,
+		...MID_CENTURY_ITEMS,
 		...ASCII_SCENE_ITEMS,
 		...READOUT_CARD_ITEMS,
 		...FIGURE_CARD_ITEMS,
@@ -5899,6 +5954,81 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting carved.pillars y at 0.15": "78f5c08011ab290d",
 	"setting carved.pillars y at 0.4": "b26c19139e1bfd3e",
 	"setting carved.pillars y at 0.85": "78f5c08011ab290d",
+	"kind midCentury at 0.15": "15a69ad8702a2f1e",
+	"kind midCentury at 0.4": "e313d0cdf5b49e6e",
+	"kind midCentury at 0.85": "15a69ad8702a2f1e",
+	"setting midCentury.heart at 0.15": "75de25f1714a73bc",
+	"setting midCentury.heart at 0.4": "e04bfce6e72af2f4",
+	"setting midCentury.heart at 0.85": "75de25f1714a73bc",
+	"setting midCentury.pieces turn at 0.15": "346bd2141a6374e9",
+	"setting midCentury.pieces turn at 0.4": "0417d394476a1a9f",
+	"setting midCentury.pieces turn at 0.85": "346bd2141a6374e9",
+	"setting midCentury.scale at 0.15": "12fa469b72968701",
+	"setting midCentury.scale at 0.4": "7d2feb386a4c4be5",
+	"setting midCentury.scale at 0.85": "12fa469b72968701",
+	"setting midCentury.drift at 0.15": "79cca05b1a9c2bd9",
+	"setting midCentury.drift at 0.4": "08fba778c552a8fc",
+	"setting midCentury.drift at 0.85": "79cca05b1a9c2bd9",
+	"setting midCentury.pieces size at 0.15": "39506d336c9e8cdd",
+	"setting midCentury.pieces size at 0.4": "a06c75d5a8b9cee0",
+	"setting midCentury.pieces size at 0.85": "39506d336c9e8cdd",
+	"setting midCentury.stripAngle at 0.15": "1337d529c2945bf5",
+	"setting midCentury.stripAngle at 0.4": "cf2883e6a0600101",
+	"setting midCentury.stripAngle at 0.85": "1337d529c2945bf5",
+	"setting midCentury.rippleCount at 0.15": "4cc9ac44c24c028a",
+	"setting midCentury.rippleCount at 0.4": "abb7e68ca8cebf71",
+	"setting midCentury.rippleCount at 0.85": "4cc9ac44c24c028a",
+	"setting midCentury.cuts x at 0.15": "613d7f08bda56226",
+	"setting midCentury.cuts x at 0.4": "c75d2dfc6d55eb03",
+	"setting midCentury.cuts x at 0.85": "613d7f08bda56226",
+	"setting midCentury.ripple at 0.15": "1f852b0bfb98fd6b",
+	"setting midCentury.ripple at 0.4": "66624de95d46af0b",
+	"setting midCentury.ripple at 0.85": "1f852b0bfb98fd6b",
+	"setting midCentury.cuts slide at 0.15": "0ba10c03cc0ac438",
+	"setting midCentury.cuts slide at 0.4": "a020c3f43f02f9b5",
+	"setting midCentury.cuts slide at 0.85": "0ba10c03cc0ac438",
+	"setting midCentury.bandTurn at 0.15": "ef2d4c147c1450d1",
+	"setting midCentury.bandTurn at 0.4": "0ae2638fe3162586",
+	"setting midCentury.bandTurn at 0.85": "ef2d4c147c1450d1",
+	"setting midCentury.pieces x at 0.15": "382cc7120d5be3f4",
+	"setting midCentury.pieces x at 0.4": "e7dc83edb7a7f040",
+	"setting midCentury.pieces x at 0.85": "382cc7120d5be3f4",
+	"setting midCentury.swirl at 0.15": "d7364eb8444f90e2",
+	"setting midCentury.swirl at 0.4": "20d0cc098803e7d2",
+	"setting midCentury.swirl at 0.85": "d7364eb8444f90e2",
+	"setting midCentury.cuts y at 0.15": "605566a249dafe86",
+	"setting midCentury.cuts y at 0.4": "a04cf5da3c199de7",
+	"setting midCentury.cuts y at 0.85": "605566a249dafe86",
+	"setting midCentury.lean at 0.15": "e0a853c022f536d1",
+	"setting midCentury.lean at 0.4": "02b4979cff79ebd2",
+	"setting midCentury.lean at 0.85": "e0a853c022f536d1",
+	"setting midCentury.pieces bend at 0.15": "dff81fbdefd08b69",
+	"setting midCentury.pieces bend at 0.4": "f16acf878203a545",
+	"setting midCentury.pieces bend at 0.85": "dff81fbdefd08b69",
+	"setting midCentury.stripSlide at 0.15": "14f40e942da90da4",
+	"setting midCentury.stripSlide at 0.4": "8a48d962dbf52ebd",
+	"setting midCentury.stripSlide at 0.85": "14f40e942da90da4",
+	"setting midCentury.spread at 0.15": "473c886d3529ef75",
+	"setting midCentury.spread at 0.4": "6277992b91846918",
+	"setting midCentury.spread at 0.85": "473c886d3529ef75",
+	"setting midCentury.sway at 0.15": "d675041d221c4bf6",
+	"setting midCentury.sway at 0.4": "548f82f9df997cca",
+	"setting midCentury.sway at 0.85": "d675041d221c4bf6",
+	"setting midCentury.pieces proportion at 0.15": "1499cd8dd0098b82",
+	"setting midCentury.pieces proportion at 0.4": "be97b50a48a428b9",
+	"setting midCentury.pieces proportion at 0.85": "1499cd8dd0098b82",
+	"setting midCentury.wobble at 0.15": "ec045695527fbb7f",
+	"setting midCentury.wobble at 0.4": "9f414e00b4b6f865",
+	"setting midCentury.wobble at 0.85": "ec045695527fbb7f",
+	"setting midCentury.cuts turn at 0.15": "84e775b926ff504a",
+	"setting midCentury.cuts turn at 0.4": "48f6828df4ad09fc",
+	"setting midCentury.cuts turn at 0.85": "84e775b926ff504a",
+	"setting midCentury.mixShare at 0.15": "c80a4fc933f6d4ca",
+	"setting midCentury.mixShare at 0.4": "c39e32befd742900",
+	"setting midCentury.mixShare at 0.85": "c80a4fc933f6d4ca",
+	"setting midCentury.pieces y at 0.15": "b5f22006fc24fff1",
+	"setting midCentury.pieces y at 0.4": "e7dc83edb7a7f040",
+	"setting midCentury.pieces y at 0.85": "b5f22006fc24fff1",
 };
 
 /** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */
@@ -6233,6 +6363,7 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 		...SPLIT_ITEMS,
 		...LIGHT_ITEMS,
 		...GLASS_ITEMS,
+		...MID_CENTURY_ITEMS,
 		...ASCII_SCENE_ITEMS,
 		...READOUT_CARD_ITEMS,
 		...FIGURE_CARD_ITEMS,

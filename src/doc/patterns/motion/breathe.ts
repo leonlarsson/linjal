@@ -4,6 +4,7 @@ import { noDistance } from "#/doc/patterns/splitColor/splitColorSettings";
 import { holesIn } from "../blackHole/holes";
 import { screensAsShown } from "../folded/foldedSettings";
 import { whyNoPull } from "../marbling/marblingSettings";
+import { piecesIn } from "../midCentury/midCenturyLayout";
 import { whyNoFaces } from "../wireframe/wireframeSettings";
 
 export const GROWTH = "botanical.growth";
@@ -115,6 +116,16 @@ export const BREATHS: Partial<Record<TPatternSettings["kind"], IBreath>> = {
 		amount: 35,
 		step: 0.01,
 		most: 2,
+	},
+	midCentury: {
+		path: "midCentury.scale",
+		hint: "Every shape grows a little, and shrinks back.",
+		seconds: 8,
+		amount: 15,
+		step: 0.005,
+		most: 4,
+		whyOff: (settings) =>
+			piecesIn(settings).length > 0 ? null : "There's nothing in it: add a Shape first.",
 	},
 	folded: {
 		path: "folded.folded",

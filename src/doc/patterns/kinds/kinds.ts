@@ -36,6 +36,7 @@ import {
 	flowKind,
 	truchetKind,
 } from "../marks/markKinds";
+import { midCenturyKind } from "../midCentury/midCenturyKind";
 import { nuIndustrialKind } from "../nuIndustrial/nuIndustrialKind";
 import { oneLineKind } from "../oneLine/oneLineKind";
 import { opArtKind } from "../opArt/opArtKind";
@@ -119,6 +120,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 	splitColorKind,
 	lightBarsKind,
 	foldedKind,
+	midCenturyKind,
 	glassLightsKind,
 	asciiKind,
 	readoutsKind,

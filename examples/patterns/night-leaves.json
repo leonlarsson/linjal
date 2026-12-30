@@ -1,0 +1,18 @@
+{
+	"name": "Night Leaves",
+	"note": "Leaves in one ink on paper, light where they pass the horizon.",
+	"v": 36,
+	"pattern": {
+		"kind": "midCentury",
+		"angle": 0,
+		"variant": "leaves",
+		"seed": 52,
+		"count": 6,
+		"colors": [
+			"#f2e9d8",
+			"#1c2a3a"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

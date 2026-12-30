@@ -5,6 +5,8 @@ interface IDealt {
 	/** The switch that says they're laid out by the kind, and the list they're in once they aren't. */
 	deals: string;
 	list: string;
+	/** What else it lays out, which goes back to it along with them. */
+	also?: { deals: string; list: string }[];
 	goesByStyle: boolean;
 	goesByCount: boolean;
 }
@@ -44,6 +46,14 @@ const DEALT: Partial<Record<TPatternSettings["kind"], IDealt>> = {
 		list: "screens",
 		goesByStyle: true,
 		goesByCount: false,
+	},
+	midCentury: {
+		group: "midCentury",
+		deals: "dealsPieces",
+		list: "pieces",
+		also: [{ deals: "dealsCuts", list: "cuts" }],
+		goesByStyle: true,
+		goesByCount: true,
 	},
 	wireframe: {
 		group: "wireframe",
@@ -114,7 +124,12 @@ const DEALT: Partial<Record<TPatternSettings["kind"], IDealt>> = {
 export const hasOwnThings = (settings: TPatternSettings) => {
 	const dealt = DEALT[settings.kind];
 
-	return !!dealt && (settings[dealt.group] as Record<string, unknown>)[dealt.deals] === false;
+	return (
+		!!dealt &&
+		[dealt, ...(dealt.also ?? [])].some(
+			({ deals }) => (settings[dealt.group] as Record<string, unknown>)[deals] === false,
+		)
+	);
 };
 
 /** The change that has the kind lay them out by itself again; none while it does. */
@@ -129,6 +144,14 @@ export const dealtAnew = (
 	}
 
 	return {
-		[dealt.group]: { ...(settings[dealt.group] as object), [dealt.deals]: true, [dealt.list]: [] },
+		[dealt.group]: {
+			...(settings[dealt.group] as object),
+			...Object.fromEntries(
+				[dealt, ...(dealt.also ?? [])].flatMap(({ deals, list }) => [
+					[deals, true],
+					[list, []],
+				]),
+			),
+		},
 	};
 };

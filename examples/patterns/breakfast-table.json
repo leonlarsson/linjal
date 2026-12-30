@@ -1,0 +1,44 @@
+{
+	"name": "Breakfast Table",
+	"note": "A ribbon, an arch, a sun and a leaf of cut paper that slide over each other.",
+	"v": 36,
+	"pattern": {
+		"kind": "midCentury",
+		"angle": 0,
+		"variant": "mix",
+		"seed": 73,
+		"count": 5,
+		"colors": [
+			"#fdf6ea",
+			"#1899a8",
+			"#f28a6a",
+			"#f7c948",
+			"#17465a",
+			"#bfe0d8"
+		]
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0.0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12.0,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

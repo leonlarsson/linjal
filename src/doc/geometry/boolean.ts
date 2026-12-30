@@ -65,23 +65,67 @@ const boxOf = (curve: TCurve) => {
 	return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as const;
 };
 
+type TBox = readonly [number, number, number, number];
+
+const boxOfLine = ([ax, ay]: TVec, [bx, by]: TVec): TBox => [
+	Math.min(ax, bx),
+	Math.min(ay, by),
+	Math.max(ax, bx),
+	Math.max(ay, by),
+];
+
+const areOverlapping = (a: TBox, b: TBox) =>
+	a[2] >= b[0] - NEAR && b[2] >= a[0] - NEAR && a[3] >= b[1] - NEAR && b[3] >= a[1] - NEAR;
+
+interface IPieces {
+	points: TVec[];
+	boxes: TBox[];
+}
+
+const knownPieces = new WeakMap<TCurve, IPieces>();
+
+/** A curve in short straight pieces, remembered: one is often asked about against many others. */
+const piecesOf = (curve: TCurve): IPieces => {
+	const known = knownPieces.get(curve);
+
+	if (known) {
+		return known;
+	}
+
+	const points = flattenCurve(curve, isStraightCurve(curve) ? 1 : PIECES);
+	const pieces = { points, boxes: points.slice(1).map((to, i) => boxOfLine(points[i], to)) };
+	knownPieces.set(curve, pieces);
+
+	return pieces;
+};
+
 /** Where two curves cross, as how far along each (0 to 1). */
 export const curveCrossings = (first: TCurve, second: TCurve) => {
 	const a = boxOf(first);
 	const b = boxOf(second);
 
-	if (a[2] < b[0] - NEAR || b[2] < a[0] - NEAR || a[3] < b[1] - NEAR || b[3] < a[1] - NEAR) {
+	if (!areOverlapping(a, b)) {
 		return [];
 	}
 
-	const firstCount = isStraightCurve(first) ? 1 : PIECES;
-	const secondCount = isStraightCurve(second) ? 1 : PIECES;
-	const firstPoints = flattenCurve(first, firstCount);
-	const secondPoints = flattenCurve(second, secondCount);
+	const { points: firstPoints, boxes: firstBoxes } = piecesOf(first);
+	const { points: secondPoints, boxes: secondBoxes } = piecesOf(second);
+	const firstCount = firstBoxes.length;
+	const secondCount = secondBoxes.length;
 	const found: { t: number; u: number }[] = [];
 
 	for (let i = 0; i < firstCount; i++) {
+		const box = firstBoxes[i];
+
+		if (!areOverlapping(box, b)) {
+			continue;
+		}
+
 		for (let j = 0; j < secondCount; j++) {
+			if (!areOverlapping(box, secondBoxes[j])) {
+				continue;
+			}
+
 			const rough = segmentCrossing(
 				firstPoints[i],
 				firstPoints[i + 1],
@@ -125,7 +169,7 @@ export const curveCrossings = (first: TCurve, second: TCurve) => {
 };
 
 /** How far along a curve the spot nearest to `p` is, and how far away, found exactly. */
-const nearestExactly = (curve: TCurve, p: TVec) => {
+export const nearestExactly = (curve: TCurve, p: TVec) => {
 	const count = isStraightCurve(curve) ? 1 : PIECES;
 	let best = { t: 0, distance: Number.POSITIVE_INFINITY };
 

@@ -212,6 +212,8 @@ const underAll = (
 		[settings.kind === "blackHole", !settings.blackHole.dealsHoles, "Black holes"],
 		[settings.kind === "folded", !settings.folded.dealsScreens, "Strips"],
 		[settings.kind === "folded", !settings.folded.dealsFillings, "Fillings"],
+		[settings.kind === "midCentury", !settings.midCentury.dealsPieces, "Shapes"],
+		[settings.kind === "midCentury", !settings.midCentury.dealsCuts, "Cuts"],
 		[settings.kind === "wireframe", !settings.wireframe.dealsThings, "Shapes"],
 		[settings.kind === "marbling", settings.marbling.touches.length > 0, "By hand"],
 		[settings.kind === "coral", settings.coral.pieces.length > 0, "Pieces"],
