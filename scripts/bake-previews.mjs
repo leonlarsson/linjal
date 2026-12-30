@@ -204,17 +204,33 @@ const exampleCardOf = ({ app, name, picture, top }) => `<!doctype html>
 <img src="${picture}">
 <div class="label">${mark}<h1>${name}</h1><p>${app} Patterns</p></div>`;
 
-/** The site map with every page about patterns in it, one after another: the kinds', then the examples'. */
+/**
+ * The site map with every page about patterns in it, one after another: the kinds', then the examples'.
+ * Each is listed with its picture, for a search for pictures.
+ */
 const withPages = (map, url, slugs, addresses) => {
-	const lineOf = (path) => `\t<url><loc>${url}/patterns/${path}</loc></url>`;
+	const imageOf = (file) => `<image:image><image:loc>${url}${file}</image:loc></image:image>`;
+	const lineOf = (path, file) =>
+		`\t<url><loc>${url}/patterns/${path}</loc>${file ? imageOf(file) : ""}</url>`;
+	const pathOf = (line) => line.match(/<loc>[^<]*\/patterns\/([^<]+)</)?.[1];
+	const pictureOf = (path) =>
+		slugs.includes(path) ? `/kind-pages/${path}-1920.webp` : `/og-${path}.jpg`;
 	const lines = map.split("\n");
-	const others = lines.filter((line) => !line.includes("/patterns/"));
-	const kinds = lines.filter((line) => /\/patterns\/(?!examples<)[^/<]+</.test(line));
-	const added = slugs.map(lineOf).filter((line) => !kinds.includes(line));
-	const examples = ["examples", ...addresses].map(lineOf);
+	const others = lines.filter((line) => !pathOf(line));
+	const listed = lines
+		.map(pathOf)
+		.filter((path) => path && path !== "examples" && !path.includes("/"));
+	const kinds = [...new Set([...listed, ...slugs])].map((path) => lineOf(path, pictureOf(path)));
+	const examples = addresses.map((path) => lineOf(path, `/og-examples/${path.split("/")[1]}.jpg`));
 	const at = others.findIndex((line) => line.includes("/patterns<")) + 1;
 
-	return [...others.slice(0, at), ...kinds, ...added, ...examples, ...others.slice(at)].join("\n");
+	return [
+		...others.slice(0, at),
+		...kinds,
+		lineOf("examples"),
+		...examples,
+		...others.slice(at),
+	].join("\n");
 };
 
 /** Run in the app's page: an example's picture as a data URL, so large and so far into its loop. */

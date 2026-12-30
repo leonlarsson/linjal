@@ -125,6 +125,13 @@ describe("the page of each kind", () => {
 		}
 	});
 
+	it("has every picture the site map lists", () => {
+		const map = readFileSync("public/sitemap.xml", "utf8");
+		const files = [...map.matchAll(/<image:loc>([^<]+)</g)].map(([, at]) => new URL(at).pathname);
+		expect(files.length).toBeGreaterThan(PAGES.length);
+		expect(files.filter((file) => !existsSync(`public${file}`))).toEqual([]);
+	});
+
 	it("is in the site map, where the same script puts it, beside Overprint, Explore and Slice", () => {
 		const listed = [...readFileSync("public/sitemap.xml", "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)]
 			.map(([, address]) => address)
