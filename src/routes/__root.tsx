@@ -8,8 +8,11 @@ import {
 	APP_BRAND_COLOR,
 	APP_CHROME_COLOR,
 	APP_DESCRIPTION,
+	APP_FEATURES,
 	APP_KEYWORDS,
+	APP_MAKER,
 	APP_NAME,
+	APP_REPO_URL,
 	APP_URL,
 } from "#/lib/app";
 import { APP_PREVIEW_IMAGE, previewMeta } from "#/lib/head";
@@ -30,6 +33,8 @@ export const Route = createRootRoute({
 			{ title: APP_NAME },
 			{ name: "description", content: APP_DESCRIPTION },
 			{ name: "keywords", content: APP_KEYWORDS.join(", ") },
+			// Its pictures may be shown large in a search. A share link's page says it isn't to be found at all.
+			{ name: "robots", content: "max-image-preview:large" },
 			{ name: "application-name", content: APP_NAME },
 			{ name: "apple-mobile-web-app-title", content: APP_NAME },
 			// Read two ways: a chat app edges a link's preview with it, and a browser tints its bars with it.
@@ -53,6 +58,10 @@ export const Route = createRootRoute({
 					applicationCategory: "DesignApplication",
 					operatingSystem: "Any",
 					browserRequirements: "Requires JavaScript",
+					featureList: APP_FEATURES,
+					image: `${APP_URL}${APP_PREVIEW_IMAGE.path}`,
+					author: { "@type": "Person", name: APP_MAKER },
+					sameAs: [APP_REPO_URL],
 					offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
 				},
 			},

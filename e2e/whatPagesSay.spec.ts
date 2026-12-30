@@ -63,7 +63,7 @@ test("each page says what it is to search engines and link previews", async ({ p
 	}
 
 	await page.goto("/");
-	await expect(page).toHaveTitle("Linjal: SVG editor and animator");
+	await expect(page).toHaveTitle("Linjal: pattern generator, SVG and pixel art editor");
 });
 
 test("a page whose scripts don't run says what it is and where else to go", async ({ browser }) => {
@@ -72,12 +72,21 @@ test("a page whose scripts don't run says what it is and where else to go", asyn
 	await page.goto("/patterns/editor");
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pattern editor — Linjal");
 	await expect(page.getByText(/^An infinite art machine\. Generate vector art/)).toBeVisible();
-	await page.getByRole("link", { name: "Editor" }).click();
+	await page.getByRole("link", { name: "Start page" }).click();
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-		"Linjal: SVG editor and animator",
+		"Linjal: pattern generator, SVG and pixel art editor",
 	);
-	await expect(page.getByText(/^A free SVG and vector art editor in the browser/)).toBeVisible();
+	await expect(
+		page.getByText(/^A free pattern generator, SVG editor and pixel art editor/),
+	).toBeVisible();
 	await context.close();
+});
+
+test("an address that leads nowhere says so, with the ways on", async ({ page }) => {
+	expect((await page.goto("/nothing-here"))?.status()).toBe(404);
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("There's no page here");
+	await page.getByRole("link", { name: "Go to patterns" }).click();
+	await expect(page).toHaveURL(/\/patterns$/);
 });
 
 test("/mönster, the patterns page in Swedish, goes on to /patterns with any pattern's link", async ({

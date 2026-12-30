@@ -5,6 +5,17 @@ import { APP_NAME, APP_REPO_URL } from "#/lib/app";
 
 import styles from "./WithoutScripts.module.css";
 
+/** The places every page leads on to. */
+const PLACES = [
+	{ href: "/", name: "Start page" },
+	{ href: "/patterns", name: "Pattern generator" },
+	{ href: "/patterns/examples", name: "Pattern examples" },
+	{ href: "/patterns/overprint", name: "Overprint" },
+	{ href: "/patterns/explore", name: "Explore" },
+	{ href: "/patterns/slice", name: "Slice" },
+	{ href: "/editor/pixels", name: "Pixel art editor" },
+];
+
 /** Whether it's one of the pages to read, which the server draws whole: it says all there is itself. */
 export const useIsPageToRead = () =>
 	useMatches({
@@ -33,9 +44,18 @@ const useHeadText = (name: "title" | "description" | "twitter:image") =>
 export const WithoutScripts = () => {
 	const title = useHeadText("title");
 	const description = useHeadText("description");
-	const isOfPatterns = useMatches({
-		select: (matches) => matches.some((match) => match.routeId === "/_making"),
+	const listsKinds = useMatches({
+		select: (matches) =>
+			matches.some(({ routeId }) => routeId === "/_making" || routeId === "/_editor/"),
 	});
+	// Of an example's page: the kind it's one of.
+	const kindSlug = useMatches({
+		select: (matches) =>
+			matches.flatMap(({ routeId, params }) =>
+				routeId === "/patterns_/$kind_/$id" && "kind" in params ? [params.kind] : [],
+			)[0],
+	});
+	const ownKind = KIND_PAGE_LINKS.find(({ slug }) => slug === kindSlug);
 	const saysItself = useIsPageToRead();
 	const isPicture = useMatches({
 		select: (matches) =>
@@ -68,14 +88,18 @@ export const WithoutScripts = () => {
 				</p>
 
 				<nav className={styles.links}>
-					<a href="/">Editor</a>
+					{ownKind && <a href={ownKind.href}>{ownKind.name} patterns</a>}
 
-					<a href="/patterns">Pattern generator</a>
+					{PLACES.map(({ href, name }) => (
+						<a key={href} href={href}>
+							{name}
+						</a>
+					))}
 
 					<a href={APP_REPO_URL}>Source code</a>
 				</nav>
 
-				{isOfPatterns && (
+				{listsKinds && (
 					<nav className={styles.links} aria-label="Kinds of pattern">
 						{KIND_PAGE_LINKS.map(({ href, name }) => (
 							<a key={href} href={href}>
