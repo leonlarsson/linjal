@@ -107,6 +107,11 @@
 	margin-top: 104px;
 }
 
+.below h2,
+.below h2 + p {
+	margin: 0;
+}
+
 .below h2 {
 	font-size: 34px;
 	font-weight: 500;
@@ -133,7 +138,15 @@
 	}
 
 	.below {
-		padding: 48px 16px 128px;
+		padding: 48px 16px 96px;
+	}
+
+	.walls > .below > section + section {
+		margin-top: 64px;
+	}
+
+	.below section > div:first-child {
+		margin-bottom: 16px;
 	}
 
 	.below h2 + p {

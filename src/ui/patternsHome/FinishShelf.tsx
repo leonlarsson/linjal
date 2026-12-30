@@ -16,7 +16,7 @@ const SHOWN: TFinishKind[] = ["ascii", "glass", "pixels", "split", "light", "ink
 /** A few finishes, each a link to its own page, and the way to the rest. */
 export const FinishShelf = () => (
 	<section className={shelf.section} aria-labelledby="finishes">
-		<div className={shelf.head}>
+		<div className={`${shelf.head} ${styles.head}`}>
 			<h2 id="finishes" className={shelf.title}>
 				Finishes
 			</h2>

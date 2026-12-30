@@ -135,7 +135,7 @@ export const ExampleTiles = ({ examples: sent, search }: IExampleTilesProps) => 
 
 	return (
 		<section className={shelf.section} aria-labelledby="examples">
-			<div className={shelf.head}>
+			<div className={`${shelf.head} ${styles.head}`}>
 				<h2 id="examples" className={shelf.title}>
 					Examples
 				</h2>
