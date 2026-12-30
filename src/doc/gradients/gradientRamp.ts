@@ -1,4 +1,4 @@
-import { labOf, type TLab } from "#/lib/color";
+import { hexOfRgb, labOf, type TLab } from "#/lib/color";
 import { clamp, lerp } from "#/lib/math";
 
 import type { TGradient } from "./gradientSchema";
@@ -91,4 +91,33 @@ export const rampOf = ({ colors, blend }: Pick<TGradient, "colors" | "blend">) =
 	}
 
 	return ramp;
+};
+
+const byteOf = (light: number) => {
+	const kept = clamp(light, 0, 1);
+
+	return Math.round((kept <= 0.0031308 ? kept * 12.92 : 1.055 * kept ** (1 / 2.4) - 0.055) * 255);
+};
+
+/** The same as a row of pixels. */
+export const rampPixels = (gradient: Pick<TGradient, "colors" | "blend">) =>
+	Uint8ClampedArray.from(rampOf(gradient), (value, i) => (i % 4 === 3 ? 255 : byteOf(value)));
+
+/** The color some way along it, 0 to 1. */
+export const colorAt = (gradient: Pick<TGradient, "colors" | "blend">, at: number) => {
+	const from = Math.round(clamp(at, 0, 1) * (RAMP_LENGTH - 1)) * 4;
+	const [red, green, blue] = rampPixels(gradient).slice(from, from + 3);
+
+	return hexOfRgb([red, green, blue]);
+};
+
+/** So many colors along it, each as far from the next, for what CSS draws of it. */
+export const rampStops = (gradient: Pick<TGradient, "colors" | "blend">, count: number) => {
+	const pixels = rampPixels(gradient);
+
+	return Array.from({ length: count }, (_, i) => {
+		const from = Math.round((i / (count - 1)) * (RAMP_LENGTH - 1)) * 4;
+
+		return hexOfRgb([pixels[from], pixels[from + 1], pixels[from + 2]]);
+	});
 };

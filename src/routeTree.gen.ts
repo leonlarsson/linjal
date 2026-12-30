@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as EditorRouteImport } from './routes/_editor'
 import { Route as MakingRouteImport } from './routes/_making'
 import { Route as PatternsRouteImport } from './routes/_patterns'
+import { Route as GradientsRouteImport } from './routes/gradients'
 import { Route as GuideDotmdRouteImport } from './routes/guide[.]md'
 import { Route as KitRouteImport } from './routes/kit'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
@@ -25,6 +26,7 @@ import { Route as PatternsPatternsRouteImport } from './routes/_patterns.pattern
 import { Route as ApiCheckRouteImport } from './routes/api/check'
 import { Route as ApiPixelPictureRouteImport } from './routes/api/pixel-picture'
 import { Route as ApiStartersRouteImport } from './routes/api/starters'
+import { Route as GradientsEditorRouteImport } from './routes/gradients_.editor'
 import { Route as PIdRouteImport } from './routes/p.$id'
 import { Route as PatternsKindRouteImport } from './routes/patterns_.$kind'
 import { Route as PatternsEditRouteImport } from './routes/patterns_.edit'
@@ -63,6 +65,11 @@ const MakingRoute = MakingRouteImport.update({
 } as any)
 const PatternsRoute = PatternsRouteImport.update({
   id: '/_patterns',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GradientsRoute = GradientsRouteImport.update({
+  id: '/gradients',
+  path: '/gradients',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GuideDotmdRoute = GuideDotmdRouteImport.update({
@@ -128,6 +135,11 @@ const ApiPixelPictureRoute = ApiPixelPictureRouteImport.update({
 const ApiStartersRoute = ApiStartersRouteImport.update({
   id: '/api/starters',
   path: '/api/starters',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GradientsEditorRoute = GradientsEditorRouteImport.update({
+  id: '/gradients_/editor',
+  path: '/gradients/editor',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PIdRoute = PIdRouteImport.update({
@@ -269,6 +281,7 @@ const PatternsPatternsExamplesIndexRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof EditorIndexRoute
+  '/gradients': typeof GradientsRoute
   '/guide.md': typeof GuideDotmdRoute
   '/kit': typeof KitRoute
   '/llms.txt': typeof LlmsDottxtRoute
@@ -281,6 +294,7 @@ export interface FileRoutesByFullPath {
   '/api/check': typeof ApiCheckRoute
   '/api/pixel-picture': typeof ApiPixelPictureRoute
   '/api/starters': typeof ApiStartersRouteWithChildren
+  '/gradients/editor': typeof GradientsEditorRoute
   '/p/$id': typeof PIdRoute
   '/patterns/$kind': typeof PatternsKindRoute
   '/patterns/edit': typeof PatternsEditRoute
@@ -311,6 +325,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof EditorIndexRoute
+  '/gradients': typeof GradientsRoute
   '/guide.md': typeof GuideDotmdRoute
   '/kit': typeof KitRoute
   '/llms.txt': typeof LlmsDottxtRoute
@@ -323,6 +338,7 @@ export interface FileRoutesByTo {
   '/api/check': typeof ApiCheckRoute
   '/api/pixel-picture': typeof ApiPixelPictureRoute
   '/api/starters': typeof ApiStartersRouteWithChildren
+  '/gradients/editor': typeof GradientsEditorRoute
   '/p/$id': typeof PIdRoute
   '/patterns/$kind': typeof PatternsKindRoute
   '/patterns/edit': typeof PatternsEditRoute
@@ -356,6 +372,7 @@ export interface FileRoutesById {
   '/_editor': typeof EditorRouteWithChildren
   '/_making': typeof MakingRouteWithChildren
   '/_patterns': typeof PatternsRouteWithChildren
+  '/gradients': typeof GradientsRoute
   '/guide.md': typeof GuideDotmdRoute
   '/kit': typeof KitRoute
   '/llms.txt': typeof LlmsDottxtRoute
@@ -368,6 +385,7 @@ export interface FileRoutesById {
   '/api/check': typeof ApiCheckRoute
   '/api/pixel-picture': typeof ApiPixelPictureRoute
   '/api/starters': typeof ApiStartersRouteWithChildren
+  '/gradients_/editor': typeof GradientsEditorRoute
   '/p/$id': typeof PIdRoute
   '/patterns_/$kind': typeof PatternsKindRoute
   '/patterns_/edit': typeof PatternsEditRoute
@@ -401,6 +419,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/gradients'
     | '/guide.md'
     | '/kit'
     | '/llms.txt'
@@ -413,6 +432,7 @@ export interface FileRouteTypes {
     | '/api/check'
     | '/api/pixel-picture'
     | '/api/starters'
+    | '/gradients/editor'
     | '/p/$id'
     | '/patterns/$kind'
     | '/patterns/edit'
@@ -443,6 +463,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/gradients'
     | '/guide.md'
     | '/kit'
     | '/llms.txt'
@@ -455,6 +476,7 @@ export interface FileRouteTypes {
     | '/api/check'
     | '/api/pixel-picture'
     | '/api/starters'
+    | '/gradients/editor'
     | '/p/$id'
     | '/patterns/$kind'
     | '/patterns/edit'
@@ -487,6 +509,7 @@ export interface FileRouteTypes {
     | '/_editor'
     | '/_making'
     | '/_patterns'
+    | '/gradients'
     | '/guide.md'
     | '/kit'
     | '/llms.txt'
@@ -499,6 +522,7 @@ export interface FileRouteTypes {
     | '/api/check'
     | '/api/pixel-picture'
     | '/api/starters'
+    | '/gradients_/editor'
     | '/p/$id'
     | '/patterns_/$kind'
     | '/patterns_/edit'
@@ -533,6 +557,7 @@ export interface RootRouteChildren {
   EditorRoute: typeof EditorRouteWithChildren
   MakingRoute: typeof MakingRouteWithChildren
   PatternsRoute: typeof PatternsRouteWithChildren
+  GradientsRoute: typeof GradientsRoute
   GuideDotmdRoute: typeof GuideDotmdRoute
   KitRoute: typeof KitRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
@@ -543,6 +568,7 @@ export interface RootRouteChildren {
   ApiCheckRoute: typeof ApiCheckRoute
   ApiPixelPictureRoute: typeof ApiPixelPictureRoute
   ApiStartersRoute: typeof ApiStartersRouteWithChildren
+  GradientsEditorRoute: typeof GradientsEditorRoute
   PIdRoute: typeof PIdRoute
   PatternsKindRoute: typeof PatternsKindRoute
   PatternsEditRoute: typeof PatternsEditRoute
@@ -586,6 +612,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof PatternsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gradients': {
+      id: '/gradients'
+      path: '/gradients'
+      fullPath: '/gradients'
+      preLoaderRoute: typeof GradientsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/guide.md': {
@@ -677,6 +710,13 @@ declare module '@tanstack/react-router' {
       path: '/api/starters'
       fullPath: '/api/starters'
       preLoaderRoute: typeof ApiStartersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gradients_/editor': {
+      id: '/gradients_/editor'
+      path: '/gradients/editor'
+      fullPath: '/gradients/editor'
+      preLoaderRoute: typeof GradientsEditorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/p/$id': {
@@ -933,6 +973,7 @@ const rootRouteChildren: RootRouteChildren = {
   EditorRoute: EditorRouteWithChildren,
   MakingRoute: MakingRouteWithChildren,
   PatternsRoute: PatternsRouteWithChildren,
+  GradientsRoute: GradientsRoute,
   GuideDotmdRoute: GuideDotmdRoute,
   KitRoute: KitRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
@@ -943,6 +984,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCheckRoute: ApiCheckRoute,
   ApiPixelPictureRoute: ApiPixelPictureRoute,
   ApiStartersRoute: ApiStartersRouteWithChildren,
+  GradientsEditorRoute: GradientsEditorRoute,
   PIdRoute: PIdRoute,
   PatternsKindRoute: PatternsKindRoute,
   PatternsEditRoute: PatternsEditRoute,

@@ -1,0 +1,109 @@
+.hero {
+	display: flex;
+	flex-direction: column;
+	height: calc(100svh - var(--roomy-row-height));
+	min-height: 420px;
+}
+
+.room {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	overflow: clip;
+}
+
+.still,
+.live {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.still {
+	object-fit: cover;
+}
+
+/* It comes in over the picture of it that was sent. */
+.live {
+	opacity: 0;
+	transition: opacity 260ms;
+}
+
+.room[data-shown] .live {
+	opacity: 1;
+}
+
+.colors {
+	flex: none;
+	height: 14px;
+}
+
+.words {
+	display: grid;
+	flex: none;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 12px 40px;
+	padding: 26px var(--edge) 30px;
+}
+
+.title {
+	margin: 0;
+	font-size: clamp(56px, 7.4vw, 124px);
+	font-weight: 500;
+	letter-spacing: -0.055em;
+	line-height: 0.95;
+}
+
+.about {
+	max-width: 44ch;
+	margin: 0;
+	color: var(--text-muted);
+	font-size: 16px;
+	line-height: 1.45;
+}
+
+.actions {
+	display: flex;
+	gap: 8px;
+}
+
+@media (max-width: 1180px) {
+	.words {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+
+	.title {
+		grid-column: 1 / -1;
+	}
+}
+
+@media (max-width: 760px) {
+	.words {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 10px;
+		padding: 16px var(--edge) 20px;
+	}
+
+	.about {
+		font-size: 15px;
+	}
+
+	.actions {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		margin-top: 6px;
+	}
+
+	.actions > :last-child {
+		grid-row: 1;
+		grid-column: 1 / -1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.live {
+		transition: none;
+	}
+}

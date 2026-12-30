@@ -1,0 +1,346 @@
+import { useHotkeys } from "@tanstack/react-hotkeys";
+import { type CSSProperties, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+
+import type { TGradient } from "#/doc/gradients/gradientSchema";
+import { notifyUnreadableLink } from "#/editor/asking/toasts";
+import { onSlider, unlessTyping } from "#/editor/asking/typing";
+import { type TGradientTool, withoutBend } from "#/editor/gradients/bends";
+import {
+	changedBetweenGradients,
+	gradientPage,
+	keepGradient,
+	openingGradient,
+} from "#/editor/gradients/gradientInHand";
+import { gradientFromLink, gradientToLink } from "#/editor/gradients/gradientLink";
+import { tintOf } from "#/editor/gradients/gradientTint";
+import { READY_GRADIENTS, readyIn, readyInHash } from "#/editor/gradients/readyGradients";
+import { sizeOfWindow } from "#/editor/gradients/windowSize";
+import { arrivedAt, startHistory } from "#/editor/patterns/pictureHistory";
+import { forgetHash } from "#/lib/forgetHash";
+import type { TLiveGradient } from "#/render/gradients/liveGradient";
+
+import { AboutDialog } from "../dialogs/AboutDialog";
+import { PageButton, Toaster, TooltipProvider, useDialogInFront } from "../kit";
+import { useHistoryOf } from "../patterns/usePictureHistory";
+import { atRest } from "../shell/atRest";
+import { MessageInPlace } from "../shell/ScreenMessage";
+import { useMediaQuery } from "../shell/useMediaQuery";
+
+import { ColorRail } from "./ColorRail";
+import { GradientBar } from "./GradientBar";
+import { GradientTop } from "./GradientTop";
+import type { TGradientShelf } from "./shelves/shelves";
+import { GradientStage } from "./stage/GradientStage";
+import { ToolBar } from "./stage/ToolBar";
+import type { IPictureBox } from "./stage/useHands";
+
+import styles from "./GradientPage.module.css";
+
+/** How long a gradient rests before it's written down, in ms. */
+const KEEP_AFTER = 400;
+
+/** The room left round one that isn't the window's shape, in px. */
+const ROUND_PICTURE = 28;
+const ROUND_PICTURE_NARROW = 14;
+
+/** How far one may be from the window's shape and still fill it. */
+const NEARLY = 0.015;
+
+const boxIn = ({ width, height }: TGradient, room: { width: number; height: number }) => {
+	const shape = width / height;
+
+	if (Math.abs(shape / (room.width / room.height) - 1) < NEARLY) {
+		return { left: 0, top: 0, width: room.width, height: room.height };
+	}
+
+	const round = room.width < 540 ? ROUND_PICTURE_NARROW : ROUND_PICTURE;
+	const [across, down] = [room.width - round * 2, room.height - round * 2];
+	const wide = Math.max(Math.min(across, down * shape), 40);
+
+	return {
+		left: Math.round((room.width - wide) / 2),
+		top: Math.round((room.height - wide / shape) / 2),
+		width: Math.round(wide),
+		height: Math.round(wide / shape),
+	} satisfies IPictureBox;
+};
+
+const openingIn = (room: { width: number; height: number }) => {
+	const size = sizeOfWindow(room.width, room.height);
+	const ready = readyInHash(window.location.hash);
+	const { inHand, isUnreadable } = openingGradient(ready ? "" : window.location.hash);
+	const first = readyIn(ready ?? READY_GRADIENTS[0], size);
+
+	if (inHand && ready) {
+		return { history: arrivedAt(inHand.history, first), linked: null, isUnreadable, room };
+	}
+
+	return { ...(inHand ?? { history: startHistory(first), linked: null }), isUnreadable, room };
+};
+
+/** How large the room for the picture is, now and as the window changes. */
+const useRoomSize = (room: RefObject<HTMLElement | null>, first: { width: number; height: number }) => {
+	const [size, setSize] = useState(first);
+	useLayoutEffect(() => {
+		const { current } = room;
+
+		if (!current) {
+			return;
+		}
+
+		const measure = () =>
+			setSize({ width: current.clientWidth || 1, height: current.clientHeight || 1 });
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(current);
+
+		return () => observer.disconnect();
+	}, []);
+
+	return size;
+};
+
+/** One gradient to pull into shape, and all there is to change on it. */
+export const GradientPage = () => {
+	const main = useRef<HTMLDivElement>(null);
+	const [opening, setOpening] = useState<ReturnType<typeof openingIn> | null>(null);
+	// How large the room is isn't known before it's there, and a first gradient takes its shape.
+	useLayoutEffect(() => {
+		const { clientWidth, clientHeight } = main.current ?? { clientWidth: 1600, clientHeight: 1000 };
+		setOpening((now) => now ?? openingIn({ width: clientWidth || 1, height: clientHeight || 1 }));
+	}, []);
+
+	return opening ? (
+		<GradientInHand opening={opening} />
+	) : (
+		<div className={styles.page}>
+			<div className={styles.top} />
+
+			<div ref={main} className={styles.main} />
+
+			<div className={styles.foot} />
+		</div>
+	);
+};
+
+const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) => {
+	const {
+		now,
+		picture: gradient,
+		setPicture,
+		undoneTo,
+		redoneTo,
+		undo,
+		redo,
+		past,
+		future,
+		goOnFrom,
+	} = useHistoryOf(opening.history, changedBetweenGradients, gradientPage);
+	const [linked, setLinked] = useState(opening.linked);
+	const [tool, setTool] = useState<TGradientTool>("pull");
+	const [reach, setReach] = useState(0.7);
+	const [pickedNow, setPicked] = useState<string | null>(null);
+	// What was picked may be gone since, by an undo.
+	const picked = gradient.bends.some(({ id }) => id === pickedNow) ? pickedNow : null;
+	const [isPlaying, setIsPlaying] = useState(false);
+	const [shelf, setShelf] = useState<TGradientShelf | null>(null);
+	const [isAboutOpen, setIsAboutOpen] = useState(false);
+	const [isRefused, setIsRefused] = useState(false);
+	const [hasPulled, setHasPulled] = useState(gradient.bends.length > 0);
+	const live = useRef<TLiveGradient | null>(null);
+	const main = useRef<HTMLElement>(null);
+	const stage = useRef<HTMLDivElement>(null);
+	const room = useRoomSize(main, opening.room);
+	const windowSize = sizeOfWindow(room.width, room.height);
+	const isTouch = useMediaQuery("(hover: none)");
+
+	const pick = (id: string | null) => {
+		setPicked(id);
+		setHasPulled((has) => has || id !== null);
+	};
+
+	// One that fills the window goes on filling it as that changes, which is no step to undo.
+	const filled = useRef(windowSize);
+	useEffect(() => {
+		const { current: before } = filled;
+		filled.current = windowSize;
+
+		if (
+			(before.width !== windowSize.width || before.height !== windowSize.height) &&
+			gradient.width === before.width &&
+			gradient.height === before.height
+		) {
+			goOnFrom({ ...now, picture: { ...gradient, ...windowSize } });
+		}
+	}, [windowSize.width, windowSize.height]);
+
+	useLayoutEffect(forgetHash, []);
+	useEffect(() => {
+		gradientPage.linked = linked;
+		const keep = () =>
+			keepGradient({ history: { past, picture: gradient, future, step: null }, linked });
+		const drop = atRest(keep, KEEP_AFTER);
+		// Leaving before then keeps it too.
+		window.addEventListener("pagehide", keep);
+
+		return () => {
+			drop();
+			window.removeEventListener("pagehide", keep);
+		};
+	}, [past, gradient, future, linked]);
+	// Not before what shows it is there to hear.
+	const isUnreadable = useRef(opening.isUnreadable);
+	useEffect(() => {
+		if (isUnreadable.current) {
+			isUnreadable.current = false;
+			notifyUnreadableLink("gradient");
+		}
+	}, []);
+	// A link pasted into the address bar of this page, which doesn't load it again.
+	useEffect(() => {
+		const arrive = () => {
+			if (window.location.hash.length < 2) {
+				return;
+			}
+
+			const ready = readyInHash(window.location.hash);
+			const arrived = ready
+				? readyIn(ready, filled.current)
+				: gradientFromLink(window.location.hash);
+
+			if (arrived) {
+				setPicture(arrived);
+				setLinked(ready ? null : arrived);
+			} else {
+				notifyUnreadableLink("gradient");
+			}
+
+			forgetHash();
+		};
+		window.addEventListener("hashchange", arrive);
+
+		return () => window.removeEventListener("hashchange", arrive);
+	}, []);
+
+	const undoKey = unlessTyping(undo);
+	const redoKey = unlessTyping(redo);
+	const hasDialog = useDialogInFront() !== null;
+	useHotkeys(
+		[
+			{ hotkey: "Mod+Z", ...undoKey, options: { ...undoKey.options, meta: { name: "Undo" } } },
+			{
+				hotkey: "Mod+Shift+Z",
+				...redoKey,
+				options: { ...redoKey.options, meta: { name: "Redo" } },
+			},
+			{ hotkey: "Mod+Y", ...redoKey, options: { ...redoKey.options, meta: { name: "Redo" } } },
+		],
+		{ enabled: !hasDialog },
+	);
+	const togglePlaying = () => setIsPlaying((plays) => !plays);
+	const fromSlider = onSlider(togglePlaying);
+	const about = { enabled: !hasDialog, meta: { name: "Play or pause" } };
+	useHotkeys([{ hotkey: "Space", callback: togglePlaying, options: about }]);
+	// A slider keeps the keyboard after it's dragged, and Space means the same there.
+	useHotkeys(
+		[
+			{
+				hotkey: "Space",
+				callback: fromSlider.callback,
+				options: { ...fromSlider.options, enabled: !hasDialog },
+			},
+		],
+		{ conflictBehavior: "allow" },
+	);
+
+	const isAsLinked = linked !== null && gradientToLink(linked) === gradientToLink(gradient);
+	const tint = tintOf(gradient);
+
+	return (
+		<TooltipProvider>
+			<div className={styles.page} style={tint as CSSProperties} data-shelf={shelf ?? undefined}>
+				<div className={styles.top}>
+					<GradientTop
+						gradient={gradient}
+						timeNow={() => live.current?.timeNow() ?? 0}
+						steps={{ canUndo: !!undoneTo, canRedo: !!redoneTo, onUndo: undo, onRedo: redo }}
+						back={linked && { isThere: isAsLinked, onBack: () => setPicture(linked) }}
+						onAbout={() => setIsAboutOpen(true)}
+					/>
+				</div>
+
+				<main ref={main} className={styles.main}>
+					{isRefused ? (
+						<MessageInPlace
+							title="This browser can't draw gradients"
+							actions={<PageButton to="/gradients">Look at the ready-made ones</PageButton>}
+						>
+							They're drawn by the graphics card, through WebGL 2, which is off or missing here. Turn
+							on hardware acceleration, or try another browser.
+						</MessageInPlace>
+					) : (
+						<>
+							<GradientStage
+								gradient={gradient}
+								onChange={setPicture}
+								box={boxIn(gradient, room)}
+								room={stage}
+								live={live}
+								tool={tool}
+								reach={reach}
+								onReach={setReach}
+								picked={pickedNow}
+								onPick={pick}
+								isPlaying={isPlaying}
+								onRefused={() => setIsRefused(true)}
+							/>
+
+							<ToolBar
+								tool={tool}
+								onTool={(next) => {
+									setTool(next);
+									setPicked(null);
+								}}
+								hasPicked={picked !== null}
+								bendCount={gradient.bends.length}
+								onRemove={() => {
+									const gone = picked ?? gradient.bends.at(-1)?.id;
+
+									if (gone) {
+										setPicture(withoutBend(gradient, gone));
+									}
+								}}
+								onSmooth={() => setPicture({ ...gradient, bends: [] })}
+								isPlaying={isPlaying}
+								onPlay={togglePlaying}
+								hint={
+									hasPulled
+										? null
+										: isTouch
+											? "Put a finger on it and pull. Two turn and size it."
+											: "Take hold of it anywhere, and pull"
+								}
+							/>
+						</>
+					)}
+				</main>
+
+				<div className={styles.foot}>
+					<ColorRail gradient={gradient} onChange={setPicture} />
+
+					<GradientBar
+						gradient={gradient}
+						onChange={setPicture}
+						shelf={shelf}
+						onShelf={setShelf}
+						windowSize={windowSize}
+					/>
+				</div>
+			</div>
+
+			<AboutDialog open={isAboutOpen} onOpenChange={setIsAboutOpen} />
+
+			<Toaster />
+		</TooltipProvider>
+	);
+};

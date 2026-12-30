@@ -126,7 +126,7 @@ export const gradientLoop = async (
 		time: 0,
 		onProgress,
 		signal,
-		framesPerSecond: format === "gif" ? 20 : 60,
+		framesPerSecond: format === "gif" ? 15 : 60,
 	};
 	const span = { start: 0, end: loopSeconds };
 

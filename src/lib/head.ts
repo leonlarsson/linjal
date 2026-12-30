@@ -193,6 +193,34 @@ export const exploreHead = () =>
 		},
 	});
 
+const GRADIENTS_PREVIEW_IMAGE: IPreviewImage = {
+	path: "/og-gradients.jpg",
+	isLarge: true,
+	alt: "Twelve gradients: a flower, red silk, soap bubbles, liquid metal, a spiral shell, northern lights, marbled ink, cut crystal, a planet's edge, layered paper, folds of light and a sunset over water",
+};
+
+/** What the gradients' start page says of itself, given how many shapes there are. */
+export const gradientsHead = (shapeCount: number) =>
+	pageHead({
+		title: "Gradient generator",
+		description: `Gradients you can take hold of: pull, twirl and stretch them with your hand. ${shapeCount} shapes, from silk and liquid metal to soap bubbles and petals, drawn live by your graphics card. Free, in your browser. Save as PNG, video, GIF or a web page.`,
+		path: "/gradients",
+		image: GRADIENTS_PREVIEW_IMAGE,
+	});
+
+export const gradientEditorHead = () =>
+	pageHead({
+		title: "Gradient editor",
+		description:
+			"Take hold of a gradient and pull it into shape, change its colors along one strip, and see it through glass. Free, in your browser. Save as PNG, video, GIF or a web page.",
+		path: "/gradients/editor",
+		crumbs: [
+			{ name: "Gradients", path: "/gradients" },
+			{ name: "Editor", path: "/gradients/editor" },
+		],
+		image: GRADIENTS_PREVIEW_IMAGE,
+	});
+
 /** What Slice says of itself. */
 export const sliceHead = () =>
 	pageHead({

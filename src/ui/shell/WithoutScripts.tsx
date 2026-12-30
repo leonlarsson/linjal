@@ -14,6 +14,7 @@ const PLACES = [
 	{ href: "/patterns/overprint", name: "Overprint" },
 	{ href: "/patterns/explore", name: "Explore" },
 	{ href: "/patterns/slice", name: "Slice" },
+	{ href: "/gradients", name: "Gradient generator" },
 	{ href: "/editor/pixels", name: "Pixel art editor" },
 ];
 
@@ -22,6 +23,7 @@ const PAGES_TO_READ = [
 	"/patterns_/$kind",
 	"/patterns_/finishes/",
 	"/patterns_/finishes/$finish",
+	"/gradients",
 ];
 
 /** Whether it's one of the pages to read, which the server draws whole: it says all there is itself. */

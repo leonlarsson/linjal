@@ -1,0 +1,349 @@
+import { type RegisterableHotkey, useHotkeys } from "@tanstack/react-hotkeys";
+import { type PointerEvent, type RefObject, useEffect, useRef, useState } from "react";
+
+import type { TGradient } from "#/doc/gradients/gradientSchema";
+import { placeIn, unitsOf } from "#/doc/gradients/gradientUnits";
+import { notify } from "#/editor/asking/toasts";
+import { hotkeyWhen } from "#/editor/asking/typing";
+import {
+	bendOf,
+	isFull,
+	movedWhole,
+	reachWithin,
+	takenHold,
+	type TGradientTool,
+	withBend,
+	withoutBend,
+} from "#/editor/gradients/bends";
+import { type TVec } from "#/lib/math";
+import { createLiveGradient, type TLiveGradient } from "#/render/gradients/liveGradient";
+
+import { useArrows } from "../../kit";
+
+import { BendMarks } from "./BendMarks";
+import { type IPictureBox, type TBendPart, useHands } from "./useHands";
+
+import styles from "./GradientStage.module.css";
+
+/** How long the marks stay after the hand was last seen, in ms. */
+const MARKS_STAY = 1500;
+/** How long the wheel rests before what it did is one change, in ms. */
+const WHEEL_RESTS = 260;
+/** How far an arrow key goes, in the picture's own units. */
+const A_STEP = 0.02;
+
+interface IGradientStageProps {
+	gradient: TGradient;
+	onChange: (gradient: TGradient) => void;
+	box: IPictureBox;
+	room: RefObject<HTMLDivElement | null>;
+	/** The gradient as it's drawn, for the page to play. */
+	live: RefObject<TLiveGradient | null>;
+	tool: TGradientTool;
+	reach: number;
+	onReach: (reach: number) => void;
+	picked: string | null;
+	onPick: (id: string | null) => void;
+	isPlaying: boolean;
+	/** On a page that scrolls: only to be pulled, with no marks, and the wheel is the page's. */
+	isBare?: boolean;
+	/** The first of it is on the page. */
+	onShown?: () => void;
+	/** This browser can't draw one. */
+	onRefused: () => void;
+}
+
+/** The gradient itself, to be taken hold of. */
+export const GradientStage = ({
+	gradient,
+	onChange,
+	box,
+	room,
+	live,
+	tool,
+	reach,
+	onReach,
+	picked: pickedNow,
+	onPick,
+	isPlaying,
+	isBare = false,
+	onShown,
+	onRefused,
+}: IGradientStageProps) => {
+	/** What the canvas is in, which has the keyboard for the whole of the picture. */
+	const sheet = useRef<HTMLDivElement>(null);
+	const [draft, setDraft] = useState<TGradient | null>(null);
+	const [isHeld, setIsHeld] = useState(false);
+	const [at, setAt] = useState<TVec | null>(null);
+	const [isNear, setIsNear] = useState(false);
+	const shown = draft ?? gradient;
+	// What was picked may be gone since, by an undo.
+	const picked = shown.bends.some(({ id }) => id === pickedNow) ? pickedNow : null;
+
+	useEffect(() => {
+		if (!sheet.current) {
+			return;
+		}
+
+		// Made here, since one whose drawing was closed can't be drawn on again.
+		const canvas = document.createElement("canvas");
+		sheet.current.append(canvas);
+		const made = createLiveGradient(canvas);
+
+		if (!made) {
+			onRefused();
+
+			return;
+		}
+
+		live.current = made;
+		const drop = made.onDrawn(() => {
+			drop();
+			onShown?.();
+		});
+
+		return () => {
+			live.current = null;
+			made.close();
+			canvas.remove();
+		};
+	}, []);
+	useEffect(() => live.current?.resize(box.width, box.height), [box.width, box.height]);
+	useEffect(() => live.current?.show(shown), [shown]);
+	useEffect(() => live.current?.hold(isHeld), [isHeld]);
+	useEffect(() => live.current?.play(isPlaying), [isPlaying]);
+
+	const away = useRef(0);
+	const seen = () => {
+		setIsNear(true);
+		window.clearTimeout(away.current);
+		away.current = window.setTimeout(() => setIsNear(false), MARKS_STAY);
+	};
+	useEffect(() => () => window.clearTimeout(away.current), []);
+	const sayFull = () =>
+		notify("That's all the bends one can have", "Take one away to make another.", "info");
+	const hands = useHands({
+		room,
+		box,
+		gradient,
+		tool,
+		reach,
+		picked,
+		onPick,
+		onDraft: setDraft,
+		onChange,
+		onReach,
+		onHeld: (held) => {
+			setIsHeld(held);
+			seen();
+		},
+		onFull: sayFull,
+		onAt: setAt,
+	});
+	const take = (event: PointerEvent, part: TBendPart, id: string) => {
+		event.stopPropagation();
+		hands.takeHold(event, part, id);
+	};
+
+	const change = (patch: (bend: NonNullable<ReturnType<typeof bendOf>>) => object) => {
+		const bend = bendOf(gradient, picked);
+
+		if (bend) {
+			seen();
+			onChange(withBend(gradient, bend.id, patch(bend)));
+		}
+	};
+	const isBend = (target: EventTarget | null) =>
+		target instanceof HTMLElement && target.dataset.bend !== undefined;
+	const keyOf = (hotkey: RegisterableHotkey, name: string, run: () => void) => {
+		const { callback, options } = hotkeyWhen(isBend, run);
+
+		return { hotkey, callback, options: { ...options, meta: { name } } };
+	};
+	const remove = () => {
+		if (picked) {
+			onChange(withoutBend(gradient, picked));
+			onPick(null);
+			sheet.current?.focus();
+		}
+	};
+	useHotkeys(
+		[
+			keyOf("Delete", "Take the bend away", remove),
+			keyOf("Backspace", "Take the bend away", remove),
+			keyOf("[", "Reach less far", () => change(({ reach: far }) => ({ reach: far * 0.92 }))),
+			keyOf("]", "Reach farther", () => change(({ reach: far }) => ({ reach: far * 1.08 }))),
+			keyOf(",", "Turn it left", () => change(({ turn }) => ({ turn: turn + 6 }))),
+			keyOf(".", "Turn it right", () => change(({ turn }) => ({ turn: turn - 6 }))),
+			keyOf("-", "Make it smaller", () => change(({ growth }) => ({ growth: growth / 1.08 }))),
+			keyOf("=", "Make it larger", () => change(({ growth }) => ({ growth: growth * 1.08 }))),
+		],
+		{ target: room },
+	);
+	// A bend, or with the picture itself in hand the whole of it.
+	useArrows(room, {
+		name: "Pull",
+		onMove: (dx, dy, { target }) => {
+			const by: TVec = [dx * A_STEP, -dy * A_STEP];
+
+			if (isBend(target)) {
+				change(({ toX, toY }) => ({ toX: toX + by[0], toY: toY + by[1] }));
+			} else {
+				onChange(movedWhole(gradient, { about: [0, 0], by }));
+			}
+		},
+	});
+	const enter = hotkeyWhen(
+		(target) => target === sheet.current,
+		() => {
+			if (isFull(gradient)) {
+				sayFull();
+
+				return;
+			}
+
+			const taken = takenHold(gradient, [0, 0], reach);
+			onChange(taken.gradient);
+			onPick(taken.id);
+			requestAnimationFrame(() =>
+				room.current?.querySelector<HTMLElement>(`[data-bend="${taken.id}"]`)?.focus(),
+			);
+		},
+	);
+	useHotkeys(
+		[
+			{
+				hotkey: "Enter",
+				callback: enter.callback,
+				options: { ...enter.options, meta: { name: "Take hold of the middle" } },
+			},
+		],
+		{ target: room },
+	);
+
+	// A turn of the wheel is many small ones: they're one change once it rests.
+	const turning = useRef<{ made: TGradient; rest: number } | null>(null);
+	const endTurning = () => {
+		const { current: turned } = turning;
+
+		if (turned) {
+			window.clearTimeout(turned.rest);
+			turning.current = null;
+			onChange(turned.made);
+			setDraft(null);
+		}
+	};
+	const lastTurn = useRef(endTurning);
+	useEffect(() => {
+		lastTurn.current = endTurning;
+	});
+	const turnInto = (made: TGradient) => {
+		window.clearTimeout(turning.current?.rest);
+		turning.current = {
+			made,
+			rest: window.setTimeout(() => lastTurn.current(), WHEEL_RESTS),
+		};
+		setDraft(made);
+	};
+	const wheel = (event: WheelEvent) => {
+		const from = turning.current?.made ?? gradient;
+
+		event.preventDefault();
+		seen();
+		const rect = room.current?.getBoundingClientRect();
+		const place = placeIn(box.width, box.height, [
+			event.clientX - (rect?.left ?? 0) - box.left,
+			event.clientY - (rect?.top ?? 0) - box.top,
+		]);
+		const times = Math.exp(-event.deltaY * (event.ctrlKey ? 0.008 : 0.0016));
+
+		if (event.ctrlKey || tool === "move") {
+			turnInto(movedWhole(from, { about: place, times }));
+
+			return;
+		}
+
+		const bend = bendOf(from, picked);
+		const far = reachWithin((bend?.reach ?? reach) * times);
+		onReach(far);
+
+		if (bend) {
+			turnInto(withBend(from, bend.id, { reach: far }));
+		}
+	};
+	const onWheel = useRef(wheel);
+	useEffect(() => {
+		onWheel.current = wheel;
+	});
+	useEffect(() => {
+		const { current } = room;
+
+		if (isBare) {
+			return;
+		}
+
+		const turned = (event: WheelEvent) => onWheel.current(event);
+		// Only one that's added by hand may keep the page from zooming.
+		current?.addEventListener("wheel", turned, { passive: false });
+
+		return () => current?.removeEventListener("wheel", turned);
+	}, []);
+
+	const unit = unitsOf(box.width, box.height);
+	const showsRing = at && !isHeld && isNear && tool !== "move" && !picked;
+
+	return (
+		<div
+			ref={room}
+			className={styles.room}
+			data-tool={tool}
+			data-bare={isBare || undefined}
+			data-held={isHeld || undefined}
+			data-one-step=""
+			onPointerDownCapture={endTurning}
+			onPointerDown={(event) => {
+				seen();
+				hands.takeHold(event, "whole", null);
+			}}
+			onPointerMove={(event) => {
+				seen();
+				hands.onPointerMove(event);
+			}}
+			onPointerUp={hands.onPointerUp}
+			onPointerCancel={hands.onPointerUp}
+			onPointerLeave={hands.onPointerLeave}
+		>
+			<div
+				ref={sheet}
+				className={styles.sheet}
+				style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
+				tabIndex={0}
+				role="application"
+				aria-label="Gradient"
+				aria-description="Arrow keys move it. Enter takes hold of its middle."
+			/>
+
+			{!isBare && (
+				<BendMarks
+					gradient={shown}
+					box={box}
+					picked={picked}
+					isShown={isNear || isHeld}
+					onTake={take}
+					onPick={onPick}
+				/>
+			)}
+
+			{showsRing && (
+				<span
+					className={styles.ring}
+					style={{
+						width: reach * unit * 2,
+						height: reach * unit * 2,
+						transform: `translate(${at[0] - reach * unit}px, ${at[1] - reach * unit}px)`,
+					}}
+				/>
+			)}
+		</div>
+	);
+};

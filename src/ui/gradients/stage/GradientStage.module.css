@@ -1,0 +1,59 @@
+.room {
+	position: absolute;
+	inset: 0;
+	overflow: clip;
+	touch-action: none;
+	cursor: grab;
+}
+
+/* On a page that scrolls a finger still scrolls it: across is what pulls there. */
+.room[data-bare] {
+	touch-action: pan-y;
+}
+
+.room[data-tool="twirl"] {
+	cursor: ew-resize;
+}
+
+.room[data-tool="swell"] {
+	cursor: ns-resize;
+}
+
+.room[data-tool="move"] {
+	cursor: move;
+}
+
+.room[data-tool="pull"][data-held] {
+	cursor: grabbing;
+}
+
+.sheet {
+	position: absolute;
+	outline: 0;
+}
+
+.sheet canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+/* Inside its edge, over the picture, which may fill the window. */
+.sheet:focus-visible::after {
+	position: absolute;
+	inset: 0;
+	border: 2px solid var(--focus-ring);
+	content: "";
+}
+
+/* How far round the pointer the picture would go along. */
+.ring {
+	position: absolute;
+	top: 0;
+	left: 0;
+	box-sizing: border-box;
+	border: 1px dashed rgb(255 255 255 / 0.75);
+	border-radius: var(--radius-pill);
+	outline: 1px solid rgb(0 0 0 / 0.18);
+	pointer-events: none;
+}

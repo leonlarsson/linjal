@@ -1,0 +1,311 @@
+import { type RefObject, useEffect, useRef } from "react";
+
+import { placeIn } from "#/doc/gradients/gradientUnits";
+import type { TGradient } from "#/doc/gradients/gradientSchema";
+import {
+	bendOf,
+	isFull,
+	movedWhole,
+	reachWithin,
+	takenHold,
+	type TGradientTool,
+	withBend,
+} from "#/editor/gradients/bends";
+import { angleOf, distance, lerpVec, radToDeg, sub, type TVec, turnBetween } from "#/lib/math";
+
+/** Where the picture is in its room, in px. */
+export interface IPictureBox {
+	left: number;
+	top: number;
+	width: number;
+	height: number;
+}
+
+/** What of a bend is in hand: where it was pulled to, the ring of its reach, or its knob. */
+export type TBendPart = "place" | "reach" | "knob";
+
+/** How far a hand moves, in px, before it's more than a press. */
+const A_PRESS = 4;
+/** How many px across make a whole turn, and how many up make it twice as large. */
+const PX_PER_TURN = 300;
+const PX_PER_DOUBLE = 130;
+/** How far the knob is from the place it turns, in px, while that's as large as it was. */
+export const KNOB_FAR = 58;
+
+interface IPress {
+	/** The gradient as it was when the hand came down. */
+	from: TGradient;
+	start: TVec;
+	part: TBendPart | "whole";
+	bendId: string | null;
+	/** As it was at the last move, for a turn that goes round more than once. */
+	angle: number;
+	turned: number;
+	isPress: boolean;
+}
+
+interface IPinch {
+	from: TGradient;
+	middle: TVec;
+	between: number;
+	angle: number;
+	turned: number;
+}
+
+interface IHands {
+	room: RefObject<HTMLElement | null>;
+	box: IPictureBox;
+	gradient: TGradient;
+	tool: TGradientTool;
+	reach: number;
+	picked: string | null;
+	onPick: (id: string | null) => void;
+	/** What the hand makes of it so far, and null when it let go of nothing. */
+	onDraft: (draft: TGradient | null) => void;
+	onChange: (gradient: TGradient) => void;
+	onReach: (reach: number) => void;
+	onHeld: (isHeld: boolean) => void;
+	onFull: () => void;
+	onAt: (at: TVec | null) => void;
+}
+
+/** What the pointers on the picture do to it: one takes hold of it, and two pull, turn and size at once. */
+export const useHands = (hands: IHands) => {
+	const now = useRef(hands);
+	useEffect(() => {
+		now.current = hands;
+	});
+	const press = useRef<IPress | null>(null);
+	const pinch = useRef<IPinch | null>(null);
+	const fingers = useRef(new Map<number, TVec>());
+	const draft = useRef<TGradient | null>(null);
+
+	const placeOf = ([x, y]: TVec): TVec => {
+		const { box } = now.current;
+
+		return placeIn(box.width, box.height, [x - box.left, y - box.top]);
+	};
+	const inRoom = ({ clientX, clientY }: { clientX: number; clientY: number }): TVec => {
+		const rect = now.current.room.current?.getBoundingClientRect();
+
+		return [clientX - (rect?.left ?? 0), clientY - (rect?.top ?? 0)];
+	};
+	const show = (gradient: TGradient) => {
+		draft.current = gradient;
+		now.current.onDraft(gradient);
+	};
+	const drag = (held: IPress, at: TVec) => {
+		const { tool, onPick, reach, onFull, onReach } = now.current;
+		const by = sub(placeOf(at), placeOf(held.start));
+
+		if (held.part === "whole" && tool === "move") {
+			show(movedWhole(held.from, { about: [0, 0], by }));
+
+			return;
+		}
+
+		if (!held.bendId) {
+			if (isFull(held.from)) {
+				press.current = null;
+				onFull();
+
+				return;
+			}
+
+			const taken = takenHold(held.from, placeOf(held.start), reach);
+			held.from = taken.gradient;
+			held.bendId = taken.id;
+			onPick(taken.id);
+		}
+
+		const id = held.bendId;
+		const bend = bendOf(held.from, id);
+
+		if (!bend) {
+			return;
+		}
+
+		const [x, y] = placeOf(at);
+
+		if (held.part === "reach") {
+			const far = reachWithin(distance([x, y], [bend.toX, bend.toY]));
+			onReach(far);
+			show(withBend(held.from, id, { reach: far }));
+		} else if (held.part === "knob") {
+			const way = sub([x, y], [bend.toX, bend.toY]);
+			const angle = radToDeg(angleOf(way));
+			held.turned += turnBetween(held.angle, angle);
+			held.angle = angle;
+			const before = distance(placeOf(held.start), [bend.toX, bend.toY]);
+			show(
+				withBend(held.from, id, {
+					turn: bend.turn + held.turned,
+					growth: (bend.growth * Math.hypot(...way)) / Math.max(before, 0.01),
+				}),
+			);
+		} else if (held.part === "whole" && tool === "twirl") {
+			show(
+				withBend(held.from, id, {
+					turn: ((held.start[0] - at[0]) / PX_PER_TURN) * 360,
+				}),
+			);
+		} else if (held.part === "whole" && tool === "swell") {
+			show(withBend(held.from, id, { growth: 2 ** ((held.start[1] - at[1]) / PX_PER_DOUBLE) }));
+		} else {
+			show(withBend(held.from, id, { toX: bend.toX + by[0], toY: bend.toY + by[1] }));
+		}
+	};
+	const twoOf = () => {
+		const [one, other] = [...fingers.current.values()];
+
+		return {
+			middle: placeOf(lerpVec(one, other, 0.5)),
+			between: Math.max(distance(one, other), 12),
+			// Up is up in the picture, and down on the screen.
+			angle: -radToDeg(angleOf(sub(other, one))),
+		};
+	};
+	const startPinch = () => {
+		const { gradient, tool, reach, onPick } = now.current;
+		const two = twoOf();
+		let from = draft.current ?? gradient;
+
+		if (tool !== "move" && !press.current?.bendId && !isFull(from)) {
+			const taken = takenHold(from, two.middle, reach);
+			from = taken.gradient;
+			onPick(taken.id);
+			press.current = {
+				...(press.current ?? { start: [0, 0], angle: 0, turned: 0, isPress: false }),
+				part: "whole",
+				from,
+				bendId: taken.id,
+			};
+		}
+
+		pinch.current = { from, ...two, turned: 0 };
+	};
+	const movePinch = (held: IPinch) => {
+		const two = twoOf();
+		held.turned += turnBetween(held.angle, two.angle);
+		held.angle = two.angle;
+		const times = two.between / held.between;
+		const by = sub(two.middle, held.middle);
+		const bend = now.current.tool === "move" ? undefined : bendOf(held.from, bendIdInHand());
+
+		show(
+			bend
+				? withBend(held.from, bend.id, {
+						toX: bend.toX + by[0],
+						toY: bend.toY + by[1],
+						turn: bend.turn + held.turned,
+						growth: bend.growth * times,
+					})
+				: movedWhole(held.from, { about: held.middle, by, turn: held.turned, times }),
+		);
+	};
+	const bendIdInHand = () => press.current?.bendId ?? null;
+	const letGo = () => {
+		const { onChange, onDraft, onHeld, onPick } = now.current;
+		const held = press.current;
+
+		if (draft.current) {
+			onChange(draft.current);
+		} else if (held?.isPress && held.part === "whole") {
+			onPick(null);
+		}
+
+		press.current = null;
+		pinch.current = null;
+		draft.current = null;
+		onDraft(null);
+		onHeld(false);
+	};
+
+	/** Takes hold of the picture, or of a part of one of its bends. */
+	const takeHold = (event: React.PointerEvent, part: IPress["part"], bendId: string | null) => {
+		if (event.button !== 0) {
+			return;
+		}
+
+		const { room, gradient, onHeld, onPick } = now.current;
+		const at = inRoom(event);
+		room.current?.setPointerCapture(event.pointerId);
+		fingers.current.set(event.pointerId, at);
+		onHeld(true);
+
+		if (fingers.current.size === 2) {
+			startPinch();
+
+			return;
+		}
+
+		if (fingers.current.size > 2) {
+			return;
+		}
+
+		const bend = bendOf(gradient, bendId);
+
+		if (bend) {
+			onPick(bend.id);
+		}
+
+		press.current = {
+			from: gradient,
+			start: at,
+			part,
+			bendId,
+			angle: bend ? radToDeg(angleOf(sub(placeOf(at), [bend.toX, bend.toY]))) : 0,
+			turned: 0,
+			isPress: true,
+		};
+	};
+	const onPointerMove = (event: React.PointerEvent) => {
+		const at = inRoom(event);
+
+		if (event.pointerType !== "touch") {
+			now.current.onAt(at);
+		}
+
+		if (!fingers.current.has(event.pointerId)) {
+			return;
+		}
+
+		fingers.current.set(event.pointerId, at);
+
+		if (pinch.current && fingers.current.size >= 2) {
+			movePinch(pinch.current);
+
+			return;
+		}
+
+		const held = press.current;
+
+		if (!held || pinch.current) {
+			return;
+		}
+
+		if (held.isPress && distance(at, held.start) < A_PRESS) {
+			return;
+		}
+
+		held.isPress = false;
+		drag(held, at);
+	};
+	const onPointerUp = (event: React.PointerEvent) => {
+		if (!fingers.current.delete(event.pointerId)) {
+			return;
+		}
+
+		// The last finger of two leaves it as it is, or it would jump to where that one is.
+		if (fingers.current.size === 0) {
+			letGo();
+		}
+	};
+
+	return {
+		takeHold,
+		onPointerMove,
+		onPointerUp,
+		onPointerLeave: () => now.current.onAt(null),
+	};
+};

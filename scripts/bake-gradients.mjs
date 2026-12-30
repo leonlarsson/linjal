@@ -34,24 +34,31 @@ await page.goto(`${baseURL}/robots.txt`);
 
 const bytesOf = (address) => Buffer.from(address.split(",")[1], "base64");
 
-const ids = await page.evaluate(async () => {
+const { ids, heroes } = await page.evaluate(async () => {
 	const { READY_GRADIENTS } = await import("/src/editor/gradients/readyGradients.ts");
+	const { HERO_GRADIENTS } = await import("/src/editor/gradients/heroGradients.ts");
 
-	return READY_GRADIENTS.map(({ id }) => id);
+	return { ids: READY_GRADIENTS.map(({ id }) => id), heroes: HERO_GRADIENTS };
 });
-mkdirSync(PICTURES, { recursive: true });
+mkdirSync(`${PICTURES}/hero`, { recursive: true });
 
-for (const id of ids.filter((one) => wanted.length === 0 || wanted.includes(one))) {
-	const picture = await page.evaluate(async (id) => {
+const isWanted = (id) => wanted.length === 0 || wanted.includes(id);
+const work = [
+	...ids.map((id) => ({ id, to: `${id}.webp`, width: 640, height: 400 })),
+	...heroes.map((id) => ({ id, to: `hero/${id}.webp`, width: 2000, height: 1100 })),
+].filter(({ id }) => isWanted(id));
+
+for (const { to, ...one } of work) {
+	const picture = await page.evaluate(async ({ id, width, height }) => {
 		const { READY_GRADIENTS } = await import("/src/editor/gradients/readyGradients.ts");
 		const { gradientStudio } = await import("/src/render/gradients/gradientStudio.ts");
 		const { gradient } = READY_GRADIENTS.find((one) => one.id === id);
 		const engine = gradientStudio();
-		engine.draw(gradient, { width: 640, height: 400, fineness: 2, waits: true });
+		engine.draw(gradient, { width, height, fineness: width < 1000 ? 2 : 1, waits: true });
 
 		return engine.canvas.toDataURL("image/webp", 0.82);
-	}, id);
-	writeFileSync(`${PICTURES}/${id}.webp`, bytesOf(picture));
+	}, one);
+	writeFileSync(`${PICTURES}/${to}`, bytesOf(picture));
 }
 
 if (wanted.length === 0 || wanted.includes("preview")) {

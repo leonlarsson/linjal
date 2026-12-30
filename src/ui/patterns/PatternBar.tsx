@@ -28,7 +28,8 @@ interface IPatternBarProps extends Pick<ComponentProps<typeof PageMenu>, "at" | 
 	undo?: IUndoButtonsProps;
 	copyLink: { isDone: boolean; onClick: () => void };
 	back?: { about: string; isThere: boolean; onBack: () => void } | null;
-	openIn: { label: string; icon: TIconName; onClick: () => void };
+	/** Where else what's in hand can be opened, if anywhere. */
+	openIn?: { label: string; icon: TIconName; onClick: () => void };
 	exportMenu: (look: { variant: "soft"; isCompact: boolean }) => ReactNode;
 	/** What else the page can do, as items of the menu at the end. */
 	more?: ReactNode;
@@ -96,7 +97,7 @@ export const PatternBar = ({
 						</span>
 					)}
 
-					{folds < 4 && (
+					{openIn && folds < 4 && (
 						<IconButton icon={openIn.icon} label={openIn.label} onClick={openIn.onClick} />
 					)}
 
@@ -128,7 +129,7 @@ export const PatternBar = ({
 
 							{folds >= 3 && <MenuItem label="Copy link" icon="link" onClick={copyLink.onClick} />}
 
-							{folds >= 4 && (
+							{openIn && folds >= 4 && (
 								<MenuItem label={openIn.label} icon={openIn.icon} onClick={openIn.onClick} />
 							)}
 

@@ -28,15 +28,21 @@ export const READY_GRADIENTS: IReadyGradient[] = READY.map(({ id, name, colors, 
 const settingsOf = ({ width: _width, height: _height, ...settings }: TGradient) =>
 	JSON.stringify(settings);
 
-/** What a gradient is called: the name of the ready-made one it still is, or its shape's. */
-export const nameOfGradient = (gradient: TGradient) => {
+/** The ready-made one a gradient still is, just as it came. */
+export const readyAsItCame = (gradient: TGradient) => {
 	const settings = settingsOf(gradient);
 
-	return (
-		READY_GRADIENTS.find((ready) => settingsOf(ready.gradient) === settings)?.name ??
-		gradientShapeOf(gradient.shape).name
-	);
+	return READY_GRADIENTS.find((ready) => settingsOf(ready.gradient) === settings);
 };
+
+/** What a gradient is called: as the ready-made one it was made from, or else as its shape. */
+export const nameOfGradient = ({ shape, seed }: TGradient) =>
+	READY_GRADIENTS.find(({ gradient }) => gradient.shape === shape && gradient.seed === seed)
+		?.name ?? gradientShapeOf(shape).name;
+
+/** The one an address names after its `#`, as the links to them do. */
+export const readyInHash = (hash: string) =>
+	READY_GRADIENTS.find(({ id }) => id === hash.replace(/^#/, ""));
 
 /** One of them, in a picture's size. */
 export const readyIn = (

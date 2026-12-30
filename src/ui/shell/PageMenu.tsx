@@ -13,8 +13,10 @@ const WORK_PAGES = [...MAKING_PAGES, ...PLAY_PAGES];
 
 type TWorkAddress = (typeof WORK_PAGES)[number]["address"];
 
+type TGradientsAddress = "/gradients" | "/gradients/editor";
+
 interface IPageMenuProps {
-	at: "/" | "document" | "/patterns" | "kind" | TWorkAddress;
+	at: "/" | "document" | "/patterns" | "kind" | TWorkAddress | TGradientsAddress;
 	/** With `at="kind"`: the kind's name. */
 	kindName?: string;
 	/**
@@ -92,6 +94,11 @@ export const PageMenu = ({
 			void navigate({ to: address });
 		}
 	};
+	const goToGradients = (address: TGradientsAddress) => {
+		if (at !== address) {
+			void navigate({ to: address });
+		}
+	};
 	const goToEditor = () => {
 		const address = editorAddress();
 
@@ -101,7 +108,14 @@ export const PageMenu = ({
 			void navigate({ to: address });
 		}
 	};
-	const names = { "/": "Start page", document: "Editor", "/patterns": "Patterns", kind: kindName };
+	const names = {
+		"/": "Start page",
+		document: "Editor",
+		"/patterns": "Patterns",
+		"/gradients": "Gradients",
+		"/gradients/editor": "Gradient editor",
+		kind: kindName,
+	};
 
 	return (
 		<nav className={styles.menu} aria-label="Pages" data-gives-way={at === "kind" || undefined}>
@@ -125,6 +139,21 @@ export const PageMenu = ({
 					<MenuSeparator />
 
 					<PatternPageItems at={at} onGoTo={goTo} />
+
+					<MenuSeparator />
+
+					<MenuItem
+						label="Gradient editor"
+						icon={at === "/gradients/editor" ? "check" : "waves"}
+						description="Pull one into shape"
+						onClick={() => goToGradients("/gradients/editor")}
+					/>
+
+					<MenuItem
+						label="Gradients start page"
+						icon={at === "/gradients" ? "check" : "grid"}
+						onClick={() => goToGradients("/gradients")}
+					/>
 				</MenuPopup>
 			</Menu>
 		</nav>

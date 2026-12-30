@@ -1,0 +1,74 @@
+/* A strip right across the window, between the picture and what it's changed with. */
+.frame {
+	position: relative;
+	z-index: 1;
+	height: var(--rail-height);
+	border-top: 1px solid var(--divider);
+	background: var(--panel-header);
+}
+
+/* In from the sides, so a color at either end can be taken hold of whole: the frame goes on in its color. */
+.rail {
+	position: absolute;
+	inset: 0 18px;
+	touch-action: none;
+	cursor: copy;
+}
+
+.ramp {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.color {
+	all: unset;
+	position: absolute;
+	top: 50%;
+	box-sizing: border-box;
+	width: 20px;
+	height: 20px;
+	margin: -10px 0 0 -10px;
+	border: 2px solid #ffffff;
+	border-radius: var(--radius-pill);
+	outline: 1px solid rgb(0 0 0 / 0.5);
+	touch-action: none;
+	cursor: grab;
+	transition: transform 120ms;
+}
+
+/* A finger needs more than what's seen of it. */
+.color::after {
+	position: absolute;
+	inset: -12px;
+	content: "";
+}
+
+.color:hover,
+.color[data-open] {
+	transform: scale(1.2);
+}
+
+.color:focus-visible {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 2px;
+}
+
+/* Let go of here, it's gone. */
+.color[data-leaving] {
+	opacity: 0.55;
+	transform: scale(0.6);
+}
+
+.picker {
+	display: grid;
+	gap: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.color {
+		transition: none;
+	}
+}
