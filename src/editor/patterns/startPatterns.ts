@@ -111,7 +111,8 @@ const shuffled = <T>(list: T[]): T[] => {
 
 /**
  * The examples a visit shows: those always there, the first of them at the top right, and others from the pool.
- * No two are of one kind, and those of the visit before come last, for when there's nothing else.
+ * No two are of one kind.
+ * Those in `last` come after the rest, the longest ago first, for when there's nothing else.
  */
 export const examplesToShow = (
 	always: IPatternExample[],
@@ -124,7 +125,7 @@ export const examplesToShow = (
 	for (const one of [
 		...always,
 		...thrown.filter(({ id }) => !last.includes(id)),
-		...thrown.filter(({ id }) => last.includes(id)),
+		...last.flatMap((id) => pool.find((one) => one.id === id) ?? []),
 	]) {
 		if (
 			chosen.length < SHOWN_AT_ONCE &&
@@ -150,27 +151,48 @@ const readLast = (): ILastShown => {
 	}
 };
 
-const choose = (examples: IPatternExample[]) => {
-	const last = readLast();
-	const named = (ids: string[]) =>
-		ids.flatMap((id) => examples.find((example) => example.id === id) ?? []);
-	const lastIds = Array.isArray(last.examples) ? last.examples : [];
-	const shown = examplesToShow(named(ALWAYS_SHOWN), named(POOL), lastIds);
-	const [colors] = shuffled(START_COLORS.filter(({ id }) => id !== last.colors));
+const writeLast = (colors: IStartColors, examples: IPatternExample[]) => {
+	const shown: ILastShown = { colors: colors.id, examples: examples.map(({ id }) => id) };
 
 	try {
-		const now: ILastShown = { colors: colors.id, examples: shown.map(({ id }) => id) };
-		window.localStorage.setItem(LAST_SHOWN_KEY, JSON.stringify(now));
+		window.localStorage.setItem(LAST_SHOWN_KEY, JSON.stringify(shown));
 	} catch {}
-
-	return { examples: shown, colors };
 };
 
-let ofThisVisit: ReturnType<typeof choose> | null = null;
+/** What's been shown since the page was opened, and at the visit before, the latest last. */
+let seen: string[] = [];
 
-/** What the page shows this visit: something else at the next, the same for as long as the page is open. */
+let ofThisVisit: { examples: IPatternExample[]; colors: IStartColors } | null = null;
+
+const named = (examples: IPatternExample[], ids: string[]) =>
+	ids.flatMap((id) => examples.find((example) => example.id === id) ?? []);
+
+/** Four that haven't been seen yet, while there are any. */
+export const nextToShow = (examples: IPatternExample[]) =>
+	examplesToShow(named(examples, ALWAYS_SHOWN), named(examples, POOL), seen);
+
+/** Has the page show these from now on, also when it's come back to. */
+export const showThese = (
+	shown: IPatternExample[],
+	colors = ofThisVisit?.colors ?? START_COLORS[0],
+) => {
+	const ids = shown.map(({ id }) => id);
+	seen = [...seen.filter((id) => !ids.includes(id)), ...ids];
+	ofThisVisit = { examples: shown, colors };
+	writeLast(colors, shown);
+
+	return ofThisVisit;
+};
+
+/** What the page shows this visit: something else at the next, the same until others are asked for. */
 export const shownThisVisit = (examples: IPatternExample[]) => {
-	ofThisVisit ??= choose(examples);
+	if (!ofThisVisit) {
+		const last = readLast();
+		seen = Array.isArray(last.examples) ? last.examples : [];
+		const [colors] = shuffled(START_COLORS.filter(({ id }) => id !== last.colors));
+
+		return showThese(nextToShow(examples), colors);
+	}
 
 	return ofThisVisit;
 };

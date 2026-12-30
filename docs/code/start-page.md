@@ -25,6 +25,8 @@ Where: `editor/patterns/startPatterns.ts`.
 
 `POOL` is the examples the four are drawn from, picked by the owner; `ALWAYS_SHOWN` is for any that should be there every time (none now).
 No two of the four are of one kind, and those of the visit before stay away while there are others (`examplesToShow()`).
+Randomize shows four others at once, none seen before while there are any (`nextToShow()`), and the page keeps those when it's come back to (`showThese()`).
+Their pictures are fetched as the button is pointed at, and change together once all are there.
 Another is its id in the pool and its picture (`node scripts/bake-start-page.mjs patterns <id>`); a test says when one is missing.
 
 The page's colors are another set at each visit too (`START_COLORS`), any of which goes with any patterns: `ground` and `ink` for the patterns' half, `paper` and `paperInk` for the editor's and the rest of the page.

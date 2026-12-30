@@ -52,6 +52,27 @@ test("the start page's patterns open in the generator, and Patterns their own st
 	await expect(kindInHand(page)).toHaveText(kinds[0]);
 });
 
+test("Randomize shows four others, which are still there on coming back", async ({ page }) => {
+	await openEditor(page, "/", true);
+	const patterns = page.getByRole("region", { name: "Patterns" });
+	const pictures = patterns.locator("a img");
+	const files = () => pictures.evaluateAll((all) => all.map((one) => one.getAttribute("src")));
+	const seen = await files();
+
+	for (let press = 0; press < 3; press++) {
+		await patterns.getByRole("button", { name: "Randomize" }).click();
+		await expect.poll(files).not.toEqual(seen.slice(-4));
+		const now = await files();
+		expect(now).toHaveLength(4);
+		expect(now.filter((file) => seen.includes(file))).toEqual([]);
+		seen.push(...now);
+	}
+
+	await patterns.getByRole("link", { name: "See them all" }).click();
+	await goToPage(page, "Editor");
+	await expect.poll(files).toEqual(seen.slice(-4));
+});
+
 test("the start page shows the last document first, and the next one once it's deleted", async ({
 	page,
 }) => {
