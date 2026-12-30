@@ -11,7 +11,7 @@ export interface IPictureHistory<TPicture = IPatternPicture> {
 	past: TPicture[];
 	picture: TPicture;
 	future: TPicture[];
-	/** What the last step changed, and in whose hands, so what goes on from it joins it. */
+	/** What the last drag or typing changed, and in whose hands, so what goes on from it joins it. */
 	step: { press: number; changed: string[] } | null;
 }
 
@@ -80,7 +80,11 @@ export const withStep = <TPicture>(
 		past: goesOn ? history.past : [...history.past, history.picture].slice(-MOST_STEPS),
 		picture,
 		future: [],
-		step: { press, changed: goesOn ? [...new Set([...step.changed, ...changed])] : changed },
+		// A click is over at once: the keys that follow it are a step of their own.
+		step:
+			isDown || isInField
+				? { press, changed: goesOn ? [...new Set([...step.changed, ...changed])] : changed }
+				: null,
 	};
 };
 

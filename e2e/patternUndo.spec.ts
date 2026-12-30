@@ -83,6 +83,25 @@ test("the patterns page undoes and redoes throws, drags and typing, a step each"
 	await page.keyboard.press("Escape");
 });
 
+test("a slider moved by its keys right after a click is a step of its own to undo", async ({
+	page,
+}) => {
+	await openOnSquares(page);
+	await expect.poll(() => kept(page)).toBeTruthy();
+	const start = await kept(page);
+	await page.getByRole("button", { name: "Remix" }).click();
+	await expect.poll(() => kept(page)).not.toBe(start);
+	const remixed = await kept(page);
+	await page.getByRole("slider", { name: "Size", exact: true }).focus();
+	await page.keyboard.press("ArrowRight");
+	await page.keyboard.press("ArrowRight");
+	await expect.poll(() => kept(page)).not.toBe(remixed);
+	await undo(page).click();
+	await expect.poll(() => kept(page)).toBe(remixed);
+	await undo(page).click();
+	await expect.poll(() => kept(page)).toBe(start);
+});
+
 test("undoing a motion on the patterns page stops it, and redoing plays it again", async ({
 	page,
 }) => {

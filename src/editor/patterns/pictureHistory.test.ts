@@ -103,6 +103,16 @@ describe("undo on the patterns page", () => {
 		});
 	});
 
+	it("keeps the keys that move a slider apart from the click before them", () => {
+		const remixed = changedBy(
+			[{ size: 90, seed: 8 }, click(1)],
+			[{ size: 91 }, typing(1)],
+			[{ size: 92 }, typing(1)],
+		);
+		expect(remixed.past).toHaveLength(2);
+		expect(undone(remixed).picture.settings).toMatchObject({ size: 90, seed: 8 });
+	});
+
 	it("takes all that one drag on the picture changes as one step", () => {
 		const held = { ...drag(1), isOneStep: true };
 		const pulled = changedBy([{ size: 60 }, held], [{ angle: 20 }, held], [{ size: 70 }, held]);
