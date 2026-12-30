@@ -7,6 +7,8 @@
 import { existsSync, mkdirSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
+import { noteLooks } from "./bakedLooks.mjs";
+
 const PUBLIC = new URL("../public/", import.meta.url).pathname;
 const FOLDERS = ["kind-pages", "finish-pages"];
 /** What's drawn at once, each by a page of its own. */
@@ -88,6 +90,7 @@ try {
 		asked.length > 0 ? asked.includes(of) : !existsSync(PUBLIC + file.slice(1)),
 	);
 	console.log(`${waiting.length} to make`);
+	const made = waiting.map(({ file }) => `public${file}`);
 	const work = async (page) => {
 		for (let one = waiting.shift(); one; one = waiting.shift()) {
 			const [, most] = MOST_BYTES.find(([width]) => width === one.width);
@@ -98,6 +101,7 @@ try {
 	};
 	const others = await Promise.all(Array.from({ length: HANDS - 1 }, openPage));
 	await Promise.all([first, ...others].map(work));
+	await noteLooks(first, made);
 } finally {
 	await browser.close();
 }

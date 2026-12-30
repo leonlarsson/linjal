@@ -7,7 +7,10 @@ import { spawn } from "node:child_process";
 import { mkdirSync, statSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
+import { noteLooks } from "./bakedLooks.mjs";
+
 const folder = (path) => process.env.OUT ?? new URL(`../src/ui/${path}`, import.meta.url).pathname;
+const ROOT = new URL("../", import.meta.url).pathname;
 const HOME = folder("home/pictures");
 const PATTERNS_HOME = folder("patternsHome/pictures");
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
@@ -96,6 +99,8 @@ const encode = async (count, pictureAt, before, after) => {
 };
 
 const [onlyShelf, ...onlyIds] = process.argv.slice(2);
+/** The files written, to note what they were made from. */
+const made = [];
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 
 try {
@@ -256,6 +261,8 @@ try {
 						break;
 					}
 				}
+
+				made.push(file);
 			}
 
 			console.log(key);
@@ -283,6 +290,7 @@ try {
 				["-c:v", "libwebp", ...(still.args ?? ["-quality", String(still.quality)]), name],
 			);
 		await writeStill(still, `${file}.webp`);
+		made.push(`${file}.webp`);
 
 		if (loop) {
 			const count = Math.round((doc.seconds / (loop.faster ?? 1)) * loop.fps);
@@ -301,6 +309,13 @@ try {
 		}
 
 		console.log(key);
+	}
+
+	if (!process.env.OUT) {
+		await noteLooks(
+			page,
+			made.map((file) => file.slice(ROOT.length)),
+		);
 	}
 } finally {
 	await browser.close();

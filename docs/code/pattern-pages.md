@@ -315,6 +315,16 @@ Every picture is a file, and nothing is drawn until something is played: drawing
 An example's is its `public/example-tiles/<id>.webp`; the one across the top (in two sizes) and the throws are in `public/kind-pages/`, named by `editor/patterns/pageFiles.ts`.
 `node scripts/bake-kind-pages.mjs` writes those missing, with the dev server up, or a kind's again by its id after its page, first example or drawing changes; a test says which are missing.
 
+### Pictures that are out of date
+
+Every ready-made picture of a pattern is listed in `editor/patterns/bakedPictures.ts`: those on the kinds' and the finishes' pages, the previews of their links and of the examples', and both start pages'.
+The scripts that make them note what each was made from in `editor/patterns/bakedLooks.json`, and `bakedPictures.test.ts` fails with the commands to run once that has changed: the example's file, how it's shown, or how its kind draws, by a few of the kind's pinned fingerprints.
+Nothing is drawn for it, so it takes no time, and a new setting that changes no drawing makes nothing out of date.
+Never change the notes by hand: a picture is up to date once it's made again.
+
+It can't see a change to how something is painted that no fingerprint holds, such as Marbling's shader or a finish: make those pictures again by hand.
+Explore's, Slice's and Overprint's pictures, the templates' and the pages' own previews aren't on the list.
+
 ### Into the generator
 
 Make your own, the large picture and each tile go to `/patterns/editor#…` with that picture, so what was in hand there is one undo back, as with any link (an example's picture has its own page as its address, for a copy of the link or a new tab: [Each has a page](#each-has-a-page) under [Pattern examples](#pattern-examples)); only looking at the page touches nothing of it.

@@ -13,6 +13,7 @@ import {
 } from "node:fs";
 import { chromium } from "@playwright/test";
 
+import { noteLooks } from "./bakedLooks.mjs";
 import {
 	ART_LEFT,
 	cardColorsOf,
@@ -460,6 +461,7 @@ try {
 
 	const card = await browser.newPage({ viewport: SIZE });
 	const sizes = [];
+	const made = [];
 	const pageCard = await browser.newPage({ viewport: SIZE, deviceScaleFactor: PAGE_SCALE });
 
 	for (const page of PAGE_CARDS) {
@@ -506,6 +508,7 @@ try {
 		);
 		await fitCard(pageCard);
 		sizes.push(await savedAt(pageCard, TRIES_OF_KIND, file));
+		made.push(file.slice(ROOT.length));
 	}
 
 	// Of the picture across the top of its page, which `bake-kind-pages.mjs` makes.
@@ -530,6 +533,7 @@ try {
 		);
 		await fitCard(pageCard);
 		sizes.push(await savedAt(pageCard, TRIES_OF_KIND, file));
+		made.push(file.slice(ROOT.length));
 	}
 
 	for (const { id, name: title, at, focus } of examples) {
@@ -546,6 +550,7 @@ try {
 		await card.evaluate(() => document.fonts.ready);
 		sizes.push(await savedAt(card, TRIES_OF_EXAMPLE, file));
 		await saveTile(card, id);
+		made.push(file.slice(ROOT.length));
 	}
 
 	for (const id of templates) {
@@ -570,6 +575,7 @@ try {
 		}
 	}
 
+	await noteLooks(app, made);
 	const total = sizes.reduce((sum, size) => sum + size, 0);
 	console.log(`${sizes.length} pictures, ${Math.round(total / 1000)} kB`);
 } finally {
