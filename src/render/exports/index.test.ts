@@ -6,7 +6,7 @@ import { EXPORT_FORMATS } from "./formats";
 
 describe("the export formats", () => {
 	it("are all named to a program that writes documents", () => {
-		const [, saving = ""] = agentIndex("https://example.com", [], []).split(
+		const [, saving = ""] = agentIndex("https://example.com", [], [], []).split(
 			"## What it can be saved as",
 		);
 

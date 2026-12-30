@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { FINISH_PAGES } from "#/doc/finishes/finishPages";
 import { KIND_PAGE_LINKS } from "#/doc/patterns/pages";
 import { textAnswer } from "#/lib/agentAnswers";
 
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/llms.txt")({
 						new URL(request.url).origin,
 						STARTERS.map((starter) => starter.id),
 						KIND_PAGE_LINKS.map(({ slug }) => slug),
+						Object.values(FINISH_PAGES).map(({ slug }) => slug),
 					),
 					"text/plain",
 				);

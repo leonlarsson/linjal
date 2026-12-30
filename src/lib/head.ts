@@ -98,6 +98,8 @@ const crumbsScript = (crumbs: ICrumb[]) => ({
 /** The patterns' start page, which every page about patterns is under. */
 export const PATTERNS_CRUMB: ICrumb = { name: "Patterns", path: "/patterns" };
 
+export const FINISHES_CRUMB: ICrumb = { name: "Finishes", path: "/patterns/finishes" };
+
 interface IPageHead {
 	/** The page's own name, given before the app's, or nothing for the app's first page. */
 	title?: string;

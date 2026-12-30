@@ -206,10 +206,10 @@ const exampleCardOf = ({ app, name, picture, top }) => `<!doctype html>
 <div class="label">${mark}<h1>${name}</h1><p>${app} Patterns</p></div>`;
 
 /**
- * The site map with every page about patterns in it, one after another: the kinds', then the examples'.
+ * The site map with every page about patterns in it: the kinds', the finishes' and the examples'.
  * Each is listed with its picture, for a search for pictures.
  */
-const withPages = (map, url, slugs, addresses) => {
+const withPages = (map, url, slugs, finishes, addresses) => {
 	const imageOf = (file) => `<image:image><image:loc>${url}${file}</image:loc></image:image>`;
 	const lineOf = (path, file) =>
 		`\t<url><loc>${url}/patterns/${path}</loc>${file ? imageOf(file) : ""}</url>`;
@@ -220,7 +220,7 @@ const withPages = (map, url, slugs, addresses) => {
 	const others = lines.filter((line) => !pathOf(line));
 	const listed = lines
 		.map(pathOf)
-		.filter((path) => path && path !== "examples" && !path.includes("/"));
+		.filter((path) => path && !["examples", "finishes"].includes(path) && !path.includes("/"));
 	const kinds = [...new Set([...listed, ...slugs])].map((path) => lineOf(path, pictureOf(path)));
 	const examples = addresses.map((path) => lineOf(path, `/og-examples/${path.split("/")[1]}.jpg`));
 	const at = others.findIndex((line) => line.includes("/patterns<")) + 1;
@@ -228,6 +228,8 @@ const withPages = (map, url, slugs, addresses) => {
 	return [
 		...others.slice(0, at),
 		...kinds,
+		lineOf("finishes"),
+		...finishes.map((slug) => lineOf(`finishes/${slug}`, `/finish-pages/${slug}-1920.webp`)),
 		lineOf("examples"),
 		...examples,
 		...others.slice(at),
@@ -336,7 +338,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 try {
 	const app = await browser.newPage();
 	await app.goto(`${baseURL}/patterns`);
-	const { name, url, pages, examples, templates } = await app.evaluate(async () => {
+	const { name, url, pages, finishes, examples, templates } = await app.evaluate(async () => {
 		const { APP_NAME, APP_URL } = await import("/src/lib/app.ts");
 		const { PATTERN_KIND_PAGES } = await import("/src/doc/patterns/kindPages.ts");
 		const { addressOfExample } = await import("/src/doc/patterns/pages.ts");
@@ -350,9 +352,11 @@ try {
 		const { shownFromOf } = await import("/src/editor/examples/exampleLinks.ts");
 
 		const { TEMPLATES } = await import("/src/ui/shell/templates.ts");
+		const { FINISH_PAGES } = await import("/src/doc/finishes/finishPages.ts");
 
 		return {
 			name: APP_NAME,
+			finishes: Object.values(FINISH_PAGES).map(({ slug }) => slug),
 			templates: TEMPLATES.map(({ id }) => id),
 			url: APP_URL,
 			pages: Object.entries(PATTERN_KIND_PAGES).map(([kind, { slug }]) => {
@@ -400,6 +404,7 @@ try {
 			withTemplatePictures(readFileSync(mapFile, "utf8"), url),
 			url,
 			pages.map(({ slug }) => slug),
+			finishes,
 			examples.map(({ address }) => address),
 		),
 	);

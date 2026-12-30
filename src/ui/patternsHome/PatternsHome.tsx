@@ -19,6 +19,7 @@ import { TopBar } from "../shell/TopBar";
 import { stripOf } from "./ColorStrip";
 import { ComeToExamples } from "./ComeToExamples";
 import { ExampleTiles } from "./ExampleTiles";
+import { FinishShelf } from "./FinishShelf";
 import { KindTiles } from "./KindTiles";
 import { MODES } from "./modes";
 import { PrintRoom } from "./PrintRoom";
@@ -113,6 +114,8 @@ const Walls = ({ print: sent, examples, lookedFor }: IPatternsHomeProps) => {
 
 				<div className={styles.below}>
 					<KindTiles />
+
+					<FinishShelf />
 
 					<ExampleTiles examples={examples} search={lookedFor} />
 

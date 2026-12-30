@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * Writes the pictures on the kinds' pages: the one across the top, in two sizes, and the throws under it.
- * Those pages show them as they are and draw nothing until something is played.
- * Needs the dev server; makes those missing, or all of the kinds named.
+ * Writes the pictures on the kinds' and the finishes' pages, which draw nothing until one is played.
+ * Needs the dev server.
+ * Makes those missing, or all of the kinds and finishes named (`weave`, `finishes/ascii`).
  */
 import { existsSync, mkdirSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
 const PUBLIC = new URL("../public/", import.meta.url).pathname;
-const FOLDER = "kind-pages";
+const FOLDERS = ["kind-pages", "finish-pages"];
 /** What's drawn at once, each by a page of its own. */
 const HANDS = 3;
 const asked = process.argv.slice(2);
@@ -22,17 +22,25 @@ const MOST_BYTES = [
 
 /** Run in the app's page: what's to be made, by its file. */
 const listed = async () => {
-	const { PICTURES_OF_KIND_PAGES } = await import("/src/editor/patterns/kindPagePictures.ts");
+	const { PICTURES_OF_FINISH_PAGES, PICTURES_OF_KIND_PAGES } = await import(
+		"/src/editor/patterns/kindPagePictures.ts"
+	);
 
-	return PICTURES_OF_KIND_PAGES().map(({ kind, file, width }) => ({ kind, file, width }));
+	return [...PICTURES_OF_KIND_PAGES(), ...PICTURES_OF_FINISH_PAGES()].map(
+		({ of, file, width }) => ({ of, file, width }),
+	);
 };
 
 /** Run in the app's page: one of them as a file's bytes, drawn twice as large and brought down. */
 const drawn = async ({ file, width, most }) => {
-	const { PICTURES_OF_KIND_PAGES } = await import("/src/editor/patterns/kindPagePictures.ts");
+	const { PICTURES_OF_FINISH_PAGES, PICTURES_OF_KIND_PAGES } = await import(
+		"/src/editor/patterns/kindPagePictures.ts"
+	);
 	const { docOfPicture } = await import("/src/editor/patterns/patternLink.ts");
 	const { exportDoc } = await import("/src/render/exports/index.ts");
-	const one = PICTURES_OF_KIND_PAGES().find((other) => other.file === file);
+	const one = [...PICTURES_OF_KIND_PAGES(), ...PICTURES_OF_FINISH_PAGES()].find(
+		(other) => other.file === file,
+	);
 	const doc = docOfPicture(one.pictureOf());
 	const png = await exportDoc(doc, { format: "png", scale: (2 * width) / doc.width, time: 0 });
 	const large = await createImageBitmap(png);
@@ -65,16 +73,19 @@ try {
 	};
 	const first = await openPage();
 	const all = await first.evaluate(listed);
-	mkdirSync(PUBLIC + FOLDER, { recursive: true });
 
-	for (const file of readdirSync(PUBLIC + FOLDER)) {
-		if (!all.some((one) => one.file === `/${FOLDER}/${file}`)) {
-			unlinkSync(`${PUBLIC}${FOLDER}/${file}`);
+	for (const folder of FOLDERS) {
+		mkdirSync(PUBLIC + folder, { recursive: true });
+
+		for (const file of readdirSync(PUBLIC + folder)) {
+			if (!all.some((one) => one.file === `/${folder}/${file}`)) {
+				unlinkSync(`${PUBLIC}${folder}/${file}`);
+			}
 		}
 	}
 
-	const waiting = all.filter(({ kind, file }) =>
-		asked.length > 0 ? asked.includes(kind) : !existsSync(PUBLIC + file.slice(1)),
+	const waiting = all.filter(({ of, file }) =>
+		asked.length > 0 ? asked.includes(of) : !existsSync(PUBLIC + file.slice(1)),
 	);
 	console.log(`${waiting.length} to make`);
 	const work = async (page) => {
