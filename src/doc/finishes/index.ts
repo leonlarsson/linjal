@@ -6,6 +6,7 @@ import { SPECK_ACROSS, SPECK_TILE } from "../look/specks";
 import { noiseField } from "../patterns/shared/noise";
 
 import { readForTyping, typed, typingGrid } from "./finishAscii";
+import { ditherGrid, inDither, readForDither } from "./finishDither";
 import { behindGlass } from "./finishGlass";
 import { inOneInk } from "./finishInk";
 import { lightOver } from "./finishLight";
@@ -19,13 +20,14 @@ import {
 	sheetCut,
 	strewn,
 } from "./finishParts";
-import { type IPrintedIn, inPixels, pixelGrid, readForPixels, shadesIn } from "./finishPixels";
+import { inPixels, pixelGrid, readForPixels } from "./finishPixels";
 import { misprinted, recolored } from "./finishPlates";
 import { shareSeen } from "./finishReading";
 import type { TFinish, TFinishKind } from "./finishSchema";
 import { screened } from "./finishScreen";
 import { splitApart } from "./finishSplit";
 import { inWires } from "./finishWire";
+import { type IPrintedIn, shadesIn } from "./pictureColors";
 
 /**
  * Finishes: a list of things done to a whole picture once it's drawn.
@@ -303,7 +305,16 @@ const foldsOver: TOverlay<"folds"> = (finish, sheet) => {
 const OVERLAYS: {
 	[K in Exclude<
 		TFinishKind,
-		"wireframe" | "ink" | "misprint" | "glow" | "split" | "pixels" | "ascii" | "screen" | "glass"
+		| "wireframe"
+		| "ink"
+		| "misprint"
+		| "glow"
+		| "split"
+		| "pixels"
+		| "dither"
+		| "ascii"
+		| "screen"
+		| "glass"
 	>]: TOverlay<K>;
 } = {
 	grain: grainOver,
@@ -473,6 +484,23 @@ export const withFinishes = (
 				: drawn,
 		split,
 	);
+	const dithered = finishes.reduce(
+		(drawn, finish) =>
+			finish.kind === "dither"
+				? madeOnce([finish, sheet, printedIn(finishes)], drawn, () => {
+						// Read once while the picture is the same, whatever else is changed about its specks.
+						const grid = ditherGrid(finish, sheet);
+						const seen = madeOnce(["dither", grid, sheet], drawn, () =>
+							readForDither(drawn, grid, sheet),
+						);
+						const shadesNow = () =>
+							madeOnce(["shades", sheet], drawn, () => shadesIn(drawn, sheet));
+
+						return inDither(seen, grid, finish, sheet, shadesNow, printedIn(finishes));
+					})
+				: drawn,
+		pixeled,
+	);
 	const written = finishes.reduce(
 		(drawn, finish) =>
 			finish.kind === "ascii"
@@ -486,7 +514,7 @@ export const withFinishes = (
 						return typed(seen, grid, finish, sheet, paperOf(finishes));
 					})
 				: drawn,
-		pixeled,
+		dithered,
 	);
 	const shown = finishes.reduce(
 		(drawn, finish) =>
@@ -511,6 +539,7 @@ export const withFinishes = (
 			case "misprint":
 			case "split":
 			case "pixels":
+			case "dither":
 			case "ascii":
 			case "screen":
 			case "glass":

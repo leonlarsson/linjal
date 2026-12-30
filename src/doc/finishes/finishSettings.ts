@@ -5,7 +5,9 @@ import { type TOwnSetting } from "../patterns/settings/kinds";
 import { type TDoc } from "../schema";
 
 import { finestAsciiSize } from "./finishAscii";
+import { finestDitherSize } from "./finishDither";
 import { ASCII_KIND } from "./finishKinds/ascii";
+import { DITHER_KIND } from "./finishKinds/dither";
 import { FOLDS_KIND } from "./finishKinds/folds";
 import { GLASS_KIND, whyNoGlassThrow } from "./finishKinds/glass";
 import { GLOW_KIND } from "./finishKinds/glow";
@@ -36,6 +38,7 @@ const KINDS: { [K in TFinishKind]: IFinishKind<K> } = {
 	screen: SCREEN_KIND,
 	split: SPLIT_KIND,
 	pixels: PIXELS_KIND,
+	dither: DITHER_KIND,
 	ascii: ASCII_KIND,
 	glass: GLASS_KIND,
 	wireframe: WIREFRAME_KIND,
@@ -53,7 +56,11 @@ export const finishThrowOf = ({ kind }: TFinish) => KINDS[kind].throws;
 
 /** Why another throw of its seed would change nothing just now. */
 export const whyNoFinishThrow = (finish: TFinish) =>
-	finish.kind === "glass" ? whyNoGlassThrow(finish) : undefined;
+	finish.kind === "glass"
+		? whyNoGlassThrow(finish)
+		: finish.kind === "dither" && finish.method !== "noise"
+			? "Only noise is strewn: pick it as the method."
+			: undefined;
 
 export const finishColorsOf = (finish: TFinish) =>
 	KINDS[finish.kind].colors.filter((one) => !one.isLeftOut?.(finish));
@@ -72,7 +79,9 @@ export const finishSettingsOf = (
 				? finestPixelSize(finish, pictureSize)
 				: pictureSize && finish.kind === "ascii"
 					? finestAsciiSize(finish, pictureSize)
-					: 0;
+					: pictureSize && finish.kind === "dither"
+						? finestDitherSize(finish, pictureSize)
+						: 0;
 	const shown = all.map((one) =>
 		one.type === "number" && one.path === "size" && finest > one.min
 			? { ...one, min: finest }
@@ -114,11 +123,13 @@ export const newFinish = (finishes: TFinish[], kind: TFinishKind): TFinish => {
 					? { reach: 160 }
 					: kind === "screen" || kind === "ascii"
 						? { size: 60 }
-						: kind === "glass"
-							? { turn: 90 }
-							: kind === "split"
-								? { angle: 90 }
-								: {};
+						: kind === "dither"
+							? { size: 14 }
+							: kind === "glass"
+								? { turn: 90 }
+								: kind === "split"
+									? { angle: 90 }
+									: {};
 
 	return FinishSchema.parse({
 		...KINDS[kind].startsWith,

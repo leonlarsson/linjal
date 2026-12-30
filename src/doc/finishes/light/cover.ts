@@ -122,11 +122,13 @@ export const makeCover = (width: number, height: number) => {
 					? 1
 					: outline === "diamond"
 						? 0.5
-						: outline === "cross" || outline.startsWith("char ")
-							? 0.5
-							: outline === "pill"
-								? 0.9
-								: Math.PI / 4;
+						: outline === "plus"
+							? 5 / 9
+							: outline === "cross" || outline.startsWith("char ")
+								? 0.5
+								: outline === "pill"
+									? 0.9
+									: Math.PI / 4;
 			const [w, h] = [(size * by * Math.sqrt(full)) / 2, (tall * by * Math.sqrt(full)) / 2];
 
 			for (let i = 0; i < spots.length; i += 2) {

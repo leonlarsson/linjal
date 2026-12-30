@@ -265,6 +265,50 @@ export const PixelsFinishSchema = FinishIdSchema.extend({
 	shift: z.number().min(-100).max(100).default(0),
 });
 
+/** The most inks a dither is drawn in. */
+export const MOST_INKS = 8;
+
+const DitherInkSchema = z.object({ id: ItemIdSchema, color: ColorSchema });
+
+/** The picture in fine specks of a few colors, which make all those in between from a little way off. */
+export const DitherFinishSchema = FinishIdSchema.extend({
+	kind: z.literal("dither"),
+	/** How high a speck is, how wide next to that, and how far the grid they lie on is turned, in degrees. */
+	size: z.number().min(1).max(200).default(5),
+	stretch: z.number().min(0.25).max(4).default(1),
+	angle: z.number().min(-180).max(180).default(0),
+	/** With `inks` each place takes one by how light it is, so they stand in for the picture's own colors. */
+	palette: z.enum(["inks", ...PIXEL_FINISH_PALETTES]).default("own"),
+	inks: z
+		.array(DitherInkSchema)
+		.min(2)
+		.max(MOST_INKS)
+		.refine(hasOwnIds, OWN_IDS)
+		.default([
+			{ id: "i1", color: "#1d1b26" },
+			{ id: "i2", color: "#f3ead7" },
+		]),
+	/** Dark places take the light inks, and light ones the dark. */
+	inverts: z.boolean().default(false),
+	colorCount: z.number().min(2).max(32).default(4),
+	/** Which specks go on first as a color comes nearer another, as in the Dither pattern. */
+	method: z
+		.enum(["bayer2", "bayer4", "bayer8", "dots", "lines", "crosshatch", "noise", "smooth", "crisp"])
+		.default("bayer4"),
+	strength: z.number().min(0).max(1).default(1),
+	/** How much small things are drawn out against what's round them. */
+	sharpness: z.number().min(0).max(2).default(0.3),
+	brightness: z.number().min(-1).max(1).default(0),
+	contrast: z.number().min(0.2).max(4).default(1),
+	saturation: z.number().min(0).max(3).default(1),
+	shape: z.enum(["square", "circle", "diamond", "plus"]).default("square"),
+	/** How large a speck is in its place: past 1 they run into each other. */
+	speckScale: z.number().min(0.2).max(1.6).default(1),
+	/** How far its specks have changed places: at each whole one they're back where they started. */
+	shift: z.number().min(-100).max(100).default(0),
+	seed: z.number().int().min(0).max(9999).default(1),
+});
+
 /** The characters it can be typed with, each set from the one with least ink to the one with most. */
 export const ASCII_SETS = [
 	"classic",
@@ -424,6 +468,7 @@ export const FinishSchema = z.discriminatedUnion("kind", [
 	ScreenFinishSchema,
 	SplitFinishSchema,
 	PixelsFinishSchema,
+	DitherFinishSchema,
 	AsciiFinishSchema,
 	GlassFinishSchema,
 	WireframeFinishSchema,

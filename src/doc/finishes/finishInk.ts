@@ -8,10 +8,10 @@ import type { TPattern } from "../patterns/patternSchema";
 import type { TBlend } from "../schema/look";
 
 import { boundsOnPage, boxPath, filled, grownBox, type IFinishSheet, laid } from "./finishParts";
-import type { IShade } from "./finishPixels";
 import { recolored } from "./finishPlates";
 import { BARE_GROUND, colorsSeen, type ISeenColor } from "./finishReading";
 import type { TFinish } from "./finishSchema";
+import type { IShade } from "./pictureColors";
 
 /**
  * One ink: a picture of any colors as the plate that would print it in a single ink.
@@ -279,7 +279,8 @@ export const inOneInk = (
 type TPosedFinish = TFinish & { atRest?: TPatternSettings };
 
 /** The finishes that pick their colors once for a whole loop: an ink its coats, pixels their palette. */
-export const goesByRest = ({ kind }: Pick<TFinish, "kind">) => kind === "ink" || kind === "pixels";
+export const goesByRest = ({ kind }: Pick<TFinish, "kind">) =>
+	["ink", "pixels", "dither"].includes(kind);
 
 export const atRestOf = (finishes: TFinish[]): TPatternSettings | null =>
 	finishes.reduce<TPatternSettings | null>(

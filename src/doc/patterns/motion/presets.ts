@@ -1,5 +1,7 @@
 import { snapTo } from "#/lib/math";
 
+import { isPassedOn } from "../../finishes/finishKinds/dither";
+import type { TFinish } from "../../finishes/finishSchema";
 import { canTurnColors } from "../colors";
 import { movesOf } from "../engraving/engravingLook";
 import { patternKindOf } from "../kinds/kinds";
@@ -44,6 +46,22 @@ import {
 import { settingValue } from "./patternMotion";
 import type { IPatternMotionPreset } from "./presetTypes";
 import { ENGRAVING_FLOWS, usesOf, whyNoDrift, whyNoFlow } from "./whyStill";
+
+/** The finish whose dots Shimmer moves: the first that can, or the first there is, which says why not. */
+const shimmeringOf = (finishes: TFinish[]) => {
+	const dotted = finishes.filter((one) => one.kind === "pixels" || one.kind === "dither");
+
+	return dotted.find((one) => !whyNoShimmer(one)) ?? dotted[0];
+};
+
+const whyNoShimmer = (finish: TFinish) =>
+	finish.kind === "pixels" && finish.dither === 0
+		? "Needs dither: turn Dither up under Finish."
+		: finish.kind === "dither" && isPassedOn(finish)
+			? "Needs another method: a diffused dither has no grid to move."
+			: finish.kind === "dither" && finish.strength === 0
+				? "Needs specks: turn Dithering up under Finish."
+				: null;
 
 export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 	going(
@@ -589,27 +607,25 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		hint: "The dots between two colors keep changing places.",
 		property: "finishes.pixels1.shift",
 		propertyIn: ({ finishes }) => {
-			const pixels = finishes.find(({ kind }) => kind === "pixels");
+			const dotted = shimmeringOf(finishes);
 
-			return pixels ? `finishes.${pixels.id}.shift` : null;
+			return dotted ? `finishes.${dotted.id}.shift` : null;
 		},
 		whyOff: (settings) => {
-			const pixels = settings.finishes.find((one) => one.kind === "pixels");
+			const dotted = shimmeringOf(settings.finishes);
 
 			return isRepeating(settings)
 				? "A tile that repeats has no finishes."
-				: !pixels
-					? "Needs pixels: add them under Finish."
-					: pixels.dither === 0
-						? "Needs dither: turn Dither up under Finish."
-						: null;
+				: !dotted
+					? "Needs a dither or pixels: add one under Finish."
+					: whyNoShimmer(dotted);
 		},
 		trackFor: (settings, duration, { speed }) => {
-			const pixels = settings.finishes.find((one) => one.kind === "pixels");
+			const dotted = shimmeringOf(settings.finishes);
 
 			return evenly(
-				`finishes.${pixels?.id}.shift`,
-				pixels?.shift ?? 0,
+				`finishes.${dotted?.id}.shift`,
+				dotted?.shift ?? 0,
 				speed * shimmerTurnsIn(duration),
 				duration,
 			);

@@ -1,4 +1,4 @@
-import { clamp, lerp, seededRandom, TAU } from "#/lib/math";
+import { clamp, lerp, mod, seededRandom, TAU } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 
@@ -26,7 +26,7 @@ export const bayerOf = (side: number): number[][] => {
 };
 
 /** When a speck goes on as the tone at its place rises, from 0 to 1. */
-const thresholdOf = (
+const thresholdsOf = (
 	method: TDitherMethod,
 	seed: number,
 ): ((column: number, row: number) => number) => {
@@ -89,8 +89,24 @@ const thresholdOf = (
 	return (column, row) => ranks[(row % SIDE) * SIDE + (column % SIDE)];
 };
 
+/** The last ones made: the frames of a loop share one, and the noise takes a while to strew. */
+const thresholds = new Map<string, ReturnType<typeof thresholdsOf>>();
+
+export const thresholdOf = (method: TDitherMethod, seed: number) => {
+	const key = `${method} ${method === "noise" ? seed : ""}`;
+	const known = thresholds.get(key) ?? thresholdsOf(method, seed);
+	thresholds.delete(key);
+	thresholds.set(key, known);
+
+	if (thresholds.size > 12) {
+		thresholds.delete([...thresholds.keys()][0]);
+	}
+
+	return known;
+};
+
 /** How a method passes a speck's error on: to which specks after it, and how much of it. */
-const SPREADS: Partial<Record<TDitherMethod, [number, number, number][]>> = {
+export const SPREADS: Partial<Record<TDitherMethod, [number, number, number][]>> = {
 	smooth: [
 		[1, 0, 7 / 16],
 		[-1, 1, 3 / 16],
@@ -114,12 +130,14 @@ interface ILevelOptions {
 	levels: number;
 	/** How much of each step between two colors is broken into specks. */
 	strength: number;
+	/** How far the specks have changed places: at each whole one they're back where they started. */
+	shift?: number;
 }
 
 /** The color at each place of a grid, by how light it is there: 0 for the ground's. */
 export const levelsFor = (
 	method: TDitherMethod,
-	{ seed, levels, strength }: ILevelOptions,
+	{ seed, levels, strength, shift = 0 }: ILevelOptions,
 	across: number,
 	down: number,
 	tones: Float64Array,
@@ -145,7 +163,8 @@ export const levelsFor = (
 					}
 				}
 			} else {
-				const at = threshold?.(column, row) ?? 0.5;
+				const placed = threshold?.(column, row) ?? 0.5;
+				const at = shift === 0 ? placed : mod(placed + shift, 1);
 				level = clamp(Math.floor(tone * levels + lerp(0.5, 1 - at, strength)), 0, levels);
 
 				// Nothing at all where the picture is black, everything where it's white.
