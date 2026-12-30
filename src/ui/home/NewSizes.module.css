@@ -34,9 +34,21 @@
 	cursor: pointer;
 }
 
-.size:hover {
+.size:active {
+	--glyph-color: currentColor;
+
 	background: var(--text);
 	color: var(--paper);
+}
+
+/* Only where something can point: a finger would leave it like this after a tap. */
+@media (hover: hover) {
+	.size:hover {
+		--glyph-color: currentColor;
+
+		background: var(--text);
+		color: var(--paper);
+	}
 }
 
 .size:focus-visible {
@@ -85,28 +97,16 @@
 		grid-area: 3 / 1 / auto / -1;
 	}
 
-	.files > * {
+	.files .size {
 		flex: 1 1 auto;
+		width: auto;
+		padding: 0 10px;
 	}
-}
-
-.files button:enabled {
-	border-color: transparent;
-	background: var(--paper);
-}
-
-.files button:enabled:hover {
-	background: var(--text);
-	color: var(--paper);
 }
 
 /* A page over its name. */
 @media (max-width: 560px) {
-	.files button:enabled {
-		height: 44px;
-	}
-
-	.size {
+	.sizes .size {
 		flex-direction: column;
 		gap: 10px;
 		height: 82px;

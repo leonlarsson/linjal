@@ -3,7 +3,7 @@ import { ARTBOARD_SIZES, startBlank, startFromImport } from "#/editor/keeping/st
 import { sizeWords } from "#/lib/size";
 
 import { SizeGlyph } from "../dialogs/SizeGlyph";
-import { Button, Popover, Tooltip } from "../kit";
+import { Button, Icon, Popover, Tooltip } from "../kit";
 
 import { SizeList } from "./SizeList";
 
@@ -49,13 +49,15 @@ export const NewSizes = () => (
 		</div>
 
 		<div className={styles.files}>
-			<Button icon="folder" onClick={() => void openDocFromFile()}>
+			<button type="button" className={styles.size} onClick={() => void openDocFromFile()}>
+				<Icon name="folder" />
 				Open file…
-			</Button>
+			</button>
 
-			<Button icon="upload" onClick={startFromImport}>
+			<button type="button" className={styles.size} onClick={startFromImport}>
+				<Icon name="upload" />
 				Import SVG or PDF…
-			</Button>
+			</button>
 		</div>
 	</section>
 );

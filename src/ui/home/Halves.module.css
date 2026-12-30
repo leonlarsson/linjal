@@ -245,8 +245,10 @@
 	cursor: pointer;
 }
 
-.randomize:hover {
-	background: color-mix(in srgb, var(--words) 24%, var(--under));
+@media (hover: hover) {
+	.randomize:hover {
+		background: color-mix(in srgb, var(--words) 24%, var(--under));
+	}
 }
 
 .randomize:active {
