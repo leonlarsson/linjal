@@ -48,7 +48,7 @@ export const rampOf = ({ colors, blend }: Pick<TGradient, "colors" | "blend">) =
 	const ramp = new Float32Array(RAMP_LENGTH * 4);
 	const stops: TStop[] = [];
 
-	for (const { at, color } of colors.toSorted((one, other) => one.at - other.at)) {
+	for (const { at, color } of [...colors].sort((one, other) => one.at - other.at)) {
 		const last = stops.at(-1);
 		const lab = labOf(color);
 		stops.push({

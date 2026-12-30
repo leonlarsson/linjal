@@ -91,6 +91,30 @@ vec2 noise2(vec2 p, int layer) {
 	return vec2(noise(p, layer), noise(p + 17.3, layer + 1));
 }
 
+/** The nearest of many scattered places: which way its face leans, how much nearer it is than the next, and how near. */
+vec4 face(vec2 p, int layer) {
+	vec2 cell = floor(p);
+	float nearest = 1e9;
+	float next = 1e9;
+	vec2 lean = vec2(0.0);
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 o = cell + vec2(float(i), float(j));
+			vec2 way = directionAt(ivec2(o) + ivec2(layer * 31, layer * 47));
+			vec2 m = o + 0.5 + 0.42 * way - p;
+			float d = dot(m, m);
+			if (d < nearest) {
+				next = nearest;
+				nearest = d;
+				lean = vec2(way.y, -way.x) * 0.8 + m * 0.75;
+			} else if (d < next) {
+				next = d;
+			}
+		}
+	}
+	return vec4(lean, sqrt(next) - sqrt(nearest), nearest);
+}
+
 vec2 turned(vec2 p, float angle) {
 	float c = cos(angle), s = sin(angle);
 	return vec2(c * p.x - s * p.y, s * p.x + c * p.y);

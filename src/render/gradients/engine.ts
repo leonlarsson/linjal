@@ -1,18 +1,13 @@
-import {
-	GRADIENT_EFFECTS,
-	MOST_BENDS,
-	MOST_COLORS,
-	type TGradient,
-	type TGradientShape,
-} from "#/doc/gradients/gradientSchema";
 import { RAMP_LENGTH, rampOf } from "#/doc/gradients/gradientRamp";
+import type { TGradient, TGradientShape } from "#/doc/gradients/gradientSchema";
 import { unitsOf } from "#/doc/gradients/gradientUnits";
-import { degToRad, TAU } from "#/lib/math";
+import { TAU } from "#/lib/math";
 
 import { FINISH } from "./finishShader";
 import { createLattice, LATTICE_SIDE } from "./lattice";
 import { shaderOf } from "./shapes";
 import { COVER } from "./shapes/common";
+import { finishUniformsOf, isGlowing, shapeUniformsOf, type TUniforms } from "./uniforms";
 
 interface IProgram {
 	program: WebGLProgram;
@@ -113,7 +108,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		return null;
 	}
 
-	const lattice = createLattice();
+	const lattice = createLattice(LATTICE_SIDE);
 	let parts: ReturnType<typeof makeParts> | null = null;
 	let rampMade = "";
 	const rampNow = new Float32Array(RAMP_LENGTH * 4);
@@ -187,6 +182,25 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 	};
 	canvas.addEventListener("webglcontextlost", onLost);
 
+	const tell = (places: Map<string, WebGLUniformLocation>, uniforms: TUniforms) => {
+		for (const [name, { by, values }] of Object.entries(uniforms)) {
+			const place = places.get(name);
+
+			if (!place) {
+				continue;
+			}
+
+			if (by === "whole") {
+				gl.uniform1i(place, values[0]);
+			} else {
+				[gl.uniform1fv, gl.uniform2fv, gl.uniform3fv, gl.uniform4fv][by - 1].call(
+					gl,
+					place,
+					values,
+				);
+			}
+		}
+	};
 	const drawShape = (
 		gradient: TGradient,
 		{ width, height, time = 0, fineness = 1, colorsBy = 1 }: IGradientView,
@@ -211,17 +225,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				farthest = Math.max(farthest, Math.abs(ramp[i] - rampNow[i]));
 			}
 
-			gl.texImage2D(
-				gl.TEXTURE_2D,
-				0,
-				gl.RGBA16F,
-				RAMP_LENGTH,
-				1,
-				0,
-				gl.RGBA,
-				gl.FLOAT,
-				rampNow,
-			);
+			gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, RAMP_LENGTH, 1, 0, gl.RGBA, gl.FLOAT, rampNow);
 			rampMade = farthest < 0.002 ? colors : "on its way";
 		}
 
@@ -256,52 +260,14 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		gl.viewport(0, 0, wide, high);
 		gl.useProgram(program);
 
-		const put = (name: string, ...values: number[]) => {
-			const place = places.get(name);
-
-			if (place) {
-				[gl.uniform1f, gl.uniform2f, gl.uniform3f, gl.uniform4f][values.length - 1].apply(gl, [
-					place,
-					...values,
-				] as never);
-			}
-		};
-		gl.uniform1i(places.get("ramp") ?? null, 0);
-		gl.uniform1i(places.get("lattice") ?? null, 1);
-		put("whole", wide, high);
-		put("unit", unitsOf(wide, high));
-		put("shift", gradient.shiftX, gradient.shiftY);
-		put("size", gradient.size);
-		const heading = degToRad(gradient.turn);
-		put("heading", Math.cos(heading), Math.sin(heading));
-		put("seed", gradient.seed);
-		put("turn", time * TAU);
-		put("sway", gradient.sway);
-		put("softness", gradient.softness);
-		put("folds", gradient.folds);
-		put("detail", gradient.detail);
-		put("light", gradient.light);
-		put("film", gradient.film);
-		const bends = gradient.bends.slice(0, MOST_BENDS);
-		gl.uniform1i(places.get("bendCount") ?? null, bends.length);
-
-		if (bends.length > 0) {
-			gl.uniform4fv(
-				places.get("bendPlaces") ?? null,
-				bends.flatMap(({ x, y, toX, toY }) => [x, y, toX, toY]),
-			);
-			gl.uniform3fv(
-				places.get("bendWays") ?? null,
-				bends.flatMap(({ reach, turn, growth }) => [reach, degToRad(turn), Math.log(growth)]),
-			);
-		}
-
-		if (places.has("stops")) {
-			const stops = gradient.colors.slice(0, MOST_COLORS).map(({ at }) => at);
-			gl.uniform1fv(places.get("stops") ?? null, stops);
-			gl.uniform1i(places.get("stopCount") ?? null, stops.length);
-		}
-
+		tell(places, {
+			...shapeUniformsOf(gradient),
+			ramp: { by: "whole", values: [0] },
+			lattice: { by: "whole", values: [1] },
+			whole: { by: 2, values: [wide, high] },
+			unit: { by: 1, values: [unitsOf(wide, high)] },
+			turn: { by: 1, values: [time * TAU] },
+		});
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 	};
 	const drawFinish = (
@@ -310,49 +276,32 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		{ program, places }: { program: WebGLProgram; places: Map<string, WebGLUniformLocation> },
 	) => {
 		const { before } = partsNow();
-		const effects = new Map(gradient.effects.map((effect) => [effect.kind, effect]));
-		const isGlowing = (effects.get("halo")?.amount ?? 0) > 0;
+		const glows = isGlowing(gradient);
 		gl.activeTexture(gl.TEXTURE2);
 		gl.texParameteri(
 			gl.TEXTURE_2D,
 			gl.TEXTURE_MIN_FILTER,
-			isGlowing ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR,
+			glows ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR,
 		);
 
-		if (isGlowing) {
+		if (glows) {
 			gl.generateMipmap(gl.TEXTURE_2D);
 		}
 
 		gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 		gl.viewport(0, 0, width, height);
 		gl.useProgram(program);
-		gl.uniform1i(places.get("scene") ?? null, 2);
-		gl.uniform1i(places.get("ramp") ?? null, 0);
 		gl.activeTexture(gl.TEXTURE3);
 		gl.bindTexture(gl.TEXTURE_2D, before && arrived < 1 ? before.texture : null);
-		gl.uniform1i(places.get("before") ?? null, 3);
-		gl.uniform1f(places.get("arrived") ?? null, before ? arrived : 1);
-		gl.uniform2f(places.get("whole") ?? null, width, height);
-		gl.uniform1f(places.get("unit") ?? null, unitsOf(width, height));
-
-		for (const kind of GRADIENT_EFFECTS) {
-			const effect = effects.get(kind);
-			const angle = degToRad(effect?.angle ?? 0);
-			gl.uniform4f(
-				places.get(kind) ?? null,
-				effect?.amount ?? 0,
-				effect?.size ?? 0,
-				Math.cos(angle),
-				Math.sin(angle),
-			);
-		}
-
-		for (const name of ["grain", "exposure", "contrast", "saturation"] as const) {
-			gl.uniform1f(places.get(name) ?? null, gradient[name]);
-		}
-
-		const hue = degToRad(gradient.hue);
-		gl.uniform2f(places.get("hue") ?? null, Math.cos(hue), Math.sin(hue));
+		tell(places, {
+			...finishUniformsOf(gradient),
+			scene: { by: "whole", values: [2] },
+			ramp: { by: "whole", values: [0] },
+			before: { by: "whole", values: [3] },
+			arrived: { by: 1, values: [before ? arrived : 1] },
+			whole: { by: 2, values: [width, height] },
+			unit: { by: 1, values: [unitsOf(width, height)] },
+		});
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 	};
 

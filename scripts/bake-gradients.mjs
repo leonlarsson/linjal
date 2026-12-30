@@ -1,0 +1,80 @@
+#!/usr/bin/env node
+/**
+ * Writes the pictures of the ready-made gradients, and the link preview of their pages.
+ * Name some by their ids to bake only those, or `preview` for only that.
+ * It needs the dev server.
+ */
+import { mkdirSync, writeFileSync } from "node:fs";
+import { chromium } from "@playwright/test";
+
+const ROOT = new URL("../", import.meta.url).pathname;
+const PICTURES = `${ROOT}public/gradients`;
+const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
+const wanted = process.argv.slice(2);
+
+/** Which are in the link preview, from its top left. */
+const IN_PREVIEW = [
+	"dahlia",
+	"opera-curtain",
+	"bath-time",
+	"quicksilver",
+	"nautilus",
+	"green-lights",
+	"koi-pond",
+	"stained-glass",
+	"low-orbit",
+	"cut-paper",
+	"night-market",
+	"postcard",
+];
+
+const browser = await chromium.launch();
+const page = await browser.newPage();
+await page.goto(`${baseURL}/robots.txt`);
+
+const bytesOf = (address) => Buffer.from(address.split(",")[1], "base64");
+
+const ids = await page.evaluate(async () => {
+	const { READY_GRADIENTS } = await import("/src/editor/gradients/readyGradients.ts");
+
+	return READY_GRADIENTS.map(({ id }) => id);
+});
+mkdirSync(PICTURES, { recursive: true });
+
+for (const id of ids.filter((one) => wanted.length === 0 || wanted.includes(one))) {
+	const picture = await page.evaluate(async (id) => {
+		const { READY_GRADIENTS } = await import("/src/editor/gradients/readyGradients.ts");
+		const { gradientStudio } = await import("/src/render/gradients/gradientStudio.ts");
+		const { gradient } = READY_GRADIENTS.find((one) => one.id === id);
+		const engine = gradientStudio();
+		engine.draw(gradient, { width: 640, height: 400, fineness: 2, waits: true });
+
+		return engine.canvas.toDataURL("image/webp", 0.82);
+	}, id);
+	writeFileSync(`${PICTURES}/${id}.webp`, bytesOf(picture));
+}
+
+if (wanted.length === 0 || wanted.includes("preview")) {
+	const preview = await page.evaluate(async (inPreview) => {
+		const { READY_GRADIENTS } = await import("/src/editor/gradients/readyGradients.ts");
+		const { gradientStudio } = await import("/src/render/gradients/gradientStudio.ts");
+		const engine = gradientStudio();
+		const canvas = document.createElement("canvas");
+		const [across, down] = [4, 3];
+		canvas.width = 2400;
+		canvas.height = 1260;
+		const context = canvas.getContext("2d");
+		const [width, height] = [canvas.width / across, canvas.height / down];
+
+		for (const [at, id] of inPreview.entries()) {
+			const { gradient } = READY_GRADIENTS.find((one) => one.id === id);
+			engine.draw(gradient, { width, height, fineness: 2, waits: true });
+			context.drawImage(engine.canvas, (at % across) * width, Math.floor(at / across) * height);
+		}
+
+		return canvas.toDataURL("image/jpeg", 0.86);
+	}, IN_PREVIEW);
+	writeFileSync(`${ROOT}public/og-gradients.jpg`, bytesOf(preview));
+}
+
+await browser.close();

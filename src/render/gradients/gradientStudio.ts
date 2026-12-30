@@ -1,0 +1,56 @@
+import type { TGradient } from "#/doc/gradients/gradientSchema";
+import { keepOnHotReload } from "#/lib/hot";
+
+import { createGradientEngine, type TGradientEngine } from "./engine";
+
+const studio = keepOnHotReload("gradientStudio", () => ({
+	engine: null as TGradientEngine | null,
+	waiting: [] as (() => void)[],
+	isBusy: false,
+}));
+
+/** The one engine that draws what isn't live: small pictures of gradients, and files. */
+export const gradientStudio = () => {
+	if (!studio.engine || studio.engine.isLost()) {
+		studio.engine = createGradientEngine(document.createElement("canvas"));
+	}
+
+	return studio.engine;
+};
+
+const work = () => {
+	const next = studio.waiting.shift();
+	studio.isBusy = next !== undefined;
+
+	if (next) {
+		next();
+		// One a frame, so the live picture never waits for more than one of them.
+		requestAnimationFrame(work);
+	}
+};
+
+/** Draws a small picture of a gradient on a canvas when there's time; hands back what calls it off. */
+export const drawSmall = (canvas: HTMLCanvasElement, gradient: TGradient) => {
+	const draw = () => {
+		const context = canvas.getContext("2d");
+		const { width, height } = canvas;
+
+		if (gradientStudio()?.draw(gradient, { width, height, fineness: 1.4, waits: true })) {
+			const engine = gradientStudio();
+
+			if (engine) {
+				context?.drawImage(engine.canvas, 0, 0);
+			}
+		}
+	};
+	studio.waiting.push(draw);
+
+	if (!studio.isBusy) {
+		studio.isBusy = true;
+		requestAnimationFrame(work);
+	}
+
+	return () => {
+		studio.waiting = studio.waiting.filter((one) => one !== draw);
+	};
+};

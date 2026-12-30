@@ -49,7 +49,11 @@ const settingsFor = (shape: TGradientShape, chance: TChance) => {
 	return {
 		...starts,
 		grain: round(lerp(0.05, 0.22, chance()), 2),
-		film: shape === "veil" ? round(chance() * 0.7, 2) : chance() < 0.15 ? 0.6 : 0,
+		film: starts?.film
+			? round(starts.film * lerp(0.3, 1.25, chance()), 2)
+			: chance() < 0.15
+				? 0.6
+				: 0,
 		...thrown,
 	} satisfies Partial<TGradient>;
 };

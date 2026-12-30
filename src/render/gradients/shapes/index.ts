@@ -12,6 +12,14 @@ import { INK } from "./ink";
 import { MERCURY } from "./mercury";
 import { ORBIT } from "./orbit";
 import { PLEATS } from "./pleats";
+import { POOL } from "./pool";
+import { CRYSTAL } from "./crystal";
+import { PETALS } from "./petals";
+import { BUBBLES } from "./bubbles";
+import { SMOKE } from "./smoke";
+import { RELIEF } from "./relief";
+import { PEARLS } from "./pearls";
+import { SHELL } from "./shell";
 import { SHORE } from "./shore";
 import { SILK } from "./silk";
 import { STRANDS } from "./strands";
@@ -33,6 +41,14 @@ const SHAPES: Record<TGradientShape, string> = {
 	dunes: DUNES,
 	beams: BEAMS,
 	aurora: AURORA,
+	pool: POOL,
+	crystal: CRYSTAL,
+	petals: PETALS,
+	bubbles: BUBBLES,
+	smoke: SMOKE,
+	relief: RELIEF,
+	pearls: PEARLS,
+	shell: SHELL,
 };
 
 /** The whole shader of a shape. */
