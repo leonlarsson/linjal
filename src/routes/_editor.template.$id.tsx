@@ -15,7 +15,12 @@ export const Route = createFileRoute("/_editor/template/$id")({
 					title: `${starter.name} template`,
 					description: `${starter.description} A free template to open in the browser, change, and export as SVG, PNG, GIF or video.`,
 					path: `/template/${starter.id}`,
-					image: EDITOR_PREVIEW_IMAGE,
+					image: starter.isEmpty
+						? EDITOR_PREVIEW_IMAGE
+						: {
+								path: `/og-templates/${starter.id}.jpg`,
+								alt: `${starter.name}: ${starter.description}`,
+							},
 				})
 			: pageHead({ description: APP_DESCRIPTION, path: "/" });
 	},

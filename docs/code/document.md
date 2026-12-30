@@ -123,6 +123,8 @@ The drawing guide is what an AI reads before it draws, so it's kept current in t
 
 A `create…Doc()` in `src/doc/starters/`, listed in `STARTERS` (`doc/starters/index.ts`) and in `public/sitemap.xml`.
 The schema test validates every starter.
+Its link is previewed with its own picture, `public/og-templates/<id>.jpg`, which `node scripts/bake-previews.mjs` makes for those without one, with the dev server up (`templates/<id>` after it makes one again).
+An artboard with nothing on it says `isEmpty`, and shows the editor's.
 Each has a link, `/template/<id>`, which opens it without asking, as a link preview (see [Link previews](sharing.md#link-previews)); an unknown id just opens the editor as usual.
 A starter is plain data made without a browser, so it can't load a font: signs in one are spelled with the letter outlines in `starters/lettering.ts`, which `node scripts/bake-lettering.mjs` writes from two of the app's fonts (run `pnpm check:fix` after).
 

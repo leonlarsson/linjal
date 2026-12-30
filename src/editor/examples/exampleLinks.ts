@@ -1,12 +1,12 @@
 import { PATTERN_KIND_PAGES } from "#/doc/patterns/kindPages";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { lettersOf } from "#/doc/patterns/pages";
 import { APP_NAME } from "#/lib/app";
-import { colorWordsOf } from "#/lib/colorWords";
-import { listed } from "#/lib/words";
 
 import type { IShownExample } from "../patterns/kindShowcase";
 
 import { mixedExamples } from "./exampleList";
+import { colorsSaidOf } from "./exampleWords";
 import { type IPatternExample, PATTERN_EXAMPLES } from "./patternExamples";
 
 /* Every example has an address, `/patterns/<its kind>/<id>`, which shows it alone to be looked at. */
@@ -49,19 +49,18 @@ export const examplesBeside = (
 	};
 };
 
-const MOST_COLORS_SAID = 4;
-
 /** What an example's page says of itself where a link to it is shown: what it is and what to do with it. */
 export const wordsOfExample = ({ name, kind, seconds, settings }: IPatternExample) => {
 	const { word } = PATTERN_KIND_PAGES[kind];
-	const colors = listed(colorWordsOf(settings.colors).slice(0, MOST_COLORS_SAID));
+	const colors = colorsSaidOf(settings);
+	const isPixels = !!patternKindOf(kind).hidesSvg;
 
 	return {
 		title: `${name}, a free ${word} pattern`,
 		description:
 			seconds > 0
-				? `${word} pattern in ${colors} that moves in a loop of ${seconds} seconds. Play it, save it as a GIF, video, PNG or SVG, or make your own from it.`
-				: `${word} pattern in ${colors}. Save it in any size as PNG or SVG for a wallpaper or a background, or make your own from it.`,
+				? `${word} pattern in ${colors} that moves in a loop of ${seconds} seconds. Play it, save it as a ${isPixels ? "GIF, video or PNG" : "GIF, video, PNG or SVG"}, or make your own from it.`
+				: `${word} pattern in ${colors}. Save it in any size as ${isPixels ? "PNG" : "PNG or SVG"} for a wallpaper or a background, or make your own from it.`,
 		imageAlt: `${word} pattern named ${name}, made with ${APP_NAME}`,
 	};
 };

@@ -2,7 +2,7 @@
 export const APP_NAME = "Linjal";
 
 /** One line about what it is, inside the app. */
-export const APP_TAGLINE = "A free editor for drawing and animating SVG and vector art";
+export const APP_TAGLINE = "A free pattern generator, and an editor for vector and pixel art";
 
 /** The same where it's read before the app is open (a link preview, an index), which says where it runs. */
 export const APP_TAGLINE_OUTSIDE = `${APP_TAGLINE}, in the browser`;
@@ -28,12 +28,31 @@ export const APP_BRAND_COLOR = "#2ff0b4";
 /** The colour of the app's own darkest surface, which a browser's bars take once the page runs. */
 export const APP_CHROME_COLOR = "#050608";
 
-/** What it is, in a sentence, for search results and link previews. */
+/** What it is, all of it, for search results and link previews. */
 export const APP_DESCRIPTION =
-	"A free SVG and vector art editor in the browser. Open an SVG or draw from scratch, animate it with keyframes, and export SVG, animated SVG, PNG, GIF or video.";
+	"A free pattern generator, SVG editor and pixel art editor in your browser. Make wallpapers and art, set them moving, and save as SVG, PNG, GIF or video.";
+
+/** What it does, a line each, for what reads a page as data. */
+export const APP_FEATURES = [
+	"Pattern generator",
+	"Animated wallpapers and backgrounds",
+	"SVG editor",
+	"Keyframe animation",
+	"Animated SVG export",
+	"PNG, GIF and video export",
+	"Pixel art editor",
+	"Sprite sheets",
+	"Halftone, dither, ASCII and pixel finishes",
+];
 
 /** What someone might search for to find it. */
 export const APP_KEYWORDS = [
+	"pattern generator",
+	"wallpaper generator",
+	"background generator",
+	"generative art",
+	"animated wallpaper",
+	"seamless pattern",
 	"SVG editor",
 	"SVG animation",
 	"animate SVG",
@@ -46,9 +65,12 @@ export const APP_KEYWORDS = [
 	"animation editor",
 	"GIF maker",
 	"low poly",
-	"pattern generator",
-	"background generator",
-	"wallpaper generator",
+	"pixel art editor",
+	"pixel art animation",
+	"sprite editor",
+	"ASCII art",
+	"dither",
+	"halftone",
 	"drawing app",
 	"free",
 	"online",

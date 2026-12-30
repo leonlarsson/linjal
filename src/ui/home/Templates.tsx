@@ -8,6 +8,7 @@ import { Icon, Tooltip } from "../kit";
 import { type ITemplate, TEMPLATES } from "../shell/templates";
 
 import { LoopPicture } from "./LoopPicture";
+import { PlainLink } from "./PlainLink";
 
 import styles from "./Shelf.module.css";
 
@@ -40,17 +41,23 @@ const BlankTile = () => (
 const TemplateTile = ({ template }: { template: ITemplate }) => (
 	<li style={{ flex: `${shareOf(template)} 1 0` }}>
 		<Tooltip label={template.description}>
-			<button
-				type="button"
+			<PlainLink
+				href={`/template/${template.id}`}
 				className={styles.tile}
-				onClick={() => void startDoc(template.create(), { isFresh: true })}
+				label={template.name}
+				onOpen={() => void startDoc(template.create(), { isFresh: true })}
 			>
 				<span className={styles.picture} style={{ "--shape": shareOf(template) } as CSSProperties}>
-					<LoopPicture picture={template.picture} loop={template.loop} ground={template.ground} />
+					<LoopPicture
+						picture={template.picture}
+						loop={template.loop}
+						alt={`${template.name}: ${template.description}`}
+						ground={template.ground}
+					/>
 				</span>
 
 				<span className={styles.name}>{template.name}</span>
-			</button>
+			</PlainLink>
 		</Tooltip>
 	</li>
 );

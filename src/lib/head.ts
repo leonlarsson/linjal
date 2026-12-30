@@ -26,7 +26,7 @@ export const APP_PREVIEW_IMAGE = {
 	alt: `${APP_NAME}, a free vector art editor and pattern generator: a sun, half of it drawn in lines and points, half filled with patterns`,
 };
 
-/** The editor's, which templates and shared documents show too. */
+/** The editor's, which shared documents show too. */
 export const EDITOR_PREVIEW_IMAGE = {
 	path: "/og-editor.jpg",
 	isLarge: true,
@@ -72,6 +72,32 @@ export const patternsHead = (kindCount: number, title = "Pattern generator") => 
 	image: PATTERNS_PREVIEW_IMAGE,
 });
 
+/** A page above another: the way to it from the start page, as a search result shows it. */
+export interface ICrumb {
+	name: string;
+	path: string;
+}
+
+const urlOf = (path: string) => `${APP_URL}${path === "/" ? "" : path}`;
+
+/** Where a page is on the site, for search engines. The first is always the start page. */
+const crumbsScript = (crumbs: ICrumb[]) => ({
+	type: "application/ld+json",
+	children: JSON.stringify({
+		"@context": "https://schema.org",
+		"@type": "BreadcrumbList",
+		itemListElement: [{ name: APP_NAME, path: "/" }, ...crumbs].map(({ name, path }, i) => ({
+			"@type": "ListItem",
+			position: i + 1,
+			name,
+			item: urlOf(path),
+		})),
+	}),
+});
+
+/** The patterns' start page, which every page about patterns is under. */
+export const PATTERNS_CRUMB: ICrumb = { name: "Patterns", path: "/patterns" };
+
 interface IPageHead {
 	/** The page's own name, given before the app's, or nothing for the app's first page. */
 	title?: string;
@@ -82,17 +108,28 @@ interface IPageHead {
 	/** The page to know it by in a search, where that's another than its own (`path`). */
 	knownAs?: string;
 	image?: IPreviewImage;
+	/** The pages it's under and itself last, for a page that isn't right under the start page. */
+	crumbs?: ICrumb[];
 }
 
 /**
  * What a page says about itself to search engines and to whatever draws a preview of a link to it.
  * A route's own meta replace the root's of the same name, so a page only gives what differs.
  */
-export const pageHead = ({ title, wholeTitle, description, path, knownAs, image }: IPageHead) => {
+export const pageHead = ({
+	title,
+	wholeTitle,
+	description,
+	path,
+	knownAs,
+	image,
+	crumbs,
+}: IPageHead) => {
 	const fullTitle =
 		wholeTitle ??
-		(title ? `${title}${TITLE_SEPARATOR}${APP_NAME}` : `${APP_NAME}: SVG editor and animator`);
-	const urlOf = (of: string) => `${APP_URL}${of === "/" ? "" : of}`;
+		(title
+			? `${title}${TITLE_SEPARATOR}${APP_NAME}`
+			: `${APP_NAME}: pattern generator, SVG and pixel art editor`);
 
 	return {
 		meta: [
@@ -106,16 +143,18 @@ export const pageHead = ({ title, wholeTitle, description, path, knownAs, image 
 			...(image ? previewMeta(image) : []),
 		],
 		links: [{ rel: "canonical", href: urlOf(knownAs ?? path) }],
+		scripts: crumbs ? [crumbsScript(crumbs)] : [],
 	};
 };
 
 /** What the overprint page says of itself. */
 export const overprintHead = () =>
 	pageHead({
-		title: "Overprint",
+		title: "Overprint pattern maker",
 		description:
 			"Print patterns over each other in see-through inks, and watch new colors appear where they cross. Slide them by hand, or throw a new print. Free, in your browser. Save as PNG or SVG.",
 		path: "/patterns/overprint",
+		crumbs: [PATTERNS_CRUMB, { name: "Overprint", path: "/patterns/overprint" }],
 		image: {
 			path: "/og-overprint.jpg",
 			isLarge: true,
@@ -130,6 +169,7 @@ export const exploreHead = () =>
 		description:
 			"Point at a pattern and go into it, and find others like it all round, for as far as you like. Take any of them with you. Free, in your browser. Save as PNG, SVG, GIF or video.",
 		path: "/patterns/explore",
+		crumbs: [PATTERNS_CRUMB, { name: "Explore", path: "/patterns/explore" }],
 		image: {
 			path: "/og-explore.jpg",
 			isLarge: true,
@@ -140,10 +180,11 @@ export const exploreHead = () =>
 /** What Slice says of itself. */
 export const sliceHead = () =>
 	pageHead({
-		title: "Slice",
+		title: "Slice patterns together",
 		description:
 			"Draw a line across a pattern and another opens on its other side: a city meets a mountain range, a shell a starburst. Free, in your browser. Save as PNG or SVG, or open it in the editor.",
 		path: "/patterns/slice",
+		crumbs: [PATTERNS_CRUMB, { name: "Slice", path: "/patterns/slice" }],
 		image: {
 			path: "/og-slice.jpg",
 			isLarge: true,

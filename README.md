@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  An editor for drawing and animating SVG and vector art, in the browser.<br>
+  A pattern generator, and an editor for drawing and animating vector and pixel art, in the browser.<br>
   It's free, needs no account, and keeps your documents on your own machine.
 </p>
 

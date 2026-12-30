@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { addressOfExample } from "#/doc/patterns/pages";
 import { APP_URL } from "#/lib/app";
 
@@ -95,6 +96,13 @@ describe("the page of each example", () => {
 		expect(readdirSync("public/example-tiles").sort()).toEqual(
 			PATTERN_EXAMPLES.map(({ id }) => `${id}.webp`).sort(),
 		);
+	});
+
+	it("offers no SVG of a kind that has none", () => {
+		for (const example of PATTERN_EXAMPLES) {
+			const says = wordsOfExample(example).description.includes("SVG");
+			expect(says, example.id).toBe(!patternKindOf(example.kind).hidesSvg);
+		}
 	});
 
 	it("is in the site map, where the same script puts it", () => {

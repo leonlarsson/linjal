@@ -137,6 +137,11 @@ Every page but the patterns' start page and the one about a kind of pattern is m
 The page is sent with `theme-color` set to the mark's green (`APP_BRAND_COLOR`), which chat apps edge a link's preview with, and a script in the head makes it the app's dark (`APP_CHROME_COLOR`) once a browser runs the page, so its bars stay dark.
 The address the site is known by is `APP_URL`; `public/robots.txt`, `public/sitemap.xml` and `public/site.webmanifest` are plain files that repeat it and the name, so a new public page is added to the sitemap by hand, a new template too, while `scripts/bake-previews.mjs` adds a new kind of pattern and a new example (unit tests say when one is missing).
 
+The site map lists each page about patterns with its picture, and every picture on a page that's there to be found says what it's of in its `alt` (`altOfExample()` in `editor/examples/exampleWords.ts`), while the link round it keeps a name of its own for a screen reader.
+A page that isn't right under the start page says where it is with `crumbs`, which a search result shows as a path.
+What the start page opens by itself is a real link all the same (`PlainLink`), so a search engine finds the templates and the pixel editor from it.
+An address that leads nowhere shows `ui/shell/NotFoundScreen.tsx`.
+
 A template's page takes its title and description from the starter (`routes/_editor.template.$id.tsx`).
 - Support Linjal (`ui/shell/SupportLink.tsx`, its address `APP_SUPPORT_URL` in `src/lib/app.ts`) is in every top bar: the editor's after the save status, a link preview's (its words too, but a cup alone on a phone), the start page's (a cup alone on a phone), and the patterns page's (before Export, its cup alone on a phone); a cup alone where there's no room for words.
   It's a real link, styled by itself in the mark's green, so it doesn't read as one more button.

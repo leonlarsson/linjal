@@ -7,6 +7,8 @@ import styles from "./LoopPicture.module.css";
 interface ILoopPictureProps {
 	/** Its still, which is the frame the loop begins on. */
 	picture: string;
+	/** What it's of. What it lies in names itself, so only a search for pictures reads it. */
+	alt: string;
 	/** Its loop, as a video; without one it stands still. */
 	loop?: string;
 	/** What's behind it until it's there. */
@@ -17,7 +19,7 @@ interface ILoopPictureProps {
  * A ready-made picture, and its loop over it while its button is pointed at or has the keyboard.
  * The loop is asked for only when it's to be seen.
  */
-export const LoopPicture = ({ picture, loop, ground }: ILoopPictureProps) => {
+export const LoopPicture = ({ picture, alt, loop, ground }: ILoopPictureProps) => {
 	const box = useRef<HTMLSpanElement>(null);
 	const video = useRef<HTMLVideoElement>(null);
 	const isCalm = useMediaQuery("(prefers-reduced-motion: reduce)");
@@ -105,7 +107,7 @@ export const LoopPicture = ({ picture, loop, ground }: ILoopPictureProps) => {
 			<img
 				className={styles.still}
 				src={picture}
-				alt=""
+				alt={alt}
 				decoding="async"
 				loading="lazy"
 				draggable={false}

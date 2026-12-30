@@ -13,6 +13,17 @@ import { routeTree } from "./routeTree.gen";
 // Once something has broken, it may be because nothing more can be fetched.
 const LazyErrorScreen = lazyRouteComponent(() => import("./ui/shell/ErrorScreen"), "ErrorScreen");
 
+const LazyNotFoundScreen = lazyRouteComponent(
+	() => import("./ui/shell/NotFoundScreen"),
+	"NotFoundScreen",
+);
+
+const AnyNotFoundScreen = () => (
+	<Suspense fallback={null}>
+		<LazyNotFoundScreen />
+	</Suspense>
+);
+
 const AnyErrorScreen = (props: ErrorComponentProps) => (
 	<Suspense fallback={null}>
 		<LazyErrorScreen {...props} />
@@ -39,6 +50,7 @@ export const getRouter = () => {
 		defaultPreload: "intent",
 		defaultPreloadStaleTime: 0,
 		defaultErrorComponent: AnyErrorScreen,
+		defaultNotFoundComponent: AnyNotFoundScreen,
 	});
 
 	if (typeof window !== "undefined") {

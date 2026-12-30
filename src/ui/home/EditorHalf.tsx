@@ -11,6 +11,7 @@ import { TEMPLATES } from "../shell/templates";
 
 import { DocCover } from "./DocCover";
 import { KeptDocMenu } from "./KeptDocMenu";
+import { PlainLink } from "./PlainLink";
 import { pixelSceneOf } from "./pixelScenes";
 
 import styles from "./Halves.module.css";
@@ -46,9 +47,9 @@ const NewButtons = ({ isMain }: { isMain: boolean }) => {
 				New drawing
 			</button>
 
-			<button type="button" className={look} onClick={() => void startPixels()}>
+			<PlainLink href="/editor/pixels" className={look} onOpen={() => void startPixels()}>
 				New pixel art
-			</button>
+			</PlainLink>
 		</>
 	);
 };
@@ -61,7 +62,12 @@ const NewHere = () => (
 				label={`Open the ${TEMPLATE.name} template`}
 				onClick={() => void startDoc(TEMPLATE.create(), { isFresh: true })}
 			>
-				<img src={TEMPLATE.picture} alt="" decoding="async" draggable={false} />
+				<img
+					src={TEMPLATE.picture}
+					alt={`${TEMPLATE.name}, vector art`}
+					decoding="async"
+					draggable={false}
+				/>
 			</PictureButton>
 
 			<PictureButton
@@ -69,7 +75,12 @@ const NewHere = () => (
 				label={`Open ${SCENE.name}, a pixel picture`}
 				onClick={() => void startScene(SCENE.id)}
 			>
-				<img src={SCENE.picture} alt="" decoding="async" draggable={false} />
+				<img
+					src={SCENE.picture}
+					alt={`${SCENE.name}, pixel art`}
+					decoding="async"
+					draggable={false}
+				/>
 			</PictureButton>
 		</div>
 

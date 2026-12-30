@@ -1,8 +1,8 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { PATTERN_KIND_PAGES } from "#/doc/patterns/kindPages";
-import { addressOfExample, linkToExample } from "#/doc/patterns/pages";
-import { pageHead } from "#/lib/head";
+import { addressOfExample, addressOfKind, linkToExample } from "#/doc/patterns/pages";
+import { PATTERNS_CRUMB, pageHead } from "#/lib/head";
 import { ExamplePage } from "#/ui/patterns/examples/ExamplePage";
 
 // An example by itself.
@@ -39,6 +39,11 @@ export const Route = createFileRoute("/patterns_/$kind_/$id")({
 			title,
 			description,
 			path: addressOfExample(example),
+			crumbs: [
+				PATTERNS_CRUMB,
+				{ name: example.kindName, path: addressOfKind(example.kind) },
+				{ name: example.name, path: addressOfExample(example) },
+			],
 			image: { path: previewOfExample(example), alt: imageAlt },
 		});
 	},

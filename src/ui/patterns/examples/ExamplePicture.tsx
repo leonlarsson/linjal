@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef } from "react";
 
+import { altOfExample } from "#/editor/examples/exampleWords";
 import { type IPatternExample, pictureOfExample } from "#/editor/examples/patternExamples";
 import { tileOfExample } from "#/editor/patterns/pageFiles";
 import type { IPatternPicture } from "#/editor/patterns/patternLink";
@@ -67,16 +68,18 @@ interface IStillPictureProps {
 	file: string;
 	/** Its first color, shown until the picture is there. */
 	groundColor: string;
+	/** What it's of. What it lies in names itself, so only a search for pictures reads it. */
+	alt?: string;
 	children?: ReactNode;
 }
 
 /** A pattern as a small picture, as wide as the box it's in, fetched once it's near. */
-export const StillPicture = ({ file, groundColor, children }: IStillPictureProps) => (
+export const StillPicture = ({ file, groundColor, alt = "", children }: IStillPictureProps) => (
 	<span className={styles.picture} style={{ background: groundColor }}>
 		<img
 			className={styles.image}
 			src={file}
-			alt=""
+			alt={alt}
 			loading="lazy"
 			decoding="async"
 			draggable={false}
@@ -94,6 +97,8 @@ interface IExamplePictureProps {
 	saysLength?: boolean;
 	/** The mark of one that moves; none where it never plays. */
 	hasMark?: boolean;
+	/** Whether a search for pictures finds it: on a page that's there to be found. */
+	hasAlt?: boolean;
 }
 
 /** An example's name for a screen reader, which says what the picture's mark shows. */
@@ -107,8 +112,13 @@ export const ExamplePicture = ({
 	opensAt = 0,
 	saysLength = false,
 	hasMark = true,
+	hasAlt = false,
 }: IExamplePictureProps) => (
-	<StillPicture file={tileOfExample(example)} groundColor={example.groundColor}>
+	<StillPicture
+		file={tileOfExample(example)}
+		groundColor={example.groundColor}
+		alt={hasAlt ? altOfExample({ ...example, colors: example.settings.colors }) : undefined}
+	>
 		{isPlaying && <PlayingPicture example={example} opensAt={opensAt} />}
 
 		{hasMark && example.seconds > 0 && (
