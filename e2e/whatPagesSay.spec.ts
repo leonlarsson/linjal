@@ -82,9 +82,11 @@ test("a page whose scripts don't run says what it is and where else to go", asyn
 	await context.close();
 });
 
-test("an address that leads nowhere says so, with the ways on", async ({ page }) => {
+test("an address that leads nowhere says so, with the ways on", async ({ page, pageErrors }) => {
 	expect((await page.goto("/nothing-here"))?.status()).toBe(404);
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("There's no page here");
+	// The browser itself logs that the page wasn't found.
+	expect(pageErrors.splice(0)).toEqual([expect.stringContaining("404")]);
 	await page.getByRole("link", { name: "Go to patterns" }).click();
 	await expect(page).toHaveURL(/\/patterns$/);
 });
