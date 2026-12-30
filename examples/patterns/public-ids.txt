@@ -259,7 +259,6 @@ streamers
 sugar-ring
 sun-and-moon
 sundown
-sunny-side
 survey
 sweet-shop
 sweetheart
