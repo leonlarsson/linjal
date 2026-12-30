@@ -9,7 +9,7 @@ Where: `doc/finishes/finishPages.ts`, `editor/patterns/finishShowcase.ts`, `ui/p
 `/patterns/finishes/ascii` shows a finish over seven examples, made of the same parts as a kind's page (`PageHero`, `ShownTiles`): each opens in the generator with the finish on, and those that move can be played.
 `/patterns/finishes` is all of them, and the patterns' start page shows six (`FinishShelf`).
 `FINISH_PAGES` holds a page's address, title, words and which examples it shows with what settings; the type asks one of every new finish.
-Its pictures are files in `public/finish-pages/`, which `node scripts/bake-kind-pages.mjs` makes where they're missing, with the dev server up (`finishes/ascii` after it makes one page's again, after a change to how the finish draws), and `node scripts/bake-previews.mjs` puts it in the site map.
+Its pictures are files in `public/finish-pages/`, which `node scripts/bake-kind-pages.mjs` makes where they're missing, with the dev server up (`finishes/ascii` after it makes one page's again, after a change to how the finish draws), and `node scripts/bake-previews.mjs` puts it in the site map and makes the picture its link is previewed with (`public/og-finishes/`).
 
 ## How a finish works
 

@@ -7,7 +7,7 @@ import {
 	finishOfSlug,
 } from "#/doc/finishes/finishPages";
 import { finishNameOf } from "#/doc/finishes/finishSettings";
-import { FINISHES_CRUMB, PATTERNS_CRUMB, PATTERNS_PREVIEW_IMAGE, pageHead } from "#/lib/head";
+import { FINISHES_CRUMB, PATTERNS_CRUMB, pageHead, previewOfFinish } from "#/lib/head";
 import { FinishPage } from "#/ui/patterns/examples/FinishPage";
 
 // A page about each finish, as each kind of pattern has one.
@@ -47,7 +47,7 @@ export const Route = createFileRoute("/patterns_/finishes/$finish")({
 				FINISHES_CRUMB,
 				{ name: finishNameOf({ kind }), path: addressOfFinish(kind) },
 			],
-			image: PATTERNS_PREVIEW_IMAGE,
+			image: previewOfFinish(FINISH_PAGES[kind].slug, finishNameOf({ kind })),
 		});
 	},
 	component: FinishRoute,

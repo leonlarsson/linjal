@@ -38,6 +38,7 @@ const SLICE_STILLS = [
 ];
 const EXAMPLES_OUT = `${ROOT}public/og-examples/`;
 const TEMPLATES_OUT = `${ROOT}public/og-templates/`;
+const FINISHES_OUT = `${ROOT}public/og-finishes/`;
 const TILES_OUT = `${ROOT}public/example-tiles/`;
 const TILE = { width: 560, height: 315, left: 120, across: 960, quality: 0.6 };
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
@@ -333,6 +334,18 @@ const savedAt = async (card, tries, file) => {
 	return bytes.length;
 };
 
+/** Where an example's picture lies on a card, so its focus is in the middle of the room it has. */
+const styleOfArt = (shown, focus) => {
+	const [left, top] = [
+		[SIZE.width - ART_LEFT, EXAMPLE.width, focus[0]],
+		[SIZE.height, EXAMPLE.height, focus[1]],
+	].map(([room, size, middle]) =>
+		Math.round(Math.min(0, Math.max(room - size * shown, room / 2 - middle * size * shown))),
+	);
+
+	return `left: ${left}px; top: ${top}px; width: ${EXAMPLE.width * shown}px`;
+};
+
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 
 try {
@@ -353,10 +366,23 @@ try {
 
 		const { TEMPLATES } = await import("/src/ui/shell/templates.ts");
 		const { FINISH_PAGES } = await import("/src/doc/finishes/finishPages.ts");
+		const { finishNameOf } = await import("/src/doc/finishes/finishSettings.ts");
+		const { finishedExamplesOf } = await import("/src/editor/patterns/finishShowcase.ts");
 
 		return {
 			name: APP_NAME,
-			finishes: Object.values(FINISH_PAGES).map(({ slug }) => slug),
+			finishes: Object.entries(FINISH_PAGES).map(([kind, { slug }]) => {
+				const [{ example, focus = [0.5, 0.5] }] = finishedExamplesOf(kind);
+				const { colors, finishes } = example.settings;
+				const [{ paperColor, color }] = finishes;
+
+				return {
+					slug,
+					word: finishNameOf({ kind }),
+					colors: kind === "ink" ? [paperColor, color] : colors,
+					focus,
+				};
+			}),
 			templates: TEMPLATES.map(({ id }) => id),
 			url: APP_URL,
 			pages: Object.entries(PATTERN_KIND_PAGES).map(([kind, { slug }]) => {
@@ -386,13 +412,16 @@ try {
 	const addressed = [
 		...PAGE_CARDS.map(({ id }) => id),
 		...pages.map(({ slug }) => slug),
+		...finishes.map(({ slug }) => `finishes/${slug}`),
 		...examples.map(({ id }) => `examples/${id}`),
 		...templates.map((id) => `templates/${id}`),
 	];
 	const unknown = asked.filter((one) => one !== "--all" && !addressed.includes(one));
 
 	if (unknown.length > 0) {
-		throw new Error(`None of the pages', kinds', examples' or templates': ${unknown.join(", ")}`);
+		throw new Error(
+			`None of the pages', kinds', finishes', examples' or templates': ${unknown.join(", ")}`,
+		);
 	}
 
 	const isWanted = (address, file) =>
@@ -404,12 +433,13 @@ try {
 			withTemplatePictures(readFileSync(mapFile, "utf8"), url),
 			url,
 			pages.map(({ slug }) => slug),
-			finishes,
+			finishes.map(({ slug }) => slug),
 			examples.map(({ address }) => address),
 		),
 	);
 	mkdirSync(OUT, { recursive: true });
 	mkdirSync(TEMPLATES_OUT, { recursive: true });
+	mkdirSync(FINISHES_OUT, { recursive: true });
 
 	for (const folder of [EXAMPLES_OUT, TILES_OUT]) {
 		mkdirSync(folder, { recursive: true });
@@ -454,13 +484,6 @@ try {
 
 		const shown = scale ?? SIZE.height / EXAMPLE.height;
 		const picture = await drawnIn(app, id, { scale: shown * PAGE_SCALE, at });
-		const [left, top] = [
-			[SIZE.width - ART_LEFT, EXAMPLE.width, focus[0]],
-			[SIZE.height, EXAMPLE.height, focus[1]],
-		].map(([room, size, middle]) =>
-			Math.round(Math.min(0, Math.max(room - size * shown, room / 2 - middle * size * shown))),
-		);
-		const style = `left: ${left}px; top: ${top}px; width: ${EXAMPLE.width * shown}px`;
 		await pageCard.setContent(
 			previewCard({
 				app: name,
@@ -468,10 +491,34 @@ try {
 				word,
 				line: "Free vector<br>pattern generator",
 				picture,
-				style,
+				style: styleOfArt(shown, focus),
 				runsUnderWords,
 				...cardColorsOf(colors),
 				...(ink ? { ink } : {}),
+			}),
+		);
+		await fitCard(pageCard);
+		sizes.push(await savedAt(pageCard, TRIES_OF_KIND, file));
+	}
+
+	// Of the picture across the top of its page, which `bake-kind-pages.mjs` makes.
+	for (const { slug, word, colors, focus } of finishes) {
+		const file = `${FINISHES_OUT}${slug}.jpg`;
+
+		if (!isWanted(`finishes/${slug}`, file)) {
+			continue;
+		}
+
+		const picture = readFileSync(`${ROOT}public/finish-pages/${slug}-1920.webp`);
+		await pageCard.setContent(
+			previewCard({
+				app: name,
+				within: "Patterns",
+				word,
+				line: "A finish for<br>any pattern",
+				picture: `data:image/webp;base64,${picture.toString("base64")}`,
+				style: styleOfArt(SIZE.height / EXAMPLE.height, focus),
+				...cardColorsOf(colors),
 			}),
 		);
 		await fitCard(pageCard);

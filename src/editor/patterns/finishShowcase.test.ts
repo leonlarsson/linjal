@@ -50,6 +50,11 @@ describe("the page of each finish", () => {
 	it("has its pictures ready: `node scripts/bake-kind-pages.mjs` makes those missing", () => {
 		const files = PICTURES_OF_FINISH_PAGES().map(({ file }) => file.replace("/finish-pages/", ""));
 		expect(readdirSync("public/finish-pages").sort()).toEqual(files.sort());
+		expect(readdirSync("public/og-finishes").sort()).toEqual(
+			Object.values(FINISH_PAGES)
+				.map(({ slug }) => `${slug}.jpg`)
+				.sort(),
+		);
 	});
 
 	it("is in the site map: `node scripts/bake-previews.mjs` puts it there", () => {
