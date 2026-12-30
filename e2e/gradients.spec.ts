@@ -1,0 +1,79 @@
+import type { Page } from "@playwright/test";
+
+import { expect, test } from "./editor";
+
+/** The gradient this browser keeps, or null for none. */
+const kept = (page: Page) =>
+	page.evaluate(() => {
+		const link = Object.entries(localStorage).find(([key]) => key.endsWith(":gradient"))?.[1];
+
+		return link ? JSON.parse(atob(link.replace(/-/g, "+").replace(/_/g, "/"))) : null;
+	});
+
+test("the start page is there without scripts, and each gradient on it opens in the editor", async ({
+	page,
+	request,
+}) => {
+	const html = await (await request.get("/gradients")).text();
+	expect(html).toContain('<link rel="canonical" href="https://linjal.app/gradients"/>');
+	expect(html).toContain("/gradients/dahlia.webp");
+	expect((await request.get("/og-gradients.jpg")).ok()).toBe(true);
+
+	await page.goto("/gradients");
+	// A page the server sends is there before a press on it is heard.
+	await expect(async () => {
+		await page.getByRole("button", { name: "Petals", exact: true }).click();
+		await expect(page.getByRole("link", { name: /Opera curtain/ })).toHaveCount(0, {
+			timeout: 500,
+		});
+	}).toPass();
+	await page.getByRole("link", { name: /Dahlia/ }).click();
+	await expect(page).toHaveURL(/\/gradients\/editor/);
+	await expect(page.getByRole("button", { name: "Dahlia" })).toBeVisible();
+	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
+});
+
+test("a gradient is pulled by hand and by the keyboard, a step of undo each time", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	const stage = page.getByRole("application", { name: "Gradient" });
+	await expect(stage).toBeVisible();
+	const box = (await stage.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+	const [x, y] = [box.x + box.width * 0.3, box.y + box.height * 0.4];
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x + 90, y + 40, { steps: 4 });
+	await page.mouse.up();
+	await expect.poll(async () => (await kept(page))?.bends?.length).toBe(1);
+
+	await stage.focus();
+	await page.keyboard.press("Enter");
+	await page.keyboard.press("ArrowRight");
+	await expect.poll(async () => (await kept(page))?.bends?.length).toBe(2);
+	await page.keyboard.press("Delete");
+	await expect.poll(async () => (await kept(page))?.bends?.length).toBe(1);
+
+	const undo = page.getByRole("button", { name: "Undo" });
+
+	while (await undo.isEnabled()) {
+		await undo.click();
+	}
+
+	await expect.poll(async () => (await kept(page))?.bends?.length ?? 0).toBe(0);
+});
+
+test("a gradient is exported at the size and quality that's chosen", async ({ page }) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	await page.getByRole("button", { name: "Export", exact: true }).click();
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	await dialog.getByRole("tab", { name: "Video" }).click();
+	await expect(dialog.getByRole("combobox", { name: "Quality" })).toHaveText("Highest");
+	await dialog.getByRole("tab", { name: "PNG" }).click();
+	await dialog.getByRole("combobox", { name: "Size" }).click();
+	await page.getByRole("option", { name: /^1×/ }).click();
+	const download = page.waitForEvent("download");
+	await dialog.getByRole("button", { name: "Export PNG" }).click();
+	expect((await download).suggestedFilename()).toBe("Lilac-hills.png");
+	await expect(dialog).toHaveCount(0);
+});

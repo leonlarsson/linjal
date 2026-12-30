@@ -1,0 +1,80 @@
+# Gradients
+
+Pictures of flowing color, drawn by the graphics card, to pull into shape by hand.
+
+## What a gradient is
+
+Where: `doc/gradients/`.
+
+A gradient (`GradientSchema`) is a shape, a seed, its colors, the view of it, its look, and two lists: `bends`, what hands did to it, and `effects`, what lies over it.
+It isn't a document of the editor's: nothing in it is a line or a surface, so it has no SVG, and it's kept, linked and exported by itself.
+
+Lengths are in the picture's own units (`unitsOf()`), from its middle and up, so a gradient is the same at any size and grows into a wider or taller picture instead of being stretched.
+
+Every shape is listed with its name, what it's thrown with and which colors suit it (`gradientShapes.ts`), every effect likewise (`gradientEffects.ts`).
+The colors become a row of 256, mixed evenly to the eye (`gradientRamp.ts`).
+
+**Links are versioned** as patterns' are (`editor/gradients/gradientLink.ts`): a change that makes the same settings draw something else raises the version.
+
+## How it's drawn
+
+Where: `render/gradients/`.
+
+Drawn in WebGL 2, in two goes (`engine.ts`).
+1. The shape's own shader (`shapes/`) draws it in linear light into a texture of half floats.
+2. The finishing shader (`finishShader.ts`) puts glass over that, and adds glow, tones, grain and a dither that keeps smooth color from showing steps.
+
+Each shape is a program of its own, compiled beside everything else when it's first pointed at (`prepare()`).
+What they share is in `shapes/common.ts`: the lattice noise is made from, places, bends, light.
+The lattice (`lattice.ts`) is what moves: its directions swing as the loop goes round and are back where they were at its end, so every shape loops without a seam.
+
+Bends are undone last first: a place on the screen is asked where it was before each of them, and then where that is in the picture.
+Moving the whole (`movedWhole()`) moves the bends too, so what was pulled stays as it was pulled.
+
+### Another shape
+
+1. Add its id at the end of `GRADIENT_SHAPES`, and its entry to `GRADIENT_SHAPE_LIST`.
+2. Write its shader in `render/gradients/shapes/`, and list it in `shapes/index.ts`.
+3. Add a few to `readyGradients.json`, and draw their pictures with `node scripts/bake-gradients.mjs <id>`.
+4. Look at two dozen throws of it before it's kept: every one should be worth saving.
+
+### The live one
+
+Where: `liveGradient.ts`.
+
+It draws only when something changes or it plays, and never faster than the screen.
+While it moves it's drawn a little coarser if frames take long, and in full once it rests.
+Colors glide to the new ones, another gradient comes out of the last.
+
+A graphics card can take its context away at any time.
+The live one draws again when it's back, and files are given up rather than saved black.
+
+## The editor
+
+Where: `routes/gradients_.editor.tsx`, `ui/gradients/`.
+
+The picture fills the page, and the page is tinted by it, by very little (`gradientTint.ts`).
+Its tools float over it, its colors lie on a rail under it, and Shape, Colors, Look, Effects and Size open a shelf over its foot, so what's set is always seen on the picture itself.
+
+Hands are in `stage/useHands.ts`: one finger does what the tool does, two pull, turn and size at once.
+A drag is known only to the stage until it's let go, and is then one step of undo; so is a turn of the wheel.
+All that hands do, the keyboard does: Enter takes hold of the middle, the arrow keys pull, `[` and `]` set the reach, `,` and `.` turn, `-` and `=` size, Delete takes a bend away.
+
+Every ready-made gradient (`readyGradients.json`) has an address, `/gradients/editor#<its id>`.
+
+## The start page
+
+Where: `routes/gradients.tsx`, `ui/gradients/home/`.
+
+It opens on one of a few (`heroGradients.ts`), picked on the server so its picture is there before any script, and the live one fades in over it.
+It can be pulled right there, by the very stage the editor has (`isBare`).
+Nothing moves until someone pulls or presses Play.
+
+## Exports
+
+Where: `ui/gradients/export/`, `render/gradients/gradientFiles.ts`.
+- **PNG:** drawn anew at up to 8K, the most a browser draws in WebGL, with the shape finer than the pixels so its edges are smooth.
+- **Video and GIF:** made by what makes a document's (`exportVideo()`, `exportGif()`), which are handed frames from here.
+  Highest quality keeps the grain, which the steps under it smooth away.
+  A GIF has only 256 colors, and a whisper of grain hides the steps between them.
+- **Web page:** one file with the shaders in it that plays the gradient (`playPage.ts`).

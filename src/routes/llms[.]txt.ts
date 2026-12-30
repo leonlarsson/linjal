@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { FINISH_PAGES } from "#/doc/finishes/finishPages";
+import { GRADIENT_EFFECTS, GRADIENT_SHAPES } from "#/doc/gradients/gradientSchema";
 import { KIND_PAGE_LINKS } from "#/doc/patterns/pages";
 import { textAnswer } from "#/lib/agentAnswers";
 
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/llms.txt")({
 						STARTERS.map((starter) => starter.id),
 						KIND_PAGE_LINKS.map(({ slug }) => slug),
 						Object.values(FINISH_PAGES).map(({ slug }) => slug),
+						{ shapes: GRADIENT_SHAPES, effects: GRADIENT_EFFECTS },
 					),
 					"text/plain",
 				);

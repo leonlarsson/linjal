@@ -12,6 +12,8 @@
   &nbsp;·&nbsp;
   <a href="https://linjal.app/patterns"><b>Pattern generator</b></a>
   &nbsp;·&nbsp;
+  <a href="https://linjal.app/gradients"><b>Gradient generator</b></a>
+  &nbsp;·&nbsp;
   <a href="docs/drawing-documents.md">Drawing guide</a>
 </p>
 
@@ -88,6 +90,14 @@ The interface has a menu bar, a tool rail, layers with groups, an inspector, a t
 
 <p align="center">
   <a href="https://linjal.app/patterns"><img src="docs/readme/grid.png" alt="Eighteen patterns in a grid: topographic maps, Truchet tiles, cubes, flow lines, scales, rings, a Penrose tiling, plaid, bricks and others" width="920"></a>
+</p>
+
+## The gradient generator
+
+[linjal.app/gradients](https://linjal.app/gradients) makes flowing color: silk, mercury, ink, petals, bubbles, dunes and more, 23 shapes in all, drawn by the graphics card with WebGL. Take hold of a gradient anywhere and pull, twirl or swell it with a mouse, a finger or the keyboard; two fingers turn and size it. Lay fluted, ringed or frosted glass over it, change its colors on the rail under it, or start from one of 120 ready-made ones. Every one of them moves in a loop without a seam. Export a PNG at up to 8K, a video at up to 4K and 60 frames a second, a GIF, or a small web page that plays it. Copy link puts the whole gradient in an address.
+
+<p align="center">
+  <a href="https://linjal.app/gradients"><img src="public/og-gradients.jpg" alt="Twelve gradients: red silk, a flower, bubbles, liquid metal, an aurora, dunes and others" width="920"></a>
 </p>
 
 ## Where documents are kept

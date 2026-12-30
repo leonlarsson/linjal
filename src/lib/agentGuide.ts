@@ -118,12 +118,30 @@ export const EXAMPLE_SLICE = {
 	],
 };
 
+/** A gradient as a link holds it. */
+export const EXAMPLE_GRADIENT = {
+	v: 1,
+	width: 1920,
+	height: 1200,
+	shape: "silk",
+	seed: 7,
+	colors: [
+		{ id: "a", color: "#07060f", at: 0 },
+		{ id: "b", color: "#3b1d8f", at: 0.4 },
+		{ id: "c", color: "#ff6b8b", at: 0.75 },
+		{ id: "d", color: "#ffe9c9", at: 1 },
+	],
+	folds: 0.7,
+	light: 0.8,
+};
+
 /** The short index a language model reads first: what the app is and where the rest is. */
 export const agentIndex = (
 	origin: string,
 	starterIds: string[],
 	kindSlugs: string[],
 	finishSlugs: string[],
+	gradients: { shapes: readonly string[]; effects: readonly string[] },
 ) =>
 	`# ${APP_NAME}
 
@@ -194,6 +212,16 @@ ${JSON.stringify(EXAMPLE_SLICE, null, 2)}
 \`\`\`
 
 is ${origin}/patterns/slice#${patternLinkOf(EXAMPLE_SLICE)}
+
+## To make a gradient (flowing color, still or moving)
+
+Link to ${origin}/gradients for one to pull into shape by hand, or put one after \`${origin}/gradients/editor#\`, as JSON in base64url like a pattern's: \`v\` (${EXAMPLE_GRADIENT.v}), \`width\` and \`height\` in px, \`shape\` (${gradients.shapes.join(", ")}), \`seed\`, and \`colors\`, two to eight from dark to light, each with an \`id\`, a \`color\` and \`at\`, its place from 0 to 1. The rest needn't be given: \`size\` (0.25 to 4), \`turn\` in degrees, \`softness\`, \`folds\`, \`detail\`, \`light\`, \`film\` (a rainbow in the highlights) and \`grain\`, each 0 to 1, \`loopSeconds\` (2 to 60), and \`effects\`, a list such as \`[{ "id": "a", "kind": "flutes", "amount": 0.6, "size": 0.5 }]\`, the kind one of ${gradients.effects.join(", ")}. For example:
+
+\`\`\`json
+${JSON.stringify(EXAMPLE_GRADIENT, null, 2)}
+\`\`\`
+
+is ${origin}/gradients/editor#${patternLinkOf(EXAMPLE_GRADIENT)}
 
 ## What it can be saved as
 

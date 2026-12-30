@@ -5,7 +5,7 @@ It holds the rules. How each part works is in `docs/code/`, one page a topic: re
 
 ## What this is
 
-**Linjal** is a 2D editor for line, spline and dot art, in the browser, with a pattern generator and a pixel editor beside it.
+**Linjal** is a 2D editor for line, spline and dot art, in the browser, with a pattern generator, a gradient generator and a pixel editor beside it.
 You draw lines and curves between points; where lines close a loop, the **surface** between them can be filled.
 Shapes glow, mirror and repeat, move by keyframes and by looping effects, and export as PNG, GIF, video, SVG, animated SVG, PDF or a sprite sheet.
 It's a full editor, not a toy.
@@ -37,6 +37,7 @@ Asked to **draw something** (a document, a template, an example) rather than cha
 | Finishes | `docs/code/finishes.md` |
 | The patterns' pages: start page, generator, editor, kinds, examples. **Links are versioned** is here | `docs/code/pattern-pages.md` |
 | Overprint, Explore, Slice | `docs/code/overprint-explore-slice.md` |
+| Gradients: their shapes, the WebGL that draws them, their pages | `docs/code/gradients.md` |
 | The app's start page | `docs/code/start-page.md` |
 | The server | `docs/code/hosting.md` |
 | Films for social media | `docs/making-films.md` |
@@ -77,6 +78,7 @@ src/
     animation/    keyframes, effects, motion paths
     finishes/     what lies over a whole picture
     patterns/     a folder for each kind, and what they share
+    gradients/    gradients: their settings, shapes and colors
     pixels/       pixel pictures and blocks
     starters/     the templates
     svg/ motionSvg/ pdf/ print/   what's written to files

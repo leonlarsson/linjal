@@ -26,15 +26,20 @@ const chanceOf = (seed: number): TChance => {
 const oneOf = <T>(all: readonly T[], chance: TChance) =>
 	all[Math.min(Math.floor(chance() * all.length), all.length - 1)];
 
+/** Every other color, and the last. */
+const fewerOf = (colors: string[]) =>
+	colors.filter((_, i) => i % 2 === 0 || i === colors.length - 1);
+
 const colorsFor = (shape: TGradientShape, chance: TChance, not: string) => {
 	const { suits } = gradientShapeOf(shape);
 	const fitting = GRADIENT_PALETTES.filter(
-		({ range, colors }) => suits.includes(range) && colors.join() !== not,
+		({ range, colors }) =>
+			suits.includes(range) && colors.join() !== not && fewerOf(colors).join() !== not,
 	);
 	const { colors } = oneOf(fitting, chance);
 
 	// Now and then fewer of them: two or three far apart are a picture of their own.
-	return chance() < 0.25 ? colors.filter((_, i) => i % 2 === 0 || i === colors.length - 1) : colors;
+	return chance() < 0.25 ? fewerOf(colors) : colors;
 };
 
 const settingsFor = (shape: TGradientShape, chance: TChance) => {

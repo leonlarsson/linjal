@@ -1,0 +1,135 @@
+import { existsSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+import { rampPixels } from "#/doc/gradients/gradientRamp";
+import { GRADIENT_SHAPES, GradientSchema, MOST_BENDS } from "#/doc/gradients/gradientSchema";
+import { GRADIENT_SHAPE_LIST } from "#/doc/gradients/gradientShapes";
+import { EXAMPLE_GRADIENT } from "#/lib/agentGuide";
+
+import { bendOf, isFull, movedWhole, takenHold, withBend, withoutBend } from "./bends";
+import { GRADIENT_LINK_VERSION, gradientFromLink, gradientToLink } from "./gradientLink";
+import { canLoseColor, turnedRound, withColorAt, withoutColor } from "./gradientStops";
+import { anotherGradient, rearranged, recolored } from "./gradientThrows";
+import { HERO_GRADIENTS } from "./heroGradients";
+import { nameOfGradient, READY_GRADIENTS, readyAsItCame, readyIn } from "./readyGradients";
+
+const silk = READY_GRADIENTS[0].gradient;
+
+describe("a gradient's link", () => {
+	it("holds all of it, and leaves out what goes without saying", () => {
+		for (const { gradient } of READY_GRADIENTS) {
+			expect(gradientFromLink(gradientToLink(gradient))).toEqual(gradient);
+		}
+
+		const { gradient: pulled } = takenHold(silk, [0.2, -0.1], 0.6);
+		expect(gradientFromLink(gradientToLink(pulled))?.bends).toEqual(pulled.bends);
+		expect(atob(gradientToLink(silk).replace(/-/g, "+").replace(/_/g, "/"))).not.toContain(
+			"loopSeconds",
+		);
+	});
+
+	it("is nothing when it can't be read", () => {
+		expect(gradientFromLink("nonsense")).toBeNull();
+		expect(gradientFromLink(btoa(JSON.stringify({ v: 1 })))).toBeNull();
+	});
+
+	it("is what the guide for agents says it is", () => {
+		expect(EXAMPLE_GRADIENT.v).toBe(GRADIENT_LINK_VERSION);
+		expect(GradientSchema.parse(EXAMPLE_GRADIENT)).toMatchObject({ shape: "silk", folds: 0.7 });
+	});
+});
+
+describe("ready-made gradients", () => {
+	it("each have an id and a name of their own, and a picture", () => {
+		expect(new Set(READY_GRADIENTS.map(({ id }) => id)).size).toBe(READY_GRADIENTS.length);
+		expect(new Set(READY_GRADIENTS.map(({ name }) => name)).size).toBe(READY_GRADIENTS.length);
+		expect(READY_GRADIENTS.filter(({ id }) => !existsSync(`public/gradients/${id}.webp`))).toEqual(
+			[],
+		);
+		expect(HERO_GRADIENTS.filter((id) => !existsSync(`public/gradients/hero/${id}.webp`))).toEqual(
+			[],
+		);
+	});
+
+	it("show every shape there is", () => {
+		expect(GRADIENT_SHAPE_LIST.map(({ id }) => id).sort()).toEqual([...GRADIENT_SHAPES].sort());
+		expect(new Set(READY_GRADIENTS.map(({ gradient }) => gradient.shape)).size).toBe(
+			GRADIENT_SHAPES.length,
+		);
+	});
+
+	it("keep their name in any size and after they're pulled, but not in another arrangement", () => {
+		const [ready] = READY_GRADIENTS;
+		const tall = readyIn(ready, { width: 1080, height: 1920 });
+		expect(readyAsItCame(tall)?.id).toBe(ready.id);
+		const { gradient: pulled } = takenHold(tall, [0, 0], 0.5);
+		expect(readyAsItCame(pulled)).toBeUndefined();
+		expect(nameOfGradient(pulled)).toBe(ready.name);
+		expect(nameOfGradient(rearranged(tall, 123))).toBe("Silk");
+	});
+});
+
+describe("throwing a gradient", () => {
+	it("gives the same for the same seed, and always one that can be kept", () => {
+		for (let seed = 0; seed < 200; seed++) {
+			const thrown = anotherGradient(silk, seed);
+			expect(anotherGradient(silk, seed)).toEqual(thrown);
+			expect(thrown.shape).not.toBe(silk.shape);
+			expect(GradientSchema.parse(thrown)).toEqual(thrown);
+			expect(recolored(thrown, seed).colors).not.toEqual(thrown.colors);
+		}
+	});
+});
+
+describe("bending a gradient", () => {
+	it("takes hold where it's told, until there are as many as there can be", () => {
+		let gradient = silk;
+
+		for (let i = 0; i < MOST_BENDS; i++) {
+			expect(isFull(gradient)).toBe(false);
+			({ gradient } = takenHold(gradient, [i / 10, 0], 0.5));
+		}
+
+		expect(isFull(gradient)).toBe(true);
+		expect(new Set(gradient.bends.map(({ id }) => id)).size).toBe(MOST_BENDS);
+		expect(withoutBend(gradient, gradient.bends[3].id).bends).toHaveLength(MOST_BENDS - 1);
+	});
+
+	it("goes no farther than each part of a bend can", () => {
+		const { gradient, id } = takenHold(silk, [0, 0], 0.5);
+		const bent = withBend(gradient, id, { reach: 99, growth: 99, turn: 9999 });
+		expect(GradientSchema.parse(bent)).toEqual(bent);
+	});
+
+	it("moves, turns and sizes what was pulled along with the whole", () => {
+		const { gradient, id } = takenHold(silk, [1, 0], 0.5);
+		const moved = movedWhole(gradient, { about: [0, 0], turn: 90, times: 2 });
+		const bend = bendOf(moved, id);
+		expect(bend?.x).toBeCloseTo(0);
+		expect(bend?.y).toBeCloseTo(2);
+		expect(bend?.reach).toBeCloseTo(1);
+		expect(moved.turn).toBeCloseTo(silk.turn + 90);
+	});
+});
+
+describe("a gradient's colors", () => {
+	it("are there in full where they are", () => {
+		const pixels = rampPixels(silk);
+		const hex = (at: number) =>
+			`#${[0, 1, 2].map((k) => pixels[at * 4 + k].toString(16).padStart(2, "0")).join("")}`;
+		expect(hex(0)).toBe(silk.colors[0].color);
+		expect(hex(255)).toBe(silk.colors[silk.colors.length - 1].color);
+	});
+
+	it("can be added without changing the picture, taken away and turned round", () => {
+		const added = withColorAt(silk, 0.5);
+		const [before, after] = [silk, added.gradient].map((one) => rampPixels(one));
+		const farthest = Math.max(...before.map((value, i) => Math.abs(value - after[i])));
+		expect(farthest).toBeLessThan(14);
+		const round = turnedRound(silk);
+		expect(turnedRound(round).colors.map(({ at }) => at)).toEqual(silk.colors.map(({ at }) => at));
+		const two = { ...silk, colors: silk.colors.slice(0, 2) };
+		expect(canLoseColor(two)).toBe(false);
+		expect(withoutColor(silk, silk.colors[1].id).colors).toHaveLength(silk.colors.length - 1);
+	});
+});

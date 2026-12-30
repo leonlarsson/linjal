@@ -1,4 +1,4 @@
-import { type EncodedPacket } from "mediabunny";
+import type { EncodedPacket } from "mediabunny";
 
 import { type TDoc } from "#/doc/schema";
 
