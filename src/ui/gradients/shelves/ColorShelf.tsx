@@ -45,7 +45,12 @@ export const ColorShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 					/>
 				</div>
 
-				<Button size="sm" variant="ghost" icon="flipH" onClick={() => onChange(turnedRound(gradient))}>
+				<Button
+					size="sm"
+					variant="ghost"
+					icon="flipH"
+					onClick={() => onChange(turnedRound(gradient))}
+				>
 					Reverse
 				</Button>
 

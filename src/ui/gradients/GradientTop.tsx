@@ -5,7 +5,7 @@ import { PatternBar } from "../patterns/PatternBar";
 import type { IUndoButtonsProps } from "../shell/UndoButtons";
 import { useCopiedAddress } from "../shell/useCopiedAddress";
 
-import { GradientExportMenu } from "./GradientExportMenu";
+import { GradientExport } from "./export/GradientExport";
 
 interface IGradientTopProps {
 	gradient: TGradient;
@@ -42,14 +42,7 @@ export const GradientTop = ({
 					),
 			}}
 			back={back && { ...back, about: "Puts the gradient back as the link you opened had it." }}
-			exportMenu={(look) => (
-				<GradientExportMenu
-					gradientNow={() => gradient}
-					timeNow={timeNow}
-					size={gradient}
-					{...look}
-				/>
-			)}
+			exportMenu={(look) => <GradientExport gradient={gradient} timeNow={timeNow} {...look} />}
 			onAbout={onAbout}
 		/>
 	);

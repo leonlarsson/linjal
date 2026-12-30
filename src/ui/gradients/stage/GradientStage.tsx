@@ -10,8 +10,8 @@ import {
 	isFull,
 	movedWhole,
 	reachWithin,
-	takenHold,
 	type TGradientTool,
+	takenHold,
 	withBend,
 	withoutBend,
 } from "#/editor/gradients/bends";
@@ -317,6 +317,7 @@ export const GradientStage = ({
 				ref={sheet}
 				className={styles.sheet}
 				style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
+				// biome-ignore lint/a11y/noNoninteractiveTabindex: it is worked with the keyboard, as an application
 				tabIndex={0}
 				role="application"
 				aria-label="Gradient"

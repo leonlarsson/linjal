@@ -30,11 +30,7 @@ const work = () => {
 };
 
 /** Draws a small picture of a gradient on a canvas when there's time; hands back what calls it off. */
-export const drawSmall = (
-	canvas: HTMLCanvasElement,
-	gradient: TGradient,
-	onDrawn?: () => void,
-) => {
+export const drawSmall = (canvas: HTMLCanvasElement, gradient: TGradient, onDrawn?: () => void) => {
 	const draw = () => {
 		const context = canvas.getContext("2d");
 		const { width, height } = canvas;

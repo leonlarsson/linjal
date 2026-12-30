@@ -1,9 +1,10 @@
 import { rampOf } from "#/doc/gradients/gradientRamp";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { newDoc } from "#/doc/makers";
+import type { ISize } from "#/lib/size";
 
 import { breathe } from "../exports/breathe";
-import { canvasToBlob, fitsInCanvas } from "../exports/canvasLimits";
+import { canvasToBlob, largestInCanvas } from "../exports/canvasLimits";
 import type { IFrameMaker } from "../exports/exportFrames";
 import { exportGif } from "../exports/exportGif";
 import { exportVideo } from "../exports/exportVideo";
@@ -13,6 +14,7 @@ import {
 	makeFromList,
 	type TExportThing,
 } from "../exports/exportWork";
+import type { TVideoQuality } from "../exports/formats";
 
 import { createGradientEngine } from "./engine";
 import { FINISH } from "./finishShader";
@@ -23,33 +25,57 @@ import { shaderOf } from "./shapes";
 import { COVER } from "./shapes/common";
 import { finishUniformsOf, isGlowing, shapeUniformsOf } from "./uniforms";
 
-/** A graphics card needn't make a picture as large as a canvas can be. */
-const MOST_PIXELS = 48_000_000;
+/** The most pixels a browser draws in WebGL, which is 8K: 7680 × 4320. */
+const MOST_PIXELS = 7680 * 4320;
+const MOST_SIDE = 8192;
 
-/** Whether a gradient can be made at a size. */
-export const canMakeGradient = (width: number, height: number) =>
-	fitsInCanvas(width, height) && width * height <= MOST_PIXELS && Math.max(width, height) <= 8192;
+/** How finely the shape of a file is drawn, against its pixels, so its edges are smooth. */
+const FILE_FINENESS = 1.5;
+
+/** How many times its own size a gradient can be made in, at the most. */
+export const largestGradient = ({ width, height }: ISize) => {
+	const most = Math.min(
+		MOST_SIDE / Math.max(width, height),
+		Math.sqrt(MOST_PIXELS / (width * height)),
+		largestInCanvas(width, height),
+	);
+	const pixels = Math.round(width * most) * Math.round(height * most);
+
+	// Rounded to whole pixels it can come out a row too large.
+	return pixels > MOST_PIXELS ? most * (1 - 1 / (Math.min(width, height) * most)) : most;
+};
 
 /** A gradient as a PNG, `scale` times its own size, as it is a share of the way round its loop. */
 export const gradientPng = async (gradient: TGradient, scale: number, time = 0) => {
-	const engine = gradientStudio();
-	const [width, height] = [gradient.width * scale, gradient.height * scale];
+	const [width, height] = [gradient.width, gradient.height].map((side) =>
+		Math.max(Math.round(side * scale), 1),
+	);
+	const kept = document.createElement("canvas");
+	kept.width = width;
+	kept.height = height;
 
-	if (!engine?.draw(gradient, { width, height, time, fineness: 1.5, waits: true })) {
-		throw new Error("no gradient");
+	// A card that gives up on the finest gets another go, with less to do.
+	for (const fineness of [FILE_FINENESS, 0.75]) {
+		const engine = gradientStudio();
+
+		if (engine?.draw(gradient, { width, height, time, fineness, waits: true })) {
+			// What a context drew is gone after this turn, so it's taken over at once.
+			kept.getContext("2d", { alpha: false })?.drawImage(engine.canvas, 0, 0);
+
+			if (!engine.isLost()) {
+				return canvasToBlob(kept);
+			}
+		}
 	}
 
-	// What a context drew is gone after this turn, so it's taken over at once.
-	const kept = document.createElement("canvas");
-	kept.width = engine.canvas.width;
-	kept.height = engine.canvas.height;
-	kept.getContext("2d")?.drawImage(engine.canvas, 0, 0);
-
-	return canvasToBlob(kept);
+	throw new Error("no gradient");
 };
 
 interface ILoopOptions {
 	scale: number;
+	quality?: TVideoQuality;
+	framesPerSecond: number;
+	loops?: number;
 	onProgress?: (share: number) => void;
 	signal?: AbortSignal;
 }
@@ -58,7 +84,7 @@ interface ILoopOptions {
 export const gradientLoop = async (
 	format: "video" | "gif",
 	gradient: TGradient,
-	{ scale, onProgress, signal }: ILoopOptions,
+	{ signal, ...wanted }: ILoopOptions,
 ) => {
 	const engine = createGradientEngine(document.createElement("canvas"));
 
@@ -72,12 +98,19 @@ export const gradientLoop = async (
 	const drawn = (time: number, by: number) => {
 		kept.width = Math.max(Math.round(width * by), 1);
 		kept.height = Math.max(Math.round(height * by), 1);
-		engine.draw(gradient, {
+		const isDrawn = engine.draw(gradient, {
 			width: kept.width,
 			height: kept.height,
 			time: (time / loopSeconds) % 1,
+			fineness: FILE_FINENESS,
 			waits: true,
 		});
+
+		// The graphics card can be taken away halfway: better no film than a black one.
+		if (!isDrawn) {
+			throw new Error("no gradient");
+		}
+
 		const context = kept.getContext("2d", { willReadFrequently: format === "gif" });
 		context?.drawImage(engine.canvas, 0, 0);
 
@@ -120,14 +153,7 @@ export const gradientLoop = async (
 		},
 		close: () => engine.close(),
 	};
-	const options = {
-		format,
-		scale,
-		time: 0,
-		onProgress,
-		signal,
-		framesPerSecond: format === "gif" ? 15 : 60,
-	};
+	const options = { format, time: 0, signal, ...wanted };
 	const span = { start: 0, end: loopSeconds };
 
 	try {

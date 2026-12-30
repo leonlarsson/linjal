@@ -1,5 +1,12 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
-import { type CSSProperties, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+	type CSSProperties,
+	type RefObject,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { notifyUnreadableLink } from "#/editor/asking/toasts";
@@ -79,7 +86,10 @@ const openingIn = (room: { width: number; height: number }) => {
 };
 
 /** How large the room for the picture is, now and as the window changes. */
-const useRoomSize = (room: RefObject<HTMLElement | null>, first: { width: number; height: number }) => {
+const useRoomSize = (
+	room: RefObject<HTMLElement | null>,
+	first: { width: number; height: number },
+) => {
 	const [size, setSize] = useState(first);
 	useLayoutEffect(() => {
 		const { current } = room;
@@ -275,8 +285,8 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 							title="This browser can't draw gradients"
 							actions={<PageButton to="/gradients">Look at the ready-made ones</PageButton>}
 						>
-							They're drawn by the graphics card, through WebGL 2, which is off or missing here. Turn
-							on hardware acceleration, or try another browser.
+							They're drawn by the graphics card, through WebGL 2, which is off or missing here.
+							Turn on hardware acceleration, or try another browser.
 						</MessageInPlace>
 					) : (
 						<>

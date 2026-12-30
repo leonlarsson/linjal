@@ -1,0 +1,43 @@
+.panel {
+	display: grid;
+	grid-template-columns: 340px minmax(0, 1fr);
+	gap: 20px;
+	min-height: 240px;
+	margin-top: 16px;
+}
+
+.preview {
+	display: grid;
+	place-items: center;
+	height: 240px;
+	overflow: hidden;
+	border-radius: var(--radius-sm);
+	background: var(--bg);
+}
+
+.preview canvas {
+	display: block;
+	width: auto;
+	max-width: 100%;
+	height: auto;
+	max-height: 240px;
+}
+
+.about {
+	margin: 0;
+	color: var(--text-muted);
+	line-height: 1.5;
+}
+
+/* A narrow window: the settings under the picture. */
+@media (max-width: 900px) {
+	.panel {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.preview,
+	.preview canvas {
+		height: auto;
+		max-height: 30dvh;
+	}
+}

@@ -33,9 +33,7 @@ export const withColor = (
 ): TGradient => ({
 	...gradient,
 	colors: gradient.colors.map((one) =>
-		one.id === id
-			? { ...one, ...patch, at: thousandths(clamp(patch.at ?? one.at, 0, 1)) }
-			: one,
+		one.id === id ? { ...one, ...patch, at: thousandths(clamp(patch.at ?? one.at, 0, 1)) } : one,
 	),
 });
 

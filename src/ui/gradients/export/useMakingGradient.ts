@@ -1,0 +1,104 @@
+import { useEffect, useRef, useState } from "react";
+
+import type { TGradient } from "#/doc/gradients/gradientSchema";
+import { notify } from "#/editor/asking/toasts";
+import { nameOfGradient } from "#/editor/gradients/readyGradients";
+import { downloadBlob, fileNameOf } from "#/lib/download";
+import { sizeInWords } from "#/lib/size";
+import type { TVideoQuality } from "#/render/exports/formats";
+import { gradientLoop, gradientPng, gradientWebPage } from "#/render/gradients/gradientFiles";
+
+import { useDone } from "../../kit";
+
+/** The least grain that hides the steps between a GIF's colors. */
+const GIF_GRAIN = 0.15;
+
+interface IVideoWanted {
+	scale: number;
+	quality: TVideoQuality;
+	rate: number;
+	loops: number;
+}
+
+interface IGifWanted {
+	scale: number;
+	quality: "highest" | "small";
+	rate: number;
+}
+
+/** Makes a gradient's files, saves or copies them, and can be stopped. */
+export const useMakingGradient = (gradient: TGradient, time: number, onClose: () => void) => {
+	const [progress, setProgress] = useState<number | null>(null);
+	const stopper = useRef<AbortController | null>(null);
+	// Taken off the page while it's at work, it goes no further.
+	useEffect(() => () => stopper.current?.abort(), []);
+	const { isDone, markDone } = useDone();
+	const [isCopying, setIsCopying] = useState(false);
+	const name = nameOfGradient(gradient);
+
+	/** Makes a file and saves it; the dialog closes once that's done, unless it failed. */
+	const save = async (make: (signal: AbortSignal) => Promise<Blob>, ending: string) => {
+		const stop = new AbortController();
+		stopper.current = stop;
+		setProgress(0);
+
+		try {
+			const blob = await make(stop.signal);
+			const file = `${fileNameOf(name)}.${blob.type.includes("webm") ? "webm" : ending}`;
+			downloadBlob(blob, file);
+			notify(`Exported ${file}`, sizeInWords(blob.size), "success");
+			onClose();
+		} catch {
+			if (!stop.signal.aborted) {
+				notify("Export failed", "Try a smaller size.", "error");
+			}
+		}
+
+		setProgress(null);
+	};
+
+	return {
+		progress,
+		isBusy: progress !== null,
+		isCopying,
+		isCopied: isDone(),
+		stop: () => stopper.current?.abort(),
+		savePng: (scale: number) => save(() => gradientPng(gradient, scale, time), "png"),
+		saveVideo: ({ rate, ...wanted }: IVideoWanted) =>
+			save(
+				(signal) =>
+					gradientLoop("video", gradient, {
+						...wanted,
+						framesPerSecond: rate,
+						onProgress: setProgress,
+						signal,
+					}),
+				"mp4",
+			),
+		saveGif: ({ scale, quality, rate }: IGifWanted) =>
+			save(
+				(signal) =>
+					gradientLoop(
+						"gif",
+						{ ...gradient, grain: quality === "small" ? 0 : Math.max(gradient.grain, GIF_GRAIN) },
+						{ scale, framesPerSecond: rate, onProgress: setProgress, signal },
+					),
+				"gif",
+			),
+		savePage: () => save(async () => gradientWebPage(gradient, name), "html"),
+		copy: async (scale: number) => {
+			setIsCopying(true);
+
+			try {
+				// Given as a promise, or Safari takes the click for spent by the time it's made.
+				const picture = gradientPng(gradient, scale, time);
+				await navigator.clipboard.write([new ClipboardItem({ "image/png": picture })]);
+				markDone();
+			} catch {
+				notify("Couldn't copy the picture", "Export it as a PNG instead.", "error");
+			}
+
+			setIsCopying(false);
+		},
+	};
+};

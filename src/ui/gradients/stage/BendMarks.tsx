@@ -27,7 +27,10 @@ const marksOf = (bend: TGradientBend, { width, height }: IPictureBox) => {
 	const way = degToRad(bend.turn);
 	const far = KNOB_FAR * Math.min(Math.max(bend.growth, 0.45), 3) ** 0.7;
 	const knob: TVec = [to[0] + Math.cos(way) * far, to[1] - Math.sin(way) * far];
-	const grip: TVec = [to[0] + Math.cos(degToRad(135)) * reach, to[1] + Math.sin(degToRad(135)) * reach];
+	const grip: TVec = [
+		to[0] + Math.cos(degToRad(135)) * reach,
+		to[1] + Math.sin(degToRad(135)) * reach,
+	];
 
 	return { from, to, reach, knob, grip };
 };

@@ -7,10 +7,22 @@ import { Button, IconButton } from "../../kit";
 import styles from "./ToolBar.module.css";
 
 const TOOLS: { value: TGradientTool; label: string; about: string }[] = [
-	{ value: "pull", label: "Pull", about: "Press anywhere and pull. Two fingers turn and size it too." },
+	{
+		value: "pull",
+		label: "Pull",
+		about: "Press anywhere and pull. Two fingers turn and size it too.",
+	},
 	{ value: "twirl", label: "Twirl", about: "Press anywhere, then drag sideways to twirl it." },
-	{ value: "swell", label: "Swell", about: "Press anywhere, then drag up to swell it, or down to pinch it." },
-	{ value: "move", label: "Move", about: "Moves the whole of it. The wheel or two fingers size it." },
+	{
+		value: "swell",
+		label: "Swell",
+		about: "Press anywhere, then drag up to swell it, or down to pinch it.",
+	},
+	{
+		value: "move",
+		label: "Move",
+		about: "Moves the whole of it. The wheel or two fingers size it.",
+	},
 ];
 
 interface IToolBarProps {

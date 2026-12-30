@@ -52,12 +52,7 @@ interface IColorPickerProps {
  * About 220px wide.
  * Put it in a Popover (ColorField does).
  */
-export const ColorPicker = ({
-	value,
-	onChange,
-	swatches,
-	isOpaque = false,
-}: IColorPickerProps) => {
+export const ColorPicker = ({ value, onChange, swatches, isOpaque = false }: IColorPickerProps) => {
 	/* The picker keeps the colour as hue, saturation and value itself. */
 	const [model, setModel] = useState(() => ({ hsva: toHsva(value), seen: value, sent: value }));
 	let current = model;
@@ -176,7 +171,7 @@ export const ColorPicker = ({
 								className={styles.pickerStripFill}
 								style={{ background: `linear-gradient(to right, transparent, ${opaque})` }}
 							/>
-	
+
 							<Slider.Thumb className={styles.pickerStripThumb} aria-label="Opacity" />
 						</Slider.Track>
 					</Slider.Control>
@@ -197,9 +192,7 @@ export const ColorPicker = ({
 					/>
 				</div>
 
-				{!isOpaque && (
-					<span className={styles.pickerOpacity}>{Math.round(hsva.a * 100)}%</span>
-				)}
+				{!isOpaque && <span className={styles.pickerOpacity}>{Math.round(hsva.a * 100)}%</span>}
 			</div>
 
 			{swatches && swatches.length > 0 && (

@@ -108,7 +108,8 @@ export const exportFormatsOf = (doc: TDoc) => {
 
 /** How closely a video keeps to what's drawn, best first: closer makes a larger file. */
 export const VIDEO_QUALITIES = [
-	{ id: "best", label: "Best", level: "very-high" },
+	{ id: "highest", label: "Highest", level: 1.5 },
+	{ id: "veryHigh", label: "Very high", level: "very-high" },
 	{ id: "high", label: "High", level: "high" },
 	{ id: "medium", label: "Medium", level: "medium" },
 	{ id: "low", label: "Low", level: "low" },

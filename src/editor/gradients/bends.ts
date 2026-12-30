@@ -1,8 +1,4 @@
-import {
-	MOST_BENDS,
-	type TGradient,
-	type TGradientBend,
-} from "#/doc/gradients/gradientSchema";
+import { MOST_BENDS, type TGradient, type TGradientBend } from "#/doc/gradients/gradientSchema";
 import { add, clamp, rotate, scale, sub, type TVec, thousandths } from "#/lib/math";
 
 /** What a hand does to the picture where it takes hold of it. */

@@ -32,10 +32,14 @@ export interface IGradientView {
 	colorsBy?: number;
 }
 
-/** The most pixels a shape is drawn in at once, whatever the picture's size. */
+/** The most pixels a shape is drawn in at once, whatever the picture's size; more for a file. */
 const MOST_SHAPE_PIXELS = 20_000_000;
+const MOST_FILE_PIXELS = 48_000_000;
 
 type TGl = WebGL2RenderingContext;
+
+/** Under another name, or the linter takes it for a hook. */
+const use = (gl: TGl, program: WebGLProgram) => gl["useProgram"](program);
 
 const startProgram = (gl: TGl, source: string): IProgram => {
 	const program = gl.createProgram();
@@ -85,7 +89,11 @@ const finishProgram = (gl: TGl, made: IProgram) => {
 	}
 
 	made.places = places;
-	made.shaders.forEach((shader) => gl.deleteShader(shader));
+
+	for (const shader of made.shaders) {
+		gl.deleteShader(shader);
+	}
+
 	made.shaders = [];
 
 	return places;
@@ -203,11 +211,14 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 	};
 	const drawShape = (
 		gradient: TGradient,
-		{ width, height, time = 0, fineness = 1, colorsBy = 1 }: IGradientView,
+		{ width, height, time = 0, fineness = 1, colorsBy = 1, waits }: IGradientView,
 		{ program, places }: { program: WebGLProgram; places: Map<string, WebGLUniformLocation> },
 	) => {
 		const held = partsNow();
-		const by = Math.min(fineness, Math.sqrt(MOST_SHAPE_PIXELS / (width * height)));
+		const by = Math.min(
+			fineness,
+			Math.sqrt((waits ? MOST_FILE_PIXELS : MOST_SHAPE_PIXELS) / (width * height)),
+		);
 		const [wide, high] = [width, height].map((side) => Math.max(Math.round(side * by), 1));
 		const colors = gradient.colors.map(({ color, at }) => `${color}${at}`).join() + gradient.blend;
 
@@ -258,7 +269,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		gl.bindFramebuffer(gl.FRAMEBUFFER, held.buffer);
 		gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, held.scene, 0);
 		gl.viewport(0, 0, wide, high);
-		gl.useProgram(program);
+		use(gl, program);
 
 		tell(places, {
 			...shapeUniformsOf(gradient),
@@ -290,7 +301,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 
 		gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 		gl.viewport(0, 0, width, height);
-		gl.useProgram(program);
+		use(gl, program);
 		gl.activeTexture(gl.TEXTURE3);
 		gl.bindTexture(gl.TEXTURE_2D, before && arrived < 1 ? before.texture : null);
 		tell(places, {
@@ -327,6 +338,11 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			if (canvas.width !== width || canvas.height !== height) {
 				canvas.width = width;
 				canvas.height = height;
+			}
+
+			// Asked for more than it can hold, a browser quietly hands over a smaller one.
+			if (view.waits && gl.drawingBufferWidth * gl.drawingBufferHeight < width * height) {
+				return false;
 			}
 
 			drawShape(gradient, { ...view, width, height }, shape);

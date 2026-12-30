@@ -64,7 +64,8 @@ export const ColorRail = ({ gradient, onChange }: IColorRailProps) => {
 
 		return rect ? clamp((clientX - rect.left) / rect.width, 0, 1) : 0;
 	};
-	const sayFull = () => notify(`${MOST_COLORS} colors are the most`, "Pull one off to add another.");
+	const sayFull = () =>
+		notify(`${MOST_COLORS} colors are the most`, "Pull one off to add another.");
 	const open = (id: string) => {
 		anchor.current = rail.current?.querySelector(`[data-color="${id}"]`) ?? null;
 		setOpenId(id);
@@ -114,7 +115,10 @@ export const ColorRail = ({ gradient, onChange }: IColorRailProps) => {
 	const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
 		const { current: held } = drag;
 
-		if (!held || (held.isPress && Math.abs(event.clientX - held.startX) < A_PRESS && !isAway(event))) {
+		if (
+			!held ||
+			(held.isPress && Math.abs(event.clientX - held.startX) < A_PRESS && !isAway(event))
+		) {
 			return;
 		}
 
@@ -187,6 +191,7 @@ export const ColorRail = ({ gradient, onChange }: IColorRailProps) => {
 			className={styles.frame}
 			style={{ background: `linear-gradient(to right, ${darkest} 50%, ${lightest} 50%)` }}
 		>
+			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for a form's fields. */}
 			<div
 				ref={rail}
 				className={styles.rail}

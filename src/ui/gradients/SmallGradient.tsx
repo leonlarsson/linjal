@@ -55,7 +55,6 @@ export const SmallGradient = ({ gradient, width = 296, height = 184 }: ISmallGra
 			width={width}
 			height={height}
 			data-drawn={isDrawn || undefined}
-			aria-hidden="true"
 		/>
 	);
 };

@@ -30,6 +30,7 @@ export const ReadyWall = () => {
 				</p>
 			</div>
 
+			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for a form's fields. */}
 			<div className={styles.shapes} role="group" aria-label="Shape">
 				<Button
 					variant={shape === null ? "solid" : "ghost"}

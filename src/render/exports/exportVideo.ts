@@ -25,7 +25,7 @@ interface IPacket {
 export const exportVideo = async (
 	doc: TDoc,
 	span: ISpan,
-	{ scale, onProgress, framesPerSecond, loops = 1, quality = "best", signal }: IExportOptions,
+	{ scale, onProgress, framesPerSecond, loops = 1, quality = "veryHigh", signal }: IExportOptions,
 	frames: IFrameMaker,
 ) => {
 	if (!canExportVideo()) {
@@ -43,6 +43,7 @@ export const exportVideo = async (
 		WebMOutputFormat,
 	} = await import("mediabunny");
 	const { level } = VIDEO_QUALITIES.find((each) => each.id === quality) ?? VIDEO_QUALITIES[0];
+	const kept = new Quality(level);
 	const rate = framesPerSecond ?? defaultFrameRateOf("video", doc);
 	const count = frameCountOf(doc, rate, span);
 	// Encoders want even sizes.
@@ -63,7 +64,12 @@ export const exportVideo = async (
 	];
 
 	for (const { format, codecs } of choices) {
-		const codec = await getFirstEncodableVideoCodec([...codecs], { width, height });
+		const codec = await getFirstEncodableVideoCodec([...codecs], {
+			width,
+			height,
+			quality: kept,
+			frameRate: rate,
+		});
 
 		if (!codec) {
 			continue;
@@ -75,7 +81,7 @@ export const exportVideo = async (
 		const packets: IPacket[] = [];
 		const source = new CanvasSource(canvas, {
 			codec,
-			quality: new Quality(level),
+			quality: kept,
 			onEncodedPacket: (packet, meta) => {
 				if (loops > 1) {
 					packets.push({ packet, meta });

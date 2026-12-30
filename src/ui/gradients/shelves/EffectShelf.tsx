@@ -1,9 +1,6 @@
 import { useState } from "react";
 
-import {
-	GRADIENT_EFFECT_LIST,
-	gradientEffectOf,
-} from "#/doc/gradients/gradientEffects";
+import { GRADIENT_EFFECT_LIST, gradientEffectOf } from "#/doc/gradients/gradientEffects";
 import type {
 	TGradient,
 	TGradientEffect,

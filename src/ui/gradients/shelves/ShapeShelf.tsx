@@ -23,7 +23,14 @@ export const ShapeShelf = ({ gradient, onChange }: IGradientShelfProps) => (
 					gradient={
 						id === gradient.shape
 							? gradient
-							: { ...withShape(gradient, id), bends: [], effects: [], turn: 0, shiftX: 0, shiftY: 0 }
+							: {
+									...withShape(gradient, id),
+									bends: [],
+									effects: [],
+									turn: 0,
+									shiftX: 0,
+									shiftY: 0,
+								}
 					}
 				/>
 			</PictureTile>

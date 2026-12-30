@@ -1,14 +1,14 @@
-import { type RefObject, useEffect, useRef } from "react";
+import { type PointerEvent, type RefObject, useEffect, useRef } from "react";
 
-import { placeIn } from "#/doc/gradients/gradientUnits";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
+import { placeIn } from "#/doc/gradients/gradientUnits";
 import {
 	bendOf,
 	isFull,
 	movedWhole,
 	reachWithin,
-	takenHold,
 	type TGradientTool,
+	takenHold,
 	withBend,
 } from "#/editor/gradients/bends";
 import { angleOf, distance, lerpVec, radToDeg, sub, type TVec, turnBetween } from "#/lib/math";
@@ -222,7 +222,7 @@ export const useHands = (hands: IHands) => {
 	};
 
 	/** Takes hold of the picture, or of a part of one of its bends. */
-	const takeHold = (event: React.PointerEvent, part: IPress["part"], bendId: string | null) => {
+	const takeHold = (event: PointerEvent, part: IPress["part"], bendId: string | null) => {
 		if (event.button !== 0) {
 			return;
 		}
@@ -259,7 +259,7 @@ export const useHands = (hands: IHands) => {
 			isPress: true,
 		};
 	};
-	const onPointerMove = (event: React.PointerEvent) => {
+	const onPointerMove = (event: PointerEvent) => {
 		const at = inRoom(event);
 
 		if (event.pointerType !== "touch") {
@@ -291,7 +291,7 @@ export const useHands = (hands: IHands) => {
 		held.isPress = false;
 		drag(held, at);
 	};
-	const onPointerUp = (event: React.PointerEvent) => {
+	const onPointerUp = (event: PointerEvent) => {
 		if (!fingers.current.delete(event.pointerId)) {
 			return;
 		}
