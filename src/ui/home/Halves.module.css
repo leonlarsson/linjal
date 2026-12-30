@@ -235,16 +235,13 @@
 .randomize {
 	all: unset;
 	box-sizing: border-box;
-	display: flex;
+	display: grid;
 	flex: none;
-	align-items: center;
-	gap: 8px;
+	place-items: center;
+	width: 44px;
+	height: 44px;
 	margin-left: auto;
-	padding: 0 14px;
 	background: color-mix(in srgb, var(--words) 12%, var(--under));
-	font-size: 16px;
-	font-weight: 600;
-	line-height: 42px;
 	cursor: pointer;
 }
 
