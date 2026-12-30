@@ -1,0 +1,106 @@
+import { GRADIENT_PALETTES, spreadOut } from "#/doc/gradients/gradientColors";
+import {
+	GradientSchema,
+	type TGradient,
+	type TGradientShape,
+} from "#/doc/gradients/gradientSchema";
+import { GRADIENT_SHAPE_LIST, gradientShapeOf } from "#/doc/gradients/gradientShapes";
+import { clamp, lerp, round } from "#/lib/math";
+import { newSeed } from "#/lib/newSeed";
+
+type TChance = () => number;
+
+/** Numbers that look like chance, the same ones each time for a seed. */
+const chanceOf = (seed: number): TChance => {
+	let state = seed >>> 0;
+
+	return () => {
+		state = (state + 0x6d2b79f5) >>> 0;
+		let mixed = Math.imul(state ^ (state >>> 15), state | 1);
+		mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
+
+		return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+	};
+};
+
+const oneOf = <T>(all: readonly T[], chance: TChance) =>
+	all[Math.min(Math.floor(chance() * all.length), all.length - 1)];
+
+const colorsFor = (shape: TGradientShape, chance: TChance, not: string) => {
+	const { suits } = gradientShapeOf(shape);
+	const fitting = GRADIENT_PALETTES.filter(
+		({ range, colors }) => suits.includes(range) && colors.join() !== not,
+	);
+	const { colors } = oneOf(fitting, chance);
+
+	// Now and then fewer of them: two or three far apart are a picture of their own.
+	return chance() < 0.25 ? colors.filter((_, i) => i % 2 === 0 || i === colors.length - 1) : colors;
+};
+
+const settingsFor = (shape: TGradientShape, chance: TChance) => {
+	const { throws, starts } = gradientShapeOf(shape);
+	const thrown = Object.fromEntries(
+		Object.entries(throws).map(([key, [least, most]]) => [
+			key,
+			round(lerp(least, most, chance()), key === "turn" ? 0 : 2),
+		]),
+	);
+
+	return {
+		...starts,
+		grain: round(lerp(0.05, 0.22, chance()), 2),
+		film: shape === "veil" ? round(chance() * 0.7, 2) : chance() < 0.15 ? 0.6 : 0,
+		...thrown,
+	} satisfies Partial<TGradient>;
+};
+
+const namesOf = ({ colors }: TGradient) => colors.map(({ color }) => color).join();
+
+/** Another of the same: arranged anew, and as it was otherwise. */
+export const rearranged = (gradient: TGradient, seed = newSeed()): TGradient => ({
+	...gradient,
+	seed,
+	shiftX: 0,
+	shiftY: 0,
+});
+
+/** The same in other colors. */
+export const recolored = (gradient: TGradient, seed = newSeed()): TGradient => ({
+	...gradient,
+	colors: spreadOut(colorsFor(gradient.shape, chanceOf(seed), namesOf(gradient))),
+});
+
+/** A whole new one of the same size: its shape, its colors and every setting. */
+export const anotherGradient = (
+	{ width, height, shape: last }: Pick<TGradient, "width" | "height"> & Partial<TGradient>,
+	seed = newSeed(),
+): TGradient => {
+	const chance = chanceOf(seed);
+	const shape = oneOf(
+		GRADIENT_SHAPE_LIST.filter(({ id }) => id !== last),
+		chance,
+	).id;
+
+	return GradientSchema.parse({
+		width,
+		height,
+		shape,
+		seed: Math.floor(chance() * 1e6),
+		...settingsFor(shape, chance),
+		colors: spreadOut(colorsFor(shape, chance, "")),
+	});
+};
+
+/** The same colors in another shape, with what looks good on that. */
+export const withShape = (gradient: TGradient, shape: TGradientShape): TGradient => {
+	const { throws, starts } = gradientShapeOf(shape);
+	const kept = Object.fromEntries(
+		(["softness", "folds", "detail", "light"] as const).map((key) => {
+			const [least, most] = throws[key] ?? [0, 1];
+
+			return [key, clamp(gradient[key], least, most)];
+		}),
+	);
+
+	return { ...gradient, ...kept, ...starts, shape };
+};

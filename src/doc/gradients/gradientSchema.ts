@@ -1,0 +1,129 @@
+import { z } from "zod";
+
+import { ColorSchema, hasOwnIds, ItemIdSchema, OWN_IDS } from "#/doc/schema/values";
+
+/** What a gradient can be shaped as. */
+export const GRADIENT_SHAPES = [
+	"silk",
+	"mercury",
+	"ink",
+	"ember",
+	"haze",
+	"orbit",
+	"veil",
+	"fade",
+	"bloom",
+	"shore",
+	"pleats",
+	"strands",
+	"dunes",
+	"beams",
+	"aurora",
+] as const;
+
+export type TGradientShape = (typeof GRADIENT_SHAPES)[number];
+
+export const MOST_COLORS = 8;
+export const MOST_BENDS = 12;
+
+const share = (unsaid: number) => z.number().min(0).max(1).default(unsaid);
+
+const GradientColorSchema = z.object({
+	id: ItemIdSchema,
+	color: ColorSchema,
+	/** Where on the way from dark to light it is, 0 to 1. */
+	at: z.number().min(0).max(1),
+});
+
+export type TGradientColor = z.output<typeof GradientColorSchema>;
+
+/**
+ * Where the picture was taken hold of, and what was done to it there.
+ * What was at `x`, `y` is now at `toX`, `toY`, turned and grown, and less so the farther from it.
+ * Places are in the picture's own units, from its middle and up (`unitsOf()`).
+ */
+const GradientBendSchema = z.object({
+	id: ItemIdSchema,
+	x: z.number(),
+	y: z.number(),
+	toX: z.number(),
+	toY: z.number(),
+	/** How far round it the picture goes along. */
+	reach: z.number().min(0.1).max(3).default(0.7),
+	/** In degrees. */
+	turn: z.number().min(-720).max(720).default(0),
+	/** How many times larger what's there is. */
+	growth: z.number().min(0.2).max(5).default(1),
+});
+
+export type TGradientBend = z.output<typeof GradientBendSchema>;
+
+/** What lies over a gradient, or changes how it's seen. */
+export const GRADIENT_EFFECTS = [
+	"flutes",
+	"rings",
+	"frost",
+	"fisheye",
+	"mirrors",
+	"halo",
+	"prism",
+	"bands",
+	"dots",
+	"edges",
+] as const;
+
+export type TGradientEffectKind = (typeof GRADIENT_EFFECTS)[number];
+
+const GradientEffectSchema = z.object({
+	id: ItemIdSchema,
+	kind: z.enum(GRADIENT_EFFECTS),
+	/** How much of it there is; below nothing is the other way round, for what has one. */
+	amount: z.number().min(-1).max(1).default(0.5),
+	/** How large each part of it is, or how far it reaches. */
+	size: share(0.5),
+	/** In degrees. */
+	angle: z.number().min(-180).max(180).default(0),
+});
+
+export type TGradientEffect = z.output<typeof GradientEffectSchema>;
+
+export const GradientSchema = z.object({
+	width: z.number().int().min(16).max(16384).default(1920),
+	height: z.number().int().min(16).max(16384).default(1200),
+	shape: z.enum(GRADIENT_SHAPES).default("silk"),
+	seed: z.number().int().min(0).max(1e9).default(1),
+	colors: z.array(GradientColorSchema).min(2).max(MOST_COLORS).refine(hasOwnIds, OWN_IDS),
+	/** How one color becomes the next: evenly to the eye, as light does, or with hardly a blend. */
+	blend: z.enum(["even", "light", "crisp"]).default("even"),
+	/** The view of it: how large, which way up, and how far it was moved. */
+	size: z.number().min(0.25).max(4).default(1),
+	turn: z.number().min(-180).max(180).default(0),
+	shiftX: z.number().min(-20).max(20).default(0),
+	shiftY: z.number().min(-20).max(20).default(0),
+	softness: share(0.4),
+	/** How much it curls and folds. */
+	folds: share(0.5),
+	/** How much there is in it to look at up close. */
+	detail: share(0.4),
+	/** How strong its highlights are. */
+	light: share(0.6),
+	/** How much of a rainbow its highlights have in them, as a soap film does. */
+	film: share(0),
+	bends: z.array(GradientBendSchema).max(MOST_BENDS).refine(hasOwnIds, OWN_IDS).default([]),
+	effects: z
+		.array(GradientEffectSchema)
+		.max(GRADIENT_EFFECTS.length)
+		.refine(hasOwnIds, OWN_IDS)
+		.default([]),
+	grain: share(0.2),
+	exposure: z.number().min(-1).max(1).default(0),
+	contrast: z.number().min(-1).max(1).default(0),
+	saturation: z.number().min(-1).max(1).default(0),
+	/** In degrees. */
+	hue: z.number().min(-180).max(180).default(0),
+	/** How far it sways as it plays, and how many seconds until it's back where it began. */
+	sway: share(0.5),
+	loopSeconds: z.number().min(2).max(60).default(12),
+});
+
+export type TGradient = z.output<typeof GradientSchema>;

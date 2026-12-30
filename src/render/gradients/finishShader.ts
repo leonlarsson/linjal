@@ -1,0 +1,269 @@
+/**
+ * What's done to a gradient once its shape is drawn: glass over it, its glow, its tones and its grain.
+ * It works on the picture's light, before that's squeezed into what a screen can show.
+ * Grain and edges of glass are drawn here at full size, however small the shape itself was drawn.
+ */
+export const FINISH = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+uniform sampler2D scene;
+uniform sampler2D ramp;
+/** What was drawn before, while the picture goes from that to this: how much of this there is, 0 to 1. */
+uniform sampler2D before;
+uniform float arrived;
+/** The picture's size and one unit's, in pixels. */
+uniform vec2 whole;
+uniform float unit;
+/** Each effect as its amount, its size, and its angle's cosine and sine; no amount where there's none. */
+uniform vec4 flutes;
+uniform vec4 rings;
+uniform vec4 frost;
+uniform vec4 fisheye;
+uniform vec4 mirrors;
+uniform vec4 halo;
+uniform vec4 prism;
+uniform vec4 bands;
+uniform vec4 dots;
+uniform vec4 edges;
+uniform float grain;
+uniform float exposure;
+uniform float contrast;
+uniform float saturation;
+uniform vec2 hue;
+out vec4 color;
+
+uint mixed(uint x) {
+	x ^= x >> 16;
+	x *= 0x7feb352du;
+	x ^= x >> 15;
+	x *= 0x846ca68bu;
+	x ^= x >> 16;
+	return x;
+}
+
+float chance(ivec2 i, int layer) {
+	return float(mixed(uint(i.x) + mixed(uint(i.y) + mixed(uint(layer)))) >> 8) / 16777216.0;
+}
+
+/** Specks of a size, soft enough that they don't look like squares. */
+float specks(vec2 p, int layer) {
+	vec2 i = floor(p);
+	vec2 f = p - i;
+	f = f * f * (3.0 - 2.0 * f);
+	ivec2 o = ivec2(i);
+	float top = mix(chance(o, layer), chance(o + ivec2(1, 0), layer), f.x);
+	float low = mix(chance(o + ivec2(0, 1), layer), chance(o + ivec2(1, 1), layer), f.x);
+	return (mix(top, low, f.y) - 0.5) * 2.0;
+}
+
+float sq(float x) {
+	return x * x;
+}
+
+vec2 turned(vec2 p, vec2 way) {
+	return vec2(way.x * p.x + way.y * p.y, way.x * p.y - way.y * p.x);
+}
+
+vec2 turnedBack(vec2 p, vec2 way) {
+	return vec2(way.x * p.x - way.y * p.y, way.x * p.y + way.y * p.x);
+}
+
+/** How a rib of glass bends what's behind it: where in the rib, -1 to 1, to how far off it's seen. */
+float ribbed(float f, float amount) {
+	return f * (0.35 + 0.65 * f * f) * amount;
+}
+
+/** Where on the shape a place in the picture shows, through all the glass there is. */
+vec2 through(vec2 q, out float shade) {
+	shade = 0.0;
+
+	if (mirrors.x > 0.0) {
+		float parts = 2.0 + floor(mirrors.y * 10.0 + 0.5);
+		float wide = 6.2831853 / parts;
+		float angle = atan(q.y, q.x) + 1.5707963;
+		angle = abs(mod(angle, wide) - 0.5 * wide);
+		q = turnedBack(vec2(cos(angle), sin(angle)) * length(q), mirrors.zw);
+	}
+
+	if (fisheye.x != 0.0) {
+		float r = dot(q, q);
+		float far = mix(0.5, 2.2, fisheye.y);
+		q *= fisheye.x > 0.0
+			? 1.0 - fisheye.x * 0.75 * exp(-r / far)
+			: 1.0 - fisheye.x * 1.5 * exp(-r / far);
+	}
+
+	if (flutes.x > 0.0) {
+		vec2 w = turned(q, flutes.zw);
+		float wide = mix(0.035, 0.42, flutes.y * flutes.y);
+		float f = (fract(w.x / wide) - 0.5) * 2.0;
+		float bent = ribbed(f, flutes.x);
+		w.x += bent * wide * 1.9;
+		shade += flutes.x * (0.2 * f * abs(f) + 0.32 * exp(-pow((f + 0.62) / 0.14, 2.0)) - 0.22 * pow(abs(f), 9.0));
+		q = turnedBack(w, flutes.zw);
+	}
+
+	if (rings.x > 0.0) {
+		float wide = mix(0.04, 0.4, rings.y * rings.y);
+		float r = length(q);
+		float f = (fract(r / wide) - 0.5) * 2.0;
+		q *= (r + ribbed(f, rings.x) * wide * 1.9) / max(r, 0.0001);
+		vec2 way = q / max(length(q), 0.0001);
+		float side = dot(way, normalize(vec2(-0.5, 0.8)));
+		shade += rings.x * side * (0.22 * f + 0.3 * exp(-pow((f - 0.6) / 0.16, 2.0)));
+	}
+
+	return q;
+}
+
+vec3 lookedUp(vec2 at, float blur) {
+	vec3 now = textureLod(scene, at, blur).rgb;
+	return arrived < 1.0 ? mix(textureLod(before, at, 0.0).rgb, now, arrived) : now;
+}
+
+vec3 seenAt(vec2 q) {
+	return lookedUp(q * unit / whole + 0.5, 0.0);
+}
+
+vec3 seen(vec2 q) {
+	if (prism.x == 0.0) {
+		return seenAt(q);
+	}
+
+	// Farther apart toward the edge, as a lens does, or the same way everywhere at size 0.
+	vec2 way = mix(prism.zw, q * 0.8, prism.y) * prism.x * 0.1;
+	vec3 sum = vec3(0.0);
+	vec3 all = vec3(0.0);
+
+	for (int i = 0; i < 9; i++) {
+		float t = float(i) / 8.0;
+		vec3 part = max(vec3(1.0 - abs(t - vec3(0.0, 0.5, 1.0)) * 2.4), 0.0);
+		sum += part * seenAt(q + way * (t - 0.5) * 2.0);
+		all += part;
+	}
+
+	return sum / all;
+}
+
+/** The picture with everything small in it gone, wider at each level. */
+vec3 blurred(vec2 q, float level) {
+	vec2 step = exp2(level) / vec2(textureSize(scene, 0));
+	vec2 at = q * unit / whole + 0.5;
+	vec3 sum = lookedUp(at, level) * 4.0;
+	for (int i = 0; i < 4; i++) {
+		vec2 side = i < 2 ? vec2(float(i) * 2.0 - 1.0, 0.0) : vec2(0.0, float(i) * 2.0 - 5.0);
+		vec2 diagonal = vec2(i < 2 ? 1.0 : -1.0, (i & 1) == 0 ? 1.0 : -1.0);
+		sum += lookedUp(at + side * step, level) * 2.0;
+		sum += lookedUp(at + diagonal * step, level);
+	}
+	return sum / 16.0;
+}
+
+float lightness(vec3 c) {
+	return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
+
+vec3 encoded(vec3 c) {
+	return mix(1.055 * pow(max(c, 0.0031308), vec3(1.0 / 2.4)) - 0.055, c * 12.92, vec3(lessThan(c, vec3(0.0031308))));
+}
+
+/** Light past what a screen can show gives way bit by bit. */
+vec3 held(vec3 c) {
+	return mix(c, 0.75 + 0.25 * (1.0 - exp((0.75 - c) / 0.25)), vec3(greaterThan(c, vec3(0.75))));
+}
+
+void main() {
+	vec2 q = (gl_FragCoord.xy - 0.5 * whole) / unit;
+	vec2 place = q;
+	float shade;
+	vec2 cell = vec2(0.0);
+	float wide = 1.0;
+
+	if (dots.x > 0.0) {
+		wide = mix(0.016, 0.1, dots.y * dots.y);
+		vec2 w = turned(q, dots.zw) / wide;
+		cell = fract(w) - 0.5;
+		q = turnedBack((floor(w) + 0.5) * wide, dots.zw);
+	}
+
+	q = through(q, shade);
+	vec3 c = vec3(0.0);
+
+	if (frost.x > 0.0) {
+		// Several places round each, thrown anew for every speck: grain in the glass, not in the picture.
+		float fine = max(unit * mix(0.0022, 0.016, frost.y * frost.y), 1.0);
+		vec2 at = gl_FragCoord.xy / fine;
+		vec2 speck = vec2(specks(at, 1), specks(at, 2));
+		float first = 6.2831853 * chance(ivec2(gl_FragCoord.xy), 9);
+
+		for (int i = 0; i < 10; i++) {
+			float angle = first + float(i) * 2.399963;
+			vec2 off = vec2(cos(angle), sin(angle)) * sqrt((float(i) + 0.5) / 10.0);
+			c += seen(q + (off * 0.75 + speck * 0.55) * frost.x * 0.17) / 10.0;
+		}
+	} else {
+		c = seen(q);
+	}
+
+	c *= 1.0 + shade * 0.9;
+	c += max(shade, 0.0) * 0.05 * texture(ramp, vec2(0.998, 0.5)).rgb;
+
+	if (halo.x > 0.0) {
+		float top = log2(max(whole.x, whole.y) * float(textureSize(scene, 0).x) / whole.x);
+		float level = top - mix(6.6, 4.4, halo.y);
+		vec3 glow = blurred(q, level) + 0.7 * blurred(q, level + 1.0) + 0.5 * blurred(q, level + 2.0);
+		glow *= smoothstep(0.0, 0.8, lightness(glow)) * halo.x * 0.75;
+		c += glow * (1.0 - 0.5 * clamp(c, 0.0, 1.0));
+	}
+
+	c *= exp2(exposure * 2.0);
+
+	if (bands.x > 0.0) {
+		float count = mix(16.0, 3.0, bands.x);
+		float l = sqrt(max(lightness(c), 0.0));
+		float step = l * count;
+		float edge = clamp(fwidth(step) * 1.2, 0.0001, 0.5);
+		float low = floor(step);
+		float sharp = smoothstep(1.0 - edge, 1.0, step - low);
+		float into = mix(step - low, sharp, 1.0 - 0.6 * bands.y * (1.0 - edge));
+		c *= sq(max((low + into + 0.35) / (count * max(l, 0.001)), 0.0));
+	}
+
+	if (dots.x > 0.0) {
+		float l = sqrt(clamp(lightness(c), 0.0, 1.0));
+		float fine = 1.0 / (wide * unit);
+		float r = mix(0.12, 0.72, l);
+		float ink = smoothstep(r + fine, r - fine, length(cell));
+		vec3 ground = texture(ramp, vec2(0.002, 0.5)).rgb * 0.6;
+		c = mix(c, mix(ground, c * 1.25 + 0.02, ink), dots.x);
+	}
+
+	c = encoded(held(max(c, 0.0)));
+
+	if (edges.x != 0.0) {
+		vec2 off = place * unit / (0.5 * whole);
+		float far = smoothstep(mix(0.9, 0.05, edges.y), 1.55, length(off));
+		c = edges.x > 0.0 ? c * (1.0 - edges.x * far) : mix(c, vec3(1.0), -edges.x * far);
+	}
+
+	c = mix(c, c * c * (3.0 - 2.0 * c), max(contrast, 0.0));
+	c = mix(c, vec3(0.5) + (c - 0.5) * 0.35, max(-contrast, 0.0));
+	float gray = dot(c, vec3(0.299, 0.587, 0.114));
+	c = mix(vec3(gray), c, 1.0 + (saturation > 0.0 ? saturation * 1.2 : saturation));
+
+	if (hue.y != 0.0 || hue.x < 1.0) {
+		vec3 k = vec3(0.57735);
+		c = c * hue.x + cross(k, c) * hue.y + k * dot(k, c) * (1.0 - hue.x);
+	}
+
+	// As large in a large picture as in a small one, but never finer than a pixel.
+	float fine = max(unit / 460.0, 1.0);
+	float speck = specks(gl_FragCoord.xy / fine, 5) + 0.7 * specks(gl_FragCoord.xy / fine + 31.7, 6);
+	float l = clamp(dot(c, vec3(0.333)), 0.0, 1.0);
+	c += speck * grain * 0.3 * sqrt(min(unit / 460.0, 1.0)) * (0.28 + 0.72 * sqrt(l)) * (1.0 - 0.45 * l);
+	// Less than one step of what a screen shows, so a slow blend has no stripes.
+	ivec2 pixel = ivec2(gl_FragCoord.xy);
+	c += (chance(pixel, 7) + chance(pixel, 8) - 1.0) / 255.0;
+	color = vec4(clamp(c, 0.0, 1.0), 1.0);
+}`;
