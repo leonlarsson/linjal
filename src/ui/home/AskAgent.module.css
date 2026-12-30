@@ -5,10 +5,10 @@
 	max-width: 1040px;
 	background: var(--surface-raised);
 
-	--accent: var(--paper-ink);
-	--accent-hover: color-mix(in srgb, var(--paper-ink) 86%, var(--paper));
+	--accent: var(--band-ink);
+	--accent-hover: color-mix(in srgb, var(--band-ink) 86%, var(--band));
 	/* What's chosen is of one color with the words it chose. */
-	--control-on: var(--paper);
+	--control-on: var(--band);
 }
 
 .picture {
@@ -52,7 +52,7 @@
 	width: 100%;
 	margin-top: 10px;
 	padding: 10px 10px 10px 16px;
-	background: var(--paper);
+	background: var(--band);
 }
 
 .asking button {

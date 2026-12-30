@@ -77,9 +77,11 @@ export const HomeScreen = () => {
 							<EditorHalf kept={kept} onSeeAll={seeAll} onChange={() => void readAgain()} />
 						</div>
 
-						<div className={styles.below}>
+						<div className={styles.band} data-band="tint">
 							<NewSizes />
+						</div>
 
+						<div className={styles.band} data-band="ground">
 							{kept.length > 1 && (
 								<KeptDocuments
 									ref={documents}
@@ -91,7 +93,9 @@ export const HomeScreen = () => {
 							)}
 
 							<Templates />
+						</div>
 
+						<div className={styles.band}>
 							<AskAgent />
 						</div>
 					</>

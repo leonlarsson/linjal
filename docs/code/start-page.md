@@ -16,6 +16,7 @@ The halves are as wide as each other once there's a document to come back to.
 On a phone one comes after the other, the patterns first.
 
 Under them come sizes and files to start from (`NewSizes.tsx`), the kept documents (`KeptDocuments.tsx`), the templates, and last how to have an AI make a pattern, vector art or pixel art (`AskAgent.tsx`).
+They lie in bands across the page, each of a color of its own (`.band` in `HomeScreen.module.css`): the editor's a shade deeper, the patterns', the editor's.
 That one says it once and in plain words, and stays at the foot of the page: many who draw don't care for it.
 Nothing on the page moves by itself: a template plays while it's pointed at.
 

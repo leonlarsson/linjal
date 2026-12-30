@@ -3,82 +3,59 @@ import { ARTBOARD_SIZES, startBlank, startFromImport } from "#/editor/keeping/st
 import { sizeWords } from "#/lib/size";
 
 import { SizeGlyph } from "../dialogs/SizeGlyph";
-import { Button, IconButton, Popover, Tooltip } from "../kit";
-import { useMediaQuery, useTinyLayout } from "../shell/useMediaQuery";
+import { Button, Popover, Tooltip } from "../kit";
 
 import { SizeList } from "./SizeList";
 
 import styles from "./NewSizes.module.css";
 
-/** Below this even the few sizes don't fit beside the rest, and are in the list with the others. */
-const ROOM_FOR_SIZES = "(min-width: 940px)";
-
 const USUAL = ARTBOARD_SIZES.filter(({ isUsual }) => isUsual);
 const OTHERS = ARTBOARD_SIZES.filter(({ isUsual }) => !isUsual);
 
 /** A new artboard by its size, or a file. */
-export const NewSizes = () => {
-	const isNarrow = !useMediaQuery(ROOM_FOR_SIZES);
-	const isTiny = useTinyLayout();
+export const NewSizes = () => (
+	<section className={styles.start} aria-label="Start from a size">
+		<h2>Start from a size</h2>
 
-	return (
-		<section aria-label="Start something new">
-			<h2>Start something new</h2>
+		<ul className={styles.sizes}>
+			{USUAL.map((size) => (
+				<li key={size.id}>
+					<Tooltip label={sizeWords(size)}>
+						<button
+							type="button"
+							className={styles.size}
+							aria-label={`New ${size.name} artboard, ${sizeWords(size)}`}
+							onClick={() => startBlank(size)}
+						>
+							<SizeGlyph size={size} side={18} isHugged />
 
-			<div className={styles.row}>
-				{!isNarrow && (
-					<ul className={styles.sizes}>
-						{USUAL.map((size) => (
-							<li key={size.id}>
-								<Tooltip label={sizeWords(size)}>
-									<button
-										type="button"
-										className={styles.size}
-										aria-label={`New ${size.name} artboard, ${sizeWords(size)}`}
-										onClick={() => startBlank(size)}
-									>
-										<SizeGlyph size={size} side={18} isHugged />
+							{size.name}
+						</button>
+					</Tooltip>
+				</li>
+			))}
+		</ul>
 
-										{size.name}
-									</button>
-								</Tooltip>
-							</li>
-						))}
-					</ul>
-				)}
+		<div className={styles.more}>
+			<Popover
+				side="top"
+				label="New artboard"
+				trigger={<Button variant="ghost">More sizes…</Button>}
+			>
+				<div className={styles.panel}>
+					<SizeList sizes={OTHERS} />
+				</div>
+			</Popover>
+		</div>
 
-				<Popover
-					side={isNarrow ? "bottom" : "top"}
-					label="New artboard"
-					trigger={
-						<Button variant={isNarrow ? "secondary" : "ghost"}>
-							{isNarrow ? "Sizes" : "More sizes…"}
-						</Button>
-					}
-				>
-					<div className={styles.panel}>
-						<SizeList sizes={isNarrow ? ARTBOARD_SIZES : OTHERS} />
-					</div>
-				</Popover>
+		<div className={styles.files}>
+			<Button icon="folder" onClick={() => void openDocFromFile()}>
+				Open file…
+			</Button>
 
-				<span className={styles.files}>
-					{isTiny ? (
-						<IconButton icon="folder" label="Open file…" onClick={() => void openDocFromFile()} />
-					) : (
-						<Button variant="ghost" icon="folder" onClick={() => void openDocFromFile()}>
-							Open file…
-						</Button>
-					)}
-
-					{isNarrow ? (
-						<IconButton icon="upload" label="Import SVG or PDF…" onClick={startFromImport} />
-					) : (
-						<Button variant="ghost" icon="upload" onClick={startFromImport}>
-							Import SVG or PDF…
-						</Button>
-					)}
-				</span>
-			</div>
-		</section>
-	);
-};
+			<Button icon="upload" onClick={startFromImport}>
+				Import SVG or PDF…
+			</Button>
+		</div>
+	</section>
+);

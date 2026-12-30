@@ -29,32 +29,50 @@
 	pointer-events: none;
 }
 
-/* Everything under it, dyed: the kit's parts take the tokens given here. */
-.below {
-	--text: var(--paper-ink);
-	--text-muted: color-mix(in srgb, var(--paper-ink) 84%, var(--paper));
-	--bg: var(--paper);
-	--surface: var(--paper);
-	--surface-raised: color-mix(in srgb, var(--paper-ink) 10%, var(--paper));
-	--surface-sunken: color-mix(in srgb, var(--paper-ink) 10%, var(--paper));
-	--control-on: color-mix(in srgb, var(--paper-ink) 16%, var(--paper));
-	--border: color-mix(in srgb, var(--paper-ink) 24%, var(--paper));
-	--border-strong: color-mix(in srgb, var(--paper-ink) 45%, var(--paper));
-	--focus-ring: var(--paper-ink);
+/*
+ * What's under the first screen lies in bands, each of a color of its own.
+ * A band's ground and ink give the kit's parts in it their tokens.
+ */
+.band {
+	--band: var(--paper);
+	--band-ink: var(--paper-ink);
+	--text: var(--band-ink);
+	--text-muted: color-mix(in srgb, var(--band-ink) 84%, var(--band));
+	--text-faint: color-mix(in srgb, var(--band-ink) 62%, var(--band));
+	--bg: var(--band);
+	--surface: var(--band);
+	--surface-raised: color-mix(in srgb, var(--band-ink) 10%, var(--band));
+	--surface-sunken: color-mix(in srgb, var(--band-ink) 10%, var(--band));
+	--control-on: color-mix(in srgb, var(--band-ink) 16%, var(--band));
+	--border: color-mix(in srgb, var(--band-ink) 24%, var(--band));
+	--border-strong: color-mix(in srgb, var(--band-ink) 45%, var(--band));
+	--focus-ring: var(--band-ink);
 	--radius-sm: 0;
 	--bar-control-height: 36px;
 	--bar-control-font: 14px;
 
-	max-width: 2400px;
-	padding: clamp(40px, 4cqw, 72px) var(--edge) 88px;
+	padding: clamp(28px, 2.8cqw, 56px) max(var(--edge), calc(100cqw - 2400px))
+		clamp(32px, 3.2cqw, 64px) var(--edge);
+	background: var(--band);
 	color: var(--text);
 }
 
-.below > * + * {
-	margin-top: clamp(40px, 3.6cqw, 64px);
+/* The editor's color a shade deeper, so what's on it are tiles. */
+.band[data-band="tint"] {
+	--band: color-mix(in srgb, var(--paper-ink) 14%, var(--paper));
 }
 
-.below h2 {
+/* The patterns' color: pictures stand out on it. */
+.band[data-band="ground"] {
+	--band: var(--ground);
+	--band-ink: var(--ink);
+}
+
+.band > * + * {
+	margin-top: clamp(36px, 3.2cqw, 56px);
+}
+
+.band h2 {
 	margin: 0;
 	font-size: 26px;
 	font-weight: 500;
