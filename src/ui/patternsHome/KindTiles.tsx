@@ -43,7 +43,7 @@ export const KindTiles = () => {
 
 	return (
 		<section className={shelf.section} aria-labelledby="kinds">
-			<div className={shelf.head}>
+			<div className={`${shelf.head} ${styles.head}`}>
 				<h2 id="kinds" className={shelf.title}>
 					Kinds
 				</h2>

@@ -67,6 +67,20 @@
 	<url><loc>https://linjal.app/patterns/folded</loc><image:image><image:loc>https://linjal.app/kind-pages/folded-1920.webp</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/wireframe</loc><image:image><image:loc>https://linjal.app/kind-pages/wireframe-1920.webp</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/marbling</loc><image:image><image:loc>https://linjal.app/kind-pages/marbling-1920.webp</image:loc></image:image></url>
+	<url><loc>https://linjal.app/patterns/finishes</loc></url>
+	<url><loc>https://linjal.app/patterns/finishes/ascii</loc><image:image><image:loc>https://linjal.app/finish-pages/ascii-1920.webp</image:loc></image:image></url>
+	<url><loc>https://linjal.app/patterns/finishes/pixels</loc><image:image><image:loc>https://linjal.app/finish-pages/pixels-1920.webp</image:loc></image:image></url>
+	<url><loc>https://linjal.app/patterns/finishes/glass</loc><image:image><image:loc>https://linjal.app/finish-pages/glass-1920.webp</image:loc></image:image></url>
+	<url><loc>https://linjal.app/patterns/finishes/screen</loc><image:image><image:loc>https://linjal.app/finish-pages/screen-1920.webp</image:loc></image:image></url>
+	<url><loc>https://linjal.app/patterns/finishes/split-color</loc><image:image><image:loc>https://linjal.app/finish-pages/split-color-1920.webp</image:loc></image:image></url>
+	<url><loc>https://linjal.app/patterns/finishes/light</loc><image:image><image:loc>https://linjal.app/finish-pages/light-1920.webp</image:loc></image:image></url>
+	<url><loc>https://linjal.app/patterns/finishes/glow</loc><image:image><image:loc>https://linjal.app/finish-pages/glow-1920.webp</image:loc></image:image></url>
+	<url><loc>https://linjal.app/patterns/finishes/misprint</loc><image:image><image:loc>https://linjal.app/finish-pages/misprint-1920.webp</image:loc></image:image></url>
+	<url><loc>https://linjal.app/patterns/finishes/wireframe</loc><image:image><image:loc>https://linjal.app/finish-pages/wireframe-1920.webp</image:loc></image:image></url>
+	<url><loc>https://linjal.app/patterns/finishes/one-ink</loc><image:image><image:loc>https://linjal.app/finish-pages/one-ink-1920.webp</image:loc></image:image></url>
+	<url><loc>https://linjal.app/patterns/finishes/grain</loc><image:image><image:loc>https://linjal.app/finish-pages/grain-1920.webp</image:loc></image:image></url>
+	<url><loc>https://linjal.app/patterns/finishes/worn-ink</loc><image:image><image:loc>https://linjal.app/finish-pages/worn-ink-1920.webp</image:loc></image:image></url>
+	<url><loc>https://linjal.app/patterns/finishes/folds</loc><image:image><image:loc>https://linjal.app/finish-pages/folds-1920.webp</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/examples</loc></url>
 	<url><loc>https://linjal.app/patterns/circuit-board/a-few-lines-home</loc><image:image><image:loc>https://linjal.app/og-examples/a-few-lines-home.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/spectrogram/adagio</loc><image:image><image:loc>https://linjal.app/og-examples/adagio.jpg</image:loc></image:image></url>

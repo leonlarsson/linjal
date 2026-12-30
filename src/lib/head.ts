@@ -98,6 +98,15 @@ const crumbsScript = (crumbs: ICrumb[]) => ({
 /** The patterns' start page, which every page about patterns is under. */
 export const PATTERNS_CRUMB: ICrumb = { name: "Patterns", path: "/patterns" };
 
+/** A finish's, by the end of its page's address, which `scripts/bake-previews.mjs` makes. */
+export const previewOfFinish = (slug: string, name: string): IPreviewImage => ({
+	path: `/og-finishes/${slug}.jpg`,
+	isLarge: true,
+	alt: `A pattern with the ${name} finish, and its name beside it`,
+});
+
+export const FINISHES_CRUMB: ICrumb = { name: "Finishes", path: "/patterns/finishes" };
+
 interface IPageHead {
 	/** The page's own name, given before the app's, or nothing for the app's first page. */
 	title?: string;

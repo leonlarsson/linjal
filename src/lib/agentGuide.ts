@@ -119,7 +119,12 @@ export const EXAMPLE_SLICE = {
 };
 
 /** The short index a language model reads first: what the app is and where the rest is. */
-export const agentIndex = (origin: string, starterIds: string[], kindSlugs: string[]) =>
+export const agentIndex = (
+	origin: string,
+	starterIds: string[],
+	kindSlugs: string[],
+	finishSlugs: string[],
+) =>
 	`# ${APP_NAME}
 
 > ${APP_TAGLINE_OUTSIDE}
@@ -149,6 +154,8 @@ The patterns page makes one picture from a pattern's settings, at any size, and 
 3. Give the person that link. Opening it shows the pattern, which their browser then keeps. For a short link instead, POST \`{ "link": "<what follows /patterns#>" }\` to ${origin}${AGENT_PATHS.sharePattern} (\`?expiresIn=0\` keeps it permanently, the default; or 3600, 86400, 604800, 2592000 seconds) and give them the \`url\` in the answer, a \`/p/<id>\` address that shows the same pattern to look at and export, with Edit a copy to change it; it's public to anyone with the link. To read a short link back, GET ${origin}${AGENT_PATHS.sharePattern}/<id> (the id is the 12 base64url characters after \`/p/\`): it answers with what follows \`/patterns#\` as plain text, and an \`X-Share-Expires\` header with when it goes unless it's permanent; 404 when it's gone (expired or deleted, which can't be told apart) or was shared under a minute ago elsewhere in the world, 400 when the id can't be one.
 
 To send someone to make a pattern of their own, with none in particular, link to ${origin}/patterns. To send them to a kind of pattern and no pattern in particular, link to its page, which shows what it can be, with patterns to start from: ${origin}/patterns/<kind>, where <kind> is one of ${kindSlugs.join(", ")}.
+
+To show someone what a finish does, link to its page: ${origin}/patterns/finishes/<finish>, where <finish> is one of ${finishSlugs.join(", ")}.
 
 To send someone to look for a pattern they like, rather than to set one up, link to ${origin}/patterns/explore: a wall of patterns to go into, each with others like it round it. To start them from one of yours, put what follows \`/patterns#\` after \`${origin}/patterns/explore#\` instead.
 

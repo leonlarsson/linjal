@@ -106,16 +106,32 @@
 	}
 }
 
-@media (max-width: 760px) {
-	.kinds {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 12px 8px;
+@media (max-width: 1000px) {
+	.head {
+		align-items: center;
+	}
+
+	/* Beside the title, with the line of words under both. */
+	.action {
+		order: 1;
+	}
+
+	.head > p {
+		order: 2;
+		width: 100%;
 	}
 
 	/* Too wide beside the title, so they're under the line below it. */
 	.actions {
-		order: 2;
-		margin-left: 0;
+		order: 3;
+		margin: 6px 0 0;
+	}
+}
+
+@media (max-width: 760px) {
+	.kinds {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 12px 8px;
 	}
 
 	.kindSearch {

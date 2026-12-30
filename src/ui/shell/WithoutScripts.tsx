@@ -10,17 +10,24 @@ const PLACES = [
 	{ href: "/", name: "Start page" },
 	{ href: "/patterns", name: "Pattern generator" },
 	{ href: "/patterns/examples", name: "Pattern examples" },
+	{ href: "/patterns/finishes", name: "Pattern finishes" },
 	{ href: "/patterns/overprint", name: "Overprint" },
 	{ href: "/patterns/explore", name: "Explore" },
 	{ href: "/patterns/slice", name: "Slice" },
 	{ href: "/editor/pixels", name: "Pixel art editor" },
 ];
 
+const PAGES_TO_READ = [
+	"/_patterns",
+	"/patterns_/$kind",
+	"/patterns_/finishes/",
+	"/patterns_/finishes/$finish",
+];
+
 /** Whether it's one of the pages to read, which the server draws whole: it says all there is itself. */
 export const useIsPageToRead = () =>
 	useMatches({
-		select: (matches) =>
-			matches.some(({ routeId }) => routeId === "/_patterns" || routeId === "/patterns_/$kind"),
+		select: (matches) => matches.some(({ routeId }) => PAGES_TO_READ.includes(routeId)),
 	});
 
 /** What the page's head says under `name`: the innermost route's, as the head itself takes it. */

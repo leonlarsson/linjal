@@ -13,6 +13,7 @@ import { colorWordsOf } from "#/lib/colorWords";
 import { FULL_HD } from "#/lib/size";
 
 import { mixedExamples } from "../examples/exampleList";
+import { altOfExample, colorsSaidOf } from "../examples/exampleWords";
 import {
 	groundColorOf,
 	type IPatternExample,
@@ -83,8 +84,12 @@ export interface IShownPattern {
 	picture: IPatternPicture;
 	/** Its ready-made picture's address. */
 	file: string;
+	/** What a search for pictures finds it by. */
+	alt: string;
 	/** The example it is, or nothing for a throw picked for the page. */
 	shownExample?: IShownExample;
+	/** It isn't the example as it is on its own page: it opens in the generator. */
+	opensGenerator?: boolean;
 }
 
 const LEAST_SHOWN = 6;
@@ -105,6 +110,7 @@ const throwOf = (
 		groundColor: groundColorOf(settings),
 		picture: { settings, grid: DEFAULT_GRID, ...FULL_HD },
 		file: throwFileOf(kind, at),
+		alt: `${PATTERN_KIND_PAGES[kind].word} pattern in ${colorsSaidOf(settings)}`,
 	};
 };
 
@@ -136,6 +142,10 @@ export const showcaseOfKind = (kind: TPatternKind): IShownPattern[] => {
 		groundColor: shownExample.example.groundColor,
 		picture: pictureOfExample(shownExample.example),
 		file: tileOfExample(shownExample.example),
+		alt: altOfExample({
+			...shownExample.example,
+			colors: shownExample.example.settings.colors,
+		}),
 		shownExample,
 	}));
 	const missing = Math.max(0, LEAST_SHOWN - examples.length);

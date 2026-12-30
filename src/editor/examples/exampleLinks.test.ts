@@ -108,7 +108,7 @@ describe("the page of each example", () => {
 	it("is in the site map, where the same script puts it", () => {
 		const listed = [...readFileSync("public/sitemap.xml", "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)]
 			.map(([, address]) => address)
-			.filter((address) => /\/patterns\/[^/]+\/[^/]+$/.test(address));
+			.filter((address) => /\/patterns\/(?!finishes\/)[^/]+\/[^/]+$/.test(address));
 		expect(listed.sort()).toEqual(
 			PATTERN_EXAMPLES.map((one) => `${APP_URL}${addressOfExample(one)}`).sort(),
 		);
