@@ -770,7 +770,6 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			{ id: "rumpus-room" },
 			{ id: "night-leaves" },
 			{ id: "breakfast-table" },
-			{ id: "sunny-side" },
 		],
 		throws: thrownAsOf(36, [12, 44, 2, 18, 28, 48]),
 		related: ["arches", "blobs", "waves", "nuIndustrial"],

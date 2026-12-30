@@ -148,7 +148,6 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Ribbon Candy](https://linjal.app/patterns/mid-century/ribbon-candy)** (Mid-century, Ribbons, 16 s): Four striped ribbons that wave through each other, with a new color at every crossing.
 - **[Rumpus Room](https://linjal.app/patterns/mid-century/rumpus-room)** (Mid-century, Atomic, 12 s): Boomerangs, stars and a target that hang in the air and sway.
 - **[Stacking Toys](https://linjal.app/patterns/mid-century/stacking-toys)** (Mid-century, Totem): Half circles, eyes and rings in two tall stacks, one by day and one by night.
-- **[Sunny Side](https://linjal.app/patterns/mid-century/sunny-side)** (Mid-century, Arches): One huge arch in bands of yellow, with smaller ones and rolling bands cut off behind it.
 - **[Deep water](https://linjal.app/patterns/glass-lights/deep-water)** (Glass lights, Planet, 18 s): Film lets a bubble glow right through, and the whole of it becomes a world.
 - **[Double moon](https://linjal.app/patterns/glass-lights/double-moon)** (Glass lights, Loose, 18 s): Two bubbles placed by hand, each running its light the other way.
 - **[Edge of day](https://linjal.app/patterns/glass-lights/edge-of-day)** (Glass lights, Horizon, 20 s): A bubble so large that only its edge is in the picture, like a sunrise seen from far up.
