@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { linkToExample } from "#/doc/patterns/pages";
 import { previewOfExample } from "#/editor/examples/exampleLinks";
 import { examplesFound, type ILookedFor } from "#/editor/examples/exampleList";
+import { altOfExample } from "#/editor/examples/exampleWords";
 import {
 	type IListedExample,
 	LISTED_EXAMPLES,
@@ -46,6 +47,7 @@ const ExampleTile = ({ example, isLazy, isAmongAll, ...ofLink }: IExampleTilePro
 			state={isAmongAll ? { openedFrom: "all" } : undefined}
 			className={`${shelf.tile} ${styles.example}`}
 			data-example={example.id}
+			aria-label={example.name}
 			draggable={false}
 		>
 			<span
@@ -61,7 +63,7 @@ const ExampleTile = ({ example, isLazy, isAmongAll, ...ofLink }: IExampleTilePro
 						src={previewOfExample(example)}
 						width={1200}
 						height={630}
-						alt=""
+						alt={altOfExample(example)}
 						decoding={isLazy ? "async" : "sync"}
 						draggable={false}
 					/>

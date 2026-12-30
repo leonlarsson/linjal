@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 
 import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
+import { altOfExample } from "#/editor/examples/exampleWords";
 import {
 	type IPatternExample,
 	PATTERN_EXAMPLES,
@@ -46,7 +47,12 @@ const PatternPicture = ({ example }: { example: IPatternExample }) => (
 		picture={() => pictureOfExample(example)}
 	>
 		{/* Drawn with the rest of the page: it's at hand by then, and one after another would flicker. */}
-		<img {...filesOf(example)} alt="" decoding="sync" draggable={false} />
+		<img
+			{...filesOf(example)}
+			alt={altOfExample({ ...example, colors: example.settings.colors })}
+			decoding="sync"
+			draggable={false}
+		/>
 
 		<span className={styles.tag}>{example.kindName}</span>
 	</PatternLink>

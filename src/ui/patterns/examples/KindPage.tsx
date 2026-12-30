@@ -12,6 +12,7 @@ import { PATTERN_KIND_PAGES } from "#/doc/patterns/kindPages";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import type { TPatternKind } from "#/doc/patterns/kinds/kindTypes";
 import { linkToExample } from "#/doc/patterns/pages";
+import { altOfExample, colorsSaidOf } from "#/editor/examples/exampleWords";
 import { type IPatternExample, pictureOfExample } from "#/editor/examples/patternExamples";
 import {
 	type IShownExample,
@@ -66,7 +67,7 @@ const LargeStill = ({ kind, shown }: { kind: TPatternKind; shown: IShownExample 
 			// A narrow window shows it cut at the sides, larger than the window is wide.
 			sizes="(max-width: 600px) 150vw, 100vw"
 			src={topOfKind(kind, TOP_WIDTHS[0])}
-			alt=""
+			alt={altOfExample({ ...shown.example, colors: shown.example.settings.colors })}
 			fetchPriority="high"
 			draggable={false}
 		/>
@@ -192,9 +193,14 @@ const ShownTile = ({ shown, isPlaying, onPlay }: IShownTileProps) => {
 					example={shownExample.example}
 					opensAt={shownExample.opensAt}
 					isPlaying={isPlaying}
+					hasAlt
 				/>
 			) : (
-				<StillPicture file={file} groundColor={shown.groundColor} />
+				<StillPicture
+					file={file}
+					groundColor={shown.groundColor}
+					alt={`${PATTERN_KIND_PAGES[picture.settings.kind].word} pattern in ${colorsSaidOf(picture.settings)}`}
+				/>
 			)}
 		</PictureLink>
 	);
@@ -228,8 +234,14 @@ const KindTile = ({ kind, slug }: { kind: TPatternKind; slug: string }) => {
 	const { example } = openingOfKind(kind);
 
 	return (
-		<Link to="/patterns/$kind" params={{ kind: slug }} className={styles.tile} draggable={false}>
-			<ExamplePicture example={example} hasMark={false} />
+		<Link
+			to="/patterns/$kind"
+			params={{ kind: slug }}
+			className={styles.tile}
+			aria-label={patternKindOf(kind).name}
+			draggable={false}
+		>
+			<ExamplePicture example={example} hasMark={false} hasAlt />
 
 			<span className={styles.kindName}>{patternKindOf(kind).name}</span>
 		</Link>

@@ -81,6 +81,7 @@ export const KindTiles = () => {
 							to="/patterns/$kind"
 							params={{ kind: PATTERN_KIND_PAGES[kind].slug }}
 							className={shelf.tile}
+							aria-label={patternKindOf(kind).name}
 							draggable={false}
 						>
 							<span className={shelf.picture}>
@@ -89,7 +90,7 @@ export const KindTiles = () => {
 									src={kindPictureOf(kind)}
 									width={540}
 									height={338}
-									alt=""
+									alt={`${PATTERN_KIND_PAGES[kind].word} pattern`}
 									// Those that aren't shown yet aren't asked for either.
 									loading={index < FIRST_KINDS.length ? undefined : "lazy"}
 									draggable={false}
