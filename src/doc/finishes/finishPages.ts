@@ -223,9 +223,9 @@ export const FINISH_PAGES: { [K in TFinishKind]: IFinishPage<K> } = {
 		about:
 			"Only the lines a picture is built of, with a mark in each corner. In its own colors, or white on blue like a blueprint.",
 		examples: [
-			{ id: "downtown" },
+			{ id: "arcade", settings: { lineWidth: 5, pointSize: 18 } },
 			{ id: "glacier", settings: { lineWidth: 2, pointSize: 10 } },
-			{ id: "arcade", settings: { lineWidth: 3, pointSize: 0, fill: 0.25 } },
+			{ id: "garland", settings: { lineWidth: 2, pointSize: 8, handleStrength: 0.6 } },
 			{ id: "cathedral", settings: { lineWidth: 2.5, pointSize: 12, pointShape: "circle" } },
 			{
 				id: "skyline",
