@@ -6,6 +6,7 @@ import { isKeyframable, settingValue, type TPatternMotion } from "./patternMotio
 import { PATTERN_PATH } from "./patternsAt";
 import { PATTERN_MOTIONS } from "./presets";
 import type { IPatternMotionPreset, IPresetTune } from "./presetTypes";
+import { whyNoSlower } from "./rounds";
 
 /** A preset's speed and amount when it's first switched on. */
 export const startingTune = (
@@ -61,10 +62,20 @@ export const withPreset = (
 ): TPatternMotion => {
 	const property = movedBy(preset, settings);
 	const others = motion.tracks.filter((track) => track.property !== property);
+	// Slowed on one kind, it may be on another now that only goes forward.
+	const least = whyNoSlower(preset, settings) ? 1 : 0;
 
 	return {
 		...motion,
-		tracks: tune ? [...others, preset.trackFor(settings, motion.duration, tune)] : others,
+		tracks: tune
+			? [
+					...others,
+					preset.trackFor(settings, motion.duration, {
+						...tune,
+						speed: Math.max(tune.speed, least),
+					}),
+				]
+			: others,
 	};
 };
 

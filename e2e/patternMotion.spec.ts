@@ -233,3 +233,47 @@ test("Randomize drops a moving pattern's own keyframes and keeps its presets", a
 	await motion.click();
 	await expect(motion).toHaveText(/^Motion(Cycle colors|Still)$/);
 });
+
+test("a motion's speed goes under once round, by the keys, typed or dragged", async ({ page }) => {
+	const picture = { v: 4, pattern: { kind: "contours", seed: 5 }, width: 480, height: 300 };
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await showsAllPatternSettings(page, "animate");
+	await page.reload();
+	await page.getByRole("button", { name: "Drift", exact: true }).click();
+	const slider = page.getByRole("slider", { name: "Drift speed" });
+	const box = page.getByRole("textbox", { name: "Drift speed" });
+	// The slider itself is in its thumb, and that in its track.
+	const track = slider.locator("xpath=../..");
+	await expect(slider).toHaveAttribute("aria-valuetext", "1 ×");
+	await slider.focus();
+	await page.keyboard.press("ArrowLeft");
+	await expect(box).toHaveValue("0.75");
+	await page.keyboard.press("End");
+	await expect(box).toHaveValue("8");
+	await page.keyboard.press("Home");
+	await expect(slider).toHaveAttribute("aria-valuetext", "0.25 ×");
+	await box.click();
+	await page.keyboard.press("ArrowUp");
+	await expect(box).toHaveValue("0.5");
+	await box.fill("3");
+	await page.keyboard.press("Tab");
+	await expect(slider).toHaveAttribute("aria-valuetext", "3 ×");
+	const place = await track.boundingBox();
+
+	if (!place) {
+		throw new Error("no speed slider");
+	}
+
+	await page.mouse.click(place.x + 2, place.y + place.height / 2);
+	await expect(box).toHaveValue("0.25");
+	await expect(page.getByRole("button", { name: "Drift", exact: true })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	// What goes out and back already has none.
+	await page.getByRole("button", { name: "Breathe", exact: true }).click();
+	const breathe = page.getByRole("slider", { name: "Breathe speed" });
+	await breathe.focus();
+	await page.keyboard.press("Home");
+	await expect(breathe).toHaveAttribute("aria-valuetext", "1 ×");
+});

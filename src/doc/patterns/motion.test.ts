@@ -25,9 +25,16 @@ import {
 	withKeyToggled,
 	withSettingsEdit,
 } from "./motion/keys";
-import { isKeyframable, STILL, settingsAt, type TPatternMotion } from "./motion/patternMotion";
+import {
+	isKeyframable,
+	STILL,
+	settingsAt,
+	settingValue,
+	type TPatternMotion,
+} from "./motion/patternMotion";
 import { hasMovingPatterns, withPatternsAt } from "./motion/patternsAt";
 import { PATTERN_MOTIONS } from "./motion/presets";
+import { PRESET_SPEEDS, whyNoSlower } from "./motion/rounds";
 import {
 	hasOwnKeys,
 	motionAfterThrow,
@@ -578,6 +585,61 @@ describe("patterns that move", () => {
 				withPreset(STILL, settings, byId("drift"), { speed: 1, amount: 40 }),
 			).get("drift"),
 		).toEqual({ speed: 1, amount: 40 });
+	});
+});
+
+describe("speeds under once round", () => {
+	const presetOf = (id: string) =>
+		PATTERN_MOTIONS.find((one) => one.id === id) ?? PATTERN_MOTIONS[0];
+	const contours = {
+		...DEFAULT_PATTERN,
+		kind: "contours",
+		hasLines: true,
+		lineStyle: "dashed",
+	} as TPattern;
+	const moving = {
+		...contours,
+		finishes: [newFinish([], "grain"), newFinish([], "glass")],
+	} as TPattern;
+
+	it("come back to where they set out, never as quick as once round, and are read back", () => {
+		for (const id of ["march", "cycle", "drift", "grain", "glass"]) {
+			const preset = presetOf(id);
+			const { amount } = startingTune(preset, moving);
+
+			for (const duration of [3, 4, 7.5]) {
+				const quickestAt = (speed: number) => {
+					const motion = withPreset({ duration, tracks: [] }, moving, preset, { speed, amount });
+					const [{ property }] = motion.tracks;
+					const at = (share: number) =>
+						settingValue(settingsAt(moving, motion, share * duration), property) as number;
+					const steps = Array.from({ length: 101 }, (_, step) => at(step / 100));
+					const named = `${id} ${speed} in ${duration}`;
+					expect(presetsOn(moving, motion).get(id), named).toEqual({ speed, amount });
+					expect(hasOwnKeys(moving, motion), named).toBe(false);
+					const gone = steps[100] - steps[0];
+					expect(gone - Math.round(gone), named).toBeCloseTo(0, 6);
+
+					return Math.max(...steps.slice(1).map((value, step) => Math.abs(value - steps[step])));
+				};
+				const paces = PRESET_SPEEDS.map(quickestAt);
+				expect(paces, id).toEqual([...paces].sort((one, other) => one - other));
+				expect(new Set(paces.map((pace) => pace.toFixed(6))).size, id).toBe(paces.length);
+			}
+		}
+	});
+
+	it("aren't for what would go backwards, nor for what goes out and back already", () => {
+		const flow = presetOf("flow");
+		expect(whyNoSlower(flow, startingSettingsOf("weave"))).toBeNull();
+		const city = startingSettingsOf("isometricCity");
+		expect(whyNoSlower(flow, city)).toMatch(/only goes forward/);
+		expect(whyNoSlower(presetOf("breathe"), contours)).toMatch(/out and back/);
+		// Slowed on one kind, it's at once round on another that can't be.
+		const weave = startingSettingsOf("weave");
+		const slow = withPreset(STILL, weave, flow, { speed: 0.5, amount: 0 });
+		expect(presetsOn(weave, slow).get("flow")?.speed).toBe(0.5);
+		expect(presetsOn(city, motionAfterThrow(slow, weave, city, true)).get("flow")?.speed).toBe(1);
 	});
 });
 

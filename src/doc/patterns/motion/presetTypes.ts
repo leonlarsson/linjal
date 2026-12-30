@@ -2,14 +2,11 @@ import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 
 import type { TPatternMotion } from "./patternMotion";
 
-/** How a preset is set: how many times it goes round in a loop, and how far. */
+/** How a preset is set: how many times it goes round in a loop, or how much of once, and how far. */
 export interface IPresetTune {
 	speed: number;
 	amount: number;
 }
-
-/** The most times a preset goes round in one loop. */
-export const MOST_PRESET_SPEED = 8;
 
 /** A preset's Amount: how far it goes, as the field shows it. */
 export interface IPresetAmount {
@@ -70,6 +67,8 @@ export interface IPatternMotionPreset {
 	/** Why it can't move these settings, or null when it can. */
 	whyOff: (settings: TPatternSettings) => string | null;
 	amount?: IPresetAmount;
+	/** Why it goes no slower than once round a loop, where it would have to turn back (`whyNoSlower()`). */
+	slowerOff?: string | ((settings: TPatternSettings) => string | null);
 	/** Its track over a loop of `duration`. */
 	trackFor: (settings: TPatternSettings, duration: number, tune: IPresetTune) => TPatternTrack;
 	/** How it's set, if `track` is its own, else null (keyframes of someone's own). */

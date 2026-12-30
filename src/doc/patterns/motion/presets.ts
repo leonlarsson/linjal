@@ -6,6 +6,7 @@ import { canTurnColors } from "../colors";
 import { movesOf } from "../engraving/engravingLook";
 import { patternKindOf } from "../kinds/kinds";
 import { linesAreOn } from "../lines";
+import type { TPatternSettings } from "../patternSchema";
 import {
 	isAngleOfColors,
 	whyLineStyleIsOff,
@@ -22,20 +23,18 @@ import {
 	DRAW_SHIFT,
 	dashesIn,
 	daysFrom,
-	evenly,
 	FLICKER,
 	firstLampOf,
 	flickerTurnsIn,
 	glassTurnsIn,
 	going,
 	grainTurnsIn,
-	isNear,
 	isRibsOfGlass,
 	LAND_DAY,
-	lapsOf,
 	orbitTurnsIn,
 	outAndBack,
 	outAndBackOf,
+	SWAYS_SLOWER_BY,
 	shimmerTurnsIn,
 	splitOf,
 	swaying,
@@ -45,6 +44,7 @@ import {
 } from "./movements";
 import { settingValue } from "./patternMotion";
 import type { IPatternMotionPreset } from "./presetTypes";
+import { isNear, speedOf, throughRounds } from "./rounds";
 import { ENGRAVING_FLOWS, usesOf, whyNoDrift, whyNoFlow } from "./whyStill";
 
 /** The finish whose dots Shimmer moves: the first that can, or the first there is, which says why not. */
@@ -62,6 +62,16 @@ const whyNoShimmer = (finish: TFinish) =>
 			: finish.kind === "dither" && finish.strength === 0
 				? "Needs specks: turn Dithering up under Finish."
 				: null;
+
+/** The kinds whose Flow has cars, birds, clocks or rain in it, which would look wrong going backwards. */
+const ONE_WAY_FLOWS: TPatternSettings["kind"][] = [
+	"isometricCity",
+	"pixelLand",
+	"map",
+	"readouts",
+	"ascii",
+	"spectrogram",
+];
 
 export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 	going(
@@ -332,6 +342,10 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 																	? 12
 																	: null,
 			whyOff: whyNoFlow,
+			slowerOff: ({ kind }) =>
+				ONE_WAY_FLOWS.includes(kind)
+					? "What moves in it only goes forward: make the loop longer to slow it."
+					: null,
 		},
 		1,
 	),
@@ -347,19 +361,20 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		propertyIn: ({ kind }) => (kind === "pixelLand" ? LAND_DAY : CITY_HOUR),
 		lengthFor: () => 24,
 		stretchesLoop: true,
+		slowerOff: "It's a whole day: make the loop longer to slow it.",
 		whyOff: ({ kind }) =>
 			kind === "isometricCity" || kind === "pixelLand"
 				? null
 				: "Only Isometric city and Pixel land have a day.",
 		trackFor: ({ kind, city, pixelLand }, duration, { speed }) =>
 			kind === "pixelLand"
-				? evenly(LAND_DAY, pixelLand.dayShift, speed, duration)
+				? throughRounds(LAND_DAY, pixelLand.dayShift, 1, speed, duration)
 				: daysFrom(city.hour, speed, duration),
 		tuneOf: (track, { kind }, duration) => {
 			const { keys } = track;
 
 			if (kind === "pixelLand") {
-				const laps = lapsOf(track, duration, 1);
+				const laps = speedOf(track, duration);
 
 				return laps === null ? null : { speed: laps, amount: 0 };
 			}
@@ -400,13 +415,14 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			settings.kind === "oneLine" || (settings.kind === "spectrogram" && sweepOrLine(settings))
 				? null
 				: "Only One line and Spectrogram draw themselves.",
+		slowerOff: "It's drawn from end to end: make the loop longer to slow it.",
 		trackFor: (settings, duration, { speed }) => {
 			const path = sweepOrLine(settings) ?? DRAW_SHIFT;
 
-			return evenly(path, settingValue(settings, path) as number, speed, duration);
+			return throughRounds(path, settingValue(settings, path) as number, 1, speed, duration);
 		},
 		tuneOf: (track, _settings, duration) => {
-			const speed = lapsOf(track, duration, 1);
+			const speed = speedOf(track, duration);
 
 			return speed === null ? null : { speed, amount: 0 };
 		},
@@ -430,6 +446,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 				: grownShareOf(settings) === 0
 					? "Turn up Grown or Finished first: it's under Animate."
 					: null,
+		slowerOff: "It grows all the way: make the loop longer to slow it.",
 		amount: {
 			label: "Grows from",
 			hint: "How much of it is there when it sets out to grow: 0% is bare ground.",
@@ -506,9 +523,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					: null,
 		// Once round every two seconds, whatever the loop's length, so it lives at one pace.
 		trackFor: ({ scanlines }, duration, { speed }) =>
-			evenly(FLICKER, scanlines.flickerShift, speed * flickerTurnsIn(duration), duration),
+			throughRounds(FLICKER, scanlines.flickerShift, 1, speed * flickerTurnsIn(duration), duration),
 		tuneOf: (track, _settings, duration) => {
-			const speed = lapsOf(track, duration, flickerTurnsIn(duration));
+			const speed = speedOf(track, duration, 1, flickerTurnsIn(duration));
 
 			return speed === null ? null : { speed, amount: 0 };
 		},
@@ -554,15 +571,16 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		trackFor: (settings, duration, { speed }) => {
 			const grain = settings.finishes.find((one) => one.kind === "grain");
 
-			return evenly(
+			return throughRounds(
 				`finishes.${grain?.id}.shift`,
 				grain?.shift ?? 0,
+				1,
 				speed * grainTurnsIn(duration),
 				duration,
 			);
 		},
 		tuneOf: (track, _settings, duration) => {
-			const speed = lapsOf(track, duration, grainTurnsIn(duration));
+			const speed = speedOf(track, duration, 1, grainTurnsIn(duration));
 
 			return speed === null ? null : { speed, amount: 0 };
 		},
@@ -591,15 +609,16 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		trackFor: (settings, duration, { speed }) => {
 			const split = splitOf(settings);
 
-			return evenly(
+			return throughRounds(
 				`finishes.${split?.id}.shift`,
 				split?.shift ?? 0,
+				1,
 				speed * orbitTurnsIn(duration),
 				duration,
 			);
 		},
 		tuneOf: (track, _settings, duration) => {
-			const speed = lapsOf(track, duration, orbitTurnsIn(duration));
+			const speed = speedOf(track, duration, 1, orbitTurnsIn(duration));
 
 			return speed === null ? null : { speed, amount: 0 };
 		},
@@ -626,15 +645,16 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		trackFor: (settings, duration, { speed }) => {
 			const dotted = shimmeringOf(settings.finishes);
 
-			return evenly(
+			return throughRounds(
 				`finishes.${dotted?.id}.shift`,
 				dotted?.shift ?? 0,
+				1,
 				speed * shimmerTurnsIn(duration),
 				duration,
 			);
 		},
 		tuneOf: (track, _settings, duration) => {
-			const speed = lapsOf(track, duration, shimmerTurnsIn(duration));
+			const speed = speedOf(track, duration, 1, shimmerTurnsIn(duration));
 
 			return speed === null ? null : { speed, amount: 0 };
 		},
@@ -663,15 +683,16 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		trackFor: (settings, duration, { speed }) => {
 			const typed = settings.finishes.find((one) => one.kind === "ascii");
 
-			return evenly(
+			return throughRounds(
 				`finishes.${typed?.id}.shift`,
 				typed?.shift ?? 0,
+				1,
 				speed * typingTurnsIn(duration),
 				duration,
 			);
 		},
 		tuneOf: (track, _settings, duration) => {
-			const speed = lapsOf(track, duration, typingTurnsIn(duration));
+			const speed = speedOf(track, duration, 1, typingTurnsIn(duration));
 
 			return speed === null ? null : { speed, amount: 0 };
 		},
@@ -700,15 +721,16 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		trackFor: (settings, duration, { speed }) => {
 			const wire = settings.finishes.find((one) => one.kind === "wireframe");
 
-			return evenly(
+			return throughRounds(
 				`finishes.${wire?.id}.shift`,
 				wire?.shift ?? 0,
+				1,
 				speed * dashesIn(duration),
 				duration,
 			);
 		},
 		tuneOf: (track, _settings, duration) => {
-			const speed = lapsOf(track, duration, dashesIn(duration));
+			const speed = speedOf(track, duration, 1, dashesIn(duration));
 
 			return speed === null ? null : { speed, amount: 0 };
 		},
@@ -729,9 +751,10 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		trackFor: (settings, duration, { speed }) => {
 			const glass = settings.finishes.find((one) => one.kind === "glass");
 
-			return evenly(
+			return throughRounds(
 				`finishes.${glass?.id}.shift`,
 				glass?.shift ?? 0,
+				1,
 				speed * glassTurnsIn(duration, !glass || isRibsOfGlass(glass)),
 				duration,
 			);
@@ -739,7 +762,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		tuneOf: (track, { finishes }, duration) => {
 			const glass = finishes.find((one) => one.kind === "glass");
 			const turns = glassTurnsIn(duration, !glass || isRibsOfGlass(glass));
-			const speed = lapsOf(track, duration, turns);
+			const speed = speedOf(track, duration, 1, turns);
 
 			return speed === null ? null : { speed, amount: 0 };
 		},
@@ -757,6 +780,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 				: firstLampOf(settings)
 					? null
 					: "Needs a lamp: add Light under Finish.",
+		slowerOff: SWAYS_SLOWER_BY,
 		amount: {
 			label: "Goes",
 			hint: "How far across the picture the lamp goes before it comes back.",

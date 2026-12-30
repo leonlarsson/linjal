@@ -36,6 +36,13 @@ const Thumb = (props: ComponentProps<typeof Slider.Thumb>) => {
 	);
 };
 
+/** Which of the stops a value is nearest to. */
+const nearestStop = (stops: readonly number[], value: number) =>
+	stops.reduce(
+		(best, stop, index) => (Math.abs(stop - value) < Math.abs(stops[best] - value) ? index : best),
+		0,
+	);
+
 interface ISliderFieldProps {
 	label: string;
 	value: number;
@@ -45,6 +52,8 @@ interface ISliderFieldProps {
 	/** Where the slider ends when that's before `max`, which can still be typed or scrubbed to. */
 	sliderMax?: number;
 	step: number;
+	/** The only values it takes, from the least to the most, each as far along the track as the next. */
+	stops?: readonly number[];
 	/** A unit shown inside the number box: "px", "°", "%". */
 	suffix?: string;
 	action?: ReactNode;
@@ -63,6 +72,7 @@ export const SliderField = ({
 	max,
 	sliderMax = max,
 	step,
+	stops,
 	suffix,
 	action,
 	disabled,
@@ -72,6 +82,15 @@ export const SliderField = ({
 	const id = useId();
 	const filter = useFieldFilter(label);
 	const name = useFieldName(label);
+	// Over stops, the track and the drags go by their places in the list.
+	const places = stops && {
+		value: nearestStop(stops, value),
+		onChange: (place: number) => onChange(stops[place]),
+		min: 0,
+		max: stops.length - 1,
+		step: 1,
+	};
+	const valueText = valueTextWith(suffix);
 
 	return (
 		<BaseNumberField.Root
@@ -86,10 +105,23 @@ export const SliderField = ({
 			format={NUMBER_FORMAT}
 			locale={NUMBER_LOCALE}
 			disabled={disabled}
-			onValueChange={(next) => {
-				if (next !== null) {
-					onChange(next);
+			onValueChange={(next, { reason }) => {
+				if (next === null) {
+					return;
 				}
+
+				if (!places || !stops) {
+					onChange(next);
+
+					return;
+				}
+
+				// A step goes to the stop beside it, and a number typed to the one nearest.
+				places.onChange(
+					reason.startsWith("input")
+						? nearestStop(stops, next)
+						: clamp(places.value + Math.sign(next - value), places.min, places.max),
+				);
 			}}
 		>
 			<FieldLayout
@@ -112,11 +144,11 @@ export const SliderField = ({
 					<Slider.Root
 						className={styles.slider}
 						disabled={disabled}
-						value={clamp(value, min, sliderMax)}
-						min={min}
-						max={sliderMax}
-						step={step}
-						onValueChange={(next) => onChange(next)}
+						value={places?.value ?? clamp(value, min, sliderMax)}
+						min={places?.min ?? min}
+						max={places?.max ?? sliderMax}
+						step={places?.step ?? step}
+						onValueChange={places?.onChange ?? ((next) => onChange(next))}
 					>
 						<Slider.Control className={styles.sliderControl}>
 							<Slider.Track className={styles.sliderTrack}>
@@ -124,7 +156,10 @@ export const SliderField = ({
 
 								{!disabled && track}
 
-								<Thumb aria-label={name} getAriaValueText={valueTextWith(suffix)} />
+								<Thumb
+									aria-label={name}
+									getAriaValueText={places ? () => valueText?.("", value) ?? `${value}` : valueText}
+								/>
 							</Slider.Track>
 						</Slider.Control>
 					</Slider.Root>
@@ -133,7 +168,7 @@ export const SliderField = ({
 						<NumberBox
 							suffix={suffix}
 							// Without a step of its own, a slider moves by a two-hundredth of its range.
-							drag={{ value, onChange, step: step ?? (max - min) / 200, min, max }}
+							drag={places ?? { value, onChange, step: step ?? (max - min) / 200, min, max }}
 						/>
 					</div>
 				</div>

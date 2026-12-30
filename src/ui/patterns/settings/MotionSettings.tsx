@@ -3,7 +3,7 @@ import { Fragment, type ReactNode } from "react";
 import { withDuration } from "#/doc/patterns/motion/keys";
 import type { TPatternMotion } from "#/doc/patterns/motion/patternMotion";
 import { PATTERN_MOTIONS } from "#/doc/patterns/motion/presets";
-import { MOST_PRESET_SPEED } from "#/doc/patterns/motion/presetTypes";
+import { PRESET_SPEEDS, whyNoSlower } from "#/doc/patterns/motion/rounds";
 import { presetsOn, startingTune } from "#/doc/patterns/motion/usingPresets";
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { Button, SliderField } from "#/ui/kit";
@@ -51,16 +51,19 @@ export const MotionSettings = ({
 				PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) => {
 					const tune = on.get(preset.id) ?? startingTune(preset, base);
 					const { amount } = preset;
+					const slowerOff = whyNoSlower(preset, base);
+					const speeds = slowerOff ? PRESET_SPEEDS.filter((speed) => speed >= 1) : PRESET_SPEEDS;
 
 					return (
 						<Fragment key={preset.id}>
 							<SliderField
 								label={`${preset.name} speed`}
-								hint="How many times it goes round in one loop."
+								hint={`How many times it goes round in one loop. ${slowerOff ?? "Under 1× it goes part of the way and comes back."}`}
 								value={tune.speed}
-								min={1}
-								max={MOST_PRESET_SPEED}
+								min={speeds[0]}
+								max={speeds[speeds.length - 1]}
 								step={1}
+								stops={speeds}
 								suffix="×"
 								onChange={(speed) => setPreset(preset, { ...tune, speed })}
 							/>

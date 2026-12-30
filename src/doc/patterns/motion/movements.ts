@@ -5,43 +5,13 @@ import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { DAY_PACE } from "./loopLengths";
 import { settingValue } from "./patternMotion";
 import type { IPatternMotionPreset, IPresetAmount, TPatternTrack } from "./presetTypes";
+import { isNear, speedOf, throughRounds } from "./rounds";
 
 /** The setting a preset moves in these settings. */
 export const movedBy = (
 	{ property, propertyIn }: Pick<IPatternMotionPreset, "property" | "propertyIn">,
 	settings: TPatternSettings,
 ) => propertyIn?.(settings) ?? property;
-
-export const isNear = (a: number, b: number) => Math.abs(a - b) < 1e-6;
-
-/** From one value on by `laps` whole steps of `unit` over the loop, at an even pace, so it loops. */
-export const evenly = (property: string, from: number, by: number, duration: number) => ({
-	property,
-	keys: [
-		{ id: `${property}-0`, time: 0, value: from, ease: "linear" as const },
-		{ id: `${property}-1`, time: duration, value: from + by, ease: "linear" as const },
-	],
-});
-
-/** How many whole steps of `unit` an even track goes on by, or null when it isn't one. */
-export const lapsOf = (track: TPatternTrack, duration: number, unit: number) => {
-	const [first, last, ...rest] = track.keys;
-
-	if (
-		!first ||
-		!last ||
-		rest.length > 0 ||
-		first.time !== 0 ||
-		!isNear(last.time, duration) ||
-		first.ease !== "linear"
-	) {
-		return null;
-	}
-
-	const laps = (last.value as number) / unit - (first.value as number) / unit;
-
-	return isNear(laps, Math.round(laps)) && Math.round(laps) >= 1 ? Math.round(laps) : null;
-};
 
 /** Out to a value and back `times` times over the loop, eased at each end, so it loops. */
 export const outAndBack = (
@@ -87,19 +57,24 @@ export const going = (
 ): IPatternMotionPreset => ({
 	...preset,
 	trackFor: (settings, duration, tune) =>
-		evenly(
+		throughRounds(
 			preset.property,
 			settingValue(settings, preset.property) as number,
-			unit * tune.speed,
+			unit,
+			tune.speed,
 			duration,
 		),
 	tuneOf: (track, settings, duration) => {
-		const speed = lapsOf(track, duration, unit);
+		const speed = speedOf(track, duration, unit);
 		const amount = preset.amount?.setting?.read(settings) ?? 0;
 
 		return speed === null ? null : { speed, amount };
 	},
 });
+
+/** Why what goes out and back once a loop has no slower speeds, and what slows it instead. */
+export const SWAYS_SLOWER_BY =
+	"It goes out and back once: send it less far, or make the loop longer, to slow it.";
 
 /** A preset that takes a setting out and back, by an amount `peakOf()` turns into its far value. */
 export const swaying = (
@@ -108,6 +83,7 @@ export const swaying = (
 	/** The amount a far value came of, or null where none does. */
 	amountOf: (from: number, to: number, settings: TPatternSettings) => number | null,
 ): IPatternMotionPreset => ({
+	slowerOff: SWAYS_SLOWER_BY,
 	...preset,
 	trackFor: (settings, duration, tune) => {
 		const property = movedBy(preset, settings);
