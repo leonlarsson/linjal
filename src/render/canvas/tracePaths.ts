@@ -104,6 +104,12 @@ const traceMarks = (
 			onto.lineTo(x, y + r);
 			onto.lineTo(x - r, y);
 			onto.closePath();
+		} else if (outline === "plus") {
+			// Two bars and not one outline: the lower ends where the arms of the other begin.
+			const arm = size / 3;
+			onto.rect(x - r, y - arm / 2, size, arm);
+			onto.rect(x - arm / 2, y - r, arm, arm);
+			onto.rect(x - arm / 2, y + arm / 2, arm, arm);
 		} else {
 			onto.moveTo(x - r, y);
 			onto.lineTo(x + r, y);

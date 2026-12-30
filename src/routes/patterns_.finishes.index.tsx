@@ -10,7 +10,7 @@ export const Route = createFileRoute("/patterns_/finishes/")({
 		pageHead({
 			title: "Pattern finishes",
 			description:
-				"ASCII, ribbed glass, pixels, halftone, grain, folded paper and more, over any pattern, still or moving. Free, saved as PNG, SVG, GIF or video.",
+				"ASCII, ribbed glass, dither, pixels, halftone, grain, folded paper and more, over any pattern, still or moving. Free, saved as PNG, SVG, GIF or video.",
 			path: FINISHES_ADDRESS,
 			crumbs: [PATTERNS_CRUMB, FINISHES_CRUMB],
 			image: FINISHES_PREVIEW_IMAGE,

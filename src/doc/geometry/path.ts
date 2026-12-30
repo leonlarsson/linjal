@@ -12,6 +12,8 @@ export type TMarkOutline =
 	| "square"
 	| "diamond"
 	| "cross"
+	/** A cross with arms of its own width, to be filled where a "cross" is two lines. */
+	| "plus"
 	| "pill"
 	/** A character, `size` its cell's height: see `characterMark()`. */
 	| `char ${string}`;
@@ -102,6 +104,28 @@ export const markPath = (
 				["M", x, y - r],
 				["L", x, y + r],
 			];
+		case "plus": {
+			const arm = r / 3;
+			const corners = [
+				[-arm, -r],
+				[arm, -r],
+				[arm, -arm],
+				[r, -arm],
+				[r, arm],
+				[arm, arm],
+				[arm, r],
+				[-arm, r],
+				[-arm, arm],
+				[-r, arm],
+				[-r, -arm],
+				[-arm, -arm],
+			];
+
+			return [
+				...corners.map(([dx, dy], i): TSegment => [i === 0 ? "M" : "L", x + dx, y + dy]),
+				["Z"],
+			];
+		}
 		default:
 			return placedPath(characterPath(outline), x, y, size);
 		case "pill": {

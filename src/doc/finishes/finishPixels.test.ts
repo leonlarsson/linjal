@@ -8,8 +8,9 @@ import { PIXEL_PALETTES } from "../pixels/paint/ramps";
 import { hexOf } from "../pixels/picture/draw";
 
 import { filled, type IFinishSheet } from "./finishParts";
-import { inPixels, pixelGrid, readForPixels, shadesIn } from "./finishPixels";
+import { inPixels, pixelGrid, readForPixels } from "./finishPixels";
 import { PIXEL_FINISH_PALETTES, PixelsFinishSchema } from "./finishSchema";
+import { shadesIn } from "./pictureColors";
 
 const sheet: IFinishSheet = {
 	id: "s",

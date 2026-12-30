@@ -5,9 +5,9 @@ import { atRest } from "../animation/pose";
 import { withFinishes } from "../finishes";
 import { atRestOf, goesByRest, type IInkReading, inkReadingOf } from "../finishes/finishInk";
 import { grownBox, type IFinishSheet } from "../finishes/finishParts";
-import { shadesIn } from "../finishes/finishPixels";
 import type { TFinish } from "../finishes/finishSchema";
 import { unfinishedMarginOf } from "../finishes/finishSheet";
+import { shadesIn } from "../finishes/pictureColors";
 import { transformPath } from "../geometry/path";
 import { groupIdsUnder, membersOf, pathOfGroup } from "../groups";
 import { tint } from "../look/paint/stops";
@@ -42,7 +42,9 @@ const readingOf = (
 	...(finishes.some(({ kind }) => kind === "ink")
 		? inkReadingOf(groups, sheet)
 		: { colors: [], bare: 0 }),
-	...(finishes.some(({ kind }) => kind === "pixels") && { shades: shadesIn(groups, sheet) }),
+	...(finishes.some(({ kind }) => kind === "pixels" || kind === "dither") && {
+		shades: shadesIn(groups, sheet),
+	}),
 });
 
 const patternAtRest = (

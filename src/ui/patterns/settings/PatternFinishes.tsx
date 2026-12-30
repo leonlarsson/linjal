@@ -85,6 +85,7 @@ const KIND_ICONS: Record<TFinishKind, TIconName> = {
 	screen: "screen",
 	split: "exclude",
 	pixels: "grid",
+	dither: "dot",
 	ascii: "text",
 	wireframe: "spline",
 	glass: "ribs",

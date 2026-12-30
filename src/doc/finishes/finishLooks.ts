@@ -169,6 +169,12 @@ export const FINISH_LOOKS: IFinishLook[] = [
 		},
 		{ id: "grain1", kind: "grain", strength: 0.25, size: 1.4 },
 	]),
+	look("dither", "Dither", "In fine specks of a few of its own colors.", [
+		{ id: "dither1", kind: "dither" },
+	]),
+	look("ditherInk", "One-bit", "In one dark ink on pale paper, all the rest of it specks.", [
+		{ id: "dither1", kind: "dither", palette: "inks" },
+	]),
 	look("pixels", "Pixel art", "In large pixels and few colors.", [
 		{ id: "pixels1", kind: "pixels" },
 	]),
@@ -189,6 +195,7 @@ const COARSER = {
 	screen: 3,
 	split: 3,
 	pixels: 3,
+	dither: 3,
 	ascii: 4,
 	glass: 3,
 	wireframe: 3,
@@ -212,6 +219,8 @@ export const seenSmall = (finishes: TFinish[]): TFinish[] =>
 				return { ...finish, distance: finish.distance * COARSER.split };
 			case "pixels":
 				return { ...finish, size: finish.size * COARSER.pixels };
+			case "dither":
+				return { ...finish, size: finish.size * COARSER.dither };
 			case "ascii":
 				return { ...finish, size: finish.size * COARSER.ascii };
 			case "glass":

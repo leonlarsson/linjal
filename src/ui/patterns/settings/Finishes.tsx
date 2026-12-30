@@ -27,6 +27,7 @@ import { FULL_HD } from "#/lib/size";
 import { percentOf } from "#/lib/words";
 import { Button, FieldRow, Hint, Icon, OwnedFields } from "#/ui/kit";
 
+import { FinishInks } from "./FinishInks";
 import {
 	FinishColors,
 	FinishLooks,
@@ -148,6 +149,14 @@ const FinishRows = ({
 											swatches={swatches}
 											onChange={(next) => put(withItem(finishes, next))}
 										/>
+
+										{picked.kind === "dither" && picked.palette === "inks" && (
+											<FinishInks
+												inks={picked.inks}
+												swatches={swatches}
+												onChange={(inks) => put(withItem(finishes, { ...picked, inks }))}
+											/>
+										)}
 
 										{picked.kind === "split" && hasSplitMiddle(picked) && (
 											<FieldRow>

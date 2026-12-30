@@ -60,6 +60,7 @@ const KINDS: TFinishKind[] = [
 	"screen",
 	"split",
 	"pixels",
+	"dither",
 ];
 
 const pictureOf = (finishes: TFinish[], more: Partial<IPatternPicture> = {}): IPatternPicture => ({
@@ -82,7 +83,7 @@ const drawnOf = (list: IDisplayList) =>
 /** With pixels over soft light, since dots are only for colors that change little by little. */
 const drawn = (finishes: TFinish[]) => {
 	const { settings } = pictureOf(finishes);
-	const isSoft = finishes.some(({ kind }) => kind === "pixels");
+	const isSoft = finishes.some(({ kind }) => kind === "pixels" || kind === "dither");
 
 	return drawnOf(
 		listOfPicture(
@@ -241,6 +242,22 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 		"f64aff830e85d1b3",
 	],
 	["wear over a dark picture", { kind: "wear" }, "fe4ad709ce3ea3b9", { colors: DARK }],
+	["dither", { kind: "dither" }, "4f449db60a9f50c1"],
+	[
+		"dither in chosen inks, turned",
+		{ kind: "dither", palette: "inks", method: "dots", angle: 30 },
+		"5f3e7c2210d4d486",
+	],
+	[
+		"dither in pluses, each passing on what it was off by",
+		{ kind: "dither", method: "smooth", shape: "plus", size: 12, stretch: 1.5 },
+		"a51bd15765524a33",
+	],
+	[
+		"dither in noise",
+		{ kind: "dither", method: "noise", colorCount: 2, sharpness: 1 },
+		"7604c8f36579d079",
+	],
 	["pixels", { kind: "pixels" }, "cada9ca48868417a"],
 	[
 		"bricks of a palette, with lines and relief",
@@ -319,6 +336,7 @@ describe("finishes", () => {
 						: {},
 		]),
 		["screen", " of one color", { tube: "mono" }],
+		["dither", " in chosen inks and circles", { palette: "inks", shape: "circle" }],
 		["pixels", " in lines and circles", { shape: "circle", outline: 1 }],
 	])("every setting of %s%s changes the picture", (kind, _, more) => {
 		const start = finishOf(kind, more);
@@ -629,6 +647,16 @@ describe("finishes", () => {
 		const at = (time: number) => drawnOf(buildDisplayList(doc, time));
 		expect(at(motion.duration)).toBe(at(0));
 		expect(at(1)).not.toBe(at(0));
+	});
+
+	test("a dither shimmers, unless its specks have no places in a grid", () => {
+		const shimmer = PATTERN_MOTIONS.find(({ id }) => id === "shimmer");
+		const whyOff = (more: object) =>
+			shimmer?.whyOff?.(pictureOf([finishOf("dither", more)]).settings) ?? null;
+		expect(whyOff({})).toBeNull();
+		expect(whyOff({ method: "smooth" })).toContain("another method");
+		const { settings } = pictureOf([finishOf("dither")]);
+		expect(shimmer?.propertyIn?.(settings)).toBe("finishes.dither1.shift");
 	});
 
 	test("a screen shows a picture's own colors, as light and in their places", () => {

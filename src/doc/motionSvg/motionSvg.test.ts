@@ -480,8 +480,10 @@ describe("animated SVG", () => {
 					return;
 				}
 
-				// Pixels, characters and outlines are plain shapes, with nothing to blend with.
-				expect(svg.includes("mix-blend-mode")).toBe(!["ascii", "pixels", "wireframe"].includes(id));
+				// Pixels, specks, characters and outlines are plain shapes, with nothing to blend with.
+				expect(svg.includes("mix-blend-mode")).toBe(
+					!["ascii", "dither", "ditherInk", "pixels", "wireframe"].includes(id),
+				);
 			});
 		}
 	});

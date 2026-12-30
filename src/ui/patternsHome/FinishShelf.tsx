@@ -11,7 +11,7 @@ import { PageButton } from "../kit";
 import shelf from "../home/Shelf.module.css";
 import styles from "./Tiles.module.css";
 
-const SHOWN: TFinishKind[] = ["ascii", "glass", "pixels", "split", "light", "ink"];
+const SHOWN: TFinishKind[] = ["ascii", "glass", "pixels", "split", "light", "dither"];
 
 /** A few finishes, each a link to its own page, and the way to the rest. */
 export const FinishShelf = () => (

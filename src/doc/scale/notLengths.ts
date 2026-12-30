@@ -16,6 +16,8 @@ const NOT_LENGTHS_OF_BOTH = [
  * Every length is a share of the picture's size, so it grows with it by itself.
  */
 const FINISH_NUMBERS = [
+	"sharpness",
+	"speckScale",
 	"strength",
 	"size",
 	"balance",

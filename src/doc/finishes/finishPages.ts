@@ -26,6 +26,12 @@ interface IFinishPage<K extends TFinishKind> {
 	examples: IFinishedExample<K>[];
 }
 
+const DUSK = [
+	{ id: "i1", color: "#1b1238" },
+	{ id: "i2", color: "#e2483d" },
+	{ id: "i3", color: "#ffd9a0" },
+];
+
 /** Every finish's page, required of a new one by the type. */
 export const FINISH_PAGES: { [K in TFinishKind]: IFinishPage<K> } = {
 	ascii: {
@@ -56,6 +62,21 @@ export const FINISH_PAGES: { [K in TFinishKind]: IFinishPage<K> } = {
 			{ id: "parasol", settings: { size: 14 } },
 			{ id: "glacier", settings: { size: 14, shape: "circle" } },
 			{ id: "perihelion", settings: { size: 12 } },
+		],
+	},
+	dither: {
+		slug: "dither",
+		title: "Dither effect generator",
+		about:
+			"Fine specks of two inks or a few colors that blend from a little way off. Ordered, halftone, scan lines, noise or diffused, in any size.",
+		examples: [
+			{ id: "portal", settings: { palette: "inks", size: 9, inks: DUSK } },
+			{ id: "full-heart", settings: { palette: "inks", method: "smooth" } },
+			{ id: "sundown", settings: { size: 8, colorCount: 3 } },
+			{ id: "garland", settings: { palette: "four-greens", size: 6 } },
+			{ id: "afterglow", settings: { palette: "inks", method: "dots", size: 6, angle: 15 } },
+			{ id: "glacier", settings: { method: "noise", size: 6 } },
+			{ id: "perihelion", settings: { size: 7, colorCount: 3 } },
 		],
 	},
 	glass: {

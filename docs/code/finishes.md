@@ -15,7 +15,7 @@ Its pictures are files in `public/finish-pages/`, which `node scripts/bake-kind-
 
 Where: `doc/finishes/index.ts` and the other `doc/finishes/`, `doc/look/specks.ts`, `ui/patterns/settings/PatternFinishes.tsx`.
 
-What's done to a whole picture once it's drawn, so it looks printed, lit, worn or shown on a screen: `finishes` on a pattern's settings, a list of `ink`, `grain`, `misprint`, `glow`, `light` (with a list of lamps, placed on the picture as hotspots are), `wear`, `folds`, `split`, `pixels`, `ascii`, `screen` and `glass`, empty unless chosen, each with an id.
+What's done to a whole picture once it's drawn, so it looks printed, lit, worn or shown on a screen: `finishes` on a pattern's settings, a list of `ink`, `grain`, `misprint`, `glow`, `light` (with a list of lamps, placed on the picture as hotspots are), `wear`, `folds`, `split`, `pixels`, `dither`, `ascii`, `screen` and `glass`, empty unless chosen, each with an id.
 They work on what's drawn and never on what the pattern was made from, so every kind takes every one: `makePattern()` puts one more shape last in the pattern's group, a **finishing sheet** (`shape.finish`: a locked box that draws nothing itself), and `buildDisplayList()` hands what's drawn so far of its group (of everything under it, for a sheet in no group, as over a grid) to `withFinishes()`, whose groups take its place.
 So the canvas, SVG and PDF draw a finish with nothing of their own but the speck tiles and a group's blur and prints (`IDrawLayer`'s `blur`, `clips` and `prints`; a PDF has no print's curves, so it draws the picture again in each print's colors).
 Misprints come first wherever they are in the list, since plates print the picture itself and not the light on it, but for `wireframe` and then `ink`, which are before even them. An ink makes the picture one color (`inOneInk()` in `doc/finishes/finishInk.ts`: how much ink each color takes goes by its lightness among the picture's own, what there's most of left as bare paper, and a thinner coat is that much less of the ink in red, green and blue, so a plate can be drawn once and given any color after; its paper is laid under a picture with no ground of its own. A picture that moves is judged once, as it is at rest, or ground and ink would change places from one frame to the next: settings posed for a time carry what they are at rest in the finish itself, `withRestKept()`, through workers and exports, never into a document or a link, and what else moves is seen without its keyframes and effects, `pictureAtRest()` in the display list), and for a split, which parts what was printed, and a screen, which is next after that, since it shows what was printed and all else falls on its glass, and then for ribbed glass, which stands in front of all that's shown; the rest go in the list's order.
@@ -36,6 +36,18 @@ Pixels are made of what was printed and before a screen: each is the color most 
 Their own colors are picked from the picture at rest, once for a whole loop, as an ink's coats are (`goesByRest()`), or a loop would flicker.
 Plain squares are one small picture (`IPixelsPaint`), so a frame is one thing to draw however many there are; circles and diamonds are marks.
 Turn into pixels is the same idea on a canvas, for a picture to go on drawing in.
+
+### A dither
+
+Where: `doc/finishes/finishDither.ts`, `doc/finishes/pictureColors.ts`, `doc/patterns/dither/ditherLevels.ts`, `ui/patterns/settings/FinishInks.tsx`.
+
+A dither is made after pixels and before characters, one look at the picture for each speck, along a grid that can be turned.
+Its methods are the Dither pattern's (`levelsFor()`, `thresholdOf()`, `SPREADS`), so a new one there is had here too.
+With chosen inks a place goes by how light it is between the picture's darkest and lightest, and between two inks by the light their specks come to together.
+In the picture's own colors it's a mix of two of them, or passes on what it was off by in red, green and blue.
+Those colors are picked far apart (`farApart()`), where pixels take the ones there are: a flat picture would have nothing left to dither.
+What picks and matches a picture's colors is shared with pixels (`pictureColors.ts`), and they're picked at rest, once for a loop, as theirs are.
+Plain squares are one small picture, any other speck a mark, with those in the paper's color left out.
 
 ### Characters
 
@@ -115,7 +127,7 @@ They're the whole picture's: over all of a grid and not each tile (`finishSheetO
 
 ### Finishes that move
 
-Some settings are for motion, and close their loop: `shift` of a grain (twelve throws a turn; the Live grain preset), `shift` of a split (its colors go round each other; Color orbit), of a wireframe (its dashes run on; Run lines), of characters (typed over and back; Retype) and of glass (ribs are a rib on at each whole one, other glass is back where it was; Move glass), and a lamp's place (Move light).
+Some settings are for motion, and close their loop: `shift` of a grain (twelve throws a turn; the Live grain preset), `shift` of a split (its colors go round each other; Color orbit), of a wireframe (its dashes run on; Run lines), of pixels and a dither (their dots change places; Shimmer), of characters (typed over and back; Retype) and of glass (ribs are a rib on at each whole one, other glass is back where it was; Move glass), and a lamp's place (Move light).
 
 ### What's kept between drawings
 
