@@ -1,39 +1,49 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { patternFromLink, patternToLink } from "./patternLink";
-import { LARGE_PIECES, STILL_PIECES, startPatternOf } from "./startPatterns";
+import { contrastOf } from "#/lib/color";
 
-const has = (file: string) =>
-	existsSync(new URL(`../../ui/home/pictures/${file}`, import.meta.url).pathname);
+import { PATTERN_EXAMPLES } from "../examples/patternExamples";
+
+import { ALWAYS_SHOWN, examplesToShow, POOL, SHOWN_AT_ONCE, START_COLORS } from "./startPatterns";
+
+const named = (ids: string[]) => PATTERN_EXAMPLES.filter(({ id }) => ids.includes(id));
 
 describe("the start page's patterns", () => {
-	it("each have their pictures", () => {
-		for (const { id } of LARGE_PIECES) {
-			expect(has(`large/${id}.webp`), id).toBe(true);
+	it("are examples there are, each once and with its picture", () => {
+		const ids = [...ALWAYS_SHOWN, ...POOL];
+		expect(new Set(ids).size).toBe(ids.length);
+		expect(named(ids).map(({ id }) => id)).toHaveLength(ids.length);
+
+		for (const id of ids) {
+			const file = new URL(`../../ui/home/pictures/patterns/${id}.webp`, import.meta.url).pathname;
+			expect(existsSync(file), file).toBe(true);
 		}
+	});
 
-		for (const { id, throws = [] } of STILL_PIECES) {
-			expect(throws.length, id).toBeGreaterThan(1);
+	it("are four of four kinds, with those always there among them", () => {
+		for (let i = 0; i < 200; i++) {
+			const shown = examplesToShow(named(ALWAYS_SHOWN), named(POOL));
+			expect(new Set(shown.map(({ settings }) => settings.kind)).size).toBe(SHOWN_AT_ONCE);
+			expect(shown).toHaveLength(SHOWN_AT_ONCE);
 
-			for (const { seed } of throws) {
-				expect(has(`still/${id}-${seed}.webp`), `${id} ${seed}`).toBe(true);
+			for (const example of named(ALWAYS_SHOWN)) {
+				expect(shown).toContain(example);
 			}
 		}
 	});
 
-	it("open as they are through a link", () => {
-		const [piece] = STILL_PIECES;
-		const pictures = [
-			startPatternOf(LARGE_PIECES[0]).picture(),
-			startPatternOf(piece, piece.throws?.[0]).picture(),
-		];
+	it("aren't those of the visit before while there are others", () => {
+		const last = PATTERN_EXAMPLES.slice(0, 5).map(({ id }) => id);
 
-		for (const picture of pictures) {
-			const opened = patternFromLink(patternToLink(picture), pictures[1]);
-			expect(opened?.settings.kind).toBe(picture.settings.kind);
-			expect(opened?.settings.seed).toBe(picture.settings.seed);
-			expect(opened?.settings.colors).toEqual(picture.settings.colors);
+		for (let i = 0; i < 50; i++) {
+			const shown = examplesToShow([], PATTERN_EXAMPLES, last);
+			expect(shown.filter(({ id }) => last.includes(id))).toEqual([]);
 		}
+	});
+
+	it.each(START_COLORS)("$id has words that can be read", ({ ground, ink, paper, paperInk }) => {
+		expect(contrastOf(ground, ink)).toBeGreaterThan(7);
+		expect(contrastOf(paper, paperInk)).toBeGreaterThan(7);
 	});
 });

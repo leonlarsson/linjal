@@ -21,7 +21,7 @@ const nameIt = (page: Page, name: string) =>
 
 /** Starts a blank document from the start page and has it kept. */
 const startNamed = async (page: Page, name: string) => {
-	await page.getByRole("button", { name: "New", exact: true }).click();
+	await page.getByRole("button", { name: "New drawing" }).click();
 	await isAt(page, "/editor");
 	await nameIt(page, name);
 	await expect(page.getByRole("button", { name: "Autosaved" })).toBeVisible();

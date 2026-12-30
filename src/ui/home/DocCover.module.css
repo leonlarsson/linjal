@@ -1,0 +1,19 @@
+/* On ground of the document's own color, where its picture doesn't reach. */
+.place {
+	container-type: size;
+	display: grid;
+	place-items: center;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	background: var(--divider);
+}
+
+/* As large as fills the place, but never cut by half. */
+.picture {
+	--whole: min(100cqw, calc(100cqh * var(--ratio)));
+
+	display: block;
+	width: min(max(100cqw, calc(100cqh * var(--ratio))), calc(var(--whole) * 1.8));
+	aspect-ratio: var(--ratio);
+}

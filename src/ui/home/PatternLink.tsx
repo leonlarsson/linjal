@@ -7,7 +7,9 @@ import { type IPatternPicture, patternToLink } from "#/editor/patterns/patternLi
 import { isPlainClick } from "../shell/plainClick";
 
 interface IPatternLinkProps {
-	/** What the generator opens with, made when it's asked for; the patterns' start page without one. */
+	/** Where it leads without a picture. */
+	to?: IPatternsPlace["to"];
+	/** What the generator opens with, made when it's asked for. */
 	picture?: () => IPatternPicture;
 	/** Its accessible name, where what's in it isn't that. */
 	label?: string;
@@ -16,14 +18,20 @@ interface IPatternLinkProps {
 }
 
 /**
- * The way to the pattern generator with a pattern in hand, or to the patterns' start page: a real link.
+ * The way to the pattern generator with a pattern in hand, or to one of the patterns pages: a real link.
  * So it opens in a tab of its own too, whose plain click leaves without loading the page again.
  * The pattern goes into the address as it's pointed at or pressed.
  */
-export const PatternLink = ({ picture, label, className, children }: IPatternLinkProps) => {
+export const PatternLink = ({
+	to = "/patterns",
+	picture,
+	label,
+	className,
+	children,
+}: IPatternLinkProps) => {
 	const placeOf = (): IPatternsPlace => {
 		if (!picture) {
-			return { to: "/patterns" };
+			return { to };
 		}
 
 		const shown = picture();
@@ -34,13 +42,13 @@ export const PatternLink = ({ picture, label, className, children }: IPatternLin
 		};
 	};
 	const write = (element: HTMLAnchorElement) => {
-		const { to, link } = placeOf();
-		element.href = link ? `${to}#${link}` : to;
+		const place = placeOf();
+		element.href = place.link ? `${place.to}#${place.link}` : place.to;
 	};
 
 	return (
 		<a
-			href={picture ? "/patterns/generator" : "/patterns"}
+			href={picture ? "/patterns/generator" : to}
 			className={className}
 			aria-label={label}
 			draggable={false}

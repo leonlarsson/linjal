@@ -1,0 +1,122 @@
+.start {
+	display: grid;
+	grid-template-columns: auto 1fr auto;
+	align-items: center;
+	gap: 14px 6px;
+}
+
+.start h2 {
+	grid-column: 1 / -1;
+}
+
+.sizes {
+	display: flex;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* A blank page drawn small, and its name. */
+.size {
+	all: unset;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	height: 44px;
+	padding: 0 16px;
+	background: var(--paper);
+	color: var(--text);
+	font-size: 15px;
+	font-weight: 500;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.size:active {
+	--glyph-color: currentColor;
+
+	background: var(--text);
+	color: var(--paper);
+}
+
+/* Only where something can point: a finger would leave it like this after a tap. */
+@media (hover: hover) {
+	.size:hover {
+		--glyph-color: currentColor;
+
+		background: var(--text);
+		color: var(--paper);
+	}
+}
+
+.size:focus-visible {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: -1px;
+}
+
+.files {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.panel {
+	width: 264px;
+	padding: 0 8px;
+}
+
+/* The sizes take the whole width, what more there is goes up beside the title, and the files come under. */
+@media (max-width: 940px) {
+	.start {
+		grid-template-columns: 1fr auto;
+		gap: 10px;
+	}
+
+	.start h2 {
+		grid-column: 1;
+	}
+
+	.more {
+		grid-area: 1 / 2;
+	}
+
+	.sizes {
+		display: grid;
+		grid-area: 2 / 1 / auto / -1;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+
+	.size {
+		justify-content: center;
+		width: 100%;
+	}
+
+	.files {
+		grid-area: 3 / 1 / auto / -1;
+	}
+
+	.files .size {
+		flex: 1 1 auto;
+		width: auto;
+		padding: 0 10px;
+	}
+}
+
+/* A page over its name. */
+@media (max-width: 560px) {
+	.sizes .size {
+		flex-direction: column;
+		gap: 10px;
+		height: 82px;
+		padding: 0 2px;
+		font-size: 14px;
+	}
+}
+
+@media (max-width: 360px) {
+	.start h2:first-child {
+		font-size: 21px;
+	}
+}

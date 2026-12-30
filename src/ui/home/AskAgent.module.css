@@ -1,0 +1,90 @@
+/* One box: the picture along its side, and what's said, chosen and copied beside it. */
+.ask {
+	display: grid;
+	grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+	max-width: 1040px;
+	background: var(--surface-raised);
+
+	--accent: var(--band-ink);
+	--accent-hover: color-mix(in srgb, var(--band-ink) 86%, var(--band));
+	/* What's chosen is of one color with the words it chose. */
+	--control-on: var(--band);
+}
+
+.picture {
+	display: block;
+	width: 100%;
+	height: 100%;
+	min-height: 0;
+	object-fit: cover;
+	contain: size;
+}
+
+.words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+	padding: 28px 32px 32px;
+}
+
+.about {
+	margin: 6px 0 20px;
+	color: var(--text-muted);
+	font-size: 15px;
+	line-height: 1.45;
+}
+
+.words [role="group"] {
+	height: 38px;
+}
+
+.words [role="group"] button {
+	padding: 0 14px;
+	font-size: 14px;
+}
+
+/* The words and their button are one field. */
+.asking {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	width: 100%;
+	margin-top: 10px;
+	padding: 10px 10px 10px 16px;
+	background: var(--band);
+}
+
+.asking button {
+	flex: none;
+}
+
+.prompt {
+	flex: 1;
+	min-width: 0;
+	min-height: 2.9em;
+	margin: 0;
+	font-size: 15px;
+	line-height: 1.45;
+	overflow-wrap: anywhere;
+	user-select: text;
+}
+
+@media (max-width: 760px) {
+	.ask {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.picture {
+		height: 150px;
+		contain: none;
+	}
+
+	.words {
+		padding: 18px 16px 16px;
+	}
+
+	.prompt {
+		font-size: 14px;
+	}
+}

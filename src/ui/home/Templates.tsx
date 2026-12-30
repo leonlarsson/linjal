@@ -59,17 +59,19 @@ const TemplateTile = ({ template }: { template: ITemplate }) => (
 export const Templates = () => (
 	<section className={styles.section} data-wraps-names aria-label="Templates">
 		<div className={styles.head}>
-			<h2 className={styles.title}>Templates</h2>
+			<h2>Templates</h2>
 		</div>
 
-		{ROWS.map((row, i) => (
-			<ul key={row[0].id} className={styles.row}>
-				{i === 0 && <BlankTile />}
+		<div className={styles.rows}>
+			{ROWS.map((row, i) => (
+				<ul key={row[0].id} className={styles.row}>
+					{i === 0 && <BlankTile />}
 
-				{row.map((template) => (
-					<TemplateTile key={template.id} template={template} />
-				))}
-			</ul>
-		))}
+					{row.map((template) => (
+						<TemplateTile key={template.id} template={template} />
+					))}
+				</ul>
+			))}
+		</div>
 	</section>
 );
