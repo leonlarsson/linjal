@@ -26,7 +26,7 @@ export const APP_PREVIEW_IMAGE = {
 	alt: `${APP_NAME}, a free vector art editor and pattern generator: a sun, half of it drawn in lines and points, half filled with patterns`,
 };
 
-/** The editor's, which templates and shared documents show too. */
+/** The editor's, which shared documents show too. */
 export const EDITOR_PREVIEW_IMAGE = {
 	path: "/og-editor.jpg",
 	isLarge: true,

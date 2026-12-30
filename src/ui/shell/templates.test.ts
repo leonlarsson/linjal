@@ -4,12 +4,10 @@ import { STARTERS } from "#/doc/starters";
 
 import { TEMPLATES } from "./templates";
 
-const EMPTY = ["blank", "sprite"];
-
 describe("the templates", () => {
 	it("are every starter that's a drawing, each with its picture, in its own shape", () => {
 		const shown = TEMPLATES.map(({ id }) => id).sort();
-		const drawings = STARTERS.map(({ id }) => id).filter((id) => !EMPTY.includes(id));
+		const drawings = STARTERS.filter(({ isEmpty }) => !isEmpty).map(({ id }) => id);
 		expect(shown).toEqual(drawings.sort());
 
 		for (const { id, width, height, picture, loop, create } of TEMPLATES) {

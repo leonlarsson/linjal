@@ -37,6 +37,7 @@ const SLICE_STILLS = [
 	{ name: "tallest", width: 1000, height: 1610, widths: [900] },
 ];
 const EXAMPLES_OUT = `${ROOT}public/og-examples/`;
+const TEMPLATES_OUT = `${ROOT}public/og-templates/`;
 const TILES_OUT = `${ROOT}public/example-tiles/`;
 const TILE = { width: 560, height: 315, left: 120, across: 960, quality: 0.6 };
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
@@ -233,6 +234,42 @@ const withPages = (map, url, slugs, addresses) => {
 	].join("\n");
 };
 
+/** The site map with its own picture beside each template. */
+const withTemplatePictures = (map, url) =>
+	map.replace(
+		/<url><loc>([^<]*\/template\/([^<]+))<\/loc>.*<\/url>/g,
+		(_, address, id) =>
+			`<url><loc>${address}</loc><image:image><image:loc>${url}/og-templates/${id}.jpg</image:loc></image:image></url>`,
+	);
+
+/** Run in the app's page: a template's picture as it opens, as large as fits a card. */
+const templateIn = (app, id) =>
+	app.evaluate(
+		async ({ id, room }) => {
+			const { TEMPLATES } = await import("/src/ui/shell/templates.ts");
+			const { exportDoc } = await import("/src/render/exports/index.ts");
+			const { openingTimeOf } = await import("/src/render/playing/openingTime.ts");
+			const { create, ground } = TEMPLATES.find((one) => one.id === id);
+			const doc = create();
+			// A wide one fills the card's width and loses a little of its height; any other is shown whole.
+			const isWide = doc.width / doc.height > 1.5;
+			const shown = isWide ? room.width / doc.width : room.height / doc.height;
+			const png = await exportDoc(doc, {
+				format: "png",
+				scale: 2 * shown,
+				time: openingTimeOf(doc),
+			});
+			const picture = await new Promise((resolve) => {
+				const reader = new FileReader();
+				reader.onload = () => resolve(reader.result);
+				reader.readAsDataURL(png);
+			});
+
+			return { picture, ground, fit: isWide ? "cover" : "contain" };
+		},
+		{ id, room: SIZE },
+	);
+
 /** Run in the app's page: an example's picture as a data URL, so large and so far into its loop. */
 const drawnIn = (app, id, { scale, height, at }) =>
 	app.evaluate(
@@ -299,7 +336,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 try {
 	const app = await browser.newPage();
 	await app.goto(`${baseURL}/patterns`);
-	const { name, url, pages, examples } = await app.evaluate(async () => {
+	const { name, url, pages, examples, templates } = await app.evaluate(async () => {
 		const { APP_NAME, APP_URL } = await import("/src/lib/app.ts");
 		const { PATTERN_KIND_PAGES } = await import("/src/doc/patterns/kindPages.ts");
 		const { addressOfExample } = await import("/src/doc/patterns/pages.ts");
@@ -312,8 +349,11 @@ try {
 		);
 		const { shownFromOf } = await import("/src/editor/examples/exampleLinks.ts");
 
+		const { TEMPLATES } = await import("/src/ui/shell/templates.ts");
+
 		return {
 			name: APP_NAME,
+			templates: TEMPLATES.map(({ id }) => id),
 			url: APP_URL,
 			pages: Object.entries(PATTERN_KIND_PAGES).map(([kind, { slug }]) => {
 				const own = ownPreviewOfKind(kind);
@@ -343,11 +383,12 @@ try {
 		...PAGE_CARDS.map(({ id }) => id),
 		...pages.map(({ slug }) => slug),
 		...examples.map(({ id }) => `examples/${id}`),
+		...templates.map((id) => `templates/${id}`),
 	];
 	const unknown = asked.filter((one) => one !== "--all" && !addressed.includes(one));
 
 	if (unknown.length > 0) {
-		throw new Error(`Neither one of the pages', a kind's nor an example: ${unknown.join(", ")}`);
+		throw new Error(`None of the pages', kinds', examples' or templates': ${unknown.join(", ")}`);
 	}
 
 	const isWanted = (address, file) =>
@@ -356,13 +397,14 @@ try {
 	writeFileSync(
 		mapFile,
 		withPages(
-			readFileSync(mapFile, "utf8"),
+			withTemplatePictures(readFileSync(mapFile, "utf8"), url),
 			url,
 			pages.map(({ slug }) => slug),
 			examples.map(({ address }) => address),
 		),
 	);
 	mkdirSync(OUT, { recursive: true });
+	mkdirSync(TEMPLATES_OUT, { recursive: true });
 
 	for (const folder of [EXAMPLES_OUT, TILES_OUT]) {
 		mkdirSync(folder, { recursive: true });
@@ -445,6 +487,21 @@ try {
 		await card.evaluate(() => document.fonts.ready);
 		sizes.push(await savedAt(card, TRIES_OF_EXAMPLE, file));
 		await saveTile(card, id);
+	}
+
+	for (const id of templates) {
+		const file = `${TEMPLATES_OUT}${id}.jpg`;
+
+		if (!isWanted(`templates/${id}`, file)) {
+			continue;
+		}
+
+		const { picture, ground, fit } = await templateIn(app, id);
+		await card.setContent(
+			`<body style="margin: 0; background: ${ground}"><img src="${picture}" style="display: block; width: 100vw; height: 100vh; object-fit: ${fit}">`,
+		);
+		await card.evaluate(() => document.querySelector("img").decode());
+		sizes.push(await savedAt(card, TRIES_OF_KIND, file));
 	}
 
 	// Those that have a preview and no small picture yet.

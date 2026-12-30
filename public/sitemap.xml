@@ -370,13 +370,13 @@
 	<url><loc>https://linjal.app/patterns/light-bars/wrung-light</loc><image:image><image:loc>https://linjal.app/og-examples/wrung-light.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/split-color/wrung-out</loc><image:image><image:loc>https://linjal.app/og-examples/wrung-out.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/turing/zebra-crossing</loc><image:image><image:loc>https://linjal.app/og-examples/zebra-crossing.jpg</image:loc></image:image></url>
-	<url><loc>https://linjal.app/template/prism</loc></url>
-	<url><loc>https://linjal.app/template/kaleidoscope</loc></url>
-	<url><loc>https://linjal.app/template/neon-street</loc></url>
-	<url><loc>https://linjal.app/template/mona-lisa</loc></url>
-	<url><loc>https://linjal.app/template/lit-gem</loc></url>
-	<url><loc>https://linjal.app/template/light-show</loc></url>
-	<url><loc>https://linjal.app/template/spectrum</loc></url>
-	<url><loc>https://linjal.app/template/spotlights</loc></url>
-	<url><loc>https://linjal.app/template/solar-system</loc></url>
+	<url><loc>https://linjal.app/template/prism</loc><image:image><image:loc>https://linjal.app/og-templates/prism.jpg</image:loc></image:image></url>
+	<url><loc>https://linjal.app/template/kaleidoscope</loc><image:image><image:loc>https://linjal.app/og-templates/kaleidoscope.jpg</image:loc></image:image></url>
+	<url><loc>https://linjal.app/template/neon-street</loc><image:image><image:loc>https://linjal.app/og-templates/neon-street.jpg</image:loc></image:image></url>
+	<url><loc>https://linjal.app/template/mona-lisa</loc><image:image><image:loc>https://linjal.app/og-templates/mona-lisa.jpg</image:loc></image:image></url>
+	<url><loc>https://linjal.app/template/lit-gem</loc><image:image><image:loc>https://linjal.app/og-templates/lit-gem.jpg</image:loc></image:image></url>
+	<url><loc>https://linjal.app/template/light-show</loc><image:image><image:loc>https://linjal.app/og-templates/light-show.jpg</image:loc></image:image></url>
+	<url><loc>https://linjal.app/template/spectrum</loc><image:image><image:loc>https://linjal.app/og-templates/spectrum.jpg</image:loc></image:image></url>
+	<url><loc>https://linjal.app/template/spotlights</loc><image:image><image:loc>https://linjal.app/og-templates/spotlights.jpg</image:loc></image:image></url>
+	<url><loc>https://linjal.app/template/solar-system</loc><image:image><image:loc>https://linjal.app/og-templates/solar-system.jpg</image:loc></image:image></url>
 </urlset>

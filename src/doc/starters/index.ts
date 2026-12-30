@@ -16,6 +16,8 @@ export interface IStarter {
 	name: string;
 	description: string;
 	create: () => TDoc;
+	/** An artboard with nothing on it, so there's no picture of it. */
+	isEmpty?: boolean;
 }
 
 /** Documents to start from. The first is what a new browser opens with. */
@@ -85,12 +87,14 @@ export const STARTERS: IStarter[] = [
 		id: "blank",
 		name: "Blank",
 		description: "An empty 512 × 512 artboard.",
+		isEmpty: true,
 		create: () => newDoc({ name: "Untitled" }),
 	},
 	{
 		id: "sprite",
 		name: "Sprite",
 		description: "A small 64 × 64 artboard with a see-through background, for sprite art.",
+		isEmpty: true,
 		create: () =>
 			newDoc({
 				name: "Sprite",
