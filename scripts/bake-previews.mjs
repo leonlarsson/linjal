@@ -121,6 +121,13 @@ const PAGE_CARDS = [
 		line: "Print one pattern<br>over another",
 	},
 	{
+		id: "finishes",
+		file: "og-finishes",
+		within: "Patterns",
+		word: "Finishes",
+		line: "One pattern,<br>many looks",
+	},
+	{
 		id: "explore",
 		file: "og-explore",
 		within: "Patterns",
@@ -229,7 +236,7 @@ const withPages = (map, url, slugs, finishes, addresses) => {
 	return [
 		...others.slice(0, at),
 		...kinds,
-		lineOf("finishes"),
+		lineOf("finishes", "/og-finishes.jpg"),
 		...finishes.map((slug) => lineOf(`finishes/${slug}`, `/finish-pages/${slug}-1920.webp`)),
 		lineOf("examples"),
 		...examples,

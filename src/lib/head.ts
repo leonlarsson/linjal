@@ -105,6 +105,13 @@ export const previewOfFinish = (slug: string, name: string): IPreviewImage => ({
 	alt: `A pattern with the ${name} finish, and its name beside it`,
 });
 
+/** The one of the page with all the finishes. */
+export const FINISHES_PREVIEW_IMAGE: IPreviewImage = {
+	path: "/og-finishes.jpg",
+	isLarge: true,
+	alt: "One sun of rings cut in five strips, each with another finish: pixels, ribbed glass, letters, a wireframe and one ink",
+};
+
 export const FINISHES_CRUMB: ICrumb = { name: "Finishes", path: "/patterns/finishes" };
 
 interface IPageHead {

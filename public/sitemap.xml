@@ -67,7 +67,7 @@
 	<url><loc>https://linjal.app/patterns/folded</loc><image:image><image:loc>https://linjal.app/kind-pages/folded-1920.webp</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/wireframe</loc><image:image><image:loc>https://linjal.app/kind-pages/wireframe-1920.webp</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/marbling</loc><image:image><image:loc>https://linjal.app/kind-pages/marbling-1920.webp</image:loc></image:image></url>
-	<url><loc>https://linjal.app/patterns/finishes</loc></url>
+	<url><loc>https://linjal.app/patterns/finishes</loc><image:image><image:loc>https://linjal.app/og-finishes.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/finishes/ascii</loc><image:image><image:loc>https://linjal.app/finish-pages/ascii-1920.webp</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/finishes/pixels</loc><image:image><image:loc>https://linjal.app/finish-pages/pixels-1920.webp</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/finishes/glass</loc><image:image><image:loc>https://linjal.app/finish-pages/glass-1920.webp</image:loc></image:image></url>
