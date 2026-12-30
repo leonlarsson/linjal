@@ -61,7 +61,18 @@ test("a kind's page says what it is, links to the others, and an unknown one is 
 });
 
 /** The page is in hand: its large picture is drawn, which only the browser does. */
-const isDrawn = (page: Page) => expect(page.locator("main canvas[data-drawn]")).toBeVisible();
+/** Its large picture is there, which is a file, and its scripts have run. */
+const isDrawn = async (page: Page) => {
+	await expect
+		.poll(() =>
+			page
+				.locator("main img")
+				.first()
+				.evaluate((one: HTMLImageElement) => one.naturalWidth),
+		)
+		.toBeGreaterThan(0);
+	await page.waitForLoadState("networkidle");
+};
 
 const playingTiles = (page: Page) =>
 	page.evaluate(() =>
