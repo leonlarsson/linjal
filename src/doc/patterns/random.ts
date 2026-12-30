@@ -22,6 +22,7 @@ import { lightBarsLook } from "./lightBars/lightLook";
 import { drawsLines, linesOf } from "./lines";
 import { mapLook } from "./map/map";
 import { marblingLook } from "./marbling/marblingLook";
+import { midCenturyLook } from "./midCentury/midCenturyLook";
 import { withOneLineLook } from "./oneLine/oneLineLooks";
 import { opArtLook } from "./opArt/opArtLook";
 import type { TPattern } from "./patternSchema";
@@ -148,6 +149,10 @@ const withOwnLook = (
 
 	if (thrown.kind === "folded") {
 		return foldedLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+
+	if (thrown.kind === "midCentury") {
+		return midCenturyLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 
 	if (thrown.kind === "marbling") {

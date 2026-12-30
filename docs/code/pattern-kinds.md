@@ -583,6 +583,21 @@ A style (`MARBLING_STYLES`) says how drops fall and which combs, swirls and stro
 `progress` shows it being made: `upTo()` cuts the list by the work in it, not by its length, so three combs take as long to watch as two hundred drops.
 Flow gives each step a little sway of a whole number of turns, so a loop closes exactly; nothing is carried from frame to frame.
 
+## Mid-century
+
+Where: `doc/patterns/midCentury/midCentury.ts`, `doc/patterns/midCentury/cutCells.ts`, `doc/patterns/midCentury/midCenturyLayout.ts`.
+
+The whole picture is one shape, whose lines are every outline cut where it meets another, and each area between them is a surface with a color.
+So nothing lies under anything else, no hairline shows between neighbors, and in the editor any area can be filled anew.
+`cutPicture()` lists the curves (bands of each piece, cuts, strips, the picture's sides); `cutCells()` cuts them up, asks what lies in the middle of each area, and drops lines with the same color on both sides.
+What an area shows goes by a number, never by comparing colors: two parts can be the same color and still not be the same part.
+
+A piece on ground of its own color takes another (`instead` of `dealtColors()`), or it would vanish.
+Lines that graze each other are where areas get lost, so the picture adds up what it covers and, when some is missing, nudges each piece by a fraction of a pixel and cuts again.
+Every curve is rounded to a fine step first (`settled()`), since whether two that touch also cross would else go by a last digit.
+What's slow is bands times pieces times strips: `bandCountsOf()` caps the bands of all pieces together, not of each.
+An arch grows from its foot and sways little, so it never lifts off the ground.
+
 ## Circuit board
 
 Where: `doc/patterns/circuitBoard/circuitBoard.ts`, `doc/patterns/circuitBoard/circuitRoutes.ts`.

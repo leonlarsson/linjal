@@ -163,6 +163,8 @@ Links are public and other apps make them, so what's in the data now stays.
 - **A picture that's too clean can lack force.** What gives lines of light theirs is light adding up where they cross, lines each worn on their own, faint copies and black that isn't quite black. Each is a setting, and one amount goes from calm to full.
 - What a seed deals should be a composition: what's in it, where, how near and in which order of colors. Styles that only vary their numbers look alike after three presses of Shuffle. Judge 36 throws on one sheet.
 - Noise read at the page's own places makes the picture another one when the pattern is moved. Count from the pattern's corner.
+- **Shapes cut out of each other lose an area where two lines graze.** Add up what's covered against the picture, and cut again with a nudge too small to see when some is missing (`doc/patterns/midCentury/midCentury.ts`). Round the lines to steps of a power of two first, or a last digit decides whether two that touch also cross.
+- What's laid on ground of its own color is gone. Give it another color there, by the part's number and not by comparing colors.
 - `-0` from a mirrored coordinate reads back from a file as `0`, and "opens as it is" fails. Add `0`.
 - **A mark a quarter turn leaves as it was, but a flip doesn't, can be read as a swastika.** Test for it. Numbers and words too: a generator will find 88 by itself.
 - One shape per mark is slow. Gather by color into few shapes. Glow costs the most per frame.

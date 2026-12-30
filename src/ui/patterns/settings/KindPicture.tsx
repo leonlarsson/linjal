@@ -82,6 +82,7 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				carved: DEFAULT_PATTERN.carved,
 				blackHole: DEFAULT_PATTERN.blackHole,
 				folded: DEFAULT_PATTERN.folded,
+				midCentury: DEFAULT_PATTERN.midCentury,
 				wireframe: {
 					...DEFAULT_PATTERN.wireframe,
 					wear: 0,

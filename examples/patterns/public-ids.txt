@@ -12,6 +12,7 @@ bent-field
 blocks
 board-with-a-hole
 brain-coral
+breakfast-table
 breaking-wave
 breathing-globe
 campfire
@@ -168,6 +169,7 @@ night-bus
 night-crossing
 night-garden
 night-kite
+night-leaves
 night-shift
 night-watch
 no-reception
@@ -194,6 +196,7 @@ passerby
 patchwork-maze
 pebbles
 perihelion
+pink-moon
 planets
 plaster
 plunge
@@ -212,6 +215,7 @@ red-pillar
 red-sector
 red-strings
 riad
+ribbon-candy
 ribbons
 ridge-walk
 ringed-planet
@@ -219,6 +223,7 @@ ripples
 rooftops
 rotor
 round-the-clock
+rumpus-room
 rush-hour
 sea-lantern
 sea-swirls
@@ -242,6 +247,7 @@ solar-wind
 sorbet
 soundcheck
 spiral
+stacking-toys
 star-trails
 stemware
 stepped-hills
@@ -253,6 +259,7 @@ streamers
 sugar-ring
 sun-and-moon
 sundown
+sunny-side
 survey
 sweet-shop
 sweetheart

@@ -1,0 +1,44 @@
+{
+	"name": "Pink Moon",
+	"note": "Blue hills under a large pale moon, all of it drifting a little.",
+	"v": 36,
+	"pattern": {
+		"kind": "midCentury",
+		"angle": 0,
+		"variant": "hills",
+		"seed": 16,
+		"count": 5,
+		"colors": [
+			"#11151f",
+			"#2b3f7a",
+			"#e5e1d8",
+			"#e4572e",
+			"#8d9fd0",
+			"#f0c5b8"
+		]
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0.0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16.0,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

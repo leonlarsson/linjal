@@ -6,6 +6,7 @@ import { EngravingForms, EngravingLights } from "./EngravingLists";
 import { FoldedScreens } from "./FoldedLists";
 import { Ribbons, Rosettes } from "./GuillocheLists";
 import { Hotspots } from "./HeatLists";
+import { MidCenturyCuts, MidCenturyPieces } from "./MidCenturyLists";
 import { LineShapes } from "./OneLineLists";
 import { Tunnels, Warps } from "./OpArtLists";
 import {
@@ -61,6 +62,8 @@ export const PLACED_LISTS = {
 	fluxParts: FluxParts,
 	carvedPillars: CarvedPillars,
 	foldedScreens: FoldedScreens,
+	midCenturyPieces: MidCenturyPieces,
+	midCenturyCuts: MidCenturyCuts,
 	wireThings: WireThings,
 	inkTouches: InkTouches,
 	mapPieces: MapPieces,

@@ -219,6 +219,20 @@ const SECTIONS: (IPlacedSection | IListSection)[] = [
 		inSimple: "section",
 	},
 	{
+		list: "midCenturyPieces",
+		foldId: "mid-century-pieces",
+		keywords: "arch circle half quarter leaf pebble boomerang star hill ribbon place add move",
+		summary: inPicture,
+		inSimple: "section",
+	},
+	{
+		list: "midCenturyCuts",
+		foldId: "mid-century-cuts",
+		keywords: "cut line straight split slide ground background side place add move",
+		summary: inPicture,
+		inSimple: "section",
+	},
+	{
 		list: "foldedScreens",
 		foldId: "folded-screens",
 		keywords: "strip screen panel accordion ring spiral fan wave place add move turn width height",

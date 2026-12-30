@@ -5,6 +5,7 @@ import { movesOf } from "../engraving/engravingLook";
 import { screensAsShown, whyFoldedIsStill } from "../folded/foldedSettings";
 import { patternKindOf } from "../kinds/kinds";
 import { whyNoMapFlow } from "../map/map";
+import { whyMidCenturyIsStill } from "../midCentury/midCenturySettings";
 import { hasLife } from "../pixelLand/pixelDealt";
 import { whyNoSwell } from "../shared/truchet";
 import { thingsAsShown, whyWireframeIsStill } from "../wireframe/wireframeSettings";
@@ -99,6 +100,10 @@ export const whyNoDrift = (settings: TPatternSettings) => {
 export const whyNoFlow = (settings: TPatternSettings) => {
 	if (settings.kind === "folded") {
 		return whyFoldedIsStill(settings);
+	}
+
+	if (settings.kind === "midCentury") {
+		return whyMidCenturyIsStill(settings);
 	}
 
 	if (settings.kind === "wireframe") {

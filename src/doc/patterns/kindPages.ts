@@ -757,6 +757,24 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(32, [101, 104, 113, 121, 127, 118]),
 		related: ["ascii", "dither", "scanlines", "glassLights"],
 	},
+	midCentury: {
+		slug: "mid-century",
+		word: "Mid-century",
+		paragraphs: [
+			"Large flat shapes like cut paper: arches, hills, circles, leaves and ribbons that take a new color wherever they cross.",
+		],
+		examples: [
+			{ id: "sunny-side" },
+			{ id: "pink-moon" },
+			{ id: "ribbon-candy" },
+			{ id: "stacking-toys" },
+			{ id: "rumpus-room" },
+			{ id: "night-leaves" },
+			{ id: "breakfast-table" },
+		],
+		throws: thrownAsOf(36, [12, 44, 2, 18, 28, 48]),
+		related: ["arches", "blobs", "waves", "nuIndustrial"],
+	},
 	folded: {
 		slug: "folded",
 		word: "Folded",

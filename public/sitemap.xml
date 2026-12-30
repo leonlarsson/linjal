@@ -67,6 +67,7 @@
 	<url><loc>https://linjal.app/patterns/folded</loc><image:image><image:loc>https://linjal.app/kind-pages/folded-1920.webp</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/wireframe</loc><image:image><image:loc>https://linjal.app/kind-pages/wireframe-1920.webp</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/marbling</loc><image:image><image:loc>https://linjal.app/kind-pages/marbling-1920.webp</image:loc></image:image></url>
+	<url><loc>https://linjal.app/patterns/mid-century</loc><image:image><image:loc>https://linjal.app/kind-pages/mid-century-1920.webp</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/finishes</loc><image:image><image:loc>https://linjal.app/og-finishes.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/finishes/ascii</loc><image:image><image:loc>https://linjal.app/finish-pages/ascii-1920.webp</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/finishes/pixels</loc><image:image><image:loc>https://linjal.app/finish-pages/pixels-1920.webp</image:loc></image:image></url>
@@ -97,6 +98,7 @@
 	<url><loc>https://linjal.app/patterns/cubes/blocks</loc><image:image><image:loc>https://linjal.app/og-examples/blocks.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/circuit-board/board-with-a-hole</loc><image:image><image:loc>https://linjal.app/og-examples/board-with-a-hole.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/turing/brain-coral</loc><image:image><image:loc>https://linjal.app/og-examples/brain-coral.jpg</image:loc></image:image></url>
+	<url><loc>https://linjal.app/patterns/mid-century/breakfast-table</loc><image:image><image:loc>https://linjal.app/og-examples/breakfast-table.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/light-bars/breaking-wave</loc><image:image><image:loc>https://linjal.app/og-examples/breaking-wave.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/readouts/breathing-globe</loc><image:image><image:loc>https://linjal.app/og-examples/breathing-globe.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/ascii/campfire</loc><image:image><image:loc>https://linjal.app/og-examples/campfire.jpg</image:loc></image:image></url>
@@ -253,6 +255,7 @@
 	<url><loc>https://linjal.app/patterns/pixel-land/night-crossing</loc><image:image><image:loc>https://linjal.app/og-examples/night-crossing.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/botanical/night-garden</loc><image:image><image:loc>https://linjal.app/og-examples/night-garden.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/light-bars/night-kite</loc><image:image><image:loc>https://linjal.app/og-examples/night-kite.jpg</image:loc></image:image></url>
+	<url><loc>https://linjal.app/patterns/mid-century/night-leaves</loc><image:image><image:loc>https://linjal.app/og-examples/night-leaves.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/scanlines/night-shift</loc><image:image><image:loc>https://linjal.app/og-examples/night-shift.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/readouts/night-watch</loc><image:image><image:loc>https://linjal.app/og-examples/night-watch.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/flux/no-reception</loc><image:image><image:loc>https://linjal.app/og-examples/no-reception.jpg</image:loc></image:image></url>
@@ -279,6 +282,7 @@
 	<url><loc>https://linjal.app/patterns/turing/patchwork-maze</loc><image:image><image:loc>https://linjal.app/og-examples/patchwork-maze.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/bubbles/pebbles</loc><image:image><image:loc>https://linjal.app/og-examples/pebbles.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/glass-lights/perihelion</loc><image:image><image:loc>https://linjal.app/og-examples/perihelion.jpg</image:loc></image:image></url>
+	<url><loc>https://linjal.app/patterns/mid-century/pink-moon</loc><image:image><image:loc>https://linjal.app/og-examples/pink-moon.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/dither/planets</loc><image:image><image:loc>https://linjal.app/og-examples/planets.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/engraving/plaster</loc><image:image><image:loc>https://linjal.app/og-examples/plaster.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/chevrons/plunge</loc><image:image><image:loc>https://linjal.app/og-examples/plunge.jpg</image:loc></image:image></url>
@@ -297,6 +301,7 @@
 	<url><loc>https://linjal.app/patterns/map/red-sector</loc><image:image><image:loc>https://linjal.app/og-examples/red-sector.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/flux/red-strings</loc><image:image><image:loc>https://linjal.app/og-examples/red-strings.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/penrose/riad</loc><image:image><image:loc>https://linjal.app/og-examples/riad.jpg</image:loc></image:image></url>
+	<url><loc>https://linjal.app/patterns/mid-century/ribbon-candy</loc><image:image><image:loc>https://linjal.app/og-examples/ribbon-candy.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/weave/ribbons</loc><image:image><image:loc>https://linjal.app/og-examples/ribbons.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/map/ridge-walk</loc><image:image><image:loc>https://linjal.app/og-examples/ridge-walk.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/ascii/ringed-planet</loc><image:image><image:loc>https://linjal.app/og-examples/ringed-planet.jpg</image:loc></image:image></url>
@@ -304,6 +309,7 @@
 	<url><loc>https://linjal.app/patterns/isometric-city/rooftops</loc><image:image><image:loc>https://linjal.app/og-examples/rooftops.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/nu-industrial/rotor</loc><image:image><image:loc>https://linjal.app/og-examples/rotor.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/isometric-city/round-the-clock</loc><image:image><image:loc>https://linjal.app/og-examples/round-the-clock.jpg</image:loc></image:image></url>
+	<url><loc>https://linjal.app/patterns/mid-century/rumpus-room</loc><image:image><image:loc>https://linjal.app/og-examples/rumpus-room.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/isometric-city/rush-hour</loc><image:image><image:loc>https://linjal.app/og-examples/rush-hour.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/glass-lights/sea-lantern</loc><image:image><image:loc>https://linjal.app/og-examples/sea-lantern.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/coral/sea-swirls</loc><image:image><image:loc>https://linjal.app/og-examples/sea-swirls.jpg</image:loc></image:image></url>
@@ -327,6 +333,7 @@
 	<url><loc>https://linjal.app/patterns/color-wash/sorbet</loc><image:image><image:loc>https://linjal.app/og-examples/sorbet.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/ridgelines/soundcheck</loc><image:image><image:loc>https://linjal.app/og-examples/soundcheck.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/dither/spiral</loc><image:image><image:loc>https://linjal.app/og-examples/spiral.jpg</image:loc></image:image></url>
+	<url><loc>https://linjal.app/patterns/mid-century/stacking-toys</loc><image:image><image:loc>https://linjal.app/og-examples/stacking-toys.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/flux/star-trails</loc><image:image><image:loc>https://linjal.app/og-examples/star-trails.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/split-color/stemware</loc><image:image><image:loc>https://linjal.app/og-examples/stemware.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/readouts/stepped-hills</loc><image:image><image:loc>https://linjal.app/og-examples/stepped-hills.jpg</image:loc></image:image></url>
@@ -338,6 +345,7 @@
 	<url><loc>https://linjal.app/patterns/light-bars/sugar-ring</loc><image:image><image:loc>https://linjal.app/og-examples/sugar-ring.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/pixel-land/sun-and-moon</loc><image:image><image:loc>https://linjal.app/og-examples/sun-and-moon.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/rings/sundown</loc><image:image><image:loc>https://linjal.app/og-examples/sundown.jpg</image:loc></image:image></url>
+	<url><loc>https://linjal.app/patterns/mid-century/sunny-side</loc><image:image><image:loc>https://linjal.app/og-examples/sunny-side.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/contours/survey</loc><image:image><image:loc>https://linjal.app/og-examples/survey.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/glass-lights/sweet-shop</loc><image:image><image:loc>https://linjal.app/og-examples/sweet-shop.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/scanlines/sweetheart</loc><image:image><image:loc>https://linjal.app/og-examples/sweetheart.jpg</image:loc></image:image></url>

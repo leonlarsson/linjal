@@ -35,6 +35,7 @@ const NEVER_REPEATS: Partial<Record<TKind, string>> = {
 	flux: "Flux is one picture of light, whose edges never meet.",
 	carved: "It's one stretch of land, whose edges never meet.",
 	blackHole: "It's one stretch of sky, whose edges never meet.",
+	midCentury: "It's composed for one picture, whose edges never meet.",
 	folded: "Its strips stand in one place, whose edges never meet.",
 	wireframe: "It's a view into the distance, whose edges never meet.",
 	marbling: "Ink that's drawn out at one edge knows nothing of the other, so its edges never meet.",

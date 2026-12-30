@@ -72,6 +72,14 @@ import { MAP_PIECE_NAMES } from "../map/map";
 import { MAP_PIECE_SETTINGS, placedMapOf } from "../map/mapSettings";
 import type { TInkTouch } from "../marbling/marblingSchema";
 import { INK_TOUCH_NAMES, INK_TOUCH_SETTINGS, placedTouchesOf } from "../marbling/marblingSettings";
+import type { TMidCenturyPiece } from "../midCentury/midCenturySchema";
+import {
+	MID_CENTURY_CUT_SETTINGS,
+	MID_CENTURY_PIECE_SETTINGS,
+	PIECE_SHAPE_NAMES,
+	placedMidCenturyCutsOf,
+	placedMidCenturyPiecesOf,
+} from "../midCentury/midCenturySettings";
 import {
 	COMPANION_SETTINGS,
 	companionNameOf,
@@ -227,6 +235,11 @@ export const placedListsOf = (settings: TPatternSettings, picture = FULL_HD): IP
 
 		case "folded":
 			return [placedScreensOf(settings)];
+		case "midCentury":
+			return [
+				placedMidCenturyPiecesOf(settings, picture),
+				placedMidCenturyCutsOf(settings, picture),
+			];
 		case "wireframe":
 			return [placedThingsOf(settings)];
 		case "coral":
@@ -383,6 +396,12 @@ const ITEM_LISTS: Record<
 		itemOf: (item) => FILLING_NAMES[(item as TFilling).kind],
 		settings: FILLING_SETTINGS,
 	},
+	"midCentury.pieces": {
+		item: "Shape",
+		itemOf: (item) => PIECE_SHAPE_NAMES[(item as TMidCenturyPiece).shape],
+		settings: MID_CENTURY_PIECE_SETTINGS,
+	},
+	"midCentury.cuts": { item: "Cut", settings: MID_CENTURY_CUT_SETTINGS },
 	"wireframe.things": {
 		item: "Shape",
 		itemOf: (item) => WIRE_SHAPE_NAMES[(item as TWireThing).shape],
