@@ -9,6 +9,7 @@ export const HERO_GRADIENTS = [
 	"green-lights",
 	"bath-time",
 	"nautilus",
+	"jester",
 	"incense",
 	"hot-wire",
 	"quicksilver",
