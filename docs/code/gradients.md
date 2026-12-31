@@ -66,6 +66,7 @@ Each of the two is drawn as light into a picture of its own, and then one more s
 
 Darkened or lit, a color goes on to the next of the gradient's own that's as dark or as light (`tintsOf()`), and never to gray. Multiplying the two, adding them up and bending one by the slope of the other all came out muddy or harsh.
 Randomize gives one now and then, from pairs picked by eye (`PICKED_PAIRS`).
+Many ready-made ones share their first shape's arrangement, so one is called by both of its shapes (`nameOfGradient()`).
 
 One of two shapes takes about 1.2 to 1.9 times as long to draw as one. While it moves it's drawn in half as many looks as this machine keeps up with for one, or smaller (`pace.ts`).
 
