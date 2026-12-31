@@ -323,7 +323,7 @@ export const GradientStage = ({
 			turning.current = null;
 			setDraft(null);
 		}
-	}, [gradient]);
+	}, [whole]);
 	const wheel = (event: WheelEvent) => {
 		const from = turning.current?.made ?? gradient;
 
