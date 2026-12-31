@@ -10,6 +10,14 @@ const kept = (page: Page) =>
 		return link ? JSON.parse(atob(link.replace(/-/g, "+").replace(/_/g, "/"))) : null;
 	});
 
+const undoAll = async (page: Page) => {
+	const undo = page.getByRole("button", { name: "Undo" });
+
+	while (await undo.isEnabled()) {
+		await undo.click();
+	}
+};
+
 test("the start page is there without scripts, and each gradient on it opens in the editor", async ({
 	page,
 	request,
@@ -54,29 +62,36 @@ test("a gradient is pulled by hand and by the keyboard, a step of undo each time
 	await page.keyboard.press("Delete");
 	await expect.poll(async () => (await kept(page))?.bends?.length).toBe(1);
 
+	await undoAll(page);
+	await expect.poll(async () => (await kept(page))?.bends?.length ?? 0).toBe(0);
+});
+
+test("a gradient is stirred, and a drop goes in the middle of the one it's put on", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	const stage = page.getByRole("application", { name: "Gradient" });
+	await expect(stage).toBeVisible();
+	const box = (await stage.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+	const [x, y] = [box.x + box.width * 0.3, box.y + box.height * 0.4];
 	await page.getByRole("button", { name: "Stir", exact: true }).click();
 	await page.mouse.move(x, y);
 	await page.mouse.down();
 	await page.mouse.move(x + 200, y + 40, { steps: 12 });
 	await page.mouse.up();
-	await expect.poll(async () => (await kept(page))?.bends?.[1]?.kind).toBe("stir");
-	expect((await kept(page)).bends[1].path.length).toBeGreaterThan(0);
+	await expect.poll(async () => (await kept(page))?.bends?.[0]?.kind).toBe("stir");
+	expect((await kept(page)).bends[0].path.length).toBeGreaterThan(0);
 
 	// A second press where there's a drop goes in the middle of it.
 	await page.getByRole("button", { name: "Drop", exact: true }).click();
 	await page.mouse.click(x + 300, y + 60);
-	await expect.poll(async () => (await kept(page))?.bends?.length).toBe(3);
+	await expect.poll(async () => (await kept(page))?.bends?.length).toBe(2);
 	await page.mouse.click(x + 303, y + 62);
-	await expect.poll(async () => (await kept(page))?.bends?.length).toBe(4);
-	const [first, second] = (await kept(page)).bends.slice(2);
+	await expect.poll(async () => (await kept(page))?.bends?.length).toBe(3);
+	const [first, second] = (await kept(page)).bends.slice(1);
 	expect([second.kind, second.x, second.y]).toEqual(["drop", first.x, first.y]);
 
-	const undo = page.getByRole("button", { name: "Undo" });
-
-	while (await undo.isEnabled()) {
-		await undo.click();
-	}
-
+	await undoAll(page);
 	await expect.poll(async () => (await kept(page))?.bends?.length ?? 0).toBe(0);
 });
 
