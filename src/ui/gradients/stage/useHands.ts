@@ -17,6 +17,7 @@ import {
 	turnedBy,
 	withBend,
 } from "#/editor/gradients/bends";
+import { carriedBy, drawnOn } from "#/editor/gradients/ribbons";
 import {
 	angleOf,
 	distance,
@@ -85,6 +86,8 @@ interface IHands {
 	onDraft: (draft: TGradient | null) => void;
 	onChange: (gradient: TGradient) => void;
 	onReach: (reach: number, kind: TBendKind) => void;
+	/** How many bends there can be. */
+	most: number;
 	onHeld: (isHeld: boolean) => void;
 	onFull: () => void;
 	onAt: (at: TVec | null) => void;
@@ -111,6 +114,7 @@ export const useHands = (hands: IHands) => {
 
 		return [clientX - (rect?.left ?? 0), clientY - (rect?.top ?? 0)];
 	};
+	const hasRoom = (gradient: TGradient) => !isFull(gradient, now.current.most);
 	const show = (gradient: TGradient) => {
 		draft.current = gradient;
 		now.current.onDraft(gradient);
@@ -126,7 +130,7 @@ export const useHands = (hands: IHands) => {
 		}
 
 		if (!held.bendId) {
-			if (isFull(held.from)) {
+			if (!hasRoom(held.from)) {
 				press.current = null;
 				onFull();
 
@@ -178,6 +182,12 @@ export const useHands = (hands: IHands) => {
 			const far = reachWithin(distance([x, y], [bend.x, bend.y]));
 			onReach(far, "drop");
 			show(withBend(held.from, id, { reach: far }));
+		} else if (tool === "draw") {
+			show(
+				held.part === "whole"
+					? drawnOn(draft.current ?? held.from, id, [x, y])
+					: withBend(held.from, id, carriedBy(bend, by)),
+			);
 		} else if (held.part === "whole" && tool === "stir") {
 			stir(held, bend.reach, [x, y]);
 		} else {
@@ -189,7 +199,7 @@ export const useHands = (hands: IHands) => {
 		const bend = bendOf(from, held.bendId);
 
 		// One stir holds only so long a way: a longer one goes on as the next.
-		if (bend && isWayFull(bend) && !isFull(from)) {
+		if (bend && isWayFull(bend) && hasRoom(from)) {
 			const taken = takenHold(from, [bend.toX, bend.toY], reach, "stir");
 			from = taken.gradient;
 			held.from = from;
@@ -232,7 +242,7 @@ export const useHands = (hands: IHands) => {
 
 		if (turnsWhole()) {
 			press.current = null;
-		} else if (!press.current?.bendId && !isFull(from)) {
+		} else if (!press.current?.bendId && hasRoom(from)) {
 			const taken = takenHold(from, two.middle, reach);
 			from = taken.gradient;
 			onPick(taken.id);
@@ -281,7 +291,7 @@ export const useHands = (hands: IHands) => {
 				: undefined);
 		const place: TVec = under ? [under.toX, under.toY] : at;
 
-		if (isFull(from)) {
+		if (!hasRoom(from)) {
 			onFull();
 		} else {
 			const taken = takenHold(from, place, reach, "drop");

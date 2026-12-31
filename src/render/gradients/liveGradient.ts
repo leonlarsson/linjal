@@ -1,5 +1,6 @@
 import { gazeAt, looksDeep, type TGaze } from "#/doc/gradients/gradientGaze";
 import { countInLoop } from "#/doc/gradients/gradientLoop";
+import { areSameRibbons } from "#/doc/gradients/gradientRibbons";
 import { MOST_SPOTS, type TGradient, type TGradientSpot } from "#/doc/gradients/gradientSchema";
 import type { IHeard } from "#/doc/gradients/gradientSound";
 import { spotsOf } from "#/doc/gradients/gradientSpots";
@@ -360,7 +361,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			const isOther = !target || gradient.shape !== target.shape || gradient.seed !== target.seed;
 
 			if (isOther && target) {
-				engine.holdBefore();
+				engine.holdBefore(!areSameRibbons(target.ribbons, gradient.ribbons));
 				arrived = 0;
 			}
 

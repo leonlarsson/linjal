@@ -1,0 +1,164 @@
+import { nearSizeOf } from "#/doc/gradients/gradientGaze";
+import {
+	type IRibbonsNow,
+	MOST_PLACES,
+	PLACE_ROWS,
+	ribbonPlaces,
+} from "#/doc/gradients/gradientRibbons";
+import type { TGradient } from "#/doc/gradients/gradientSchema";
+import { unitsOf } from "#/doc/gradients/gradientUnits";
+import { wovenOrder } from "#/doc/gradients/gradientWeave";
+import { TAU } from "#/lib/math";
+import type { ISize } from "#/lib/size";
+
+import type { IReadyProgram } from "./programs";
+import { takeProgram } from "./tell";
+import {
+	finishUniformsOf,
+	needsBlur,
+	ribbonUniformsOf,
+	shapeUniformsOf,
+	type TUniforms,
+} from "./uniforms";
+
+/** The units these are looked up in, which nothing else of the engine is. */
+const NEAR_UNIT = 7;
+const LIT_UNIT = 8;
+const PLACES_UNIT = 11;
+const LAID_UNIT = 12;
+
+export interface ILayerPrograms {
+	ribbons: IReadyProgram | null;
+	near: IReadyProgram | null;
+	lamps: IReadyProgram | null;
+}
+
+interface ILayerAsked {
+	gradient: TGradient;
+	/** How large the picture they're over is. */
+	size: ISize;
+	/** How far round the loop it is. */
+	time: number;
+	/** How far it has come out of the one in unit 3. */
+	arrived: number;
+}
+
+/** What comes between the shape and the finish: each is made from the picture in unit 2. */
+export const createLayers = (
+	gl: WebGL2RenderingContext,
+	textureOf: (filter: number, wrap: number) => WebGLTexture,
+	{ format, kind }: { format: number; kind: number },
+) => {
+	const pictureOf = () => ({ texture: textureOf(gl.LINEAR, gl.MIRRORED_REPEAT), size: "" });
+	const near = pictureOf();
+	const lit = pictureOf();
+	let laid = pictureOf();
+	const places = textureOf(gl.NEAREST, gl.CLAMP_TO_EDGE);
+	/** The ribbons whose places the card has, and how they lie. */
+	let known: { ribbons: TGradient["ribbons"]; count: number; lengths: number[] } | null = null;
+
+	const drawInto = (
+		picture: ReturnType<typeof pictureOf>,
+		unit: number,
+		{ width, height }: ISize,
+		buffer: WebGLFramebuffer,
+	) => {
+		gl.activeTexture(gl.TEXTURE0 + unit);
+		gl.bindTexture(gl.TEXTURE_2D, picture.texture);
+
+		if (picture.size !== `${width}x${height}`) {
+			gl.texImage2D(gl.TEXTURE_2D, 0, format, width, height, 0, gl.RGBA, kind, null);
+			picture.size = `${width}x${height}`;
+		}
+
+		gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
+		const { FRAMEBUFFER, COLOR_ATTACHMENT0, TEXTURE_2D } = gl;
+		gl.framebufferTexture2D(FRAMEBUFFER, COLOR_ATTACHMENT0, TEXTURE_2D, picture.texture, 0);
+		gl.viewport(0, 0, width, height);
+	};
+	/** Has the rest drawn from this one, in place of the picture it was made from. */
+	const goOnFrom = ({ texture }: ReturnType<typeof pictureOf>, blurs: boolean) => {
+		gl.activeTexture(gl.TEXTURE2);
+		gl.bindTexture(gl.TEXTURE_2D, texture);
+		const filter = blurs ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR;
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+
+		if (blurs) {
+			gl.generateMipmap(gl.TEXTURE_2D);
+		}
+	};
+	const toldOf = ({ size: { width, height }, time, arrived }: ILayerAsked): TUniforms => ({
+		scene: { by: "whole", values: [2] },
+		before: { by: "whole", values: [3] },
+		arrived: { by: 1, values: [arrived] },
+		whole: { by: 2, values: [width, height] },
+		unit: { by: 1, values: [unitsOf(width, height)] },
+		turn: { by: 1, values: [time * TAU] },
+	});
+	const placed = (ribbons: TGradient["ribbons"]) => {
+		gl.activeTexture(gl.TEXTURE0 + PLACES_UNIT);
+		gl.bindTexture(gl.TEXTURE_2D, places);
+
+		if (known?.ribbons !== ribbons) {
+			const { rows, count, lengths } = ribbonPlaces(ribbons, MOST_PLACES, wovenOrder);
+			const { TEXTURE_2D, RGBA32F, RGBA, FLOAT } = gl;
+			gl.texImage2D(TEXTURE_2D, 0, RGBA32F, MOST_PLACES, PLACE_ROWS, 0, RGBA, FLOAT, rows);
+			known = { ribbons, count, lengths };
+		}
+
+		return known;
+	};
+
+	return {
+		/** Hands over the picture that has the ribbons over it, for another to lay the next ones in. */
+		takeLaid: (other: ReturnType<typeof pictureOf> | null) => {
+			const taken = laid;
+			laid = other ?? pictureOf();
+
+			return taken;
+		},
+		/** Lays the ribbons over the picture. */
+		layRibbons: (
+			program: IReadyProgram,
+			buffer: WebGLFramebuffer,
+			{ ribbons, seen }: IRibbonsNow,
+			asked: ILayerAsked,
+		) => {
+			const { gradient, size } = asked;
+			const { count, lengths } = placed(ribbons);
+			drawInto(laid, LAID_UNIT, size, buffer);
+			takeProgram(gl, program, {
+				...shapeUniformsOf(gradient),
+				...ribbonUniformsOf(ribbons, lengths, seen),
+				...toldOf(asked),
+				ramp: { by: "whole", values: [0] },
+				lattice: { by: "whole", values: [1] },
+				places: { by: "whole", values: [PLACES_UNIT] },
+			});
+			gl.enable(gl.BLEND);
+			gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+			gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count + 1);
+			gl.disable(gl.BLEND);
+			goOnFrom(laid, needsBlur(gradient));
+		},
+		/** Works out how near each part of the picture is. */
+		drawNear: (program: IReadyProgram, buffer: WebGLFramebuffer, asked: ILayerAsked) => {
+			const { gradient, size } = asked;
+			const [width, height] = nearSizeOf(size.width, size.height);
+			drawInto(near, NEAR_UNIT, { width, height }, buffer);
+			takeProgram(gl, program, {
+				...toldOf({ ...asked, size: { width, height } }),
+				depth: finishUniformsOf(gradient).depth,
+			});
+			gl.drawArrays(gl.TRIANGLES, 0, 3);
+		},
+		/** Lights the picture with the gradient's lamps. */
+		lightUp: (program: IReadyProgram, buffer: WebGLFramebuffer, asked: ILayerAsked) => {
+			const { lamps, lampPlaces, lampColors } = finishUniformsOf(asked.gradient);
+			drawInto(lit, LIT_UNIT, asked.size, buffer);
+			takeProgram(gl, program, { ...toldOf(asked), lamps, lampPlaces, lampColors });
+			gl.drawArrays(gl.TRIANGLES, 0, 3);
+			goOnFrom(lit, true);
+		},
+	};
+};

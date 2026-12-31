@@ -155,6 +155,7 @@ export const variationsOfTwo = (one: TGradient, other: TGradient, seed: number):
 				hue: isBetween ? 0 : colored.hue,
 				effects: i < 2 ? shaped.effects : effectsOfBoth(shaped.effects, colored.effects),
 				bends: shaped.bends.length > 0 ? shaped.bends : colored.bends,
+				ribbons: shaped.ribbons.length > 0 ? shaped.ribbons : colored.ribbons,
 			},
 		};
 	});

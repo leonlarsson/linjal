@@ -23,13 +23,14 @@ export const {
 	fromLink: gradientFromLink,
 });
 
-const withoutLists = ({ colors, spots, bends, effects, ...rest }: TGradient) => rest;
+const withoutLists = ({ colors, spots, bends, ribbons, effects, ...rest }: TGradient) => rest;
 
 /** The lists of a gradient whose items hands change one at a time. */
 const listsOf = (gradient: TGradient): Record<string, { id: string }[]> => ({
 	colors: gradient.colors,
 	spots: gradient.spots,
 	bends: gradient.bends,
+	ribbons: gradient.ribbons,
 	lamps: lampsOf(gradient),
 	effects: gradient.effects.map(({ lamps: _lamps, ...effect }) => effect),
 });

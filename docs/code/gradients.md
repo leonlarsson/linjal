@@ -161,6 +161,20 @@ Both come to the same picture, so a film starts over without a jump and a still 
 An edge is smoothed in the picture but not in the light behind it.
 So beside its color is kept how light a place was before that, and an edge gets as much light as it has of its dark side.
 
+### Ribbons
+
+Where: `doc/gradients/gradientRibbons.ts`, `doc/gradients/gradientWeave.ts`, `render/gradients/ribbonShader.ts`, `render/gradients/layers.ts`.
+
+Shining cloth over the picture along a way a hand drew (`ribbons`), up to eight, in the gradient's own colors.
+`ribbonPlaces()` makes places along them, closer together where a way turns, and rounds each corner by how wide the ribbon is.
+The card draws a piece between each two of them, so a ribbon costs only what it covers.
+
+`wovenOrder()` says which piece lies over which, so ribbons that cross go over and under in turn.
+Where there's no room between two crossings to go from over to under, both are the same way: cloth never cuts through cloth.
+
+One that rewinds draws its ribbons and takes them back as it plays, and in a loop each gives way to those of the next (`ribbonsAt()`).
+When another gradient comes in, its ribbons are drawn as those of the last fade.
+
 ### Another shape
 
 1. Add its id at the end of `GRADIENT_SHAPES`, and its entry to `GRADIENT_SHAPE_LIST`.
@@ -187,8 +201,10 @@ The picture fills the page, and the page is tinted by it, by very little (`gradi
 Its tools float over it, its colors lie on a rail under it, and Kind, Colors, Adjust, Effects, Pattern and Size open a shelf over its foot, so what's set is always seen on the picture itself.
 
 Hands are in `stage/useHands.ts`: one finger does what the tool does, two pull, turn and size at once (with Stir, Comb and Move the whole picture).
+Draw lays a ribbon (`editor/gradients/ribbons.ts`), joined by itself where its end comes back to its beginning.
+To hands a ribbon is one more thing to take hold of, as a bend is and a color of a mesh (`editor/gradients/holding.ts`).
 A drag is known only to the stage until it's let go, and is then one step of undo; so is a turn of the wheel.
-All that hands do, the keyboard does: Enter takes hold of the middle, the arrow keys pull, `[` and `]` set the reach, `,` and `.` turn, `-` and `=` size, Delete takes a bend away.
+All that hands do, the keyboard does: Enter takes hold of the middle, the arrow keys pull, `[` and `]` set the reach, `,` and `.` turn, `-` and `=` size, Delete takes away what's in hand. With Draw, Enter lays a ribbon across the picture.
 
 Every ready-made gradient (`readyGradients.json`) has an address, `/gradients/editor#<its id>`, and so has every ready-made loop through a few of them (`readyLoops.ts`).
 

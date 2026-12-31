@@ -1,10 +1,13 @@
 import { stepsUpTo } from "#/doc/gradients/gradientBends";
 import { gazeAt, gazeOfTilt } from "#/doc/gradients/gradientGaze";
 import { alongLoop, zoomedAt } from "#/doc/gradients/gradientLoop";
+import { ribbonPlaces, ribbonsDrawn } from "#/doc/gradients/gradientRibbons";
 import { lookedBack, trailLength } from "#/doc/gradients/gradientTrails";
+import { wovenOrder } from "#/doc/gradients/gradientWeave";
 
 import { createLattice } from "./lattice";
 import { visitorHands } from "./playPageHands";
+import { pageRibbons } from "./playPageRibbons";
 
 /**
  * What a page that plays a gradient needs of the rest, each written into the page as it is.
@@ -22,4 +25,12 @@ export const PLAY_PAGE_PARTS = {
 	handsOf: visitorHands,
 };
 
-export type TPlayPageParts = typeof PLAY_PAGE_PARTS;
+/** What only a page with ribbons on it needs besides. */
+export const RIBBON_PARTS = {
+	lays: pageRibbons,
+	placesOf: ribbonPlaces,
+	orderOf: wovenOrder,
+	drawnOf: ribbonsDrawn,
+};
+
+export type TPlayPageParts = typeof PLAY_PAGE_PARTS & { ribbons?: typeof RIBBON_PARTS };

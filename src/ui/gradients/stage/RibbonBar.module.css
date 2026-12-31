@@ -1,0 +1,27 @@
+.sliders {
+	display: grid;
+	flex: 1;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 20px;
+	min-width: 0;
+}
+
+/* Three short words, and as much of the track as there's room for. */
+.sliders [data-slider-field] {
+	--label-width: 38px;
+}
+
+/* Over the whole track, the room its handle keeps at either end too. */
+.colors {
+	position: absolute;
+	inset: 0 calc(-1 * var(--thumb-inset));
+	border-radius: var(--radius-sm);
+	pointer-events: none;
+}
+
+@media (max-width: 539px) {
+	.sliders {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 4px;
+	}
+}

@@ -14,10 +14,11 @@ import {
 } from "#/editor/gradients/gradientInHand";
 import { gradientFromLink, gradientToLink } from "#/editor/gradients/gradientLink";
 import { tintOf } from "#/editor/gradients/gradientTint";
+import { holdingOf, removalOf } from "#/editor/gradients/holding";
 import { READY_GRADIENTS, readyIn } from "#/editor/gradients/readyGradients";
 import { readyInHash } from "#/editor/gradients/readyLoops";
+import { FIRST_CLOTH } from "#/editor/gradients/ribbons";
 import { saveGradient } from "#/editor/gradients/savedGradients";
-import { spotsInHand, withSpotsInHand } from "#/editor/gradients/spots";
 import { sizeOfWindow } from "#/editor/gradients/windowSize";
 import { singleKeysWork } from "#/editor/keeping/preferences";
 import { arrivedAt, startHistory } from "#/editor/patterns/pictureHistory";
@@ -40,6 +41,7 @@ import { useSong } from "./song/useSong";
 import { FullScreenBar } from "./stage/FullScreenBar";
 import { GradientStage } from "./stage/GradientStage";
 import { LoopStrip } from "./stage/LoopStrip";
+import { RibbonBar } from "./stage/RibbonBar";
 import { ToolBar } from "./stage/ToolBar";
 import { useFullScreen } from "./stage/useFullScreen";
 import type { IPictureBox } from "./stage/useHands";
@@ -144,12 +146,17 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 		stir: 0.34,
 		comb: 0.3,
 		drop: 0.24,
+		draw: 0.17,
 		place: 0.6,
 	});
+	const reachKey = tool === "place" || tool === "draw" ? tool : kindOf(tool);
+	const [cloth, setCloth] = useState(FIRST_CLOTH);
 	const [pickedNow, setPicked] = useState<string | null>(null);
 	// What was picked may be gone since, by an undo.
-	const { bends } = tool === "place" ? spotsInHand(gradient) : gradient;
+	const holding = holdingOf(tool);
+	const { bends } = holding.inHand(gradient);
 	const picked = bends.some(({ id }) => id === pickedNow) ? pickedNow : null;
+	const cleared = tool === "draw" ? "ribbons" : "bends";
 	const [lamp, setLamp] = useState<string | null>(null);
 	const [isPlaying, setIsPlaying] = useState(false);
 	const song = useSong(isPlaying, setIsPlaying);
@@ -375,9 +382,10 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 								room={stage}
 								live={live}
 								tool={tool}
-								reach={reaches[tool === "place" ? tool : kindOf(tool)]}
+								cloth={cloth}
+								reach={reaches[reachKey]}
 								onReach={(reach, kind) =>
-									setReaches({ ...reaches, [tool === "place" ? tool : kind]: reach })
+									setReaches({ ...reaches, [reachKey === tool ? reachKey : kind]: reach })
 								}
 								picked={pickedNow}
 								onPick={pick}
@@ -419,46 +427,46 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 											setPicked(null);
 										}}
 										canPlace={canPlace}
-										removing={
-											tool === "place"
-												? {
-														label: "Remove color",
-														why: !picked
-															? "No color picked"
-															: bends.length < 2
-																? "One is the least"
-																: undefined,
-													}
-												: {
-														label: picked || bends.length < 2 ? "Remove bend" : "Remove last bend",
-														why: bends.length === 0 ? "No bends yet" : undefined,
-													}
-										}
-										bendCount={gradient.bends.length}
+										removing={removalOf(tool, bends.length, picked !== null)}
+										clearing={{
+											label: `Remove all ${cleared}`,
+											why: gradient[cleared].length === 0 ? `No ${cleared} yet` : undefined,
+										}}
 										onRemove={() => {
 											const gone = picked ?? bends.at(-1)?.id;
 
-											if (gone && tool === "place") {
-												setPicture(
-													withSpotsInHand(gradient, withoutBend(spotsInHand(gradient), gone)),
-												);
-											} else if (gone) {
-												setPicture(withoutBend(gradient, gone));
+											if (gone) {
+												const without = withoutBend(holding.inHand(gradient), gone);
+												setPicture(holding.put(gradient, without, cloth));
 											}
 										}}
-										onSmooth={() => setPicture({ ...gradient, bends: [] })}
+										onClear={() => setPicture({ ...gradient, [cleared]: [] })}
 										isPlaying={isPlaying}
 										onPlay={togglePlaying}
 										onFullScreen={enter}
 										onSong={(file) => void song.take(file)}
 										isOpeningSong={song.isOpening}
-										song={
-											<SongBar
-												song={song}
-												gradient={gradient}
-												isPlaying={isPlaying}
-												onGoTo={() => live.current?.goTo(0)}
-											/>
+										over={
+											<>
+												{tool === "draw" && (
+													<RibbonBar
+														gradient={gradient}
+														onChange={setPicture}
+														picked={picked}
+														width={reaches.draw}
+														onWidth={(draw) => setReaches({ ...reaches, draw })}
+														cloth={cloth}
+														onCloth={setCloth}
+													/>
+												)}
+
+												<SongBar
+													song={song}
+													gradient={gradient}
+													isPlaying={isPlaying}
+													onGoTo={() => live.current?.goTo(0)}
+												/>
+											</>
 										}
 										hint={
 											hasPulled || tool !== "pull"

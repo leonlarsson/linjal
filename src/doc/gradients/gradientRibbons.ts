@@ -1,0 +1,286 @@
+import { momentAt } from "./gradientLoop";
+import type { TGradient, TGradientRibbon } from "./gradientSchema";
+import type { wovenOrder } from "./gradientWeave";
+
+/** The most places all ribbons of a picture are drawn from together. */
+export const MOST_PLACES = 512;
+/** How many rows of four numbers there are of those. */
+export const PLACE_ROWS = 3;
+
+type TWay = Pick<TGradientRibbon, "path" | "isClosed" | "width">;
+
+/**
+ * Where ribbons go and how they lie, as `ribbonShader.ts` has it, closest where they bend.
+ * It names nothing outside itself: a web page a gradient is saved as holds this function as it is.
+ */
+export const ribbonPlaces = (ribbons: TWay[], most: number, inOrder: typeof wovenOrder) => {
+	type TPlace = [x: number, y: number];
+	const mix = (from: number, to: number, by: number) => from + (to - from) * by;
+	/** How many places are looked at between two of a way. */
+	const between = 12;
+
+	/** A smooth curve through a way, once what shook in the hand is evened out. */
+	const curveOf = ({ path, isClosed }: TWay) => {
+		const at = (all: TPlace[], i: number) =>
+			isClosed ? all[(i + all.length) % all.length] : all[Math.min(Math.max(i, 0), all.length - 1)];
+		let way = path as TPlace[];
+
+		for (let pass = 0; pass < 2; pass++) {
+			const last = way;
+			way = last.map((place, i) =>
+				!isClosed && (i === 0 || i === last.length - 1)
+					? place
+					: (place.map(
+							(value, axis) => value / 2 + (at(last, i - 1)[axis] + at(last, i + 1)[axis]) / 4,
+						) as TPlace),
+			);
+		}
+
+		const spans = isClosed ? way.length : way.length - 1;
+		const curve: TPlace[] = [];
+
+		for (let i = 0; i < spans * between; i++) {
+			const t = (i % between) / between;
+			const span = Math.floor(i / between);
+			const [a, b, c, d] = [-1, 0, 1, 2].map((by) => at(way, span + by));
+			curve.push(
+				[0, 1].map(
+					(axis) =>
+						b[axis] +
+						(t *
+							(c[axis] -
+								a[axis] +
+								t *
+									(2 * a[axis] -
+										5 * b[axis] +
+										4 * c[axis] -
+										d[axis] +
+										t * (3 * b[axis] - a[axis] - 3 * c[axis] + d[axis])))) /
+							2,
+				) as TPlace,
+			);
+		}
+
+		return [...curve, isClosed ? curve[0] : way[way.length - 1]];
+	};
+
+	/** The same with places as far from each other all along, and its corners as round as it's wide. */
+	const roundedOf = (ribbon: TWay) => {
+		const curve = curveOf(ribbon);
+		const { isClosed, width } = ribbon;
+		const last = curve.length - 1;
+		const far = [0];
+
+		for (let i = 1; i <= last; i++) {
+			far.push(
+				far[i - 1] + Math.hypot(curve[i][0] - curve[i - 1][0], curve[i][1] - curve[i - 1][1]),
+			);
+		}
+
+		let from = 0;
+		let even = curve.map((_, i) => {
+			const goal = (far[last] * i) / last;
+
+			while (from < last - 1 && far[from + 1] < goal) {
+				from++;
+			}
+
+			const by = Math.min((goal - far[from]) / Math.max(far[from + 1] - far[from], 1e-9), 1);
+
+			return [0, 1].map((axis) => mix(curve[from][axis], curve[from + 1][axis], by)) as TPlace;
+		});
+		const most = Math.round((width * 0.9 * last) / Math.max(far[last], 1e-6));
+		const reach = Math.min(most, Math.floor(last / 8));
+
+		for (let pass = 0; pass < 2; pass++) {
+			// Each place becomes the average of those round it, by sums of all up to there.
+			const sums: TPlace[] = [[0, 0]];
+			const lead = isClosed ? reach : 0;
+			const at = (i: number) => (isClosed ? even[(i + last * 2) % last] : even[i]);
+
+			for (let i = -lead; i <= last + lead; i++) {
+				const [x, y] = sums[sums.length - 1];
+				const [px, py] = at(i);
+				sums.push([x + px, y + py]);
+			}
+
+			even = even.map((_, i) => {
+				const side = isClosed ? reach : Math.min(reach, i, last - i);
+				const [before, after] = [sums[i + lead - side], sums[i + lead + side + 1]];
+
+				return [0, 1].map((axis) => (after[axis] - before[axis]) / (side * 2 + 1)) as TPlace;
+			});
+		}
+
+		return even;
+	};
+
+	/** A curve with how far along each place of it is, how much it turns there, and how many are due by then. */
+	const measured = (ribbon: TWay) => {
+		const curve = roundedOf(ribbon);
+		const count = curve.length;
+		const beside = (i: number) =>
+			ribbon.isClosed
+				? curve[(i + count - 1) % (count - 1)]
+				: curve[Math.min(Math.max(i, 0), count - 1)];
+		const far = [0];
+		const due = [0];
+		const turns: number[] = [];
+		const ways: TPlace[] = [];
+
+		for (let i = 0; i < count; i++) {
+			const [before, after] = [beside(i - 3), beside(i + 3)];
+			const [x, y] = curve[i];
+			const [ax, ay, bx, by] = [x - before[0], y - before[1], after[0] - x, after[1] - y];
+			const [one, other] = [Math.hypot(ax, ay), Math.hypot(bx, by)];
+			const isEnd = one < 1e-6 || other < 1e-6;
+			turns.push(
+				isEnd ? 0 : (2 * Math.atan2(ax * by - ay * bx, ax * bx + ay * by)) / (one + other),
+			);
+			const [left, right] = [beside(i - 1), beside(i + 1)];
+			const step = Math.hypot(right[0] - left[0], right[1] - left[1]);
+			const [lastX, lastY] = ways[i - 1] ?? [1, 0];
+			// Where it turns right back, it goes to the side.
+			ways.push(
+				step < 1e-6 ? [-lastY, lastX] : [(right[0] - left[0]) / step, (right[1] - left[1]) / step],
+			);
+
+			if (i > 0) {
+				const by = Math.hypot(x - curve[i - 1][0], y - curve[i - 1][1]);
+				far.push(far[i - 1] + by);
+				due.push(due[i - 1] + Math.sqrt(Math.abs(turns[i]) + 0.6) * by * 8);
+			}
+		}
+
+		return { ribbon, curve, far, due, turns, ways };
+	};
+
+	const all = ribbons.map(measured);
+	const wanted = all.map(({ due }) => Math.max(Math.ceil(due[due.length - 1]), 8));
+	const fits = Math.min((most - 1) / wanted.reduce((sum, count) => sum + count, 1), 1);
+	const places: {
+		at: TPlace;
+		way: TPlace;
+		width: number;
+		far: number;
+		whose: number;
+		isFirst: boolean;
+	}[] = [];
+
+	for (const [whose, { ribbon, curve, far, due, turns, ways }] of all.entries()) {
+		const count = Math.max(Math.floor(wanted[whose] * fits), 2);
+		let i = 0;
+
+		for (let k = 0; k < count; k++) {
+			const goal = (due[due.length - 1] * k) / (count - 1);
+
+			while (i < curve.length - 2 && due[i + 1] < goal) {
+				i++;
+			}
+
+			const by = Math.min((goal - due[i]) / Math.max(due[i + 1] - due[i], 1e-9), 1);
+			const along = (list: number[]) => mix(list[i], list[i + 1], by);
+			const turn = along(turns);
+			const [wayX, wayY] = [0, 1].map((axis) => mix(ways[i][axis], ways[i + 1][axis], by));
+			const length = Math.max(Math.hypot(wayX, wayY), 1e-9);
+			// Wider than the bend it goes round, it would run into itself there.
+			const room = 0.85 / Math.max(Math.abs(turn), 1e-3);
+			places.push({
+				at: [0, 1].map((axis) => mix(curve[i][axis], curve[i + 1][axis], by)) as TPlace,
+				way: [wayX / length, wayY / length],
+				width: (ribbon.width ** -4 + room ** -4) ** -0.25,
+				far: along(far),
+				whose,
+				isFirst: k === 0,
+			});
+		}
+	}
+
+	const besideOf = (i: number, by: number) => {
+		const { whose } = places[i];
+		const beside = places[i + by];
+
+		if (beside?.whose === whose) {
+			return beside;
+		}
+
+		const own = places.filter((place) => place.whose === whose);
+
+		// The last place of a closed one is where its first one is.
+		return ribbons[whose].isClosed ? own[by < 0 ? own.length - 2 : 1] : places[i];
+	};
+
+	// It narrows and widens evenly, however sharp a bend is.
+	for (let pass = 0; pass < 3; pass++) {
+		const widths = places.map(
+			({ width }, i) => width / 2 + (besideOf(i, -1).width + besideOf(i, 1).width) / 4,
+		);
+
+		for (const [i, width] of widths.entries()) {
+			places[i].width = Math.min(width, places[i].width * 1.08);
+		}
+	}
+
+	const starts = places.map((_, i) => i).filter((i) => places[i + 1] && !places[i + 1].isFirst);
+	const order = inOrder(
+		starts.map((i) => {
+			const [{ at, width, far, whose }, next] = [places[i], places[i + 1]];
+			const { ribbon, far: lengths } = all[whose];
+
+			return {
+				from: at,
+				to: next.at,
+				width: Math.max(width, next.width),
+				far,
+				round: ribbon.isClosed ? lengths[lengths.length - 1] : 0,
+				whose,
+			};
+		}),
+	);
+	// A row each of: where it is and which way it goes, how it lies, and the order.
+	const rows = new Float32Array(most * 3 * 4);
+
+	for (const [i, { at, way, width, far, whose }] of places.entries()) {
+		rows.set([...at, ...way], i * 4);
+		rows.set([width, far, whose, 0], (most + i) * 4);
+	}
+
+	for (const [k, piece] of order.entries()) {
+		rows[(most * 2 + k) * 4] = starts[piece];
+	}
+
+	return { rows, count: starts.length, lengths: all.map(({ far }) => far[far.length - 1]) };
+};
+
+/**
+ * How much of its ribbons is drawn at a moment, from their beginning.
+ * They're drawn again as it plays, for one that rewinds, and on the way from one of a loop to the next.
+ * It names nothing outside itself: a web page a gradient is saved as holds this function as it is.
+ */
+export const ribbonsDrawn = (time: number, by: number, rewind: number, areSame: boolean) => {
+	if (by > 0) {
+		// Those of the next wait until the ones before are gone.
+		return areSame ? 1 : Math.abs(1 - by * 2);
+	}
+
+	return 1 - rewind * (0.5 - 0.5 * Math.cos(time * Math.PI * 2));
+};
+
+export const areSameRibbons = (one: TGradientRibbon[], other: TGradientRibbon[]) =>
+	one === other || JSON.stringify(one) === JSON.stringify(other);
+
+/** The ribbons over a gradient at a moment, and how much of each is drawn by then. */
+export interface IRibbonsNow {
+	ribbons: TGradientRibbon[];
+	seen: number;
+}
+
+export const ribbonsAt = (gradient: TGradient, time: number, arrived = 1): IRibbonsNow => {
+	const { from, to, by } = momentAt(gradient, time);
+	const areSame = to !== null && areSameRibbons(from.ribbons, to.ribbons);
+	const rewind = gradient.others.length > 0 ? 0 : gradient.rewind;
+	const seen = ribbonsDrawn(time, by, rewind, areSame) * arrived;
+	const { ribbons } = to && by >= 0.5 ? to : from;
+
+	return { ribbons: seen > 0 ? ribbons : [], seen };
+};

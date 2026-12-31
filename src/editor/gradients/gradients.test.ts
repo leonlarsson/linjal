@@ -24,7 +24,7 @@ import { GRADIENT_SHAPE_LIST } from "#/doc/gradients/gradientShapes";
 import { spotsOf } from "#/doc/gradients/gradientSpots";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { EXAMPLE_GRADIENT } from "#/lib/agentGuide";
-import type { TVec } from "#/lib/math";
+import { TAU, type TVec } from "#/lib/math";
 
 import {
 	bendOf,
@@ -50,6 +50,7 @@ import { inPlaceOf, loopThrough, rowOf, withAnother, withInHand, withoutInHand }
 import { broughtFrom, patternInColorsOf, patternSettingsOf } from "./patternOfGradient";
 import { nameOfGradient, READY_GRADIENTS, readyAsItCame, readyIn } from "./readyGradients";
 import { READY_LOOPS } from "./readyLoops";
+import { drawnOn, FIRST_CLOTH, ribbonsInHand, withRibbonsInHand } from "./ribbons";
 import { spotsInHand, withSpotsInHand } from "./spots";
 import { VARIATION_COUNT, variationsFar, variationsNear, variationsOfTwo } from "./variations";
 
@@ -544,5 +545,42 @@ describe("a step to undo", () => {
 		const more = withColorAt(gradient, 0.5).gradient;
 		expect(changedBetweenGradients(gradient, more)).toHaveLength(1);
 		expect(changedBetweenGradients(more, more)).toEqual([]);
+	});
+});
+
+describe("a ribbon drawn by hand", () => {
+	const plain = READY_GRADIENTS[0].gradient;
+	/** One drawn along a curve, as a hand does that. */
+	const drawnAlong = (curve: (by: number) => TVec, count = 200) => {
+		const { gradient, id } = takenHold(ribbonsInHand(plain), curve(0), 0.1, "stir");
+		const made = Array.from({ length: count }).reduce<TGradient>(
+			(so, _, i) => drawnOn(so, id, curve((i + 1) / count)),
+			gradient,
+		);
+
+		return withRibbonsInHand(plain, made, { tone: 0.3, twist: 0.8 });
+	};
+	const round = (by: number): TVec => [Math.cos(by * TAU), Math.sin(by * TAU)];
+
+	it("is joined where its end comes back to its beginning, and not otherwise", () => {
+		const [ring] = drawnAlong(round).ribbons;
+		expect(ring).toMatchObject({ isClosed: true, width: 0.1, tone: 0.3, twist: 0.8 });
+		expect(drawnAlong((by) => round(by * 0.8)).ribbons[0].isClosed).toBe(false);
+	});
+
+	it("goes on however long it gets", () => {
+		const [long] = drawnAlong((by) => [Math.cos(by * 200), by * 9], 3000).ribbons;
+		expect(long.path[0][1]).toBe(0);
+		expect(long.path[long.path.length - 1][1]).toBe(9);
+	});
+
+	it("goes along when all of it is moved, in hand or not", () => {
+		const drawn = drawnAlong(round);
+		const move = { about: [0, 0] as TVec, by: [0.5, 0] as TVec, turn: 90, times: 2 };
+		const moved = movedWhole(drawn, move);
+		const inHand = withRibbonsInHand(drawn, movedWhole(ribbonsInHand(drawn), move), FIRST_CLOTH);
+		expect(moved.ribbons[0].path[0]).toEqual([0.5, 2]);
+		expect(moved.ribbons[0].width).toBe(0.2);
+		expect(inHand).toEqual(moved);
 	});
 });

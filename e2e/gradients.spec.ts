@@ -336,6 +336,41 @@ test("a gradient moves to a song, still until it's played, and is itself again w
 	expect((await settled(page, 300, 300)).equals(before)).toBe(true);
 });
 
+test("a ribbon is drawn by hand and by the keyboard, and joined where it comes back to its beginning", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	const stage = page.getByRole("application", { name: "Gradient" });
+	await expect(stage).toBeVisible();
+	const box = (await stage.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+	const [x, y] = [box.x + box.width * 0.5, box.y + box.height * 0.4];
+	const ribbonsNow = async () => (await kept(page))?.ribbons ?? [];
+	await page.getByRole("button", { name: "Draw", exact: true }).click();
+	await page.mouse.move(x + 150, y);
+	await page.mouse.down();
+
+	for (let i = 1; i <= 24; i++) {
+		const angle = (i / 24) * Math.PI * 2;
+		await page.mouse.move(x + 150 * Math.cos(angle), y + 120 * Math.sin(angle));
+	}
+
+	await page.mouse.up();
+	await expect.poll(async () => (await ribbonsNow())[0]?.isClosed).toBe(true);
+	expect((await kept(page)).bends ?? []).toEqual([]);
+
+	// The bar has the one just drawn.
+	const [{ tone = 0.5 }] = await ribbonsNow();
+	await page.getByRole("slider", { name: "Color" }).press("ArrowRight");
+	await expect.poll(async () => (await ribbonsNow())[0]?.tone).toBeGreaterThan(tone);
+
+	await stage.press("Enter");
+	await expect.poll(async () => (await ribbonsNow()).length).toBe(2);
+	await page.getByRole("button", { name: "Ribbon 1 of 2" }).press("Delete");
+	await expect.poll(async () => (await ribbonsNow()).length).toBe(1);
+	await undoAll(page);
+	await expect.poll(async () => (await ribbonsNow()).length).toBe(0);
+});
+
 test("a lamp is moved over the picture by hand and by the keyboard, and lights it from there", async ({
 	page,
 }) => {

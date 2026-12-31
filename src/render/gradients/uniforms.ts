@@ -5,6 +5,7 @@ import {
 	MOST_COLORS,
 	MOST_LAMPS,
 	type TGradient,
+	type TGradientRibbon,
 } from "#/doc/gradients/gradientSchema";
 import { spotsOf } from "#/doc/gradients/gradientSpots";
 import { labOf } from "#/lib/color";
@@ -60,6 +61,27 @@ const lampUniformsOf = (gradient: TGradient): TUniforms => {
 		},
 	};
 };
+
+/** What ribbons are told: the color of each, how it turns over, and how much of it is there yet. */
+export const ribbonUniformsOf = (
+	ribbons: TGradientRibbon[],
+	lengths: number[],
+	seen: number,
+): TUniforms => ({
+	ribbonLooks: {
+		by: 4,
+		values: ribbons.flatMap(({ tone, twist }, i) => [tone, twist, seen, lengths[i]]),
+	},
+	// Each is cut from another part of the cloth, and keeps its folds as it's moved.
+	ribbonCuts: {
+		by: 3,
+		values: ribbons.flatMap(({ id, isClosed, path: [[x, y]] }) => [
+			hashToUnit(id) * 40 - x * 0.5,
+			hashToUnit(`${id}y`) * 40 - y * 0.5,
+			isClosed ? 1 : 0,
+		]),
+	},
+});
 
 /** What the finish is told of one. */
 export const finishUniformsOf = (gradient: TGradient): TUniforms => {

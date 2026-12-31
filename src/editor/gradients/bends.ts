@@ -31,12 +31,20 @@ export type TGradientTool =
 	| "stir"
 	| "comb"
 	| "drop"
+	| "draw"
 	| "place"
 	| "move";
 
-/** A color of a mesh is placed as a drop is let fall. */
-export const kindOf = (tool: TGradientTool): TBendKind =>
-	tool === "place" ? "drop" : tool === "stir" || tool === "comb" || tool === "drop" ? tool : "pull";
+/** A color of a mesh is placed as a drop is let fall, and a ribbon goes the way of a stir. */
+const KINDS: Partial<Record<TGradientTool, TBendKind>> = {
+	stir: "stir",
+	comb: "comb",
+	drop: "drop",
+	draw: "stir",
+	place: "drop",
+};
+
+export const kindOf = (tool: TGradientTool): TBendKind => KINDS[tool] ?? "pull";
 
 const REACH = { min: 0.03, max: 3 };
 const GROWTH = { min: 0.2, max: 5 };
@@ -52,7 +60,7 @@ const FARTHEST_FLOW = 0.8;
 const placed = (place: TVec): TVec =>
 	place.map((value) => thousandths(clamp(value, -FARTHEST_PLACE, FARTHEST_PLACE))) as TVec;
 
-export const isFull = ({ bends }: TGradient) => bends.length >= MOST_BENDS;
+export const isFull = ({ bends }: TGradient, most = MOST_BENDS) => bends.length >= most;
 
 export const bendOf = ({ bends }: TGradient, id: string | null) =>
 	bends.find((bend) => bend.id === id);
@@ -233,5 +241,10 @@ export const movedWhole = (
 				reach: reachWithin(bend.reach * grown),
 			};
 		}),
+		ribbons: gradient.ribbons.map((ribbon) => ({
+			...ribbon,
+			path: ribbon.path.map(moved),
+			width: thousandths(clamp(ribbon.width * grown, 0.02, 1)),
+		})),
 	};
 };

@@ -1,7 +1,7 @@
 import { LIGHTNESS, SQUARED } from "./shaderParts";
 
-/** What two of the shaders look the drawn shape up with: how light a color is, and the shape at a place. */
-export const LOOKED_UP = `${SQUARED}${LIGHTNESS}
+/** What a shader that has `sq()` looks the drawn shape up with: how light a color is, and the shape at a place. */
+export const LOOKING_UP = `${LIGHTNESS}
 /**
  * A place of the shape, or of the one it comes out of.
  * Its own share of it is beside its color, for one that opens up inside another.
@@ -21,3 +21,5 @@ vec3 lookedUp(vec2 at, float blur) {
 	return mix(then, come.rgb, right / (left + right));
 }
 `;
+
+export const LOOKED_UP = `${SQUARED}${LOOKING_UP}`;

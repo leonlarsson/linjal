@@ -1,5 +1,6 @@
 import type { IPackedMap } from "./patternMaps";
 import type { TPlayPageParts } from "./playPageParts";
+import type { IPlayedRibbons } from "./playPageRibbons";
 import type { TUniforms } from "./uniforms";
 
 /** One gradient of those a page plays. */
@@ -15,6 +16,8 @@ interface IPlayedOne {
 	steps: number[];
 	shapeUniforms: TUniforms;
 	finishUniforms: TUniforms;
+	/** The ribbons over it; none on a page without any. */
+	ribbons: IPlayedRibbons | null;
 	/** What changes on its way to the next, at so many moments an even step apart. */
 	way: { shape: Record<string, number[]>; finish: Record<string, number[]> }[];
 }
@@ -39,6 +42,8 @@ export interface IPlayedGradient {
 	lamps: string | null;
 	/** What gathers the light it leaves, and what puts that over it, for one with trails. */
 	trails: [string, string] | null;
+	/** What lays out the pieces of ribbons, and their cloth, for one with those. */
+	ribbons: [string, string] | null;
 	/** All the loop goes through, in turn. */
 	all: IPlayedOne[];
 }
@@ -76,18 +81,11 @@ export const playPage = (
 	const use = (program: WebGLProgram) => gl["useProgram"](program);
 	const canLight = gl.getExtension("EXT_color_buffer_float") !== null;
 	const lattice = latticeOf(played.side);
-	const programs = [
-		played.finish,
-		played.bend,
-		...played.shapes,
-		...(played.near ? [played.near] : []),
-		...(played.lamps ? [played.lamps] : []),
-		...(played.trails ?? []),
-	].map((source) => {
+	const programOf = (source: string, corners = played.cover) => {
 		const program = gl.createProgram();
 
 		for (const [kind, text] of [
-			[gl.VERTEX_SHADER, played.cover],
+			[gl.VERTEX_SHADER, corners],
 			[gl.FRAGMENT_SHADER, source],
 		] as const) {
 			const shader = gl.createShader(kind);
@@ -102,7 +100,15 @@ export const playPage = (
 		gl.linkProgram(program);
 
 		return program;
-	});
+	};
+	const [finish, bend] = [programOf(played.finish), programOf(played.bend)];
+	const shapes = played.shapes.map((source) => programOf(source));
+	const near = played.near && programOf(played.near);
+	const lamps = played.lamps && programOf(played.lamps);
+	// Without light past white, what's added to a trail at a time is too little to count.
+	const [gather, together] = (canLight && played.trails ? played.trails : []).map((source) =>
+		programOf(source),
+	);
 	// First the colors, the noise, the picture, the bends and what they come to.
 	// Then the picture that's leaving, what's near, and the picture as it's lit.
 	const textures = [0, 1, 2, 3, 4, 5, 6, 7].map((unit) => {
@@ -144,12 +150,6 @@ export const playPage = (
 			}
 		}
 	};
-	const [finish, bend] = programs;
-	const shapes = programs.slice(2, 2 + played.shapes.length);
-	const near = played.near ? programs[2 + shapes.length] : null;
-	const lamps = played.lamps ? programs[2 + shapes.length + (near ? 1 : 0)] : null;
-	// Without light past white, what's added to a trail at a time is too little to count.
-	const [gather, together] = played.trails && canLight ? programs.slice(-2) : [];
 	/** The light it left, and the picture as it is under that. */
 	const trails = [gl.createTexture(), gl.createTexture()];
 	/** How many times something was added to those since they were begun. */
@@ -270,6 +270,13 @@ export const playPage = (
 		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, count, 1, 0, gl.RGBA, gl.FLOAT, ramp);
 	};
 	const buffer = gl.createFramebuffer();
+	/** How the light in a picture is held. */
+	const [format, kind] = canLight
+		? ([gl.RGBA16F, gl.HALF_FLOAT] as const)
+		: ([gl.RGBA8, gl.UNSIGNED_BYTE] as const);
+	const cloth = played.ribbons && programOf(played.ribbons[1], played.ribbons[0]);
+	const tools = { gl, use, tell, blurs: played.blurs, format, kind, rewind: played.rewind };
+	const ribbons = cloth && parts.ribbons ? parts.ribbons.lays(tools, cloth, parts.ribbons) : null;
 	const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 	let size = "";
 	const sizeOf = (w: number, h: number): TUniforms => ({
@@ -380,17 +387,7 @@ export const playPage = (
 				...(lamps ? [litPicture] : []),
 			]) {
 				gl.activeTexture(gl.TEXTURE0 + unit);
-				gl.texImage2D(
-					gl.TEXTURE_2D,
-					0,
-					canLight ? gl.RGBA16F : gl.RGBA8,
-					wide,
-					high,
-					0,
-					gl.RGBA,
-					canLight ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE,
-					null,
-				);
+				gl.texImage2D(gl.TEXTURE_2D, 0, format, wide, high, 0, gl.RGBA, kind, null);
 			}
 
 			bentFor = null;
@@ -413,9 +410,6 @@ export const playPage = (
 				const most = Math.max(width, height);
 				nearSize = [width, height].map((side) => Math.max(Math.round((side * 320) / most), 2));
 				gl.activeTexture(gl.TEXTURE0 + nearMap);
-				const [format, kind] = canLight
-					? ([gl.RGBA16F, gl.HALF_FLOAT] as const)
-					: ([gl.RGBA8, gl.UNSIGNED_BYTE] as const);
 				gl.texImage2D(gl.TEXTURE_2D, 0, format, nearSize[0], nearSize[1], 0, gl.RGBA, kind, null);
 			}
 		}
@@ -449,6 +443,7 @@ export const playPage = (
 
 		gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
 		gl.viewport(0, 0, wide, high);
+		ribbons?.clear(textures[2]);
 
 		const [own] = told.size.values;
 		const { outer, inner, opened } = zoomOf(own, played.zoom, time);
@@ -539,8 +534,17 @@ export const playPage = (
 		}
 
 		// What leaves trails has both of them in it already.
-		const come = trail === 0 && far > 0 ? far : 1;
-		const arrived = { by: 1 as const, values: [come] };
+		let arrived = { by: 1 as const, values: [trail === 0 && far > 0 ? far : 1] };
+		const isLaid = ribbons?.lay(
+			{ all, shown, time: present },
+			{ scene: textures[2], steps: textures[3], size: [wide, high] },
+			{ ...told, arrived, turn: { by: 1, values: [present * Math.PI * 2] }, ...sizeOf(wide, high) },
+		);
+
+		if (isLaid) {
+			// And so has what lies under ribbons.
+			arrived = { ...arrived, values: [1] };
+		}
 
 		if (near) {
 			const map = textures[nearMap];
