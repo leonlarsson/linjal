@@ -268,7 +268,6 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 			window.removeEventListener("pagehide", keep);
 		};
 	}, [past, gradient, future, linked]);
-	useShapesAhead(gradient, !isPlaying && !isRefused);
 	// Not before what shows it is there to hear.
 	const isUnreadable = useRef(opening.isUnreadable);
 	useEffect(() => {
@@ -309,6 +308,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 		}
 	};
 	const hasDialog = useDialogInFront() !== null;
+	useShapesAhead(gradient, !isPlaying && !isRefused && !hasDialog);
 	useUndoKeys(undo, redo, !hasDialog);
 	useHotkeys(
 		[{ hotkey: "Mod+S", callback: saveKey, options: { meta: { name: "Save the gradient" } } }],

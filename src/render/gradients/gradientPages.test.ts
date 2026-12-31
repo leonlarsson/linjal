@@ -75,4 +75,13 @@ describe("a gradient as a web page", () => {
 		expect(code).toContain("overs: { lays");
 		expect(all[0].way[4].finish.rain[0]).toBeGreaterThan(0);
 	});
+
+	it("has the numbers its shape looks up, as many as the shader has room for", async () => {
+		const { shapes, all } = playedIn(
+			await gradientCode(readyOne("milkweed"), { isStirred: false }),
+		);
+		const [, room] = shapes[0].match(/uniform vec4 known\[(\d+)\]/) ?? [];
+		expect(all[0].shapeUniforms.known.by).toBe(4);
+		expect(all[0].shapeUniforms.known.values).toHaveLength(Number(room) * 4);
+	});
 });

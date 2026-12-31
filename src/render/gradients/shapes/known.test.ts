@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { GRADIENT_SHAPES } from "#/doc/gradients/gradientSchema";
+
 import { chanceBy, withKnown } from "./known";
+
+import { knownBy, shaderOf } from ".";
 
 describe("the numbers of a shape that are the same all over the picture", () => {
 	it("are looked up in the shader, those of a loop one after another", () => {
@@ -43,5 +47,14 @@ describe("the numbers of a shape that are the same all over the picture", () => 
 	it("leave a shape that asks for none as it is", () => {
 		const own = "vec3 shape(vec2 p) { return at(p.x); }";
 		expect(withKnown(own).source).toBe(own);
+	});
+
+	it("are as many as the shader of each shape has room for", () => {
+		for (const shape of GRADIENT_SHAPES) {
+			const [, kind, room] = shaderOf(shape).match(/uniform (float|vec4) known\[(\d+)\]/) ?? [];
+			const { by, values } = knownBy(shape, 7);
+			expect(values, shape).toHaveLength(Number(room ?? 0) * (kind === "vec4" ? 4 : 1));
+			expect(room === undefined || by === (kind === "vec4" ? 4 : 1), shape).toBe(true);
+		}
 	});
 });
