@@ -22,6 +22,45 @@ export const HERO_GRADIENTS = [
 	"tin-foil",
 ];
 
+/** Those as large as four of the others on the start page, each with a picture that's sharp at that size. */
+export const WALL_GRADIENTS = [
+	"dahlia",
+	"curtain-call",
+	"quarry",
+	"paint-water",
+	"headlights",
+	"broken-bottle",
+	"night-train",
+	"squid",
+	"pinwheel",
+	"picnic",
+	"shoelaces",
+	"cherry-pie",
+	"party-favor",
+	"far-side",
+	"tug-of-war",
+	"paper-lanterns",
+	"disco-hills",
+	"tiger-eye",
+	"clear-day",
+	"rock-pool",
+	"glass-bells",
+	"goldfish-bowl",
+	"sugar-paper",
+	"hypnosis",
+	"desert-map",
+	"copper-still",
+	"lit-fuse",
+	"long-swell",
+	"grape-jelly",
+	"foundry",
+	"copper-wire",
+	"plum-jam",
+	"honey",
+	"glowworm",
+	"sea-glass",
+];
+
 export const anyHero = (not?: string) => {
 	const others = HERO_GRADIENTS.filter((id) => id !== not);
 

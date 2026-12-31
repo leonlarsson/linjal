@@ -51,8 +51,7 @@
 }
 
 /* Now and then one is as large as four, so there's something to rest on. */
-.tiles:not([data-few], [data-loops]) > li:nth-child(14n + 1),
-.tiles:not([data-few], [data-loops]) > li:nth-child(14n + 10) {
+.tiles > li[data-large] {
 	grid-row: span 2;
 	grid-column: span 2;
 }

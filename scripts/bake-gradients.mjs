@@ -36,17 +36,23 @@ await page.goto(`${baseURL}/robots.txt`);
 
 const bytesOf = (address) => Buffer.from(address.split(",")[1], "base64");
 
-const { ids, heroes } = await page.evaluate(async () => {
+const { ids, heroes, wall } = await page.evaluate(async () => {
 	const { READY_GRADIENTS } = await import("/src/editor/gradients/readyGradients.ts");
-	const { HERO_GRADIENTS } = await import("/src/editor/gradients/heroGradients.ts");
+	const { HERO_GRADIENTS, WALL_GRADIENTS } = await import("/src/editor/gradients/heroGradients.ts");
 
-	return { ids: READY_GRADIENTS.map(({ id }) => id), heroes: HERO_GRADIENTS };
+	return {
+		ids: READY_GRADIENTS.map(({ id }) => id),
+		heroes: HERO_GRADIENTS,
+		wall: WALL_GRADIENTS,
+	};
 });
 mkdirSync(`${PICTURES}/hero`, { recursive: true });
+mkdirSync(`${PICTURES}/wall`, { recursive: true });
 
 const isWanted = (id) => wanted.length === 0 || wanted.includes(id);
 const work = [
 	...ids.map((id) => ({ id, to: `${id}.webp`, width: 640, height: 400 })),
+	...wall.map((id) => ({ id, to: `wall/${id}.webp`, width: 1600, height: 1000 })),
 	...heroes.map((id) => ({ id, to: `hero/${id}.webp`, width: 2000, height: 1100 })),
 ].filter(({ id }) => isWanted(id));
 
@@ -63,7 +69,7 @@ for (const { to, ...one } of work) {
 		engine.draw(gradient, { width, height, looks, waits: true });
 
 		// A large one is most of what the start page loads.
-		return engine.canvas.toDataURL("image/webp", width > 1000 ? 0.62 : 0.82);
+		return engine.canvas.toDataURL("image/webp", { 640: 0.82, 1600: 0.74 }[width] ?? 0.62);
 	}, one);
 	writeFileSync(`${PICTURES}/${to}`, bytesOf(picture));
 }

@@ -45,7 +45,7 @@ import { GRADIENT_LINK_VERSION, gradientFromLink, gradientToLink } from "./gradi
 import { GRADIENT_PATTERNS } from "./gradientPatterns";
 import { canLoseColor, turnedRound, widestGapIn, withColorAt, withoutColor } from "./gradientStops";
 import { anotherGradient, rearranged, recolored, withShape } from "./gradientThrows";
-import { HERO_GRADIENTS, heroOf } from "./heroGradients";
+import { HERO_GRADIENTS, heroOf, WALL_GRADIENTS } from "./heroGradients";
 import { lampsOf, withAnotherLamp, withLamp, withoutLamp } from "./lamps";
 import { inPlaceOf, loopThrough, rowOf, withAnother, withInHand, withoutInHand } from "./loop";
 import { broughtFrom, patternInColorsOf, patternSettingsOf } from "./patternOfGradient";
@@ -95,6 +95,9 @@ describe("ready-made gradients", () => {
 		expect(new Set(READY_GRADIENTS.map(({ id }) => id)).size).toBe(READY_GRADIENTS.length);
 		expect(new Set(READY_GRADIENTS.map(({ name }) => name)).size).toBe(READY_GRADIENTS.length);
 		expect(READY_GRADIENTS.filter(({ id }) => !existsSync(`public/gradients/${id}.webp`))).toEqual(
+			[],
+		);
+		expect(WALL_GRADIENTS.filter((id) => !existsSync(`public/gradients/wall/${id}.webp`))).toEqual(
 			[],
 		);
 		expect(HERO_GRADIENTS.filter((id) => !existsSync(`public/gradients/hero/${id}.webp`))).toEqual(

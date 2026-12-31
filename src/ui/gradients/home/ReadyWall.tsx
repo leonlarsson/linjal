@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { GRADIENT_SHAPE_LIST, gradientShapeOf } from "#/doc/gradients/gradientShapes";
+import { WALL_GRADIENTS } from "#/editor/gradients/heroGradients";
 import { foundBy, READY_GROUPS, wordsOfReady } from "#/editor/gradients/readyFound";
 import { nameOfGradient, READY_GRADIENTS } from "#/editor/gradients/readyGradients";
 import { READY_LOOPS } from "#/editor/gradients/readyLoops";
@@ -11,7 +12,7 @@ import { useSavedGradients } from "#/editor/gradients/savedGradients";
 import { Button, SearchField } from "../../kit";
 import { NoneFound } from "../../shell/NoneFound";
 import { LoopPicture } from "../LoopPicture";
-import { pictureOfReady } from "../readyPicture";
+import { pictureOfReady, wallPictureOf } from "../readyPicture";
 import { SmallGradient } from "../SmallGradient";
 
 import styles from "./ReadyWall.module.css";
@@ -95,6 +96,7 @@ export const ReadyWall = () => {
 	const [query, setQuery] = useState("");
 	const chosen = READY_GRADIENTS.filter(({ gradient }) => choice.has(gradient));
 	const shown = foundBy(chosen, wordsOfReady, query);
+	const isLarge = (id: string) => shown.length > 6 && WALL_GRADIENTS.includes(id);
 
 	return (
 		<section className={styles.wall} aria-labelledby="ready">
@@ -132,13 +134,17 @@ export const ReadyWall = () => {
 				))}
 			</div>
 
-			<ul className={styles.tiles} data-few={shown.length < 7 || undefined}>
+			<ul className={styles.tiles}>
 				{shown.map(({ id, name, gradient }, i) => (
-					<li key={id}>
+					<li key={id} data-large={isLarge(id) || undefined}>
 						<Link to="/gradients/editor" hash={id} className={styles.tile} draggable={false}>
 							<img
 								className={styles.picture}
 								src={pictureOfReady(id)}
+								{...(isLarge(id) && {
+									srcSet: `${pictureOfReady(id)} 640w, ${wallPictureOf(id)} 1600w`,
+									sizes: "(max-width: 760px) 100vw, (max-width: 1100px) 67vw, 50vw",
+								})}
 								width={640}
 								height={400}
 								alt={`${name}: ${gradientShapeOf(gradient.shape).line.toLowerCase()}`}
