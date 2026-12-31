@@ -101,6 +101,33 @@ test("a loop goes through several gradients, and any of them can be taken in han
 	await expect.poll(async () => (await kept(page))?.others ?? []).toHaveLength(0);
 });
 
+test("the colors of a mesh are put where they're wanted, and a picture becomes one", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	await expect(page.getByRole("button", { name: "Place" })).toBeDisabled();
+	await page.getByRole("button", { name: "Shape", exact: true }).click();
+	await page.getByRole("button", { name: "Mesh", exact: true }).click();
+	await page.keyboard.press("Escape");
+	await expect.poll(async () => (await kept(page))?.shape).toBe("mesh");
+
+	// The first press on one of them writes down where all of them are.
+	const first = page.getByRole("button", { name: /^Color 1 of 10/ });
+	await first.focus();
+	await page.keyboard.press("ArrowRight");
+	await expect.poll(async () => (await kept(page))?.spots?.length).toBe(10);
+	await page.keyboard.press("Delete");
+	await expect.poll(async () => (await kept(page))?.spots?.length).toBe(9);
+
+	await page.getByRole("button", { name: "Shape", exact: true }).click();
+	const chooser = page.waitForEvent("filechooser");
+	await page.getByRole("button", { name: "From a picture…" }).click();
+	await (await chooser).setFiles("public/gradients/dahlia.webp");
+	await expect.poll(async () => (await kept(page))?.spots?.length).toBeGreaterThan(15);
+	await page.getByRole("button", { name: "Undo" }).click();
+	await expect.poll(async () => (await kept(page))?.spots?.length).toBe(9);
+});
+
 test("a gradient is seen through a pattern, which goes to Patterns and back", async ({ page }) => {
 	await page.goto("/gradients/editor#lilac-hills");
 	await page.getByRole("button", { name: "Pattern", exact: true }).click();

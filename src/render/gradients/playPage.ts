@@ -374,7 +374,7 @@ export const playPage = (
 					[2, to],
 				] as const)
 			: ([[2, from]] as const)) {
-			const { seed, stops, stopCount } = one.shapeUniforms;
+			const { seed, stops, stopCount, spots, spotWays, spotCount } = one.shapeUniforms;
 			const shape = shapes[one.shape];
 			const into = textures[unit];
 			gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, into, 0);
@@ -384,6 +384,9 @@ export const playPage = (
 				seed,
 				stops,
 				stopCount,
+				spots,
+				spotWays,
+				spotCount,
 				...sizeOf(wide, high),
 				turn: { by: 1, values: [turn] },
 			});

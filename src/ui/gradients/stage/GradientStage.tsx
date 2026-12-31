@@ -19,6 +19,7 @@ import {
 	withBend,
 	withoutBend,
 } from "#/editor/gradients/bends";
+import { spotsInHand, withSpotsInHand } from "#/editor/gradients/spots";
 import { type TVec } from "#/lib/math";
 import { createLiveGradient, type TLiveGradient } from "#/render/gradients/liveGradient";
 
@@ -61,8 +62,8 @@ interface IGradientStageProps {
 
 /** The gradient itself, to be taken hold of. */
 export const GradientStage = ({
-	gradient,
-	onChange,
+	gradient: whole,
+	onChange: onWhole,
 	box,
 	room,
 	live,
@@ -83,6 +84,11 @@ export const GradientStage = ({
 	const [isHeld, setIsHeld] = useState(false);
 	const [at, setAt] = useState<TVec | null>(null);
 	const [isNear, setIsNear] = useState(false);
+	// The colors of a mesh are taken hold of as drops are, in place of its bends.
+	const isPlacing = tool === "place" && whole.shape === "mesh";
+	const gradient = isPlacing ? spotsInHand(whole) : whole;
+	const wholeOf = (held: TGradient) => (isPlacing ? withSpotsInHand(whole, held) : held);
+	const onChange = (held: TGradient) => onWhole(wholeOf(held));
 	const shown = draft ?? gradient;
 	// What was picked may be gone since, by an undo.
 	const picked = shown.bends.some(({ id }) => id === pickedNow) ? pickedNow : null;
@@ -116,9 +122,14 @@ export const GradientStage = ({
 		};
 	}, []);
 	useEffect(() => live.current?.resize(box.width, box.height), [box.width, box.height]);
-	useEffect(() => live.current?.show(shown), [shown]);
+	useEffect(() => live.current?.show(draft ? wholeOf(draft) : whole), [draft, whole]);
 	useEffect(() => live.current?.hold(isHeld), [isHeld]);
 	useEffect(() => live.current?.play(isPlaying), [isPlaying]);
+	useEffect(() => {
+		if (isPlacing && !isPlaying) {
+			live.current?.comeBack();
+		}
+	}, [isPlacing, isPlaying]);
 
 	const away = useRef(0);
 	const seen = () => {
@@ -128,7 +139,11 @@ export const GradientStage = ({
 	};
 	useEffect(() => () => window.clearTimeout(away.current), []);
 	const sayFull = () =>
-		notify("That's all the bends one can have", "Take one away to make another.", "info");
+		notify(
+			isPlacing ? "That's all the colors a mesh can have" : "That's all the bends one can have",
+			"Take one away to make another.",
+			"info",
+		);
 	const hands = useHands({
 		room,
 		box,
@@ -172,7 +187,7 @@ export const GradientStage = ({
 		return { hotkey, callback, options: { ...options, meta: { name } } };
 	};
 	const remove = () => {
-		if (picked) {
+		if (picked && !(isPlacing && gradient.bends.length < 2)) {
 			onChange(withoutBend(gradient, picked));
 			onPick(null);
 			sheet.current?.focus();
@@ -180,8 +195,8 @@ export const GradientStage = ({
 	};
 	useHotkeys(
 		[
-			keyOf("Delete", "Take the bend away", remove),
-			keyOf("Backspace", "Take the bend away", remove),
+			keyOf("Delete", "Take it away", remove),
+			keyOf("Backspace", "Take it away", remove),
 			keyOf("[", "Reach less far", () => change(({ reach: far }) => ({ reach: far * 0.92 }))),
 			keyOf("]", "Reach farther", () => change(({ reach: far }) => ({ reach: far * 1.08 }))),
 			keyOf(",", "Turn it left", () => change((bend) => turnedBy(bend, 6))),
@@ -346,9 +361,13 @@ export const GradientStage = ({
 			{!isBare && (
 				<BendMarks
 					gradient={shown}
+					name={isPlacing ? "Color" : "Bend"}
 					box={box}
 					picked={picked}
-					isShown={isHeld || (isNear && !(isPlaying && gradient.others.length > 0))}
+					isShown={
+						isHeld ||
+						(isPlacing ? !isPlaying : isNear && !(isPlaying && gradient.others.length > 0))
+					}
 					onTake={take}
 					onPick={onPick}
 				/>

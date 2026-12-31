@@ -1,7 +1,8 @@
 import { countInLoop } from "#/doc/gradients/gradientLoop";
-import type { TGradient } from "#/doc/gradients/gradientSchema";
+import { MOST_SPOTS, type TGradient, type TGradientSpot } from "#/doc/gradients/gradientSchema";
+import { spotsOf } from "#/doc/gradients/gradientSpots";
 import { prefersCalm } from "#/lib/calm";
-import { clamp, mod } from "#/lib/math";
+import { clamp, lerp, mod } from "#/lib/math";
 
 import { isSmallDevice } from "../workers/smallDevice";
 
@@ -41,6 +42,39 @@ const LEAST_FINE = 0.34;
 const LONG_FRAME = 21;
 /** How many frames a picture at rest goes on getting smoother. */
 const LOOKS = 24;
+
+/** A color of a mesh that comes or goes grows from this or shrinks to it, before it's all gone. */
+const LEAST_REACH = 0.02;
+const SPOT_PARTS = ["x", "y", "tone", "reach"] as const;
+
+/** The colors of a mesh on their way to where they're set, and whether they're there. */
+const spotsToward = (from: TGradientSpot[], to: TGradientSpot[], by: number) => {
+	const [now, goals] = [from, to].map((spots) => new Map(spots.map((spot) => [spot.id, spot])));
+	let isThere = true;
+	const ids = [...new Set([...goals.keys(), ...now.keys()])];
+	const spots = ids.flatMap((id) => {
+		const goal = goals.get(id);
+		const start = now.get(id) ?? (goal && { ...goal, reach: LEAST_REACH });
+		const end = goal ?? (start && { ...start, reach: LEAST_REACH });
+
+		if (!start || !end) {
+			return [];
+		}
+
+		const next = { ...end };
+
+		for (const part of SPOT_PARTS) {
+			if (Math.abs(end[part] - start[part]) > 0.0015) {
+				next[part] = lerp(start[part], end[part], by);
+				isThere = false;
+			}
+		}
+
+		return goal || next.reach > LEAST_REACH * 1.2 ? [next] : [];
+	});
+
+	return { spots: isThere ? to : spots.slice(0, MOST_SPOTS), isThere };
+};
 
 /**
  * A gradient on a canvas on the page, which goes from what it was to what it's set to.
@@ -98,6 +132,12 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 				next[key] = shown[key] + way * by;
 				isThere = false;
 			}
+		}
+
+		if (target.shape === "mesh" && shown.shape === "mesh") {
+			const moved = spotsToward(spotsOf(shown), spotsOf(target), by);
+			next.spots = moved.spots;
+			isThere &&= moved.isThere;
 		}
 
 		shown = next;
@@ -224,7 +264,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 				engine.prepare(shape);
 			}
 
-			comesBack = count > 1 && !isPlaying;
+			comesBack = (count > 1 || comesBack) && !isPlaying;
 
 			if (target && isOfLoop && gradient.place !== target.place) {
 				// Another of the same loop is in hand: it's gone round to from where it was.
@@ -271,6 +311,11 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		play: (plays: boolean) => {
 			isPlaying = plays;
 			comesBack &&= !plays;
+			start();
+		},
+		/** Goes back to where the loop begins, which is where a mesh has its colors where they were put. */
+		comeBack: () => {
+			comesBack = true;
 			start();
 		},
 		goTo: (share: number) => {

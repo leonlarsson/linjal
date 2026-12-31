@@ -67,6 +67,23 @@ export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
 		names: { folds: "Stirring", light: "Wet shine" },
 	},
 	{
+		id: "mesh",
+		name: "Mesh",
+		line: "Colors where you put them",
+		throws: {
+			size: [0.8, 1.2],
+			softness: [0.2, 0.9],
+			folds: [0.1, 0.8],
+			detail: [0.1, 0.7],
+			light: [0.1, 0.6],
+			grain: [0.05, 0.25],
+		},
+		suits: ["full", "pale", "deep"],
+		names: { folds: "Waves", light: "Depth" },
+		// Its colors are laid out in the picture as it is, not in another shape's view of it.
+		starts: { size: 1, turn: 0, shiftX: 0, shiftY: 0 },
+	},
+	{
 		id: "ember",
 		name: "Ember",
 		line: "A glowing edge in the dark",

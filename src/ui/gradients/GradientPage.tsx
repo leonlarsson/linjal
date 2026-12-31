@@ -23,6 +23,7 @@ import { gradientFromLink, gradientToLink } from "#/editor/gradients/gradientLin
 import { tintOf } from "#/editor/gradients/gradientTint";
 import { READY_GRADIENTS, readyIn } from "#/editor/gradients/readyGradients";
 import { readyInHash } from "#/editor/gradients/readyLoops";
+import { spotsInHand, withSpotsInHand } from "#/editor/gradients/spots";
 import { sizeOfWindow } from "#/editor/gradients/windowSize";
 import { arrivedAt, startHistory } from "#/editor/patterns/pictureHistory";
 import { forgetHash } from "#/lib/forgetHash";
@@ -43,6 +44,7 @@ import { GradientStage } from "./stage/GradientStage";
 import { LoopStrip } from "./stage/LoopStrip";
 import { ToolBar } from "./stage/ToolBar";
 import type { IPictureBox } from "./stage/useHands";
+import { usePictureDrop } from "./usePictureDrop";
 
 import styles from "./GradientPage.module.css";
 
@@ -158,11 +160,20 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 		goOnFrom,
 	} = useHistoryOf(opening.history, changedBetweenGradients, gradientPage);
 	const [linked, setLinked] = useState(opening.linked);
-	const [tool, setTool] = useState<TGradientTool>("pull");
-	const [reaches, setReaches] = useState({ pull: 0.7, stir: 0.34, comb: 0.3, drop: 0.24 });
+	const canPlace = gradient.shape === "mesh";
+	const [toolPicked, setTool] = useState<TGradientTool>("pull");
+	const tool = toolPicked === "place" && !canPlace ? "pull" : toolPicked;
+	const [reaches, setReaches] = useState({
+		pull: 0.7,
+		stir: 0.34,
+		comb: 0.3,
+		drop: 0.24,
+		place: 0.6,
+	});
 	const [pickedNow, setPicked] = useState<string | null>(null);
 	// What was picked may be gone since, by an undo.
-	const picked = gradient.bends.some(({ id }) => id === pickedNow) ? pickedNow : null;
+	const { bends } = tool === "place" ? spotsInHand(gradient) : gradient;
+	const picked = bends.some(({ id }) => id === pickedNow) ? pickedNow : null;
 	const [isPlaying, setIsPlaying] = useState(false);
 	const [shelf, setShelf] = useState<TGradientShelf | null>(null);
 	const [isAboutOpen, setIsAboutOpen] = useState(false);
@@ -277,6 +288,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 		{ conflictBehavior: "allow" },
 	);
 
+	const { isDropping, dropHandlers } = usePictureDrop(gradient, setPicture);
 	const isAsLinked = linked !== null && gradientToLink(linked) === gradientToLink(gradient);
 	const tint = tintOf(gradient);
 
@@ -293,7 +305,12 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 					/>
 				</div>
 
-				<main ref={main} className={styles.main}>
+				<main
+					ref={main}
+					className={styles.main}
+					data-dropping={isDropping || undefined}
+					{...dropHandlers}
+				>
 					{isRefused ? (
 						<MessageInPlace
 							title="This browser can't draw gradients"
@@ -311,13 +328,17 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 								room={stage}
 								live={live}
 								tool={tool}
-								reach={reaches[kindOf(tool)]}
-								onReach={(reach, kind) => setReaches({ ...reaches, [kind]: reach })}
+								reach={reaches[tool === "place" ? tool : kindOf(tool)]}
+								onReach={(reach, kind) =>
+									setReaches({ ...reaches, [tool === "place" ? tool : kind]: reach })
+								}
 								picked={pickedNow}
 								onPick={pick}
 								isPlaying={isPlaying}
-								// A hand is on one of them, so the loop can't go on to the next.
-								onHeld={() => gradient.others.length > 0 && setIsPlaying(false)}
+								// A hand is on one of them, so the loop can't go on to the next, nor a color sway from it.
+								onHeld={() =>
+									(gradient.others.length > 0 || tool === "place") && setIsPlaying(false)
+								}
 								onRefused={() => setIsRefused(true)}
 							/>
 
@@ -333,12 +354,29 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 									setTool(next);
 									setPicked(null);
 								}}
-								hasPicked={picked !== null}
+								canPlace={canPlace}
+								removing={
+									tool === "place"
+										? {
+												label: "Remove color",
+												why: !picked
+													? "No color picked"
+													: bends.length < 2
+														? "One is the least"
+														: undefined,
+											}
+										: {
+												label: picked || bends.length < 2 ? "Remove bend" : "Remove last bend",
+												why: bends.length === 0 ? "No bends yet" : undefined,
+											}
+								}
 								bendCount={gradient.bends.length}
 								onRemove={() => {
-									const gone = picked ?? gradient.bends.at(-1)?.id;
+									const gone = picked ?? bends.at(-1)?.id;
 
-									if (gone) {
+									if (gone && tool === "place") {
+										setPicture(withSpotsInHand(gradient, withoutBend(spotsInHand(gradient), gone)));
+									} else if (gone) {
 										setPicture(withoutBend(gradient, gone));
 									}
 								}}
@@ -346,7 +384,11 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 								isPlaying={isPlaying}
 								onPlay={togglePlaying}
 								hint={
-									hasPulled ? null : isTouch ? "Drag to pull, two fingers to turn" : "Drag to pull"
+									hasPulled || tool !== "pull"
+										? null
+										: isTouch
+											? "Drag to pull, two fingers to turn"
+											: "Drag to pull"
 								}
 							/>
 						</>
@@ -358,7 +400,14 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 
 					<GradientBar
 						gradient={gradient}
-						onChange={setPicture}
+						onChange={(next) => {
+							// Its colors are there to be put somewhere.
+							if (shelf === "shape" && next.shape === "mesh" && next.spots.length === 0) {
+								setTool("place");
+							}
+
+							setPicture(next);
+						}}
 						shelf={shelf}
 						onShelf={setShelf}
 						windowSize={windowSize}

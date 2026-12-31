@@ -5,7 +5,7 @@ import {
 	type TGradientShape,
 } from "#/doc/gradients/gradientSchema";
 import { GRADIENT_SHAPE_LIST, gradientShapeOf } from "#/doc/gradients/gradientShapes";
-import { clamp, lerp, round } from "#/lib/math";
+import { clamp, lerp, round, seededRandom } from "#/lib/math";
 import { newSeed } from "#/lib/newSeed";
 
 import { withEffect } from "./effects";
@@ -13,19 +13,6 @@ import { GRADIENT_PATTERNS } from "./gradientPatterns";
 import { marbledBy } from "./marbling";
 
 type TChance = () => number;
-
-/** Numbers that look like chance, the same ones each time for a seed. */
-const chanceOf = (seed: number): TChance => {
-	let state = seed >>> 0;
-
-	return () => {
-		state = (state + 0x6d2b79f5) >>> 0;
-		let mixed = Math.imul(state ^ (state >>> 15), state | 1);
-		mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
-
-		return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
-	};
-};
 
 /** How often a new one was stirred or combed. */
 const MARBLED = 0.3;
@@ -78,6 +65,7 @@ const namesOf = ({ colors }: TGradient) => colors.map(({ color }) => color).join
 export const rearranged = (gradient: TGradient, seed = newSeed()): TGradient => ({
 	...gradient,
 	seed,
+	spots: [],
 	shiftX: 0,
 	shiftY: 0,
 });
@@ -85,7 +73,7 @@ export const rearranged = (gradient: TGradient, seed = newSeed()): TGradient => 
 /** The same in other colors. */
 export const recolored = (gradient: TGradient, seed = newSeed()): TGradient => ({
 	...gradient,
-	colors: spreadOut(colorsFor(gradient.shape, chanceOf(seed), namesOf(gradient))),
+	colors: spreadOut(colorsFor(gradient.shape, seededRandom(seed), namesOf(gradient))),
 });
 
 /** A whole new one of the same size: its shape, its colors and every setting. */
@@ -93,7 +81,7 @@ export const anotherGradient = (
 	{ width, height, shape: last }: Pick<TGradient, "width" | "height"> & Partial<TGradient>,
 	seed = newSeed(),
 ): TGradient => {
-	const chance = chanceOf(seed);
+	const chance = seededRandom(seed);
 	const shape = oneOf(
 		GRADIENT_SHAPE_LIST.filter(({ id }) => id !== last),
 		chance,

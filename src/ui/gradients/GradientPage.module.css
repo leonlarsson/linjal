@@ -25,6 +25,18 @@
 	min-height: 0;
 }
 
+/* A picture held over it. */
+.main[data-dropping]::after {
+	position: absolute;
+	inset: 8px;
+	z-index: 1;
+	border: 2px dashed var(--accent);
+	border-radius: var(--radius-md);
+	background: var(--accent-soft);
+	content: "";
+	pointer-events: none;
+}
+
 /* What's out lies over the foot of the picture, so the tools go up with it. */
 .page[data-shelf] .main > :last-child:not(:first-child) {
 	bottom: calc(var(--shelf-height) + 12px);

@@ -27,6 +27,7 @@ export const GRADIENT_SHAPES = [
 	"relief",
 	"pearls",
 	"shell",
+	"mesh",
 ] as const;
 
 export type TGradientShape = (typeof GRADIENT_SHAPES)[number];
@@ -35,6 +36,8 @@ export const MOST_COLORS = 8;
 export const MOST_BENDS = 40;
 /** The most places a stir goes through between its ends. */
 export const MOST_PATH = 120;
+/** The most places a mesh has a color in: a hand takes hold of them as it does of bends. */
+export const MOST_SPOTS = MOST_BENDS;
 /** The most gradients one loop goes through. */
 export const MOST_IN_LOOP = 6;
 
@@ -48,6 +51,18 @@ const GradientColorSchema = z.object({
 });
 
 export type TGradientColor = z.output<typeof GradientColorSchema>;
+
+/** One color of a mesh: where it is, before the picture is moved, turned and sized, and how far it reaches. */
+const GradientSpotSchema = z.object({
+	id: ItemIdSchema,
+	x: z.number().min(-20).max(20),
+	y: z.number().min(-20).max(20),
+	/** Which color: where on the way from dark to light. */
+	tone: share(0.5),
+	reach: z.number().min(0.03).max(3).default(0.6),
+});
+
+export type TGradientSpot = z.output<typeof GradientSpotSchema>;
 
 /**
  * What a hand does to the picture.
@@ -127,6 +142,8 @@ const LOOK = {
 	shape: z.enum(GRADIENT_SHAPES).default("silk"),
 	seed: z.number().int().min(0).max(1e9).default(1),
 	colors: z.array(GradientColorSchema).min(2).max(MOST_COLORS).refine(hasOwnIds, OWN_IDS),
+	/** Where the colors of a mesh are; with none they're laid out by the seed. */
+	spots: z.array(GradientSpotSchema).max(MOST_SPOTS).refine(hasOwnIds, OWN_IDS).default([]),
 	/** How one color becomes the next: evenly to the eye, as light does, or with hardly a blend. */
 	blend: z.enum(["even", "light", "crisp"]).default("even"),
 	/** The view of it: how large, which way up, and how far it was moved. */

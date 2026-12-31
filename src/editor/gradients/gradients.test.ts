@@ -9,11 +9,19 @@ import {
 	stepsUpTo,
 } from "#/doc/gradients/gradientBends";
 import { gradientBetween, momentAt, stepsAt } from "#/doc/gradients/gradientLoop";
-import { rampPixels } from "#/doc/gradients/gradientRamp";
-import { GRADIENT_SHAPES, GradientSchema, MOST_BENDS } from "#/doc/gradients/gradientSchema";
+import { meshOf } from "#/doc/gradients/gradientOfPicture";
+import { colorAt, rampPixels } from "#/doc/gradients/gradientRamp";
+import {
+	GRADIENT_SHAPES,
+	GradientSchema,
+	MOST_BENDS,
+	type TGradient,
+} from "#/doc/gradients/gradientSchema";
 import { GRADIENT_SHAPE_LIST } from "#/doc/gradients/gradientShapes";
+import { spotsOf } from "#/doc/gradients/gradientSpots";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { EXAMPLE_GRADIENT } from "#/lib/agentGuide";
+import type { TVec } from "#/lib/math";
 
 import {
 	bendOf,
@@ -31,12 +39,13 @@ import { seenThrough } from "./gradientBrought";
 import { GRADIENT_LINK_VERSION, gradientFromLink, gradientToLink } from "./gradientLink";
 import { GRADIENT_PATTERNS } from "./gradientPatterns";
 import { canLoseColor, turnedRound, withColorAt, withoutColor } from "./gradientStops";
-import { anotherGradient, rearranged, recolored } from "./gradientThrows";
+import { anotherGradient, rearranged, recolored, withShape } from "./gradientThrows";
 import { HERO_GRADIENTS } from "./heroGradients";
 import { inPlaceOf, loopThrough, rowOf, withAnother, withInHand, withoutInHand } from "./loop";
 import { broughtFrom, patternInColorsOf, patternSettingsOf } from "./patternOfGradient";
 import { nameOfGradient, READY_GRADIENTS, readyAsItCame, readyIn } from "./readyGradients";
 import { READY_LOOPS } from "./readyLoops";
+import { spotsInHand, withSpotsInHand } from "./spots";
 
 const silk = READY_GRADIENTS[0].gradient;
 
@@ -324,5 +333,57 @@ describe("a gradient through a pattern", () => {
 		expect(seen.map((effect) => effect?.pattern)).toEqual(["hexagons", "arches", "arches"]);
 		expect(seen[1]?.amount).toBe(0);
 		expect(withoutEffect(honeycomb, "pattern")).toEqual(silk);
+	});
+});
+
+describe("the colors of a mesh", () => {
+	const mesh: TGradient = { ...withShape(silk, "mesh"), size: 1.5, turn: 30, shiftX: 0.4 };
+
+	it("are laid out by the seed until a hand moves one, wherever the picture was moved to", () => {
+		expect(mesh.spots).toEqual([]);
+		const held = spotsInHand(mesh);
+		const [first] = held.bends;
+		const moved = withSpotsInHand(mesh, withBend(held, first.id, endedAt(first, [0.2, 0.1])));
+		expect(GradientSchema.parse(moved)).toEqual(moved);
+		expect(spotsInHand(moved).bends[0].x).toBeCloseTo(0.2, 2);
+		expect(spotsInHand(moved).bends[0].y).toBeCloseTo(0.1, 2);
+		expect(moved.spots.slice(1).map(({ tone }) => tone)).toEqual(
+			spotsOf(mesh)
+				.slice(1)
+				.map(({ tone }) => tone),
+		);
+	});
+
+	it("go along when all of it is moved, and its bends too", () => {
+		const { gradient: pulled } = takenHold(mesh, [1, 0], 0.5);
+		const by = { about: [0, 0] as TVec, by: [0.3, 0.2] as TVec, turn: 40, times: 1.2 };
+		const moved = withSpotsInHand(pulled, movedWhole(spotsInHand(pulled), by));
+		expect(moved.bends[0].toX).toBeCloseTo(movedWhole(pulled, by).bends[0].toX, 2);
+		expect(moved.bends[0].toY).toBeCloseTo(movedWhole(pulled, by).bends[0].toY, 2);
+
+		for (const [i, { x, y }] of moved.spots.entries()) {
+			expect(x).toBeCloseTo(spotsOf(mesh)[i].x, 1);
+			expect(y).toBeCloseTo(spotsOf(mesh)[i].y, 1);
+		}
+	});
+
+	it("are where they are in a picture", () => {
+		const [width, height] = [32, 32];
+		// Blue on the left, orange on the right.
+		const data = Uint8ClampedArray.from(
+			Array.from({ length: width * height }, (_, i) =>
+				i % width < width / 2 ? [20, 40, 200, 255] : [250, 150, 40, 255],
+			).flat(),
+		);
+		const made = meshOf({ data, width, height }, silk);
+		const colorOf = ({ tone }: { tone: number }) => colorAt({ ...silk, ...made }, tone);
+		expect(made?.colors).toHaveLength(2);
+		expect(new Set(made?.spots.filter(({ x }) => x < 0).map(colorOf))).toEqual(
+			new Set(["#1428c8"]),
+		);
+		expect(new Set(made?.spots.filter(({ x }) => x > 0).map(colorOf))).toEqual(
+			new Set(["#fa9628"]),
+		);
+		expect(meshOf({ data: data.map(() => 255), width, height }, silk)).toBeNull();
 	});
 });

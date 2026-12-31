@@ -479,7 +479,11 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			const now = to ? gradientBetween(from, to, by) : from;
 			const { scene, leaving, before, format } = partsNow();
 			// Two of one shape and seed differ in nothing that isn't halfway already.
-			const isOneShape = !to || (to.shape === from.shape && to.seed === from.seed);
+			const isOneShape =
+				!to ||
+				(to.shape === from.shape &&
+					to.seed === from.seed &&
+					(to.shape !== "mesh" || JSON.stringify(to.spots) === JSON.stringify(from.spots)));
 			const pictures = (
 				isOneShape
 					? [{ into: scene, of: from }]
@@ -487,9 +491,9 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 							{ into: leaving, of: from },
 							{ into: scene, of: to },
 						]
-			).map(({ into, of: { shape, seed, colors } }) => ({
+			).map(({ into, of: { shape, seed, colors, spots } }) => ({
 				into,
-				gradient: { ...now, shape, seed, colors },
+				gradient: { ...now, shape, seed, colors, spots },
 				program: programOf(shape, !!view.waits),
 			}));
 			const finish = programOf("finish", !!view.waits);

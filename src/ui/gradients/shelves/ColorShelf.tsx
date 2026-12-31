@@ -1,13 +1,12 @@
-import { useRef } from "react";
-
 import { GRADIENT_PALETTES, spreadOut } from "#/doc/gradients/gradientColors";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
-import { notify } from "#/editor/asking/toasts";
-import { colorsOfPicture } from "#/editor/gradients/colorsOfPicture";
+import { colorsOfPicture } from "#/editor/gradients/fromPicture";
 import { colorsInOrder, evenlySpread, turnedRound } from "#/editor/gradients/gradientStops";
 
 import { Button, PictureTile, Segmented } from "../../kit";
+import { FromPicture } from "../FromPicture";
 import { SmallGradient } from "../SmallGradient";
+import { notifyNoColors } from "../usePictureDrop";
 
 import type { IGradientShelfProps } from "./shelves";
 
@@ -21,7 +20,6 @@ const BLENDS: { value: TGradient["blend"]; label: string }[] = [
 
 /** Sets of colors, each as this gradient in them, and what else there is to do with those in hand. */
 export const ColorShelf = ({ gradient, onChange }: IGradientShelfProps) => {
-	const file = useRef<HTMLInputElement>(null);
 	const inHand = colorsInOrder(gradient).join();
 	const takeFrom = async (picture: File) => {
 		const colors = await colorsOfPicture(picture);
@@ -29,7 +27,7 @@ export const ColorShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 		if (colors) {
 			onChange({ ...gradient, colors });
 		} else {
-			notify("No colors found in that file", "Try a PNG, a JPEG or a WebP picture.", "error");
+			notifyNoColors();
 		}
 	};
 
@@ -63,24 +61,7 @@ export const ColorShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 					Space evenly
 				</Button>
 
-				<Button size="sm" variant="ghost" icon="image" onClick={() => file.current?.click()}>
-					From a picture…
-				</Button>
-
-				<input
-					ref={file}
-					type="file"
-					accept="image/*"
-					hidden
-					onChange={(event) => {
-						const [picture] = event.target.files ?? [];
-						event.target.value = "";
-
-						if (picture) {
-							void takeFrom(picture);
-						}
-					}}
-				/>
+				<FromPicture size="sm" variant="ghost" onPicture={(picture) => void takeFrom(picture)} />
 			</div>
 
 			<fieldset className={styles.tiles} aria-label="Color sets">

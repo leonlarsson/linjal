@@ -20,10 +20,19 @@ import {
 } from "#/lib/math";
 
 /** What a hand does to the picture where it takes hold of it. */
-export type TGradientTool = "pull" | "twirl" | "swell" | "stir" | "comb" | "drop" | "move";
+export type TGradientTool =
+	| "pull"
+	| "twirl"
+	| "swell"
+	| "stir"
+	| "comb"
+	| "drop"
+	| "place"
+	| "move";
 
+/** A color of a mesh is placed as a drop is let fall. */
 export const kindOf = (tool: TGradientTool): TBendKind =>
-	tool === "stir" || tool === "comb" || tool === "drop" ? tool : "pull";
+	tool === "place" ? "drop" : tool === "stir" || tool === "comb" || tool === "drop" ? tool : "pull";
 
 const REACH = { min: 0.03, max: 3 };
 const GROWTH = { min: 0.2, max: 5 };

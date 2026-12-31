@@ -1,5 +1,6 @@
 import { GRADIENT_EFFECTS, MOST_COLORS, type TGradient } from "#/doc/gradients/gradientSchema";
-import { degToRad } from "#/lib/math";
+import { spotsOf } from "#/doc/gradients/gradientSpots";
+import { degToRad, hashToUnit } from "#/lib/math";
 
 /** What a shader is told, by name: how many numbers go together, and all of them. */
 export type TUniforms = Record<string, { by: 1 | 2 | 3 | 4 | "whole"; values: number[] }>;
@@ -9,6 +10,7 @@ export const shapeUniformsOf = (gradient: TGradient): TUniforms => {
 	const heading = degToRad(gradient.turn);
 	const stops = gradient.colors.slice(0, MOST_COLORS).map(({ at }) => at);
 	const one = (value: number) => ({ by: 1 as const, values: [value] });
+	const spots = gradient.shape === "mesh" ? spotsOf(gradient) : [];
 
 	return {
 		shift: { by: 2, values: [gradient.shiftX, gradient.shiftY] },
@@ -23,6 +25,10 @@ export const shapeUniformsOf = (gradient: TGradient): TUniforms => {
 		film: one(gradient.film),
 		stops: { by: 1, values: stops },
 		stopCount: { by: "whole", values: [stops.length] },
+		spots: { by: 4, values: spots.flatMap(({ x, y, tone, reach }) => [x, y, tone, reach]) },
+		/** Which way each goes as it sways, by what it's called, so the rest stay as they are when one is gone. */
+		spotWays: { by: 1, values: spots.map(({ id }) => hashToUnit(`${gradient.seed}${id}`)) },
+		spotCount: { by: "whole", values: [spots.length] },
 	};
 };
 

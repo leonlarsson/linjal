@@ -50,6 +50,22 @@ As it plays, all of that can be taken back and done again (`rewind`, `rewound()`
 
 Moving the whole (`movedWhole()`) moves the bends too, so what was done stays as it was.
 
+### A mesh
+
+Where: `doc/gradients/gradientSpots.ts`, `gradientOfPicture.ts`, `editor/gradients/spots.ts`, `render/gradients/shapes/mesh.ts`.
+
+A mesh is the one shape whose colors are put somewhere: `spots`, each a place, a tone and how far it reaches.
+With none it's laid out by its seed (`spotsOf()`), until a hand moves one.
+Waves change how far a color goes each way but never where it is, so it stays under its handle.
+
+Place, the tool for them, takes hold of them as if they were drops (`spotsInHand()`), so dragging, sizing and the keyboard are the same code.
+They lie before the picture is moved, turned, sized and bent, and `withSpotsInHand()` puts them back there.
+While they're shown the loop is at its beginning (`comeBack()`), the one moment nothing sways from its place.
+
+**From a picture:** its pixels are gathered into patches by color and place, and each patch is a color of the mesh.
+What's colorful counts for more, or a patch of many colors would come out as mud.
+A picture is picked in the Shape shelf or on the start page, dropped on either page or pasted; it never leaves the browser.
+
 ### Smooth edges
 
 A picture is looked at many times, each a part of a pixel off, and those are averaged (`looks`).

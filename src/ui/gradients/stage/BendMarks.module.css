@@ -73,13 +73,13 @@
 	border: 2px solid #ffffff;
 	border-radius: var(--radius-pill);
 	outline: 1px solid rgb(0 0 0 / 0.45);
-	background: rgb(0 0 0 / 0.35);
+	background: var(--own, rgb(0 0 0 / 0.35));
 	content: "";
 }
 
 .place[aria-pressed="true"]::before {
 	inset: 5px;
-	background: var(--accent);
+	background: var(--own, var(--accent));
 }
 
 .grip::before {

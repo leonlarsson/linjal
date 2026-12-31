@@ -13,13 +13,17 @@ const TOOLS: { value: TGradientTool; label: string; about?: string }[] = [
 	{ value: "stir", label: "Stir" },
 	{ value: "comb", label: "Comb" },
 	{ value: "drop", label: "Drop" },
+	{ value: "place", label: "Place" },
 	{ value: "move", label: "Move", about: "Scroll to zoom" },
 ];
 
 interface IToolBarProps {
 	tool: TGradientTool;
 	onTool: (tool: TGradientTool) => void;
-	hasPicked: boolean;
+	/** Whether the colors of a mesh can be placed. */
+	canPlace: boolean;
+	/** What the bin takes away, and why it can't now. */
+	removing: { label: string; why?: string };
 	bendCount: number;
 	onRemove: () => void;
 	onSmooth: () => void;
@@ -33,7 +37,8 @@ interface IToolBarProps {
 export const ToolBar = ({
 	tool,
 	onTool,
-	hasPicked,
+	canPlace,
+	removing,
 	bendCount,
 	onRemove,
 	onSmooth,
@@ -55,6 +60,8 @@ export const ToolBar = ({
 					variant={tool === value ? "soft" : "ghost"}
 					isActive={tool === value}
 					hint={about}
+					disabledReason={value === "place" && !canPlace ? "Only for Mesh" : undefined}
+					disabled={value === "place" && !canPlace}
 					onClick={() => onTool(value)}
 				>
 					{label}
@@ -64,9 +71,9 @@ export const ToolBar = ({
 			<span className={styles.side}>
 				<IconButton
 					icon="trash"
-					label={hasPicked || bendCount < 2 ? "Remove bend" : "Remove last bend"}
-					disabled={bendCount === 0}
-					about={bendCount === 0 ? "No bends yet" : undefined}
+					label={removing.label}
+					disabled={removing.why !== undefined}
+					about={removing.why}
 					onClick={onRemove}
 				/>
 

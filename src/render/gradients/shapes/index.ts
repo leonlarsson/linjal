@@ -12,6 +12,7 @@ import { FADE } from "./fade";
 import { HAZE } from "./haze";
 import { INK } from "./ink";
 import { MERCURY } from "./mercury";
+import { MESH } from "./mesh";
 import { ORBIT } from "./orbit";
 import { PEARLS } from "./pearls";
 import { PETALS } from "./petals";
@@ -49,6 +50,7 @@ const SHAPES: Record<TGradientShape, string> = {
 	relief: RELIEF,
 	pearls: PEARLS,
 	shell: SHELL,
+	mesh: MESH,
 };
 
 /** The whole shader of a shape. */

@@ -9,8 +9,10 @@ import { loopOfHeroes } from "#/editor/gradients/heroGradients";
 import type { TLiveGradient } from "#/render/gradients/liveGradient";
 
 import { Button } from "../../kit";
+import { FromPicture } from "../FromPicture";
 import { heroPictureOf } from "../readyPicture";
 import { GradientStage } from "../stage/GradientStage";
+import { takePicture, usePictureDrop } from "../usePictureDrop";
 
 import styles from "./Hero.module.css";
 
@@ -55,6 +57,11 @@ export const Hero = ({ sent, gradient, onChange }: IHeroProps) => {
 
 		setIsPlaying(!isPlaying);
 	};
+	const taken = (made: TGradient) => {
+		setHasThrown(true);
+		onChange({ ...made, others: [], place: 0 });
+	};
+	const { isDropping, dropHandlers } = usePictureDrop(gradient, taken);
 	const open = () =>
 		void navigate({
 			to: "/gradients/editor",
@@ -65,7 +72,13 @@ export const Hero = ({ sent, gradient, onChange }: IHeroProps) => {
 
 	return (
 		<section className={styles.hero} aria-labelledby="gradients">
-			<div ref={room} className={styles.room} data-shown={isShown || undefined}>
+			<div
+				ref={room}
+				className={styles.room}
+				data-shown={isShown || undefined}
+				data-dropping={isDropping || undefined}
+				{...dropHandlers}
+			>
 				<img
 					className={styles.still}
 					src={heroPictureOf(sent)}
@@ -128,6 +141,12 @@ export const Hero = ({ sent, gradient, onChange }: IHeroProps) => {
 					>
 						Randomize
 					</Button>
+
+					<FromPicture
+						size="xl"
+						variant="soft"
+						onPicture={(picture) => void takePicture(picture, gradient, taken)}
+					/>
 
 					<Button size="xl" variant="solid" icon="sliders" onClick={open}>
 						Open in editor

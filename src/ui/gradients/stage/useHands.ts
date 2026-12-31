@@ -172,7 +172,7 @@ export const useHands = (hands: IHands) => {
 			);
 		} else if (held.part === "whole" && tool === "swell") {
 			show(withBend(held.from, id, { growth: 2 ** ((held.start[1] - at[1]) / PX_PER_DOUBLE) }));
-		} else if (held.part === "whole" && tool === "drop") {
+		} else if (held.part === "whole" && kindOf(tool) === "drop") {
 			const far = reachWithin(distance([x, y], [bend.x, bend.y]));
 			onReach(far, "drop");
 			show(withBend(held.from, id, { reach: far }));
@@ -266,14 +266,19 @@ export const useHands = (hands: IHands) => {
 	const bendIdInHand = () => press.current?.bendId ?? null;
 	/** A press lets a drop fall, of the size the last one was; on one there is, right in its middle. */
 	const dropAt = ({ from, start, bendId }: IPress) => {
-		const { onChange, onFull, reach } = now.current;
+		const { onChange, onFull, onPick, reach, tool } = now.current;
 		const under = bendOf(from, bendId);
 		const place: TVec = under ? [under.toX, under.toY] : placeOf(start);
 
 		if (isFull(from)) {
 			onFull();
 		} else {
-			onChange(takenHold(from, place, reach, "drop").gradient);
+			const taken = takenHold(from, place, reach, "drop");
+			onChange(taken.gradient);
+
+			if (tool === "place") {
+				onPick(taken.id);
+			}
 		}
 	};
 	const letGo = (time: number) => {
@@ -285,7 +290,10 @@ export const useHands = (hands: IHands) => {
 			onChange(
 				isStirred ? flowedOn(draft.current, held.bendId ?? "", speedOf(held, time)) : draft.current,
 			);
-		} else if (held?.isPress && tool === "drop" && held.part !== "reach" && held.part !== "knob") {
+		} else if (
+			held?.isPress &&
+			(held.part === "whole" ? kindOf(tool) === "drop" : held.part === "place" && tool === "drop")
+		) {
 			dropAt(held);
 		} else if (held?.isPress && held.part === "whole") {
 			onPick(null);
