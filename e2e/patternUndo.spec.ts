@@ -170,7 +170,7 @@ test("in the editor's pattern dialog Ctrl+Z is for the pattern, not the drawing 
 	// Nothing left to undo in it, and still not the drawing's turn.
 	await page.keyboard.press("Control+z");
 	expect(await read(page, (s) => s.past.length)).toBe(steps);
-	await dialog.getByRole("button", { name: "Randomize" }).click();
+	await dialog.getByRole("button", { name: "Random", exact: true }).click();
 	await expect(dialog.getByRole("button", { name: "Undo", exact: true })).toBeEnabled();
 	await dialog.getByRole("button", { name: "Undo", exact: true }).click();
 	await expect.poll(value).toBe(at);
