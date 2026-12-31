@@ -71,7 +71,7 @@ export const carriedAlong = (steps: ArrayLike<number>) => {
 				let goneY = 0;
 
 				// How far it flows is looked up halfway there, which is closed in on.
-				for (let pass = 0; pass < 3; pass++) {
+				for (let pass = 0; pass < 4; pass++) {
 					const offX = fromMidX + goneX / 2;
 					const offY = fromMidY + goneY / 2;
 					const beside = offY * movedX - offX * movedY;
