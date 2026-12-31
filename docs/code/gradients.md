@@ -37,6 +37,7 @@ Each place in it holds the next one's direction too, so `noise()` looks up two p
 Every shape has to be quick without a graphics card too, where a branch saves nothing and only a loop that ends does:
 - **Numbers that are the same all over the picture** are worked out once (`shapes/known.ts`). `chance(4, 480)` and, in a loop, `chanceOf(i, 481, 6)` for one of six become a look at a list. A shape can also hand over what it makes of them, as Plume does.
 - **A shape with several things in it** goes from one that's seen to the next, in a small loop that only looks for it, and draws that one in the loop round it. Front to back, it stops where nothing behind is seen.
+- **Light that's thrown** (`shapes/lens.ts`) goes along some forty rays, and what falls between two of them is worked out at once, which keeps it smooth. Each of the three colors bends a little more than the last.
 - **Without a card** the lattice is in whole floats, which are quicker to look up there; on one, half floats are.
 
 `gradientStudio.ts` draws the small pictures, a few a frame.
@@ -65,7 +66,8 @@ Each of the two is drawn as light into a picture of its own, and then one more s
 - **Melt:** one becomes the other along a wide soft edge that flows, whose way goes by the second's seed.
 
 Darkened or lit, a color goes on to the next of the gradient's own that's as dark or as light (`tintsOf()`), and never to gray. Multiplying the two, adding them up and bending one by the slope of the other all came out muddy or harsh.
-Randomize gives one now and then, from pairs picked by eye (`PICKED_PAIRS`).
+Randomize gives one now and then, from pairs picked by eye (`PICKED_PAIRS`), and a fade, a mesh or a bloom never without one or an effect.
+Many ready-made ones share their first shape's arrangement, so one is called by both of its shapes (`nameOfGradient()`).
 
 One of two shapes takes about 1.2 to 1.9 times as long to draw as one. While it moves it's drawn in half as many looks as this machine keeps up with for one, or smaller (`pace.ts`).
 
@@ -287,13 +289,25 @@ A letter is the places a pen goes through, from the one before it to the next, s
 Capitals are written as small letters, accents stand over their letter, and a sign it doesn't know is a space.
 Another letter is another entry of `LETTERS`: look at it between others, thick and thin, before it's kept.
 
+### Cocoon
+
+Where: `render/gradients/shapes/cocoon.ts`.
+
+Up to five large round bodies, from the farthest to the nearest, each laid over those before it (Count says how many).
+A body has its own light, that comes from about the same side for all of them: its edge is sharp there, with light gathered inside it, and goes off into nothing on the other side.
+All lie in one plane that's bent a little, and each sways by itself.
+
 ### Another shape
 
 1. Add its id at the end of `GRADIENT_SHAPES`, and its entry to `GRADIENT_SHAPE_LIST`.
 2. Write its shader in `render/gradients/shapes/`, and list it in `shapes/index.ts`.
 3. Add a few to `readyGradients.json`, before the extras at its end, and draw their pictures with `node scripts/bake-gradients.mjs <id>`.
 4. Look at a hundred throws of it, wide and tall, and list the best twenty in `PICKED_THROWS`: Randomize gives only those.
-5. Say in `gradientThrows.ts` which of the extras are good on it, and whether one hue or pale colors carry it.
+5. Say in `gradientThrows.ts` which of the extras are good on it, whether one hue or pale colors carry it, and, where only some color sets do it good, which (`ONLY_IN`).
+6. Look at a hundred of what Randomize gives altogether. What's muddy, bare or blotchy has a cause: take that arrangement, color set, effect or pair out.
+
+Delta's streams part round openings (`parted()` in `shapes/delta.ts`): a place's distance across them is taken from the edge of the opening, so they crowd together there and their light adds up.
+Each layer has three, in rows that never run into each other, since a stream would end in the open where two did.
 
 ### The live one
 
@@ -392,7 +406,10 @@ After a change to any of that, look at a sheet of a hundred in turn, and at some
 
 `createRoamPlayer()` plays them, as loops of two (`others`), which is how one gradient becomes the next.
 How far they sway is told apart from how far on the way they are (`swayed`), so each can stay for ten minutes and still move.
-The next one is chosen, and drawn once as small as can be, right after the last has come: a card may take a tenth of a second for a shader's first drawing.
+The next one is chosen and made ready right after the last has come.
+A shader the card doesn't know holds it up twice, as it's put together and as it's first drawn with, by up to a tenth of a second or more, and nothing on the page can go round that.
+So the picture softly comes to rest for it (`HUSHES`), the shaders are made one by one (`prepareBit()`) and drawn with into tiny pictures of their own (`tryOut()`), and then it goes on. While a sound is heard it doesn't rest.
+What was tried out once needs none of that again (`knows()`).
 On the way only one of the two is drawn in each frame (`anew`), so that costs hardly more than one by itself.
 It's never drawn better than with two looks, and a fast screen shows each frame twice, to be left on for an evening.
 

@@ -15,7 +15,6 @@ import {
 } from "#/render/exports/exportLoops";
 import { sheetLayoutOf } from "#/render/exports/exportSpriteSheet";
 import {
-	canExportVideo,
 	defaultFrameRateOf,
 	EXPORT_FORMATS,
 	exportFormatsOf,
@@ -28,6 +27,7 @@ import { lengthOf, startingSizeOf } from "#/render/exports/realSize";
 import { closesOnItself, frameCountOf, secondsOf, spanOf } from "#/render/exports/spans";
 
 import { isSoon, SCALES } from "./exportWords";
+import { useCanExportVideo } from "./useCanExportVideo";
 
 /** The scales offered: a pixel picture's own ones first, so many px of the file for each pixel. */
 const scalesOf = (pixelSize: number | null) =>
@@ -67,6 +67,7 @@ export const useExportChoices = (whole: TDoc, playhead: number, wants?: TWantedE
 	const [pickedPlayback, setPickedPlayback] = useState<TPlayback>();
 	const [wantedLoops, setWantedLoops] = useState<TWantedLoops>({ loops: 1 });
 	const [print, setPrint] = useState(() => startingPrintSettings(whole));
+	const canMakeVideo = useCanExportVideo();
 	// How large a PNG or an SVG says it is: as many px as it has, until a unit is picked.
 	const [realSize, setRealSize] = useState(() => startingSizeOf(whole));
 	const formats = useMemo(() => exportFormatsOf(whole), [whole]);
@@ -113,7 +114,7 @@ export const useExportChoices = (whole: TDoc, playhead: number, wants?: TWantedE
 	const repeatsByItself = format.id === "gif" || format.id === "animatedSvg";
 	const repeats = !playsOnce && (loops > 1 || repeatsByItself);
 	const jumps = useMemo(() => repeats && !closesOnItself(doc, span), [doc, repeats, span]);
-	const isUnavailable = format.id === "video" && !canExportVideo();
+	const isUnavailable = format.id === "video" && !canMakeVideo;
 	const width = Math.max(Math.round(doc.width * scale), 1);
 	const height = Math.max(Math.round(doc.height * scale), 1);
 	const sheet = sheetLayoutOf(doc, span);

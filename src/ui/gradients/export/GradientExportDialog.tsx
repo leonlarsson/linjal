@@ -4,16 +4,12 @@ import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { stagesOf, timeLapseOf } from "#/editor/gradients/timeLapse";
 import { hundredths } from "#/lib/math";
 import { mostLoopsOf } from "#/render/exports/exportLoops";
-import {
-	canExportVideo,
-	canMakeWebp,
-	type TVideoQuality,
-	VIDEO_QUALITIES,
-} from "#/render/exports/formats";
+import { canMakeWebp, type TVideoQuality, VIDEO_QUALITIES } from "#/render/exports/formats";
 import type { ISeenNow } from "#/render/gradients/liveGradient";
 
 import { ExportFields } from "../../export/ExportFields";
 import { QUALITY_HINT } from "../../export/exportWords";
+import { useCanExportVideo } from "../../export/useCanExportVideo";
 import { Dialog, NumberField, SelectField, TabPanel, Tabs } from "../../kit";
 import { SupportLink } from "../../shell/SupportLink";
 import { SmallGradient } from "../SmallGradient";
@@ -200,7 +196,7 @@ export const GradientExportDialog = ({
 	const gifSeconds = lapse?.seconds ?? loopSeconds;
 	const making = useMakingGradient(gradient, seen, onClose);
 	const { progress, isBusy, isCopied, isCopying } = making;
-	const isWithoutVideo = !canExportVideo();
+	const isWithoutVideo = !useCanExportVideo();
 	const setSizes = SET_SIZES.filter(({ value }) => set.sizes.includes(value));
 	const why =
 		format === "video" && isWithoutVideo

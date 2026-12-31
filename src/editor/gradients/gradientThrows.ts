@@ -3,7 +3,6 @@ import {
 	GradientSchema,
 	MOST_COLORS,
 	type TGradient,
-	type TGradientBend,
 	type TGradientColor,
 	type TGradientLamp,
 	type TGradientShape,
@@ -18,7 +17,6 @@ import { newSeed } from "#/lib/newSeed";
 import { arranged, oneOf } from "./arranged";
 import { withEffect } from "./effects";
 import { THROWN_EFFECTS, withThrownEffect } from "./effectThrows";
-import { stirredBy } from "./marbling";
 import { SHAPES_IN_PAIRS, withPickedPair } from "./pickedPairs";
 import { PICKED_THROWS } from "./pickedThrows";
 import { besideIn, reseeded } from "./secondShape";
@@ -51,11 +49,14 @@ const CARRIES_PLAIN: TGradientShape[] = [
 	"whirl",
 	"globe",
 	"cellophane",
+	"cocoon",
+	"delta",
+	"lens",
 ];
 /** How often those are in one hue. */
 const PLAIN = 0.2;
 /** Those that are still a picture in colors that never get dark. */
-const CARRIES_PALE: TGradientShape[] = ["pearls", "dunes", "sheets", "nacre", "cellophane"];
+const CARRIES_PALE: TGradientShape[] = ["pearls", "nacre", "cellophane", "cocoon", "lens"];
 /** Any color can lie beside any other in these, and the darkest beside the lightest is a gray smudge. */
 const WITHOUT_DARKEST: TGradientShape[] = ["mesh", "bloom"];
 /** Colors that go from blue straight to red, and the shapes that are only blotches in them. */
@@ -67,7 +68,157 @@ const WITHOUT_LEAPING: TGradientShape[] = [
 	"cords",
 	"globe",
 	"cellophane",
+	"pool",
+	"smoke",
 ];
+/** Sets that come out gray or brown on nearly every shape: there to be picked, and never thrown. */
+const NEVER_THROWN = ["harbor", "cactus", "champagne", "cinder", "terracotta"];
+/** Sets that end in a strong color, where a light would be flat, and the shapes without one. */
+const ENDING_STRONG = ["paradise", "beach-bar", "tropics", "citrus"];
+const WITHOUT_LIGHTS: TGradientShape[] = [
+	"fade",
+	"mesh",
+	"bloom",
+	"shore",
+	"ink",
+	"dunes",
+	"sheets",
+	"pleats",
+	"nacre",
+	"drape",
+];
+/** Those that are too bare or too hard, too often, to come unasked. */
+const NEVER_COMING: TGradientShape[] = ["carafe", "ink"];
+/** Any white in these is a large bare patch. */
+const WITHOUT_WHITE: TGradientShape[] = ["fade", "mesh", "bloom", "ink"];
+const WHITE = 0.93;
+/** The only sets for shapes that are choosy, picked by eye. */
+const ONLY_IN: Partial<Record<TGradientShape, string[]>> = {
+	veil: ["skylark", "hydrangea", "bubblegum", "fiesta", "arcade"],
+	cellophane: [
+		"fiesta",
+		"bazaar",
+		"midnight-oil",
+		"ultraviolet",
+		"volcano",
+		"firefly",
+		"northern",
+		"nightclub",
+		"skylark",
+		"afterglow",
+		"electric",
+		"spice-market",
+		"hydrangea",
+		"bubblegum",
+		"starling",
+		"vineyard",
+	],
+	fade: [
+		"fiesta",
+		"paradise",
+		"tropics",
+		"arcade",
+		"primaries",
+		"signal",
+		"nightclub",
+		"midnight-oil",
+		"electric",
+		"ultraviolet",
+		"starling",
+		"wildfire",
+		"volcano",
+		"riviera",
+		"afterglow",
+		"hothouse",
+		"snapdragon",
+	],
+	ink: [
+		"tropics",
+		"paradise",
+		"fiesta",
+		"bubblegum",
+		"arcade",
+		"sundown",
+		"skylark",
+		"hydrangea",
+		"spice-market",
+	],
+	mercury: [
+		"volcano",
+		"wildfire",
+		"hothouse",
+		"electric",
+		"marigold",
+		"afterglow",
+		"snapdragon",
+		"violet-hour",
+		"deep-sea",
+		"garnet",
+		"nightclub",
+	],
+	mesh: [
+		"ultraviolet",
+		"vineyard",
+		"starling",
+		"electric",
+		"signal",
+		"nightclub",
+		"midnight-oil",
+		"snapdragon",
+		"hothouse",
+		"firefly",
+		"fiesta",
+		"primaries",
+		"arcade",
+		"afterglow",
+		"northern",
+	],
+	bloom: [
+		"arcade",
+		"fiesta",
+		"primaries",
+		"bubblegum",
+		"tropics",
+		"paradise",
+		"ultraviolet",
+		"nightclub",
+		"electric",
+		"starling",
+		"midnight-oil",
+		"signal",
+	],
+	dunes: [
+		"fiesta",
+		"arcade",
+		"primaries",
+		"spice-market",
+		"sundown",
+		"mango",
+		"tropics",
+		"paradise",
+		"beach-bar",
+		"hydrangea",
+		"grapefruit",
+		"bubblegum",
+	],
+	nacre: [
+		"bubblegum",
+		"skylark",
+		"hydrangea",
+		"starling",
+		"vineyard",
+		"dragonfly",
+		"ultraviolet",
+		"opaline",
+		"sweet-pea",
+		"candyfloss",
+		"peacock",
+		"northern",
+		"paradise",
+		"beach-bar",
+	],
+	shore: ["paradise", "fiesta", "arcade", "primaries", "tropics", "sundown", "skylark"],
+};
 /** Those whose light can play in the colors of the rainbow, and how often it does. */
 const SHINES: TGradientShape[] = [
 	"drape",
@@ -80,11 +231,14 @@ const SHINES: TGradientShape[] = [
 	"gleam",
 	"whirl",
 	"cellophane",
+	"cocoon",
+	"delta",
 ];
 const RAINBOW = 0.15;
-/** Soft ones, which are more of a picture with something over them. */
+/** Soft ones, which are much alike. */
 const SOFT: TGradientShape[] = ["fade", "mesh", "bloom", "shore"];
-/** How often another shape comes in the place of one of those. */
+/** Those that come half as often as the rest, and how often another takes their place. */
+const SELDOM_THROWN: TGradientShape[] = [...SOFT, "mercury"];
 const SELDOM = 0.5;
 /** How often one goes into itself as it plays, or now and then out of itself. */
 const ZOOMING = 0.35;
@@ -122,15 +276,23 @@ const colorsFor = (
 		return anyOf((fitting.length > 0 ? fitting : round).map(({ colors }) => colors));
 	}
 
+	const only = ONLY_IN[shape];
 	const isPlain = CARRIES_PLAIN.includes(shape) && chance() < PLAIN;
 	const first = WITHOUT_DARKEST.includes(shape) ? 1 : 0;
 	const fitting = GRADIENT_PALETTES.filter(
 		(one) =>
-			suits.includes(one.range) &&
-			one.isPlain === isPlain &&
-			(one.range !== "pale" || CARRIES_PALE.includes(shape)) &&
+			(only?.includes(one.id) ?? suits.includes(one.range)) &&
+			(only || one.isPlain === isPlain) &&
+			(only || one.range !== "pale" || CARRIES_PALE.includes(shape)) &&
+			!NEVER_THROWN.includes(one.id) &&
+			!(ENDING_STRONG.includes(one.id) && !WITHOUT_LIGHTS.includes(shape)) &&
 			!(LEAPING.includes(one.id) && WITHOUT_LEAPING.includes(shape)),
-	).map(({ colors }) => roundKept(spreadOut(colors.slice(first)), kept));
+	).map(({ colors }) => {
+		const hasWhite =
+			WITHOUT_WHITE.includes(shape) && lightnessOf(colors[colors.length - 1]) > WHITE;
+
+		return roundKept(spreadOut(colors.slice(first, hasWhite ? -1 : undefined)), kept);
+	});
 
 	return anyOf(
 		kept.length > 0
@@ -241,14 +403,6 @@ interface IExtra {
 	add: (gradient: TGradient, chance: TChance) => TGradient;
 }
 
-/** Bends that are made as it plays, and taken back again. */
-const withBends = (gradient: TGradient, bends: TGradientBend[]): TGradient => ({
-	...gradient,
-	bends,
-	rewind: 1,
-	zoom: 0,
-});
-
 /** Ribs wide enough to see what each of them bends. */
 const ofGlass = (chance: TChance) => ({
 	amount: round(lerp(0.45, 0.75, chance()), 2),
@@ -258,17 +412,12 @@ const ofGlass = (chance: TChance) => ({
 /** What a new one can have over it, at the most one of them. */
 const EXTRAS: IExtra[] = [
 	{
-		on: ["fade", "mesh", "ink", "shore"],
-		often: 1,
-		add: (gradient, chance) => withBends(gradient, stirredBy(chance)),
-	},
-	{
-		on: ["fade", "mesh", "bloom", "ink", "ember", "orbit", "drape", "mercury", "smoke"],
+		on: ["fade", "orbit", "gleam"],
 		often: 1,
 		add: (gradient, chance) => withEffect(gradient, "flutes", ofGlass(chance)),
 	},
 	{
-		on: ["orbit", "beams", "strands", "ember"],
+		on: ["orbit"],
 		often: 0.6,
 		add: (gradient, chance) =>
 			withEffect({ ...gradient, sway: round(lerp(0.5, 1, chance()), 2) }, "trails", {
@@ -277,23 +426,13 @@ const EXTRAS: IExtra[] = [
 			}),
 	},
 	{
-		on: ["mercury", "pleats", "drape", "dunes", "whirl", "globe"],
+		on: ["mercury", "pleats", "drape", "dunes", "whirl", "globe", "delta"],
 		often: 0.9,
 		add: (gradient, chance) =>
 			withEffect(gradient, "lamps", {
 				amount: round(lerp(0.6, 0.85, chance()), 2),
 				size: round(lerp(0.4, 0.8, chance()), 2),
 				lamps: twoLamps(chance),
-			}),
-	},
-	{
-		on: ["mesh", "fade", "bloom", "shore", "haze", "ink"],
-		often: 1.4,
-		add: (gradient, chance) =>
-			withEffect(gradient, "streaks", {
-				amount: round(lerp(0.45, 0.95, chance()), 2),
-				size: round(lerp(0.3, 0.75, chance()), 2),
-				angle: Math.round(lerp(-90, 90, chance())),
 			}),
 	},
 	{
@@ -307,8 +446,8 @@ const EXTRAS: IExtra[] = [
 			}),
 	},
 	{
-		on: ["fade", "mesh", "ember", "bloom", "ink"],
-		often: 0.7,
+		on: ["ember"],
+		often: 0.4,
 		add: (gradient, chance) =>
 			withEffect({ ...gradient, grain: 0 }, "dither", {
 				amount: round(lerp(0.45, 0.8, chance()), 2),
@@ -334,10 +473,12 @@ const EXTRAS: IExtra[] = [
 
 /** How often there's nothing over it, beside those. */
 const NOTHING = 3;
+/** Too plain to be a picture with nothing over them. */
+const NEVER_BARE: TGradientShape[] = ["fade", "mesh", "bloom"];
 
 const withExtra = (gradient: TGradient, chance: TChance) => {
 	const fitting = EXTRAS.filter(({ on }) => on.includes(gradient.shape));
-	const none = SOFT.includes(gradient.shape) ? NOTHING / 3 : NOTHING;
+	const none = NEVER_BARE.includes(gradient.shape) ? 0 : NOTHING;
 	let left = chance() * fitting.reduce((sum, { often }) => sum + often, none);
 
 	for (const { often, add } of fitting) {
@@ -362,9 +503,11 @@ export const anotherGradient = (
 	seed = newSeed(),
 ): TGradient => {
 	const chance = seededRandom(seed);
-	const others = SMOOTH_SHAPES.map(({ id }) => id).filter((id) => id !== last);
+	const others = SMOOTH_SHAPES.map(({ id }) => id).filter(
+		(id) => id !== last && !NEVER_COMING.includes(id),
+	);
 	const first = oneOf(others, chance);
-	const shape = SOFT.includes(first) && chance() < SELDOM ? oneOf(others, chance) : first;
+	const shape = SELDOM_THROWN.includes(first) && chance() < SELDOM ? oneOf(others, chance) : first;
 	const zoom =
 		chance() < ZOOMING ? round(lerp(0.25, 0.7, chance()), 2) * (chance() < 0.75 ? 1 : -1) : 0;
 	const made = GradientSchema.parse({

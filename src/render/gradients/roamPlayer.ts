@@ -38,8 +38,12 @@ const STARTS = 0.4;
 const LEAST_BETWEEN = 9;
 /** The best way it's drawn as it plays (`createPace()`): it has all evening, and needn't warm the room. */
 const BEST_WAY = 3;
-/** How large shapes are drawn against the picture where only the drawing itself counts. */
-const SMALLEST = 0.02;
+/** How wide the next one is drawn where only the drawing itself counts, in pixels. */
+const TINY = 48;
+/** How long the picture goes on between two things that are done for the next one, in seconds. */
+const BREATHES = 0.05;
+/** How long it takes to come to rest for that, and to go on after it, in seconds. */
+const HUSHES = 0.8;
 /** How many frames one at rest goes on getting smoother. */
 const LOOKS = 24;
 
@@ -109,7 +113,12 @@ export const createRoamPlayer = (
 	let size = { width: 1, height: 1 };
 	let now: IShown = { gradient: alone(first), age: 0 };
 	let next: IShown | null = null;
-	let isReady = false;
+	/** How much of it was tried out: on the way there, and by itself. */
+	let tried = 0;
+	let sinceBit = 0;
+	/** Whether the card has never drawn all of the next one, and how far it has come to rest for that, 0 to 1. */
+	let isNew = false;
+	let hush = 0;
 	/** How far it has gone over into the next, 0 to 1. */
 	let crossed = 0;
 	/** How long the one that's there has been, since it came. */
@@ -147,26 +156,43 @@ export const createRoamPlayer = (
 		...lookedAt(now),
 		others: [{ id: "next", ...ownLookOf(lookedAt(to)) }],
 	});
+	const isReady = () => tried === 2;
+	const isHearing = () => heard?.beat !== undefined;
 	const shownNow = () => (next && crossed > 0.5 ? next : now).gradient;
 	/**
-	 * Chooses the next one, or has its shaders made, or draws with them for the first time: one thing a frame.
-	 * Many cards only finish a shader as it's first drawn with, which holds them up for a moment.
-	 * That's done as small as can be, under the picture and while it hardly moves, never on the way.
+	 * Chooses the next one, or has a bit of a shader made, or draws with them for the first time.
+	 * Each of those may hold the card up for a moment, whatever is done about it: a tenth of a second for some.
+	 * So the picture comes to rest first, softly, and nothing is seen of it. What the card knows needs none of that.
 	 */
-	const makeReady = (width: number, height: number) => {
+	const makeReady = (width: number, height: number, by: number) => {
+		sinceBit += by;
+
 		if (!next) {
 			if (roam.gather() || asked) {
 				next = { gradient: alone(roam.next()), age: 0 };
+				isNew = !engine.knows(both(next)) || !engine.knows(next.gradient);
 			}
-		} else if (!isReady && engine.prepareFor(both(next))) {
-			isReady = engine.draw(both(next), {
-				width,
-				height,
-				time: 0.25,
-				swayed,
-				fineness: SMALLEST,
-				isQuick: true,
-			});
+		} else if (!isNew) {
+			tried = 2;
+		} else if (!isReady() && (asked || (sinceBit > BREATHES && (hush === 1 || isHearing())))) {
+			const one = tried === 0 ? both(next) : next.gradient;
+			sinceBit = 0;
+
+			if (
+				engine.prepareBit(one) &&
+				engine.tryOut(one, {
+					width: TINY,
+					height: (TINY * height) / width,
+					time: tried === 0 ? 0.25 : 0,
+					swayed,
+					isQuick: true,
+					isWide: isScreenWide(),
+					// The second look is mixed into the first, which is another thing to a card.
+					looks: 2,
+				})
+			) {
+				tried++;
+			}
 		}
 	};
 	const cross = (by: number) => {
@@ -180,7 +206,7 @@ export const createRoamPlayer = (
 			const early = isBeat ? off : sinceBeat < off ? -off : 0;
 			const isTime = isPlaying && stayed >= seconds - crossingSeconds() - early;
 
-			if (!isReady || !(isTime || asked)) {
+			if (!isReady() || !(isTime || asked)) {
 				return;
 			}
 
@@ -200,7 +226,7 @@ export const createRoamPlayer = (
 		if (crossed >= 1) {
 			now = next;
 			next = null;
-			isReady = false;
+			tried = 0;
 			crossed = 0;
 			stayed = 0;
 			asked = null;
@@ -209,20 +235,23 @@ export const createRoamPlayer = (
 	const goOn = (by: number) => {
 		speed = clamp(speed + ((isPlaying ? 1 : -1) * by) / STARTS, 0, 1);
 		const goes = by * smooth(speed);
+		const rests = next !== null && isNew && !isReady() && !isHearing();
+		hush = clamp(hush + ((rests ? 1 : -1) * by) / HUSHES, 0, 1);
+		const moves = goes * smooth(1 - hush);
 		const sways = lerp(
 			swaySecondsOf(now.gradient),
 			swaySecondsOf((next ?? now).gradient),
 			smooth(crossed),
 		);
-		const wanted = heard?.beat === undefined ? 1 : (heard.speed ?? 1) * WITH_SOUND;
+		const wanted = isHearing() ? (heard?.speed ?? 1) * WITH_SOUND : 1;
 		pull = lerp(pull, wanted, 1 - Math.exp(-by / TAKES_UP));
-		swayed = (swayed + (goes / sways) * pull) % 1;
+		swayed = (swayed + (moves / sways) * pull) % 1;
 		sinceBeat = (heard?.beat ?? 0) > STRONG ? 0 : sinceBeat + by;
 		stayed += goes;
-		now.age += goes;
+		now.age += moves;
 
 		if (next && crossed > 0) {
-			next.age += goes;
+			next.age += moves;
 		}
 
 		cross(by);
@@ -246,7 +275,7 @@ export const createRoamPlayer = (
 		goOn(clamp(took, 1, 60) / 1000);
 		const by = drawnPixels(size, isSmall);
 		const [width, height] = [size.width * by, size.height * by].map(Math.round);
-		makeReady(width, height);
+		makeReady(width, height, took / 1000);
 		const quiet = next && isCrossing() ? both(next) : lookedAt(now);
 		heard = hear?.(quiet) ?? null;
 		const picture = heard?.gradient ?? quiet;
@@ -259,7 +288,7 @@ export const createRoamPlayer = (
 		drawnAt = `${width}x${height}`;
 		drew = drew === "scene" ? "leaving" : "scene";
 		// Both of the two are drawn anew while a beat may go through them, as fast as that is.
-		const inTurn = isMoving && heard?.beat === undefined;
+		const inTurn = isMoving && !isHearing();
 		const counts = [picture, ...picture.others].map(({ moreShapes }) => 1 + moreShapes.length);
 		const drawnAs = pace.now(
 			inTurn ? Math.max(...counts) : counts.reduce((sum, count) => sum + count, 0),
@@ -298,7 +327,7 @@ export const createRoamPlayer = (
 			onDrawn?.();
 		}
 
-		if (isMoving || isPlaying || !wasDrawn || !isReady || looked < LOOKS) {
+		if (isMoving || isPlaying || !wasDrawn || !isReady() || looked < LOOKS) {
 			wake();
 		}
 	};
@@ -309,7 +338,8 @@ export const createRoamPlayer = (
 	};
 	const onBack = () => {
 		// The graphics card lost what it had, the next one's shaders too.
-		isReady = false;
+		tried = 0;
+		isNew = true;
 		looked = 0;
 		wake();
 	};
@@ -352,7 +382,7 @@ export const createRoamPlayer = (
 			if (next && crossed === 0) {
 				roam.takeBack();
 				next = null;
-				isReady = false;
+				tried = 0;
 			}
 
 			wake();

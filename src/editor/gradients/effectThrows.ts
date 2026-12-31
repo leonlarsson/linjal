@@ -33,29 +33,15 @@ export const THROWN_EFFECTS: IThrownEffect[] = [
 	{
 		// Something has to be sharp for the rest to melt away from.
 		kind: "focus",
-		on: [
-			"drape",
-			"mercury",
-			"ember",
-			"pleats",
-			"strands",
-			"aurora",
-			"pool",
-			"sheets",
-			"echo",
-			"strata",
-			"plume",
-			"sunburst",
-			"nacre",
-		],
+		on: ["drape", "sheets", "echo", "sunburst", "cocoon", "delta", "lens"],
 		often: 0.7,
 		thrown: (chance, [wide, high]) => {
 			const isLine = chance() < 0.3;
 
 			return {
-				amount: between(chance, 0.45, 0.85),
-				size: between(chance, 0.15, 0.5),
-				trait: between(chance, 0.15, 0.55),
+				amount: between(chance, 0.3, 0.55),
+				size: between(chance, 0.35, 0.6),
+				trait: between(chance, 0.1, 0.35),
 				isLine,
 				angle: isLine ? Math.round(lerp(-40, 40, chance())) : 0,
 				places: [
@@ -66,20 +52,7 @@ export const THROWN_EFFECTS: IThrownEffect[] = [
 	},
 	{
 		kind: "rain",
-		on: [
-			"drape",
-			"ember",
-			"orbit",
-			"strands",
-			"aurora",
-			"beams",
-			"ring",
-			"cords",
-			"gleam",
-			"ink",
-			"fade",
-			"shore",
-		],
+		on: ["drape", "strands", "beams", "ring", "cords", "gleam", "cocoon", "delta", "lens"],
 		often: 0.5,
 		thrown: (chance) => ({
 			amount: between(chance, 0.45, 0.85),
@@ -89,7 +62,19 @@ export const THROWN_EFFECTS: IThrownEffect[] = [
 	},
 	{
 		kind: "strayLight",
-		on: ["orbit", "ember", "beams", "cords", "echo", "pool", "clouds", "ring", "pleats", "strands"],
+		on: [
+			"orbit",
+			"beams",
+			"cords",
+			"echo",
+			"pool",
+			"clouds",
+			"ring",
+			"pleats",
+			"strands",
+			"cocoon",
+			"lens",
+		],
 		often: 0.5,
 		thrown: (chance) => ({
 			amount: between(chance, 0.5, 0.85),
@@ -101,19 +86,7 @@ export const THROWN_EFFECTS: IThrownEffect[] = [
 	{
 		// It has to be dark somewhere for light to be seen in it.
 		kind: "rays",
-		on: [
-			"clouds",
-			"ember",
-			"orbit",
-			"gleam",
-			"cords",
-			"beams",
-			"ink",
-			"haze",
-			"echo",
-			"nacre",
-			"strata",
-		],
+		on: ["clouds", "orbit", "gleam", "cords", "beams", "echo"],
 		often: 0.9,
 		thrown: (chance, [wide, high]) => ({
 			amount: between(chance, 0.45, 0.8),

@@ -9,9 +9,11 @@ import { BUBBLES } from "./bubbles";
 import { CARAFE } from "./carafe";
 import { CELLOPHANE } from "./cellophane";
 import { CLOUDS } from "./clouds";
+import { COCOON } from "./cocoon";
 import { COMMON, MAIN } from "./common";
 import { CORDS } from "./cords";
 import { CRYSTAL } from "./crystal";
+import { DELTA } from "./delta";
 import { DRAPE } from "./drape";
 import { DUNES } from "./dunes";
 import { ECHO } from "./echo";
@@ -23,6 +25,7 @@ import { GLOBE } from "./globe";
 import { HAZE } from "./haze";
 import { INK } from "./ink";
 import { type TChanceAt, withKnown } from "./known";
+import { LENS } from "./lens";
 import { MERCURY } from "./mercury";
 import { MESH } from "./mesh";
 import { NACRE } from "./nacre";
@@ -86,6 +89,9 @@ const SHAPES: Record<TGradientShape, string> = {
 	whirl: WHIRL,
 	globe: GLOBE,
 	cellophane: CELLOPHANE,
+	cocoon: COCOON,
+	delta: DELTA,
+	lens: LENS,
 };
 
 /** What stays in its place as a shape zooms, for one that has no middle of its own. */

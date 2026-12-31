@@ -199,8 +199,30 @@ export const defaultFrameRateOf = (format: TExportFormat, doc: TDoc) => {
 	return format === "video" ? Math.max(...VIDEO_FRAME_RATES, own) : own;
 };
 
-/** Whether this browser can make video at all. */
-export const canExportVideo = () => typeof VideoEncoder !== "undefined";
+/** One of each kind of film there is to make, as small as any that's asked for. */
+const VIDEO_CODECS = ["avc1.42001f", "vp8", "vp09.00.10.08", "av01.0.04M.08"];
+
+/** Some browsers have an encoder that knows no kind of film. It's only known once they've been asked. */
+let hasVideoCodec = true;
+
+/** Whether this browser can make video at all, as far as that's known (`askForVideo()`). */
+export const canExportVideo = () => typeof VideoEncoder !== "undefined" && hasVideoCodec;
+
+/** Asks the browser whether it can make any kind of film, and says so. */
+export const askForVideo = async () => {
+	if (typeof VideoEncoder === "undefined") {
+		return false;
+	}
+
+	const answers = await Promise.all(
+		VIDEO_CODECS.map((codec) =>
+			VideoEncoder.isConfigSupported({ codec, width: 640, height: 360 }).catch(() => null),
+		),
+	);
+	hasVideoCodec = answers.some((answer) => answer?.supported);
+
+	return hasVideoCodec;
+};
 
 let makesWebp: boolean | undefined;
 

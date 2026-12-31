@@ -4,7 +4,7 @@ import type { ComponentPropsWithRef, MouseEvent, ReactNode } from "react";
 
 import { releaseFocusAfterPointerClick } from "./focus";
 import { Icon, type TIconName } from "./Icon";
-import { ariaKeysOf } from "./Kbd";
+import { useAriaKeys } from "./Kbd";
 import { Tooltip } from "./Tooltip";
 
 import styles from "./Button.module.css";
@@ -242,6 +242,8 @@ export const IconButton = ({
 	isDone,
 	...passedDown
 }: IIconButtonProps) => {
+	const ariaKeys = useAriaKeys(shortcut);
+
 	return (
 		<Tooltip label={label} shortcut={shortcut} about={about} side={tooltipSide}>
 			<BaseButton
@@ -255,7 +257,7 @@ export const IconButton = ({
 				aria-label={label}
 				aria-pressed={isSaidByLabel ? undefined : isActive}
 				aria-description={about}
-				aria-keyshortcuts={shortcut && ariaKeysOf(shortcut)}
+				aria-keyshortcuts={ariaKeys}
 				disabled={disabled}
 				// Still reachable, so its tooltip can say what it would do.
 				focusableWhenDisabled
@@ -288,20 +290,24 @@ export const IconPageButton = ({
 	size = "md",
 	shortcut,
 	...link
-}: IIconPageButtonProps) => (
-	<Tooltip label={label} shortcut={shortcut}>
-		<Link
-			className={styles.iconButton}
-			data-size={size}
-			aria-label={label}
-			aria-keyshortcuts={shortcut && ariaKeysOf(shortcut)}
-			{...link}
-			draggable={false}
-		>
-			<Icon name={icon} size={ICON_SIZES[size]} />
-		</Link>
-	</Tooltip>
-);
+}: IIconPageButtonProps) => {
+	const ariaKeys = useAriaKeys(shortcut);
+
+	return (
+		<Tooltip label={label} shortcut={shortcut}>
+			<Link
+				className={styles.iconButton}
+				data-size={size}
+				aria-label={label}
+				aria-keyshortcuts={ariaKeys}
+				{...link}
+				draggable={false}
+			>
+				<Icon name={icon} size={ICON_SIZES[size]} />
+			</Link>
+		</Tooltip>
+	);
+};
 
 /** Icon buttons joined into one segmented strip, e.g. the align buttons. */
 export const IconButtonGroup = ({ children }: { children: ReactNode }) => {

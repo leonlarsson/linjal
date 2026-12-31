@@ -145,6 +145,11 @@ describe("ready-made gradients", () => {
 		);
 	});
 
+	it("of two shapes are called by both, also where others have the first of them", () => {
+		const pairs = READY_GRADIENTS.filter(({ gradient }) => gradient.moreShapes.length > 0);
+		expect(pairs.filter(({ name, gradient }) => nameOfGradient(gradient) !== name)).toEqual([]);
+	});
+
 	it("keep their name in any size and after they're pulled, but not in another arrangement", () => {
 		const ready = curtain;
 		const tall = readyIn(ready, { width: 1080, height: 1920 });

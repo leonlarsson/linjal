@@ -54,6 +54,8 @@ const LOOKS_ROUND_MS = 130;
 
 /** How many frames a picture at rest goes on getting smoother. */
 const LOOKS = 24;
+/** The same without a graphics card, where each one holds up the page, so they come one at a time. */
+const LOOKS_WITHOUT_CARD = 6;
 /** The same for one with trails, which are made of all of them; and in each frame while a hand is on it. */
 const TRAIL_LOOKS = 256;
 const ROUGH_LOOKS = 6;
@@ -274,7 +276,8 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		// Playing, it goes on from the trail it has, which is only made anew once it's still.
 		const isTrailing = hasTrail && isPlaying && drawnTime >= 0 && looked > 0;
 		const since = isTrailing ? drawnTime : undefined;
-		const most = hasTrail ? TRAIL_LOOKS : LOOKS;
+		const { isWithoutCard } = engine;
+		const most = hasTrail ? TRAIL_LOOKS : isWithoutCard ? LOOKS_WITHOUT_CARD : LOOKS;
 		drawnTime = time;
 		const isLooking = !lookRound(ms);
 		const pixels = drawnPixels(size, isSmall);
@@ -309,7 +312,8 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		const drawnAs = pace.now(1 + seen.moreShapes.length);
 		// One that leaves a trail is drawn twice for each look.
 		const each = isTrailing ? Math.ceil(drawnAs.looks / 2) : drawnAs.looks;
-		const looks = isRough ? ROUGH_LOOKS : isTrailing ? each : Math.min(each, most - looked);
+		const atOnce = isWithoutCard && !hasTrail ? 1 : each;
+		const looks = isRough ? ROUGH_LOOKS : isTrailing ? each : Math.min(atOnce, most - looked);
 		const isDrawn = engine.draw(heard?.gradient ?? seen, {
 			width,
 			height,

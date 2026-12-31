@@ -44,3 +44,18 @@ test("every shape is a picture that moves, and ends its loop as it began it", as
 	expect(shapes.filter(({ moved }: { moved: number }) => moved < 1)).toEqual([]);
 	expect(shapes.filter(({ apart }: { apart: number }) => apart > 0.2)).toEqual([]);
 });
+
+test("Lens is picked from the shapes, and its rays split into colors as far as they're set to", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
+	await page.getByRole("button", { name: "Shape", exact: true }).click();
+	await page.getByRole("button", { name: "Lens", exact: true }).click();
+	await page.getByRole("button", { name: "Adjust", exact: true }).click();
+	const split = page.getByRole("slider", { name: "Split colors" });
+	await split.press("End");
+	await expect(split).toHaveAttribute("aria-valuenow", /^1(00)?$/);
+	await page.getByRole("button", { name: "Undo" }).click();
+	await expect(split).not.toHaveAttribute("aria-valuenow", /^1(00)?$/);
+});
