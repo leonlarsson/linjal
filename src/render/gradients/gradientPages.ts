@@ -1,11 +1,11 @@
 import { bendSteps, stepsUpTo } from "#/doc/gradients/gradientBends";
-import { gazeAt, gazeOfTilt, hasDepth } from "#/doc/gradients/gradientGaze";
+import { gazeAt, gazeOfTilt } from "#/doc/gradients/gradientGaze";
 import { allInLoop, alongLoop, gradientBetween } from "#/doc/gradients/gradientLoop";
 import { rampOf } from "#/doc/gradients/gradientRamp";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 
 import { BEND } from "./bendShader";
-import { FINISH } from "./finishShader";
+import { finishOf, finishPartsOf } from "./finishShader";
 import { createLattice, LATTICE_SIDE } from "./lattice";
 import { NEAR } from "./nearShader";
 import { packedPatternMap } from "./patternMaps";
@@ -60,6 +60,7 @@ export interface IWebOptions {
 export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptions) => {
 	const all = allInLoop(gradient);
 	const shapes = [...new Set(all.map(({ shape }) => shape))];
+	const parts = finishPartsOf(gradient);
 	const maps = await Promise.all(all.map((one) => packedPatternMap(one, MAP_ALONG)));
 	const played: IPlayedGradient = {
 		cover: COVER,
@@ -67,11 +68,11 @@ export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptio
 		rewind: gradient.rewind,
 		stirReach: isStirred ? VISITOR_REACH : 0,
 		shapes: shapes.map(shaderOf),
-		finish: FINISH,
+		finish: finishOf(parts),
 		side: LATTICE_SIDE,
 		loopSeconds: gradient.loopSeconds,
 		blurs: all.some(needsBlur),
-		near: all.some(hasDepth) ? NEAR : null,
+		near: parts.hasDepth ? NEAR : null,
 		all: all.map((one, i) => ({
 			shape: shapes.indexOf(one.shape),
 			seed: one.seed,

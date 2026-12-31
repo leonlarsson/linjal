@@ -99,6 +99,11 @@ Maps are drawn in the patterns' worker and kept (`patternMaps.ts`): the picture 
 Open in Patterns takes the pattern along in the gradient's colors, and Open in Gradients brings one back in its own.
 What makes patterns is large, so the gradient editor loads it only then.
 
+### Only what it uses
+
+A pattern and depth take long in the finishing shader, on a slow machine even where a gradient has neither.
+So there are four of it (`finishOf()`), with each or without, and a gradient gets the least that all of its loop can do with (`finishPartsOf()`).
+
 ### Depth
 
 Where: `render/gradients/nearShader.ts`, `doc/gradients/gradientGaze.ts`, `behind()` in `render/gradients/finishShader.ts`.

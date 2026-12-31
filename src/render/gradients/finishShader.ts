@@ -1,9 +1,29 @@
+import { looksDeep } from "#/doc/gradients/gradientGaze";
+import { allInLoop } from "#/doc/gradients/gradientLoop";
+import type { TGradient } from "#/doc/gradients/gradientSchema";
+
+/** What a finish has in it that takes long, whether a gradient uses it or not. */
+export interface IFinishParts {
+	hasPattern: boolean;
+	hasDepth: boolean;
+}
+
+/** What the finish of a gradient needs, and of all others in its loop, so that never waits for another one. */
+export const finishPartsOf = (gradient: TGradient): IFinishParts => ({
+	hasPattern: allInLoop(gradient).some(({ effects }) =>
+		effects.some(({ kind }) => kind === "pattern"),
+	),
+	hasDepth: looksDeep(gradient),
+});
+
 /**
  * What's done to a gradient once its shape is drawn: glass over it, its glow, its tones and its grain.
  * It works on the picture's light, before that's squeezed into what a screen can show.
  * Grain and edges of glass are drawn here at full size, however small the shape itself was drawn.
  */
-export const FINISH = `#version 300 es
+export const finishOf = ({ hasPattern, hasDepth }: IFinishParts) => `#version 300 es
+${hasPattern ? "#define PATTERN" : ""}
+${hasDepth ? "#define DEPTH" : ""}
 precision highp float;
 precision highp int;
 precision highp sampler2D;
@@ -26,15 +46,21 @@ uniform vec4 prism;
 uniform vec4 bands;
 uniform vec4 dots;
 uniform vec4 edges;
+#ifdef PATTERN
 uniform vec4 pattern;
+#endif
+#ifdef DEPTH
 uniform vec4 depth;
 /** How near each part of it is, and beside that how near it is on the whole. */
 uniform sampler2D near;
 /** Where it's looked at from, against straight on: 1 is as far to the right, or up, as one goes. */
 uniform vec2 gaze;
+#endif
+#ifdef PATTERN
 /** A pattern's cells, and under them its lines (\`drawPatternMap()\`). */
 uniform sampler2D cells;
 uniform vec2 cellsSize;
+#endif
 uniform float grain;
 uniform float exposure;
 uniform float contrast;
@@ -191,6 +217,7 @@ vec3 held(vec3 c) {
 	return mix(c, 0.75 + 0.25 * (1.0 - exp((0.75 - c) / 0.25)), vec3(greaterThan(c, vec3(0.75))));
 }
 
+#ifdef DEPTH
 /** How near the picture is at a place, 0 to 1: a smooth curve through 16 pixels of the map, which is small. */
 float nearnessAt(vec2 q) {
 	vec2 size = vec2(textureSize(near, 0));
@@ -241,15 +268,18 @@ vec2 behind(vec2 q) {
 
 	return q - way * middle;
 }
+#endif
 
 /** What's seen at a place through the glass over it, but for a pattern's. */
 vec3 lit(vec2 q) {
 	float shade;
 	q = through(q, shade);
 
+#ifdef DEPTH
 	if (depth.x != 0.0) {
 		q = behind(q);
 	}
+#endif
 
 	vec3 c = vec3(0.0);
 
@@ -272,6 +302,7 @@ vec3 lit(vec2 q) {
 	return c * (1.0 + shade * 0.9) + max(shade, 0.0) * 0.05 * texture(ramp, vec2(0.998, 0.5)).rgb;
 }
 
+#ifdef PATTERN
 /** Where a place on the picture is on the map of the pattern, which covers it whatever its shape. */
 vec2 onCells(vec2 q) {
 	return 0.5 + q * unit * vec2(1.0, -1.0) / (cellsSize * max(whole.x / cellsSize.x, whole.y / cellsSize.y));
@@ -319,6 +350,7 @@ vec3 throughPattern(vec2 q) {
 	vec3 inked = texture(ramp, vec2(mix(0.002, 0.998, line.y / max(line.x, 0.01)), 0.5)).rgb;
 	return mix(c, inked, line.x * smoothstep(0.0, 0.3, pattern.x));
 }
+#endif
 
 void main() {
 	vec2 q = (gl_FragCoord.xy - 0.5 * whole) / unit;
@@ -333,7 +365,11 @@ void main() {
 		q = turnedBack((floor(w) + 0.5) * wide, dots.zw);
 	}
 
+#ifdef PATTERN
 	vec3 c = pattern.x > 0.0 ? throughPattern(q) : lit(q);
+#else
+	vec3 c = lit(q);
+#endif
 
 	if (halo.x > 0.0) {
 		float top = log2(max(whole.x, whole.y) * float(textureSize(scene, 0).x) / whole.x);

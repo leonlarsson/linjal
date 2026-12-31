@@ -8,7 +8,7 @@ import { lerp, TAU } from "#/lib/math";
 import type { ISize } from "#/lib/size";
 
 import { BEND } from "./bendShader";
-import { FINISH } from "./finishShader";
+import { finishOf, finishPartsOf } from "./finishShader";
 import { createLattice, LATTICE_SIDE } from "./lattice";
 import { NEAR } from "./nearShader";
 import { createPatternCells } from "./patternCells";
@@ -63,8 +63,11 @@ const nudgeOf = (look: number): [x: number, y: number] => [
 
 type TGl = WebGL2RenderingContext;
 
+/** A finish by what it has in it (`finishPartsOf()`). */
+type TFinish = `finish${"" | "+pattern"}${"" | "+depth"}`;
+
 /** Whatever has a shader of its own: each shape, what bends it, and what finishes it. */
-type TPart = TGradientShape | "bend" | "near" | "finish";
+type TPart = TGradientShape | "bend" | "near" | TFinish;
 
 /** A shape drawn as light, and how large. */
 interface IPicture {
@@ -72,10 +75,21 @@ interface IPicture {
 	size: string;
 }
 
-const SOURCES = { bend: BEND, near: NEAR, finish: FINISH };
+const isFinish = (part: TPart): part is TFinish => part.startsWith("finish");
 
-const sourceOf = (part: TPart) =>
-	part === "bend" || part === "near" || part === "finish" ? SOURCES[part] : shaderOf(part);
+const finishFor = (gradient: TGradient): TFinish => {
+	const { hasPattern, hasDepth } = finishPartsOf(gradient);
+
+	return `finish${hasPattern ? "+pattern" : ""}${hasDepth ? "+depth" : ""}`;
+};
+
+const sourceOf = (part: TPart) => {
+	if (isFinish(part)) {
+		return finishOf({ hasPattern: part.includes("+pattern"), hasDepth: part.includes("+depth") });
+	}
+
+	return part === "bend" ? BEND : part === "near" ? NEAR : shaderOf(part);
+};
 
 /** Under another name, or the linter takes it for a hook. */
 const use = (gl: TGl, program: WebGLProgram) => gl["useProgram"](program);
@@ -543,7 +557,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				gradient: { ...now, shape, seed, colors, spots },
 				program: programOf(shape, !!view.waits),
 			}));
-			const finish = programOf("finish", !!view.waits);
+			const finish = programOf(finishFor(gradient), !!view.waits);
 			const near = hasDepth(now) ? programOf("near", !!view.waits) : null;
 
 			if (!finish || (hasDepth(now) && !near) || pictures.some(({ program }) => !program)) {

@@ -48,18 +48,19 @@ export const drawSmall = (
 		const { width, height } = canvas;
 
 		const engine = gradientStudio();
+		const isDrawn = engine?.draw(gradient, {
+			width,
+			height,
+			looks: gradient.bends.length > 0 ? 6 : 3,
+			gaze,
+		});
 
-		if (
-			engine?.draw(gradient, {
-				width,
-				height,
-				looks: gradient.bends.length > 0 ? 6 : 3,
-				waits: true,
-				gaze,
-			})
-		) {
+		if (engine && isDrawn) {
 			context?.drawImage(engine.canvas, 0, 0);
 			onDrawn?.();
+		} else if (engine && !engine.isLost()) {
+			// Its shader is still being made: the page waits for none of them.
+			studio.waiting.push(draw);
 		}
 	};
 	let isOff = false;
