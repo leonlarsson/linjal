@@ -1,24 +1,21 @@
-import { bendSteps, stepsUpTo } from "#/doc/gradients/gradientBends";
-import { gazeAt, gazeOfTilt, isLit } from "#/doc/gradients/gradientGaze";
-import {
-	allInLoop,
-	alongLoop,
-	gradientBetween,
-	zoomedAt,
-	zooms,
-} from "#/doc/gradients/gradientLoop";
+import { bendSteps } from "#/doc/gradients/gradientBends";
+import { isLit } from "#/doc/gradients/gradientGaze";
+import { allInLoop, gradientBetween, zooms } from "#/doc/gradients/gradientLoop";
 import { rampOf } from "#/doc/gradients/gradientRamp";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
+import { trailOf } from "#/doc/gradients/gradientTrails";
 
 import { BEND } from "./bendShader";
 import { finishOf, finishPartsOf } from "./finishShader";
 import { LAMPS } from "./lampShader";
-import { createLattice, LATTICE_SIDE } from "./lattice";
+import { LATTICE_SIDE } from "./lattice";
 import { NEAR } from "./nearShader";
 import { packedPatternMap } from "./patternMaps";
 import { type IPlayedGradient, playPage } from "./playPage";
+import { PLAY_PAGE_PARTS } from "./playPageParts";
 import { shaderOf } from "./shapes";
 import { COVER } from "./shapes/common";
+import { TRAIL, TRAILED } from "./trailShader";
 import { finishUniformsOf, needsBlur, shapeUniformsOf, type TUniforms } from "./uniforms";
 
 /** How many moments of the way from one gradient to the next are written down. */
@@ -83,6 +80,7 @@ export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptio
 		blurs: all.some(needsBlur),
 		near: parts.hasDepth ? NEAR : null,
 		lamps: all.some(isLit) ? LAMPS : null,
+		trails: all.some((one) => trailOf(one) > 0) ? [TRAIL, TRAILED] : null,
 		all: all.map((one, i) => ({
 			shape: shapes.indexOf(one.shape),
 			seed: one.seed,
@@ -97,19 +95,18 @@ export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptio
 		})),
 	};
 
+	const written = Object.entries(PLAY_PAGE_PARTS)
+		.map(([name, part]) => `${name}: ${part.toString()}`)
+		.join(",\n");
+
 	return `<canvas style="display: block; width: 100%; height: 100%"></canvas>
 <script>
 (() => {
 const gradient = ${JSON.stringify(played).replace(/</g, "\\u003c")};
-const latticeOf = ${createLattice.toString()};
-const stepsOf = ${stepsUpTo.toString()};
-const alongOf = ${alongLoop.toString()};
-const gazeOf = ${gazeAt.toString()};
-const tiltedTo = ${gazeOfTilt.toString()};
-const zoomOf = ${zoomedAt.toString()};
+const parts = { ${written} };
 const play = ${playPage.toString()};
 const canvas = document.currentScript.previousElementSibling;
-const start = () => play(canvas, gradient, latticeOf, stepsOf, alongOf, gazeOf, tiltedTo, zoomOf, start);
+const start = () => play(canvas, gradient, parts, start);
 start();
 })();
 </script>`;

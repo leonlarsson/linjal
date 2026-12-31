@@ -365,3 +365,42 @@ test("a lamp is moved over the picture by hand and by the keyboard, and lights i
 	await page.getByRole("button", { name: "Undo" }).click();
 	await expect(lamp).toBeVisible();
 });
+
+test("a trail is the same at rest as when it was played up to that moment", async ({ page }) => {
+	await page.goto("/robots.txt");
+	const apart = await page.evaluate(async () => {
+		const { createGradientEngine } = await import("/src/render/gradients/engine.ts" as string);
+		const { READY_GRADIENTS } = await import("/src/editor/gradients/readyGradients.ts" as string);
+		const [width, height, looks] = [120, 76, 64];
+		const ready = READY_GRADIENTS.find(({ id }: { id: string }) => id === "fun-fair");
+		const gradient = { ...ready.gradient, grain: 0 };
+		const engine = createGradientEngine(document.createElement("canvas"));
+		const pixels = () => {
+			const canvas = Object.assign(document.createElement("canvas"), { width, height });
+			const context = canvas.getContext("2d");
+			context?.drawImage(engine.canvas, 0, 0);
+
+			return context?.getImageData(0, 0, width, height).data ?? [];
+		};
+		const drawn = (given: typeof gradient, time: number, more = {}) => {
+			engine.draw(given, { width, height, time, looks, waits: true, ...more });
+
+			return pixels();
+		};
+		const between = (one: ArrayLike<number>, other: ArrayLike<number>) =>
+			Array.from(one).reduce((sum, value, i) => sum + Math.abs(value - other[i]), 0) / one.length;
+
+		const rest = drawn(gradient, 0.5);
+		const without = drawn({ ...gradient, effects: [] }, 0.5);
+		drawn(gradient, 0.1);
+
+		for (let i = 1; i <= 20; i++) {
+			const since = 0.1 + (i - 1) / 50;
+			drawn(gradient, 0.1 + i / 50, { since, hasLooked: looks, looks: 4 });
+		}
+
+		return { played: between(rest, pixels()), without: between(rest, without) };
+	});
+	expect(apart.without).toBeGreaterThan(3);
+	expect(apart.played).toBeLessThan(1);
+});

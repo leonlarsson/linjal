@@ -1,9 +1,5 @@
-import type { stepsUpTo } from "#/doc/gradients/gradientBends";
-import type { gazeAt, gazeOfTilt } from "#/doc/gradients/gradientGaze";
-import type { alongLoop, zoomedAt } from "#/doc/gradients/gradientLoop";
-
-import type { createLattice } from "./lattice";
 import type { IPackedMap } from "./patternMaps";
+import type { TPlayPageParts } from "./playPageParts";
 import type { TUniforms } from "./uniforms";
 
 /** One gradient of those a page plays. */
@@ -41,6 +37,8 @@ export interface IPlayedGradient {
 	near: string | null;
 	/** What lights it, for one with lamps. */
 	lamps: string | null;
+	/** What gathers the light it leaves, and what puts that over it, for one with trails. */
+	trails: [string, string] | null;
 	/** All the loop goes through, in turn. */
 	all: IPlayedOne[];
 }
@@ -52,14 +50,10 @@ export interface IPlayedGradient {
 export const playPage = (
 	canvas: HTMLCanvasElement,
 	played: IPlayedGradient,
-	latticeOf: typeof createLattice,
-	stepsOf: typeof stepsUpTo,
-	alongOf: typeof alongLoop,
-	gazeOf: typeof gazeAt,
-	tiltedTo: typeof gazeOfTilt,
-	zoomOf: typeof zoomedAt,
+	parts: TPlayPageParts,
 	playAgain: () => void,
 ) => {
+	const { latticeOf, stepsOf, alongOf, gazeOf, tiltedTo, zoomOf, trailOf, backOf, handsOf } = parts;
 	const gl = canvas.getContext("webgl2", { alpha: false, antialias: false });
 
 	if (!gl) {
@@ -88,6 +82,7 @@ export const playPage = (
 		...played.shapes,
 		...(played.near ? [played.near] : []),
 		...(played.lamps ? [played.lamps] : []),
+		...(played.trails ?? []),
 	].map((source) => {
 		const program = gl.createProgram();
 
@@ -152,7 +147,26 @@ export const playPage = (
 	const [finish, bend] = programs;
 	const shapes = programs.slice(2, 2 + played.shapes.length);
 	const near = played.near ? programs[2 + shapes.length] : null;
-	const lamps = played.lamps ? programs[programs.length - 1] : null;
+	const lamps = played.lamps ? programs[2 + shapes.length + (near ? 1 : 0)] : null;
+	// Without light past white, what's added to a trail at a time is too little to count.
+	const [gather, together] = played.trails && canLight ? programs.slice(-2) : [];
+	/** The light it left, and the picture as it is under that. */
+	const trails = [gl.createTexture(), gl.createTexture()];
+	/** How many times something was added to those since they were begun. */
+	let gathered = 0;
+	/** Has the two there to work with, in units whose own aren't needed just then, and puts those back. */
+	const withTrails = (run: () => void) => {
+		for (const held of [trails, [textures[3], textures[4]]]) {
+			held.forEach((texture, i) => {
+				gl.activeTexture(gl.TEXTURE3 + i);
+				gl.bindTexture(gl.TEXTURE_2D, texture);
+			});
+
+			if (held === trails) {
+				run();
+			}
+		}
+	};
 	/** The size of each one's pattern, once it's there. */
 	const mapSizes = played.all.map(() => [0, 0]);
 	/** From which texture on the patterns are. */
@@ -206,46 +220,15 @@ export const playPage = (
 		}
 	}
 
-	/** Where it's to be looked at from, by the cursor or how a phone is tilted, and where it is so far. */
-	let wanted = [0, 0];
+	const hands = handsOf(
+		canvas,
+		{ looks: near !== null, reach: played.stirReach },
+		tiltedTo,
+		signal,
+	);
+	/** Where it's looked at from so far, on the way to where the visitor's hands have it. */
 	let gaze = [0, 0];
-	/** How a phone was held first, which is straight on. */
-	let level: number[] | null = null;
 	const within = (value: number) => Math.min(Math.max(value, -1), 1);
-
-	if (near) {
-		const lookFrom = ({ clientX, clientY }: PointerEvent) => {
-			const { left, top, width, height } = canvas.getBoundingClientRect();
-			wanted = [
-				within(((clientX - left) / width) * 2 - 1),
-				within(1 - ((clientY - top) / height) * 2),
-			];
-		};
-		const lookStraight = () => {
-			wanted = [0, 0];
-		};
-		const tilt = ({ beta, gamma }: DeviceOrientationEvent) => {
-			if (beta !== null && gamma !== null) {
-				level ??= [gamma, beta];
-				const [across, along] = level;
-				// Slowly "straight on" becomes how it's held now.
-				level = [between(across, gamma, 0.004), between(along, beta, 0.004)];
-				wanted = tiltedTo(gamma - across, beta - along, screen.orientation?.angle ?? 0);
-			}
-		};
-		// An iPhone gives its tilt only once it's asked for after a press.
-		const askForTilt = () => {
-			const asked = window.DeviceOrientationEvent as
-				| { requestPermission?: () => Promise<string> }
-				| undefined;
-			asked?.requestPermission?.().catch(() => {});
-		};
-		window.addEventListener("pointermove", lookFrom, { signal });
-		document.documentElement.addEventListener("pointerleave", lookStraight, { signal });
-		window.addEventListener("deviceorientation", tilt, { signal });
-		window.addEventListener("click", askForTilt, { signal, once: true });
-	}
-
 	const { all } = played;
 	const between = (from: number, to: number, by: number) => from + (to - from) * by;
 	/** What the shaders are told some of the way from one to the next. */
@@ -297,54 +280,12 @@ export const playPage = (
 	const isBent = ownSteps.some(({ length }) => length > 0);
 	/** Whether what was done to it changes as it plays. */
 	const isBending = isBent && (all.length > 1 || played.rewind > 0);
-	/** What the visitor's cursor did lately: from where to where, and when. */
-	let stirs: { from: number[]; to: number[]; born: number }[] = [];
-	let cursor: number[] | null = null;
-	/** How long most of a stir takes to settle, in ms, and how much of one is too little to see. */
-	const settles = 1800;
-	const least = 0.02;
-	const stirBy = ({ clientX, clientY, timeStamp }: PointerEvent) => {
-		const { left, top, width, height } = canvas.getBoundingClientRect();
-		const unit = Math.sqrt(width * height) / 2.6;
-		const place = [(clientX - left - width / 2) / unit, (top + height / 2 - clientY) / unit];
-		const from = cursor ?? place;
-		const [x, y] = [place[0] - from[0], place[1] - from[1]];
-		const count = Math.floor(Math.hypot(x, y) / (played.stirReach * 0.3));
-		cursor ??= place;
-
-		// In short steps, however far it went at once; what's left over is the start of the next.
-		if (count > 0) {
-			const at = (i: number) => [from[0] + (x * i) / count, from[1] + (y * i) / count];
-
-			for (let i = 0; i < count; i++) {
-				stirs.push({ from: at(i), to: at(i + 1), born: timeStamp });
-			}
-
-			cursor = place;
-			stirs = stirs.slice(-300);
-		}
-	};
-
-	if (played.stirReach > 0) {
-		const letGo = () => {
-			cursor = null;
-		};
-		window.addEventListener("pointermove", stirBy, { signal });
-		document.documentElement.addEventListener("pointerleave", letGo, { signal });
-	}
-
 	const stepsAt = (time: number, which: number, by: number, now: number) => {
 		const next = by > 0 ? stepsOf(ownSteps[(which + 1) % all.length], by) : [];
 		const rewound =
 			all.length > 1 ? by : played.rewind * (0.5 - 0.5 * Math.cos(time * Math.PI * 2));
 		const own = [...stepsOf(ownSteps[which], 1 - rewound), ...next];
-		stirs = stirs.filter(({ born }) => Math.exp((born - now) / settles) > least);
-		const stirred = stirs.flatMap(({ from, to, born }) => {
-			const share = Math.min(Math.exp((born - now) / settles), 1);
-			const ends = to.map((value, i) => from[i] + (value - from[i]) * share);
-
-			return [...from, ...ends, played.stirReach, 0, 0, 1];
-		});
+		const stirred = hands.stirs(now);
 		const steps = new Float32Array(own.length + stirred.length);
 		steps.set(own);
 		steps.set(stirred, own.length);
@@ -366,7 +307,7 @@ export const playPage = (
 
 		bentFor = steps;
 		// Where nothing changes it it's worked out once, which any card has time for.
-		const by = stirs.length > 0 || isBending ? fineness : 1;
+		const by = hands.isStirring() || isBending ? fineness : 1;
 		const [wide, high] = [width, height].map((side) => Math.max(Math.round(side * by), 2));
 		const count = steps.length / 8;
 		gl.activeTexture(gl.TEXTURE3);
@@ -411,8 +352,9 @@ export const playPage = (
 
 		pace += (Math.min(now - last, 60) - pace) * 0.1;
 		gaze = gaze.map((value, i) =>
-			between(value, calm.matches ? 0 : wanted[i], 1 - Math.exp((last - now) / 130)),
+			between(value, calm.matches ? 0 : hands.gaze()[i], 1 - Math.exp((last - now) / 130)),
 		);
+		const passed = now - last;
 		last = now;
 
 		if (pace > 21 && fineness > 0.4) {
@@ -452,6 +394,20 @@ export const playPage = (
 			}
 
 			bentFor = null;
+			gathered = 0;
+
+			if (gather) {
+				withTrails(() => {
+					const { TEXTURE_2D, NEAREST, RGBA, RGBA16F, HALF_FLOAT } = gl;
+
+					for (const i of trails.keys()) {
+						gl.activeTexture(gl.TEXTURE3 + i);
+						gl.texParameteri(TEXTURE_2D, gl.TEXTURE_MIN_FILTER, NEAREST);
+						gl.texParameteri(TEXTURE_2D, gl.TEXTURE_MAG_FILTER, NEAREST);
+						gl.texImage2D(TEXTURE_2D, 0, RGBA16F, wide, high, 0, RGBA, HALF_FLOAT, null);
+					}
+				});
+			}
 
 			if (near) {
 				const most = Math.max(width, height);
@@ -464,7 +420,18 @@ export const playPage = (
 			}
 		}
 
-		const time = calm.matches ? 0 : (now / 1000 / played.loopSeconds) % 1;
+		const present = calm.matches ? 0 : (now / 1000 / played.loopSeconds) % 1;
+		const shown = alongOf(present, all.length);
+		const finishTold = toldOf(shown.which, shown.by, "finish");
+		const trail = gather ? trailOf(finishTold.trails.values[0]) : 0;
+
+		if (trail === 0 || hands.isStirring()) {
+			gathered = calm.matches ? 0 : gathered;
+		}
+
+		// A still one has its trail made of earlier moments, one after another.
+		const isPast = trail > 0 && calm.matches && gathered > 0;
+		const time = isPast ? (((present - backOf(gathered, trail)) % 1) + 1) % 1 : present;
 		const turn = time * Math.PI * 2;
 		const { which, by: far } = alongOf(time, all.length);
 		const next = (which + 1) % all.length;
@@ -521,8 +488,59 @@ export const playPage = (
 			}
 		}
 
-		const finishTold = toldOf(which, far, "finish");
-		const arrived = { by: 1 as const, values: [far > 0 ? far : 1] };
+		if (trail > 0) {
+			const share = Math.max(
+				1 / (gathered + 1),
+				isPast ? 0 : 1 - Math.exp(-passed / 1000 / played.loopSeconds / trail),
+			);
+			use(gather);
+
+			for (const [i, texture] of trails.entries()) {
+				// The picture as it is now is there already.
+				if (i === 1 && isPast) {
+					continue;
+				}
+
+				const own = i === 0 ? share : 1;
+				gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+				tell(gather, {
+					...sizeOf(wide, high),
+					scene: { by: "whole", values: [2] },
+					before: { by: "whole", values: [5] },
+					arrived: { by: 1, values: [far > 0 ? far : 1] },
+					isLight: { by: 1, values: [i === 0 ? 1 : 0] },
+					share: { by: 1, values: [own] },
+					count: { by: 1, values: [gathered % 64] },
+				});
+				gl.enable(gl.BLEND);
+				gl.blendColor(own, own, own, own);
+				gl.blendFunc(gl.CONSTANT_COLOR, gl.ONE_MINUS_CONSTANT_COLOR);
+				gl.drawArrays(gl.TRIANGLES, 0, 3);
+				gl.disable(gl.BLEND);
+			}
+
+			gathered++;
+			withTrails(() => {
+				const scene = textures[2];
+				gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, scene, 0);
+				use(together);
+				tell(together, {
+					trails: finishTold.trails,
+					left: { by: "whole", values: [3] },
+					now: { by: "whole", values: [4] },
+				});
+				gl.drawArrays(gl.TRIANGLES, 0, 3);
+			});
+
+			if (played.blurs) {
+				gl.activeTexture(gl.TEXTURE2);
+				gl.generateMipmap(gl.TEXTURE_2D);
+			}
+		}
+
+		// What leaves trails has both of them in it already.
+		const come = trail === 0 && far > 0 ? far : 1;
+		const arrived = { by: 1 as const, values: [come] };
 
 		if (near) {
 			const map = textures[nearMap];
@@ -541,7 +559,7 @@ export const playPage = (
 			tell(lamps, {
 				...finishTold,
 				arrived,
-				turn: { by: 1, values: [turn] },
+				turn: { by: 1, values: [present * Math.PI * 2] },
 				...sizeOf(wide, high),
 			});
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -553,7 +571,8 @@ export const playPage = (
 		gl.viewport(0, 0, width, height);
 		use(finish);
 		// The one that's leaving has its own till halfway, where the next one's comes.
-		const mapOf = !all[next].map || (far < 0.5 && all[which].map) ? which : next;
+		const after = (shown.which + 1) % all.length;
+		const mapOf = !all[after].map || (shown.by < 0.5 && all[shown.which].map) ? shown.which : after;
 		const isThere = mapSizes[mapOf][0] > 0;
 		tell(finish, {
 			...finishTold,
@@ -563,7 +582,7 @@ export const playPage = (
 			...sizeOf(width, height),
 			// What lamps light has both of them in it already.
 			arrived: lamps ? { by: 1, values: [1] } : arrived,
-			gaze: { by: 2, values: gazeOf(time).map((value, i) => within(value + gaze[i])) },
+			gaze: { by: 2, values: gazeOf(present).map((value, i) => within(value + gaze[i])) },
 		});
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 	};

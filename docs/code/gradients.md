@@ -20,7 +20,7 @@ The colors become a row of 256, mixed evenly to the eye (`gradientRamp.ts`).
 
 Where: `render/gradients/`.
 
-Drawn in WebGL 2, in two goes (`engine.ts`).
+Drawn in WebGL 2, in two goes (`engine.ts`), and some effects have goes of their own in between.
 1. The shape's own shader (`shapes/`) draws it in linear light into a texture of half floats.
 2. The finishing shader (`finishShader.ts`) puts glass over that, and adds glow, tones, grain and a dither that keeps smooth color from showing steps.
 
@@ -146,6 +146,21 @@ Lamps are in the picture's own units and stay where they are as the gradient und
 As it plays they swing to both sides, every other one the other way, and are back where they began at the loop's start.
 On the way from one gradient of a loop to the next, each goes to where the next one has it, and with a song they flare up on the beat.
 
+### Trails
+
+Where: `doc/gradients/gradientTrails.ts`, `render/gradients/trails.ts`, `render/gradients/trailShader.ts`.
+
+An effect (`trails`) that lets light stay for a while where it was, so what moves leaves a trail behind it.
+The picture itself stays as sharp as it was: the light left behind is only seen where it's lighter than what's there now.
+In that light what's bright weighs more, so something dark that went over it doesn't wipe it out.
+
+One that plays adds each moment to the trail it already has, a few in between when they're far apart.
+One at rest has none to go on from, so its trail is made of many looks at earlier moments (`lookedBack()`), most of them near.
+Both come to the same picture, so a film starts over without a jump and a still looks like the moment it was stopped at.
+
+An edge is smoothed in the picture but not in the light behind it.
+So beside its color is kept how light a place was before that, and an edge gets as much light as it has of its dark side.
+
 ### Another shape
 
 1. Add its id at the end of `GRADIENT_SHAPES`, and its entry to `GRADIENT_SHAPE_LIST`.
@@ -230,6 +245,6 @@ Where: `ui/gradients/export/`, `render/gradients/gradientFiles.ts`, `render/grad
 - **Video and GIF:** made by what makes a document's (`exportVideo()`, `exportGif()`), which are handed frames from here.
   Highest quality keeps the grain, which the steps under it smooth away.
   A GIF has only 256 colors, and a whisper of grain hides the steps between them.
-- **Web page:** one file with the shaders in it that plays the gradient (`playPage.ts`), or the same as code to paste into a page of one's own (`gradientCode()`).
+- **Web page:** one file with the shaders in it that plays the gradient (`playPage.ts`, with what it needs of the rest in `playPageParts.ts`), or the same as code to paste into a page of one's own (`gradientCode()`).
   Whoever looks at it stirs it with the cursor, if that's chosen, and it settles again.
   It isn't drawn while it's out of sight, and stands still for those who asked for less motion.

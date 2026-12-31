@@ -1,23 +1,21 @@
 import { MOST_STEPS, STEP_NUMBERS } from "#/doc/gradients/gradientBends";
 import { gazeAt, hasDepth, isLit, nearSizeOf, type TGaze } from "#/doc/gradients/gradientGaze";
-import {
-	gradientBetween,
-	momentAt,
-	stepsAt,
-	type TMoment,
-	zoomedAt,
-	zooms,
-} from "#/doc/gradients/gradientLoop";
+import { stepsAt, type TMoment } from "#/doc/gradients/gradientLoop";
 import type { TGradient, TGradientShape } from "#/doc/gradients/gradientSchema";
+import { lookedBack, trailOf } from "#/doc/gradients/gradientTrails";
 import { unitsOf } from "#/doc/gradients/gradientUnits";
-import { TAU } from "#/lib/math";
+import { mod, TAU, type TVec } from "#/lib/math";
 import type { ISize } from "#/lib/size";
 
+import { createBendMap } from "./bendMap";
 import { createColorRamp } from "./colorRamp";
+import { drawingsAt } from "./drawings";
 import { createLattice, LATTICE_SIDE } from "./lattice";
 import { createPatternCells } from "./patternCells";
 import { createPrograms, finishFor, type IReadyProgram, type TPart } from "./programs";
-import { finishUniformsOf, needsBlur, shapeUniformsOf, type TUniforms } from "./uniforms";
+import { mixIn, takeProgram } from "./tell";
+import { createTrails } from "./trails";
+import { finishUniformsOf, needsBlur, shapeUniformsOf } from "./uniforms";
 
 export interface IGradientView {
 	/** The picture's size in pixels. */
@@ -33,6 +31,11 @@ export interface IGradientView {
 	 */
 	looks?: number;
 	hasLooked?: number;
+	/**
+	 * How far round the loop it was the last time, for one that plays and leaves a trail.
+	 * What's drawn goes on from the trail there is; without it that's made anew, each look from an earlier moment.
+	 */
+	since?: number;
 	/** Waits for the shader rather than drawing nothing. */
 	waits?: boolean;
 	/** How far it has gone from the picture `holdBefore()` kept to this one, 0 to 1. */
@@ -54,10 +57,8 @@ const withSwells = (steps: Float32Array<ArrayBuffer>, swells: number[]) =>
 /** The most pixels a shape is drawn in at once, whatever the picture's size; more for a file. */
 const MOST_SHAPE_PIXELS = 20_000_000;
 const MOST_FILE_PIXELS = 48_000_000;
-/** The most places the bends are worked out for: between those it's as good as straight. */
-const MOST_BENT = 600_000;
-const MOST_STILL_BENT = 4_000_000;
-const MOST_FILE_BENT = 12_000_000;
+/** How many looks at one with trails are taken at how it is now, and not only at what it left behind. */
+const MOST_NOW_LOOKS = 12;
 
 /** How far off its place each look is, in pixels: the first not at all, and the rest spread evenly. */
 const nudgeOf = (look: number): [x: number, y: number] => [
@@ -73,24 +74,14 @@ interface IPicture {
 	size: string;
 }
 
-/** Whether two are of one shape and seed, and differ in nothing that isn't halfway already between them. */
-const isDrawnAlike = (one: TGradient, other: TGradient) => {
-	const ownOf = ({ shape, spots, colors }: TGradient) =>
-		JSON.stringify(shape === "mesh" ? spots : shape === "bloom" ? colors.map(({ at }) => at) : 0);
-
-	return one.shape === other.shape && one.seed === other.seed && ownOf(one) === ownOf(other);
-};
-
-/** One shape to draw: into which picture, how large, and how far it's opened inside another. */
-interface IDrawing {
-	into: IPicture;
-	of: TGradient;
-	size?: number;
-	opened?: number;
+/** What a moment is added to: the picture as it is now, or the light it left. */
+interface IAdded {
+	part: "now" | "left";
+	share: number;
+	count: number;
 }
 
-/** Under another name, or the linter takes it for a hook. */
-const use = (gl: TGl, program: WebGLProgram) => gl["useProgram"](program);
+const sizeOf = ({ size }: IPicture) => size.split("x").map(Number) as [wide: number, high: number];
 
 /**
  * Draws gradients on one canvas.
@@ -145,10 +136,8 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			near: { texture: textureOf(gl.LINEAR, gl.MIRRORED_REPEAT), size: "" },
 			/** The shape as its lamps light it. */
 			lit: { texture: textureOf(gl.LINEAR, gl.MIRRORED_REPEAT), size: "" },
-			steps: textureOf(gl.NEAREST, gl.CLAMP_TO_EDGE),
-			bent: textureOf(gl.NEAREST, gl.CLAMP_TO_EDGE),
-			/** What the bends were last worked out for. */
-			bentFor: { steps: new Float32Array(), wide: 0, high: 0, shape: 0, look: 0 },
+			bendMap: createBendMap(gl, textureOf),
+			trails: createTrails(gl, textureOf),
 			buffer: gl.createFramebuffer(),
 			/** What was drawn before this, while one picture becomes another. */
 			before: null as IPicture | null,
@@ -168,89 +157,23 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 	};
 	canvas.addEventListener("webglcontextlost", onLost);
 
-	const tell = (places: Map<string, WebGLUniformLocation>, uniforms: TUniforms) => {
-		for (const [name, { by, values }] of Object.entries(uniforms)) {
-			const place = places.get(name);
-
-			if (!place) {
-				continue;
-			}
-
-			if (by === "whole") {
-				gl.uniform1i(place, values[0]);
-			} else {
-				[gl.uniform1fv, gl.uniform2fv, gl.uniform3fv, gl.uniform4fv][by - 1].call(
-					gl,
-					place,
-					values,
-				);
-			}
-		}
-	};
-	/** Works out where all of the picture was before it was bent; false while its shader is still being made. */
+	/** Where all of the picture was before it was bent; null while its shader is still being made. */
 	const drawBent = (
 		steps: Float32Array<ArrayBuffer>,
 		{ width, height, fineness = 1, waits }: IGradientView,
-		look: number,
+		nudge: [x: number, y: number],
 	): [wide: number, high: number] | null => {
 		if (steps.length === 0) {
 			return [0, 0];
 		}
 
 		const program = programOf("bend", !!waits);
+		const { bendMap, buffer } = partsNow();
 
-		if (!program) {
-			return null;
-		}
-
-		const held = partsNow();
-		const by = Math.min(
-			fineness,
-			Math.sqrt(
-				(waits ? MOST_FILE_BENT : fineness < 1 ? MOST_BENT * fineness : MOST_STILL_BENT) /
-					(width * height),
-			),
+		return (
+			program &&
+			bendMap(steps, { width, height, fineness, isFile: !!waits, nudge }, buffer, program)
 		);
-		const [wide, high] = [width, height].map((side) => Math.max(Math.round(side * by), 2));
-		const { bentFor } = held;
-		const isKnown =
-			bentFor.wide === wide &&
-			bentFor.high === high &&
-			bentFor.shape === width / height &&
-			bentFor.look === look &&
-			bentFor.steps.length === steps.length &&
-			steps.every((value, i) => value === bentFor.steps[i]);
-		gl.activeTexture(gl.TEXTURE5);
-		gl.bindTexture(gl.TEXTURE_2D, held.bent);
-
-		if (isKnown) {
-			return [wide, high];
-		}
-
-		if (bentFor.wide !== wide || bentFor.high !== high) {
-			const { RG32UI, RG_INTEGER, UNSIGNED_INT } = gl;
-			gl.texImage2D(gl.TEXTURE_2D, 0, RG32UI, wide, high, 0, RG_INTEGER, UNSIGNED_INT, null);
-		}
-
-		held.bentFor = { steps, wide, high, shape: width / height, look };
-		const count = steps.length / STEP_NUMBERS;
-		gl.activeTexture(gl.TEXTURE4);
-		gl.bindTexture(gl.TEXTURE_2D, held.steps);
-		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 2, count, 0, gl.RGBA, gl.FLOAT, steps);
-		gl.bindFramebuffer(gl.FRAMEBUFFER, held.buffer);
-		gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, held.bent, 0);
-		gl.viewport(0, 0, wide, high);
-		use(gl, program.program);
-		tell(program.places, {
-			steps: { by: "whole", values: [4] },
-			stepCount: { by: "whole", values: [count] },
-			whole: { by: 2, values: [wide, high] },
-			unit: { by: 1, values: [unitsOf(wide, high)] },
-			nudge: { by: 2, values: nudgeOf(look) },
-		});
-		gl.drawArrays(gl.TRIANGLES, 0, 3);
-
-		return [wide, high];
 	};
 	/** Draws one shape as light into a picture of its own. */
 	const drawShape = (
@@ -258,9 +181,10 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		gradient: TGradient,
 		moment: TMoment,
 		{ width, height, time = 0, fineness = 1, colorsBy = 1, waits }: IGradientView,
-		{ program, places }: IReadyProgram,
+		program: IReadyProgram,
 		bentSize: [wide: number, high: number],
-		look: number,
+		nudge: [x: number, y: number],
+		share: number,
 		zoom: { gone: number; opened: number },
 	) => {
 		const held = partsNow();
@@ -304,9 +228,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		gl.bindFramebuffer(gl.FRAMEBUFFER, held.buffer);
 		gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, into.texture, 0);
 		gl.viewport(0, 0, wide, high);
-		use(gl, program);
-
-		tell(places, {
+		takeProgram(gl, program, {
 			...shapeUniformsOf(gradient),
 			ramp: { by: "whole", values: [0] },
 			lattice: { by: "whole", values: [1] },
@@ -315,28 +237,46 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			whole: { by: 2, values: [wide, high] },
 			unit: { by: 1, values: [unitsOf(wide, high)] },
 			turn: { by: 1, values: [time * TAU] },
-			nudge: { by: 2, values: nudgeOf(look) },
+			nudge: { by: 2, values: nudge },
 			gone: { by: 1, values: [zoom.gone] },
 			opened: { by: 1, values: [zoom.opened] },
 		});
 
-		if (look > 0) {
-			gl.enable(gl.BLEND);
-			// By a color, not by its alpha: some drivers leave that out.
-			const share = 1 / (look + 1);
-			gl.blendColor(share, share, share, share);
-			gl.blendFunc(gl.CONSTANT_COLOR, gl.ONE_MINUS_CONSTANT_COLOR);
+		if (share < 1) {
+			mixIn(gl, share);
 		}
 
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 		gl.disable(gl.BLEND);
+	};
+	/** Has the shape, and the one it comes out of, there to be looked up; blurred ones too where they're needed. */
+	const bindPictures = (before: IPicture | null, blurs: boolean) => {
+		for (const [unit, picture] of [
+			[gl.TEXTURE3, before],
+			[gl.TEXTURE2, partsNow().scene],
+		] as const) {
+			gl.activeTexture(unit);
+			gl.bindTexture(gl.TEXTURE_2D, picture?.texture ?? null);
+
+			if (picture) {
+				gl.texParameteri(
+					gl.TEXTURE_2D,
+					gl.TEXTURE_MIN_FILTER,
+					blurs ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR,
+				);
+			}
+
+			if (picture && blurs) {
+				gl.generateMipmap(gl.TEXTURE_2D);
+			}
+		}
 	};
 	/** Works out how near each part of the picture is. */
 	const drawNear = (
 		gradient: TGradient,
 		width: number,
 		height: number,
-		{ program, places }: IReadyProgram,
+		program: IReadyProgram,
 		arrived: number,
 	) => {
 		const { near, buffer, format, kind } = partsNow();
@@ -352,8 +292,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
 		gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, near.texture, 0);
 		gl.viewport(0, 0, wide, high);
-		use(gl, program);
-		tell(places, {
+		takeProgram(gl, program, {
 			depth: finishUniformsOf(gradient).depth,
 			scene: { by: "whole", values: [2] },
 			before: { by: "whole", values: [3] },
@@ -367,11 +306,11 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 	const drawLamps = (
 		gradient: TGradient,
 		time: number,
-		{ program, places }: IReadyProgram,
+		program: IReadyProgram,
 		arrived: number,
 	) => {
 		const { scene, lit, buffer, format, kind } = partsNow();
-		const [wide, high] = scene.size.split("x").map(Number);
+		const [wide, high] = sizeOf(scene);
 		gl.activeTexture(gl.TEXTURE7 + 1);
 		gl.bindTexture(gl.TEXTURE_2D, lit.texture);
 
@@ -383,9 +322,8 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
 		gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, lit.texture, 0);
 		gl.viewport(0, 0, wide, high);
-		use(gl, program);
 		const { lamps, lampPlaces, lampColors } = finishUniformsOf(gradient);
-		tell(places, {
+		takeProgram(gl, program, {
 			lamps,
 			lampPlaces,
 			lampColors,
@@ -405,34 +343,13 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 	const drawFinish = (
 		gradient: TGradient,
 		{ width, height, time = 0, gaze = gazeAt(time) }: IGradientView,
-		{ program, places }: IReadyProgram,
+		program: IReadyProgram,
 		near: IReadyProgram | null,
 		lamps: IReadyProgram | null,
 		before: IPicture | null,
 		arrived: number,
 	) => {
-		const blurs = needsBlur(gradient);
-		const { scene } = partsNow();
-
-		for (const [unit, picture] of [
-			[gl.TEXTURE3, before],
-			[gl.TEXTURE2, scene],
-		] as const) {
-			gl.activeTexture(unit);
-			gl.bindTexture(gl.TEXTURE_2D, picture?.texture ?? null);
-
-			if (picture) {
-				gl.texParameteri(
-					gl.TEXTURE_2D,
-					gl.TEXTURE_MIN_FILTER,
-					blurs ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR,
-				);
-			}
-
-			if (picture && blurs) {
-				gl.generateMipmap(gl.TEXTURE_2D);
-			}
-		}
+		bindPictures(before, needsBlur(gradient));
 
 		if (near) {
 			drawNear(gradient, width, height, near, arrived);
@@ -446,8 +363,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		const cellsSize = partsNow().cells.bind(gradient, { width, height });
 		gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 		gl.viewport(0, 0, width, height);
-		use(gl, program);
-		tell(places, {
+		takeProgram(gl, program, {
 			...finishUniformsOf(gradient),
 			...(cellsSize
 				? { cellsSize: { by: 2, values: [cellsSize.width, cellsSize.height] } }
@@ -474,43 +390,26 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				return false;
 			}
 
-			const { time = 0, arrived = 1 } = view;
-			const moment = momentAt(gradient, time);
-			const { from, to, by } = moment;
-			const now = to ? gradientBetween(from, to, by) : from;
-			const { scene, leaving, before, format } = partsNow();
-			const isOneShape = !to || isDrawnAlike(from, to);
-			// Where its loop begins it's only itself.
-			const zoomed =
-				zooms(gradient) && time % 1 !== 0 ? zoomedAt(gradient.size, gradient.zoom, time) : null;
-			const pictures: IDrawing[] = zoomed
-				? [
-						{ into: leaving, of: from, size: zoomed.outer },
-						{ into: scene, of: from, size: zoomed.inner, opened: zoomed.opened },
-					]
-				: isOneShape
-					? [{ into: scene, of: from }]
-					: [
-							{ into: leaving, of: from },
-							{ into: scene, of: to },
-						];
-			const drawings = pictures.map(
-				({ into, of: { shape, seed, colors, spots }, size = now.size, opened = -1 }) => ({
-					into,
-					gradient: { ...now, shape, seed, colors, spots, size },
-					zoom: { gone: 1 - now.size / size, opened },
-					program: programOf(shape, !!view.waits),
-				}),
-			);
-			const finish = programOf(finishFor(gradient), !!view.waits);
-			const near = hasDepth(now) ? programOf("near", !!view.waits) : null;
-			const lamps = isLit(now) ? programOf("lamps", !!view.waits) : null;
+			const { time = 0, arrived = 1, hasLooked = 0, since } = view;
+			const shown = drawingsAt(gradient, time);
+			const { now } = shown;
+			const { scene, leaving, before, format, trails } = partsNow();
+			// Without light past white, colors are too coarse to be averaged.
+			const canAverage = format === gl.RGBA16F;
+			const trail = canAverage ? trailOf(now) : 0;
+			const waits = !!view.waits;
+			const finish = programOf(finishFor(gradient), waits);
+			const near = hasDepth(now) ? programOf("near", waits) : null;
+			const lamps = isLit(now) ? programOf("lamps", waits) : null;
+			const added = trail > 0 ? programOf("trail", waits) : null;
+			const trailed = trail > 0 ? programOf("trailed", waits) : null;
 
 			if (
 				!finish ||
 				(hasDepth(now) && !near) ||
 				(isLit(now) && !lamps) ||
-				drawings.some(({ program }) => !program)
+				(trail > 0 && !(added && trailed)) ||
+				shown.drawings.some((one) => !programOf(one.gradient.shape, waits))
 			) {
 				return false;
 			}
@@ -529,33 +428,110 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				return false;
 			}
 
-			const { hasLooked = 0 } = view;
-			// Without light past white, colors are too coarse to be averaged.
-			const looks = format === gl.RGBA16F ? (view.looks ?? 1) : 1;
-			const steps = withSwells(stepsAt(gradient, time, moment), view.swells ?? []);
+			const looks = canAverage ? (view.looks ?? 1) : 1;
+			const span = since === undefined ? 0 : mod(time - since, 1);
 
-			for (let look = hasLooked; look < hasLooked + looks; look++) {
-				const bentSize = drawBent(steps, { ...view, width, height }, look);
+			const size = { ...view, width, height };
+			/** Draws the shape as it is at a moment, and says how far it's come out of the one before. */
+			const drawMoment = (at: number, nudge: TVec, share: number, isFirst: boolean) => {
+				const one = at === time ? shown : drawingsAt(gradient, at);
+				const steps = withSwells(stepsAt(gradient, at, one.moment), view.swells ?? []);
+				const bentSize = drawBent(steps, size, nudge);
 
 				if (!bentSize) {
-					return false;
+					return null;
 				}
 
-				for (const { into, gradient: one, zoom, program } of drawings) {
-					if (program) {
-						const size = { ...view, width, height };
-						drawShape(into, one, moment, size, program, bentSize, look, zoom);
+				for (const { into, gradient: each, zoom } of one.drawings) {
+					const program = programOf(each.shape, waits);
+
+					if (!program) {
+						return null;
 					}
+
+					// Only the first look of a picture takes its colors on toward new ones.
+					const colorsBy = isFirst || one.moment.to ? size.colorsBy : 0;
+					const asked = { ...size, time: at, colorsBy };
+					const picture = into === "scene" ? scene : leaving;
+					drawShape(picture, each, one.moment, asked, program, bentSize, nudge, share, zoom);
 				}
 
 				// A lot at once is taken for a card that hangs.
 				gl.flush();
+
+				return one;
+			};
+			/** The same, added to what a trail is made of. */
+			const addMoment = (at: number, nudge: TVec, isFirst: boolean, to: IAdded[]) => {
+				const one = drawMoment(at, nudge, 1, isFirst);
+
+				if (!one || !added) {
+					return false;
+				}
+
+				bindPictures(one.isBetween ? leaving : null, false);
+
+				for (const { part, share, count } of to) {
+					const arrivedBy = one.isBetween ? one.come : 1;
+					trails.add(part, added, sizeOf(scene), { share, count, arrived: arrivedBy });
+				}
+
+				return true;
+			};
+
+			for (let i = 0; i < looks; i++) {
+				const look = hasLooked + i;
+				const share = 1 / (look + 1);
+
+				if (trail === 0) {
+					if (!drawMoment(time, nudgeOf(look), share, i === 0)) {
+						return false;
+					}
+				} else if (since !== undefined) {
+					const at = mod(since + (span * (i + 1)) / looks, 1);
+					const faded = 1 - Math.exp(-span / looks / trail);
+					const toLeft: IAdded = { part: "left", share: Math.max(share, faded), count: look };
+					const toNow: IAdded = { part: "now", share: 1 / (i + 1), count: i };
+					trails.seen = 0;
+
+					// What's left is looked at straight on, and only the picture itself from beside its place too.
+					if (
+						looks === 1
+							? !addMoment(at, [0, 0], true, [toLeft, toNow])
+							: !addMoment(at, [0, 0], i === 0, [toLeft]) ||
+								!addMoment(time, nudgeOf(i), false, [toNow])
+					) {
+						return false;
+					}
+				} else {
+					// While a hand is on it, what was done to it needn't be worked out again for each look.
+					const isRough = (view.fineness ?? 1) < 1;
+					trails.seen = look === 0 ? 0 : trails.seen;
+					const { seen } = trails;
+					const toNow: IAdded = { part: "now", share: 1 / (seen + 1), count: seen };
+					const past = mod(time - lookedBack(look, trail), 1);
+
+					if (seen < (isRough ? 1 : MOST_NOW_LOOKS)) {
+						if (!addMoment(time, nudgeOf(isRough ? 0 : seen), i === 0, [toNow])) {
+							return false;
+						}
+
+						trails.seen++;
+					}
+
+					if (!addMoment(past, [0, 0], false, [{ part: "left", share, count: look }])) {
+						return false;
+					}
+				}
 			}
 
-			const isBetween = zoomed !== null || !isOneShape;
+			if (trailed && looks > 0) {
+				trails.putInto(trailed, scene.texture, finishUniformsOf(now));
+			}
+
+			// A trail has both of them in it already.
+			const isBetween = shown.isBetween && trail === 0;
 			const isLeaving = isBetween || (before !== null && arrived < 1);
-			// One that zooms says for each place how much of it is there yet.
-			const come = zoomed ? 1 : by;
 			drawFinish(
 				now,
 				{ ...view, width, height },
@@ -563,7 +539,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				near,
 				lamps,
 				isLeaving ? (isBetween ? leaving : before) : null,
-				isLeaving ? (isBetween ? come : arrived) : 1,
+				isLeaving ? (isBetween ? shown.come : arrived) : 1,
 			);
 
 			return true;

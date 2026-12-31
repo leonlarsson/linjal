@@ -1,5 +1,6 @@
 import type { TGaze } from "#/doc/gradients/gradientGaze";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
+import { trailOf } from "#/doc/gradients/gradientTrails";
 import { keepOnHotReload } from "#/lib/hot";
 
 import { createGradientEngine, type TGradientEngine } from "./engine";
@@ -53,7 +54,7 @@ export const drawSmall = (
 		const isDrawn = engine?.draw(gradient, {
 			width,
 			height,
-			looks: gradient.bends.length > 0 ? 6 : 3,
+			looks: trailOf(gradient) > 0 ? 24 : gradient.bends.length > 0 ? 6 : 3,
 			...seen,
 		});
 

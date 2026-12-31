@@ -3,6 +3,7 @@ import { countInLoop } from "#/doc/gradients/gradientLoop";
 import { MOST_SPOTS, type TGradient, type TGradientSpot } from "#/doc/gradients/gradientSchema";
 import type { IHeard } from "#/doc/gradients/gradientSound";
 import { spotsOf } from "#/doc/gradients/gradientSpots";
+import { trailOf } from "#/doc/gradients/gradientTrails";
 import { prefersCalm } from "#/lib/calm";
 import { clamp, lerp, mod, turnBetween } from "#/lib/math";
 
@@ -46,6 +47,11 @@ const LEAST_FINE = 0.34;
 const LONG_FRAME = 21;
 /** How many frames a picture at rest goes on getting smoother. */
 const LOOKS = 24;
+/** The same for one with trails, which are made of all of them; and in each frame while a hand is on it. */
+const TRAIL_LOOKS = 256;
+const ROUGH_LOOKS = 6;
+/** How many of those the trail it left while it played counts for, once it's still. */
+const TRAIL_KEPT = 24;
 
 /** A color of a mesh that comes or goes grows from this or shrinks to it, before it's all gone. */
 const LEAST_REACH = 0.02;
@@ -128,6 +134,8 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 	let ceiling = 1;
 	let sinceChange = 0;
 	let wasMoving = true;
+	/** Whether it was last drawn on from the trail it had. */
+	let wasTrailing = false;
 	/** How many looks were taken at the picture as it is, since it came to rest. */
 	let looked = 0;
 	/** The size it was last drawn at, in pixels. */
@@ -232,6 +240,11 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		}
 
 		const isMoving = !isThere || isPlaying || isHeld || comesBack || time !== drawnTime;
+		const hasTrail = trailOf(seen) > 0;
+		// Playing, it goes on from the trail it has, which is only made anew once it's still.
+		const isTrailing = hasTrail && isPlaying && drawnTime >= 0 && looked > 0;
+		const since = isTrailing ? drawnTime : undefined;
+		const most = hasTrail ? TRAIL_LOOKS : LOOKS;
 		drawnTime = time;
 		const isLooking = !lookRound(ms);
 		const pixels = Math.min(
@@ -240,8 +253,9 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		);
 		const isBlending = engine.isBlending();
 
-		if (isMoving || isBlending || wasMoving) {
-			looked = 0;
+		if (!isTrailing && (isMoving || isBlending || wasMoving)) {
+			// What it left behind while it played is much like what it leaves at rest.
+			looked = wasTrailing && !isMoving ? Math.min(looked, TRAIL_KEPT) : 0;
 		}
 
 		const [width, height] = [size.width * pixels, size.height * pixels].map(Math.round);
@@ -249,7 +263,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		// In another size it's another picture, and looks at the one before don't count.
 		if (drawnAt !== `${width}x${height}`) {
 			drawnAt = `${width}x${height}`;
-			looked = 0;
+			looked = isTrailing ? looked : 0;
 		}
 
 		const coming = isWaiting ? null : bringPatternMaps(target, { width, height });
@@ -263,6 +277,9 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		}
 
 		const [x, y] = gazeAt(time);
+		// In a hand its trail is made of only a few looks, all of them each time.
+		const isRough = hasTrail && !isTrailing && (isMoving || isBlending);
+		const looks = isRough ? ROUGH_LOOKS : isTrailing || looked < most ? 1 : 0;
 		const isDrawn = engine.draw(heard?.gradient ?? seen, {
 			width,
 			height,
@@ -270,8 +287,9 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			swells: heard?.swells,
 			fineness: isMoving ? fineness : 1,
 			// Looked at from elsewhere the picture itself is the same: once it's smooth it's not drawn again.
-			looks: looked < LOOKS ? 1 : 0,
+			looks,
 			hasLooked: looked,
+			since,
 			gaze: [clamp(x + gaze[0], -1, 1), clamp(y + gaze[1], -1, 1)],
 			arrived: arrived * arrived * (3 - 2 * arrived),
 			colorsBy: prefersCalm() ? 1 : 1 - Math.exp(-ms / COLORS_MS),
@@ -283,13 +301,15 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			}
 		}
 
-		looked = isDrawn ? Math.min(looked + 1, LOOKS) : 0;
+		// Playing, all it had counts, or a long trail would be cut short.
+		looked = isDrawn ? (isTrailing ? looked + 1 : Math.min(looked + looks, most)) : 0;
 
-		if (isMoving || isLooking || engine.isBlending() || looked < LOOKS) {
+		if (isMoving || isLooking || engine.isBlending() || looked < most) {
 			wake();
 		}
 
 		wasMoving = isMoving;
+		wasTrailing = isTrailing;
 	};
 	const wake = () => {
 		if (!frame) {
@@ -312,7 +332,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 	return {
 		show: (gradient: TGradient) => {
 			// Its colors may be all that changed, and nothing moves for those.
-			looked = 0;
+			looked = isPlaying ? Math.min(looked, 1) : 0;
 			const count = countInLoop(gradient);
 			const isOfLoop = !!target && count === countInLoop(target) && count > 1;
 

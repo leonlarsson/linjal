@@ -6,6 +6,7 @@ import { LAMPS } from "./lampShader";
 import { NEAR } from "./nearShader";
 import { shaderOf } from "./shapes";
 import { COVER } from "./shapes/common";
+import { TRAIL, TRAILED } from "./trailShader";
 
 type TGl = WebGL2RenderingContext;
 
@@ -26,7 +27,7 @@ export interface IReadyProgram {
 type TFinish = `finish${"" | "+pattern"}${"" | "+depth"}`;
 
 /** Whatever has a shader of its own: each shape, what bends it, and what finishes it. */
-export type TPart = TGradientShape | "bend" | "near" | "lamps" | TFinish;
+export type TPart = TGradientShape | "bend" | "near" | "lamps" | "trail" | "trailed" | TFinish;
 
 const isFinish = (part: TPart): part is TFinish => part.startsWith("finish");
 
@@ -42,7 +43,7 @@ const sourceOf = (part: TPart) => {
 		return finishOf({ hasPattern: part.includes("+pattern"), hasDepth: part.includes("+depth") });
 	}
 
-	const own = { bend: BEND, near: NEAR, lamps: LAMPS };
+	const own = { bend: BEND, near: NEAR, lamps: LAMPS, trail: TRAIL, trailed: TRAILED };
 
 	return part in own ? own[part as keyof typeof own] : shaderOf(part as TGradientShape);
 };

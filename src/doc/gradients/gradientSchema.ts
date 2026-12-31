@@ -122,6 +122,7 @@ export const GRADIENT_EFFECTS = [
 	"pattern",
 	"depth",
 	"lamps",
+	"trails",
 ] as const;
 
 export type TGradientEffectKind = (typeof GRADIENT_EFFECTS)[number];
