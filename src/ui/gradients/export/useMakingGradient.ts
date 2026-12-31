@@ -6,7 +6,13 @@ import { nameOfGradient } from "#/editor/gradients/readyGradients";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import { sizeInWords } from "#/lib/size";
 import type { TVideoQuality } from "#/render/exports/formats";
-import { gradientLoop, gradientPng, gradientWebPage } from "#/render/gradients/gradientFiles";
+import {
+	gradientCode,
+	gradientLoop,
+	gradientPng,
+	gradientWebPage,
+	type IWebOptions,
+} from "#/render/gradients/gradientFiles";
 
 import { useDone } from "../../kit";
 
@@ -85,7 +91,16 @@ export const useMakingGradient = (gradient: TGradient, time: number, onClose: ()
 					),
 				"gif",
 			),
-		savePage: () => save(async () => gradientWebPage(gradient, name), "html"),
+		savePage: (options: IWebOptions) =>
+			save(async () => gradientWebPage(gradient, name, options), "html"),
+		copyCode: async (options: IWebOptions) => {
+			try {
+				await navigator.clipboard.writeText(gradientCode(gradient, options));
+				markDone();
+			} catch {
+				notify("Couldn't copy the code", "Export the web page instead.", "error");
+			}
+		},
 		copy: async (scale: number) => {
 			setIsCopying(true);
 

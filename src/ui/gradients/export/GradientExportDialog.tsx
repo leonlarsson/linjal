@@ -46,12 +46,18 @@ const GIF_QUALITIES = [
 	{ value: "small", label: "Smaller file" },
 ] as const;
 
+const CURSORS = [
+	{ value: "stirs", label: "Stirs it" },
+	{ value: "nothing", label: "Does nothing" },
+] as const;
+
 /** What was last chosen for each format. */
 export interface IGradientExportChoices {
 	format: TGradientFormat;
 	png: { size: string };
 	video: { size: string; quality: TVideoQuality; rate: number; loops: number };
 	gif: { size: string; quality: (typeof GIF_QUALITIES)[number]["value"]; rate: number };
+	page: { cursor: (typeof CURSORS)[number]["value"] };
 }
 
 export const FIRST_CHOICES: IGradientExportChoices = {
@@ -59,6 +65,7 @@ export const FIRST_CHOICES: IGradientExportChoices = {
 	png: { size: "2" },
 	video: { size: "1920", quality: "highest", rate: 60, loops: 1 },
 	gif: { size: "480", quality: "highest", rate: 20 },
+	page: { cursor: "stirs" },
 };
 
 interface ISizeFieldProps {
@@ -116,7 +123,8 @@ export const GradientExportDialog = ({
 	onChoose,
 	onClose,
 }: IGradientExportDialogProps) => {
-	const { format, png, video, gif } = choices;
+	const { format, png, video, gif, page } = choices;
+	const webOptions = { isStirred: page.cursor === "stirs" };
 	const { loopSeconds } = gradient;
 	const pngs = pngSizes(gradient);
 	const videos = movingSizes("video", gradient);
@@ -135,7 +143,7 @@ export const GradientExportDialog = ({
 			png: () => making.savePng(pngSize.scale),
 			video: () => making.saveVideo({ ...video, loops, scale: videoSize.scale }),
 			gif: () => making.saveGif({ ...gif, scale: gifSize.scale }),
-			page: () => making.savePage(),
+			page: () => making.savePage(webOptions),
 		})[format]();
 	const preview = sizeAt(gradient, PREVIEW / Math.max(gradient.width, gradient.height));
 	const factsOf = {
@@ -177,12 +185,13 @@ export const GradientExportDialog = ({
 				keepOpen: true,
 			}}
 			alternative={{
-				label: "Copy as PNG",
+				label: format === "page" ? "Copy code" : "Copy as PNG",
 				icon: "copy",
-				onClick: () => void making.copy(pngSize.scale),
+				onClick: () =>
+					void (format === "page" ? making.copyCode(webOptions) : making.copy(pngSize.scale)),
 				disabledReason: isBusy
 					? "An export is running"
-					: format === "png"
+					: format === "png" || format === "page"
 						? undefined
 						: "Only a still picture can be copied",
 				isDone: isCopied,
@@ -278,7 +287,12 @@ export const GradientExportDialog = ({
 							)}
 
 							{format === "page" && (
-								<p className={styles.about}>An HTML file that plays the gradient full screen.</p>
+								<SelectField
+									label="Cursor"
+									value={page.cursor}
+									options={[...CURSORS]}
+									onChange={(cursor) => onChoose({ ...choices, page: { cursor } })}
+								/>
 							)}
 						</ExportFields>
 					</div>

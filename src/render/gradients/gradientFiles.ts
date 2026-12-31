@@ -1,4 +1,4 @@
-import { bendSteps } from "#/doc/gradients/gradientBends";
+import { bendSteps, rewound } from "#/doc/gradients/gradientBends";
 import { rampOf } from "#/doc/gradients/gradientRamp";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { newDoc } from "#/doc/makers";
@@ -165,11 +165,21 @@ export const gradientLoop = async (
 	}
 };
 
-/** A gradient as a web page of its own that plays it, with all it takes in the one file. */
-export const gradientWebPage = (gradient: TGradient, name: string) => {
+/** How far a visitor's cursor stirs a gradient on a web page, in the picture's own units. */
+const VISITOR_REACH = 0.36;
+
+export interface IWebOptions {
+	/** Whether the cursor of whoever looks at it stirs it. */
+	isStirred: boolean;
+}
+
+/** A gradient as a canvas and a script that plays it there, to paste into any page. */
+export const gradientCode = (gradient: TGradient, { isStirred }: IWebOptions) => {
 	const played: IPlayedGradient = {
 		cover: COVER,
 		bend: BEND,
+		rewind: gradient.rewind,
+		stirReach: isStirred ? VISITOR_REACH : 0,
 		steps: Array.from(bendSteps(gradient.bends), (value) => Math.round(value * 1e5) / 1e5),
 		shape: shaderOf(gradient.shape),
 		finish: FINISH,
@@ -182,23 +192,30 @@ export const gradientWebPage = (gradient: TGradient, name: string) => {
 		finishUniforms: finishUniformsOf(gradient),
 		glows: isGlowing(gradient),
 	};
-	const title = name.replace(/[<>&]/g, "");
+
+	return `<canvas style="display: block; width: 100%; height: 100%"></canvas>
+<script>
+(() => {
+const gradient = ${JSON.stringify(played).replace(/</g, "\\u003c")};
+const latticeOf = ${createLattice.toString()};
+const rewoundOf = ${rewound.toString()};
+const play = ${playPage.toString()};
+play(document.currentScript.previousElementSibling, gradient, latticeOf, rewoundOf);
+})();
+</script>`;
+};
+
+/** A gradient as a web page of its own that plays it, with all it takes in the one file. */
+export const gradientWebPage = (gradient: TGradient, name: string, options: IWebOptions) => {
 	const page = `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title}</title>
+<title>${name.replace(/[<>&]/g, "")}</title>
 <style>
 	html, body { height: 100%; margin: 0; background: ${gradient.colors[0].color.slice(0, 7)}; }
-	canvas { display: block; width: 100%; height: 100%; }
 </style>
-<canvas></canvas>
-<script>
-const gradient = ${JSON.stringify(played).replace(/</g, "\\u003c")};
-const latticeOf = ${createLattice.toString()};
-const play = ${playPage.toString()};
-play(document.querySelector("canvas"), gradient, latticeOf);
-</script>
+${gradientCode(gradient, options)}
 </html>
 `;
 
