@@ -1,6 +1,5 @@
 import { allInLoop } from "#/doc/gradients/gradientLoop";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
-import { heardBy } from "#/doc/gradients/gradientSound";
 import { trailOf } from "#/doc/gradients/gradientTrails";
 import { newDoc } from "#/doc/makers";
 import type { ISize } from "#/lib/size";
@@ -19,9 +18,10 @@ import {
 import type { TVideoQuality } from "../exports/formats";
 
 import { createGradientEngine } from "./engine";
+import { createFilm, type ISongPart, TRAIL_LOOKS } from "./gradientFilm";
 import { gradientStudio } from "./gradientStudio";
 import { needPatternMaps } from "./patternMaps";
-import { type ISong, partOfSong } from "./song";
+import { partOfSong } from "./song";
 
 /** The most pixels a browser draws in WebGL, which is 8K: 7680 × 4320. */
 const MOST_PIXELS = 7680 * 4320;
@@ -30,13 +30,8 @@ const MOST_SIDE = 8192;
 /** A picture larger than this leaves too much behind on the card, so all of that is given back. */
 const MOST_KEPT_PIXELS = 4_000_000;
 
-/** How many looks at it a file is averaged from, so its edges are smooth: a still one, and each frame of a film. */
+/** How many looks at it a still one is averaged from, so its edges are smooth. */
 const PICTURE_LOOKS = 12;
-const FRAME_LOOKS = 5;
-/** The same for one with trails, which are made of all of them. */
-const TRAIL_LOOKS = 256;
-/** The longest one frame of a film can be after another for its trails to go on from there, in seconds. */
-const MOST_BETWEEN = 0.2;
 
 /** How many times its own size a gradient can be made in, at the most. */
 export const largestGradient = ({ width, height }: ISize) => {
@@ -102,15 +97,6 @@ export const gradientPicture = async (
 	throw new Error("no gradient");
 };
 
-/** The part of a song a film is made of, and how strongly the gradient moves to it. */
-export interface ISongPart {
-	song: ISong;
-	strength: number;
-	/** In seconds. */
-	start: number;
-	seconds: number;
-}
-
 interface ILoopOptions {
 	scale: number;
 	quality?: TVideoQuality;
@@ -137,27 +123,15 @@ export const gradientLoop = async (
 	const { width, height, loopSeconds } = gradient;
 	const doc = newDoc({ name: "Gradient", width, height });
 	const kept = document.createElement("canvas");
-	const hasTrails = allInLoop(gradient).some((one) => trailOf(one) > 0);
-	/** The last frame that was drawn: when it was, and how far round the loop. */
-	let last: { time: number; at: number } | null = null;
+	const film = createFilm(gradient, part);
 	const drawn = (time: number, by: number) => {
 		kept.width = Math.max(Math.round(width * by), 1);
 		kept.height = Math.max(Math.round(height * by), 1);
-		const heard = part && heardBy(gradient, part.song.sound, part.start + time, part.strength);
-		const at = heard?.time ?? (time / loopSeconds) % 1;
-		const isNext = last !== null && time > last.time && time - last.time < MOST_BETWEEN;
-		const goesOn = hasTrails && isNext;
-		const isDrawn = engine.draw(heard?.gradient ?? gradient, {
+		const isDrawn = film.draw(engine, time, {
 			width: kept.width,
 			height: kept.height,
-			time: at,
-			swells: heard?.swells,
-			looks: hasTrails && !goesOn ? TRAIL_LOOKS : FRAME_LOOKS,
-			hasLooked: goesOn ? TRAIL_LOOKS : 0,
-			since: goesOn ? last?.at : undefined,
 			waits: true,
 		});
-		last = { time, at };
 
 		// The graphics card can be taken away halfway: better no film than a black one.
 		if (!isDrawn) {

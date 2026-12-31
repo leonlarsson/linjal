@@ -6,6 +6,7 @@ import { carriedAlong } from "./gradientCarried";
 import { MOST_PLACES, ribbonPlaces, ribbonsAt } from "./gradientRibbons";
 import { GradientSchema, type TGradient, type TGradientRibbon } from "./gradientSchema";
 import { type IRibbonPiece, wovenOrder } from "./gradientWeave";
+import { strokesOf } from "./gradientWords";
 
 const COLORS = [
 	{ id: "a", color: "#000000", at: 0 },
@@ -116,7 +117,7 @@ describe("the places ribbons are drawn from", () => {
 		const { ribbons } = gradientWith(
 			Array.from({ length: 8 }, (_, i) => ring(i * 0.3 - 1, `r${i}`)),
 		);
-		const { rows, count, lengths } = ribbonPlaces(ribbons, MOST_PLACES, wovenOrder);
+		const { rows, count, lengths } = ribbonPlaces(strokesOf(ribbons), MOST_PLACES, wovenOrder);
 		expect(count).toBeLessThan(MOST_PLACES);
 		expect(rows.every(Number.isFinite)).toBe(true);
 		expect(lengths[0]).toBeGreaterThan(2.7);
@@ -140,19 +141,19 @@ describe("the places ribbons are drawn from", () => {
 				],
 			},
 		]);
-		const { rows } = ribbonPlaces(ribbons, MOST_PLACES, wovenOrder);
+		const { rows } = ribbonPlaces(strokesOf(ribbons), MOST_PLACES, wovenOrder);
 		expect(rows.every(Number.isFinite)).toBe(true);
 	});
 });
 
 describe("ribbons on a picture that hands bent", () => {
 	const { ribbons } = gradientWith([ring(-0.3, "r1", 0.12), ring(0.3, "r2", 0.12)]);
-	const { rows, laid, lengths } = ribbonPlaces(ribbons, MOST_PLACES, wovenOrder);
+	const { rows, laid, lengths } = ribbonPlaces(strokesOf(ribbons), MOST_PLACES, wovenOrder);
 
 	it("lie over each other as they did, wherever it takes them", () => {
 		// Turned most of the way round in the middle.
 		const steps = [0, 0, 0, 0, 0.8, 4, 0, 0];
-		const bent = ribbonPlaces(ribbons, MOST_PLACES, wovenOrder, {
+		const bent = ribbonPlaces(strokesOf(ribbons), MOST_PLACES, wovenOrder, {
 			steps,
 			along: carriedAlong,
 			laid,
@@ -165,7 +166,7 @@ describe("ribbons on a picture that hands bent", () => {
 
 	it("are longer and wider where it was made larger", () => {
 		const steps = [0, 0, 0, 0, 3, 0, Math.log(2), 0];
-		const bent = ribbonPlaces(ribbons, MOST_PLACES, wovenOrder, {
+		const bent = ribbonPlaces(strokesOf(ribbons), MOST_PLACES, wovenOrder, {
 			steps,
 			along: carriedAlong,
 			laid,

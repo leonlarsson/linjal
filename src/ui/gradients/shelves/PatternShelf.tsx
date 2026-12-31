@@ -9,8 +9,7 @@ import { SmallGradient } from "../SmallGradient";
 
 import { EffectSettings } from "./EffectSettings";
 import type { IGradientShelfProps } from "./shelves";
-
-import styles from "./Shelves.module.css";
+import { TilesAndSettings } from "./TilesAndSettings";
 
 /** The patterns a gradient can be seen through, the one last worked on in Patterns first. */
 export const PatternShelf = ({ gradient, onChange }: IGradientShelfProps) => {
@@ -24,31 +23,33 @@ export const PatternShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 	];
 
 	return (
-		<div className={styles.effects}>
-			<fieldset className={styles.tiles} aria-label="Patterns">
-				{choices.map(({ id, name }) => {
-					const isOn = inHand?.pattern === id;
+		<TilesAndSettings
+			label="Patterns"
+			inHand={choices.findIndex(({ id }) => id === inHand?.pattern)}
+			settings={
+				inHand && <EffectSettings gradient={gradient} effect={inHand} onChange={onChange} />
+			}
+		>
+			{choices.map(({ id, name }) => {
+				const isOn = inHand?.pattern === id;
 
-					return (
-						<PictureTile
-							key={id}
-							name={name}
-							isPicked={isOn}
-							onPick={() =>
-								onChange(
-									isOn
-										? withoutEffect(gradient, "pattern")
-										: withEffect(gradient, "pattern", { pattern: id }),
-								)
-							}
-						>
-							<SmallGradient gradient={withEffect(gradient, "pattern", { pattern: id })} />
-						</PictureTile>
-					);
-				})}
-			</fieldset>
-
-			{inHand && <EffectSettings gradient={gradient} effect={inHand} onChange={onChange} />}
-		</div>
+				return (
+					<PictureTile
+						key={id}
+						name={name}
+						isPicked={isOn}
+						onPick={() =>
+							onChange(
+								isOn
+									? withoutEffect(gradient, "pattern")
+									: withEffect(gradient, "pattern", { pattern: id }),
+							)
+						}
+					>
+						<SmallGradient gradient={withEffect(gradient, "pattern", { pattern: id })} />
+					</PictureTile>
+				);
+			})}
+		</TilesAndSettings>
 	);
 };

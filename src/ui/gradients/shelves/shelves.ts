@@ -11,7 +11,7 @@ export const GRADIENT_SHELVES: {
 	name: string;
 	icon: TIconName;
 }[] = [
-	{ id: "shape", name: "Kind", icon: "shapes" },
+	{ id: "shape", name: "Shape", icon: "shapes" },
 	{ id: "colors", name: "Colors", icon: "palette" },
 	{ id: "adjust", name: "Adjust", icon: "sliders" },
 	{ id: "effects", name: "Effects", icon: "layers" },

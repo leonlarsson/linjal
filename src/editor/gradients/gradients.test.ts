@@ -8,6 +8,7 @@ import {
 	STEP_NUMBERS,
 	stepsUpTo,
 } from "#/doc/gradients/gradientBends";
+import { GRADIENT_PALETTES } from "#/doc/gradients/gradientColors";
 import { gazeAt, gazeOfTilt, looksDeep } from "#/doc/gradients/gradientGaze";
 import { gradientBetween, momentAt, stepsAt, zoomedAt, zooms } from "#/doc/gradients/gradientLoop";
 import { meshOf } from "#/doc/gradients/gradientOfPicture";
@@ -20,13 +21,14 @@ import {
 	MOST_LAMPS,
 	type TGradient,
 } from "#/doc/gradients/gradientSchema";
-import { GRADIENT_SHAPE_LIST } from "#/doc/gradients/gradientShapes";
+import { GRADIENT_SHAPE_LIST, gradientShapeOf } from "#/doc/gradients/gradientShapes";
 import { spotsOf } from "#/doc/gradients/gradientSpots";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { EXAMPLE_GRADIENT } from "#/lib/agentGuide";
 import { TAU, type TVec } from "#/lib/math";
 
 import {
+	bendNear,
 	bendOf,
 	endedAt,
 	flowedOn,
@@ -44,13 +46,27 @@ import { GRADIENT_LINK_VERSION, gradientFromLink, gradientToLink } from "./gradi
 import { GRADIENT_PATTERNS } from "./gradientPatterns";
 import { canLoseColor, turnedRound, widestGapIn, withColorAt, withoutColor } from "./gradientStops";
 import { anotherGradient, rearranged, recolored, withShape } from "./gradientThrows";
-import { HERO_GRADIENTS, heroOf } from "./heroGradients";
+import { HERO_GRADIENTS, heroOf, loopOfHeroes, WALL_GRADIENTS } from "./heroGradients";
 import { lampsOf, withAnotherLamp, withLamp, withoutLamp } from "./lamps";
 import { inPlaceOf, loopThrough, rowOf, withAnother, withInHand, withoutInHand } from "./loop";
 import { broughtFrom, patternInColorsOf, patternSettingsOf } from "./patternOfGradient";
-import { nameOfGradient, READY_GRADIENTS, readyAsItCame, readyIn } from "./readyGradients";
+import { PICKED_THROWS } from "./pickedThrows";
+import {
+	nameOfGradient,
+	READY_GRADIENTS,
+	readyAsItCame,
+	readyIn,
+	SMOOTH_GRADIENTS,
+} from "./readyGradients";
 import { READY_LOOPS } from "./readyLoops";
-import { drawnOn, FIRST_CLOTH, ribbonsInHand, withRibbonsInHand } from "./ribbons";
+import {
+	drawnOn,
+	FIRST_CLOTH,
+	ribbonsInHand,
+	withRibbon,
+	withRibbonsInHand,
+	written,
+} from "./ribbons";
 import { spotsInHand, withSpotsInHand } from "./spots";
 import { VARIATION_COUNT, variationsFar, variationsNear, variationsOfTwo } from "./variations";
 
@@ -81,6 +97,19 @@ describe("a gradient's link", () => {
 	});
 });
 
+describe("what was placed on a gradient", () => {
+	it("is found by a press near any of its way, the last one placed first", () => {
+		const { gradient: one, id: first } = takenHold(drape, [-0.5, 0], 0.3);
+		const { gradient: two, id: second } = takenHold(one, [0.5, 0], 0.3);
+		const both = withBend(two, second, { toX: 0.5, toY: 0.6 });
+		expect(bendNear(both, [-0.49, 0.02], 0.1)?.id).toBe(first);
+		expect(bendNear(both, [0.53, 0.3], 0.1)?.id).toBe(second);
+		expect(bendNear(both, [0, 0], 0.1)).toBeUndefined();
+		const { gradient: three, id: third } = takenHold(both, [-0.5, 0], 0.3);
+		expect(bendNear(three, [-0.5, 0], 0.1)?.id).toBe(third);
+	});
+});
+
 describe("ready-made gradients", () => {
 	it("each have an id and a name of their own, and a picture", () => {
 		expect(new Set(READY_GRADIENTS.map(({ id }) => id)).size).toBe(READY_GRADIENTS.length);
@@ -88,9 +117,24 @@ describe("ready-made gradients", () => {
 		expect(READY_GRADIENTS.filter(({ id }) => !existsSync(`public/gradients/${id}.webp`))).toEqual(
 			[],
 		);
+		expect(WALL_GRADIENTS.filter((id) => !existsSync(`public/gradients/wall/${id}.webp`))).toEqual(
+			[],
+		);
 		expect(HERO_GRADIENTS.filter((id) => !existsSync(`public/gradients/hero/${id}.webp`))).toEqual(
 			[],
 		);
+	});
+
+	it("lead with flowing color, and so do the start page and Randomize", () => {
+		const smooth = SMOOTH_GRADIENTS.map(({ id }) => id);
+		expect(READY_GRADIENTS.slice(0, smooth.length).map(({ id }) => id)).toEqual(smooth);
+		expect([...HERO_GRADIENTS, ...WALL_GRADIENTS].filter((id) => !smooth.includes(id))).toEqual([]);
+
+		for (let seed = 0; seed < 200; seed++) {
+			const { shape, effects } = anotherGradient(drape, seed);
+			expect(gradientShapeOf(shape).isExtra, shape).toBeUndefined();
+			expect(effects.map(({ kind }) => kind)).not.toContain("pattern");
+		}
 	});
 
 	it("show every shape there is", () => {
@@ -119,6 +163,28 @@ describe("throwing a gradient", () => {
 			expect(thrown.shape).not.toBe(drape.shape);
 			expect(GradientSchema.parse(thrown)).toEqual(thrown);
 			expect(recolored(thrown, seed).colors).not.toEqual(thrown.colors);
+		}
+	});
+
+	it("has arrangements picked for every shape, none of them twice", () => {
+		for (const shape of GRADIENT_SHAPES) {
+			const picks = PICKED_THROWS[shape];
+			expect(picks.length, shape).toBeGreaterThan(9);
+			expect(new Set(picks).size, shape).toBe(picks.length);
+		}
+	});
+
+	it("gives a soft shape colors of more than one hue", () => {
+		const oneHue = GRADIENT_PALETTES.filter(({ isPlain }) => isPlain).map(
+			({ colors }) => colors[2],
+		);
+
+		for (let seed = 0; seed < 600; seed++) {
+			const { shape, colors } = anotherGradient(drape, seed);
+
+			if (shape === "fade" || shape === "mesh" || shape === "bloom" || shape === "shore") {
+				expect(colors.some(({ color }) => oneHue.includes(color))).toBe(false);
+			}
 		}
 	});
 });
@@ -301,7 +367,7 @@ describe("a loop through several gradients", () => {
 			third.seed,
 		]);
 		expect(more.place).toBe(1);
-		expect(more.loopSeconds).toBe(24);
+		expect(more.loopSeconds).toBe(36);
 		expect(withoutInHand(more)).toEqual(loop);
 		expect(seeds(withoutInHand(withInHand(loop, 0)))).toEqual([second.seed, third.seed]);
 	});
@@ -321,6 +387,19 @@ describe("a loop through several gradients", () => {
 		const { by, to } = momentAt(both, 0.25);
 		expect(by).toBeCloseTo(0.5);
 		expect(to?.seed).toBe(bent[1].gradient.seed);
+	});
+
+	it("keeps what was done to the start page's own as it goes on to the next", () => {
+		const [id] = HERO_GRADIENTS;
+		const taken = takenHold(heroOf(id).gradient, [0, 0], 0.4, "stir");
+		const pulled = withBend(taken.gradient, taken.id, { toX: 0.5, toY: 0.3 });
+		const loopOn = loopOfHeroes(pulled, id);
+		const steps = bendSteps(pulled.bends);
+		expect(steps.length).toBeGreaterThan(0);
+
+		for (const time of [0, 0.125, 0.25, 0.6]) {
+			expect(stepsAt(loopOn, time, momentAt(loopOn, time))).toEqual(steps);
+		}
 	});
 
 	it("is ready-made with every gradient it names", () => {
@@ -549,7 +628,7 @@ describe("a step to undo", () => {
 });
 
 describe("a ribbon drawn by hand", () => {
-	const plain = READY_GRADIENTS[0].gradient;
+	const plain = drape;
 	/** One drawn along a curve, as a hand does that. */
 	const drawnAlong = (curve: (by: number) => TVec, count = 200) => {
 		const { gradient, id } = takenHold(ribbonsInHand(plain), curve(0), 0.1, "stir");
@@ -566,6 +645,21 @@ describe("a ribbon drawn by hand", () => {
 		const [ring] = drawnAlong(round).ribbons;
 		expect(ring).toMatchObject({ isClosed: true, width: 0.1, tone: 0.3, twist: 0.8 });
 		expect(drawnAlong((by) => round(by * 0.8)).ribbons[0].isClosed).toBe(false);
+	});
+
+	it("comes with what's typed, and the whole word is one step", () => {
+		const first = written(plain, null, "h", { ...FIRST_CLOTH, width: 0.2 });
+		const next = written(first.gradient, first.id, "he", { ...FIRST_CLOTH, width: 0.2 });
+		expect(next.gradient.ribbons).toMatchObject([{ id: first.id, text: "he", width: 0.2 }]);
+		expect(gradientFromLink(gradientToLink(next.gradient))).toEqual(next.gradient);
+		const wider = withRibbon(next.gradient, first.id, { width: 0.3 });
+		const steps = [plain, first.gradient, next.gradient, wider];
+		const [came, went, set] = steps
+			.slice(1)
+			.map((step, i) => changedBetweenGradients(steps[i], step));
+		expect(came.some((name) => went.includes(name))).toBe(true);
+		// Set from the keyboard right after, how wide it is is a step of its own.
+		expect(set.some((name) => [...came, ...went].includes(name))).toBe(false);
 	});
 
 	it("goes on however long it gets", () => {
@@ -608,5 +702,9 @@ describe("a ribbon drawn by hand", () => {
 		expect(moved.ribbons[0].path[0]).toEqual([0.5, 2]);
 		expect(moved.ribbons[0].width).toBe(0.2);
 		expect(inHand).toEqual(moved);
+		// Letters grow with the whole, so how wide they are for their size stays.
+		const words = written(plain, null, "hello", { ...FIRST_CLOTH, width: 0.05 }).gradient;
+		const held = movedWhole(ribbonsInHand(words), { about: [0, 0], times: 0.5 });
+		expect(withRibbonsInHand(words, held, FIRST_CLOTH).ribbons[0].width).toBe(0.05);
 	});
 });

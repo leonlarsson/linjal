@@ -12,7 +12,7 @@ import {
 	thousandths,
 } from "#/lib/math";
 
-type TRibbon = Omit<TGradientRibbon, "id">;
+type TRibbon = Omit<TGradientRibbon, "id" | "text">;
 
 /** How long and how high half the picture is, along its longer side, in its own units. */
 interface IRoom {
@@ -233,6 +233,7 @@ export const thrownRibbons = (chance: TChance, [across, up]: TVec): TGradientRib
 			id: `r${i + 1}`,
 			path: isTall ? path.map(([x, y]): TVec => [-y, x]) : path,
 			isClosed,
+			text: "",
 			width: thousandths(width),
 			tone: hundredths(tone),
 			twist: hundredths(twist),

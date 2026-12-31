@@ -3,7 +3,7 @@
 	align-items: center;
 	gap: 12px;
 	box-sizing: border-box;
-	width: min(760px, calc(100% - 24px));
+	width: min(900px, calc(100% - 24px));
 	padding: 6px 6px 6px 14px;
 	border: 1px solid var(--border-strong);
 	border-radius: var(--radius-lg);

@@ -1,11 +1,13 @@
 import { bendSteps } from "#/doc/gradients/gradientBends";
 import { isLit } from "#/doc/gradients/gradientGaze";
-import { allInLoop, gradientBetween, zooms } from "#/doc/gradients/gradientLoop";
+import { allInLoop, gradientBetween, swaysOf, zooms } from "#/doc/gradients/gradientLoop";
 import { rampOf } from "#/doc/gradients/gradientRamp";
 import { areSameRibbons, MOST_PLACES, ribbonPlaces } from "#/doc/gradients/gradientRibbons";
 import type { TGradient, TGradientRibbon } from "#/doc/gradients/gradientSchema";
 import { trailOf } from "#/doc/gradients/gradientTrails";
 import { wovenOrder } from "#/doc/gradients/gradientWeave";
+import { strokesOf } from "#/doc/gradients/gradientWords";
+import type { TVec } from "#/lib/math";
 
 import { BEND } from "./bendShader";
 import { finishOf, finishPartsOf } from "./finishShader";
@@ -60,10 +62,15 @@ const wayTo = (from: TGradient, to: TGradient) => {
 };
 
 const playedRibbons = (ribbons: TGradientRibbon[], next: TGradientRibbon[]) => {
-	const { lengths } = ribbonPlaces(ribbons, MOST_PLACES, wovenOrder);
+	const ways = strokesOf(ribbons);
+	const { lengths } = ribbonPlaces(ways, MOST_PLACES, wovenOrder);
 
 	return {
-		ways: ribbons.map(({ path, isClosed, width }) => ({ path, isClosed, width })),
+		ways: ways.map((way) => ({
+			...way,
+			path: way.path.map(([x, y]): TVec => [shortOf(x, 1e4), shortOf(y, 1e4)]),
+			width: shortOf(way.width, 1e4),
+		})),
 		looks: ribbonUniformsOf(ribbons, lengths, 1),
 		areSameNext: areSameRibbons(ribbons, next),
 	};
@@ -97,6 +104,7 @@ export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptio
 		finish: finishOf(parts),
 		side: LATTICE_SIDE,
 		loopSeconds: gradient.loopSeconds,
+		sways: swaysOf(gradient),
 		blurs: all.some(needsBlur),
 		near: parts.hasDepth ? NEAR : null,
 		lamps: all.some(isLit) ? LAMPS : null,

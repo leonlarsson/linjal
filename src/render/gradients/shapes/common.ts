@@ -161,7 +161,7 @@ void main() {
 		color = vec4(seen(q), openedAt(q));
 		return;
 	}
-	vec2 p = gl_FragCoord.xy / whole * bentSize - 0.5;
+	vec2 p = (gl_FragCoord.xy + nudge) / whole * bentSize - 0.5;
 	ivec2 i = ivec2(floor(p));
 	vec2 f = p - vec2(i);
 	vec2 places[4] = vec2[4](bentAt(i), bentAt(i + ivec2(1, 0)), bentAt(i + ivec2(0, 1)), bentAt(i + 1));

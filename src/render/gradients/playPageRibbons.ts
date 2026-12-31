@@ -1,13 +1,12 @@
 import type { carriedAlong } from "#/doc/gradients/gradientCarried";
-import type { ribbonPlaces, ribbonsDrawn } from "#/doc/gradients/gradientRibbons";
-import type { TGradientRibbon } from "#/doc/gradients/gradientSchema";
+import type { IRibbonStroke, ribbonPlaces, ribbonsDrawn } from "#/doc/gradients/gradientRibbons";
 import type { wovenOrder } from "#/doc/gradients/gradientWeave";
 
 import type { TUniforms } from "./uniforms";
 
 /** The ribbons over one of the gradients a page plays. */
 export interface IPlayedRibbons {
-	ways: Pick<TGradientRibbon, "path" | "isClosed" | "width">[];
+	ways: IRibbonStroke[];
 	looks: TUniforms;
 	/** Whether the next one of the loop has the very same. */
 	areSameNext: boolean;
@@ -57,7 +56,7 @@ export const pageRibbons = (
 	program: WebGLProgram,
 	{ placesOf, along, orderOf, drawnOf }: IRibbonParts,
 ) => {
-	const most = 512;
+	const most = 2048;
 	/** The ribbons whose places the card has, what had been done to the picture then, and how they lie. */
 	let known: {
 		ribbons: IPlayedRibbons;
