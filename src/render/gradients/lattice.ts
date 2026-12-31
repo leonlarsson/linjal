@@ -2,15 +2,15 @@
 export const LATTICE_SIDE = 128;
 
 /**
- * The directions all of a gradient's noise is made of, two numbers a place.
- * Each sways there and back as the loop goes round, and is where it began at its end.
+ * The directions noise is made of, each beside the next one's, as they're looked up by twos.
+ * They sway there and back as the loop goes round, and are where they began at its end.
  * It names nothing outside itself: a web page a gradient is saved as holds this function as it is.
  */
 export const createLattice = (side: number) => {
 	const count = side * side;
 	/** How far each direction sways at full sway, in radians. */
 	const widest = 2.4;
-	const directions = new Float32Array(count * 2);
+	const directions = new Float32Array(count * 4);
 	/** Where each direction starts and what beat it sways to, by the seed: of the last few. */
 	const thrown = new Map<number, Float32Array>();
 	let made = "";
@@ -69,8 +69,9 @@ export const createLattice = (side: number) => {
 				// At the loop's start nothing has swayed yet, so a still picture is the same at any sway.
 				const swayed = Math.sin(turn + beat) - Math.sin(beat);
 				const angle = between(from[i * 2], to[i * 2], by) + sway * widest * swayed;
-				directions[i * 2] = Math.cos(angle);
-				directions[i * 2 + 1] = Math.sin(angle);
+				const last = i % side === 0 ? i + side - 1 : i - 1;
+				directions[i * 4] = directions[last * 4 + 2] = Math.cos(angle);
+				directions[i * 4 + 1] = directions[last * 4 + 3] = Math.sin(angle);
 			}
 
 			made = wanted;

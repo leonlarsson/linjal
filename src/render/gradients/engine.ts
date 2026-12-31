@@ -209,11 +209,11 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			gl.texImage2D(
 				gl.TEXTURE_2D,
 				0,
-				gl.RG32F,
+				gl.RGBA16F,
 				LATTICE_SIDE,
 				LATTICE_SIDE,
 				0,
-				gl.RG,
+				gl.RGBA,
 				gl.FLOAT,
 				lattice.directions,
 			);

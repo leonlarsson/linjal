@@ -1,17 +1,19 @@
 /** The walls of a gorge, in fine layers and lit from above. */
 export const STRATA = `
-/** How far inside a wall's edge a place is; below nothing it's beside it. */
-float within(vec2 p, int i, float side, float off) {
+/** How far inside a wall's edge a place is, and which way that grows; below nothing it's beside it. */
+vec3 within(vec2 p, int i, float side, float off) {
 	float f = float(i);
-	float large = noise(vec2(p.y * 0.62 + f * 3.7, p.x * 0.22 + f * 1.9), 460 + i);
-	float small = noise(vec2(p.y * 1.3 + f * 5.3, p.x * 0.4 - f), 468);
-	return side * p.x - off + (0.2 + 0.95 * folds) * large + 0.22 * folds * small;
+	vec3 large = (0.2 + 0.95 * folds) * noiseSlope(vec2(p.y * 0.62 + f * 3.7, p.x * 0.22 + f * 1.9), 460 + i);
+	vec3 small = 0.22 * folds * noiseSlope(vec2(p.y * 1.3 + f * 5.3, p.x * 0.4 - f), 468);
+	return vec3(side * p.x - off + large.x + small.x, side + 0.22 * large.z + 0.4 * small.z, 0.62 * large.y + 1.3 * small.y);
 }
 
-/** The hollows and swells the water left in a wall. */
-float carved(vec2 p, int i) {
+/** The hollows and swells the water left in a wall, and which way they rise. */
+vec3 carved(vec2 p, int i) {
 	float f = float(i);
-	return 0.66 * noise(p * vec2(0.78, 0.4) + f * 2.3, 470) + mix(0.24, 0.07, softness) * noise(p * vec2(1.6, 0.8) - f * 3.1, 471);
+	vec3 large = 0.66 * noiseSlope(p * vec2(0.78, 0.4) + f * 2.3, 470);
+	vec3 small = mix(0.24, 0.07, softness) * noiseSlope(p * vec2(1.6, 0.8) - f * 3.1, 471);
+	return vec3(large.x + small.x, large.yz * vec2(0.78, 0.4) + small.yz * vec2(1.6, 0.8));
 }
 
 /** One bed of rock after another, each even in itself, with a small step up to the next. */
@@ -39,16 +41,17 @@ vec3 shape(vec2 p) {
 		bool isLast = i == 7;
 		float side = (i & 1) == 0 ? first : -first;
 		float off = 1.3 - 0.19 * f + 0.25 * (chance(i, 476) - 0.5);
-		float d = isLast ? 1.4 + 0.7 * side * q.x : within(q, i, side, off);
+		vec3 wall = isLast ? vec3(1.4 + 0.7 * side * q.x, 0.7 * side, 0.2) : within(q, i, side, off);
+		float d = wall.x;
 		float depth = 0.45 - 0.3 * f;
 		float blur = fine + softness * (0.22 * sq(depth + 0.85) + 0.05 * sq(softness));
 		float covers = isLast ? 1.0 : smoothstep(-blur, blur, d);
 
 		if (covers > 0.0) {
-			const float e = 0.03;
-			vec2 lean = isLast ? vec2(0.7 * side, 0.2) : (vec2(within(q + vec2(e, 0.0), i, side, off), within(q + vec2(0.0, e), i, side, off)) - d) / e;
-			float u = carved(q, i);
-			vec2 swell = (vec2(carved(q + vec2(e, 0.0), i), carved(q + vec2(0.0, e), i)) - u) / e;
+			vec2 lean = wall.yz;
+			vec3 hollow = carved(q, i);
+			float u = hollow.x;
+			vec2 swell = hollow.yz;
 			// Fine layers of rock lie through all of a wall, so where it's hollow they bend round that.
 			vec2 lie = vec2(0.3 * (chance(i, 477) - 0.5), (chance(i, 478) > 0.5 ? 1.0 : -1.0) * mix(0.12, 0.42, chance(i, 479)));
 			float bed = 0.62 * d + 0.34 * u + dot(lie, q);

@@ -1,12 +1,19 @@
 /** Thick round cords side by side, bending as one. */
 export const CORDS = `
-/** Where a place is along the cords and across them, before they're told apart. */
-vec2 laid(vec2 p) {
-	vec2 w = p + (0.05 + 0.85 * folds) * noise2(p * 0.3, 320);
+/** Where a place is along the cords and across them, before they're told apart, and which way across is. */
+vec4 laid(vec2 p) {
+	float bend = 0.05 + 0.85 * folds;
+	vec3 aside = bend * noiseSlope(p * 0.3, 320);
+	vec3 up = bend * noiseSlope(p * 0.3 + 17.3, 321);
+	vec2 w = p + vec2(aside.x, up.x);
 	// They go straight, and then round a bend: its middle is out of sight, or just in it.
 	float r = 1.7 + 5.0 * sq(1.0 - folds) + 0.7 * chance(1, 320);
-	vec2 q = turned(w + vec2(0.0, r), mix(-0.9, 0.9, chance(2, 320)));
-	return vec2(w.x, length(vec3(q.x, max(q.y, 0.0), 0.3)) - r);
+	float lean = mix(-0.9, 0.9, chance(2, 320));
+	vec2 q = turned(w + vec2(0.0, r), lean);
+	q.y = max(q.y, 0.0);
+	float away = length(vec3(q, 0.3));
+	vec2 g = turned(q / away, -lean);
+	return vec4(w.x, away - r, g + 0.3 * (g.x * aside.yz + g.y * up.yz));
 }
 
 /** What parts one cord from the next, somewhere along them. */
@@ -17,9 +24,8 @@ float parting(float k, float along) {
 vec3 shape(vec2 p) {
 	float a = 6.2831853 * chance(0, 320);
 	p = turned(p, a);
-	float e = 0.03;
-	vec2 s = laid(p);
-	vec2 g = vec2(laid(p + vec2(e, 0.0)).y - s.y, laid(p + vec2(0.0, e)).y - s.y) / e;
+	vec4 s = laid(p);
+	vec2 g = s.zw;
 	float steep = max(length(g), 0.05);
 	g /= steep;
 	// The light stays where it is, whichever way the cords go.

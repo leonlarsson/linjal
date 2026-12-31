@@ -6,14 +6,17 @@ vec3 billows(vec2 p, int layer, float crisp) {
 	vec2 f = p - vec2(cell);
 	float sum = 0.0;
 	vec2 lean = vec2(0.0);
+	// Three beside one another at a time.
 	for (int j = -1; j <= 1; j++) {
-		for (int i = -1; i <= 1; i++) {
-			vec2 way = directionAt(cell + ivec2(i, j) + ivec2(layer * 31, layer * 47));
-			vec2 m = f - vec2(float(i), float(j)) - 0.5 - 0.32 * way;
-			float near = exp(-crisp * (dot(m, m) + 0.24 * way.x));
-			sum += near;
-			lean += near * m;
-		}
+		ivec2 o = cell + ivec2(layer * 31 - 1, layer * 47 + j);
+		vec4 two = directionsAt(o);
+		vec2 last = directionAt(o + ivec2(2, 0));
+		vec3 across = vec3(two.xz, last.x);
+		vec3 x = f.x + vec3(0.5, -0.5, -1.5) - 0.32 * across;
+		vec3 y = f.y - float(j) - 0.5 - 0.32 * vec3(two.yw, last.y);
+		vec3 near = exp(-crisp * (x * x + y * y + 0.24 * across));
+		sum += near.x + near.y + near.z;
+		lean += vec2(dot(near, x), dot(near, y));
 	}
 	return vec3(lean / sum, log(sum) / crisp);
 }

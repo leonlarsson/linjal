@@ -70,17 +70,42 @@ vec2 directionAt(ivec2 i) {
 	return texelFetch(lattice, i & ${LATTICE_SIDE - 1}, 0).rg;
 }
 
+/** The direction at a place, and the one at the next. */
+vec4 directionsAt(ivec2 i) {
+	return texelFetch(lattice, i & ${LATTICE_SIDE - 1}, 0);
+}
+
 /** Smooth noise, about -1 to 1. Each layer is another part of the same lattice. */
 float noise(vec2 p, int layer) {
 	vec2 i = floor(p);
 	vec2 f = p - i;
 	vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
 	ivec2 o = ivec2(i) + ivec2(layer * 37 + 11, layer * 59 + 5);
-	float a = dot(directionAt(o), f);
-	float b = dot(directionAt(o + ivec2(1, 0)), f - vec2(1.0, 0.0));
-	float c = dot(directionAt(o + ivec2(0, 1)), f - vec2(0.0, 1.0));
-	float d = dot(directionAt(o + ivec2(1, 1)), f - vec2(1.0, 1.0));
+	vec4 low = directionsAt(o);
+	vec4 high = directionsAt(o + ivec2(0, 1));
+	float a = dot(low.xy, f);
+	float b = dot(low.zw, f - vec2(1.0, 0.0));
+	float c = dot(high.xy, f - vec2(0.0, 1.0));
+	float d = dot(high.zw, f - vec2(1.0, 1.0));
 	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y) * 1.5;
+}
+
+/** The same noise, and beside it how steep it is each way. */
+vec3 noiseSlope(vec2 p, int layer) {
+	vec2 i = floor(p);
+	vec2 f = p - i;
+	vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+	vec2 steep = 30.0 * f * f * (f - 1.0) * (f - 1.0);
+	ivec2 o = ivec2(i) + ivec2(layer * 37 + 11, layer * 59 + 5);
+	vec4 low = directionsAt(o);
+	vec4 high = directionsAt(o + ivec2(0, 1));
+	float a = dot(low.xy, f);
+	float b = dot(low.zw, f - vec2(1.0, 0.0));
+	float c = dot(high.xy, f - vec2(0.0, 1.0));
+	float d = dot(high.zw, f - vec2(1.0, 1.0));
+	vec2 slope = mix(mix(low.xy, low.zw, u.x), mix(high.xy, high.zw, u.x), u.y);
+	slope += steep * vec2(mix(b - a, d - c, u.y), mix(c - a, d - b, u.x));
+	return vec3(mix(mix(a, b, u.x), mix(c, d, u.x), u.y), slope) * 1.5;
 }
 
 vec2 noise2(vec2 p, int layer) {

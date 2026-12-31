@@ -31,6 +31,7 @@ Drawn in WebGL 2, in two goes (`engine.ts`), and some effects have goes of their
 Each shape is a program of its own (`programs.ts`), compiled beside everything else when it's first pointed at (`prepare()`).
 What they share is in `shapes/common.ts`: the lattice noise is made from, places, light.
 The lattice (`lattice.ts`) is what moves: its directions swing as the loop goes round and are back where they were at its end, so every shape loops without a seam.
+Each place in it holds the next one's direction too, so `noise()` looks up two places and not four; `noiseSlope()` gives how steep it is as well, for less than asking three times.
 
 ### What lies over it
 
