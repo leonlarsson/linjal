@@ -16,7 +16,7 @@ import styles from "./Hero.module.css";
 interface IHeroProps {
 	title: string;
 	/** The address of a picture of it, there until it's drawn. */
-	still: string;
+	still?: string;
 	gradient: TGradient;
 	onChange: (gradient: TGradient) => void;
 	canUndo: boolean;
@@ -82,15 +82,17 @@ export const Hero = ({
 				data-dropping={drop?.isDropping || undefined}
 				{...drop?.dropHandlers}
 			>
-				<img
-					className={styles.still}
-					src={still}
-					width={2000}
-					height={1100}
-					alt=""
-					fetchPriority="high"
-					draggable={false}
-				/>
+				{still && (
+					<img
+						className={styles.still}
+						src={still}
+						width={2000}
+						height={1100}
+						alt=""
+						fetchPriority="high"
+						draggable={false}
+					/>
+				)}
 
 				{isInBrowser && size && size.height > 0 && !isRefused && (
 					<div className={styles.live}>

@@ -1,12 +1,14 @@
 import { create } from "zustand";
 
 import { repairDoc } from "#/doc/checking/repair";
+import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { newId } from "#/doc/ids";
 import type { TDoc } from "#/doc/schema";
 import { APP_NAME } from "#/lib/app";
 import { keepOnHotReload } from "#/lib/hot";
 import { EXPIRES_HEADER, SHARE_KINDS, type TShareKind } from "#/lib/shares";
 
+import { gradientFromLink, gradientToLink } from "../gradients/gradientLink";
 import { type IPatternPicture, patternFromLink, patternToLink } from "../patterns/patternLink";
 
 /**
@@ -145,6 +147,16 @@ export const patternShare = (picture: IPatternPicture, title: string): IShareReq
 	body: JSON.stringify({ link: patternToLink(picture) }),
 	title,
 	of: patternSourceOf(picture),
+});
+
+/** What a gradient's links are of: the gradient exactly, as its link has it. */
+export const gradientSourceOf = (gradient: TGradient) => fingerprintOf(gradientToLink(gradient));
+
+/** A gradient to share: the end of its long link, as a pattern is. */
+export const gradientShare = (gradient: TGradient, title: string): IShareRequest => ({
+	body: JSON.stringify({ link: gradientToLink(gradient) }),
+	title,
+	of: gradientSourceOf(gradient),
 });
 
 /** Share something: a public snapshot for `seconds` (0: permanent), listed in this browser with its key. */
@@ -291,4 +303,19 @@ export const fetchSharedPattern = async (
 	}
 
 	return { picture, expiresAt };
+};
+
+/** A shared gradient, read as a long link is (`gradientFromLink()`). */
+export const fetchSharedGradient = async (
+	id: string,
+	onWaiting?: (secondsLeft: number) => void,
+): Promise<{ gradient: TGradient; expiresAt: string | null }> => {
+	const { text, expiresAt } = await fetchShared("gradient", id, onWaiting);
+	const gradient = gradientFromLink(text);
+
+	if (!gradient) {
+		throw new ShareError("What the link holds isn't a gradient this app can read.");
+	}
+
+	return { gradient, expiresAt };
 };

@@ -4,12 +4,13 @@ import { APP_NAME } from "./app";
 import {
 	EDITOR_PREVIEW_IMAGE,
 	GENERATOR_PREVIEW_IMAGE,
+	GRADIENTS_PREVIEW_IMAGE,
 	type IPreviewImage,
 	leftOutOfSearch,
 	pageHead,
 } from "./head";
 
-export type TShareKind = "document" | "pattern";
+export type TShareKind = "document" | "pattern" | "gradient";
 
 /** How long a share is kept, as offered: seconds (0 is permanent) and words. */
 interface IShareExpiry {
@@ -17,7 +18,7 @@ interface IShareExpiry {
 	label: string;
 }
 
-/** Permanent: no expiry. Offered for patterns only, which are small. */
+/** Permanent: no expiry. Offered for what's small: a pattern or a gradient. */
 export const PERMANENT = 0;
 
 const TIMED: IShareExpiry[] = [
@@ -30,9 +31,11 @@ const TIMED: IShareExpiry[] = [
 export interface IShareKindInfo {
 	noun: string;
 	/** Where a share opens: `/<address>/<id>`. */
-	address: "d" | "p";
+	address: "d" | "p" | "g";
 	/** Where a share is posted, read and deleted. */
 	api: string;
+	/** Where its long link has it, for what's shared as the end of one. */
+	longLinkAt?: string;
 	/** Random bytes in an id, which is base64url: 16 makes 22 characters, 9 makes 12. */
 	idBytes: number;
 	expiries: IShareExpiry[];
@@ -56,6 +59,17 @@ export const SHARE_KINDS: Record<TShareKind, IShareKindInfo> = {
 		noun: "pattern",
 		address: "p",
 		api: "/api/user-patterns",
+		longLinkAt: "/patterns#",
+		idBytes: 9,
+		expiries: [...TIMED, { seconds: PERMANENT, label: "Permanent" }],
+		defaultSeconds: PERMANENT,
+		programSeconds: PERMANENT,
+	},
+	gradient: {
+		noun: "gradient",
+		address: "g",
+		api: "/api/user-gradients",
+		longLinkAt: "/gradients/editor#",
 		idBytes: 9,
 		expiries: [...TIMED, { seconds: PERMANENT, label: "Permanent" }],
 		defaultSeconds: PERMANENT,
@@ -88,7 +102,26 @@ const LINK_WORDS: Record<TShareKind, { what: string; description: string; image:
 			description:
 				"A pattern shared by link, made with the pattern generator. Open it to look at it and export it as PNG or SVG, or open it in the generator.",
 		},
+		gradient: {
+			what: "gradient",
+			image: GRADIENTS_PREVIEW_IMAGE,
+			description:
+				"A gradient shared by link. Open it to look at it and export it as PNG, video or GIF, or open it in the editor.",
+		},
 	};
+
+/** The size of the picture a shared gradient's link is previewed with. */
+export const SHARED_PICTURE = { width: 600, height: 315 };
+
+/** A gradient's own colors, which the server can paint; the others show their page's card. */
+const imageOf = (kind: TShareKind, id: string): IPreviewImage =>
+	kind === "gradient" && isShareId(kind, id)
+		? {
+				path: `/${SHARE_KINDS[kind].address}/${id}/picture`,
+				size: SHARED_PICTURE,
+				alt: "The gradient's colors, running into each other",
+			}
+		: LINK_WORDS[kind].image;
 
 /**
  * A share link's page head: "A pattern shared on Linjal", what it is, and never indexed.
@@ -102,7 +135,7 @@ export const sharedLinkHead = (kind: TShareKind, id: string) => {
 		pageHead({
 			wholeTitle: `A ${words.what} shared on ${APP_NAME}`,
 			description: words.description,
-			image: words.image,
+			image: imageOf(kind, id),
 			path: `/${SHARE_KINDS[kind].address}/${id}`,
 		}),
 	);

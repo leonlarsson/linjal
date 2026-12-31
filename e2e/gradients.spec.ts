@@ -160,6 +160,37 @@ test("a gradient's page says what it is, and what's done to it there comes along
 	await expect.poll(async () => (await kept(page))?.bends?.length).toBe(1);
 });
 
+test("a gradient is shared by a short link, which opens it to be looked at", async ({
+	page,
+	context,
+	request,
+}) => {
+	if (!GRADIENTS_CAN_BE_SHARED) {
+		for (const path of ["/g/AAAAAAAAAAAA", "/g/AAAAAAAAAAAA/picture", "/api/user-gradients"]) {
+			expect((await request.get(path)).status(), path).toBe(404);
+		}
+
+		expect((await request.post("/api/user-gradients", { data: {} })).status()).toBe(404);
+
+		return;
+	}
+
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	await page.goto("/gradients/editor#cold-tap");
+	await page.getByRole("button", { name: "More" }).click();
+	await page.getByRole("menuitem", { name: "Share this gradient…" }).click();
+	await page.getByRole("button", { name: "Create link" }).click();
+	const link = await page.locator("[data-shared-link]").innerText();
+	expect(link).toMatch(/\/g\/[\w-]{12}$/);
+	const html = await (await request.get(link)).text();
+	expect(html).toContain(`${new URL(link).pathname}/picture`);
+	expect((await request.get(`${link}/picture`)).headers()["content-type"]).toBe("image/png");
+	await page.goto(link);
+	await expect(page.getByRole("heading", { name: "Cold tap", level: 1 })).toBeVisible();
+	await page.getByRole("button", { name: "Open in editor" }).click();
+	await expect(page).toHaveURL(/\/gradients\/editor/);
+});
+
 test("the gradients are left out of menus and search until they're listed", async ({
 	page,
 	request,

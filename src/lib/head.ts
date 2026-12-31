@@ -210,7 +210,7 @@ export const exploreHead = () =>
 		},
 	});
 
-const GRADIENTS_PREVIEW_IMAGE: IPreviewImage = {
+export const GRADIENTS_PREVIEW_IMAGE: IPreviewImage = {
 	path: "/og-gradients.jpg",
 	isLarge: true,
 	alt: "Twelve gradients: a flower, shining ribbons, soap bubbles, liquid metal, a spiral shell, northern lights, ink, glowing wire, a planet's edge, silk, beams of light and a sunset over water",

@@ -4,9 +4,12 @@ import { newDoc } from "#/doc/makers";
 import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { randomPattern } from "#/doc/patterns/random";
 import { STARTERS } from "#/doc/starters";
+import { gradientFromLink, gradientToLink } from "#/editor/gradients/gradientLink";
+import { READY_GRADIENTS } from "#/editor/gradients/readyGradients";
 import { DEFAULT_GRID, patternFromLink, patternToLink } from "#/editor/patterns/patternLink";
 import { isShareId } from "#/lib/shares";
 
+import { sharedPictureAnswer } from "./sharedPicture";
 import { shareItemHandlers } from "./shareRoutes";
 import {
 	deleteShare,
@@ -149,6 +152,35 @@ describe("patterns shared by short link", () => {
 		await expect(share(store, "document", doc(), 0, ORIGIN)).rejects.toThrow(/not 0/);
 		const document = await share(store, "document", doc(), 3600, ORIGIN);
 		expect(await readShare(store, "pattern", document.id)).toBeNull();
+	});
+});
+
+describe("gradients shared by short link", () => {
+	const [{ gradient }] = READY_GRADIENTS;
+	const body = JSON.stringify({ link: gradientToLink(gradient) });
+
+	it("keep a gradient apart from the patterns in the same store, and give it back as it was", async () => {
+		const { store, kept } = memoryStore();
+		const shared = await share(store, "gradient", body, 0, ORIGIN);
+		expect(shared.url).toBe(`${ORIGIN}/g/${shared.id}`);
+		expect([...kept.keys()]).toEqual([`gradient:${shared.id}`]);
+		expect(await readShare(store, "pattern", shared.id)).toBeNull();
+		const found = await readShare(store, "gradient", shared.id);
+		expect(gradientFromLink(found?.text ?? "")).toEqual(gradient);
+		await expect(share(store, "gradient", patternBody(), 0, ORIGIN)).rejects.toThrow(ShareRefused);
+		expect(await deleteShare(store, "gradient", shared.id, shared.deleteKey)).toBe("deleted");
+		expect(kept.size).toBe(0);
+	});
+
+	it("are previewed in their own colors, and only while they're there", async () => {
+		const { store } = memoryStore();
+		const shared = await share(store, "gradient", body, 0, ORIGIN);
+		const answer = await sharedPictureAnswer(shared.id, store);
+		expect(answer.headers.get("Content-Type")).toBe("image/png");
+		const png = Buffer.from(await answer.arrayBuffer());
+		expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([600, 315]);
+		expect(png.length).toBeLessThan(600_000);
+		expect((await sharedPictureAnswer("AAAAAAAAAAAA", store)).status).toBe(404);
 	});
 });
 
