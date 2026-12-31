@@ -250,7 +250,7 @@ Every ready-made gradient (`readyGradients.json`) has an address, `/gradients/ed
 Where: `editor/gradients/readyFound.ts`, `ui/gradients/shelves/ReadyShelf.tsx`, `ui/gradients/home/ReadyWall.tsx`.
 
 Flowing color is what the gradients are about, so that's all the start page shows (`SMOOTH_GRADIENTS`, `SMOOTH_LOOPS`).
-Flowers, spirals, bubbles, cut stones and whatever is seen through a pattern, such as the city scenes, are extras (`isExtra`): the editor has them after the others and under a tab of their own.
+Flowers, spirals, blades, bubbles, cut stones and whatever is seen through a pattern, such as the city scenes, are extras (`isExtra`): the editor has them after the others and under a tab of their own.
 
 A gradient is a shape with its colors and everything set on it; the shape is only what it's drawn as.
 The name in the editor opens the gradients, and Shape changes the shape of the one in hand.
