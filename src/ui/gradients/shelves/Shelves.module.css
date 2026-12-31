@@ -9,8 +9,7 @@
 	flex-direction: column;
 	height: var(--shelf-height);
 	border-top: 1px solid var(--divider);
-	/* A trace see-through: under one that isn't, Chromium leaves out the wrong end of the picture. */
-	background: color-mix(in srgb, var(--panel-header) 99.5%, transparent);
+	background: var(--panel-header);
 }
 
 .head {
