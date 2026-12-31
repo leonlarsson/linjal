@@ -150,6 +150,13 @@ describe("bending a gradient", () => {
 		expect(bend?.reach).toBeCloseTo(1);
 		expect(moved.turn).toBeCloseTo(drape.turn + 90);
 	});
+
+	it("keeps what was pulled on its place in the picture, also where that goes no farther", () => {
+		const { gradient } = takenHold({ ...drape, size: 0.25, shiftX: -8 }, [-8, 0], 0.5);
+		const moved = movedWhole(gradient, { about: [2, 0], times: 16 });
+		expect(moved.shiftX).toBe(-20);
+		expect(moved.bends[0].x).toBe(-20);
+	});
 });
 
 describe("stirring a gradient", () => {

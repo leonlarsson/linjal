@@ -41,6 +41,13 @@ export const MOST_SPOTS = MOST_BENDS;
 /** The most gradients one loop goes through. */
 export const MOST_IN_LOOP = 6;
 
+/** A place in the picture's own units, from its middle and up (`unitsOf()`): far past the widest there is. */
+export const FARTHEST_PLACE = 1000;
+const place = z.number().min(-FARTHEST_PLACE).max(FARTHEST_PLACE);
+
+/** The longest link a pattern a gradient is seen through can have. */
+export const LONGEST_PATTERN = 20_000;
+
 const share = (unsaid: number) => z.number().min(0).max(1).default(unsaid);
 
 const GradientColorSchema = z.object({
@@ -55,8 +62,8 @@ export type TGradientColor = z.output<typeof GradientColorSchema>;
 /** One color of a mesh: where it is, before the picture is moved, turned and sized, and how far it reaches. */
 const GradientSpotSchema = z.object({
 	id: ItemIdSchema,
-	x: z.number().min(-20).max(20),
-	y: z.number().min(-20).max(20),
+	x: place,
+	y: place,
 	/** Which color: where on the way from dark to light. */
 	tone: share(0.5),
 	reach: z.number().min(0.03).max(3).default(0.6),
@@ -75,18 +82,17 @@ export type TBendKind = (typeof BEND_KINDS)[number];
 /**
  * Where the picture was taken hold of, and what was done to it there.
  * What was at `x`, `y` is now at `toX`, `toY`, turned and grown, and less so the farther from it.
- * Places are in the picture's own units, from its middle and up (`unitsOf()`).
  */
 const GradientBendSchema = z.object({
 	id: ItemIdSchema,
 	kind: z.enum(BEND_KINDS).default("pull"),
-	x: z.number(),
-	y: z.number(),
-	toX: z.number(),
-	toY: z.number(),
+	x: place,
+	y: place,
+	toX: place,
+	toY: place,
 	/** Where a stir went on its way there. */
 	path: z
-		.array(z.tuple([z.number(), z.number()]))
+		.array(z.tuple([place, place]))
 		.max(MOST_PATH)
 		.default([]),
 	/** How far round it the picture goes along, how far apart a comb's teeth are, or how large a drop is. */
@@ -122,11 +128,11 @@ export type TGradientEffectKind = (typeof GRADIENT_EFFECTS)[number];
 
 export const MOST_LAMPS = 4;
 
-/** A lamp over the picture, in the picture's own units from its middle and up. */
+/** A lamp over the picture. */
 const GradientLampSchema = z.object({
 	id: ItemIdSchema,
-	x: z.number().min(-4).max(4).default(-0.4),
-	y: z.number().min(-4).max(4).default(0.4),
+	x: place.default(-0.4),
+	y: place.default(0.4),
 	color: ColorSchema.default("#ffd19a"),
 	brightness: share(0.6),
 	/** How far from it its light has mostly gone. */
@@ -150,7 +156,7 @@ const GradientEffectSchema = z.object({
 	pattern: z
 		.string()
 		.regex(/^[\w-]*$/)
-		.max(20_000)
+		.max(LONGEST_PATTERN)
 		.default(""),
 	/** What it's lit by, for one with lamps. */
 	lamps: z.array(GradientLampSchema).max(MOST_LAMPS).refine(hasOwnIds, OWN_IDS).default([]),

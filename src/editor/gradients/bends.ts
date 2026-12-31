@@ -1,14 +1,17 @@
 import {
+	FARTHEST_PLACE,
 	MOST_BENDS,
 	MOST_PATH,
 	type TBendKind,
 	type TGradient,
 	type TGradientBend,
 } from "#/doc/gradients/gradientSchema";
+import { freeIdIn } from "#/doc/patterns/settings/items";
 import {
 	add,
 	angleOf,
 	clamp,
+	degToRad,
 	distance,
 	length,
 	mod,
@@ -17,6 +20,7 @@ import {
 	sub,
 	type TVec,
 	thousandths,
+	turnBetween,
 } from "#/lib/math";
 
 /** What a hand does to the picture where it takes hold of it. */
@@ -45,18 +49,8 @@ const PATH_STEP = 0.4;
 const FLOW_SECONDS = 0.13;
 const FARTHEST_FLOW = 0.8;
 
-const placed = ([x, y]: TVec): TVec => [thousandths(x), thousandths(y)];
-
-const freeId = (bends: TGradientBend[]) => {
-	const taken = new Set(bends.map(({ id }) => id));
-	let count = bends.length + 1;
-
-	while (taken.has(`b${count}`)) {
-		count++;
-	}
-
-	return `b${count}`;
-};
+const placed = (place: TVec): TVec =>
+	place.map((value) => thousandths(clamp(value, -FARTHEST_PLACE, FARTHEST_PLACE))) as TVec;
 
 export const isFull = ({ bends }: TGradient) => bends.length >= MOST_BENDS;
 
@@ -79,7 +73,7 @@ export const takenHold = (
 	kind: TBendKind = "pull",
 ) => {
 	const bend: TGradientBend = {
-		id: freeId(gradient.bends),
+		id: freeIdIn(gradient.bends, "b"),
 		kind,
 		path: [],
 		x: thousandths(x),
@@ -108,13 +102,15 @@ export const withBend = (
 		}
 
 		const next = { ...bend, ...patch };
+		const [x, y] = placed([next.x, next.y]);
+		const [toX, toY] = placed([next.toX, next.toY]);
 
 		return {
 			...next,
-			x: thousandths(next.x),
-			y: thousandths(next.y),
-			toX: thousandths(next.toX),
-			toY: thousandths(next.toY),
+			x,
+			y,
+			toX,
+			toY,
 			reach: thousandths(clamp(next.reach, REACH.min, REACH.max)),
 			growth: thousandths(clamp(next.growth, GROWTH.min, GROWTH.max)),
 			turn: Math.round(clamp(next.turn, -MOST_TURN, MOST_TURN) * 10) / 10,
@@ -210,28 +206,30 @@ export const movedWhole = (
 ): TGradient => {
 	const size = clamp(gradient.size * times, SIZE.min, SIZE.max);
 	const grown = size / gradient.size;
-	const moved = (place: TVec): TVec =>
-		add(add(about, by), scale(rotate(sub(place, about), (turn * Math.PI) / 180), grown));
-	const [shiftX, shiftY] = moved([gradient.shiftX, gradient.shiftY]);
-	const whole = gradient.turn + turn;
+	const wanted = (place: TVec): TVec =>
+		add(add(about, by), scale(rotate(sub(place, about), degToRad(turn)), grown));
+	const goal = wanted([gradient.shiftX, gradient.shiftY]);
+	const shift = goal.map((value) => clamp(value, -FARTHEST_SHIFT, FARTHEST_SHIFT)) as TVec;
+	// Where the picture goes no farther, what was done to it doesn't either.
+	const moved = (place: TVec) => placed(add(wanted(place), sub(shift, goal)));
 
 	return {
 		...gradient,
 		size: thousandths(size),
-		turn: Math.round((((((whole + 180) % 360) + 360) % 360) - 180) * 10) / 10,
-		shiftX: thousandths(clamp(shiftX, -FARTHEST_SHIFT, FARTHEST_SHIFT)),
-		shiftY: thousandths(clamp(shiftY, -FARTHEST_SHIFT, FARTHEST_SHIFT)),
+		turn: Math.round(turnBetween(0, gradient.turn + turn) * 10) / 10,
+		shiftX: thousandths(shift[0]),
+		shiftY: thousandths(shift[1]),
 		bends: gradient.bends.map((bend) => {
 			const [x, y] = moved([bend.x, bend.y]);
 			const [toX, toY] = moved([bend.toX, bend.toY]);
 
 			return {
 				...bend,
-				x: thousandths(x),
-				y: thousandths(y),
-				toX: thousandths(toX),
-				toY: thousandths(toY),
-				path: bend.path.map((place) => placed(moved(place))),
+				x,
+				y,
+				toX,
+				toY,
+				path: bend.path.map(moved),
 				reach: reachWithin(bend.reach * grown),
 			};
 		}),

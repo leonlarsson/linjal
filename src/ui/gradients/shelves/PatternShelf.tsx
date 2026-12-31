@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { effectIn, withEffect, withoutEffect } from "#/editor/gradients/effects";
 import { GRADIENT_PATTERNS } from "#/editor/gradients/gradientPatterns";
-import { lastPatternLink } from "#/editor/patterns/lastPattern";
+import { lastToSeeThrough } from "#/editor/gradients/patternOfGradient";
 
 import { PictureTile } from "../../kit";
 import { SmallGradient } from "../SmallGradient";
@@ -14,7 +14,7 @@ import styles from "./Shelves.module.css";
 
 /** The patterns a gradient can be seen through, the one last worked on in Patterns first. */
 export const PatternShelf = ({ gradient, onChange }: IGradientShelfProps) => {
-	const [last] = useState(lastPatternLink);
+	const [last] = useState(() => lastToSeeThrough(gradient));
 	const inHand = effectIn(gradient, "pattern");
 	const isReady = GRADIENT_PATTERNS.some(({ id }) => id === inHand?.pattern);
 	const own = [...new Set([last, isReady ? "" : (inHand?.pattern ?? "")])].filter(Boolean);

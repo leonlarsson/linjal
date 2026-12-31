@@ -211,6 +211,7 @@ A video of it has the song's sound, in whichever of AAC and Opus the browser can
 Where: `editor/gradients/savedGradients.ts`, `ui/gradients/shelves/ReadyShelf.tsx`.
 
 Kept in `localStorage` as their links, which hold all of a gradient and its loop, so what opens old links opens these.
+A link that asks for more than there is opens as near to that as can be (`editor/gradients/mendedGradient.ts`), so nobody loses one to a number out of range.
 They're beside the ready-made ones under the gradient's name, and on the start page above the loops.
 One a browser can't open is left out of the list but never thrown away.
 
