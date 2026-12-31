@@ -33,7 +33,7 @@ export const THROWN_EFFECTS: IThrownEffect[] = [
 	{
 		// Something has to be sharp for the rest to melt away from.
 		kind: "focus",
-		on: ["drape", "sheets", "echo", "sunburst", "pleats", "cocoon", "delta", "lens"],
+		on: ["drape", "sheets", "echo", "sunburst", "cocoon", "delta", "lens"],
 		often: 0.7,
 		thrown: (chance, [wide, high]) => {
 			const isLine = chance() < 0.3;
@@ -52,7 +52,7 @@ export const THROWN_EFFECTS: IThrownEffect[] = [
 	},
 	{
 		kind: "rain",
-		on: ["drape", "orbit", "strands", "beams", "ring", "cords", "gleam", "cocoon", "delta", "lens"],
+		on: ["drape", "strands", "beams", "ring", "cords", "gleam", "cocoon", "delta", "lens"],
 		often: 0.5,
 		thrown: (chance) => ({
 			amount: between(chance, 0.45, 0.85),

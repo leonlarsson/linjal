@@ -66,7 +66,7 @@ Each of the two is drawn as light into a picture of its own, and then one more s
 - **Melt:** one becomes the other along a wide soft edge that flows, whose way goes by the second's seed.
 
 Darkened or lit, a color goes on to the next of the gradient's own that's as dark or as light (`tintsOf()`), and never to gray. Multiplying the two, adding them up and bending one by the slope of the other all came out muddy or harsh.
-Randomize gives one now and then, from pairs picked by eye (`PICKED_PAIRS`).
+Randomize gives one now and then, from pairs picked by eye (`PICKED_PAIRS`), and a fade, a mesh or a bloom never without one or an effect.
 Many ready-made ones share their first shape's arrangement, so one is called by both of its shapes (`nameOfGradient()`).
 
 One of two shapes takes about 1.2 to 1.9 times as long to draw as one. While it moves it's drawn in half as many looks as this machine keeps up with for one, or smaller (`pace.ts`).
@@ -303,7 +303,8 @@ All lie in one plane that's bent a little, and each sways by itself.
 2. Write its shader in `render/gradients/shapes/`, and list it in `shapes/index.ts`.
 3. Add a few to `readyGradients.json`, before the extras at its end, and draw their pictures with `node scripts/bake-gradients.mjs <id>`.
 4. Look at a hundred throws of it, wide and tall, and list the best twenty in `PICKED_THROWS`: Randomize gives only those.
-5. Say in `gradientThrows.ts` which of the extras are good on it, and whether one hue or pale colors carry it.
+5. Say in `gradientThrows.ts` which of the extras are good on it, whether one hue or pale colors carry it, and, where only some color sets do it good, which (`ONLY_IN`).
+6. Look at a hundred of what Randomize gives altogether. What's muddy, bare or blotchy has a cause: take that arrangement, color set, effect or pair out.
 
 Delta's streams part round openings (`parted()` in `shapes/delta.ts`): a place's distance across them is taken from the edge of the opening, so they crowd together there and their light adds up.
 Each layer has three, in rows that never run into each other, since a stream would end in the open where two did.

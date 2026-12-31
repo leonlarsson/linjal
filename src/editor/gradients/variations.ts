@@ -4,16 +4,18 @@ import type { TGradient, TGradientEffect } from "#/doc/gradients/gradientSchema"
 import { gradientShapeOf, SMOOTH_SHAPES } from "#/doc/gradients/gradientShapes";
 import { keptIn } from "#/doc/gradients/keptColors";
 import { freeIdIn } from "#/doc/patterns/settings/items";
-import { mixColors } from "#/lib/color";
+import { hexOfRgb, mixColors, rgbSharesOf } from "#/lib/color";
 import {
 	chanceBetween,
 	clamp,
+	degToRad,
 	hundredths,
 	lerp,
 	mod,
 	seededRandom,
 	type TChance,
 } from "#/lib/math";
+import { lchOf } from "#/lib/oklch";
 
 import { effectIn, withEffect } from "./effects";
 import { THROWN_EFFECTS, withThrownEffect } from "./effectThrows";
@@ -35,7 +37,26 @@ const shifted = (share: number, by: number) =>
 	hundredths(clamp(share + (share > 0.5 ? -by : by), 0, 1));
 
 /** What can lie over any gradient and leave it as smooth. */
-const OVER_IT = ["flutes", "streaks", "frost", "rings", "halo"] as const;
+const OVER_IT = ["flutes", "frost", "rings", "halo"] as const;
+
+/** Whether its dark colors come out olive when all are turned so far round, as the picture turns them. */
+const isMuddyAt = ({ colors }: TGradient, hue: number) => {
+	const [cos, sin] = [Math.cos(degToRad(hue)), Math.sin(degToRad(hue))];
+
+	return colors.some(({ color }) => {
+		const [r, g, b] = rgbSharesOf(color);
+		const gray = ((r + g + b) / 3) * (1 - cos);
+		const side = sin / Math.sqrt(3);
+		const turned = [
+			r * cos + (b - g) * side + gray,
+			g * cos + (r - b) * side + gray,
+			b * cos + (g - r) * side + gray,
+		].map((share) => clamp(share, 0, 1) * 255);
+		const { light, chroma, hue: own } = lchOf(hexOfRgb([turned[0], turned[1], turned[2]]));
+
+		return light < 0.65 && chroma > 0.03 && own > 70 && own < 128;
+	});
+};
 
 /** Each of its shapes arranged anew. */
 const withSeed = (gradient: TGradient, chance: TChance): TGradient => {
@@ -85,7 +106,11 @@ const STEPS: ((gradient: TGradient, chance: TChance) => IVariation)[] = [
 		},
 	}),
 	(gradient, chance) => {
-		const hue = Math.round(mod(gradient.hue + chanceBetween(chance, 40, 320) + 180, 360) - 180);
+		const by = chanceBetween(chance, 40, 320);
+		const hues = [0, 40, 80, 120, 160, 200, 240].map((more) =>
+			Math.round(mod(gradient.hue + 40 + mod(by - 40 + more, 280) + 180, 360) - 180),
+		);
+		const hue = hues.find((one) => !isMuddyAt(gradient, one)) ?? hues[0];
 
 		// Another hue would be another for those that are kept too.
 		return keptIn(gradient).length > 0

@@ -72,7 +72,7 @@ const WITHOUT_LEAPING: TGradientShape[] = [
 	"smoke",
 ];
 /** Sets that come out gray or brown on nearly every shape: there to be picked, and never thrown. */
-const NEVER_THROWN = ["harbor", "cactus", "champagne", "cinder"];
+const NEVER_THROWN = ["harbor", "cactus", "champagne", "cinder", "terracotta"];
 /** Sets that end in a strong color, where a light would be flat, and the shapes without one. */
 const ENDING_STRONG = ["paradise", "beach-bar", "tropics", "citrus"];
 const WITHOUT_LIGHTS: TGradientShape[] = [
@@ -87,14 +87,14 @@ const WITHOUT_LIGHTS: TGradientShape[] = [
 	"nacre",
 	"drape",
 ];
-/** Those that are too bare to come unasked. */
-const NEVER_COMING: TGradientShape[] = ["carafe"];
+/** Those that are too bare or too hard, too often, to come unasked. */
+const NEVER_COMING: TGradientShape[] = ["carafe", "ink"];
 /** Any white in these is a large bare patch. */
 const WITHOUT_WHITE: TGradientShape[] = ["fade", "mesh", "bloom", "ink"];
 const WHITE = 0.93;
 /** The only sets for shapes that are choosy, picked by eye. */
 const ONLY_IN: Partial<Record<TGradientShape, string[]>> = {
-	veil: ["skylark", "hydrangea", "bubblegum", "fiesta", "arcade", "spice-market"],
+	veil: ["skylark", "hydrangea", "bubblegum", "fiesta", "arcade"],
 	cellophane: [
 		"fiesta",
 		"bazaar",
@@ -113,21 +113,48 @@ const ONLY_IN: Partial<Record<TGradientShape, string[]>> = {
 		"starling",
 		"vineyard",
 	],
+	fade: [
+		"fiesta",
+		"paradise",
+		"tropics",
+		"arcade",
+		"primaries",
+		"signal",
+		"nightclub",
+		"midnight-oil",
+		"electric",
+		"ultraviolet",
+		"starling",
+		"wildfire",
+		"volcano",
+		"riviera",
+		"afterglow",
+		"hothouse",
+		"snapdragon",
+	],
 	ink: [
 		"tropics",
 		"paradise",
 		"fiesta",
 		"bubblegum",
-		"starling",
-		"beach-bar",
 		"arcade",
-		"primaries",
-		"ultraviolet",
-		"nightclub",
-		"electric",
-		"midnight-oil",
-		"riviera",
+		"sundown",
+		"skylark",
+		"hydrangea",
 		"spice-market",
+	],
+	mercury: [
+		"volcano",
+		"wildfire",
+		"hothouse",
+		"electric",
+		"marigold",
+		"afterglow",
+		"snapdragon",
+		"violet-hour",
+		"deep-sea",
+		"garnet",
+		"nightclub",
 	],
 	mesh: [
 		"ultraviolet",
@@ -190,16 +217,7 @@ const ONLY_IN: Partial<Record<TGradientShape, string[]>> = {
 		"paradise",
 		"beach-bar",
 	],
-	shore: [
-		"paradise",
-		"fiesta",
-		"arcade",
-		"primaries",
-		"tropics",
-		"bubblegum",
-		"sundown",
-		"skylark",
-	],
+	shore: ["paradise", "fiesta", "arcade", "primaries", "tropics", "sundown", "skylark"],
 };
 /** Those whose light can play in the colors of the rainbow, and how often it does. */
 const SHINES: TGradientShape[] = [
@@ -219,7 +237,8 @@ const SHINES: TGradientShape[] = [
 const RAINBOW = 0.15;
 /** Soft ones, which are much alike. */
 const SOFT: TGradientShape[] = ["fade", "mesh", "bloom", "shore"];
-/** How often another shape comes in the place of one of those. */
+/** Those that come half as often as the rest, and how often another takes their place. */
+const SELDOM_THROWN: TGradientShape[] = [...SOFT, "mercury"];
 const SELDOM = 0.5;
 /** How often one goes into itself as it plays, or now and then out of itself. */
 const ZOOMING = 0.35;
@@ -258,13 +277,13 @@ const colorsFor = (
 	}
 
 	const only = ONLY_IN[shape];
-	const isPlain = !only && CARRIES_PLAIN.includes(shape) && chance() < PLAIN;
+	const isPlain = CARRIES_PLAIN.includes(shape) && chance() < PLAIN;
 	const first = WITHOUT_DARKEST.includes(shape) ? 1 : 0;
 	const fitting = GRADIENT_PALETTES.filter(
 		(one) =>
 			(only?.includes(one.id) ?? suits.includes(one.range)) &&
-			one.isPlain === isPlain &&
-			(one.range !== "pale" || CARRIES_PALE.includes(shape)) &&
+			(only || one.isPlain === isPlain) &&
+			(only || one.range !== "pale" || CARRIES_PALE.includes(shape)) &&
 			!NEVER_THROWN.includes(one.id) &&
 			!(ENDING_STRONG.includes(one.id) && !WITHOUT_LIGHTS.includes(shape)) &&
 			!(LEAPING.includes(one.id) && WITHOUT_LEAPING.includes(shape)),
@@ -393,7 +412,7 @@ const ofGlass = (chance: TChance) => ({
 /** What a new one can have over it, at the most one of them. */
 const EXTRAS: IExtra[] = [
 	{
-		on: ["fade", "orbit", "drape", "gleam"],
+		on: ["fade", "orbit", "gleam"],
 		often: 1,
 		add: (gradient, chance) => withEffect(gradient, "flutes", ofGlass(chance)),
 	},
@@ -417,16 +436,6 @@ const EXTRAS: IExtra[] = [
 			}),
 	},
 	{
-		on: ["mesh", "fade"],
-		often: 0.5,
-		add: (gradient, chance) =>
-			withEffect(gradient, "streaks", {
-				amount: round(lerp(0.45, 0.95, chance()), 2),
-				size: round(lerp(0.3, 0.75, chance()), 2),
-				angle: Math.round(lerp(-90, 90, chance())),
-			}),
-	},
-	{
 		on: ["orbit", "aurora", "ring"],
 		often: 3,
 		add: (gradient, chance) =>
@@ -437,7 +446,7 @@ const EXTRAS: IExtra[] = [
 			}),
 	},
 	{
-		on: ["fade", "ember"],
+		on: ["ember"],
 		often: 0.4,
 		add: (gradient, chance) =>
 			withEffect({ ...gradient, grain: 0 }, "dither", {
@@ -498,7 +507,7 @@ export const anotherGradient = (
 		(id) => id !== last && !NEVER_COMING.includes(id),
 	);
 	const first = oneOf(others, chance);
-	const shape = SOFT.includes(first) && chance() < SELDOM ? oneOf(others, chance) : first;
+	const shape = SELDOM_THROWN.includes(first) && chance() < SELDOM ? oneOf(others, chance) : first;
 	const zoom =
 		chance() < ZOOMING ? round(lerp(0.25, 0.7, chance()), 2) * (chance() < 0.75 ? 1 : -1) : 0;
 	const made = GradientSchema.parse({
