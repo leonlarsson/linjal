@@ -5,6 +5,8 @@ type TRange = readonly [number, number];
 interface IGradientShape {
 	id: TGradientShape;
 	name: string;
+	/** A drawing of something more than flowing color: there to be picked, and never given unasked. */
+	isExtra?: boolean;
 	/** What it looks like, in a few words. */
 	line: string;
 	/** What it's thrown with: each from the least to the most that still looks good. */
@@ -21,8 +23,8 @@ interface IGradientShape {
 
 export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
 	{
-		id: "silk",
-		name: "Silk",
+		id: "drape",
+		name: "Drape",
 		line: "Cloth in long folds",
 		throws: {
 			size: [0.7, 1.5],
@@ -65,6 +67,23 @@ export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
 		},
 		suits: ["deep", "full", "pale"],
 		names: { folds: "Stirring", light: "Wet shine" },
+	},
+	{
+		id: "mesh",
+		name: "Mesh",
+		line: "Colors where you put them",
+		throws: {
+			size: [0.8, 1.2],
+			softness: [0.2, 0.9],
+			folds: [0.1, 0.8],
+			detail: [0.1, 0.7],
+			light: [0.1, 0.6],
+			grain: [0.05, 0.25],
+		},
+		suits: ["full", "pale", "deep"],
+		names: { folds: "Waves", light: "Depth" },
+		// Its colors are laid out in the picture as it is, not in another shape's view of it.
+		starts: { size: 1, turn: 0, shiftX: 0, shiftY: 0 },
 	},
 	{
 		id: "ember",
@@ -266,8 +285,24 @@ export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
 		names: { folds: "Waves", detail: "Small waves" },
 	},
 	{
+		id: "smoke",
+		name: "Smoke",
+		line: "Smoke in still air",
+		throws: {
+			size: [0.7, 1.5],
+			turn: [-60, 60],
+			softness: [0.2, 0.8],
+			folds: [0.3, 0.9],
+			detail: [0.2, 0.9],
+			light: [0.3, 0.9],
+		},
+		suits: ["deep"],
+		names: { folds: "Curl", detail: "Wisps" },
+	},
+	{
 		id: "crystal",
 		name: "Crystal",
+		isExtra: true,
 		line: "A stone cut into faces",
 		throws: {
 			size: [0.7, 1.5],
@@ -284,6 +319,7 @@ export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
 	{
 		id: "petals",
 		name: "Petals",
+		isExtra: true,
 		line: "A flower from very near",
 		throws: {
 			size: [0.8, 1.6],
@@ -299,6 +335,7 @@ export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
 	{
 		id: "bubbles",
 		name: "Bubbles",
+		isExtra: true,
 		line: "Soap bubbles adrift",
 		throws: {
 			size: [0.7, 1.4],
@@ -314,23 +351,9 @@ export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
 		starts: { film: 0.8, grain: 0.06 },
 	},
 	{
-		id: "smoke",
-		name: "Smoke",
-		line: "Smoke in still air",
-		throws: {
-			size: [0.7, 1.5],
-			turn: [-60, 60],
-			softness: [0.2, 0.8],
-			folds: [0.3, 0.9],
-			detail: [0.2, 0.9],
-			light: [0.3, 0.9],
-		},
-		suits: ["deep"],
-		names: { folds: "Curl", detail: "Wisps" },
-	},
-	{
 		id: "relief",
 		name: "Relief",
+		isExtra: true,
 		line: "Paper cut in layers",
 		throws: {
 			size: [0.7, 1.5],
@@ -347,6 +370,7 @@ export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
 	{
 		id: "pearls",
 		name: "Pearls",
+		isExtra: true,
 		line: "Smooth balls in soft light",
 		throws: {
 			size: [0.7, 1.4],
@@ -363,6 +387,7 @@ export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
 	{
 		id: "shell",
 		name: "Shell",
+		isExtra: true,
 		line: "Ribs that wind in on a point",
 		throws: {
 			size: [0.7, 1.6],
@@ -376,6 +401,9 @@ export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
 		names: { folds: "Bend", detail: "Ribs" },
 	},
 ];
+
+/** Those of flowing color alone, which is what's shown first and what Randomize gives. */
+export const SMOOTH_SHAPES = GRADIENT_SHAPE_LIST.filter(({ isExtra }) => !isExtra);
 
 export const gradientShapeOf = (id: TGradientShape) =>
 	GRADIENT_SHAPE_LIST.find((shape) => shape.id === id) ?? GRADIENT_SHAPE_LIST[0];

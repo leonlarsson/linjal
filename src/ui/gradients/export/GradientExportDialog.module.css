@@ -6,7 +6,18 @@
 	margin-top: 16px;
 }
 
+/* All the shapes of a set take the whole width, with what they're kept as under them. */
+.panel[data-set] {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+/* The settings no wider than they are beside a picture. */
+.panel[data-set] > :last-child {
+	width: min(100%, 360px);
+}
+
 .preview {
+	position: relative;
 	display: grid;
 	place-items: center;
 	height: 240px;
@@ -21,12 +32,6 @@
 	max-width: 100%;
 	height: auto;
 	max-height: 240px;
-}
-
-.about {
-	margin: 0;
-	color: var(--text-muted);
-	line-height: 1.5;
 }
 
 /* A narrow window: the settings under the picture. */

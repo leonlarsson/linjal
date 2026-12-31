@@ -8,13 +8,8 @@ import {
 } from "#/doc/print/overprint";
 
 import { withStoredColors } from "../patterns/heldColors";
-import {
-	heldOfLink,
-	heldToLink,
-	PATTERN_LINK_VERSION,
-	settingsOfHeld,
-	settingsToHeld,
-} from "../patterns/patternLink";
+import { heldOfLink, heldToLink } from "../patterns/heldLink";
+import { PATTERN_LINK_VERSION, settingsOfHeld, settingsToHeld } from "../patterns/patternLink";
 
 /** Which version of overprints a link was made for, written into every link as `v`. */
 export const OVERPRINT_LINK_VERSION = 1;

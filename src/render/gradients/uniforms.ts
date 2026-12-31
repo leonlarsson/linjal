@@ -1,10 +1,16 @@
+import { hasDepth, isLit } from "#/doc/gradients/gradientGaze";
+import { lightOf } from "#/doc/gradients/gradientRamp";
 import {
 	GRADIENT_EFFECTS,
-	MOST_BENDS,
 	MOST_COLORS,
+	MOST_LAMPS,
 	type TGradient,
+	type TGradientRibbon,
 } from "#/doc/gradients/gradientSchema";
-import { degToRad } from "#/lib/math";
+import { spotsOf } from "#/doc/gradients/gradientSpots";
+import { letterSizeOf } from "#/doc/gradients/gradientWords";
+import { labOf } from "#/lib/color";
+import { degToRad, hashToUnit } from "#/lib/math";
 
 /** What a shader is told, by name: how many numbers go together, and all of them. */
 export type TUniforms = Record<string, { by: 1 | 2 | 3 | 4 | "whole"; values: number[] }>;
@@ -12,9 +18,9 @@ export type TUniforms = Record<string, { by: 1 | 2 | 3 | 4 | "whole"; values: nu
 /** What a shape is told of a gradient, but for the size it's drawn at and how far round it is. */
 export const shapeUniformsOf = (gradient: TGradient): TUniforms => {
 	const heading = degToRad(gradient.turn);
-	const bends = gradient.bends.slice(0, MOST_BENDS);
 	const stops = gradient.colors.slice(0, MOST_COLORS).map(({ at }) => at);
 	const one = (value: number) => ({ by: 1 as const, values: [value] });
+	const spots = gradient.shape === "mesh" ? spotsOf(gradient) : [];
 
 	return {
 		shift: { by: 2, values: [gradient.shiftX, gradient.shiftY] },
@@ -27,22 +33,65 @@ export const shapeUniformsOf = (gradient: TGradient): TUniforms => {
 		detail: one(gradient.detail),
 		light: one(gradient.light),
 		film: one(gradient.film),
-		bendCount: { by: "whole", values: [bends.length] },
-		...(bends.length > 0 && {
-			bendPlaces: { by: 4, values: bends.flatMap(({ x, y, toX, toY }) => [x, y, toX, toY]) },
-			bendWays: {
-				by: 3,
-				values: bends.flatMap(({ reach, turn, growth }) => [
-					reach,
-					degToRad(turn),
-					Math.log(growth),
-				]),
-			},
-		}),
 		stops: { by: 1, values: stops },
 		stopCount: { by: "whole", values: [stops.length] },
+		spots: { by: 4, values: spots.flatMap(({ x, y, tone, reach }) => [x, y, tone, reach]) },
+		/** Which way each goes as it sways, by what it's called, so the rest stay as they are when one is gone. */
+		spotWays: { by: 1, values: spots.map(({ id }) => hashToUnit(`${gradient.seed}${id}`)) },
+		spotCount: { by: "whole", values: [spots.length] },
 	};
 };
+
+/** Where its lamps are and what light they give, with room for as many as there can be. */
+const lampUniformsOf = (gradient: TGradient): TUniforms => {
+	const lamps = gradient.effects.find(({ kind }) => kind === "lamps")?.lamps ?? [];
+	const all = Array.from({ length: MOST_LAMPS }, (_, i) => lamps.at(i));
+
+	return {
+		lampPlaces: {
+			by: 4,
+			values: all.flatMap((lamp) =>
+				lamp ? [lamp.x, lamp.y, lamp.reach, lamp.swing] : [0, 0, 1, 0],
+			),
+		},
+		lampColors: {
+			by: 3,
+			values: all.flatMap((lamp) =>
+				lamp ? lightOf(labOf(lamp.color)).map((part) => part * lamp.brightness * 1.7) : [0, 0, 0],
+			),
+		},
+	};
+};
+
+/** What ribbons are told: the color of each, how it turns over, and how much of it is there yet. */
+export const ribbonUniformsOf = (
+	ribbons: TGradientRibbon[],
+	lengths: number[],
+	seen: number,
+): TUniforms => ({
+	ribbonLooks: {
+		by: 4,
+		values: ribbons.flatMap(({ tone, twist }, i) => [tone, twist, seen, lengths[i]]),
+	},
+	// Each is cut from another part of the cloth, and keeps its folds as it's moved.
+	ribbonCuts: {
+		by: 4,
+		values: ribbons.flatMap((ribbon) => {
+			const { id, isClosed, path } = ribbon;
+			const [[x, y]] = path;
+			const size = letterSizeOf(ribbon);
+			// The smaller it writes, the finer its cloth.
+			const fine = size > 0 ? Math.max(0.5 / size, 1) : 0;
+
+			return [
+				hashToUnit(id) * 40 - x * 0.5,
+				hashToUnit(`${id}y`) * 40 - y * 0.5,
+				isClosed && fine === 0 ? 1 : 0,
+				fine,
+			];
+		}),
+	},
+});
 
 /** What the finish is told of one. */
 export const finishUniformsOf = (gradient: TGradient): TUniforms => {
@@ -64,6 +113,7 @@ export const finishUniformsOf = (gradient: TGradient): TUniforms => {
 				];
 			}),
 		),
+		...lampUniformsOf(gradient),
 		grain: one(gradient.grain),
 		exposure: one(gradient.exposure),
 		contrast: one(gradient.contrast),
@@ -73,5 +123,7 @@ export const finishUniformsOf = (gradient: TGradient): TUniforms => {
 };
 
 /** Whether it needs the picture blurred, which takes a few smaller copies of it. */
-export const isGlowing = ({ effects }: TGradient) =>
-	effects.some(({ kind, amount }) => kind === "halo" && amount > 0);
+export const needsBlur = (gradient: TGradient) =>
+	hasDepth(gradient) ||
+	isLit(gradient) ||
+	gradient.effects.some(({ kind, amount }) => kind === "halo" && amount > 0);

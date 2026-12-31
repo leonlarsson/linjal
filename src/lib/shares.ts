@@ -5,6 +5,7 @@ import {
 	EDITOR_PREVIEW_IMAGE,
 	GENERATOR_PREVIEW_IMAGE,
 	type IPreviewImage,
+	leftOutOfSearch,
 	pageHead,
 } from "./head";
 
@@ -96,12 +97,13 @@ const LINK_WORDS: Record<TShareKind, { what: string; description: string; image:
  */
 export const sharedLinkHead = (kind: TShareKind, id: string) => {
 	const words = LINK_WORDS[kind];
-	const head = pageHead({
-		wholeTitle: `A ${words.what} shared on ${APP_NAME}`,
-		description: words.description,
-		image: words.image,
-		path: `/${SHARE_KINDS[kind].address}/${id}`,
-	});
 
-	return { ...head, meta: [...head.meta, { name: "robots", content: "noindex, nofollow" }] };
+	return leftOutOfSearch(
+		pageHead({
+			wholeTitle: `A ${words.what} shared on ${APP_NAME}`,
+			description: words.description,
+			image: words.image,
+			path: `/${SHARE_KINDS[kind].address}/${id}`,
+		}),
+	);
 };

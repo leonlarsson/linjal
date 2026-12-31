@@ -30,7 +30,7 @@
 
 .button[data-size="md"] {
 	height: var(--bar-control-height, 28px);
-	padding: 0 10px;
+	padding: 0 var(--bar-control-side, 10px);
 	font-size: var(--bar-control-font, var(--text-value));
 }
 

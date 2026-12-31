@@ -1,5 +1,5 @@
 import { Button, Popover, SelectField, VectorField } from "../kit";
-import { SIZES } from "../patterns/page/sizes";
+import { SIZE_OPTIONS, SIZES } from "../patterns/page/sizes";
 import { useMediaQuery, useStackedLayout } from "../shell/useMediaQuery";
 
 import type { IGradientShelfProps } from "./shelves/shelves";
@@ -49,14 +49,7 @@ export const GradientSize = ({ gradient, onChange, windowSize }: IGradientSizePr
 				<SelectField
 					label="Size"
 					value={isWindow ? "window" : (preset?.value ?? "custom")}
-					options={[
-						{ value: "window", label: "This window" },
-						...SIZES.map((size) => ({
-							value: size.value as string,
-							label: `${size.name} · ${size.width} × ${size.height}`,
-						})),
-						{ value: "custom", label: "Custom", disabled: true },
-					]}
+					options={[{ value: "window", label: "This window" }, ...SIZE_OPTIONS]}
 					onChange={pick}
 				/>
 

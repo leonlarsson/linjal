@@ -3,7 +3,7 @@ import { forgetHash } from "#/lib/forgetHash";
 import { FULL_HD } from "#/lib/size";
 
 import { firstPattern } from "../patterns/firstPatterns";
-import { lastPatternLink, rememberPattern } from "../patterns/patternInHand";
+import { lastPatternLink, rememberPattern } from "../patterns/lastPattern";
 import { type IPatternPicture, patternToLink, pictureAcross } from "../patterns/patternLink";
 import {
 	type IPictureHistory,
