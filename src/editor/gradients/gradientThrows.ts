@@ -9,7 +9,6 @@ import {
 	type TGradientShape,
 } from "#/doc/gradients/gradientSchema";
 import { gradientShapeOf, SMOOTH_SHAPES } from "#/doc/gradients/gradientShapes";
-import { placeIn } from "#/doc/gradients/gradientUnits";
 import { keptIn, roundKept, tasteOfColors } from "#/doc/gradients/keptColors";
 import { palettesRound } from "#/doc/gradients/ownPalettes";
 import { lightnessOf } from "#/lib/color";
@@ -22,7 +21,6 @@ import { THROWN_EFFECTS, withThrownEffect } from "./effectThrows";
 import { stirredBy } from "./marbling";
 import { SHAPES_IN_PAIRS, withPickedPair } from "./pickedPairs";
 import { PICKED_THROWS } from "./pickedThrows";
-import { thrownRibbons } from "./ribbonThrows";
 import { besideIn, reseeded } from "./secondShape";
 
 /** Shapes with enough to see for one hue to carry them; the others are only as good as their colors. */
@@ -263,17 +261,6 @@ const EXTRAS: IExtra[] = [
 		on: ["fade", "mesh", "ink", "shore"],
 		often: 1,
 		add: (gradient, chance) => withBends(gradient, stirredBy(chance)),
-	},
-	{
-		on: ["fade", "ember", "smoke", "orbit"],
-		often: 1.2,
-		add: (gradient, chance) => ({
-			...gradient,
-			ribbons: thrownRibbons(chance, placeIn(gradient.width, gradient.height, [gradient.width, 0])),
-			// Most of them draw themselves as it plays.
-			rewind: chance() < 0.7 ? 1 : 0,
-			zoom: 0,
-		}),
 	},
 	{
 		on: ["fade", "mesh", "bloom", "ink", "ember", "orbit", "drape", "mercury", "smoke"],

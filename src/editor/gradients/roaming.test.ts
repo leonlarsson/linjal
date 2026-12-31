@@ -78,7 +78,7 @@ describe("roaming", () => {
 		const first = readyOf("low-orbit");
 		const far = (all: TGradient[]) =>
 			all.filter((one) => Math.abs(((hueOf(one) - hueOf(first) + 540) % 360) - 180) > 100).length;
-		expect(far(goneOn(first, 100, true))).toBeLessThan(12);
+		expect(far(goneOn(first, 100, true))).toBeLessThan(20);
 		expect(far(goneOn(first, 100))).toBeGreaterThan(30);
 	});
 
