@@ -36,65 +36,68 @@ vec3 shape(vec2 p) {
 	float left = 1.0;
 	float beside = 9.0;
 
-	for (int i = 0; i < 8; i++) {
-		float f = float(i);
-		bool isLast = i == 7;
-		float side = (i & 1) == 0 ? first : -first;
-		float off = 1.3 - 0.19 * f + 0.25 * (chance(i, 476) - 0.5);
-		vec3 wall = isLast ? vec3(1.4 + 0.7 * side * q.x, 0.7 * side, 0.2) : within(q, i, side, off);
-		float d = wall.x;
-		float depth = 0.45 - 0.3 * f;
-		float blur = fine + softness * (0.22 * sq(depth + 0.85) + 0.05 * sq(softness));
-		float covers = isLast ? 1.0 : smoothstep(-blur, blur, d);
+	int i = 0;
+	// Goes from one that's here to the next, the nearest first: what's behind a wall is never worked out.
+	do {
+		float f, side, d, depth, blur, covers, shaded;
+		vec3 wall;
+		bool isLast;
+		do {
+			f = float(i);
+			isLast = i == 7;
+			side = (i & 1) == 0 ? first : -first;
+			float off = 1.3 - 0.19 * f + 0.25 * (chanceOf(i, 476, 8) - 0.5);
+			wall = isLast ? vec3(1.4 + 0.7 * side * q.x, 0.7 * side, 0.2) : within(q, i, side, off);
+			d = wall.x;
+			depth = 0.45 - 0.3 * f;
+			blur = fine + softness * (0.22 * sq(depth + 0.85) + 0.05 * sq(softness));
+			covers = isLast ? 1.0 : smoothstep(-blur, blur, d);
+			shaded = beside;
+			beside = min(beside, max(-d, 0.0));
+			i++;
+		} while (covers <= 0.0 && i < 8);
 
-		if (covers > 0.0) {
-			vec2 lean = wall.yz;
-			vec3 hollow = carved(q, i);
-			float u = hollow.x;
-			vec2 swell = hollow.yz;
-			// Fine layers of rock lie through all of a wall, so where it's hollow they bend round that.
-			vec2 lie = vec2(0.3 * (chance(i, 477) - 0.5), (chance(i, 478) > 0.5 ? 1.0 : -1.0) * mix(0.12, 0.42, chance(i, 479)));
-			float bed = 0.62 * d + 0.34 * u + dot(lie, q);
-			// Some of them are thick and some thin, and whole parts are worn smooth.
-			float worn = noise(q * 0.9 + f * 4.0, 474);
-			bed += 0.12 * layered(bed * 3.0 + f * 31.0, 473) + 0.05 * worn;
-			vec2 across = 0.62 * lean + 0.34 * swell + lie;
-			float from = f * 23.0;
-			float layers = 0.7 * layered(bed * 5.5 + from, 475) + 0.9 * layered(bed * 15.0 + from, 479) + 0.8 * layered(bed * 41.0 + from, 478);
-			layers += 0.5 * layered(bed * 103.0 + from, 477) * (1.0 - smoothstep(0.004, 0.012, fine));
-			// Now and then there's a dark seam.
-			layers -= 0.55 * bump(layered(bed * 9.0 + from, 476), 0.03) * smoothstep(-0.2, 0.3, worn);
-			layers *= detail * mix(0.65, 1.0, detail) * (1.0 - smoothstep(0.0, 0.2, blur)) * mix(0.4, 1.0, smoothstep(-0.4, 0.25, worn));
-			float slope = 0.4 + 2.2 * exp(-max(d, 0.0) / mix(0.08, 0.34, softness));
-			vec3 n = normalize(vec3(-lean * slope - swell * 1.5 - layers * 0.9 * across / (0.35 + length(across)), 1.0));
-			// The last wall is well behind the light, so that spreads over it.
-			vec3 to = sun - vec3(q, depth + 0.4 * u - (isLast ? 0.7 : 0.0));
-			float far = dot(to, to) + 0.01;
-			float faces = dot(n, to) / sqrt(far);
-			// It goes over into the shade by degrees, as light does on something round.
-			float wrap = mix(0.12, 0.4, softness);
-			float direct = pow(max(faces + wrap, 0.0) / (1.0 + wrap), 1.6) * 1.35 / (0.95 + 0.5 * far / (1.0 + 0.16 * far));
-			float shade = 1.0 - 0.85 * exp(-beside / 0.3);
-			float open = smoothstep(-0.6, 0.3, u) * shade;
-			// What the lit walls across send back.
-			float back = max(dot(n, normalize(vec3(-0.75 * side, -0.35, 0.4))) * 0.7 + 0.3, 0.0) / (0.84 + 0.18 * length(q));
-			float t = direct * mix(0.9, 2.5, light) * mix(0.45, 1.0, open) * mix(0.3, 1.0, shade) + 0.5 * back * open + 0.015;
-			// The air in the gap is full of light too, before what's farther off.
-			t += 0.3 * exp(-1.6 * dot(to.xy, to.xy)) * smoothstep(0.0, 1.0, to.z);
-			t = 1.0 - exp(-t);
-			t = mix(t, t * t * (3.0 - 2.0 * t), 0.5);
-			t *= 1.0 + 0.46 * layers;
-			tone += left * covers * t;
-			thick += left * covers * bed;
-			left *= 1.0 - covers;
-		}
-
-		if (left < 0.004) {
-			break;
-		}
-
-		beside = min(beside, max(-d, 0.0));
-	}
+		int which = i - 1;
+		vec2 lean = wall.yz;
+		vec3 hollow = carved(q, which);
+		float u = hollow.x;
+		vec2 swell = hollow.yz;
+		// Fine layers of rock lie through all of a wall, so where it's hollow they bend round that.
+		vec2 lie = vec2(0.3 * (chanceOf(which, 477, 8) - 0.5), (chanceOf(which, 478, 8) > 0.5 ? 1.0 : -1.0) * mix(0.12, 0.42, chanceOf(which, 479, 8)));
+		float bed = 0.62 * d + 0.34 * u + dot(lie, q);
+		// Some of them are thick and some thin, and whole parts are worn smooth.
+		float worn = noise(q * 0.9 + f * 4.0, 474);
+		bed += 0.12 * layered(bed * 3.0 + f * 31.0, 473) + 0.05 * worn;
+		vec2 across = 0.62 * lean + 0.34 * swell + lie;
+		float from = f * 23.0;
+		float layers = 0.7 * layered(bed * 5.5 + from, 475) + 0.9 * layered(bed * 15.0 + from, 479) + 0.8 * layered(bed * 41.0 + from, 478);
+		layers += 0.5 * layered(bed * 103.0 + from, 477) * (1.0 - smoothstep(0.004, 0.012, fine));
+		// Now and then there's a dark seam.
+		layers -= 0.55 * bump(layered(bed * 9.0 + from, 476), 0.03) * smoothstep(-0.2, 0.3, worn);
+		layers *= detail * mix(0.65, 1.0, detail) * (1.0 - smoothstep(0.0, 0.2, blur)) * mix(0.4, 1.0, smoothstep(-0.4, 0.25, worn));
+		float slope = 0.4 + 2.2 * exp(-max(d, 0.0) / mix(0.08, 0.34, softness));
+		vec3 n = normalize(vec3(-lean * slope - swell * 1.5 - layers * 0.9 * across / (0.35 + length(across)), 1.0));
+		// The last wall is well behind the light, so that spreads over it.
+		vec3 to = sun - vec3(q, depth + 0.4 * u - (isLast ? 0.7 : 0.0));
+		float far = dot(to, to) + 0.01;
+		float faces = dot(n, to) / sqrt(far);
+		// It goes over into the shade by degrees, as light does on something round.
+		float wrap = mix(0.12, 0.4, softness);
+		float direct = pow(max(faces + wrap, 0.0) / (1.0 + wrap), 1.6) * 1.35 / (0.95 + 0.5 * far / (1.0 + 0.16 * far));
+		float shade = 1.0 - 0.85 * exp(-shaded / 0.3);
+		float open = smoothstep(-0.6, 0.3, u) * shade;
+		// What the lit walls across send back.
+		float back = max(dot(n, normalize(vec3(-0.75 * side, -0.35, 0.4))) * 0.7 + 0.3, 0.0) / (0.84 + 0.18 * length(q));
+		float t = direct * mix(0.9, 2.5, light) * mix(0.45, 1.0, open) * mix(0.3, 1.0, shade) + 0.5 * back * open + 0.015;
+		// The air in the gap is full of light too, before what's farther off.
+		t += 0.3 * exp(-1.6 * dot(to.xy, to.xy)) * smoothstep(0.0, 1.0, to.z);
+		t = 1.0 - exp(-t);
+		t = mix(t, t * t * (3.0 - 2.0 * t), 0.5);
+		t *= 1.0 + 0.46 * layers;
+		tone += left * covers * t;
+		thick += left * covers * bed;
+		left *= 1.0 - covers;
+	} while (i < 8 && left >= 0.004);
 
 	vec3 c = at(tone) + shine() * light * 0.5 * pow(clamp(tone, 0.0, 1.1), 6.0);
 	return c * mix(vec3(1.0), 0.5 + 1.1 * rainbow(thick * 1.2 + tone * 0.4), film * 0.8 * smoothstep(0.1, 0.6, tone));

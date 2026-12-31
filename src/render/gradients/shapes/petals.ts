@@ -26,7 +26,7 @@ vec3 shape(vec2 p) {
 		float f = float(i) / float(rings);
 		float reach = mix(2.4, 0.3, pow(f, 0.75));
 		float parts = floor(mix(5.0, 11.0, detail)) - float(i / 2);
-		float around = angle / 6.28318 * parts + 0.5 * float(i) + 0.35 * chance(i, 223);
+		float around = angle / 6.28318 * parts + 0.5 * float(i) + 0.35 * chanceOf(i, 223, 6);
 		around += 0.05 * sway * (sin(turn + f * 9.0) - sin(f * 9.0));
 		float which = floor(around);
 		float across = (fract(around) - 0.5) * 2.0;
