@@ -1,3 +1,5 @@
+import { bendSteps } from "#/doc/gradients/gradientBends";
+import { carriedAlong } from "#/doc/gradients/gradientCarried";
 import { allInLoop } from "#/doc/gradients/gradientLoop";
 import type { TGradient, TGradientRibbon } from "#/doc/gradients/gradientSchema";
 import { unitsOf } from "#/doc/gradients/gradientUnits";
@@ -25,9 +27,10 @@ const halfOf = ({ width, height }: ISize): TVec => {
 	return [width / unit / 2, height / unit / 2];
 };
 
-const boxOf = (ribbon: TGradientRibbon): IBox => {
+/** What a ribbon takes up, gone along with all that was done to the picture. */
+const boxOf = (ribbon: TGradientRibbon, along: (place: TVec) => TVec): IBox => {
 	const all = strokesOf([ribbon]).flatMap(({ path, width }) =>
-		path.map(([x, y]) => ({ x, y, width })),
+		path.map(along).map(([x, y]) => ({ x, y, width })),
 	);
 
 	return {
@@ -45,7 +48,8 @@ const boxOf = (ribbon: TGradientRibbon): IBox => {
 /** One gradient of a loop as `composedIn()` has it. */
 const composed = (gradient: TGradient, size: ISize): TGradient => {
 	const [before, now] = [halfOf(gradient), halfOf(size)];
-	const boxes = gradient.ribbons.map(boxOf);
+	const along = carriedAlong(bendSteps(gradient.bends));
+	const boxes = gradient.ribbons.map((ribbon) => boxOf(ribbon, along));
 	// Words are to be read, also those that were a little past the edge.
 	const inside = boxes.filter(
 		({ low, high }, i) =>
@@ -53,6 +57,12 @@ const composed = (gradient: TGradient, size: ISize): TGradient => {
 			[0, 1].every((axis) => low[axis] >= -before[axis] && high[axis] <= before[axis]),
 	);
 	const resized = { ...gradient, width: size.width, height: size.height };
+	/** What's over a gradient that's as small or large as it can be still gets the size it's to have. */
+	const sized = (move: Omit<Parameters<typeof movedWhole>[1], "about">) => {
+		const { ribbons, bends } = movedWhole({ ...resized, size: 1 }, { ...move, about: [0, 0] });
+
+		return { ...movedWhole(resized, { ...move, about: [0, 0] }), ribbons, bends };
+	};
 
 	if (Math.abs(before[0] / now[0] - 1) < 0.01) {
 		return resized;
@@ -72,7 +82,7 @@ const composed = (gradient: TGradient, size: ISize): TGradient => {
 			return clamp(0, -room - low[axis] * times, room - high[axis] * times);
 		}) as TVec;
 
-		return movedWhole(resized, { about: [0, 0], by, times });
+		return sized({ by, times });
 	}
 
 	const times = boxes.flatMap(({ low, high }) =>
@@ -82,7 +92,7 @@ const composed = (gradient: TGradient, size: ISize): TGradient => {
 		]),
 	);
 
-	return movedWhole(resized, { about: [0, 0], times: Math.max(1, ...times) });
+	return sized({ times: Math.max(1, ...times) });
 };
 
 /**

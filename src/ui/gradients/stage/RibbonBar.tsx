@@ -1,5 +1,6 @@
 import { rampStops } from "#/doc/gradients/gradientRamp";
 import { MOST_LETTERS, MOST_RIBBONS, type TGradient } from "#/doc/gradients/gradientSchema";
+import { writes } from "#/doc/gradients/gradientWords";
 import { RIBBON_WIDTH, type TCloth, withRibbon, written } from "#/editor/gradients/ribbons";
 
 import { SliderField, TextField } from "../../kit";
@@ -42,7 +43,7 @@ export const RibbonBar = ({
 	};
 
 	const write = (text: string) => {
-		if (text === (ribbon?.text ?? "")) {
+		if (text === (ribbon?.text ?? "") || (!ribbon && !writes({ text }))) {
 			return;
 		}
 

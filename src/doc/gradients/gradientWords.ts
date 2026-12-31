@@ -82,8 +82,9 @@ const goesOf = (text: string) => {
 	return { goes, wide: at };
 };
 
-/** Whether a ribbon writes something, or is a plain one. */
-export const writes = ({ text }: TGradientRibbon) => text.trim() !== "";
+/** Whether a ribbon writes something: with none of the letters there are, it's a plain one. */
+export const writes = ({ text }: Pick<TGradientRibbon, "text">) =>
+	[...text.toLowerCase().normalize("NFC")].some((sign) => letterOf(sign) !== null);
 
 /** Where a pen turns right back it goes round a little, or a ribbon would fold there. */
 const turnedRound = (places: TVec[]) =>

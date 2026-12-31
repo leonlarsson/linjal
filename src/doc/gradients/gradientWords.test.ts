@@ -48,6 +48,15 @@ describe("a ribbon that writes", () => {
 		expect(letterSizeOf(ribbon)).toBe(0);
 	});
 
+	it("is a plain one with only letters there are none of", () => {
+		for (const text of ["😀", "привет", "~"]) {
+			const [ribbon] = writing(text);
+			expect(strokesOf([ribbon]), text).toMatchObject([{ path: ribbon.path }]);
+		}
+
+		expect(strokesOf(writing("hi 😀"))).toHaveLength(2);
+	});
+
 	it("has letters as much larger as its way is longer", () => {
 		const [ribbon] = writing("hi");
 		const longer = { ...ribbon, path: ribbon.path.map(([x, y]): TVec => [x * 2, y * 2]) };

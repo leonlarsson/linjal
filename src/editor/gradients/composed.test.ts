@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import type { TGradient } from "#/doc/gradients/gradientSchema";
+import { bendSteps } from "#/doc/gradients/gradientBends";
+import { carriedAlong } from "#/doc/gradients/gradientCarried";
+import { GradientSchema, type TGradient } from "#/doc/gradients/gradientSchema";
 import { unitsOf } from "#/doc/gradients/gradientUnits";
 import { strokesOf } from "#/doc/gradients/gradientWords";
 
+import { takenHold, withBend } from "./bends";
 import { composedIn } from "./composed";
 import { loopThrough } from "./loop";
 import { READY_GRADIENTS } from "./readyGradients";
@@ -16,9 +19,9 @@ const readyOf = (id: string): TGradient => ({
 
 /** How far what's drawn goes to each side, where 1 is the edge. */
 const reachOf = (gradient: TGradient) => {
-	const { width, height, ribbons } = gradient;
+	const { width, height, ribbons, bends } = gradient;
 	const unit = unitsOf(width, height);
-	const places = strokesOf(ribbons).flatMap(({ path }) => path);
+	const places = strokesOf(ribbons).flatMap(({ path }) => path.map(carriedAlong(bendSteps(bends))));
 
 	return [
 		Math.max(...places.map(([x]) => Math.abs(x))) / (width / unit / 2),
@@ -41,6 +44,24 @@ describe("a gradient in a picture of another shape", () => {
 			expect(made).toMatchObject(size);
 			expect(Math.max(...reachOf(made)), `${size.width}`).toBeLessThan(1);
 		}
+	});
+
+	it("has all of them in it when they were pulled, or are over a small one", () => {
+		const hello = readyOf("hello");
+		const { gradient, id } = takenHold(hello, [0.4, 0], 0.7);
+		const pulled = withBend(gradient, id, { toX: 1 });
+
+		for (const size of SIZES) {
+			for (const one of [pulled, { ...hello, size: 0.27 }]) {
+				expect(Math.max(...reachOf(composedIn(one, size))), `${size.width}`).toBeLessThan(1);
+			}
+		}
+	});
+
+	it("is a gradient still with a text there are no letters for", () => {
+		const { ribbons, ...rest } = readyOf("hello");
+		const made = composedIn({ ...rest, ribbons: [{ ...ribbons[0], text: "😀" }] }, SIZES[1]);
+		expect(GradientSchema.safeParse(made).success).toBe(true);
 	});
 
 	it("has ribbons run off its edge where they did", () => {
