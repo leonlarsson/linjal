@@ -113,6 +113,11 @@ export const playPage = (
 		for (const [name, { by, values }] of Object.entries(uniforms)) {
 			const place = gl.getUniformLocation(program, name);
 
+			// Most shapes ask for only some of it, and a browser warns of whatever is empty.
+			if (!place) {
+				continue;
+			}
+
 			if (by === "whole") {
 				gl.uniform1i(place, values[0]);
 			} else {
