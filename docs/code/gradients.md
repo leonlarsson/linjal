@@ -43,6 +43,23 @@ Each effect reaches the shader as its amount, its size and its angle, so most ne
 - **Dither** leaves few tones, with a screen of eight by eight dots between them.
 - **Pixels** are squares of the picture that double in size toward one side.
 
+### Two shapes
+
+Where: `editor/gradients/secondShape.ts`, `pickedPairs.ts`, `render/gradients/meeting.ts`, `meetShader.ts`, `ui/gradients/shelves/SecondShapeTiles.tsx`.
+
+A gradient can have a second shape (`moreShapes`, a list that holds one for now), with a seed, a size and an angle of its own.
+Its size and angle are against the first one's, so it goes along with whatever is done to that; bends and the settings of the look are shared.
+Each of the two is drawn as light into a picture of its own, and then one more shader makes one picture of them. Whatever lies over it, ribbons, lamps and trails too, knows nothing of there being two.
+- **Over:** what's light in the second lies over the first, with its shadow on it.
+- **Under:** the first lies on the second as thin cloth does on a form. Only the second's rise and fall is looked at, in a small soft picture of it (`formAt()`), so it's drawn at half size.
+- **Light:** the second's light falls over the first.
+- **Melt:** one becomes the other along a wide soft edge that flows, whose way goes by the second's seed.
+
+Darkened or lit, a color goes on to the next of the gradient's own that's as dark or as light (`tintsOf()`), and never to gray. Multiplying the two, adding them up and bending one by the slope of the other all came out muddy or harsh.
+Randomize gives one now and then, from pairs picked by eye (`PICKED_PAIRS`).
+
+One of two shapes takes about 1.2 to 1.9 times as long to draw as one. While it moves it's drawn in half as many looks as this machine keeps up with for one, or smaller (`pace.ts`).
+
 ### What hands did to it
 
 Where: `doc/gradients/gradientBends.ts`, `bendShader.ts`, `liveBends.ts`.

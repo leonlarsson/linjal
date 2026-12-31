@@ -532,6 +532,41 @@ test("a still one is drawn anew when its colors or the window change", async ({ 
 	expect((await settled(page, 300, 200)).equals(resized)).toBe(true);
 });
 
+test("a gradient gets a second shape, which meets the first in several ways, a step of undo each", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#cold-tap");
+	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
+	const secondNow = async () => (await kept(page))?.moreShapes?.[0];
+
+	await page.getByRole("button", { name: "Shape", exact: true }).click();
+	const first = await settled(page, 300, 200);
+	await page.getByRole("button", { name: "Second shape" }).click();
+	const tiles = page.getByRole("group", { name: "Second shapes" });
+	await tiles.getByRole("button", { name: "Drape" }).click();
+	await expect.poll(async () => (await secondNow())?.shape).toBe("drape");
+	expect((await settled(page, 300, 200)).equals(first)).toBe(false);
+
+	const settings = page.getByRole("group", { name: "Drape", exact: true });
+	await settings.getByRole("button", { name: "Melt" }).click();
+	await expect.poll(async () => (await secondNow())?.meets).toBe("melt");
+	await settings.getByRole("slider", { name: "Amount" }).press("End");
+	await expect.poll(async () => (await secondNow())?.amount).toBe(1);
+	await settings.getByRole("button", { name: "Swap" }).click();
+	await expect.poll(async () => (await secondNow())?.shape).toBe("mercury");
+	// A link leaves out the shape that goes without saying.
+	expect((await kept(page)).shape ?? "drape").toBe("drape");
+
+	const undo = page.getByRole("button", { name: "Undo" });
+	await undo.click();
+	await expect.poll(async () => (await secondNow())?.shape).toBe("drape");
+	await undo.click();
+	await expect.poll(async () => (await secondNow())?.amount).toBeLessThan(1);
+	await settings.getByRole("button", { name: "Remove" }).click();
+	await expect(settings).toHaveCount(0);
+	expect((await settled(page, 300, 200)).equals(first)).toBe(true);
+});
+
 test("a gradient is seen through a pattern, which goes to Patterns and back", async ({ page }) => {
 	await page.goto("/gradients/editor#lilac-hills");
 	await page.getByRole("button", { name: "Pattern", exact: true }).click();
