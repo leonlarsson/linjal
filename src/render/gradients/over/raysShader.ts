@@ -56,7 +56,8 @@ void main() {
 	// A pale picture has no room for more light, so there the shafts are what's left between deeper colors.
 	float pale = smoothstep(0.5, 0.85, sqrt(lightness(seen(vec2(0.0), 20.0))));
 	light *= 1.0 - 0.75 * pale;
-	c = mix(c, c * c, min(pale * rays.x * 1.5 * (1.0 - shaft), 1.0));
+	float isLight = smoothstep(0.45, 0.85, sqrt(max(lightness(c), 0.0)));
+	c = mix(c, c * c, min(pale * isLight * rays.x * 1.5 * (1.0 - shaft), 1.0));
 	// As it fades it goes down through the gradient's own colors, not to gray.
 	float much = sqrt(max(lightness(light), 0.0));
 	vec3 own = toneAt(0.12 + 1.15 * much) * smoothstep(0.0, 0.25, much);
