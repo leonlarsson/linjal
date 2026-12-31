@@ -51,6 +51,7 @@ const CHARACTERS: Partial<Record<TGradientShape, ICharacter>> = {
 	sheets: character(0.45, 0.26, 36, "layers"),
 	aurora: character(0.5, 0.28, 38, "lines"),
 	plume: character(0.5, 0.2, 34, "lines"),
+	lens: character(0.55, 0.2, 40, "glass"),
 	drape: character(0.6, 0.24, 54, "flowing"),
 	strata: character(0.6, 0.28, 52, "layers"),
 	smoke: character(0.6, 0.28, 58, "flowing"),
