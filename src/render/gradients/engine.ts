@@ -1,8 +1,10 @@
+import { bendSteps, STEP_NUMBERS } from "#/doc/gradients/gradientBends";
 import { RAMP_LENGTH, rampOf } from "#/doc/gradients/gradientRamp";
 import type { TGradient, TGradientShape } from "#/doc/gradients/gradientSchema";
 import { unitsOf } from "#/doc/gradients/gradientUnits";
 import { TAU } from "#/lib/math";
 
+import { BEND } from "./bendShader";
 import { FINISH } from "./finishShader";
 import { createLattice, LATTICE_SIDE } from "./lattice";
 import { shaderOf } from "./shapes";
@@ -35,8 +37,17 @@ export interface IGradientView {
 /** The most pixels a shape is drawn in at once, whatever the picture's size; more for a file. */
 const MOST_SHAPE_PIXELS = 20_000_000;
 const MOST_FILE_PIXELS = 48_000_000;
+/** The most places the bends are worked out for: between those it's as good as straight. */
+const MOST_BENT = 600_000;
+const MOST_FILE_BENT = 3_000_000;
 
 type TGl = WebGL2RenderingContext;
+
+/** Whatever has a shader of its own: each shape, what bends it, and what finishes it. */
+type TPart = TGradientShape | "bend" | "finish";
+
+const sourceOf = (part: TPart) =>
+	part === "finish" ? FINISH : part === "bend" ? BEND : shaderOf(part);
 
 /** Under another name, or the linter takes it for a hook. */
 const use = (gl: TGl, program: WebGLProgram) => gl["useProgram"](program);
@@ -143,10 +154,14 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			parallel: gl.getExtension("KHR_parallel_shader_compile"),
 			format,
 			kind,
-			programs: new Map<TGradientShape | "finish", IProgram>(),
+			programs: new Map<TPart, IProgram>(),
 			ramp: textureOf(gl.LINEAR, gl.CLAMP_TO_EDGE),
 			lattice: textureOf(gl.NEAREST, gl.REPEAT),
 			scene: textureOf(gl.LINEAR, gl.MIRRORED_REPEAT),
+			steps: textureOf(gl.NEAREST, gl.CLAMP_TO_EDGE),
+			bent: textureOf(gl.NEAREST, gl.CLAMP_TO_EDGE),
+			/** What the bends were last worked out for. */
+			bentFor: { steps: new Float32Array(), wide: 0, high: 0, shape: 0 },
 			buffer: gl.createFramebuffer(),
 			sceneSize: "",
 			/** What was drawn before this, while one picture becomes another. */
@@ -159,12 +174,12 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 
 		return parts;
 	};
-	const programOf = (name: TGradientShape | "finish", waits: boolean) => {
+	const programOf = (name: TPart, waits: boolean) => {
 		const { programs, parallel } = partsNow();
 		let made = programs.get(name);
 
 		if (!made) {
-			made = startProgram(gl, name === "finish" ? FINISH : shaderOf(name));
+			made = startProgram(gl, sourceOf(name));
 			programs.set(name, made);
 		}
 
@@ -209,10 +224,71 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			}
 		}
 	};
+	/** Works out where all of the picture was before it was bent; false while its shader is still being made. */
+	const drawBent = (
+		gradient: TGradient,
+		{ width, height, fineness = 1, waits }: IGradientView,
+	): [wide: number, high: number] | null => {
+		if (gradient.bends.length === 0) {
+			return [0, 0];
+		}
+
+		const program = programOf("bend", !!waits);
+
+		if (!program) {
+			return null;
+		}
+
+		const held = partsNow();
+		const steps = bendSteps(gradient.bends);
+		const by = Math.min(
+			fineness,
+			Math.sqrt((waits ? MOST_FILE_BENT : MOST_BENT * fineness) / (width * height)),
+		);
+		const [wide, high] = [width, height].map((side) => Math.max(Math.round(side * by), 2));
+		const { bentFor } = held;
+		const isKnown =
+			bentFor.wide === wide &&
+			bentFor.high === high &&
+			bentFor.shape === width / height &&
+			bentFor.steps.length === steps.length &&
+			steps.every((value, i) => value === bentFor.steps[i]);
+		gl.activeTexture(gl.TEXTURE5);
+		gl.bindTexture(gl.TEXTURE_2D, held.bent);
+
+		if (isKnown) {
+			return [wide, high];
+		}
+
+		if (bentFor.wide !== wide || bentFor.high !== high) {
+			const { RG32UI, RG_INTEGER, UNSIGNED_INT } = gl;
+			gl.texImage2D(gl.TEXTURE_2D, 0, RG32UI, wide, high, 0, RG_INTEGER, UNSIGNED_INT, null);
+		}
+
+		held.bentFor = { steps, wide, high, shape: width / height };
+		const count = steps.length / STEP_NUMBERS;
+		gl.activeTexture(gl.TEXTURE4);
+		gl.bindTexture(gl.TEXTURE_2D, held.steps);
+		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 2, count, 0, gl.RGBA, gl.FLOAT, steps);
+		gl.bindFramebuffer(gl.FRAMEBUFFER, held.buffer);
+		gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, held.bent, 0);
+		gl.viewport(0, 0, wide, high);
+		use(gl, program.program);
+		tell(program.places, {
+			steps: { by: "whole", values: [4] },
+			stepCount: { by: "whole", values: [count] },
+			whole: { by: 2, values: [wide, high] },
+			unit: { by: 1, values: [unitsOf(wide, high)] },
+		});
+		gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+		return [wide, high];
+	};
 	const drawShape = (
 		gradient: TGradient,
 		{ width, height, time = 0, fineness = 1, colorsBy = 1, waits }: IGradientView,
 		{ program, places }: { program: WebGLProgram; places: Map<string, WebGLUniformLocation> },
+		bentSize: [wide: number, high: number],
 	) => {
 		const held = partsNow();
 		const by = Math.min(
@@ -275,6 +351,8 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			...shapeUniformsOf(gradient),
 			ramp: { by: "whole", values: [0] },
 			lattice: { by: "whole", values: [1] },
+			bent: { by: "whole", values: [5] },
+			bentSize: { by: 2, values: bentSize },
 			whole: { by: 2, values: [wide, high] },
 			unit: { by: 1, values: [unitsOf(wide, high)] },
 			turn: { by: 1, values: [time * TAU] },
@@ -345,7 +423,13 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				return false;
 			}
 
-			drawShape(gradient, { ...view, width, height }, shape);
+			const bentSize = drawBent(gradient, { ...view, width, height });
+
+			if (!bentSize) {
+				return false;
+			}
+
+			drawShape(gradient, { ...view, width, height }, shape, bentSize);
 			drawFinish(gradient, { ...view, width, height }, finish);
 
 			return true;
@@ -363,10 +447,10 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		},
 		/** Whether the colors last drawn are still on their way to the ones asked for. */
 		isBlending: () => rampMade === "on its way",
-		/** Has a shape's shader made while nothing waits for it. */
-		prepare: (shape: TGradientShape) => {
+		/** Has a shader made while nothing waits for it. */
+		prepare: (part: TGradientShape | "bend") => {
 			if (!gl.isContextLost()) {
-				programOf(shape, false);
+				programOf(part, false);
 			}
 		},
 		isLost: () => gl.isContextLost(),

@@ -1,10 +1,11 @@
-import type { TGradient, TGradientBend } from "#/doc/gradients/gradientSchema";
+import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { prefersCalm } from "#/lib/calm";
 import { clamp } from "#/lib/math";
 
 import { isSmallDevice } from "../workers/smallDevice";
 
 import { createGradientEngine } from "./engine";
+import { createLiveBends } from "./liveBends";
 
 /** The settings that glide to where they're set. */
 const GLIDING = [
@@ -30,50 +31,10 @@ const GLIDE_MS = 80;
 const COLORS_MS = 110;
 const BECOMES_MS = 420;
 
-const BEND_PARTS = ["x", "y", "toX", "toY", "reach", "turn", "growth"] as const;
-
-type TParts = Record<(typeof BEND_PARTS)[number], number>;
-
-interface ISprungBend {
-	now: TParts;
-	speed: TParts;
-	/** Where it's going: a bend that was taken away goes back to doing nothing, and is dropped there. */
-	to: TParts;
-	isGoing: boolean;
-}
-
-/** In hand it's close behind the finger; let go of, it swings a little before it's still. */
-const HELD = { pull: 620, drag: 44 };
-const LOOSE = { pull: 190, drag: 15 };
-
 /** Least fine a shape is drawn while it moves, as a share of the picture's pixels each way. */
 const LEAST_FINE = 0.34;
 /** A frame that takes longer than this, in ms, is too long. */
 const LONG_FRAME = 21;
-
-const partsOf = ({ id: _, ...parts }: TGradientBend): TParts => ({
-	...parts,
-	growth: Math.log(parts.growth),
-});
-
-const stillPart = () => Object.fromEntries(BEND_PARTS.map((part) => [part, 0])) as TParts;
-
-/** The same place taken hold of, with nothing done to it. */
-const undoneOf = (parts: TParts): TParts => ({
-	...parts,
-	toX: parts.x,
-	toY: parts.y,
-	turn: 0,
-	growth: 0,
-});
-
-/** How far from settled a bend may be when it's as good as still. */
-const isStill = ({ now, speed, to }: ISprungBend) =>
-	BEND_PARTS.every((part) => {
-		const fine = part === "turn" ? 0.08 : 0.0006;
-
-		return Math.abs(now[part] - to[part]) < fine && Math.abs(speed[part]) < fine * 8;
-	});
 
 /**
  * A gradient on a canvas on the page, which goes from what it was to what it's set to.
@@ -90,7 +51,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 	const mostPixels = isSmall ? 2_600_000 : 8_300_000;
 	let target: TGradient | null = null;
 	let shown: TGradient | null = null;
-	let bends = new Map<string, ISprungBend>();
+	const bends = createLiveBends();
 	let size = { width: 1, height: 1 };
 	let time = 0;
 	let isPlaying = false;
@@ -106,12 +67,11 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 	let wasMoving = true;
 	const onDrawn = new Set<() => void>();
 
-	const glide = (ms: number) => {
+	const glide = (by: number) => {
 		if (!target || !shown) {
 			return true;
 		}
 
-		const by = prefersCalm() ? 1 : 1 - Math.exp(-ms / GLIDE_MS);
 		let isThere = true;
 		const next = { ...target };
 
@@ -129,40 +89,6 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		}
 
 		shown = next;
-
-		return isThere;
-	};
-	const spring = (ms: number) => {
-		let isThere = true;
-		const isCalm = prefersCalm();
-		const { pull, drag } = isHeld ? HELD : LOOSE;
-		// In short steps, or one late frame would throw it off.
-		const steps = Math.ceil(ms / 8);
-		const step = ms / steps / 1000;
-
-		for (const [id, bend] of bends) {
-			if (isCalm) {
-				bend.now = { ...bend.to };
-				bend.speed = stillPart();
-			}
-
-			for (let i = 0; i < steps; i++) {
-				for (const part of BEND_PARTS) {
-					bend.speed[part] +=
-						((bend.to[part] - bend.now[part]) * pull - bend.speed[part] * drag) * step;
-					bend.now[part] += bend.speed[part] * step;
-				}
-			}
-
-			if (!isStill(bend)) {
-				isThere = false;
-			} else if (bend.isGoing) {
-				bends.delete(id);
-			} else {
-				bend.now = { ...bend.to };
-				bend.speed = stillPart();
-			}
-		}
 
 		return isThere;
 	};
@@ -205,26 +131,21 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		}
 
 		arrived = prefersCalm() ? 1 : Math.min(arrived + ms / BECOMES_MS, 1);
-		const isThere = [glide(ms), spring(ms), arrived === 1].every(Boolean);
+		const by = prefersCalm() ? 1 : 1 - Math.exp(-ms / GLIDE_MS);
+		const isThere = [glide(by), bends.goOn(ms, isHeld, by), arrived === 1].every(Boolean);
 		const isMoving = !isThere || isPlaying || isHeld;
 		const pixels = Math.min(
 			Math.min(window.devicePixelRatio || 1, 2),
 			Math.sqrt(mostPixels / (size.width * size.height)),
 		);
 		const isDrawn = engine.draw(
-			{
-				...(shown ?? target),
-				bends: [...bends].map(([id, { now: parts }]) => ({
-					id,
-					...parts,
-					growth: Math.exp(parts.growth),
-				})),
-			},
+			{ ...(shown ?? target), bends: bends.now() },
 			{
 				width: size.width * pixels,
 				height: size.height * pixels,
 				time,
-				fineness: isMoving ? fineness : 1,
+				// At rest there's time for more than a coarse screen's own pixels, which smooths its edges.
+				fineness: isMoving ? fineness : pixels < 1.5 ? 1.5 : 1,
 				arrived: arrived * arrived * (3 - 2 * arrived),
 				colorsBy: prefersCalm() ? 1 : 1 - Math.exp(-ms / COLORS_MS),
 			},
@@ -271,35 +192,9 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			if (isOther || !shown) {
 				// Another picture comes in as it is, rather than bending into place.
 				shown = gradient;
-				bends = new Map();
 			}
 
-			const ids = new Set(gradient.bends.map(({ id }) => id));
-
-			for (const bend of gradient.bends) {
-				const to = partsOf(bend);
-				const known = bends.get(bend.id);
-
-				if (known) {
-					known.to = to;
-					known.isGoing = false;
-				} else {
-					bends.set(bend.id, {
-						now: isOther ? to : undoneOf(to),
-						speed: stillPart(),
-						to,
-						isGoing: false,
-					});
-				}
-			}
-
-			for (const [id, bend] of bends) {
-				if (!ids.has(id)) {
-					bend.to = undoneOf(bend.to);
-					bend.isGoing = true;
-				}
-			}
-
+			bends.show(gradient.bends, isOther);
 			start();
 		},
 		resize: (width: number, height: number) => {

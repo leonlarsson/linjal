@@ -1,15 +1,18 @@
 import { type RegisterableHotkey, useHotkeys } from "@tanstack/react-hotkeys";
 import { type PointerEvent, type RefObject, useEffect, useRef, useState } from "react";
 
-import type { TGradient } from "#/doc/gradients/gradientSchema";
+import type { TBendKind, TGradient } from "#/doc/gradients/gradientSchema";
 import { placeIn, unitsOf } from "#/doc/gradients/gradientUnits";
 import { notify } from "#/editor/asking/toasts";
 import { hotkeyWhen } from "#/editor/asking/typing";
 import {
 	bendOf,
+	endedAt,
 	isFull,
+	kindOf,
 	movedWhole,
 	reachWithin,
+	stirredOn,
 	type TGradientTool,
 	takenHold,
 	withBend,
@@ -41,7 +44,7 @@ interface IGradientStageProps {
 	live: RefObject<TLiveGradient | null>;
 	tool: TGradientTool;
 	reach: number;
-	onReach: (reach: number) => void;
+	onReach: (reach: number, kind: TBendKind) => void;
 	picked: string | null;
 	onPick: (id: string | null) => void;
 	isPlaying: boolean;
@@ -187,7 +190,15 @@ export const GradientStage = ({
 			const by: TVec = [dx * A_STEP, -dy * A_STEP];
 
 			if (isBend(target)) {
-				change(({ toX, toY }) => ({ toX: toX + by[0], toY: toY + by[1] }));
+				const bend = bendOf(gradient, picked);
+				const to: TVec = [(bend?.toX ?? 0) + by[0], (bend?.toY ?? 0) + by[1]];
+
+				if (bend?.kind === "stir") {
+					seen();
+					onChange(stirredOn(gradient, bend.id, to));
+				} else {
+					change((held) => endedAt(held, to));
+				}
 			} else {
 				onChange(movedWhole(gradient, { about: [0, 0], by }));
 			}
@@ -202,7 +213,7 @@ export const GradientStage = ({
 				return;
 			}
 
-			const taken = takenHold(gradient, [0, 0], reach);
+			const taken = takenHold(gradient, [0, 0], reach, kindOf(tool));
 			onChange(taken.gradient);
 			onPick(taken.id);
 			requestAnimationFrame(() =>
@@ -265,7 +276,7 @@ export const GradientStage = ({
 
 		const bend = bendOf(from, picked);
 		const far = reachWithin((bend?.reach ?? reach) * times);
-		onReach(far);
+		onReach(far, bend?.kind ?? kindOf(tool));
 
 		if (bend) {
 			turnInto(withBend(from, bend.id, { reach: far }));

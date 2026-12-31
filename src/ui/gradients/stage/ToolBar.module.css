@@ -24,6 +24,20 @@
 	pointer-events: auto;
 }
 
+.bends {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+}
+
+.bends::before {
+	width: 1px;
+	height: 20px;
+	margin: 0 4px;
+	background: var(--border-strong);
+	content: "";
+}
+
 .seam {
 	width: 1px;
 	height: 20px;
@@ -47,5 +61,26 @@
 
 	.bar {
 		--bar-control-height: 38px;
+	}
+}
+
+/* Six tools fill the width of a phone, so what takes them back is over them. */
+@media (max-width: 539px) {
+	.bar {
+		position: relative;
+	}
+
+	.bends {
+		position: absolute;
+		right: -1px;
+		bottom: calc(100% + 8px);
+		padding: 5px;
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-lg);
+		background: var(--surface);
+	}
+
+	.bends::before {
+		content: none;
 	}
 }

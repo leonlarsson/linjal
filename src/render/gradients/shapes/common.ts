@@ -1,5 +1,3 @@
-import { MOST_BENDS } from "#/doc/gradients/gradientSchema";
-
 import { LATTICE_SIDE } from "../lattice";
 
 /** A triangle that covers everything, with no points to hand over. */
@@ -31,9 +29,9 @@ uniform float folds;
 uniform float detail;
 uniform float light;
 uniform float film;
-uniform vec4 bendPlaces[${MOST_BENDS}];
-uniform vec3 bendWays[${MOST_BENDS}];
-uniform int bendCount;
+/** Where each place was before the picture was bent, and how large that is; nothing if it never was. */
+uniform highp usampler2D bent;
+uniform vec2 bentSize;
 out vec4 color;
 
 /** The colors as light, from the darkest to the lightest. */
@@ -129,25 +127,43 @@ float bump(float x, float wide) {
 	return exp(-square(x / wide));
 }
 
-/** Where what's seen here was before it was bent: the last bend undone first. */
-vec2 unbent(vec2 q) {
-	for (int i = bendCount - 1; i >= 0; i--) {
-		vec4 place = bendPlaces[i];
-		vec3 way = bendWays[i];
-		vec2 moved = place.zw - place.xy;
-		vec2 from = q - place.zw;
-		// A long pull takes more along, or the picture would fold over itself.
-		float reach = way.x + 0.75 * length(moved);
-		float near = exp(-dot(from, from) / (reach * reach));
-		q = place.zw + turned(from, -way.y * near) * exp(-way.z * near) - moved * near;
+vec2 bentAt(ivec2 i) {
+	return uintBitsToFloat(texelFetch(bent, clamp(i, ivec2(0), ivec2(bentSize) - 1), 0).rg);
+}
+
+/** Where what's seen here was before the picture was bent. */
+vec2 unbent() {
+	if (bentSize.x < 1.0) {
+		return (gl_FragCoord.xy - 0.5 * whole) / unit;
 	}
-	return q;
+	vec2 p = gl_FragCoord.xy / whole * bentSize - 0.5;
+	ivec2 i = ivec2(floor(p));
+	vec2 f = p - vec2(i);
+	vec2 low = mix(bentAt(i), bentAt(i + ivec2(1, 0)), f.x);
+	vec2 high = mix(bentAt(i + ivec2(0, 1)), bentAt(i + ivec2(1, 1)), f.x);
+	return mix(low, high, f.y);
 }
 `;
 
+/** The most looks taken for one pixel, where much of the picture was squeezed into it. */
+const MOST_LOOKS = 10;
+
 export const MAIN = `
+vec3 seen(vec2 q) {
+	vec2 p = (q - shift) / size;
+	return max(shape(vec2(heading.x * p.x + heading.y * p.y, heading.x * p.y - heading.y * p.x)), 0.0);
+}
+
 void main() {
-	vec2 p = unbent((gl_FragCoord.xy - 0.5 * whole) / unit);
-	p = (p - shift) / size;
-	color = vec4(max(shape(vec2(heading.x * p.x + heading.y * p.y, heading.x * p.y - heading.y * p.x)), 0.0), 1.0);
+	vec2 q = unbent();
+	vec2 across = dFdx(q);
+	vec2 up = dFdy(q);
+	// Stirred, threads get thinner than a pixel: that one is then all of those that go through it.
+	vec2 way = 1.6 * (dot(across, across) > dot(up, up) ? across : up);
+	int looks = bentSize.x < 1.0 ? 1 : int(clamp(length(way) * unit / 1.2, 1.0, ${MOST_LOOKS}.0));
+	vec3 sum = vec3(0.0);
+	for (int i = 0; i < looks; i++) {
+		sum += seen(q + way * ((float(i) + 0.5) / float(looks) - 0.5));
+	}
+	color = vec4(sum / float(looks), 1.0);
 }`;

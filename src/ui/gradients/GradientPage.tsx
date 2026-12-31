@@ -11,7 +11,7 @@ import {
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { notifyUnreadableLink } from "#/editor/asking/toasts";
 import { onSlider, unlessTyping } from "#/editor/asking/typing";
-import { type TGradientTool, withoutBend } from "#/editor/gradients/bends";
+import { kindOf, type TGradientTool, withoutBend } from "#/editor/gradients/bends";
 import {
 	changedBetweenGradients,
 	gradientPage,
@@ -148,7 +148,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	} = useHistoryOf(opening.history, changedBetweenGradients, gradientPage);
 	const [linked, setLinked] = useState(opening.linked);
 	const [tool, setTool] = useState<TGradientTool>("pull");
-	const [reach, setReach] = useState(0.7);
+	const [reaches, setReaches] = useState({ pull: 0.7, stir: 0.34, comb: 0.3 });
 	const [pickedNow, setPicked] = useState<string | null>(null);
 	// What was picked may be gone since, by an undo.
 	const picked = gradient.bends.some(({ id }) => id === pickedNow) ? pickedNow : null;
@@ -297,8 +297,8 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 								room={stage}
 								live={live}
 								tool={tool}
-								reach={reach}
-								onReach={setReach}
+								reach={reaches[kindOf(tool)]}
+								onReach={(reach, kind) => setReaches({ ...reaches, [kind]: reach })}
 								picked={pickedNow}
 								onPick={pick}
 								isPlaying={isPlaying}

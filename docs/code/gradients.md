@@ -25,11 +25,26 @@ Drawn in WebGL 2, in two goes (`engine.ts`).
 2. The finishing shader (`finishShader.ts`) puts glass over that, and adds glow, tones, grain and a dither that keeps smooth color from showing steps.
 
 Each shape is a program of its own, compiled beside everything else when it's first pointed at (`prepare()`).
-What they share is in `shapes/common.ts`: the lattice noise is made from, places, bends, light.
+What they share is in `shapes/common.ts`: the lattice noise is made from, places, light.
 The lattice (`lattice.ts`) is what moves: its directions swing as the loop goes round and are back where they were at its end, so every shape loops without a seam.
 
-Bends are undone last first: a place on the screen is asked where it was before each of them, and then where that is in the picture.
-Moving the whole (`movedWhole()`) moves the bends too, so what was pulled stays as it was pulled.
+### What hands did to it
+
+Where: `doc/gradients/gradientBends.ts`, `bendShader.ts`, `liveBends.ts`.
+
+`bends` is one list of three kinds, since what each does depends on those before it.
+- **Pull:** one place pulled, turned and sized, and what's round it along with it.
+- **Stir:** the way a hand went through the picture, which flows along with it and back on both sides, as liquid does. No color is ever squeezed out: the flow has no source.
+- **Comb:** all of the picture dragged along by teeth, and back a little between them.
+
+A shader of its own undoes them, last first: for every place, where it was before all of it.
+A stir is cut into short steps for that (`bendSteps()`).
+The answer is kept as a texture, so playing costs nothing more however much was done, and is worked out anew only when a hand does something.
+It holds whole numbers, bit for bit the real ones, since every card can draw those.
+Where threads get thinner than a pixel, the shape is looked at several times for that one.
+
+Live, a pull springs and a stir flows on for a moment where it was let go of; taken away, it flows back the way it came.
+Moving the whole (`movedWhole()`) moves the bends too, so what was done stays as it was.
 
 ### Another shape
 
@@ -56,7 +71,7 @@ Where: `routes/gradients_.editor.tsx`, `ui/gradients/`.
 The picture fills the page, and the page is tinted by it, by very little (`gradientTint.ts`).
 Its tools float over it, its colors lie on a rail under it, and Shape, Colors, Look, Effects and Size open a shelf over its foot, so what's set is always seen on the picture itself.
 
-Hands are in `stage/useHands.ts`: one finger does what the tool does, two pull, turn and size at once.
+Hands are in `stage/useHands.ts`: one finger does what the tool does, two pull, turn and size at once (with Stir, Comb and Move the whole picture).
 A drag is known only to the stage until it's let go, and is then one step of undo; so is a turn of the wheel.
 All that hands do, the keyboard does: Enter takes hold of the middle, the arrow keys pull, `[` and `]` set the reach, `,` and `.` turn, `-` and `=` size, Delete takes a bend away.
 
@@ -67,8 +82,8 @@ Every ready-made gradient (`readyGradients.json`) has an address, `/gradients/ed
 Where: `routes/gradients.tsx`, `ui/gradients/home/`.
 
 It opens on one of a few (`heroGradients.ts`), picked on the server so its picture is there before any script, and the live one fades in over it.
-It can be pulled right there, by the very stage the editor has (`isBare`).
-Nothing moves until someone pulls or presses Play.
+It can be stirred right there, by the very stage the editor has (`isBare`).
+Nothing moves until someone stirs it or presses Play.
 
 ## Exports
 

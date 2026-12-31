@@ -10,6 +10,8 @@ const TOOLS: { value: TGradientTool; label: string; about?: string }[] = [
 	{ value: "pull", label: "Pull" },
 	{ value: "twirl", label: "Twirl", about: "Drag sideways" },
 	{ value: "swell", label: "Swell", about: "Drag up or down" },
+	{ value: "stir", label: "Stir" },
+	{ value: "comb", label: "Comb" },
 	{ value: "move", label: "Move", about: "Scroll to zoom" },
 ];
 
@@ -58,23 +60,23 @@ export const ToolBar = ({
 				</Button>
 			))}
 
-			<span className={styles.seam} />
+			<span className={styles.bends}>
+				<IconButton
+					icon="trash"
+					label={hasPicked || bendCount < 2 ? "Remove bend" : "Remove last bend"}
+					disabled={bendCount === 0}
+					about={bendCount === 0 ? "No bends yet" : undefined}
+					onClick={onRemove}
+				/>
 
-			<IconButton
-				icon="trash"
-				label={hasPicked || bendCount < 2 ? "Remove bend" : "Remove last bend"}
-				disabled={bendCount === 0}
-				about={bendCount === 0 ? "No bends yet" : undefined}
-				onClick={onRemove}
-			/>
-
-			<IconButton
-				icon="eraser"
-				label="Remove all bends"
-				disabled={bendCount === 0}
-				about={bendCount === 0 ? "No bends yet" : undefined}
-				onClick={onSmooth}
-			/>
+				<IconButton
+					icon="eraser"
+					label="Remove all bends"
+					disabled={bendCount === 0}
+					about={bendCount === 0 ? "No bends yet" : undefined}
+					onClick={onSmooth}
+				/>
+			</span>
 
 			<span className={styles.seam} />
 

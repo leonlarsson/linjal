@@ -76,8 +76,8 @@ export const Hero = ({ sent, gradient, onChange }: IHeroProps) => {
 							box={{ left: 0, top: 0, ...size }}
 							room={stage}
 							live={live}
-							tool="pull"
-							reach={0.7}
+							tool="stir"
+							reach={0.4}
 							onReach={() => {}}
 							picked={null}
 							onPick={() => {}}

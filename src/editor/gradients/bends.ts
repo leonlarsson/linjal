@@ -1,14 +1,41 @@
-import { MOST_BENDS, type TGradient, type TGradientBend } from "#/doc/gradients/gradientSchema";
-import { add, clamp, rotate, scale, sub, type TVec, thousandths } from "#/lib/math";
+import {
+	MOST_BENDS,
+	MOST_PATH,
+	type TBendKind,
+	type TGradient,
+	type TGradientBend,
+} from "#/doc/gradients/gradientSchema";
+import {
+	add,
+	angleOf,
+	clamp,
+	distance,
+	length,
+	rotate,
+	scale,
+	sub,
+	type TVec,
+	thousandths,
+} from "#/lib/math";
 
 /** What a hand does to the picture where it takes hold of it. */
-export type TGradientTool = "pull" | "twirl" | "swell" | "move";
+export type TGradientTool = "pull" | "twirl" | "swell" | "stir" | "comb" | "move";
+
+export const kindOf = (tool: TGradientTool): TBendKind =>
+	tool === "stir" || tool === "comb" ? tool : "pull";
 
 const REACH = { min: 0.1, max: 3 };
 const GROWTH = { min: 0.2, max: 5 };
 const MOST_TURN = 720;
 const SIZE = { min: 0.25, max: 4 };
 const FARTHEST_SHIFT = 20;
+/** How far apart the places a stir goes through are, against its reach. */
+const PATH_STEP = 0.4;
+/** How long what's stirred goes on at the speed it was let go of, and how far at the most. */
+const FLOW_SECONDS = 0.13;
+const FARTHEST_FLOW = 0.8;
+
+const placed = ([x, y]: TVec): TVec => [thousandths(x), thousandths(y)];
 
 const freeId = (bends: TGradientBend[]) => {
 	const taken = new Set(bends.map(({ id }) => id));
@@ -27,9 +54,16 @@ export const bendOf = ({ bends }: TGradient, id: string | null) =>
 	bends.find((bend) => bend.id === id);
 
 /** A gradient taken hold of in one more place, with nothing done to it there yet. */
-export const takenHold = (gradient: TGradient, [x, y]: TVec, reach: number) => {
+export const takenHold = (
+	gradient: TGradient,
+	[x, y]: TVec,
+	reach: number,
+	kind: TBendKind = "pull",
+) => {
 	const bend: TGradientBend = {
 		id: freeId(gradient.bends),
+		kind,
+		path: [],
 		x: thousandths(x),
 		y: thousandths(y),
 		toX: thousandths(x),
@@ -66,6 +100,62 @@ export const withBend = (
 		};
 	}),
 });
+
+/** A stir as a hand goes on with it. */
+export const stirredOn = (gradient: TGradient, id: string, to: TVec): TGradient => {
+	const bend = bendOf(gradient, id);
+
+	if (!bend) {
+		return gradient;
+	}
+
+	const { x, y, path, reach } = bend;
+	const last = path.at(-1) ?? [x, y];
+	const goesOn = distance(last, to) >= reach * PATH_STEP && path.length < MOST_PATH;
+
+	return withBend(gradient, id, {
+		toX: to[0],
+		toY: to[1],
+		path: goesOn ? [...path, placed(to)] : path,
+	});
+};
+
+/** What a stir goes on by when the hand that lets go of it still moves, in units a second. */
+export const flowedOn = (gradient: TGradient, id: string, speed: TVec): TGradient => {
+	const bend = bendOf(gradient, id);
+	const far = Math.min(length(speed) * FLOW_SECONDS, FARTHEST_FLOW);
+
+	if (!bend || far < 0.02) {
+		return gradient;
+	}
+
+	const count = Math.ceil(far / (bend.reach * PATH_STEP * 1.01));
+	const by = scale(speed, far / length(speed));
+
+	return Array.from({ length: count }).reduce<TGradient>(
+		(made, _, i) => stirredOn(made, id, add([bend.toX, bend.toY], scale(by, (i + 1) / count))),
+		gradient,
+	);
+};
+
+/** Whether a stir has gone through as many places as it can. */
+export const isWayFull = (bend: TGradientBend) => bend.path.length >= MOST_PATH;
+
+/** A bend with its end pulled somewhere else; a stir is turned and sized to end there. */
+export const endedAt = (bend: TGradientBend, to: TVec): Partial<TGradientBend> => {
+	const [toX, toY] = to;
+	const start: TVec = [bend.x, bend.y];
+	const before = sub([bend.toX, bend.toY], start);
+	const after = sub(to, start);
+	const by = length(after) / Math.max(length(before), 0.05);
+	const turn = angleOf(after) - angleOf(before);
+
+	return {
+		toX,
+		toY,
+		path: bend.path.map((place) => placed(add(start, scale(rotate(sub(place, start), turn), by)))),
+	};
+};
 
 export const withoutBend = (gradient: TGradient, id: string): TGradient => ({
 	...gradient,
@@ -111,6 +201,7 @@ export const movedWhole = (
 				y: thousandths(y),
 				toX: thousandths(toX),
 				toY: thousandths(toY),
+				path: bend.path.map((place) => placed(moved(place))),
 				reach: reachWithin(bend.reach * grown),
 			};
 		}),

@@ -1,3 +1,4 @@
+import { bendSteps } from "#/doc/gradients/gradientBends";
 import { rampOf } from "#/doc/gradients/gradientRamp";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { newDoc } from "#/doc/makers";
@@ -16,6 +17,7 @@ import {
 } from "../exports/exportWork";
 import type { TVideoQuality } from "../exports/formats";
 
+import { BEND } from "./bendShader";
 import { createGradientEngine } from "./engine";
 import { FINISH } from "./finishShader";
 import { gradientStudio } from "./gradientStudio";
@@ -167,6 +169,8 @@ export const gradientLoop = async (
 export const gradientWebPage = (gradient: TGradient, name: string) => {
 	const played: IPlayedGradient = {
 		cover: COVER,
+		bend: BEND,
+		steps: Array.from(bendSteps(gradient.bends), (value) => Math.round(value * 1e5) / 1e5),
 		shape: shaderOf(gradient.shape),
 		finish: FINISH,
 		ramp: Array.from(rampOf(gradient), (value) => Math.round(value * 1e5) / 1e5),

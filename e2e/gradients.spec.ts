@@ -54,6 +54,14 @@ test("a gradient is pulled by hand and by the keyboard, a step of undo each time
 	await page.keyboard.press("Delete");
 	await expect.poll(async () => (await kept(page))?.bends?.length).toBe(1);
 
+	await page.getByRole("button", { name: "Stir", exact: true }).click();
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x + 200, y + 40, { steps: 12 });
+	await page.mouse.up();
+	await expect.poll(async () => (await kept(page))?.bends?.[1]?.kind).toBe("stir");
+	expect((await kept(page)).bends[1].path.length).toBeGreaterThan(0);
+
 	const undo = page.getByRole("button", { name: "Undo" });
 
 	while (await undo.isEnabled()) {

@@ -1,12 +1,23 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { bendSteps, MOST_STEPS, STEP_NUMBERS } from "#/doc/gradients/gradientBends";
 import { rampPixels } from "#/doc/gradients/gradientRamp";
 import { GRADIENT_SHAPES, GradientSchema, MOST_BENDS } from "#/doc/gradients/gradientSchema";
 import { GRADIENT_SHAPE_LIST } from "#/doc/gradients/gradientShapes";
 import { EXAMPLE_GRADIENT } from "#/lib/agentGuide";
 
-import { bendOf, isFull, movedWhole, takenHold, withBend, withoutBend } from "./bends";
+import {
+	bendOf,
+	endedAt,
+	flowedOn,
+	isFull,
+	movedWhole,
+	stirredOn,
+	takenHold,
+	withBend,
+	withoutBend,
+} from "./bends";
 import { GRADIENT_LINK_VERSION, gradientFromLink, gradientToLink } from "./gradientLink";
 import { canLoseColor, turnedRound, withColorAt, withoutColor } from "./gradientStops";
 import { anotherGradient, rearranged, recolored } from "./gradientThrows";
@@ -109,6 +120,55 @@ describe("bending a gradient", () => {
 		expect(bend?.y).toBeCloseTo(2);
 		expect(bend?.reach).toBeCloseTo(1);
 		expect(moved.turn).toBeCloseTo(silk.turn + 90);
+	});
+});
+
+describe("stirring a gradient", () => {
+	const stirred = (count: number) => {
+		const { gradient, id } = takenHold(silk, [0, 0], 0.3, "stir");
+		const ways = Array.from({ length: count }, (_, i): [number, number] => [
+			Math.cos(i / 4) - 1,
+			Math.sin(i / 4),
+		]);
+
+		return { id, gradient: ways.reduce((made, to) => stirredOn(made, id, to), gradient) };
+	};
+
+	it("keeps the way the hand went, and cuts it into short steps without a gap", () => {
+		const { gradient, id } = stirred(20);
+		const bend = bendOf(gradient, id);
+		const steps = bendSteps(gradient.bends);
+		const row = (i: number) => Array.from(steps.slice(i * STEP_NUMBERS, i * STEP_NUMBERS + 4));
+		const count = steps.length / STEP_NUMBERS;
+		expect(GradientSchema.parse(gradient)).toEqual(gradient);
+		expect(row(0).slice(0, 2)).toEqual([0, 0]);
+		expect(row(count - 1)[2]).toBeCloseTo(bend?.toX ?? 9);
+
+		for (let i = 1; i < count; i++) {
+			const [x, y, toX, toY] = row(i);
+			expect([x, y]).toEqual(row(i - 1).slice(2));
+			expect(Math.hypot(toX - x, toY - y)).toBeLessThan(0.3 * 0.3 + 1e-6);
+		}
+	});
+
+	it("is drawn in only so many steps, however much it was stirred", () => {
+		let { gradient } = stirred(120);
+
+		while (!isFull(gradient)) {
+			const bend = { ...gradient.bends[0], id: `s${gradient.bends.length}` };
+			gradient = { ...gradient, bends: [...gradient.bends, bend] };
+		}
+
+		expect(bendSteps(gradient.bends).length / STEP_NUMBERS).toBeLessThanOrEqual(MOST_STEPS);
+	});
+
+	it("flows on where the hand let go of it at speed, and turns with its end", () => {
+		const { gradient, id } = stirred(8);
+		expect(flowedOn(gradient, id, [0, 0])).toBe(gradient);
+		const before = bendOf(gradient, id);
+		const after = bendOf(flowedOn(gradient, id, [3, 0]), id);
+		expect((after?.toX ?? 0) - (before?.toX ?? 0)).toBeCloseTo(0.39);
+		expect(before && endedAt(before, [before.toX, before.toY]).path).toEqual(before?.path);
 	});
 });
 

@@ -32,7 +32,9 @@ export const GRADIENT_SHAPES = [
 export type TGradientShape = (typeof GRADIENT_SHAPES)[number];
 
 export const MOST_COLORS = 8;
-export const MOST_BENDS = 12;
+export const MOST_BENDS = 40;
+/** The most places a stir goes through between its ends. */
+export const MOST_PATH = 120;
 
 const share = (unsaid: number) => z.number().min(0).max(1).default(unsaid);
 
@@ -46,17 +48,31 @@ const GradientColorSchema = z.object({
 export type TGradientColor = z.output<typeof GradientColorSchema>;
 
 /**
+ * What a hand does to the picture.
+ * It pulls, turns and sizes one place, stirs it as if it were liquid, or combs all of it.
+ */
+export const BEND_KINDS = ["pull", "stir", "comb"] as const;
+
+export type TBendKind = (typeof BEND_KINDS)[number];
+
+/**
  * Where the picture was taken hold of, and what was done to it there.
  * What was at `x`, `y` is now at `toX`, `toY`, turned and grown, and less so the farther from it.
  * Places are in the picture's own units, from its middle and up (`unitsOf()`).
  */
 const GradientBendSchema = z.object({
 	id: ItemIdSchema,
+	kind: z.enum(BEND_KINDS).default("pull"),
 	x: z.number(),
 	y: z.number(),
 	toX: z.number(),
 	toY: z.number(),
-	/** How far round it the picture goes along. */
+	/** Where a stir went on its way there. */
+	path: z
+		.array(z.tuple([z.number(), z.number()]))
+		.max(MOST_PATH)
+		.default([]),
+	/** How far round it the picture goes along, or how far apart a comb's teeth are. */
 	reach: z.number().min(0.1).max(3).default(0.7),
 	/** In degrees. */
 	turn: z.number().min(-720).max(720).default(0),

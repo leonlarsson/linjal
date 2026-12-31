@@ -1,9 +1,4 @@
-import {
-	GRADIENT_EFFECTS,
-	MOST_BENDS,
-	MOST_COLORS,
-	type TGradient,
-} from "#/doc/gradients/gradientSchema";
+import { GRADIENT_EFFECTS, MOST_COLORS, type TGradient } from "#/doc/gradients/gradientSchema";
 import { degToRad } from "#/lib/math";
 
 /** What a shader is told, by name: how many numbers go together, and all of them. */
@@ -12,7 +7,6 @@ export type TUniforms = Record<string, { by: 1 | 2 | 3 | 4 | "whole"; values: nu
 /** What a shape is told of a gradient, but for the size it's drawn at and how far round it is. */
 export const shapeUniformsOf = (gradient: TGradient): TUniforms => {
 	const heading = degToRad(gradient.turn);
-	const bends = gradient.bends.slice(0, MOST_BENDS);
 	const stops = gradient.colors.slice(0, MOST_COLORS).map(({ at }) => at);
 	const one = (value: number) => ({ by: 1 as const, values: [value] });
 
@@ -27,18 +21,6 @@ export const shapeUniformsOf = (gradient: TGradient): TUniforms => {
 		detail: one(gradient.detail),
 		light: one(gradient.light),
 		film: one(gradient.film),
-		bendCount: { by: "whole", values: [bends.length] },
-		...(bends.length > 0 && {
-			bendPlaces: { by: 4, values: bends.flatMap(({ x, y, toX, toY }) => [x, y, toX, toY]) },
-			bendWays: {
-				by: 3,
-				values: bends.flatMap(({ reach, turn, growth }) => [
-					reach,
-					degToRad(turn),
-					Math.log(growth),
-				]),
-			},
-		}),
 		stops: { by: 1, values: stops },
 		stopCount: { by: "whole", values: [stops.length] },
 	};
