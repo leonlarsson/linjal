@@ -90,6 +90,12 @@ test("all the gradients open where the few are, are found there, and Back finds 
 	const { y: to } = (await page.locator(":focus").boundingBox()) ?? { y: 0 };
 	expect(to).toBeGreaterThan(from);
 
+	// The page is one to scroll, by the wheel as well.
+	const scrolled = await page.evaluate(() => window.scrollY);
+	await page.mouse.move(600, 600);
+	await page.mouse.wheel(0, 500);
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scrolled + 300);
+
 	// The few again, and a word typed there opens the wall by itself.
 	await examples.getByRole("link", { name: "Show fewer" }).click();
 	await expect(page).toHaveURL(/\/gradients$/);
@@ -99,6 +105,9 @@ test("all the gradients open where the few are, are found there, and Back finds 
 	await expect(page).toHaveURL(/\/gradients\/examples\?look=glass&q=orange$/);
 	const found = await tiles.allTextContents();
 	expect(found.length).toBeGreaterThan(8);
+	await tiles.nth(8).scrollIntoViewIfNeeded();
+	// Where a page is scrolled to is written down a moment after it is.
+	await page.waitForTimeout(300);
 	await tiles.nth(8).click();
 	await expect(page).toHaveURL(/\/gradients\/editor/);
 	await page.goBack();

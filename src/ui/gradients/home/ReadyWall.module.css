@@ -127,8 +127,6 @@
 @media (max-width: 760px) {
 	.wall {
 		padding: 40px var(--edge) 96px;
-		/* The room at its top is less than the bar over the page is tall. */
-		scroll-margin-top: 24px;
 	}
 
 	.search {

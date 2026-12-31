@@ -1,4 +1,4 @@
-import { useMatches } from "@tanstack/react-router";
+import { type RegisteredRouter, type RouteIds, useMatches } from "@tanstack/react-router";
 
 import { KIND_PAGE_LINKS } from "#/doc/patterns/pages";
 import { APP_NAME, APP_REPO_URL, GRADIENTS_ARE_LISTED } from "#/lib/app";
@@ -18,12 +18,13 @@ const PLACES = [
 	{ href: "/editor/pixels", name: "Pixel art editor" },
 ];
 
-const PAGES_TO_READ = [
+/** By their routes, so one that's moved is found missing here. */
+const PAGES_TO_READ: RouteIds<RegisteredRouter["routeTree"]>[] = [
 	"/_patterns",
 	"/patterns_/$kind",
 	"/patterns_/finishes/",
 	"/patterns_/finishes/$finish",
-	"/gradients",
+	"/_gradients",
 ];
 
 /** Whether it's one of the pages to read, which the server draws whole: it says all there is itself. */
