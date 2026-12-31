@@ -19,9 +19,15 @@
 	pointer-events: none;
 }
 
+/* Two and two, so there's more left to see of the picture. */
 @media (max-width: 539px) {
 	.fields {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 4px;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 6px 12px;
+	}
+
+	.fields > div {
+		--label-width: 34px;
+		--row-gap: 6px;
 	}
 }
