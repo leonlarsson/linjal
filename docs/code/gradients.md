@@ -163,7 +163,7 @@ So beside its color is kept how light a place was before that, and an edge gets 
 
 ### Ribbons
 
-Where: `doc/gradients/gradientRibbons.ts`, `doc/gradients/gradientWeave.ts`, `render/gradients/ribbonShader.ts`, `render/gradients/layers.ts`.
+Where: `doc/gradients/gradientRibbons.ts`, `doc/gradients/gradientWeave.ts`, `doc/gradients/gradientCarried.ts`, `render/gradients/ribbonShader.ts`, `render/gradients/layers.ts`.
 
 Shining cloth over the picture along a way a hand drew (`ribbons`), up to eight, in the gradient's own colors.
 `ribbonPlaces()` makes places along them, closer together where a way turns, and rounds each corner by how wide the ribbon is.
@@ -171,6 +171,11 @@ The card draws a piece between each two of them, so a ribbon costs only what it 
 
 `wovenOrder()` says which piece lies over which, so ribbons that cross go over and under in turn.
 Where there's no room between two crossings to go from over to under, both are the same way: cloth never cuts through cloth.
+
+They go along with all that hands and beats do to the picture under them, but for drops, which go under (`carriedAlong()`).
+A ribbon is kept as it was before any of that, so its places are worked out anew on each frame that changes it.
+What lies over what is settled once, before it's bent, or ribbons would swap while they're pulled.
+One drawn on a picture that's bent already is taken back by the same way first (`takenBack()`), so it's where the hand drew it.
 
 One that rewinds draws its ribbons and takes them back as it plays, and in a loop each gives way to those of the next (`ribbonsAt()`).
 When another gradient comes in, its ribbons are drawn as those of the last fade.

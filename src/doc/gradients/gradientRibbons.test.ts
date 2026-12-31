@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { TAU, type TVec } from "#/lib/math";
 
+import { carriedAlong } from "./gradientCarried";
 import { MOST_PLACES, ribbonPlaces, ribbonsAt } from "./gradientRibbons";
 import { GradientSchema, type TGradient, type TGradientRibbon } from "./gradientSchema";
 import { type IRibbonPiece, wovenOrder } from "./gradientWeave";
@@ -141,6 +142,36 @@ describe("the places ribbons are drawn from", () => {
 		]);
 		const { rows } = ribbonPlaces(ribbons, MOST_PLACES, wovenOrder);
 		expect(rows.every(Number.isFinite)).toBe(true);
+	});
+});
+
+describe("ribbons on a picture that hands bent", () => {
+	const { ribbons } = gradientWith([ring(-0.3, "r1", 0.12), ring(0.3, "r2", 0.12)]);
+	const { rows, laid, lengths } = ribbonPlaces(ribbons, MOST_PLACES, wovenOrder);
+
+	it("lie over each other as they did, wherever it takes them", () => {
+		// Turned most of the way round in the middle.
+		const steps = [0, 0, 0, 0, 0.8, 4, 0, 0];
+		const bent = ribbonPlaces(ribbons, MOST_PLACES, wovenOrder, {
+			steps,
+			along: carriedAlong,
+			laid,
+		});
+		expect(Array.from(bent.rows)).not.toEqual(Array.from(rows));
+		const lowestFirst = (all: typeof laid) =>
+			all.map(({ whose }) => whose).filter((whose, i, list) => whose !== list[i - 1]);
+		expect(lowestFirst(bent.laid)).toEqual(lowestFirst(laid));
+	});
+
+	it("are longer and wider where it was made larger", () => {
+		const steps = [0, 0, 0, 0, 3, 0, Math.log(2), 0];
+		const bent = ribbonPlaces(ribbons, MOST_PLACES, wovenOrder, {
+			steps,
+			along: carriedAlong,
+			laid,
+		});
+		expect(bent.lengths[0]).toBeGreaterThan(lengths[0] * 1.5);
+		expect(bent.rows[MOST_PLACES * 4]).toBeGreaterThan(rows[MOST_PLACES * 4] * 1.3);
 	});
 });
 

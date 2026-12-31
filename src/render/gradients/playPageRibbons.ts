@@ -1,3 +1,4 @@
+import type { carriedAlong } from "#/doc/gradients/gradientCarried";
 import type { ribbonPlaces, ribbonsDrawn } from "#/doc/gradients/gradientRibbons";
 import type { TGradientRibbon } from "#/doc/gradients/gradientSchema";
 import type { wovenOrder } from "#/doc/gradients/gradientWeave";
@@ -26,6 +27,7 @@ interface IPageTools {
 /** What it works its places out with, as a page has them. */
 interface IRibbonParts {
 	placesOf: typeof ribbonPlaces;
+	along: typeof carriedAlong;
 	orderOf: typeof wovenOrder;
 	drawnOf: typeof ribbonsDrawn;
 }
@@ -35,12 +37,14 @@ interface IPageMoment {
 	/** Which of them it is, and how far that has become the next. */
 	shown: { which: number; by: number };
 	time: number;
+	/** All that was done to the picture by then. */
+	steps: Float32Array;
 }
 
 interface IPagePictures {
 	/** The picture under them, which is in unit 2, and what's in unit 3 besides. */
 	scene: WebGLTexture;
-	steps: WebGLTexture;
+	under: WebGLTexture;
 	size: [wide: number, high: number];
 }
 
@@ -51,13 +55,19 @@ interface IPagePictures {
 export const pageRibbons = (
 	{ gl, use, tell, blurs, format, kind, rewind }: IPageTools,
 	program: WebGLProgram,
-	{ placesOf, orderOf, drawnOf }: IRibbonParts,
+	{ placesOf, along, orderOf, drawnOf }: IRibbonParts,
 ) => {
 	const most = 512;
-	const laidOut = new Map<IPlayedRibbons, ReturnType<typeof placesOf>>();
+	/** The ribbons whose places the card has, what had been done to the picture then, and how they lie. */
+	let known: {
+		ribbons: IPlayedRibbons;
+		/** The same before anything was done to it. */
+		drawn: ReturnType<typeof placesOf>;
+		steps: Float32Array;
+		ways: ReturnType<typeof placesOf>;
+	} | null = null;
 	const [places, laid] = [gl.createTexture(), gl.createTexture()];
 	let laidSize = "";
-	let placesFor: IPlayedRibbons | null = null;
 	const { TEXTURE_2D, NEAREST, LINEAR, LINEAR_MIPMAP_LINEAR, MIRRORED_REPEAT } = gl;
 	const bindAs = (unit: number, texture: WebGLTexture) => {
 		gl.activeTexture(gl.TEXTURE0 + unit);
@@ -75,8 +85,8 @@ export const pageRibbons = (
 		clear: (scene: WebGLTexture) => bindAs(2, scene),
 		/** Says whether there are any just then. */
 		lay: (
-			{ all, shown: { which, by }, time }: IPageMoment,
-			{ scene, steps, size: [wide, high] }: IPagePictures,
+			{ all, shown: { which, by }, time, steps }: IPageMoment,
+			{ scene, under, size: [wide, high] }: IPagePictures,
 			told: TUniforms,
 		) => {
 			const { ribbons } = all[by >= 0.5 ? (which + 1) % all.length : which];
@@ -87,15 +97,25 @@ export const pageRibbons = (
 				return false;
 			}
 
-			const ways = laidOut.get(ribbons) ?? placesOf(ribbons.ways, most, orderOf);
-			laidOut.set(ribbons, ways);
 			bindAs(3, places);
+			const isSame =
+				known?.ribbons === ribbons &&
+				known.steps.length === steps.length &&
+				known.steps.every((value, i) => value === steps[i]);
 
-			if (placesFor !== ribbons) {
-				placesFor = ribbons;
+			if (!known || !isSame) {
+				const drawn =
+					known?.ribbons === ribbons ? known.drawn : placesOf(ribbons.ways, most, orderOf);
+				const ways =
+					steps.length > 0
+						? placesOf(ribbons.ways, most, orderOf, { steps, along, laid: drawn.laid })
+						: drawn;
+				known = { ribbons, drawn, steps, ways };
 				wrapped(gl.CLAMP_TO_EDGE, NEAREST, NEAREST);
-				gl.texImage2D(TEXTURE_2D, 0, gl.RGBA32F, most, 3, 0, gl.RGBA, gl.FLOAT, ways.rows);
+				gl.texImage2D(TEXTURE_2D, 0, gl.RGBA32F, most, 3, 0, gl.RGBA, gl.FLOAT, known.ways.rows);
 			}
+
+			const { count, lengths } = known.ways;
 
 			if (laidSize !== `${wide}x${high}`) {
 				laidSize = `${wide}x${high}`;
@@ -114,7 +134,10 @@ export const pageRibbons = (
 				...ribbons.looks,
 				ribbonLooks: {
 					...ribbonLooks,
-					values: ribbonLooks.values.map((value, i) => (i % 4 === 2 ? seen : value)),
+					// What says how much is there, and how long all of it is by now.
+					values: ribbonLooks.values.map((value, i) =>
+						i % 4 === 2 ? seen : i % 4 === 3 ? (lengths[(i - 3) / 4] ?? value) : value,
+					),
 				},
 				ramp: { by: "whole", values: [0] },
 				lattice: { by: "whole", values: [1] },
@@ -124,9 +147,9 @@ export const pageRibbons = (
 			});
 			gl.enable(gl.BLEND);
 			gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-			gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, ways.count + 1);
+			gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count + 1);
 			gl.disable(gl.BLEND);
-			bindAs(3, steps);
+			bindAs(3, under);
 			bindAs(2, laid);
 
 			if (blurs) {

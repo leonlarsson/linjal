@@ -574,6 +574,32 @@ describe("a ribbon drawn by hand", () => {
 		expect(long.path[long.path.length - 1][1]).toBe(9);
 	});
 
+	it("is seen where it was drawn on a picture that's bent, and stays there when another is drawn", () => {
+		const pulled = takenHold(plain, [0.2, 0.1], 0.6, "pull");
+		const bent = withBend(pulled.gradient, pulled.id, {
+			toX: 0.7,
+			toY: 0.4,
+			turn: 120,
+			growth: 1.6,
+		});
+		const way: TVec[] = Array.from({ length: 30 }, (_, i) => [i / 15 - 1, Math.sin(i / 4) / 2]);
+		const drawnOver = (gradient: TGradient) => {
+			const { gradient: begun, id } = takenHold(ribbonsInHand(gradient), way[0], 0.1, "stir");
+			const made = way.slice(1).reduce((so, place) => drawnOn(so, id, place), begun);
+
+			return withRibbonsInHand(gradient, made, FIRST_CLOTH);
+		};
+		const one = drawnOver(bent);
+		const [seen] = ribbonsInHand(one).bends;
+
+		for (const [i, [x, y]] of seen.path.entries()) {
+			expect(Math.hypot(x - way[i + 1][0], y - way[i + 1][1])).toBeLessThan(0.004);
+		}
+
+		expect(one.ribbons[0].path).not.toEqual(way);
+		expect(drawnOver(one).ribbons[0]).toEqual(one.ribbons[0]);
+	});
+
 	it("goes along when all of it is moved, in hand or not", () => {
 		const drawn = drawnAlong(round);
 		const move = { about: [0, 0] as TVec, by: [0.5, 0] as TVec, turn: 90, times: 2 };

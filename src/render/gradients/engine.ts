@@ -283,6 +283,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		program: IReadyProgram,
 		{ ribbons, near, lamps }: ILayerPrograms,
 		laid: IRibbonsNow,
+		steps: Float32Array<ArrayBuffer>,
 		before: IPicture | null,
 		come: number,
 	) => {
@@ -296,7 +297,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		hasLaid = ribbons !== null;
 
 		if (ribbons) {
-			layers.layRibbons(ribbons, buffer, laid, { gradient, size, time, arrived });
+			layers.layRibbons(ribbons, buffer, laid, steps, { gradient, size, time, arrived });
 			arrived = 1;
 		}
 
@@ -382,13 +383,13 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 
 			const looks = canAverage ? (view.looks ?? 1) : 1;
 			const span = since === undefined ? 0 : mod(time - since, 1);
-
+			const stepsOf = (at: number, moment: TMoment) =>
+				withSwells(stepsAt(gradient, at, moment), view.swells ?? []);
 			const size = { ...view, width, height };
 			/** Draws the shape as it is at a moment, and says how far it's come out of the one before. */
 			const drawMoment = (at: number, nudge: TVec, share: number, isFirst: boolean) => {
 				const one = at === time ? shown : drawingsAt(gradient, at);
-				const steps = withSwells(stepsAt(gradient, at, one.moment), view.swells ?? []);
-				const bentSize = drawBent(steps, size, nudge);
+				const bentSize = drawBent(stepsOf(at, one.moment), size, nudge);
 
 				if (!bentSize) {
 					return null;
@@ -492,6 +493,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				finish,
 				{ ribbons, near, lamps },
 				laid,
+				ribbons ? stepsOf(time, shown.moment) : new Float32Array(),
 				isLeaving ? (isBetween ? leaving : before) : null,
 				isLeaving ? (isBetween ? shown.come : arrived) : 1,
 			);

@@ -1,3 +1,5 @@
+import { bendSteps } from "#/doc/gradients/gradientBends";
+import { carriedAlong, takenBack } from "#/doc/gradients/gradientCarried";
 import {
 	MOST_PATH,
 	MOST_RIBBONS,
@@ -34,13 +36,15 @@ const JOINS_WITHIN = 1.1;
 const LEAST_ROUND = 6;
 
 /**
- * A gradient with its ribbons as stirs, in place of its bends.
+ * A gradient with its ribbons as stirs, where they're seen, in place of its bends.
  * A hand takes hold of one as it does of those, and `withRibbonsInHand()` makes ribbons of them again.
  */
 export const ribbonsInHand = (gradient: TGradient): TGradient => ({
 	...gradient,
 	bends: gradient.ribbons.map(({ id, path, width }): TGradientBend => {
-		const [[x, y], [toX, toY]] = [path[0], path[path.length - 1]];
+		const seen =
+			gradient.bends.length > 0 ? path.map(carriedAlong(bendSteps(gradient.bends))) : path;
+		const [[x, y], [toX, toY]] = [seen[0], seen[seen.length - 1]];
 
 		return {
 			id,
@@ -49,7 +53,7 @@ export const ribbonsInHand = (gradient: TGradient): TGradient => ({
 			y,
 			toX,
 			toY,
-			path: path.slice(1, -1),
+			path: seen.slice(1, -1),
 			reach: width,
 			turn: 0,
 			growth: 1,
@@ -87,6 +91,17 @@ const pathOf = ({ x, y, toX, toY, path, turn, growth }: TGradientBend): TVec[] =
 	});
 };
 
+/** Whether a hand left one where it was. */
+const isAsNear = (bend: TGradientBend, last: TGradientBend) => {
+	const [way, before] = [pathOf(bend), pathOf(last)];
+
+	return (
+		way.length === before.length &&
+		Math.abs(bend.reach - last.reach) < 0.0015 &&
+		way.every((place, i) => distance(place, before[i]) < 0.0015)
+	);
+};
+
 /** A gradient with its ribbons as a hand left them, and a new one of this cloth. */
 export const withRibbonsInHand = (
 	gradient: TGradient,
@@ -98,17 +113,27 @@ export const withRibbonsInHand = (
 	const times = held.size / gradient.size;
 	const isMoved = turn !== 0 || times !== 1 || by[0] !== 0 || by[1] !== 0;
 	const about: TVec = [gradient.shiftX, gradient.shiftY];
-	const known = new Map(gradient.ribbons.map((ribbon) => [ribbon.id, ribbon]));
+	const moved = isMoved ? movedWhole(gradient, { about, by, turn, times }) : gradient;
+	const known = new Map(moved.ribbons.map((ribbon) => [ribbon.id, ribbon]));
+	const seen = new Map(ribbonsInHand(moved).bends.map((bend) => [bend.id, bend]));
+	const back = moved.bends.length > 0 ? takenBack(bendSteps(moved.bends)) : null;
 
 	return {
-		...(isMoved ? movedWhole(gradient, { about, by, turn, times }) : gradient),
+		...moved,
 		ribbons: held.bends.slice(0, MOST_RIBBONS).map((bend) => {
-			const before = known.get(bend.id);
+			const [before, last] = [known.get(bend.id), seen.get(bend.id)];
+
+			if (before && last && isAsNear(bend, last)) {
+				return before;
+			}
+
 			const path = pathOf(bend);
 			const width = thousandths(clamp(bend.reach, RIBBON_WIDTH.min, RIBBON_WIDTH.max));
 			const isClosed = before ? before.isClosed : endsMeet(path, width);
+			// It's kept as it was before hands bent the picture, and goes along with that.
+			const own = back ? path.map((place) => back(place).map(thousandths) as TVec) : path;
 
-			return { ...cloth, ...before, id: bend.id, path, width, isClosed };
+			return { ...cloth, ...before, id: bend.id, path: own, width, isClosed };
 		}),
 	};
 };

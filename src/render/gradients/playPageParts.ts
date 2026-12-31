@@ -1,4 +1,5 @@
 import { stepsUpTo } from "#/doc/gradients/gradientBends";
+import { carriedAlong } from "#/doc/gradients/gradientCarried";
 import { gazeAt, gazeOfTilt } from "#/doc/gradients/gradientGaze";
 import { alongLoop, zoomedAt } from "#/doc/gradients/gradientLoop";
 import { ribbonPlaces, ribbonsDrawn } from "#/doc/gradients/gradientRibbons";
@@ -29,6 +30,7 @@ export const PLAY_PAGE_PARTS = {
 export const RIBBON_PARTS = {
 	lays: pageRibbons,
 	placesOf: ribbonPlaces,
+	along: carriedAlong,
 	orderOf: wovenOrder,
 	drawnOf: ribbonsDrawn,
 };

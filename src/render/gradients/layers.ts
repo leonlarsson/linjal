@@ -1,3 +1,4 @@
+import { carriedAlong } from "#/doc/gradients/gradientCarried";
 import { nearSizeOf } from "#/doc/gradients/gradientGaze";
 import {
 	type IRibbonsNow,
@@ -54,8 +55,15 @@ export const createLayers = (
 	const lit = pictureOf();
 	let laid = pictureOf();
 	const places = textureOf(gl.NEAREST, gl.CLAMP_TO_EDGE);
-	/** The ribbons whose places the card has, and how they lie. */
-	let known: { ribbons: TGradient["ribbons"]; count: number; lengths: number[] } | null = null;
+	/** The ribbons whose places the card has, what had been done to the picture then, and how they lie. */
+	let known: {
+		ribbons: TGradient["ribbons"];
+		/** The same before anything was done to it. */
+		drawn: ReturnType<typeof ribbonPlaces>;
+		steps: Float32Array<ArrayBuffer>;
+		count: number;
+		lengths: number[];
+	} | null = null;
 
 	const drawInto = (
 		picture: ReturnType<typeof pictureOf>,
@@ -95,15 +103,29 @@ export const createLayers = (
 		unit: { by: 1, values: [unitsOf(width, height)] },
 		turn: { by: 1, values: [time * TAU] },
 	});
-	const placed = (ribbons: TGradient["ribbons"]) => {
+	const placed = (ribbons: TGradient["ribbons"], steps: Float32Array<ArrayBuffer>) => {
 		gl.activeTexture(gl.TEXTURE0 + PLACES_UNIT);
 		gl.bindTexture(gl.TEXTURE_2D, places);
 
-		if (known?.ribbons !== ribbons) {
-			const { rows, count, lengths } = ribbonPlaces(ribbons, MOST_PLACES, wovenOrder);
+		const isSame =
+			known?.ribbons === ribbons &&
+			known.steps.length === steps.length &&
+			known.steps.every((value, i) => value === steps[i]);
+
+		if (!known || !isSame) {
+			const drawn =
+				known?.ribbons === ribbons ? known.drawn : ribbonPlaces(ribbons, MOST_PLACES, wovenOrder);
+			const { rows, count, lengths } =
+				steps.length > 0
+					? ribbonPlaces(ribbons, MOST_PLACES, wovenOrder, {
+							steps,
+							along: carriedAlong,
+							laid: drawn.laid,
+						})
+					: drawn;
 			const { TEXTURE_2D, RGBA32F, RGBA, FLOAT } = gl;
 			gl.texImage2D(TEXTURE_2D, 0, RGBA32F, MOST_PLACES, PLACE_ROWS, 0, RGBA, FLOAT, rows);
-			known = { ribbons, count, lengths };
+			known = { ribbons, drawn, steps, count, lengths };
 		}
 
 		return known;
@@ -117,15 +139,16 @@ export const createLayers = (
 
 			return taken;
 		},
-		/** Lays the ribbons over the picture. */
+		/** Lays the ribbons over the picture, gone along with all that was done to it. */
 		layRibbons: (
 			program: IReadyProgram,
 			buffer: WebGLFramebuffer,
 			{ ribbons, seen }: IRibbonsNow,
+			steps: Float32Array<ArrayBuffer>,
 			asked: ILayerAsked,
 		) => {
 			const { gradient, size } = asked;
-			const { count, lengths } = placed(ribbons);
+			const { count, lengths } = placed(ribbons, steps);
 			drawInto(laid, LAID_UNIT, size, buffer);
 			takeProgram(gl, program, {
 				...shapeUniformsOf(gradient),

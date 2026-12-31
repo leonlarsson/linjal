@@ -536,8 +536,8 @@ export const playPage = (
 		// What leaves trails has both of them in it already.
 		let arrived = { by: 1 as const, values: [trail === 0 && far > 0 ? far : 1] };
 		const isLaid = ribbons?.lay(
-			{ all, shown, time: present },
-			{ scene: textures[2], steps: textures[3], size: [wide, high] },
+			{ all, shown, time: present, steps: stepsAt(present, which, far, now) },
+			{ scene: textures[2], under: textures[3], size: [wide, high] },
 			{ ...told, arrived, turn: { by: 1, values: [present * Math.PI * 2] }, ...sizeOf(wide, high) },
 		);
 
