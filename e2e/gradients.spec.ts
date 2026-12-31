@@ -157,7 +157,7 @@ test("one with depth is looked at from where the pointer is", async ({ page }) =
 	/** A piece of the picture once it's drawn as smooth as it gets, with the pointer elsewhere. */
 	const seenFrom = async (x: number) => {
 		await page.mouse.move(x, 300);
-		let last = Buffer.alloc(0);
+		let last: Buffer = Buffer.alloc(0);
 
 		await expect(async () => {
 			const before = last;
