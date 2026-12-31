@@ -19,12 +19,15 @@ import type { TVideoQuality } from "../exports/formats";
 
 import { createGradientEngine } from "./engine";
 import { gradientStudio } from "./gradientStudio";
-import { bringPatternMaps } from "./patternMaps";
+import { needPatternMaps } from "./patternMaps";
 import { type ISong, partOfSong } from "./song";
 
 /** The most pixels a browser draws in WebGL, which is 8K: 7680 × 4320. */
 const MOST_PIXELS = 7680 * 4320;
 const MOST_SIDE = 8192;
+
+/** A picture larger than this leaves too much behind on the card, so all of that is given back. */
+const MOST_KEPT_PIXELS = 4_000_000;
 
 /** How many looks at it a file is averaged from, so its edges are smooth: a still one, and each frame of a film. */
 const PICTURE_LOOKS = 12;
@@ -65,7 +68,7 @@ export const gradientPicture = async (
 	kept.width = width;
 	kept.height = height;
 
-	await bringPatternMaps(gradient, { width, height });
+	await needPatternMaps(gradient, { width, height });
 
 	// A card that gives up on the finest gets another go, with less to do.
 	for (const looks of [PICTURE_LOOKS, 1]) {
@@ -75,7 +78,13 @@ export const gradientPicture = async (
 			// What a context drew is gone after this turn, so it's taken over at once.
 			kept.getContext("2d", { alpha: false })?.drawImage(engine.canvas, 0, 0);
 
-			if (!engine.isLost()) {
+			const isWhole = !engine.isLost();
+
+			if (width * height > MOST_KEPT_PIXELS) {
+				engine.close();
+			}
+
+			if (isWhole) {
 				return canvasToBlob(kept, type, quality);
 			}
 		}
@@ -186,7 +195,7 @@ export const gradientLoop = async (
 			width: Math.round(width * wanted.scale),
 			height: Math.round(height * wanted.scale),
 		};
-		await bringPatternMaps(one.others.length > 0 ? { ...one, others: [] } : one, size);
+		await needPatternMaps(one.others.length > 0 ? { ...one, others: [] } : one, size);
 		engine.holdPattern(one, size);
 	}
 
