@@ -59,6 +59,7 @@ import { useHour } from "./useGradientNow";
 import { usePastedColors } from "./usePastedColors";
 import { usePictureDrop } from "./usePictureDrop";
 import { useRoomSize } from "./useRoomSize";
+import { useShapesAhead } from "./useShapesAhead";
 
 import styles from "./GradientPage.module.css";
 
@@ -267,6 +268,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 			window.removeEventListener("pagehide", keep);
 		};
 	}, [past, gradient, future, linked]);
+	useShapesAhead(gradient, !isPlaying && !isRefused);
 	// Not before what shows it is there to hear.
 	const isUnreadable = useRef(opening.isUnreadable);
 	useEffect(() => {

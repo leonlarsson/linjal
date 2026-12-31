@@ -382,6 +382,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 
 	return {
 		canvas,
+		isWithoutCard,
 		/** Draws it, and says whether it did: not while its shader is still being made. */
 		draw: (gradient: TGradient, view: IGradientView) => {
 			if (gl.isContextLost()) {
