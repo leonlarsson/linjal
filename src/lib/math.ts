@@ -171,6 +171,9 @@ export const boundsContain = (b: IBounds, p: TVec, margin = 0) =>
 export const boundsOverlap = (a: IBounds, b: IBounds) =>
 	a.minX <= b.maxX && a.maxX >= b.minX && a.minY <= b.maxY && a.maxY >= b.minY;
 
+/** Gives a number from 0 to 1 each time it's asked, as `seededRandom()` makes one. */
+export type TChance = () => number;
+
 /** A random number generator that gives the same numbers for the same seed (mulberry32). */
 export const seededRandom = (seed: number) => {
 	let state = seed >>> 0;
@@ -184,6 +187,9 @@ export const seededRandom = (seed: number) => {
 		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 	};
 };
+
+export const chanceBetween = (chance: TChance, least: number, most: number) =>
+	lerp(least, most, chance());
 
 /** A number from 0 to 1 for a string, the same every time (for a steady random per id). */
 export const hashToUnit = (text: string) => {
