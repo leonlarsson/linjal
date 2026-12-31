@@ -10,12 +10,11 @@ export const GRADIENT_SHELVES: {
 	id: Exclude<TGradientShelf, "ready">;
 	name: string;
 	icon: TIconName;
-	hint: string;
 }[] = [
-	{ id: "shape", name: "Shape", icon: "shapes", hint: "What it's made as: silk, ink, crystal…" },
-	{ id: "colors", name: "Colors", icon: "palette", hint: "Sets of colors, and how they blend" },
-	{ id: "look", name: "Look", icon: "sliders", hint: "Light, softness, grain and how it moves" },
-	{ id: "effects", name: "Effects", icon: "layers", hint: "Glass, mirrors, glow and dots over it" },
+	{ id: "shape", name: "Shape", icon: "shapes" },
+	{ id: "colors", name: "Colors", icon: "palette" },
+	{ id: "look", name: "Look", icon: "sliders" },
+	{ id: "effects", name: "Effects", icon: "layers" },
 ];
 
 export const GRADIENT_SHELF_ID = "gradient-shelf";

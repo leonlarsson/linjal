@@ -6,23 +6,11 @@ import { Button, IconButton } from "../../kit";
 
 import styles from "./ToolBar.module.css";
 
-const TOOLS: { value: TGradientTool; label: string; about: string }[] = [
-	{
-		value: "pull",
-		label: "Pull",
-		about: "Press anywhere and pull. Two fingers turn and size it too.",
-	},
-	{ value: "twirl", label: "Twirl", about: "Press anywhere, then drag sideways to twirl it." },
-	{
-		value: "swell",
-		label: "Swell",
-		about: "Press anywhere, then drag up to swell it, or down to pinch it.",
-	},
-	{
-		value: "move",
-		label: "Move",
-		about: "Moves the whole of it. The wheel or two fingers size it.",
-	},
+const TOOLS: { value: TGradientTool; label: string; about?: string }[] = [
+	{ value: "pull", label: "Pull" },
+	{ value: "twirl", label: "Twirl", about: "Drag sideways" },
+	{ value: "swell", label: "Swell", about: "Drag up or down" },
+	{ value: "move", label: "Move", about: "Scroll to zoom" },
 ];
 
 interface IToolBarProps {
@@ -74,17 +62,17 @@ export const ToolBar = ({
 
 			<IconButton
 				icon="trash"
-				label={bendCount > 1 && !hasPicked ? "Take the last bend away" : "Take the bend away"}
+				label={hasPicked || bendCount < 2 ? "Remove bend" : "Remove last bend"}
 				disabled={bendCount === 0}
-				about={bendCount === 0 ? "There are none yet: pull the picture to make one." : undefined}
+				about={bendCount === 0 ? "No bends yet" : undefined}
 				onClick={onRemove}
 			/>
 
 			<IconButton
 				icon="eraser"
-				label="Smooth it all out"
+				label="Remove all bends"
 				disabled={bendCount === 0}
-				about={bendCount === 0 ? "Nothing's bent." : "Takes every bend away."}
+				about={bendCount === 0 ? "No bends yet" : undefined}
 				onClick={onSmooth}
 			/>
 

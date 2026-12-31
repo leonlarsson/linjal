@@ -99,10 +99,7 @@ export const Hero = ({ sent, gradient, onChange }: IHeroProps) => {
 					Gradients
 				</h1>
 
-				<p className={styles.about}>
-					Take hold of it and pull. Twirl it, swell it, see it through glass, set it moving, and
-					keep it as a picture, a film or a page.
-				</p>
+				<p className={styles.about}>Drag it into shape. Export as PNG, video, GIF or a web page.</p>
 
 				<div className={styles.actions}>
 					<Button

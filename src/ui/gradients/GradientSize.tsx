@@ -39,7 +39,7 @@ export const GradientSize = ({ gradient, onChange, windowSize }: IGradientSizePr
 					variant="ghost"
 					icon={isStacked ? undefined : "artboard"}
 					isCompact={!isStacked && isShort}
-					hint={`How large its files are: ${width} × ${height} px`}
+					hint={`${width} × ${height} px`}
 				>
 					Size
 				</Button>

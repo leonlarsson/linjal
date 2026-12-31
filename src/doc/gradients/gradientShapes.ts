@@ -188,7 +188,7 @@ export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
 			light: [0.3, 0.9],
 		},
 		suits: ["deep", "full"],
-		names: { folds: "Bend", detail: "How many" },
+		names: { folds: "Bend", detail: "Count" },
 	},
 	{
 		id: "strands",
@@ -233,7 +233,7 @@ export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
 			light: [0.4, 0.9],
 		},
 		suits: ["deep"],
-		names: { folds: "Bend", detail: "How many", light: "Edges" },
+		names: { folds: "Bend", detail: "Count", light: "Edges" },
 	},
 	{
 		id: "aurora",
@@ -294,7 +294,7 @@ export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
 			light: [0.4, 0.9],
 		},
 		suits: ["full", "deep"],
-		names: { folds: "Ruffle", detail: "How many" },
+		names: { folds: "Ruffle", detail: "Count" },
 	},
 	{
 		id: "bubbles",
@@ -310,7 +310,7 @@ export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
 			grain: [0, 0.1],
 		},
 		suits: ["full", "deep"],
-		names: { folds: "Wobble", detail: "How many" },
+		names: { folds: "Wobble", detail: "Count" },
 		starts: { film: 0.8, grain: 0.06 },
 	},
 	{
@@ -358,7 +358,7 @@ export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
 			grain: [0.03, 0.15],
 		},
 		suits: ["full", "pale"],
-		names: { folds: "Backdrop", detail: "How many" },
+		names: { folds: "Backdrop", detail: "Count" },
 	},
 	{
 		id: "shell",

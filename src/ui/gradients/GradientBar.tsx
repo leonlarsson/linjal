@@ -82,14 +82,13 @@ export const GradientBar = ({
 			</div>
 
 			<div className={styles.shelves}>
-				{GRADIENT_SHELVES.map(({ id, name: shelfName, icon, hint }) => (
+				{GRADIENT_SHELVES.map(({ id, name: shelfName, icon }) => (
 					<Button
 						key={id}
 						variant={shelf === id ? "soft" : "ghost"}
 						icon={isStacked ? undefined : icon}
 						isCompact={!isStacked && isShort}
 						mark={id === "effects" && effects ? effects : null}
-						hint={hint}
 						aria-expanded={shelf === id}
 						aria-controls={shelf === id ? GRADIENT_SHELF_ID : undefined}
 						onClick={() => toggle(id)}

@@ -203,7 +203,7 @@ const GRADIENTS_PREVIEW_IMAGE: IPreviewImage = {
 export const gradientsHead = (shapeCount: number) =>
 	pageHead({
 		title: "Gradient generator",
-		description: `Gradients you can take hold of: pull, twirl and stretch them with your hand. ${shapeCount} shapes, from silk and liquid metal to soap bubbles and petals, drawn live by your graphics card. Free, in your browser. Save as PNG, video, GIF or a web page.`,
+		description: `Make gradients by dragging them into shape. ${shapeCount} shapes, from silk and liquid metal to bubbles and petals. Free, in your browser. Export as PNG, video, GIF or a web page.`,
 		path: "/gradients",
 		image: GRADIENTS_PREVIEW_IMAGE,
 	});
@@ -212,7 +212,7 @@ export const gradientEditorHead = () =>
 	pageHead({
 		title: "Gradient editor",
 		description:
-			"Take hold of a gradient and pull it into shape, change its colors along one strip, and see it through glass. Free, in your browser. Save as PNG, video, GIF or a web page.",
+			"Drag a gradient into shape, change its colors, and add glass, mirrors and glow. Free, in your browser. Export as PNG, video, GIF or a web page.",
 		path: "/gradients/editor",
 		crumbs: [
 			{ name: "Gradients", path: "/gradients" },

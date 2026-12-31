@@ -64,11 +64,10 @@ export const FIRST_CHOICES: IGradientExportChoices = {
 interface ISizeFieldProps {
 	sizes: IGradientSize[];
 	chosen: IGradientSize;
-	hint: string;
 	onChange: (size: string) => void;
 }
 
-const SizeField = ({ sizes, chosen, hint, onChange }: ISizeFieldProps) => (
+const SizeField = ({ sizes, chosen, onChange }: ISizeFieldProps) => (
 	<SelectField
 		label="Size"
 		value={chosen.id}
@@ -78,7 +77,6 @@ const SizeField = ({ sizes, chosen, hint, onChange }: ISizeFieldProps) => (
 			disabled: !isPossible,
 		}))}
 		onChange={onChange}
-		hint={hint}
 	/>
 );
 
@@ -141,7 +139,7 @@ export const GradientExportDialog = ({
 		})[format]();
 	const preview = sizeAt(gradient, PREVIEW / Math.max(gradient.width, gradient.height));
 	const factsOf = {
-		png: ["Without loss, as it's seen right now"],
+		png: [],
 		video: [
 			`${Math.round(loopSeconds * video.rate) * loops} frames at ${video.rate} fps, ${hundredths(loopSeconds * loops)} s`,
 		],
@@ -216,7 +214,6 @@ export const GradientExportDialog = ({
 								<SizeField
 									sizes={pngs}
 									chosen={pngSize}
-									hint="Drawn anew at this size, so larger is sharper too."
 									onChange={(size) => onChoose({ ...choices, png: { size } })}
 								/>
 							)}
@@ -226,7 +223,6 @@ export const GradientExportDialog = ({
 									<SizeField
 										sizes={videos}
 										chosen={videoSize}
-										hint="Drawn anew at this size, so larger is sharper too. The largest takes a few minutes."
 										onChange={(size) => onChoose({ ...choices, video: { ...video, size } })}
 									/>
 
@@ -254,7 +250,6 @@ export const GradientExportDialog = ({
 										onChange={(next) =>
 											onChoose({ ...choices, video: { ...video, loops: Math.round(next) } })
 										}
-										hint="How many times the loop plays in the video. Its end meets its start."
 									/>
 								</>
 							)}
@@ -264,7 +259,6 @@ export const GradientExportDialog = ({
 									<SizeField
 										sizes={gifs}
 										chosen={gifSize}
-										hint="A GIF is heavy: twice as wide is about four times the file."
 										onChange={(size) => onChoose({ ...choices, gif: { ...gif, size } })}
 									/>
 
@@ -273,7 +267,6 @@ export const GradientExportDialog = ({
 										value={gif.quality}
 										options={[...GIF_QUALITIES]}
 										onChange={(quality) => onChoose({ ...choices, gif: { ...gif, quality } })}
-										hint="A GIF has only 256 colors. The highest quality hides the steps between them with fine grain, which makes the file about a third larger."
 									/>
 
 									<RateField
@@ -285,10 +278,7 @@ export const GradientExportDialog = ({
 							)}
 
 							{format === "page" && (
-								<p className={styles.about}>
-									One small file that plays the gradient in any browser. It's drawn as it plays, so
-									it's sharp at any size.
-								</p>
+								<p className={styles.about}>An HTML file that plays the gradient full screen.</p>
 							)}
 						</ExportFields>
 					</div>

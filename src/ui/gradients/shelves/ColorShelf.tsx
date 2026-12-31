@@ -13,10 +13,10 @@ import type { IGradientShelfProps } from "./shelves";
 
 import styles from "./Shelves.module.css";
 
-const BLENDS: { value: TGradient["blend"]; label: string; about: string }[] = [
-	{ value: "even", label: "Even", about: "Each color goes evenly into the next." },
-	{ value: "light", label: "Light", about: "They mix as light does: brighter in between." },
-	{ value: "crisp", label: "Crisp", about: "Hardly a blend: bands with clear edges." },
+const BLENDS: { value: TGradient["blend"]; label: string }[] = [
+	{ value: "even", label: "Even" },
+	{ value: "light", label: "Light" },
+	{ value: "crisp", label: "Crisp" },
 ];
 
 /** Sets of colors, each as this gradient in them, and what else there is to do with those in hand. */

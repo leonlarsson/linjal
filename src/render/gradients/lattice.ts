@@ -3,10 +3,7 @@ export const LATTICE_SIDE = 128;
 
 /**
  * The directions all of a gradient's noise is made of, two numbers a place.
- * They're worked out here and handed to the graphics card, once a frame.
- * So a pixel only looks them up, and every machine draws the same.
  * Each sways there and back as the loop goes round, and is where it began at its end.
- *
  * It names nothing outside itself: a web page a gradient is saved as holds this function as it is.
  */
 export const createLattice = (side: number) => {

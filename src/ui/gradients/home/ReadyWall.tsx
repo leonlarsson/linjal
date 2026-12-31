@@ -25,9 +25,7 @@ export const ReadyWall = () => {
 					Ready-made
 				</h2>
 
-				<p className={styles.about}>
-					{READY_GRADIENTS.length} to start from. Every one is yours to change.
-				</p>
+				<span className={styles.about}>{READY_GRADIENTS.length}</span>
 			</div>
 
 			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for a form's fields. */}

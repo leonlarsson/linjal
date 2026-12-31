@@ -40,14 +40,13 @@ export const EffectShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 	return (
 		<div className={styles.effects}>
 			<fieldset className={styles.tiles} aria-label="Effects">
-				{GRADIENT_EFFECT_LIST.map(({ id, name, line }) => {
+				{GRADIENT_EFFECT_LIST.map(({ id, name }) => {
 					const isOn = effects.some(({ kind }) => kind === id);
 
 					return (
 						<PictureTile
 							key={id}
 							name={name}
-							about={line}
 							isPicked={isOn}
 							onPick={() => {
 								// One that's on is taken in hand first, and only then away.
@@ -66,62 +65,58 @@ export const EffectShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 				})}
 			</fieldset>
 
-			<fieldset className={styles.settings} aria-label={about ? about.name : "Effect"}>
-				{inHand && about ? (
-					<>
-						<div className={styles.settingsHead}>
-							<span className={styles.legend}>{about.name}</span>
+			{inHand && about && (
+				<fieldset className={styles.settings} aria-label={about.name}>
+					<div className={styles.settingsHead}>
+						<span className={styles.legend}>{about.name}</span>
 
-							<Button
-								size="sm"
-								variant="ghost"
-								icon="trash"
-								onClick={() =>
-									onChange({ ...gradient, effects: effects.filter((one) => one !== inHand) })
-								}
-							>
-								Remove
-							</Button>
-						</div>
+						<Button
+							size="sm"
+							variant="ghost"
+							icon="trash"
+							onClick={() =>
+								onChange({ ...gradient, effects: effects.filter((one) => one !== inHand) })
+							}
+						>
+							Remove
+						</Button>
+					</div>
 
-						{about.amount !== "On" && (
-							<SliderField
-								label={about.amount}
-								value={Math.round(inHand.amount * 100)}
-								min={about.goesBothWays ? -100 : 0}
-								max={100}
-								step={1}
-								onChange={(amount) => change({ amount: amount / 100 })}
-							/>
-						)}
+					{about.amount !== "On" && (
+						<SliderField
+							label={about.amount}
+							value={Math.round(inHand.amount * 100)}
+							min={about.goesBothWays ? -100 : 0}
+							max={100}
+							step={1}
+							onChange={(amount) => change({ amount: amount / 100 })}
+						/>
+					)}
 
-						{about.size && (
-							<SliderField
-								label={about.size}
-								value={Math.round(inHand.size * 100)}
-								min={0}
-								max={100}
-								step={1}
-								onChange={(size) => change({ size: size / 100 })}
-							/>
-						)}
+					{about.size && (
+						<SliderField
+							label={about.size}
+							value={Math.round(inHand.size * 100)}
+							min={0}
+							max={100}
+							step={1}
+							onChange={(size) => change({ size: size / 100 })}
+						/>
+					)}
 
-						{about.hasAngle && (
-							<SliderField
-								label="Angle"
-								value={Math.round(inHand.angle)}
-								min={-180}
-								max={180}
-								step={1}
-								suffix="°"
-								onChange={(angle) => change({ angle })}
-							/>
-						)}
-					</>
-				) : (
-					<p className={styles.none}>Pick an effect to put it on. They go together too.</p>
-				)}
-			</fieldset>
+					{about.hasAngle && (
+						<SliderField
+							label="Angle"
+							value={Math.round(inHand.angle)}
+							min={-180}
+							max={180}
+							step={1}
+							suffix="°"
+							onChange={(angle) => change({ angle })}
+						/>
+					)}
+				</fieldset>
+			)}
 		</div>
 	);
 };

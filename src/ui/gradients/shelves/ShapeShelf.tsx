@@ -11,11 +11,10 @@ import styles from "./Shelves.module.css";
 /** Every shape in the colors in hand. */
 export const ShapeShelf = ({ gradient, onChange }: IGradientShelfProps) => (
 	<fieldset className={styles.tiles} aria-label="Shapes">
-		{GRADIENT_SHAPE_LIST.map(({ id, name, line }) => (
+		{GRADIENT_SHAPE_LIST.map(({ id, name }) => (
 			<PictureTile
 				key={id}
 				name={name}
-				about={line}
 				isPicked={id === gradient.shape}
 				onPick={() => id !== gradient.shape && onChange(withShape(gradient, id))}
 			>

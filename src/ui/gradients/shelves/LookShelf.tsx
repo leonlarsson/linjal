@@ -16,7 +16,6 @@ interface ISlider {
 	label: string;
 	min: number;
 	max: number;
-	hint?: string;
 	/** Shares are shown as hundredths; degrees and seconds as they are. */
 	unit?: "°" | "s";
 }
@@ -36,7 +35,7 @@ const GROUPS: { name: string; sliders: ISlider[] }[] = [
 		name: "Light",
 		sliders: [
 			{ key: "light", label: "Highlights", min: 0, max: 100 },
-			{ key: "film", label: "Rainbow", min: 0, max: 100, hint: "As a soap bubble has." },
+			{ key: "film", label: "Rainbow", min: 0, max: 100 },
 			{ key: "exposure", label: "Brightness", min: -100, max: 100 },
 			{ key: "contrast", label: "Contrast", min: -100, max: 100 },
 			{ key: "grain", label: "Grain", min: 0, max: 100 },
@@ -52,14 +51,13 @@ const GROUPS: { name: string; sliders: ISlider[] }[] = [
 	{
 		name: "Motion",
 		sliders: [
-			{ key: "sway", label: "Sway", min: 0, max: 100, hint: "How far it moves as it plays." },
+			{ key: "sway", label: "Sway", min: 0, max: 100 },
 			{
 				key: "loopSeconds",
-				label: "Loop",
+				label: "Loop length",
 				min: 2,
 				max: 60,
 				unit: "s",
-				hint: "How long until it's back where it began.",
 			},
 		],
 	},
@@ -75,7 +73,7 @@ export const LookShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 				<fieldset key={name} className={styles.group}>
 					<legend className={styles.legend}>{name}</legend>
 
-					{sliders.map(({ key, label, min, max, unit, hint }) => {
+					{sliders.map(({ key, label, min, max, unit }) => {
 						const by = unit ? 1 : 100;
 
 						return (
@@ -87,7 +85,6 @@ export const LookShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 								max={max}
 								step={1}
 								suffix={unit ?? (key === "size" ? "%" : undefined)}
-								hint={hint}
 								onChange={(value) => onChange({ ...gradient, [key]: value / by })}
 							/>
 						);

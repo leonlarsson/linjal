@@ -324,11 +324,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 								isPlaying={isPlaying}
 								onPlay={togglePlaying}
 								hint={
-									hasPulled
-										? null
-										: isTouch
-											? "Put a finger on it and pull. Two turn and size it."
-											: "Take hold of it anywhere, and pull"
+									hasPulled ? null : isTouch ? "Drag to pull, two fingers to turn" : "Drag to pull"
 								}
 							/>
 						</>
