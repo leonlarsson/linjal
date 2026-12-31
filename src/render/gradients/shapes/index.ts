@@ -6,6 +6,7 @@ import { BLOOM } from "./bloom";
 import { BUBBLES } from "./bubbles";
 import { COMMON, MAIN } from "./common";
 import { CRYSTAL } from "./crystal";
+import { DRAPE } from "./drape";
 import { DUNES } from "./dunes";
 import { EMBER } from "./ember";
 import { FADE } from "./fade";
@@ -21,13 +22,12 @@ import { POOL } from "./pool";
 import { RELIEF } from "./relief";
 import { SHELL } from "./shell";
 import { SHORE } from "./shore";
-import { SILK } from "./silk";
 import { SMOKE } from "./smoke";
 import { STRANDS } from "./strands";
 import { VEIL } from "./veil";
 
 const SHAPES: Record<TGradientShape, string> = {
-	silk: SILK,
+	drape: DRAPE,
 	mercury: MERCURY,
 	ink: INK,
 	ember: EMBER,
@@ -53,5 +53,16 @@ const SHAPES: Record<TGradientShape, string> = {
 	mesh: MESH,
 };
 
+/** What stays in its place as a shape zooms, for one that has no middle of its own. */
+const HEART = `
+vec2 heart() {
+	return vec2(0.0);
+}
+`;
+
 /** The whole shader of a shape. */
-export const shaderOf = (shape: TGradientShape) => COMMON + SHAPES[shape] + MAIN;
+export const shaderOf = (shape: TGradientShape) => {
+	const own = SHAPES[shape];
+
+	return COMMON + own + (own.includes("vec2 heart()") ? "" : HEART) + MAIN;
+};

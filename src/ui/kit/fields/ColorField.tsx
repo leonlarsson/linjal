@@ -17,6 +17,8 @@ interface IColorFieldProps {
 	value: string;
 	onChange: (color: string) => void;
 	swatches?: string[];
+	/** Whether it can't be see-through, so there's no strip for that. */
+	isOpaque?: boolean;
 	action?: ReactNode;
 	disabled?: boolean;
 	hint?: ReactNode;
@@ -38,6 +40,7 @@ export const ColorField = ({
 	value,
 	onChange,
 	swatches,
+	isOpaque,
 	action,
 	disabled,
 	hint,
@@ -89,7 +92,7 @@ export const ColorField = ({
 						/>
 					}
 				>
-					<ColorPicker value={value} onChange={onChange} swatches={swatches} />
+					<ColorPicker value={value} onChange={onChange} swatches={swatches} isOpaque={isOpaque} />
 				</Popover>
 
 				<DraftInput

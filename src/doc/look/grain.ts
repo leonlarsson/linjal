@@ -1,4 +1,5 @@
 import { parseColor } from "#/lib/color";
+import { crc32 } from "#/lib/crc32";
 import { seededRandom } from "#/lib/math";
 
 /**
@@ -93,26 +94,6 @@ export const grainPixels = ({ color, backgroundColor, strength, seed }: IGrainLo
 	}
 
 	return pixels;
-};
-
-const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
-	let c = n;
-
-	for (let k = 0; k < 8; k++) {
-		c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-	}
-
-	return c >>> 0;
-});
-
-const crc32 = (bytes: Uint8Array) => {
-	let c = 0xffffffff;
-
-	for (const byte of bytes) {
-		c = CRC_TABLE[(c ^ byte) & 0xff] ^ (c >>> 8);
-	}
-
-	return (c ^ 0xffffffff) >>> 0;
 };
 
 /** A part of a PNG: how long it is, what kind it is, what it holds and a sum to check it by. */
