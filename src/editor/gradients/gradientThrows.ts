@@ -8,6 +8,8 @@ import { GRADIENT_SHAPE_LIST, gradientShapeOf } from "#/doc/gradients/gradientSh
 import { clamp, lerp, round } from "#/lib/math";
 import { newSeed } from "#/lib/newSeed";
 
+import { marbledBy } from "./marbling";
+
 type TChance = () => number;
 
 /** Numbers that look like chance, the same ones each time for a seed. */
@@ -22,6 +24,9 @@ const chanceOf = (seed: number): TChance => {
 		return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
 	};
 };
+
+/** How often a new one was stirred or combed. */
+const MARBLED = 0.3;
 
 const oneOf = <T>(all: readonly T[], chance: TChance) =>
 	all[Math.min(Math.floor(chance() * all.length), all.length - 1)];
@@ -97,6 +102,7 @@ export const anotherGradient = (
 		seed: Math.floor(chance() * 1e6),
 		...settingsFor(shape, chance),
 		colors: spreadOut(colorsFor(shape, chance, "")),
+		bends: chance() < MARBLED ? marbledBy(chance) : [],
 	});
 };
 

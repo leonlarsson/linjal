@@ -5,10 +5,12 @@ export const HERO_GRADIENTS = [
 	"opera-curtain",
 	"koi-pond",
 	"dahlia",
+	"feather-boa",
 	"green-lights",
 	"bath-time",
 	"nautilus",
 	"incense",
+	"hot-wire",
 	"quicksilver",
 ];
 
