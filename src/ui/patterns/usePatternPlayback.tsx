@@ -20,6 +20,9 @@ const RESTED_FRAME_RATE = 30;
  */
 const FOLLOWED_FRAMES = 8;
 
+/** Edits closer together than this, in ms, are one drag. It plays on this long after the last. */
+const DRAG_REST_MS = 300;
+
 const restedAt = (time: number) => Math.round(time * RESTED_FRAME_RATE) / RESTED_FRAME_RATE;
 
 const followedTimeOf = (clock: IPlayClock) => {
@@ -59,6 +62,30 @@ const LoopPlayBar = ({ clock, duration, ...bar }: ILoopPlayBarProps) => {
 };
 
 /**
+ * Whether a setting is being dragged, as `noteEdit` hears of every edit.
+ * One edit alone is no drag, so a click on a color never stops what plays.
+ */
+const useDragged = () => {
+	const [isDragged, setDragged] = useState(false);
+	const editedAt = useRef(Number.NEGATIVE_INFINITY);
+	const rest = useRef(0);
+	useEffect(() => () => window.clearTimeout(rest.current), []);
+	const noteEdit = () => {
+		const now = performance.now();
+
+		if (now - editedAt.current < DRAG_REST_MS) {
+			setDragged(true);
+		}
+
+		editedAt.current = now;
+		window.clearTimeout(rest.current);
+		rest.current = window.setTimeout(() => setDragged(false), DRAG_REST_MS);
+	};
+
+	return { isDragged, noteEdit };
+};
+
+/**
  * A pattern picture that may move, played.
  * The patterns page, a short link's view and a playing example go by it.
  */
@@ -72,10 +99,13 @@ export const usePatternPlayback = (picture: IPatternPicture, startsAt = 0) => {
 	const [isPlaying, setPlaying] = useState(false);
 	// Waits where it is, still playing once let go: while the export dialog is open over it.
 	const [isHeld, setHeld] = useState(false);
+	// And while a setting is dragged: each step is another loop, of which only this frame is made.
+	const { isDragged, noteEdit } = useDragged();
+	const runs = isPlaying && moves && !isHeld && !isDragged;
 	const playhead = moves ? Math.min(time, duration) : 0;
 	useEffect(() => clock.listen(() => followTime(followedTimeOf(clock))), [clock]);
 	useEffect(() => {
-		if (!isPlaying || !moves || isHeld) {
+		if (!runs) {
 			return;
 		}
 
@@ -99,7 +129,7 @@ export const usePatternPlayback = (picture: IPatternPicture, startsAt = 0) => {
 				clock.set(restedAt(clock.now()));
 			}
 		};
-	}, [clock, isPlaying, moves, isHeld, duration]);
+	}, [clock, runs, duration]);
 	// The very settings of the time before while nothing in them has changed.
 	const lastShown = useRef(settings);
 	const shownSettings = useMemo(() => {
@@ -152,6 +182,7 @@ export const usePatternPlayback = (picture: IPatternPicture, startsAt = 0) => {
 		setPlaying,
 		isHeld,
 		setHeld,
+		noteEdit,
 		shownSettings,
 		shownPicture,
 		player,

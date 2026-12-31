@@ -165,6 +165,7 @@ const OwnPatternPage = ({
 		setPlaying,
 		isHeld,
 		setHeld,
+		noteEdit,
 		shownSettings,
 		shownPicture,
 		player,
@@ -227,11 +228,13 @@ const OwnPatternPage = ({
 	const undoInColumn = isNarrow ? undoButtons : undefined;
 	const hasDialog = useDialogInFront() !== null;
 	useUndoKeys(undoButtons.onUndo, undoButtons.onRedo, !hasDialog);
-	const changeSettings = (next: TPatternSettings) =>
+	const changeSettings = (next: TPatternSettings) => {
+		noteEdit();
 		setPicture({
 			...picture,
 			...withSettingsEdit(settings, motion, shownSettings, next, playhead),
 		});
+	};
 	// What was in hand before, shown beside the variations to go back to by its picture.
 	const { earlier, later } = useMemo(
 		() => nearStepsOf({ past, picture, future }, MOST_IN_RUN),

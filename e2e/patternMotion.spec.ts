@@ -183,6 +183,55 @@ test("what plays behind the export dialog waits while it's open, then plays on",
 	await expect.poll(() => read(page, (s) => s.isPlaying)).toBe(true);
 });
 
+test("what plays waits while a setting is dragged, plays on after, and never stops for one click", async ({
+	page,
+}) => {
+	const keys = [0, 1].map((value) => ({ id: `${value}`, time: value * 20, value, ease: "linear" }));
+	const picture = {
+		v: 3,
+		pattern: { kind: "rings", seed: 5 },
+		motion: { duration: 20, tracks: [{ property: "colorOffset", keys }] },
+		width: 480,
+		height: 300,
+	};
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.getByRole("button", { name: "Play", exact: true }).click();
+	const clock = page.getByText(/^[\d.]+ \/ 20\.0 s$/);
+	await expect(clock).not.toHaveText("0.0 / 20.0 s");
+	await page.getByRole("slider", { name: "Irregular" }).focus();
+	/** The times seen while so many steps are taken, 40 ms apart, and in the second after. */
+	const timesOver = (steps: number) =>
+		clock.evaluate(async (shown, steps) => {
+			const wait = (time: number) => new Promise((done) => setTimeout(done, time));
+			const during = new Set<string | null>();
+
+			for (let step = 0; step < steps; step++) {
+				document.activeElement?.dispatchEvent(
+					new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+				);
+				await wait(40);
+
+				if (step > 2) {
+					during.add(shown.textContent);
+				}
+			}
+
+			const after = new Set<string | null>();
+
+			for (let look = 0; look < 20; look++) {
+				await wait(50);
+				after.add(shown.textContent);
+			}
+
+			return { during: during.size, after: after.size };
+		}, steps);
+	const dragged = await timesOver(20);
+	expect(dragged.during).toBe(1);
+	expect(dragged.after).toBeGreaterThan(3);
+	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+	expect((await timesOver(1)).after).toBeGreaterThan(7);
+});
+
 test("a still pattern is made to move by hand: a first keyframe stays, and a change later adds another", async ({
 	page,
 }) => {
