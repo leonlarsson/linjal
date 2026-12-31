@@ -39,6 +39,49 @@
 		"colors": ["#13243a 0", "#35608a 0.2", "#9cc7dd 0.4", "#f7dcb4 0.6", "#f7a97c 0.8", "#e0715c 1"]
 	},
 	{
+		"id": "hellebore",
+		"name": "Hellebore",
+		"shape": "petals",
+		"seed": 596835,
+		"size": 1.28,
+		"turn": -158,
+		"softness": 0.1,
+		"folds": 0.32,
+		"detail": 0.66,
+		"light": 0.4,
+		"film": 0.6,
+		"grain": 0.17,
+		"effects": [
+			{
+				"id": "lamps",
+				"kind": "lamps",
+				"amount": 0.81,
+				"size": 0.74,
+				"lamps": [
+					{
+						"id": "lamp1",
+						"x": -0.81,
+						"y": 0.19,
+						"color": "#ffb3a0",
+						"brightness": 0.8,
+						"reach": 1.21,
+						"swing": 0.4
+					},
+					{
+						"id": "lamp2",
+						"x": 1.03,
+						"y": -0.22,
+						"color": "#a58bff",
+						"brightness": 0.76,
+						"reach": 0.71,
+						"swing": 0.4
+					}
+				]
+			}
+		],
+		"colors": ["#030704 0", "#12301c 0.2", "#2f6b35 0.4", "#7fae4a 0.6", "#d5e08d 0.8", "#fbfbe6 1"]
+	},
+	{
 		"id": "feather-boa",
 		"name": "Feather boa",
 		"shape": "haze",
@@ -106,6 +149,48 @@
 		"colors": ["#13224b 0", "#2b4f9e 0.2", "#5a8de0 0.4", "#9dc3f5 0.6", "#dcebfb 0.8", "#ffffff 1"]
 	},
 	{
+		"id": "quarry",
+		"name": "Quarry",
+		"shape": "crystal",
+		"seed": 848281,
+		"size": 0.75,
+		"turn": 107,
+		"softness": 0.5,
+		"folds": 0.2,
+		"detail": 0.41,
+		"light": 0.48,
+		"grain": 0.11,
+		"effects": [
+			{
+				"id": "lamps",
+				"kind": "lamps",
+				"amount": 0.87,
+				"size": 0.78,
+				"lamps": [
+					{
+						"id": "lamp1",
+						"x": -0.71,
+						"y": -0.21,
+						"color": "#ffb3a0",
+						"brightness": 0.76,
+						"reach": 1,
+						"swing": 0.4
+					},
+					{
+						"id": "lamp2",
+						"x": 0.61,
+						"y": 0.29,
+						"color": "#a58bff",
+						"brightness": 0.84,
+						"reach": 1.24,
+						"swing": 0.4
+					}
+				]
+			}
+		],
+		"colors": ["#030704 0", "#12301c 0.2", "#2f6b35 0.4", "#7fae4a 0.6", "#d5e08d 0.8", "#fbfbe6 1"]
+	},
+	{
 		"id": "street-party",
 		"name": "Street party",
 		"shape": "mesh",
@@ -133,6 +218,239 @@
 		"grain": 0.07,
 		"effects": [{ "id": "depth", "kind": "depth", "amount": 0.5 }],
 		"colors": ["#02060d 0", "#0a2947 0.2", "#11676b 0.4", "#29cf8f 0.6", "#b9ffbd 0.8", "#f6fff2 1"]
+	},
+	{
+		"id": "tree-frog",
+		"name": "Tree frog",
+		"shape": "haze",
+		"seed": 404124,
+		"size": 0.98,
+		"turn": -4,
+		"softness": 0.36,
+		"folds": 0.66,
+		"detail": 0.56,
+		"light": 0.45,
+		"grain": 0.06,
+		"rewind": 1,
+		"effects": [
+			{
+				"id": "lamps",
+				"kind": "lamps",
+				"amount": 0.88,
+				"size": 0.44,
+				"lamps": [
+					{
+						"id": "lamp1",
+						"x": -0.48,
+						"y": -0.08,
+						"color": "#ffb3a0",
+						"brightness": 0.73,
+						"reach": 1.18,
+						"swing": 0.4
+					},
+					{
+						"id": "lamp2",
+						"x": 0.44,
+						"y": -0.24,
+						"color": "#7aa9ff",
+						"brightness": 0.62,
+						"reach": 0.71,
+						"swing": 0.4
+					}
+				]
+			}
+		],
+		"colors": [
+			"#02070a 0",
+			"#073b4c 0.2",
+			"#0a7f8c 0.4",
+			"#24c6b0 0.6",
+			"#f0d67a 0.8",
+			"#fffbe4 1"
+		],
+		"bends": [
+			{
+				"id": "b1",
+				"kind": "drop",
+				"x": 1.47,
+				"y": 0.72,
+				"toX": 1.47,
+				"toY": 0.72,
+				"reach": 0.28,
+				"tone": 0.4
+			},
+			{
+				"id": "b2",
+				"kind": "drop",
+				"x": -0.06,
+				"y": -0.96,
+				"toX": -0.06,
+				"toY": -0.96,
+				"reach": 0.1,
+				"tone": 0.4
+			},
+			{
+				"id": "b3",
+				"kind": "drop",
+				"x": 0.81,
+				"y": -0.78,
+				"toX": 0.81,
+				"toY": -0.78,
+				"reach": 0.12,
+				"tone": 0.6
+			},
+			{
+				"id": "b4",
+				"kind": "drop",
+				"x": 0.42,
+				"y": 0.16,
+				"toX": 0.42,
+				"toY": 0.16,
+				"reach": 0.16,
+				"tone": 0
+			},
+			{
+				"id": "b5",
+				"kind": "drop",
+				"x": 0.54,
+				"y": -0.7,
+				"toX": 0.54,
+				"toY": -0.7,
+				"reach": 0.22,
+				"tone": 0
+			},
+			{
+				"id": "b6",
+				"kind": "drop",
+				"x": 1.25,
+				"y": 0.45,
+				"toX": 1.25,
+				"toY": 0.45,
+				"reach": 0.11,
+				"tone": 0.6
+			},
+			{
+				"id": "b7",
+				"kind": "drop",
+				"x": 1.2,
+				"y": -0.97,
+				"toX": 1.2,
+				"toY": -0.97,
+				"reach": 0.22,
+				"tone": 0.8
+			},
+			{
+				"id": "b8",
+				"kind": "drop",
+				"x": -1.35,
+				"y": 0.44,
+				"toX": -1.35,
+				"toY": 0.44,
+				"reach": 0.13,
+				"tone": 0.8
+			},
+			{
+				"id": "b9",
+				"kind": "drop",
+				"x": 0.96,
+				"y": 0.53,
+				"toX": 0.96,
+				"toY": 0.53,
+				"reach": 0.13,
+				"tone": 0.4
+			},
+			{
+				"id": "b10",
+				"kind": "drop",
+				"x": 0.29,
+				"y": 0.78,
+				"toX": 0.29,
+				"toY": 0.78,
+				"reach": 0.14,
+				"tone": 0.2
+			},
+			{
+				"id": "b11",
+				"kind": "drop",
+				"x": 1.33,
+				"y": -0.01,
+				"toX": 1.33,
+				"toY": -0.01,
+				"reach": 0.1,
+				"tone": 0
+			},
+			{
+				"id": "b12",
+				"kind": "drop",
+				"x": 1.52,
+				"y": 0.96,
+				"toX": 1.52,
+				"toY": 0.96,
+				"reach": 0.14,
+				"tone": 0.6
+			},
+			{
+				"id": "b13",
+				"kind": "drop",
+				"x": 0.61,
+				"y": -0.49,
+				"toX": 0.61,
+				"toY": -0.49,
+				"reach": 0.13,
+				"tone": 1
+			},
+			{
+				"id": "b14",
+				"kind": "drop",
+				"x": 0.61,
+				"y": 0.15,
+				"toX": 0.61,
+				"toY": 0.15,
+				"reach": 0.25,
+				"tone": 0.4
+			},
+			{
+				"id": "b15",
+				"kind": "stir",
+				"x": -1.39,
+				"y": -1.64,
+				"toX": -0.1,
+				"toY": 0.1,
+				"reach": 0.41,
+				"path": [
+					[-0.68, 0.24],
+					[-0.51, 0.46],
+					[-0.26, 0.59],
+					[0.01, 0.59],
+					[0.25, 0.48],
+					[0.4, 0.29],
+					[0.46, 0.05],
+					[0.41, -0.18],
+					[0.26, -0.36],
+					[0.07, -0.45],
+					[-0.15, -0.45],
+					[-0.33, -0.36],
+					[-0.45, -0.2],
+					[-0.48, -0.02],
+					[-0.44, 0.15],
+					[-0.32, 0.28],
+					[-0.17, 0.35],
+					[-0.02, 0.34],
+					[0.11, 0.27],
+					[0.19, 0.15],
+					[0.2, 0.02],
+					[0.17, -0.09],
+					[0.09, -0.18],
+					[-0.02, -0.21],
+					[-0.11, -0.2],
+					[-0.19, -0.15],
+					[-0.23, -0.07],
+					[-0.23, 0],
+					[-0.2, 0.06],
+					[-0.15, 0.09]
+				]
+			}
+		]
 	},
 	{
 		"id": "low-orbit",
@@ -434,6 +752,48 @@
 		]
 	},
 	{
+		"id": "cold-tap",
+		"name": "Cold tap",
+		"shape": "mercury",
+		"seed": 95770,
+		"size": 0.89,
+		"turn": 39,
+		"softness": 0.41,
+		"folds": 0.58,
+		"detail": 0.34,
+		"light": 0.74,
+		"grain": 0.01,
+		"effects": [
+			{
+				"id": "lamps",
+				"kind": "lamps",
+				"amount": 0.73,
+				"size": 0.46,
+				"lamps": [
+					{
+						"id": "lamp1",
+						"x": 0.97,
+						"y": -0.35,
+						"color": "#ffd19a",
+						"brightness": 0.85,
+						"reach": 1.15,
+						"swing": 0.4
+					},
+					{
+						"id": "lamp2",
+						"x": -0.86,
+						"y": 0.42,
+						"color": "#7ff0e0",
+						"brightness": 0.8,
+						"reach": 0.96,
+						"swing": 0.4
+					}
+				]
+			}
+		],
+		"colors": ["#01040d 0", "#06224f 0.2", "#0d57ab 0.4", "#2b9be6 0.6", "#9adcf8 0.8", "#f2fcff 1"]
+	},
+	{
 		"id": "brain-coral",
 		"name": "Brain coral",
 		"shape": "pool",
@@ -472,6 +832,85 @@
 		"colors": ["#0a3d52 0", "#0f8a8d 0.2", "#4cc9a4 0.4", "#f9d56e 0.6", "#ff9a5c 0.8", "#ff5d73 1"]
 	},
 	{
+		"id": "pheasant",
+		"name": "Pheasant",
+		"shape": "beams",
+		"seed": 132575,
+		"size": 0.86,
+		"turn": -117,
+		"softness": 0.29,
+		"folds": 0.1,
+		"detail": 0.73,
+		"light": 0.82,
+		"grain": 0.16,
+		"rewind": 1,
+		"effects": [
+			{
+				"id": "lamps",
+				"kind": "lamps",
+				"amount": 0.81,
+				"size": 0.68,
+				"lamps": [
+					{
+						"id": "lamp1",
+						"x": -0.89,
+						"y": -0.25,
+						"color": "#ff9a5a",
+						"brightness": 0.63,
+						"reach": 0.81,
+						"swing": 0.4
+					},
+					{
+						"id": "lamp2",
+						"x": 0.68,
+						"y": -0.03,
+						"color": "#a58bff",
+						"brightness": 0.68,
+						"reach": 1.22,
+						"swing": 0.4
+					}
+				]
+			}
+		],
+		"colors": [
+			"#0a0402 0",
+			"#4a1b05 0.2",
+			"#b5530c 0.4",
+			"#f39a1f 0.6",
+			"#ffd873 0.8",
+			"#fff8e2 1"
+		],
+		"bends": [
+			{
+				"id": "b1",
+				"kind": "comb",
+				"x": -0.33,
+				"y": -0.4,
+				"toX": -0.03,
+				"toY": 0.09,
+				"reach": 0.45
+			},
+			{
+				"id": "b2",
+				"kind": "comb",
+				"x": -0.07,
+				"y": 0.18,
+				"toX": -0.29,
+				"toY": -0.19,
+				"reach": 0.45
+			},
+			{
+				"id": "b3",
+				"kind": "comb",
+				"x": 0.1,
+				"y": -0.11,
+				"toX": -0.08,
+				"toY": 0,
+				"reach": 0.45
+			}
+		]
+	},
+	{
 		"id": "artichoke",
 		"name": "Artichoke",
 		"shape": "petals",
@@ -505,6 +944,90 @@
 		"light": 0.4,
 		"grain": 0.15,
 		"colors": ["#1a1464 0", "#ff2f7e 0.333", "#ffe14d 0.667", "#f2ffd6 1"]
+	},
+	{
+		"id": "pavlova",
+		"name": "Pavlova",
+		"shape": "shell",
+		"seed": 181296,
+		"size": 1.17,
+		"turn": 102,
+		"folds": 0.38,
+		"detail": 0.15,
+		"light": 0.65,
+		"grain": 0.05,
+		"rewind": 1,
+		"effects": [
+			{
+				"id": "lamps",
+				"kind": "lamps",
+				"amount": 0.76,
+				"size": 0.72,
+				"lamps": [
+					{
+						"id": "lamp1",
+						"x": -0.49,
+						"y": 0.48,
+						"color": "#ffd19a",
+						"brightness": 0.77,
+						"reach": 1.27,
+						"swing": 0.4
+					},
+					{
+						"id": "lamp2",
+						"x": 0.95,
+						"y": -0.48,
+						"color": "#a58bff",
+						"brightness": 0.67,
+						"reach": 0.97,
+						"swing": 0.4
+					}
+				]
+			}
+		],
+		"colors": [
+			"#6fb8a5 0",
+			"#99d3bd 0.2",
+			"#bfe6cf 0.4",
+			"#dcf2dd 0.6",
+			"#f2f9e6 0.8",
+			"#fffef5 1"
+		],
+		"bends": [
+			{
+				"id": "b1",
+				"kind": "stir",
+				"x": -0.54,
+				"y": 2.15,
+				"toX": -0.25,
+				"toY": 0.12,
+				"reach": 0.36,
+				"path": [
+					[-0.86, 0.18],
+					[-0.82, -0.06],
+					[-0.69, -0.24],
+					[-0.5, -0.35],
+					[-0.29, -0.36],
+					[-0.11, -0.28],
+					[0.01, -0.14],
+					[0.06, 0.03],
+					[0.03, 0.2],
+					[-0.07, 0.33],
+					[-0.21, 0.4],
+					[-0.35, 0.4],
+					[-0.48, 0.34],
+					[-0.55, 0.24],
+					[-0.57, 0.12],
+					[-0.54, 0.02],
+					[-0.48, -0.05],
+					[-0.39, -0.08],
+					[-0.31, -0.07],
+					[-0.25, -0.03],
+					[-0.23, 0.03],
+					[-0.23, 0.08]
+				]
+			}
+		]
 	},
 	{
 		"id": "feather-duster",
@@ -809,6 +1332,248 @@
 		]
 	},
 	{
+		"id": "wet-pebbles",
+		"name": "Wet pebbles",
+		"shape": "ember",
+		"seed": 358708,
+		"size": 0.94,
+		"turn": -114,
+		"softness": 0.54,
+		"folds": 0.43,
+		"detail": 0.64,
+		"light": 0.71,
+		"grain": 0.18,
+		"rewind": 1,
+		"effects": [
+			{
+				"id": "lamps",
+				"kind": "lamps",
+				"amount": 0.91,
+				"size": 0.43,
+				"lamps": [
+					{
+						"id": "lamp1",
+						"x": -0.59,
+						"y": 0.3,
+						"color": "#ffb3a0",
+						"brightness": 0.72,
+						"reach": 0.76,
+						"swing": 0.4
+					},
+					{
+						"id": "lamp2",
+						"x": 0.77,
+						"y": 0.53,
+						"color": "#7ff0e0",
+						"brightness": 0.69,
+						"reach": 1.07,
+						"swing": 0.4
+					}
+				]
+			}
+		],
+		"colors": [
+			"#0a0502 0",
+			"#3d2010 0.2",
+			"#8d5427 0.4",
+			"#cf9150 0.6",
+			"#f0cd9c 0.8",
+			"#fff8ea 1"
+		],
+		"bends": [
+			{
+				"id": "b1",
+				"kind": "drop",
+				"x": -0.8,
+				"y": 0.27,
+				"toX": -0.8,
+				"toY": 0.27,
+				"reach": 0.31,
+				"tone": 0.4
+			},
+			{
+				"id": "b2",
+				"kind": "drop",
+				"x": -0.37,
+				"y": 0.3,
+				"toX": -0.37,
+				"toY": 0.3,
+				"reach": 0.14,
+				"tone": 1
+			},
+			{
+				"id": "b3",
+				"kind": "drop",
+				"x": -0.45,
+				"y": -0.36,
+				"toX": -0.45,
+				"toY": -0.36,
+				"reach": 0.38,
+				"tone": 0.4
+			},
+			{
+				"id": "b4",
+				"kind": "drop",
+				"x": 1.53,
+				"y": 0.73,
+				"toX": 1.53,
+				"toY": 0.73,
+				"reach": 0.14,
+				"tone": 0.8
+			},
+			{
+				"id": "b5",
+				"kind": "drop",
+				"x": -0.73,
+				"y": -0.54,
+				"toX": -0.73,
+				"toY": -0.54,
+				"reach": 0.38,
+				"tone": 0.4
+			},
+			{
+				"id": "b6",
+				"kind": "drop",
+				"x": 0.73,
+				"y": 0.58,
+				"toX": 0.73,
+				"toY": 0.58,
+				"reach": 0.4,
+				"tone": 1
+			},
+			{
+				"id": "b7",
+				"kind": "drop",
+				"x": -0.24,
+				"y": 0.43,
+				"toX": -0.24,
+				"toY": 0.43,
+				"reach": 0.41,
+				"tone": 0.4
+			},
+			{
+				"id": "b8",
+				"kind": "drop",
+				"x": 0.11,
+				"y": 0.39,
+				"toX": 0.11,
+				"toY": 0.39,
+				"reach": 0.24,
+				"tone": 0.6
+			},
+			{
+				"id": "b9",
+				"kind": "drop",
+				"x": 1.08,
+				"y": -0.04,
+				"toX": 1.08,
+				"toY": -0.04,
+				"reach": 0.41,
+				"tone": 0.2
+			},
+			{
+				"id": "b10",
+				"kind": "drop",
+				"x": -1.37,
+				"y": -0.27,
+				"toX": -1.37,
+				"toY": -0.27,
+				"reach": 0.22,
+				"tone": 1
+			},
+			{
+				"id": "b11",
+				"kind": "drop",
+				"x": 0.18,
+				"y": -0.84,
+				"toX": 0.18,
+				"toY": -0.84,
+				"reach": 0.15,
+				"tone": 1
+			},
+			{
+				"id": "b12",
+				"kind": "drop",
+				"x": -0.9,
+				"y": 0.37,
+				"toX": -0.9,
+				"toY": 0.37,
+				"reach": 0.21,
+				"tone": 1
+			},
+			{
+				"id": "b13",
+				"kind": "drop",
+				"x": -1.39,
+				"y": -0.89,
+				"toX": -1.39,
+				"toY": -0.89,
+				"reach": 0.32,
+				"tone": 0
+			},
+			{
+				"id": "b14",
+				"kind": "drop",
+				"x": -0.77,
+				"y": -0.93,
+				"toX": -0.77,
+				"toY": -0.93,
+				"reach": 0.38,
+				"tone": 1
+			},
+			{
+				"id": "b15",
+				"kind": "drop",
+				"x": -0.3,
+				"y": -0.79,
+				"toX": -0.3,
+				"toY": -0.79,
+				"reach": 0.32,
+				"tone": 0.6
+			},
+			{
+				"id": "b16",
+				"kind": "drop",
+				"x": -0.04,
+				"y": -0.45,
+				"toX": -0.04,
+				"toY": -0.45,
+				"reach": 0.38,
+				"tone": 0.6
+			},
+			{
+				"id": "b17",
+				"kind": "drop",
+				"x": 0.79,
+				"y": -0.04,
+				"toX": 0.79,
+				"toY": -0.04,
+				"reach": 0.25,
+				"tone": 0.2
+			},
+			{
+				"id": "b18",
+				"kind": "drop",
+				"x": -0.53,
+				"y": -0.25,
+				"toX": -0.53,
+				"toY": -0.25,
+				"reach": 0.29,
+				"tone": 1
+			},
+			{
+				"id": "b19",
+				"kind": "drop",
+				"x": -0.31,
+				"y": 0.25,
+				"toX": -0.31,
+				"toY": 0.25,
+				"reach": 0.29,
+				"tone": 0
+			}
+		]
+	},
+	{
 		"id": "night-train",
 		"name": "Night train",
 		"shape": "ember",
@@ -889,6 +1654,302 @@
 		"light": 0.3,
 		"grain": 0.25,
 		"colors": ["#03030a 0", "#14194d 0.2", "#3f37c9 0.4", "#e0479e 0.6", "#ff9e7a 0.8", "#fff0dc 1"]
+	},
+	{
+		"id": "squid",
+		"name": "Squid",
+		"shape": "orbit",
+		"seed": 746534,
+		"size": 1.06,
+		"turn": 50,
+		"softness": 0.15,
+		"folds": 0.22,
+		"detail": 0.15,
+		"light": 0.9,
+		"grain": 0.13,
+		"rewind": 1,
+		"effects": [
+			{
+				"id": "lamps",
+				"kind": "lamps",
+				"amount": 0.8,
+				"size": 0.63,
+				"lamps": [
+					{
+						"id": "lamp1",
+						"x": -1.02,
+						"y": 0.09,
+						"color": "#ffb3a0",
+						"brightness": 0.8,
+						"reach": 1.17,
+						"swing": 0.4
+					},
+					{
+						"id": "lamp2",
+						"x": 0.46,
+						"y": 0.47,
+						"color": "#7aa9ff",
+						"brightness": 0.85,
+						"reach": 0.93,
+						"swing": 0.4
+					}
+				]
+			}
+		],
+		"colors": [
+			"#05020d 0",
+			"#26105a 0.2",
+			"#6a2fc2 0.4",
+			"#b06cf0 0.6",
+			"#e3bdfb 0.8",
+			"#fdf5ff 1"
+		],
+		"bends": [
+			{
+				"id": "b1",
+				"kind": "drop",
+				"x": -0.01,
+				"y": -0.82,
+				"toX": -0.01,
+				"toY": -0.82,
+				"reach": 0.18,
+				"tone": 0
+			},
+			{
+				"id": "b2",
+				"kind": "drop",
+				"x": 1.16,
+				"y": 0.17,
+				"toX": 1.16,
+				"toY": 0.17,
+				"reach": 0.25,
+				"tone": 0.6
+			},
+			{
+				"id": "b3",
+				"kind": "drop",
+				"x": 0.4,
+				"y": -0.68,
+				"toX": 0.4,
+				"toY": -0.68,
+				"reach": 0.28,
+				"tone": 0.2
+			},
+			{
+				"id": "b4",
+				"kind": "drop",
+				"x": 1.27,
+				"y": 0.89,
+				"toX": 1.27,
+				"toY": 0.89,
+				"reach": 0.29,
+				"tone": 1
+			},
+			{
+				"id": "b5",
+				"kind": "drop",
+				"x": 0.94,
+				"y": -0.23,
+				"toX": 0.94,
+				"toY": -0.23,
+				"reach": 0.35,
+				"tone": 0.2
+			},
+			{
+				"id": "b6",
+				"kind": "drop",
+				"x": -0.8,
+				"y": 0.86,
+				"toX": -0.8,
+				"toY": 0.86,
+				"reach": 0.24,
+				"tone": 0.4
+			},
+			{
+				"id": "b7",
+				"kind": "drop",
+				"x": -1.53,
+				"y": -0.62,
+				"toX": -1.53,
+				"toY": -0.62,
+				"reach": 0.41,
+				"tone": 0.2
+			},
+			{
+				"id": "b8",
+				"kind": "drop",
+				"x": -0.08,
+				"y": -0.43,
+				"toX": -0.08,
+				"toY": -0.43,
+				"reach": 0.15,
+				"tone": 0.4
+			},
+			{
+				"id": "b9",
+				"kind": "drop",
+				"x": -1.22,
+				"y": -0.23,
+				"toX": -1.22,
+				"toY": -0.23,
+				"reach": 0.41,
+				"tone": 0
+			},
+			{
+				"id": "b10",
+				"kind": "drop",
+				"x": -0.14,
+				"y": 0.67,
+				"toX": -0.14,
+				"toY": 0.67,
+				"reach": 0.43,
+				"tone": 0.6
+			},
+			{
+				"id": "b11",
+				"kind": "drop",
+				"x": -0.22,
+				"y": -0.69,
+				"toX": -0.22,
+				"toY": -0.69,
+				"reach": 0.38,
+				"tone": 0.4
+			},
+			{
+				"id": "b12",
+				"kind": "drop",
+				"x": 1.41,
+				"y": 0.63,
+				"toX": 1.41,
+				"toY": 0.63,
+				"reach": 0.39,
+				"tone": 0.2
+			},
+			{
+				"id": "b13",
+				"kind": "drop",
+				"x": 1.43,
+				"y": 0.41,
+				"toX": 1.43,
+				"toY": 0.41,
+				"reach": 0.28,
+				"tone": 0.4
+			},
+			{
+				"id": "b14",
+				"kind": "drop",
+				"x": 1.37,
+				"y": -0.88,
+				"toX": 1.37,
+				"toY": -0.88,
+				"reach": 0.24,
+				"tone": 0.4
+			},
+			{
+				"id": "b15",
+				"kind": "drop",
+				"x": 0.1,
+				"y": -0.52,
+				"toX": 0.1,
+				"toY": -0.52,
+				"reach": 0.27,
+				"tone": 0.2
+			},
+			{
+				"id": "b16",
+				"kind": "drop",
+				"x": 0.78,
+				"y": 0.55,
+				"toX": 0.78,
+				"toY": 0.55,
+				"reach": 0.41,
+				"tone": 0.4
+			},
+			{
+				"id": "b17",
+				"kind": "drop",
+				"x": -0.65,
+				"y": -0.02,
+				"toX": -0.65,
+				"toY": -0.02,
+				"reach": 0.17,
+				"tone": 0.2
+			},
+			{
+				"id": "b18",
+				"kind": "drop",
+				"x": 0.46,
+				"y": 0.73,
+				"toX": 0.46,
+				"toY": 0.73,
+				"reach": 0.43,
+				"tone": 0.4
+			},
+			{
+				"id": "b19",
+				"kind": "drop",
+				"x": 0.69,
+				"y": -0.96,
+				"toX": 0.69,
+				"toY": -0.96,
+				"reach": 0.18,
+				"tone": 0.6
+			},
+			{
+				"id": "b20",
+				"kind": "drop",
+				"x": -1.19,
+				"y": 0.56,
+				"toX": -1.19,
+				"toY": 0.56,
+				"reach": 0.16,
+				"tone": 0.4
+			},
+			{
+				"id": "b21",
+				"kind": "drop",
+				"x": -0.57,
+				"y": -0.9,
+				"toX": -0.57,
+				"toY": -0.9,
+				"reach": 0.16,
+				"tone": 1
+			},
+			{
+				"id": "b22",
+				"kind": "stir",
+				"x": 2.1,
+				"y": -1.42,
+				"toX": 0.56,
+				"toY": -0.03,
+				"reach": 0.37,
+				"path": [
+					[0.22, -0.76],
+					[-0.03, -0.56],
+					[-0.17, -0.29],
+					[-0.18, 0],
+					[-0.06, 0.26],
+					[0.15, 0.43],
+					[0.4, 0.49],
+					[0.64, 0.44],
+					[0.82, 0.29],
+					[0.92, 0.09],
+					[0.92, -0.12],
+					[0.83, -0.3],
+					[0.68, -0.41],
+					[0.5, -0.45],
+					[0.35, -0.4],
+					[0.23, -0.3],
+					[0.18, -0.17],
+					[0.19, -0.04],
+					[0.25, 0.06],
+					[0.35, 0.11],
+					[0.44, 0.12],
+					[0.51, 0.08],
+					[0.56, 0.03]
+				]
+			}
+		]
 	},
 	{
 		"id": "beach-hut",
@@ -1298,6 +2359,85 @@
 		"colors": ["#03030a 0", "#3f37c9 0.333", "#ff9e7a 0.667", "#fff0dc 1"]
 	},
 	{
+		"id": "blue-jay",
+		"name": "Blue jay",
+		"shape": "mesh",
+		"seed": 399911,
+		"size": 1.08,
+		"softness": 0.43,
+		"folds": 0.51,
+		"detail": 0.48,
+		"light": 0.46,
+		"film": 0.6,
+		"grain": 0.18,
+		"rewind": 1,
+		"effects": [
+			{
+				"id": "lamps",
+				"kind": "lamps",
+				"amount": 0.78,
+				"size": 0.66,
+				"lamps": [
+					{
+						"id": "lamp1",
+						"x": -1.02,
+						"y": 0.04,
+						"color": "#ffd19a",
+						"brightness": 0.76,
+						"reach": 0.74,
+						"swing": 0.4
+					},
+					{
+						"id": "lamp2",
+						"x": 0.69,
+						"y": -0.36,
+						"color": "#7aa9ff",
+						"brightness": 0.83,
+						"reach": 0.95,
+						"swing": 0.4
+					}
+				]
+			}
+		],
+		"colors": [
+			"#13224b 0",
+			"#2b4f9e 0.2",
+			"#5a8de0 0.4",
+			"#9dc3f5 0.6",
+			"#dcebfb 0.8",
+			"#ffffff 1"
+		],
+		"bends": [
+			{
+				"id": "b1",
+				"kind": "comb",
+				"x": -0.04,
+				"y": 0.02,
+				"toX": 0.55,
+				"toY": 0.28,
+				"reach": 0.41
+			},
+			{
+				"id": "b2",
+				"kind": "comb",
+				"x": 0.19,
+				"y": 0.08,
+				"toX": -0.3,
+				"toY": -0.13,
+				"reach": 0.41
+			},
+			{
+				"id": "b3",
+				"kind": "comb",
+				"x": 0.22,
+				"y": -0.02,
+				"toX": 0.13,
+				"toY": 0.2,
+				"reach": 0.41
+			}
+		]
+	},
+	{
 		"id": "lido",
 		"name": "Lido",
 		"shape": "mesh",
@@ -1392,6 +2532,76 @@
 				"toX": -0.12,
 				"toY": -0.03,
 				"reach": 0.55
+			}
+		]
+	},
+	{
+		"id": "chili-peppers",
+		"name": "Chili peppers",
+		"shape": "beams",
+		"seed": 945697,
+		"size": 1.16,
+		"turn": 66,
+		"softness": 0.3,
+		"folds": 0.22,
+		"detail": 0.7,
+		"light": 0.5,
+		"grain": 0.18,
+		"rewind": 1,
+		"effects": [
+			{
+				"id": "lamps",
+				"kind": "lamps",
+				"amount": 0.92,
+				"size": 0.78,
+				"lamps": [
+					{
+						"id": "lamp1",
+						"x": 0.75,
+						"y": 0.1,
+						"color": "#ff9a5a",
+						"brightness": 0.67,
+						"reach": 1.18,
+						"swing": 0.4
+					},
+					{
+						"id": "lamp2",
+						"x": -0.54,
+						"y": 0.17,
+						"color": "#a58bff",
+						"brightness": 0.68,
+						"reach": 0.82,
+						"swing": 0.4
+					}
+				]
+			}
+		],
+		"colors": [
+			"#040203 0",
+			"#2e0a19 0.2",
+			"#9b1430 0.4",
+			"#f2512b 0.6",
+			"#ffb347 0.8",
+			"#fff2c9 1"
+		],
+		"bends": [
+			{
+				"id": "b1",
+				"kind": "comb",
+				"x": -0.37,
+				"y": 0.19,
+				"toX": 0.34,
+				"toY": 0.04,
+				"reach": 0.4
+			},
+			{
+				"id": "b2",
+				"kind": "comb",
+				"x": -0.12,
+				"y": -0.03,
+				"toX": -0.06,
+				"toY": 0.27,
+				"reach": 0.47
 			}
 		]
 	},
