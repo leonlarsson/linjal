@@ -148,7 +148,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	} = useHistoryOf(opening.history, changedBetweenGradients, gradientPage);
 	const [linked, setLinked] = useState(opening.linked);
 	const [tool, setTool] = useState<TGradientTool>("pull");
-	const [reaches, setReaches] = useState({ pull: 0.7, stir: 0.34, comb: 0.3 });
+	const [reaches, setReaches] = useState({ pull: 0.7, stir: 0.34, comb: 0.3, drop: 0.24 });
 	const [pickedNow, setPicked] = useState<string | null>(null);
 	// What was picked may be gone since, by an undo.
 	const picked = gradient.bends.some(({ id }) => id === pickedNow) ? pickedNow : null;

@@ -2,7 +2,7 @@ import type { TBendKind, TGradientBend } from "#/doc/gradients/gradientSchema";
 import { add, hundredths, lerp, rotate, scale, TAU, type TVec } from "#/lib/math";
 
 type TChance = () => number;
-type TStroke = Pick<TGradientBend, "kind" | "reach"> & { way: TVec[] };
+type TStroke = Pick<TGradientBend, "kind" | "reach"> & { way: TVec[]; tone?: number };
 
 /** How many places of a way go in one time round. */
 const PER_ROUND = 14;
@@ -27,7 +27,7 @@ const wayRound = (rounds: number, at: (share: number) => TVec): TVec[] => {
 };
 
 /** Ways to go through a picture by hand that come out well on any shape. */
-const FIGURES: ((chance: TChance) => TStroke[])[] = [
+const FIGURES: ((chance: TChance, tones: number[]) => TStroke[])[] = [
 	// Combed one way, and then across that, as a bookbinder does.
 	(chance) => {
 		const turn = between(chance, -0.25, 0.25) + (chance() < 0.5 ? Math.PI / 2 : 0);
@@ -37,6 +37,46 @@ const FIGURES: ((chance: TChance) => TStroke[])[] = [
 			combed(chance, turn, between(chance, 0.4, 0.75), apart),
 			combed(chance, turn + Math.PI / 2, between(chance, 0.3, 0.55), apart * 1.2),
 		];
+	},
+	// Drops all over, combed or stirred through or left as they fell.
+	(chance, tones) => {
+		const large = between(chance, 0.2, 0.42);
+		const drops = Array.from(
+			{ length: Math.round(between(chance, 12, 30)) },
+			(): TStroke => ({
+				kind: "drop",
+				reach: large * between(chance, 0.35, 1.1),
+				way: [[between(chance, -1.6, 1.6), between(chance, -1, 1)]],
+				tone: tones[Math.floor(chance() * tones.length)],
+			}),
+		);
+		const next = chance();
+
+		if (next < 0.3) {
+			return drops;
+		}
+
+		return [...drops, ...FIGURES[next < 0.75 ? 0 : 4](chance, tones)];
+	},
+	// Rings, each drop in the middle of the last.
+	(chance, tones) => {
+		const places = Array.from(
+			{ length: Math.round(between(chance, 1, 3)) },
+			(_, i): TVec => [between(chance, -1.1, 1.1) * (i > 0 ? 1 : 0.4), between(chance, -0.5, 0.5)],
+		);
+		const rings = places.flatMap((place) =>
+			Array.from(
+				{ length: Math.round(between(chance, 5, 11)) },
+				(_, i): TStroke => ({
+					kind: "drop",
+					reach: between(chance, 0.18, 0.3),
+					way: [place],
+					tone: tones[(i * 2 + (i % 2)) % tones.length],
+				}),
+			),
+		);
+
+		return chance() < 0.25 ? rings : [...rings, ...FIGURES[chance() < 0.4 ? 0 : 6](chance, tones)];
 	},
 	// There and back again, with the teeth between where they were.
 	(chance) => {
@@ -121,11 +161,11 @@ const FIGURES: ((chance: TChance) => TStroke[])[] = [
 		}),
 ];
 
-/** A gradient's bends, made by chance: stirred or combed the way a hand would. */
-export const marbledBy = (chance: TChance): TGradientBend[] =>
-	// The first two are combed, and come out best of all.
-	FIGURES[Math.floor(chance() * chance() * FIGURES.length)](chance).map(
-		({ kind, reach, way }, i) => {
+/** Bends made by chance, the way a hand would drop, comb or stir. Tones are those of the gradient's colors. */
+export const marbledBy = (chance: TChance, tones: number[]): TGradientBend[] =>
+	// The first of them come out best of all.
+	FIGURES[Math.floor(chance() * chance() * FIGURES.length)](chance, tones).map(
+		({ kind, reach, way, tone = 0 }, i) => {
 			const places = way.map(([x, y]): TVec => [hundredths(x), hundredths(y)]);
 			const [[x, y], [toX, toY]] = [places[0], places[places.length - 1]];
 
@@ -140,6 +180,7 @@ export const marbledBy = (chance: TChance): TGradientBend[] =>
 				reach: hundredths(reach),
 				turn: 0,
 				growth: 1,
+				tone,
 			};
 		},
 	);

@@ -11,6 +11,7 @@ import {
 	clamp,
 	distance,
 	length,
+	mod,
 	rotate,
 	scale,
 	sub,
@@ -19,12 +20,12 @@ import {
 } from "#/lib/math";
 
 /** What a hand does to the picture where it takes hold of it. */
-export type TGradientTool = "pull" | "twirl" | "swell" | "stir" | "comb" | "move";
+export type TGradientTool = "pull" | "twirl" | "swell" | "stir" | "comb" | "drop" | "move";
 
 export const kindOf = (tool: TGradientTool): TBendKind =>
-	tool === "stir" || tool === "comb" ? tool : "pull";
+	tool === "stir" || tool === "comb" || tool === "drop" ? tool : "pull";
 
-const REACH = { min: 0.1, max: 3 };
+const REACH = { min: 0.03, max: 3 };
 const GROWTH = { min: 0.2, max: 5 };
 const MOST_TURN = 720;
 const SIZE = { min: 0.25, max: 4 };
@@ -53,6 +54,14 @@ export const isFull = ({ bends }: TGradient) => bends.length >= MOST_BENDS;
 export const bendOf = ({ bends }: TGradient, id: string | null) =>
 	bends.find((bend) => bend.id === id);
 
+/** The color of the next drop: the darkest, the lightest and so on inward, so each shows on the last. */
+const nextTone = ({ bends, colors }: TGradient) => {
+	const tones = colors.map(({ at }) => at).sort((a, b) => a - b);
+	const next = bends.filter(({ kind }) => kind === "drop").length % tones.length;
+
+	return tones[next % 2 === 0 ? next / 2 : tones.length - (next + 1) / 2];
+};
+
 /** A gradient taken hold of in one more place, with nothing done to it there yet. */
 export const takenHold = (
 	gradient: TGradient,
@@ -71,6 +80,7 @@ export const takenHold = (
 		reach,
 		turn: 0,
 		growth: 1,
+		tone: kind === "drop" ? nextTone(gradient) : 0,
 	};
 
 	return { id: bend.id, gradient: { ...gradient, bends: [...gradient.bends, bend] } };
@@ -92,6 +102,8 @@ export const withBend = (
 
 		return {
 			...next,
+			x: thousandths(next.x),
+			y: thousandths(next.y),
 			toX: thousandths(next.toX),
 			toY: thousandths(next.toY),
 			reach: thousandths(clamp(next.reach, REACH.min, REACH.max)),
@@ -138,12 +150,21 @@ export const flowedOn = (gradient: TGradient, id: string, speed: TVec): TGradien
 	);
 };
 
+/** A bend turned by so many degrees; a drop goes round its colors instead. */
+export const turnedBy = ({ kind, turn, tone }: TGradientBend, by: number) =>
+	kind === "drop" ? { tone: thousandths(mod(tone + by / 360, 1)) } : { turn: turn + by };
+
 /** Whether a stir has gone through as many places as it can. */
 export const isWayFull = (bend: TGradientBend) => bend.path.length >= MOST_PATH;
 
 /** A bend with its end pulled somewhere else; a stir is turned and sized to end there. */
 export const endedAt = (bend: TGradientBend, to: TVec): Partial<TGradientBend> => {
 	const [toX, toY] = to;
+
+	if (bend.kind === "drop") {
+		return { x: toX, y: toY, toX, toY };
+	}
+
 	const start: TVec = [bend.x, bend.y];
 	const before = sub([bend.toX, bend.toY], start);
 	const after = sub(to, start);

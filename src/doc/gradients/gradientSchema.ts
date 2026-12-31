@@ -49,9 +49,9 @@ export type TGradientColor = z.output<typeof GradientColorSchema>;
 
 /**
  * What a hand does to the picture.
- * It pulls, turns and sizes one place, stirs it as if it were liquid, or combs all of it.
+ * It pulls, turns and sizes one place, stirs it as if it were liquid, combs all of it, or drops color into it.
  */
-export const BEND_KINDS = ["pull", "stir", "comb"] as const;
+export const BEND_KINDS = ["pull", "stir", "comb", "drop"] as const;
 
 export type TBendKind = (typeof BEND_KINDS)[number];
 
@@ -72,12 +72,14 @@ const GradientBendSchema = z.object({
 		.array(z.tuple([z.number(), z.number()]))
 		.max(MOST_PATH)
 		.default([]),
-	/** How far round it the picture goes along, or how far apart a comb's teeth are. */
-	reach: z.number().min(0.1).max(3).default(0.7),
+	/** How far round it the picture goes along, how far apart a comb's teeth are, or how large a drop is. */
+	reach: z.number().min(0.03).max(3).default(0.7),
 	/** In degrees. */
 	turn: z.number().min(-720).max(720).default(0),
 	/** How many times larger what's there is. */
 	growth: z.number().min(0.2).max(5).default(1),
+	/** Which color a drop is: where on the way from dark to light. */
+	tone: share(0),
 });
 
 export type TGradientBend = z.output<typeof GradientBendSchema>;

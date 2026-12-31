@@ -62,6 +62,15 @@ test("a gradient is pulled by hand and by the keyboard, a step of undo each time
 	await expect.poll(async () => (await kept(page))?.bends?.[1]?.kind).toBe("stir");
 	expect((await kept(page)).bends[1].path.length).toBeGreaterThan(0);
 
+	// A second press where there's a drop goes in the middle of it.
+	await page.getByRole("button", { name: "Drop", exact: true }).click();
+	await page.mouse.click(x + 300, y + 60);
+	await expect.poll(async () => (await kept(page))?.bends?.length).toBe(3);
+	await page.mouse.click(x + 303, y + 62);
+	await expect.poll(async () => (await kept(page))?.bends?.length).toBe(4);
+	const [first, second] = (await kept(page)).bends.slice(2);
+	expect([second.kind, second.x, second.y]).toEqual(["drop", first.x, first.y]);
+
 	const undo = page.getByRole("button", { name: "Undo" });
 
 	while (await undo.isEnabled()) {

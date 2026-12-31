@@ -183,6 +183,25 @@ describe("stirring a gradient", () => {
 	});
 });
 
+describe("dropping color into a gradient", () => {
+	const dropped = [0, 1, 2].reduce(
+		(made) => takenHold(made, [0.2, 0.1], 0.3, "drop").gradient,
+		silk,
+	);
+
+	it("goes from the darkest and the lightest color inward", () => {
+		const tones = silk.colors.map(({ at }) => at);
+		expect(dropped.bends.map(({ tone }) => tone)).toEqual([tones[0], tones.at(-1), tones[1]]);
+	});
+
+	it("moves a drop whole, and takes it back by its area", () => {
+		const [first] = dropped.bends;
+		expect(endedAt(first, [1, 1])).toMatchObject({ x: 1, y: 1, toX: 1, toY: 1 });
+		const steps = bendSteps([first]);
+		expect(rewound(steps, 0.75, 0.5)[4]).toBeCloseTo(0.15);
+	});
+});
+
 describe("a gradient's colors", () => {
 	it("are there in full where they are", () => {
 		const pixels = rampPixels(silk);

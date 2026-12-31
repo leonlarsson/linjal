@@ -32,16 +32,18 @@ The lattice (`lattice.ts`) is what moves: its directions swing as the loop goes 
 
 Where: `doc/gradients/gradientBends.ts`, `bendShader.ts`, `liveBends.ts`.
 
-`bends` is one list of three kinds, since what each does depends on those before it.
+`bends` is one list of four kinds, since what each does depends on those before it.
 - **Pull:** one place pulled, turned and sized, and what's round it along with it.
 - **Stir:** the way a hand went through the picture, which flows along with it and back on both sides, as liquid does. No color is ever squeezed out: the flow has no source.
 - **Comb:** all of the picture dragged along by teeth, and back a little between them.
+- **Drop:** a drop of one of its colors, which pushes the rest aside without squeezing any of it out. One in the middle of another makes a ring.
 
 A shader of its own undoes them, last first: for every place, where it was before all of it.
 A stir is cut into short steps for that (`bendSteps()`).
 The answer is kept as a texture, so playing costs nothing more however much was done, and is worked out anew only when a hand does something.
 It holds whole numbers, bit for bit the real ones, since every card can draw those.
 Where threads get thinner than a pixel, the shape is looked at several times for that one.
+In a drop there is no place it was: its tone is written there instead, past what any place is (`DROP_PAST`).
 
 Live, a pull springs and a stir flows on for a moment where it was let go of; taken away, it flows back the way it came.
 As it plays, all of that can be taken back and done again (`rewind`, `rewound()`): halfway through the loop the picture is as it was before any hand.

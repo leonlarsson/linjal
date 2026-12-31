@@ -14,6 +14,7 @@ import {
 	stirredOn,
 	type TGradientTool,
 	takenHold,
+	turnedBy,
 	withBend,
 } from "#/editor/gradients/bends";
 import {
@@ -157,8 +158,10 @@ export const useHands = (hands: IHands) => {
 			const before = distance(placeOf(held.start), [bend.toX, bend.toY]);
 			show(
 				withBend(held.from, id, {
-					turn: bend.turn + held.turned,
-					growth: (bend.growth * Math.hypot(...way)) / Math.max(before, 0.01),
+					...turnedBy(bend, held.turned),
+					...(bend.kind !== "drop" && {
+						growth: (bend.growth * Math.hypot(...way)) / Math.max(before, 0.01),
+					}),
 				}),
 			);
 		} else if (held.part === "whole" && tool === "twirl") {
@@ -169,6 +172,10 @@ export const useHands = (hands: IHands) => {
 			);
 		} else if (held.part === "whole" && tool === "swell") {
 			show(withBend(held.from, id, { growth: 2 ** ((held.start[1] - at[1]) / PX_PER_DOUBLE) }));
+		} else if (held.part === "whole" && tool === "drop") {
+			const far = reachWithin(distance([x, y], [bend.x, bend.y]));
+			onReach(far, "drop");
+			show(withBend(held.from, id, { reach: far }));
 		} else if (held.part === "whole" && tool === "stir") {
 			stir(held, bend.reach, [x, y]);
 		} else {
@@ -257,6 +264,18 @@ export const useHands = (hands: IHands) => {
 		);
 	};
 	const bendIdInHand = () => press.current?.bendId ?? null;
+	/** A press lets a drop fall, of the size the last one was; on one there is, right in its middle. */
+	const dropAt = ({ from, start, bendId }: IPress) => {
+		const { onChange, onFull, reach } = now.current;
+		const under = bendOf(from, bendId);
+		const place: TVec = under ? [under.toX, under.toY] : placeOf(start);
+
+		if (isFull(from)) {
+			onFull();
+		} else {
+			onChange(takenHold(from, place, reach, "drop").gradient);
+		}
+	};
 	const letGo = (time: number) => {
 		const { onChange, onDraft, onHeld, onPick, tool } = now.current;
 		const held = press.current;
@@ -266,6 +285,8 @@ export const useHands = (hands: IHands) => {
 			onChange(
 				isStirred ? flowedOn(draft.current, held.bendId ?? "", speedOf(held, time)) : draft.current,
 			);
+		} else if (held?.isPress && tool === "drop" && held.part !== "reach" && held.part !== "knob") {
+			dropAt(held);
 		} else if (held?.isPress && held.part === "whole") {
 			onPick(null);
 		}

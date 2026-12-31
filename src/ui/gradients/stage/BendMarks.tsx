@@ -39,16 +39,24 @@ const marksOf = (bend: TGradientBend, { width, height }: IPictureBox) => {
 	const from = pixelsOf(width, height, [bend.x, bend.y]);
 	const to = pixelsOf(width, height, [bend.toX, bend.toY]);
 	const reach = bend.reach * unitsOf(width, height);
-	const way = degToRad(bend.turn);
+	const way = degToRad(bend.kind === "drop" ? bend.tone * 360 : bend.turn);
 	const far = KNOB_FAR * Math.min(Math.max(bend.growth, 0.45), 3) ** 0.7;
 	const knob: TVec = [to[0] + Math.cos(way) * far, to[1] - Math.sin(way) * far];
-	// A comb's is out to the side, at the next tooth.
-	const side = bend.kind === "comb" ? angleOf(sub(to, from)) + Math.PI / 2 : degToRad(135);
+	// A comb's is out to the side, at the next tooth, and a drop's away from its knob.
+	const side = {
+		comb: angleOf(sub(to, from)) + Math.PI / 2,
+		drop: Math.PI - way,
+		pull: degToRad(135),
+		stir: degToRad(135),
+	}[bend.kind];
 	const grip: TVec = [to[0] + Math.cos(side) * reach, to[1] + Math.sin(side) * reach];
 	const line = smoothLine(wayOf(bend).map((place) => pixelsOf(width, height, place)));
 
 	return { from, to, reach, knob, grip, line };
 };
+
+/** A pull is turned and sized by its knob, and a drop goes round its colors. */
+const hasKnob = ({ kind }: TGradientBend) => kind === "pull" || kind === "drop";
 
 /** The teeth of a comb on both sides of the one in hand, in px. */
 const teethOf = ({ from, to, reach }: ReturnType<typeof marksOf>) => {
@@ -104,7 +112,7 @@ export const BendMarks = ({ gradient, box, picked, isShown, onTake, onPick }: IB
 					<Ring at={inHand.marks.to} radius={inHand.marks.reach} />
 				)}
 
-				{inHand?.bend.kind === "pull" && (
+				{inHand && hasKnob(inHand.bend) && (
 					<>
 						<path
 							className={styles.under}
@@ -128,7 +136,7 @@ export const BendMarks = ({ gradient, box, picked, isShown, onTake, onPick }: IB
 						onPointerDown={(event) => onTake(event, "reach", inHand.bend.id)}
 					/>
 
-					{inHand.bend.kind === "pull" && (
+					{hasKnob(inHand.bend) && (
 						<span
 							className={styles.grip}
 							style={placed(inHand.marks.knob)}

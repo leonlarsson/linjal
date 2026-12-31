@@ -24,13 +24,13 @@
 	pointer-events: auto;
 }
 
-.bends {
+.side {
 	display: flex;
 	align-items: center;
 	gap: 2px;
 }
 
-.bends::before {
+.side::before {
 	width: 1px;
 	height: 20px;
 	margin: 0 4px;
@@ -64,13 +64,16 @@
 	}
 }
 
-/* Six tools fill the width of a phone, so what takes them back is over them. */
+/* The tools fill the width of a phone, so what else there is lies over them. */
 @media (max-width: 539px) {
 	.bar {
+		--bar-control-font: var(--text-value);
+
 		position: relative;
+		gap: 0;
 	}
 
-	.bends {
+	.side {
 		position: absolute;
 		right: -1px;
 		bottom: calc(100% + 8px);
@@ -80,7 +83,7 @@
 		background: var(--surface);
 	}
 
-	.bends::before {
+	.side::before {
 		content: none;
 	}
 }

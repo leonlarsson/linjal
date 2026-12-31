@@ -1,5 +1,8 @@
 import { BEND_KINDS } from "#/doc/gradients/gradientSchema";
 
+/** What's added to a drop's tone, so it's told from a place. */
+export const DROP_PAST = 1000;
+
 /**
  * Works out where each place of the picture was before anything was done to it.
  * It's the same however the gradient moves, so it's kept until a hand does something more.
@@ -14,6 +17,7 @@ uniform sampler2D steps;
 uniform int stepCount;
 uniform vec2 whole;
 uniform float unit;
+/** Where it was; in a drop its tone and how far from the middle, past what any place is. */
 out uvec2 place;
 
 vec2 turned(vec2 p, float angle) {
@@ -52,6 +56,15 @@ void main() {
 		} else if (kind == ${BEND_KINDS.indexOf("comb")}) {
 			vec2 along = moved / max(length(moved), 1e-6);
 			q -= moved * combed(dot(q - ends.xy, vec2(-along.y, along.x)), way.x);
+		} else if (kind == ${BEND_KINDS.indexOf("drop")}) {
+			vec2 from = q - ends.xy;
+			float far = dot(from, from) / max(way.x * way.x, 1e-9);
+			if (far < 1.0) {
+				q = vec2(${DROP_PAST}.0 + ends.z, far);
+				break;
+			}
+			// All it pushed aside is still there, closer together.
+			q = ends.xy + from * sqrt(1.0 - 1.0 / far);
 		} else {
 			vec2 from = q - ends.zw;
 			// A long pull takes more along, or the picture would fold over itself.

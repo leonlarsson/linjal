@@ -1,3 +1,4 @@
+import { DROP_PAST } from "../bendShader";
 import { LATTICE_SIDE } from "../lattice";
 
 /** A triangle that covers everything, with no points to hand over. */
@@ -130,19 +131,6 @@ float bump(float x, float wide) {
 vec2 bentAt(ivec2 i) {
 	return uintBitsToFloat(texelFetch(bent, clamp(i, ivec2(0), ivec2(bentSize) - 1), 0).rg);
 }
-
-/** Where what's seen here was before the picture was bent. */
-vec2 unbent() {
-	if (bentSize.x < 1.0) {
-		return (gl_FragCoord.xy - 0.5 * whole) / unit;
-	}
-	vec2 p = gl_FragCoord.xy / whole * bentSize - 0.5;
-	ivec2 i = ivec2(floor(p));
-	vec2 f = p - vec2(i);
-	vec2 low = mix(bentAt(i), bentAt(i + ivec2(1, 0)), f.x);
-	vec2 high = mix(bentAt(i + ivec2(0, 1)), bentAt(i + ivec2(1, 1)), f.x);
-	return mix(low, high, f.y);
-}
 `;
 
 /** The most looks taken for one pixel, where much of the picture was squeezed into it. */
@@ -154,16 +142,49 @@ vec3 seen(vec2 q) {
 	return max(shape(vec2(heading.x * p.x + heading.y * p.y, heading.x * p.y - heading.y * p.x)), 0.0);
 }
 
+bool isDrop(vec2 place) {
+	return place.x > ${DROP_PAST / 2}.0;
+}
+
+/** A drop of color, a little darker toward its edge as paint is where it gathers. */
+vec3 dropped(vec2 place) {
+	return at(place.x - ${DROP_PAST}.0 + 0.07 * (0.6 - place.y * place.y));
+}
+
 void main() {
-	vec2 q = unbent();
-	vec2 across = dFdx(q);
-	vec2 up = dFdy(q);
-	// Stirred, threads get thinner than a pixel: that one is then all of those that go through it.
-	vec2 way = 1.6 * (dot(across, across) > dot(up, up) ? across : up);
-	int looks = bentSize.x < 1.0 ? 1 : int(clamp(length(way) * unit / 1.2, 1.0, ${MOST_LOOKS}.0));
-	vec3 sum = vec3(0.0);
-	for (int i = 0; i < looks; i++) {
-		sum += seen(q + way * ((float(i) + 0.5) / float(looks) - 0.5));
+	if (bentSize.x < 1.0) {
+		color = vec4(seen((gl_FragCoord.xy - 0.5 * whole) / unit), 1.0);
+		return;
 	}
-	color = vec4(sum / float(looks), 1.0);
+	vec2 p = gl_FragCoord.xy / whole * bentSize - 0.5;
+	ivec2 i = ivec2(floor(p));
+	vec2 f = p - vec2(i);
+	vec2 places[4] = vec2[4](bentAt(i), bentAt(i + ivec2(1, 0)), bentAt(i + ivec2(0, 1)), bentAt(i + 1));
+	float shares[4] = float[4]((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y);
+	vec3 drops = vec3(0.0);
+	vec2 q = vec2(0.0);
+	float open = 0.0;
+	for (int k = 0; k < 4; k++) {
+		if (isDrop(places[k])) {
+			drops += shares[k] * dropped(places[k]);
+		} else {
+			q += shares[k] * places[k];
+			open += shares[k];
+		}
+	}
+	if (open < 0.004) {
+		color = vec4(drops, 1.0);
+		return;
+	}
+	q /= open;
+	vec2 across = isDrop(places[0]) || isDrop(places[1]) ? vec2(0.0) : places[1] - places[0];
+	vec2 up = isDrop(places[0]) || isDrop(places[2]) ? vec2(0.0) : places[2] - places[0];
+	// Stirred, threads get thinner than a pixel: that one is then all of those that go through it.
+	vec2 way = 1.6 * bentSize.x / whole.x * (dot(across, across) > dot(up, up) ? across : up);
+	int looks = int(clamp(length(way) * unit / 1.2, 1.0, ${MOST_LOOKS}.0));
+	vec3 sum = vec3(0.0);
+	for (int n = 0; n < looks; n++) {
+		sum += seen(q + way * ((float(n) + 0.5) / float(looks) - 0.5));
+	}
+	color = vec4(drops + open * sum / float(looks), 1.0);
 }`;

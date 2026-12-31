@@ -12,6 +12,7 @@ const TOOLS: { value: TGradientTool; label: string; about?: string }[] = [
 	{ value: "swell", label: "Swell", about: "Drag up or down" },
 	{ value: "stir", label: "Stir" },
 	{ value: "comb", label: "Comb" },
+	{ value: "drop", label: "Drop" },
 	{ value: "move", label: "Move", about: "Scroll to zoom" },
 ];
 
@@ -60,7 +61,7 @@ export const ToolBar = ({
 				</Button>
 			))}
 
-			<span className={styles.bends}>
+			<span className={styles.side}>
 				<IconButton
 					icon="trash"
 					label={hasPicked || bendCount < 2 ? "Remove bend" : "Remove last bend"}
@@ -76,16 +77,16 @@ export const ToolBar = ({
 					about={bendCount === 0 ? "No bends yet" : undefined}
 					onClick={onSmooth}
 				/>
+
+				<span className={styles.seam} />
+
+				<IconButton
+					icon={isPlaying ? "pause" : "play"}
+					label={isPlaying ? "Pause" : "Play"}
+					shortcut={formatForDisplay("Space")}
+					onClick={onPlay}
+				/>
 			</span>
-
-			<span className={styles.seam} />
-
-			<IconButton
-				icon={isPlaying ? "pause" : "play"}
-				label={isPlaying ? "Pause" : "Play"}
-				shortcut={formatForDisplay("Space")}
-				onClick={onPlay}
-			/>
 		</div>
 	</div>
 );

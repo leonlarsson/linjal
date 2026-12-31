@@ -15,6 +15,7 @@ import {
 	stirredOn,
 	type TGradientTool,
 	takenHold,
+	turnedBy,
 	withBend,
 	withoutBend,
 } from "#/editor/gradients/bends";
@@ -176,8 +177,8 @@ export const GradientStage = ({
 			keyOf("Backspace", "Take the bend away", remove),
 			keyOf("[", "Reach less far", () => change(({ reach: far }) => ({ reach: far * 0.92 }))),
 			keyOf("]", "Reach farther", () => change(({ reach: far }) => ({ reach: far * 1.08 }))),
-			keyOf(",", "Turn it left", () => change(({ turn }) => ({ turn: turn + 6 }))),
-			keyOf(".", "Turn it right", () => change(({ turn }) => ({ turn: turn - 6 }))),
+			keyOf(",", "Turn it left", () => change((bend) => turnedBy(bend, 6))),
+			keyOf(".", "Turn it right", () => change((bend) => turnedBy(bend, -6))),
 			keyOf("-", "Make it smaller", () => change(({ growth }) => ({ growth: growth / 1.08 }))),
 			keyOf("=", "Make it larger", () => change(({ growth }) => ({ growth: growth * 1.08 }))),
 		],

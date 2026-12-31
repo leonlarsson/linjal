@@ -100,7 +100,13 @@ export const anotherGradient = (
 		...settingsFor(shape, chance),
 		colors: spreadOut(colorsFor(shape, chance, "")),
 	};
-	const bends = chance() < MARBLED ? marbledBy(chance) : [];
+	const bends =
+		chance() < MARBLED
+			? marbledBy(
+					chance,
+					settings.colors.map(({ at }) => at),
+				)
+			: [];
 
 	return GradientSchema.parse({
 		width,

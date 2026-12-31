@@ -2,7 +2,10 @@ import { degToRad, distance, lerpVec, type TVec } from "#/lib/math";
 
 import { BEND_KINDS, type TGradientBend } from "./gradientSchema";
 
-/** How many numbers a step is: from, to, reach, turn in radians, growth as a logarithm, and its kind. */
+/**
+ * How many numbers a step is: from, to, reach, turn in radians, growth as a logarithm, and its kind.
+ * A drop's third is its tone.
+ */
 export const STEP_NUMBERS = 8;
 /** The most steps all the bends of a gradient are drawn in. */
 export const MOST_STEPS = 1024;
@@ -83,6 +86,11 @@ export const bendSteps = (bends: TGradientBend[]) => {
 	const rows = bends.flatMap((bend) => {
 		const { reach, turn, growth, kind } = bend;
 		const rest = [reach, degToRad(turn), Math.log(growth), BEND_KINDS.indexOf(kind)];
+
+		if (kind === "drop") {
+			return [[bend.x, bend.y, bend.tone, 0, ...rest]];
+		}
+
 		const steps: [TVec, TVec][] =
 			kind === "stir"
 				? stepsOf(bend, reach * STEP_LENGTH * longer)
@@ -123,6 +131,14 @@ export const rewound = (steps: Float32Array<ArrayBuffer>, rewind: number, time: 
 		if (share < 1) {
 			const done = steps.slice(0, (i + 1) * size);
 			const at = i * size;
+
+			// A drop grows by its area.
+			if (done[at + 7] === 3) {
+				done[at + 4] *= Math.sqrt(share);
+
+				return done;
+			}
+
 			done[at + 2] = done[at] + (done[at + 2] - done[at]) * share;
 			done[at + 3] = done[at + 1] + (done[at + 3] - done[at + 1]) * share;
 			done[at + 5] *= share;
