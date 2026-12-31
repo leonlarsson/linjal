@@ -10,6 +10,20 @@ const kept = (page: Page) =>
 		return link ? JSON.parse(atob(link.replace(/-/g, "+").replace(/_/g, "/"))) : null;
 	});
 
+/** A piece of the page once it's drawn as smooth as it gets. */
+const settled = async (page: Page, x: number, y: number) => {
+	let last: Buffer = Buffer.alloc(0);
+
+	await expect(async () => {
+		const before = last;
+		await page.waitForTimeout(400);
+		last = await page.screenshot({ clip: { x, y, width: 120, height: 90 } });
+		expect(last.equals(before)).toBe(true);
+	}).toPass();
+
+	return last;
+};
+
 const undoAll = async (page: Page) => {
 	const undo = page.getByRole("button", { name: "Undo" });
 
@@ -172,16 +186,8 @@ test("one with depth is looked at from where the pointer is", async ({ page }) =
 	/** A piece of the picture once it's drawn as smooth as it gets, with the pointer elsewhere. */
 	const seenFrom = async (x: number) => {
 		await page.mouse.move(x, 300);
-		let last: Buffer = Buffer.alloc(0);
 
-		await expect(async () => {
-			const before = last;
-			await page.waitForTimeout(400);
-			last = await page.screenshot({ clip: { x: 500, y: 260, width: 120, height: 90 } });
-			expect(last.equals(before)).toBe(true);
-		}).toPass();
-
-		return last;
+		return settled(page, 500, 260);
 	};
 	expect((await seenFrom(40)).equals(await seenFrom(1200))).toBe(true);
 
@@ -190,6 +196,19 @@ test("one with depth is looked at from where the pointer is", async ({ page }) =
 	await expect.poll(async () => (await kept(page))?.effects?.[0]?.kind).toBe("depth");
 	await effects.click();
 	expect((await seenFrom(40)).equals(await seenFrom(1200))).toBe(false);
+});
+
+test("a still one is drawn anew when the window changes, not stretched from what it was", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
+	await settled(page, 300, 200);
+	await page.setViewportSize({ width: 1000, height: 640 });
+	const resized = await settled(page, 300, 200);
+	await page.reload();
+	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
+	expect((await settled(page, 300, 200)).equals(resized)).toBe(true);
 });
 
 test("a gradient is seen through a pattern, which goes to Patterns and back", async ({ page }) => {

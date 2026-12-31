@@ -114,6 +114,8 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 	let wasMoving = true;
 	/** How many looks were taken at the picture as it is, since it came to rest. */
 	let looked = 0;
+	/** The size it was last drawn at, in pixels. */
+	let drawnAt = "";
 	/** Whether the map of its pattern is on its way; one at a time, so a drag asks only for the latest. */
 	let isWaiting = false;
 	const onDrawn = new Set<() => void>();
@@ -220,6 +222,13 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		}
 
 		const [width, height] = [size.width * pixels, size.height * pixels].map(Math.round);
+
+		// In another size it's another picture, and looks at the one before don't count.
+		if (drawnAt !== `${width}x${height}`) {
+			drawnAt = `${width}x${height}`;
+			looked = 0;
+		}
+
 		const coming = isWaiting ? null : bringPatternMaps(target, { width, height });
 
 		if (coming) {
@@ -272,7 +281,11 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			wake();
 		}
 	};
-	const onBack = () => start();
+	const onBack = () => {
+		// The graphics card lost what it had drawn.
+		looked = 0;
+		start();
+	};
 	canvas.addEventListener("webglcontextrestored", onBack);
 
 	return {
