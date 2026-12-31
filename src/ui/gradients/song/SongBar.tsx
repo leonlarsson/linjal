@@ -1,6 +1,7 @@
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 
 import { IconButton, SliderField } from "../../kit";
+import { OverTools } from "../stage/OverTools";
 
 import { SongLine } from "./SongLine";
 import type { TSongInHand } from "./useSong";
@@ -20,7 +21,7 @@ export const SongBar = ({ song, gradient, isPlaying, onGoTo }: ISongBarProps) =>
 
 	return (
 		inHand && (
-			<section className={styles.bar} aria-label={inHand.song.name}>
+			<OverTools label={inHand.song.name}>
 				<SongLine
 					sound={inHand.song.sound}
 					player={inHand.player}
@@ -41,7 +42,7 @@ export const SongBar = ({ song, gradient, isPlaying, onGoTo }: ISongBarProps) =>
 				</div>
 
 				<IconButton icon="close" label={`Remove ${inHand.song.name}`} onClick={remove} />
-			</section>
+			</OverTools>
 		)
 	);
 };

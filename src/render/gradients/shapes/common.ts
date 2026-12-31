@@ -1,5 +1,6 @@
 import { DROP_PAST } from "../bendShader";
 import { LATTICE_SIDE } from "../lattice";
+import { MIXED, SQUARED, TURNED } from "../shaderParts";
 
 /** A triangle that covers everything, with no points to hand over. */
 export const COVER = `#version 300 es
@@ -55,16 +56,7 @@ vec3 shine() {
 vec3 rainbow(float thick) {
 	return 0.5 + 0.5 * cos(6.28318 * (thick + vec3(0.0, 0.33, 0.67)));
 }
-
-uint mixed(uint x) {
-	x ^= x >> 16;
-	x *= 0x7feb352du;
-	x ^= x >> 15;
-	x *= 0x846ca68bu;
-	x ^= x >> 16;
-	return x;
-}
-
+${MIXED}
 /** A number from 0 to 1 for one of several, by the seed. */
 float chance(int i, int layer) {
 	return float(mixed(uint(i) + mixed(uint(layer) + uint(seed) * 977u)) >> 8) / 16777216.0;
@@ -118,19 +110,10 @@ vec4 face(vec2 p, int layer) {
 	}
 	return vec4(lean, sqrt(next) - sqrt(nearest), nearest);
 }
-
-vec2 turned(vec2 p, float angle) {
-	float c = cos(angle), s = sin(angle);
-	return vec2(c * p.x - s * p.y, s * p.x + c * p.y);
-}
-
-float square(float x) {
-	return x * x;
-}
-
+${TURNED}${SQUARED}
 /** A bump of a height of 1 round nothing, so wide. */
 float bump(float x, float wide) {
-	return exp(-square(x / wide));
+	return exp(-sq(x / wide));
 }
 
 vec2 bentAt(ivec2 i) {
@@ -178,7 +161,7 @@ void main() {
 		color = vec4(seen(q), openedAt(q));
 		return;
 	}
-	vec2 p = gl_FragCoord.xy / whole * bentSize - 0.5;
+	vec2 p = (gl_FragCoord.xy + nudge) / whole * bentSize - 0.5;
 	ivec2 i = ivec2(floor(p));
 	vec2 f = p - vec2(i);
 	vec2 places[4] = vec2[4](bentAt(i), bentAt(i + ivec2(1, 0)), bentAt(i + ivec2(0, 1)), bentAt(i + 1));

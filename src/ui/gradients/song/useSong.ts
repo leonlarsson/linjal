@@ -27,7 +27,15 @@ export const useSong = (isPlaying: boolean, onPlay: (plays: boolean) => void) =>
 		last.current = next?.player ?? null;
 		setInHand(next);
 	};
-	useEffect(() => () => last.current?.close(), []);
+	/** How many songs were asked for: one that takes long to open mustn't come in over a later one. */
+	const asked = useRef(0);
+	useEffect(
+		() => () => {
+			asked.current++;
+			last.current?.close();
+		},
+		[],
+	);
 	useEffect(() => {
 		if (isPlaying) {
 			inHand?.player.play();
@@ -47,12 +55,19 @@ export const useSong = (isPlaying: boolean, onPlay: (plays: boolean) => void) =>
 				heardBy(gradient, inHand.song.sound, inHand.player.secondsNow(), strength)),
 		take: async (file: File) => {
 			setIsOpening(true);
+			asked.current++;
+			const turn = asked.current;
 			const song = await openSong(file);
+
+			if (turn !== asked.current) {
+				return;
+			}
+
 			setIsOpening(false);
 
-			if (!song) {
+			if (song === "no sound") {
 				notify("No sound found in that file", "Try an MP3, M4A or WAV file.", "error");
-			} else if (song.audio.duration > LONGEST_SONG) {
+			} else if (song === "too long") {
 				notify("That song is too long", `It can be ${LONGEST_SONG / 60} minutes at most.`, "error");
 			} else {
 				onPlay(false);

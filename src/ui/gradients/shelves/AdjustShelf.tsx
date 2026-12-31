@@ -81,8 +81,8 @@ export const AdjustShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 						const why =
 							isAlone && gradient.others.length > 0
 								? "Only with one gradient in the loop"
-								: key === "rewind" && gradient.bends.length === 0
-									? "No bends yet"
+								: key === "rewind" && gradient.bends.length + gradient.ribbons.length === 0
+									? "No bends or ribbons yet"
 									: undefined;
 
 						return (

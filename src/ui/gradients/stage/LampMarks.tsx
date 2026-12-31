@@ -7,7 +7,7 @@ import { hotkeyWhen } from "#/editor/asking/typing";
 import { lampMovedTo, lampsOf, withoutLamp } from "#/editor/gradients/lamps";
 import { sub, type TVec } from "#/lib/math";
 
-import { useArrows } from "../../kit";
+import { useArrows, useKeepsFocus } from "../../kit";
 
 import type { IPictureBox } from "./useHands";
 
@@ -44,6 +44,7 @@ export const LampMarks = ({
 	const { width, height } = box;
 	const lamps = lampsOf(gradient);
 	const corner = placeIn(width, height, [width, 0]);
+	useKeepsFocus(marks, "[data-lamp]");
 	const pointerAt = ({ clientX, clientY }: PointerEvent): TVec => {
 		const { left = 0, top = 0 } = marks.current?.getBoundingClientRect() ?? {};
 
@@ -72,7 +73,7 @@ export const LampMarks = ({
 			}
 		},
 	);
-	const about = { ...remove.options, meta: { name: "Take the lamp away" } };
+	const about = { ...remove.options, meta: { name: "Remove the lamp" } };
 	useHotkeys(
 		(["Delete", "Backspace"] as const).map((hotkey) => ({
 			hotkey,
@@ -109,11 +110,16 @@ export const LampMarks = ({
 						style={{ transform: `translate(${x}px, ${y}px)`, "--own": lamp.color } as CSSProperties}
 						data-lamp={lamp.id}
 						aria-label={`Lamp ${i + 1} of ${lamps.length}`}
-						aria-description="Arrow keys move it, Delete takes it away."
+						aria-description="Arrow keys move it, Delete removes it."
 						aria-pressed={lamp.id === picked}
 						onFocus={() => onPick(lamp.id)}
 						onPointerDown={(event) => {
 							event.stopPropagation();
+
+							if (event.button !== 0 || !event.isPrimary) {
+								return;
+							}
+
 							event.currentTarget.setPointerCapture(event.pointerId);
 							held.current = { id: lamp.id, off: sub([x, y], pointerAt(event)), made: null };
 							onPick(lamp.id);

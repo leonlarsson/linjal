@@ -1,7 +1,8 @@
 import type { RefObject } from "react";
 
 import { ALL_EXAMPLES, FAMILY_TABS, type ILookedFor } from "#/editor/examples/exampleList";
-import { Button, Hint, LabeledSwitch, SearchField, Tabs } from "#/ui/kit";
+import { LabeledSwitch, SearchField, Tabs } from "#/ui/kit";
+import { NoneFound } from "#/ui/shell/NoneFound";
 
 import styles from "./ExampleFilters.module.css";
 
@@ -51,9 +52,5 @@ export const ExampleFilters = ({
 
 /** In place of the examples where none is found, with the way back to all of them. */
 export const NoExampleFound = ({ onChange }: Pick<IExampleFiltersProps, "onChange">) => (
-	<div className={styles.none}>
-		<Hint>No examples match.</Hint>
-
-		<Button onClick={() => onChange(ALL_EXAMPLES)}>Show all examples</Button>
-	</div>
+	<NoneFound things="examples" onShowAll={() => onChange(ALL_EXAMPLES)} />
 );

@@ -1,0 +1,35 @@
+.fields {
+	display: grid;
+	flex: 1;
+	grid-auto-columns: minmax(0, 1fr);
+	grid-auto-flow: column;
+	gap: 20px;
+	min-width: 0;
+}
+
+/* Short words, and as much of the track as there's room for. */
+.fields > div {
+	--label-width: 38px;
+}
+
+/* Over the whole track, the room its handle keeps at either end too. */
+.colors {
+	position: absolute;
+	inset: 0 calc(-1 * var(--thumb-inset));
+	border-radius: var(--radius-sm);
+	pointer-events: none;
+}
+
+/* Two and two, so there's more left to see of the picture. */
+@media (max-width: 539px) {
+	.fields {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-auto-flow: row;
+		gap: 6px 12px;
+	}
+
+	.fields > div {
+		--label-width: 34px;
+		--row-gap: 6px;
+	}
+}
