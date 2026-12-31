@@ -1,4 +1,4 @@
-import { APP_NAME, APP_URL } from "./app";
+import { APP_NAME, APP_URL, GRADIENTS_ARE_LISTED } from "./app";
 
 /** Between a page's name and the app's in its title: a spaced dash, not a dot. */
 const TITLE_SEPARATOR = " — ";
@@ -163,6 +163,15 @@ export const pageHead = ({
 	};
 };
 
+/** The same head for a page that search engines are to leave out. */
+export const leftOutOfSearch = (head: ReturnType<typeof pageHead>) => ({
+	...head,
+	meta: [...head.meta, { name: "robots", content: "noindex, nofollow" }],
+});
+
+const gradientPageHead = (said: IPageHead) =>
+	GRADIENTS_ARE_LISTED ? pageHead(said) : leftOutOfSearch(pageHead(said));
+
 /** What the overprint page says of itself. */
 export const overprintHead = () =>
 	pageHead({
@@ -201,7 +210,7 @@ const GRADIENTS_PREVIEW_IMAGE: IPreviewImage = {
 
 /** What the gradients' start page says of itself, given how many shapes there are. */
 export const gradientsHead = (shapeCount: number) =>
-	pageHead({
+	gradientPageHead({
 		title: "Gradient generator",
 		description: `A free gradient generator in your browser. ${shapeCount} shapes, such as silk, liquid metal, bubbles and petals. Export as PNG, video, GIF or a web page.`,
 		path: "/gradients",
@@ -209,7 +218,7 @@ export const gradientsHead = (shapeCount: number) =>
 	});
 
 export const gradientEditorHead = () =>
-	pageHead({
+	gradientPageHead({
 		title: "Gradient editor",
 		description:
 			"Make a gradient and drag it any way you like. Change its colors, add glass, mirrors or glow, and export it as PNG, video, GIF or a web page. Free.",

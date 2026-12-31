@@ -3,6 +3,7 @@ import { useEffect } from "react";
 
 import { editorAddress } from "#/editor/keeping/docInHand";
 import { rememberPatternsPlace, type TPatternsAddress } from "#/editor/patterns/patternsPlace";
+import { GRADIENTS_ARE_LISTED } from "#/lib/app";
 
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../kit";
 import { MAKING_PAGES, PLAY_PAGES, type TPlayAddress } from "../patterns/playPages";
@@ -140,20 +141,24 @@ export const PageMenu = ({
 
 					<PatternPageItems at={at} onGoTo={goTo} />
 
-					<MenuSeparator />
+					{(GRADIENTS_ARE_LISTED || at === "/gradients" || at === "/gradients/editor") && (
+						<>
+							<MenuSeparator />
 
-					<MenuItem
-						label="Gradient editor"
-						icon={at === "/gradients/editor" ? "check" : "waves"}
-						description="Make your own"
-						onClick={() => goToGradients("/gradients/editor")}
-					/>
+							<MenuItem
+								label="Gradient editor"
+								icon={at === "/gradients/editor" ? "check" : "waves"}
+								description="Make your own"
+								onClick={() => goToGradients("/gradients/editor")}
+							/>
 
-					<MenuItem
-						label="Gradients start page"
-						icon={at === "/gradients" ? "check" : "grid"}
-						onClick={() => goToGradients("/gradients")}
-					/>
+							<MenuItem
+								label="Gradients start page"
+								icon={at === "/gradients" ? "check" : "grid"}
+								onClick={() => goToGradients("/gradients")}
+							/>
+						</>
+					)}
 				</MenuPopup>
 			</Menu>
 		</nav>

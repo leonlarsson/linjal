@@ -2,6 +2,9 @@
 
 Pictures of flowing color, drawn by the graphics card, to pull into shape by hand.
 
+**They aren't listed yet.** `GRADIENTS_ARE_LISTED` in `lib/app.ts` says whether menus, search engines and what language models read lead to them.
+Once it's on, the site map and the README need them too, and a test says so (`sitemap.test.ts`).
+
 ## What a gradient is
 
 Where: `doc/gradients/`.

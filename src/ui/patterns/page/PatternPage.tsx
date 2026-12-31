@@ -36,6 +36,7 @@ import {
 import { nearStepsOf, pageHistory } from "#/editor/patterns/pictureHistory";
 import { thrownApart } from "#/editor/patterns/randomize";
 import { patternShare, patternSourceOf } from "#/editor/sharing/shares";
+import { GRADIENTS_ARE_LISTED } from "#/lib/app";
 import { forgetHash } from "#/lib/forgetHash";
 import { newSeed } from "#/lib/newSeed";
 import { AboutDialog } from "#/ui/dialogs/AboutDialog";
@@ -396,13 +397,17 @@ const OwnPatternPage = ({
 			...page,
 			onOpen: () => openInPlayPage(address),
 		})),
-		{
-			id: "gradients",
-			name: "Gradients",
-			icon: "waves" as const,
-			takesIn: "Over a gradient in its colors",
-			onOpen: openInGradients,
-		},
+		...(GRADIENTS_ARE_LISTED
+			? [
+					{
+						id: "gradients",
+						name: "Gradients",
+						icon: "waves" as const,
+						takesIn: "Over a gradient in its colors",
+						onOpen: openInGradients,
+					},
+				]
+			: []),
 	].map(({ id, name, icon, takesIn, onOpen }) => (
 		<MenuItem
 			key={id}

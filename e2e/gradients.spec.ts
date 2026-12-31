@@ -1,6 +1,8 @@
 import { readFile } from "node:fs/promises";
 import type { Locator, Page } from "@playwright/test";
 
+import { GRADIENTS_ARE_LISTED } from "../src/lib/app";
+
 import { expect, test } from "./editor";
 
 /** The gradient this browser keeps, or null for none. */
@@ -54,6 +56,41 @@ test("the start page is there without scripts, and each gradient on it opens in 
 	await expect(page).toHaveURL(/\/gradients\/editor/);
 	await expect(page.getByRole("button", { name: "Dahlia" })).toBeVisible();
 	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
+});
+
+test("the gradients are left out of menus and search until they're listed", async ({
+	page,
+	request,
+}) => {
+	for (const address of ["/gradients", "/gradients/editor"]) {
+		const html = await (await request.get(address)).text();
+		expect(html.includes('content="noindex, nofollow"'), address).toBe(!GRADIENTS_ARE_LISTED);
+	}
+
+	for (const address of ["/editor", "/patterns/overprint", "/llms.txt"]) {
+		const text = await (await request.get(address)).text();
+		expect(text.includes("/gradients"), address).toBe(GRADIENTS_ARE_LISTED);
+	}
+
+	await page.goto("/patterns");
+	const pages = page.getByRole("navigation", { name: "Pages" }).getByRole("button");
+	await expect(async () => {
+		await pages.click();
+		await expect(page.getByRole("menuitem", { name: "Patterns start page" })).toBeVisible({
+			timeout: 500,
+		});
+	}).toPass();
+	await expect(page.getByRole("menuitem", { name: "Gradients start page" })).toHaveCount(
+		GRADIENTS_ARE_LISTED ? 1 : 0,
+	);
+	// Whoever has the address finds their way between its pages.
+	await page.goto("/gradients");
+	await expect(async () => {
+		await pages.click();
+		await expect(page.getByRole("menuitem", { name: "Gradient editor" })).toBeVisible({
+			timeout: 500,
+		});
+	}).toPass();
 });
 
 test("the start page's gradient plays on while it's stirred, and each change is undone", async ({
@@ -314,7 +351,16 @@ test("a gradient is seen through a pattern, which goes to Patterns and back", as
 	await expect(page.getByRole("button", { name: /Hexagons/ }).first()).toBeVisible();
 
 	await page.getByRole("button", { name: "More", exact: true }).click();
-	await page.getByRole("menuitem", { name: /Open in Gradients/ }).click();
+	const back = page.getByRole("menuitem", { name: /Open in Gradients/ });
+
+	if (!GRADIENTS_ARE_LISTED) {
+		await expect(page.getByRole("menuitem", { name: /Open in Overprint/ })).toBeVisible();
+		await expect(back).toHaveCount(0);
+
+		return;
+	}
+
+	await back.click();
 	await expect(page).toHaveURL(/gradients\/editor/);
 	// Its own pattern now, as a link, and the first of those to choose from.
 	await expect

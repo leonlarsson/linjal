@@ -22,6 +22,12 @@ export const APP_REPO_URL = "https://github.com/leonlarsson/linjal";
 /** Where it lives, without a slash at the end. Links in previews and for search engines start here. */
 export const APP_URL = "https://linjal.app";
 
+/**
+ * Whether the rest of the app, search engines and what language models read lead to the gradients.
+ * Until then they're only for whoever has the address.
+ */
+export const GRADIENTS_ARE_LISTED: boolean = false;
+
 /** The mark's own green. */
 export const APP_BRAND_COLOR = "#2ff0b4";
 
