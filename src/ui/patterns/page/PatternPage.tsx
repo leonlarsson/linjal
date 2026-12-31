@@ -1,4 +1,3 @@
-import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 
@@ -9,7 +8,6 @@ import { motionAfterThrow, withMovingSkyKept } from "#/doc/patterns/motion/using
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { isRepeating } from "#/doc/patterns/shared/repeats/whyNoRepeat";
 import { notify, notifyUnreadableLink } from "#/editor/asking/toasts";
-import { unlessTyping } from "#/editor/asking/typing";
 import { readSettingsMode, rememberSettingsMode } from "#/editor/commands/patterns";
 import { exampleInHand, PATTERN_EXAMPLES } from "#/editor/examples/patternExamples";
 import { gradientBrought } from "#/editor/gradients/gradientBrought";
@@ -56,6 +54,7 @@ import type { IUndoButtonsProps } from "#/ui/shell/UndoButtons";
 import { useCopiedAddress } from "#/ui/shell/useCopiedAddress";
 import { useStackedLayout } from "#/ui/shell/useMediaQuery";
 
+import { useUndoKeys } from "../../shell/useUndoKeys";
 import { PatternBar } from "../PatternBar";
 import { nameOfPicture, PatternExportMenu } from "../PatternExportMenu";
 import { PatternVariations } from "../PatternVariations";
@@ -226,20 +225,7 @@ const OwnPatternPage = ({
 	};
 	const undoInColumn = isNarrow ? undoButtons : undefined;
 	const hasDialog = useDialogInFront() !== null;
-	const undoKey = unlessTyping(undoButtons.onUndo);
-	const redoKey = unlessTyping(undoButtons.onRedo);
-	useHotkeys(
-		[
-			{ hotkey: "Mod+Z", ...undoKey, options: { ...undoKey.options, meta: { name: "Undo" } } },
-			{
-				hotkey: "Mod+Shift+Z",
-				...redoKey,
-				options: { ...redoKey.options, meta: { name: "Redo" } },
-			},
-			{ hotkey: "Mod+Y", ...redoKey, options: { ...redoKey.options, meta: { name: "Redo" } } },
-		],
-		{ enabled: !hasDialog },
-	);
+	useUndoKeys(undoButtons.onUndo, undoButtons.onRedo, !hasDialog);
 	const changeSettings = (next: TPatternSettings) =>
 		setPicture({
 			...picture,

@@ -33,6 +33,7 @@ import { useHistoryOf } from "../patterns/usePictureHistory";
 import { atRest } from "../shell/atRest";
 import { MessageInPlace } from "../shell/ScreenMessage";
 import { useMediaQuery } from "../shell/useMediaQuery";
+import { useUndoKeys } from "../shell/useUndoKeys";
 
 import { ColorRail } from "./ColorRail";
 import { GradientBar } from "./GradientBar";
@@ -282,25 +283,15 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 		return () => window.removeEventListener("hashchange", arrive);
 	}, []);
 
-	const undoKey = unlessTyping(undo);
-	const redoKey = unlessTyping(redo);
 	const saveKey = () => {
 		if (saveGradient(gradient)) {
 			notify("Gradient saved", "It's under Saved, beside the examples.", "success");
 		}
 	};
 	const hasDialog = useDialogInFront() !== null;
+	useUndoKeys(undo, redo, !hasDialog);
 	useHotkeys(
-		[
-			{ hotkey: "Mod+Z", ...undoKey, options: { ...undoKey.options, meta: { name: "Undo" } } },
-			{
-				hotkey: "Mod+Shift+Z",
-				...redoKey,
-				options: { ...redoKey.options, meta: { name: "Redo" } },
-			},
-			{ hotkey: "Mod+Y", ...redoKey, options: { ...redoKey.options, meta: { name: "Redo" } } },
-			{ hotkey: "Mod+S", callback: saveKey, options: { meta: { name: "Save the gradient" } } },
-		],
+		[{ hotkey: "Mod+S", callback: saveKey, options: { meta: { name: "Save the gradient" } } }],
 		{ enabled: !hasDialog },
 	);
 	const togglePlaying = () => setIsPlaying((plays) => !plays);
