@@ -1,0 +1,130 @@
+import type { TGradient, TGradientShape } from "#/doc/gradients/gradientSchema";
+
+import { BEND } from "./bendShader";
+import { finishOf, finishPartsOf } from "./finishShader";
+import { NEAR } from "./nearShader";
+import { shaderOf } from "./shapes";
+import { COVER } from "./shapes/common";
+
+type TGl = WebGL2RenderingContext;
+
+interface IProgram {
+	program: WebGLProgram;
+	/** Null until it's been compiled, which goes on beside everything else. */
+	places: Map<string, WebGLUniformLocation> | null;
+	shaders: WebGLShader[];
+}
+
+/** One that can be drawn with, and where it's told each thing. */
+export interface IReadyProgram {
+	program: WebGLProgram;
+	places: Map<string, WebGLUniformLocation>;
+}
+
+/** A finish by what it has in it (`finishPartsOf()`). */
+type TFinish = `finish${"" | "+pattern"}${"" | "+depth"}`;
+
+/** Whatever has a shader of its own: each shape, what bends it, and what finishes it. */
+export type TPart = TGradientShape | "bend" | "near" | TFinish;
+
+const isFinish = (part: TPart): part is TFinish => part.startsWith("finish");
+
+/** The least of a finish that all of a gradient's loop can do with. */
+export const finishFor = (gradient: TGradient): TFinish => {
+	const { hasPattern, hasDepth } = finishPartsOf(gradient);
+
+	return `finish${hasPattern ? "+pattern" : ""}${hasDepth ? "+depth" : ""}`;
+};
+
+const sourceOf = (part: TPart) => {
+	if (isFinish(part)) {
+		return finishOf({ hasPattern: part.includes("+pattern"), hasDepth: part.includes("+depth") });
+	}
+
+	return part === "bend" ? BEND : part === "near" ? NEAR : shaderOf(part);
+};
+
+const startProgram = (gl: TGl, source: string): IProgram => {
+	const program = gl.createProgram();
+	const shaders = (
+		[
+			[gl.VERTEX_SHADER, COVER],
+			[gl.FRAGMENT_SHADER, source],
+		] as const
+	).map(([kind, text]) => {
+		const shader = gl.createShader(kind);
+
+		if (!shader) {
+			throw new Error("no shader");
+		}
+
+		gl.shaderSource(shader, text);
+		gl.compileShader(shader);
+		gl.attachShader(program, shader);
+
+		return shader;
+	});
+	gl.linkProgram(program);
+
+	return { program, places: null, shaders };
+};
+
+const finishProgram = (gl: TGl, made: IProgram) => {
+	if (!gl.getProgramParameter(made.program, gl.LINK_STATUS)) {
+		if (gl.isContextLost()) {
+			return null;
+		}
+
+		const why = made.shaders.map((shader) => gl.getShaderInfoLog(shader)).join("\n");
+		throw new Error(`a gradient's shader: ${why || gl.getProgramInfoLog(made.program)}`);
+	}
+
+	const places = new Map<string, WebGLUniformLocation>();
+	const count = gl.getProgramParameter(made.program, gl.ACTIVE_UNIFORMS) as number;
+
+	for (let i = 0; i < count; i++) {
+		const name = gl.getActiveUniform(made.program, i)?.name;
+		const place = name && gl.getUniformLocation(made.program, name);
+
+		if (place) {
+			places.set(name.replace("[0]", ""), place);
+		}
+	}
+
+	made.places = places;
+
+	for (const shader of made.shaders) {
+		gl.deleteShader(shader);
+	}
+
+	made.shaders = [];
+
+	return places;
+};
+
+/** The programs a card holds, each made when it's first asked for. */
+export const createPrograms = (gl: TGl) => {
+	const parallel = gl.getExtension("KHR_parallel_shader_compile");
+	const programs = new Map<TPart, IProgram>();
+
+	/** One of them, or null while it's still being made and nothing waits for it. */
+	return (part: TPart, waits: boolean): IReadyProgram | null => {
+		let made = programs.get(part);
+
+		if (!made) {
+			made = startProgram(gl, sourceOf(part));
+			programs.set(part, made);
+		}
+
+		if (!made.places) {
+			const isDone =
+				!parallel || gl.getProgramParameter(made.program, parallel.COMPLETION_STATUS_KHR);
+
+			if ((!isDone && !waits) || !finishProgram(gl, made)) {
+				return null;
+			}
+		}
+
+		return { program: made.program, places: made.places ?? new Map() };
+	};
+};

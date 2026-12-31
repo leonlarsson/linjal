@@ -7,21 +7,10 @@ import { unitsOf } from "#/doc/gradients/gradientUnits";
 import { lerp, TAU } from "#/lib/math";
 import type { ISize } from "#/lib/size";
 
-import { BEND } from "./bendShader";
-import { finishOf, finishPartsOf } from "./finishShader";
 import { createLattice, LATTICE_SIDE } from "./lattice";
-import { NEAR } from "./nearShader";
 import { createPatternCells } from "./patternCells";
-import { shaderOf } from "./shapes";
-import { COVER } from "./shapes/common";
+import { createPrograms, finishFor, type IReadyProgram, type TPart } from "./programs";
 import { finishUniformsOf, needsBlur, shapeUniformsOf, type TUniforms } from "./uniforms";
-
-interface IProgram {
-	program: WebGLProgram;
-	/** Null until it's been compiled, which goes on beside everything else. */
-	places: Map<string, WebGLUniformLocation> | null;
-	shaders: WebGLShader[];
-}
 
 export interface IGradientView {
 	/** The picture's size in pixels. */
@@ -63,94 +52,14 @@ const nudgeOf = (look: number): [x: number, y: number] => [
 
 type TGl = WebGL2RenderingContext;
 
-/** A finish by what it has in it (`finishPartsOf()`). */
-type TFinish = `finish${"" | "+pattern"}${"" | "+depth"}`;
-
-/** Whatever has a shader of its own: each shape, what bends it, and what finishes it. */
-type TPart = TGradientShape | "bend" | "near" | TFinish;
-
 /** A shape drawn as light, and how large. */
 interface IPicture {
 	texture: WebGLTexture;
 	size: string;
 }
 
-const isFinish = (part: TPart): part is TFinish => part.startsWith("finish");
-
-const finishFor = (gradient: TGradient): TFinish => {
-	const { hasPattern, hasDepth } = finishPartsOf(gradient);
-
-	return `finish${hasPattern ? "+pattern" : ""}${hasDepth ? "+depth" : ""}`;
-};
-
-const sourceOf = (part: TPart) => {
-	if (isFinish(part)) {
-		return finishOf({ hasPattern: part.includes("+pattern"), hasDepth: part.includes("+depth") });
-	}
-
-	return part === "bend" ? BEND : part === "near" ? NEAR : shaderOf(part);
-};
-
 /** Under another name, or the linter takes it for a hook. */
 const use = (gl: TGl, program: WebGLProgram) => gl["useProgram"](program);
-
-const startProgram = (gl: TGl, source: string): IProgram => {
-	const program = gl.createProgram();
-	const shaders = (
-		[
-			[gl.VERTEX_SHADER, COVER],
-			[gl.FRAGMENT_SHADER, source],
-		] as const
-	).map(([kind, text]) => {
-		const shader = gl.createShader(kind);
-
-		if (!shader) {
-			throw new Error("no shader");
-		}
-
-		gl.shaderSource(shader, text);
-		gl.compileShader(shader);
-		gl.attachShader(program, shader);
-
-		return shader;
-	});
-	gl.linkProgram(program);
-
-	return { program, places: null, shaders };
-};
-
-const finishProgram = (gl: TGl, made: IProgram) => {
-	if (!gl.getProgramParameter(made.program, gl.LINK_STATUS)) {
-		if (gl.isContextLost()) {
-			return null;
-		}
-
-		const why = made.shaders.map((shader) => gl.getShaderInfoLog(shader)).join("\n");
-		throw new Error(`a gradient's shader: ${why || gl.getProgramInfoLog(made.program)}`);
-	}
-
-	const places = new Map<string, WebGLUniformLocation>();
-	const count = gl.getProgramParameter(made.program, gl.ACTIVE_UNIFORMS) as number;
-
-	for (let i = 0; i < count; i++) {
-		const name = gl.getActiveUniform(made.program, i)?.name;
-		const place = name && gl.getUniformLocation(made.program, name);
-
-		if (place) {
-			places.set(name.replace("[0]", ""), place);
-		}
-	}
-
-	made.places = places;
-
-	for (const shader of made.shaders) {
-		gl.deleteShader(shader);
-	}
-
-	made.shaders = [];
-
-	return places;
-};
 
 /**
  * Draws gradients on one canvas.
@@ -193,10 +102,9 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
 
 		return {
-			parallel: gl.getExtension("KHR_parallel_shader_compile"),
 			format,
 			kind,
-			programs: new Map<TPart, IProgram>(),
+			programs: createPrograms(gl),
 			ramp: textureOf(gl.LINEAR, gl.CLAMP_TO_EDGE),
 			cells: createPatternCells(gl, () => textureOf(gl.LINEAR, gl.CLAMP_TO_EDGE)),
 			lattice: textureOf(gl.NEAREST, gl.REPEAT),
@@ -220,30 +128,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 
 		return parts;
 	};
-	const programOf = (name: TPart, waits: boolean) => {
-		const { programs, parallel } = partsNow();
-		let made = programs.get(name);
-
-		if (!made) {
-			made = startProgram(gl, sourceOf(name));
-			programs.set(name, made);
-		}
-
-		if (!made.places) {
-			const isDone =
-				!parallel || gl.getProgramParameter(made.program, parallel.COMPLETION_STATUS_KHR);
-
-			if (!isDone && !waits) {
-				return null;
-			}
-
-			if (!finishProgram(gl, made)) {
-				return null;
-			}
-		}
-
-		return { program: made.program, places: made.places ?? new Map() };
-	};
+	const programOf = (part: TPart, waits: boolean) => partsNow().programs(part, waits);
 	const onLost = (event: Event) => {
 		event.preventDefault();
 		parts = null;
@@ -366,7 +251,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		gradient: TGradient,
 		moment: TMoment,
 		{ width, height, time = 0, fineness = 1, colorsBy = 1, waits }: IGradientView,
-		{ program, places }: { program: WebGLProgram; places: Map<string, WebGLUniformLocation> },
+		{ program, places }: IReadyProgram,
 		bentSize: [wide: number, high: number],
 		look: number,
 	) => {
@@ -441,7 +326,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		gradient: TGradient,
 		width: number,
 		height: number,
-		{ program, places }: { program: WebGLProgram; places: Map<string, WebGLUniformLocation> },
+		{ program, places }: IReadyProgram,
 		arrived: number,
 	) => {
 		const { near, buffer, format, kind } = partsNow();
@@ -471,8 +356,8 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 	const drawFinish = (
 		gradient: TGradient,
 		{ width, height, time = 0, gaze = gazeAt(time) }: IGradientView,
-		{ program, places }: { program: WebGLProgram; places: Map<string, WebGLUniformLocation> },
-		near: { program: WebGLProgram; places: Map<string, WebGLUniformLocation> } | null,
+		{ program, places }: IReadyProgram,
+		near: IReadyProgram | null,
 		before: IPicture | null,
 		arrived: number,
 	) => {
