@@ -16,6 +16,7 @@ import {
 } from "#/lib/math";
 
 import { effectIn, withEffect } from "./effects";
+import { THROWN_EFFECTS, withThrownEffect } from "./effectThrows";
 import { turnedRound } from "./gradientStops";
 import { recolored, thrownAgain, withShape } from "./gradientThrows";
 import { MEETING_LIST, reseeded, secondOf, withSecondAs } from "./secondShape";
@@ -47,11 +48,17 @@ const withSeed = (gradient: TGradient, chance: TChance): TGradient => {
 const STEPS: ((gradient: TGradient, chance: TChance) => IVariation)[] = [
 	(gradient, chance) => ({ change: "Shuffled", gradient: withSeed(gradient, chance) }),
 	(gradient, chance) => {
-		const others = OVER_IT.filter((kind) => !effectIn(gradient, kind));
-		const kind = others[Math.floor(chance() * others.length)];
+		const others = [
+			...OVER_IT.map((kind) => ({ kind, add: () => withEffect(gradient, kind) })),
+			...THROWN_EFFECTS.filter(({ on }) => on.includes(gradient.shape)).map((one) => ({
+				kind: one.kind,
+				add: () => withThrownEffect(gradient, one, chance),
+			})),
+		].filter(({ kind }) => !effectIn(gradient, kind));
+		const other = others.at(Math.floor(chance() * others.length));
 
-		return kind
-			? { change: gradientEffectOf(kind).name, gradient: withEffect(gradient, kind) }
+		return other
+			? { change: gradientEffectOf(other.kind).name, gradient: other.add() }
 			: { change: "Without effects", gradient: { ...gradient, effects: [] } };
 	},
 	(gradient, chance) => ({

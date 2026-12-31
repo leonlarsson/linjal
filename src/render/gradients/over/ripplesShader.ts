@@ -52,7 +52,7 @@ void main() {
 	}
 
 	// What's hardly a wave bends nothing, or every line under it would tremble.
-	vec2 there = q - slope * min(length(slope) * 1.6, 1.0) * wide * 0.24 * vec2(1.0, 1.0 / flat_);
+	vec2 there = q - slope * min(length(slope) * 1.6, 1.0) * wide * 0.15 * vec2(1.0, 1.0 / flat_);
 	vec3 c = seen(there, 0.0);
 	float bright = 1.0 - unlit;
 	// The side away from the light is darker, and the other shines in the gradient's own colors.

@@ -17,6 +17,7 @@ import { newSeed } from "#/lib/newSeed";
 
 import { arranged, oneOf } from "./arranged";
 import { withEffect } from "./effects";
+import { THROWN_EFFECTS, withThrownEffect } from "./effectThrows";
 import { stirredBy } from "./marbling";
 import { SHAPES_IN_PAIRS, withPickedPair } from "./pickedPairs";
 import { PICKED_THROWS } from "./pickedThrows";
@@ -303,6 +304,13 @@ const EXTRAS: IExtra[] = [
 			withEffect(gradient, "depth", { amount: round(lerp(0.35, 0.7, chance()), 2) }),
 	},
 	{ on: SHAPES_IN_PAIRS, often: 2, add: withPickedPair },
+	...THROWN_EFFECTS.map(
+		(one): IExtra => ({
+			on: one.on,
+			often: one.often,
+			add: (gradient, chance) => withThrownEffect(gradient, one, chance),
+		}),
+	),
 ];
 
 /** How often there's nothing over it, beside those. */
