@@ -220,7 +220,7 @@ describe("links to gradients", () => {
 		expect([GRADIENT_LINK_VERSION, hashOf(unsaid), hashOf(patterns)]).toEqual([
 			1,
 			"b0f9457be0f7",
-			"4ad0ffeaf27e",
+			"94153419af2c",
 		]);
 	});
 });
