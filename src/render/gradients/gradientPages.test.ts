@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { withKept } from "#/editor/gradients/gradientStops";
 import { loopThrough } from "#/editor/gradients/loop";
 import { READY_GRADIENTS } from "#/editor/gradients/readyGradients";
 import { withSecondShape } from "#/editor/gradients/secondShape";
+import { labOf, lightOfLab } from "#/lib/color";
 
 import { gradientCode } from "./gradientPages";
 import type { IPlayedGradient } from "./playPage";
@@ -36,5 +38,23 @@ describe("a gradient as a web page", () => {
 		expect(playedIn(code).all[0].second).toBeDefined();
 		expect(code.length - plain.length).toBeGreaterThan(5000);
 		expect(plain).not.toContain("pageMeetings");
+	});
+
+	it("has the color that's kept at every hour, when it goes by the clock", async () => {
+		const own = { ...readyOne("low-orbit"), followsDay: true };
+		const { id, color } = own.colors[3];
+		const { day } = playedIn(await gradientCode(withKept(own, id, true), { isStirred: false }));
+		const light = lightOfLab(labOf(color));
+		const nearestIn = (ramp: number[]) =>
+			Math.min(
+				...Array.from({ length: ramp.length / 3 }, (_, i) =>
+					Math.hypot(...light.map((value, channel) => ramp[i * 3 + channel] - value)),
+				),
+			);
+		expect(day).toHaveLength(9);
+
+		for (const { ramp } of day ?? []) {
+			expect(nearestIn(ramp)).toBeLessThan(0.02);
+		}
 	});
 });
