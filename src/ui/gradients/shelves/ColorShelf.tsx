@@ -81,7 +81,12 @@ export const ColorShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 						Space evenly
 					</Button>
 
-					<FromPicture size="sm" variant="ghost" onPicture={(picture) => void takeFrom(picture)} />
+					<FromPicture
+						label="Colors from a picture…"
+						size="sm"
+						variant="ghost"
+						onPicture={(picture) => void takeFrom(picture)}
+					/>
 				</div>
 
 				<DayField gradient={gradient} onChange={onChange} />
