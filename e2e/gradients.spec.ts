@@ -1,7 +1,11 @@
 import { readFile } from "node:fs/promises";
 import type { Locator, Page } from "@playwright/test";
 
-import { GRADIENTS_ARE_LISTED } from "../src/lib/app";
+import {
+	GRADIENTS_ARE_LISTED,
+	GRADIENTS_CAN_BE_SHARED,
+	GRADIENTS_CAN_HAVE_TEXT,
+} from "../src/lib/app";
 
 import { expect, test } from "./editor";
 
@@ -56,6 +60,9 @@ test("the start page is there without scripts, and each gradient on it opens in 
 	await expect(page).toHaveURL(/\/gradients\/editor/);
 	await expect(page.getByRole("button", { name: "Dahlia" })).toBeVisible();
 	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Copy link" })).toBeEnabled({
+		enabled: GRADIENTS_CAN_BE_SHARED,
+	});
 });
 
 test("the gradients are left out of menus and search until they're listed", async ({
@@ -410,7 +417,7 @@ test("the preview of a video and of a GIF plays, and stops when it's paused", as
 });
 
 test("a gradient is exported in many shapes at once, without those left out", async ({ page }) => {
-	await page.goto("/gradients/editor#hello");
+	await page.goto("/gradients/editor#lilac-hills");
 	await page.getByRole("button", { name: "Export", exact: true }).click();
 	const dialog = page.getByRole("dialog", { name: "Export" });
 	await dialog.getByRole("tab", { name: "Set" }).click();
@@ -426,11 +433,11 @@ test("a gradient is exported in many shapes at once, without those left out", as
 	const download = page.waitForEvent("download");
 	await dialog.getByRole("button", { name: "Export 2 pictures" }).click();
 	const file = await download;
-	expect(file.suggestedFilename()).toBe("Hello.zip");
+	expect(file.suggestedFilename()).toBe("Lilac-hills.zip");
 	const zip = (await readFile(await file.path())).toString("latin1");
-	expect(zip).toContain("Hello-Banner-1500x500.png");
-	expect(zip).toContain("Hello-Link-preview-1200x630.png");
-	expect(zip).not.toContain("Hello-Square");
+	expect(zip).toContain("Lilac-hills-Banner-1500x500.png");
+	expect(zip).toContain("Lilac-hills-Link-preview-1200x630.png");
+	expect(zip).not.toContain("Lilac-hills-Square");
 });
 
 test("a gradient is saved and found again, and has the whole screen to itself", async ({
@@ -558,6 +565,7 @@ test("a ribbon is drawn by hand and by the keyboard, and joined where it comes b
 });
 
 test("a word is written as it's typed, and over one that's there", async ({ page }) => {
+	test.skip(!GRADIENTS_CAN_HAVE_TEXT, "Text can't be written yet");
 	await page.goto("/gradients/editor#incense");
 	const textsNow = async () =>
 		((await kept(page))?.ribbons ?? []).map(({ text }: { text?: string }) => text);

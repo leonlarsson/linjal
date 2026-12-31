@@ -28,6 +28,12 @@ export const APP_URL = "https://linjal.app";
  */
 export const GRADIENTS_ARE_LISTED: boolean = false;
 
+/** Whether the link of a gradient can be copied. One that's opened works either way. */
+export const GRADIENTS_CAN_BE_SHARED: boolean = false;
+
+/** Whether text can be written in a gradient. One that has some is drawn with it either way. */
+export const GRADIENTS_CAN_HAVE_TEXT: boolean = false;
+
 /** The mark's own green. */
 export const APP_BRAND_COLOR = "#2ff0b4";
 

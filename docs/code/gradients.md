@@ -4,6 +4,7 @@ Pictures of flowing color, drawn by the graphics card, to pull into shape by han
 
 **They aren't listed yet.** `GRADIENTS_ARE_LISTED` in `lib/app.ts` says whether menus, search engines and what language models read lead to them.
 Once it's on, the site map and the README need them too, and a test says so (`sitemap.test.ts`).
+Beside it are `GRADIENTS_CAN_BE_SHARED`, for Copy link, and `GRADIENTS_CAN_HAVE_TEXT`, for writing in one. Both are off for now; links that are opened and text that's there work either way.
 
 ## What a gradient is
 
