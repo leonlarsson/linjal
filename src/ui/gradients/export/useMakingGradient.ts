@@ -6,7 +6,7 @@ import { nameOfGradient } from "#/editor/gradients/readyGradients";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import { sizeInWords } from "#/lib/size";
 import type { TVideoQuality } from "#/render/exports/formats";
-import { gradientLoop, gradientPicture } from "#/render/gradients/gradientFiles";
+import { gradientLoop, gradientPicture, type ISongPart } from "#/render/gradients/gradientFiles";
 import { gradientCode, gradientWebPage, type IWebOptions } from "#/render/gradients/gradientPages";
 
 import { useDone } from "../../kit";
@@ -28,6 +28,7 @@ interface IVideoWanted {
 	quality: TVideoQuality;
 	rate: number;
 	loops: number;
+	part?: ISongPart;
 }
 
 interface IGifWanted {

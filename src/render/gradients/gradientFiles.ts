@@ -1,5 +1,6 @@
 import { allInLoop } from "#/doc/gradients/gradientLoop";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
+import { heardBy } from "#/doc/gradients/gradientSound";
 import { newDoc } from "#/doc/makers";
 import type { ISize } from "#/lib/size";
 
@@ -19,6 +20,7 @@ import type { TVideoQuality } from "../exports/formats";
 import { createGradientEngine } from "./engine";
 import { gradientStudio } from "./gradientStudio";
 import { bringPatternMaps } from "./patternMaps";
+import { type ISong, partOfSong } from "./song";
 
 /** The most pixels a browser draws in WebGL, which is 8K: 7680 × 4320. */
 const MOST_PIXELS = 7680 * 4320;
@@ -82,11 +84,22 @@ export const gradientPicture = async (
 	throw new Error("no gradient");
 };
 
+/** The part of a song a film is made of, and how strongly the gradient moves to it. */
+export interface ISongPart {
+	song: ISong;
+	strength: number;
+	/** In seconds. */
+	start: number;
+	seconds: number;
+}
+
 interface ILoopOptions {
 	scale: number;
 	quality?: TVideoQuality;
 	framesPerSecond: number;
 	loops?: number;
+	/** Moves to a song, for as long as its part is, in place of the loop. */
+	part?: ISongPart;
 	onProgress?: (share: number) => void;
 	signal?: AbortSignal;
 }
@@ -95,7 +108,7 @@ interface ILoopOptions {
 export const gradientLoop = async (
 	format: "video" | "gif",
 	gradient: TGradient,
-	{ signal, ...wanted }: ILoopOptions,
+	{ signal, part, ...wanted }: ILoopOptions,
 ) => {
 	const engine = createGradientEngine(document.createElement("canvas"));
 
@@ -109,10 +122,12 @@ export const gradientLoop = async (
 	const drawn = (time: number, by: number) => {
 		kept.width = Math.max(Math.round(width * by), 1);
 		kept.height = Math.max(Math.round(height * by), 1);
-		const isDrawn = engine.draw(gradient, {
+		const heard = part && heardBy(gradient, part.song.sound, part.start + time, part.strength);
+		const isDrawn = engine.draw(heard?.gradient ?? gradient, {
 			width: kept.width,
 			height: kept.height,
-			time: (time / loopSeconds) % 1,
+			time: heard?.time ?? (time / loopSeconds) % 1,
+			swells: heard?.swells,
 			looks: FRAME_LOOKS,
 			waits: true,
 		});
@@ -175,8 +190,9 @@ export const gradientLoop = async (
 		engine.holdPattern(one, size);
 	}
 
-	const options = { format, time: 0, signal, ...wanted };
-	const span = { start: 0, end: loopSeconds };
+	const sound = part && partOfSong(part.song.audio, part.start, part.seconds);
+	const options = { format, time: 0, signal, sound, ...wanted };
+	const span = { start: 0, end: part?.seconds ?? loopSeconds };
 
 	try {
 		return await (format === "gif" ? exportGif : exportVideo)(doc, span, options, frames);

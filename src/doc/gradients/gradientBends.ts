@@ -10,6 +10,9 @@ export const STEP_NUMBERS = 8;
 /** The most steps all the bends of a gradient are drawn in. */
 export const MOST_STEPS = 1024;
 
+/** The kind of a step no hand makes: a wave that goes out from a place, as a beat of a song sends one. */
+export const RIPPLE = BEND_KINDS.length;
+
 /** How long a step of a stir is against its reach: longer, and what's stirred would tear. */
 const STEP_LENGTH = 0.3;
 

@@ -1,6 +1,7 @@
 import { gazeAt, looksDeep, type TGaze } from "#/doc/gradients/gradientGaze";
 import { countInLoop } from "#/doc/gradients/gradientLoop";
 import { MOST_SPOTS, type TGradient, type TGradientSpot } from "#/doc/gradients/gradientSchema";
+import type { IHeard } from "#/doc/gradients/gradientSound";
 import { spotsOf } from "#/doc/gradients/gradientSpots";
 import { prefersCalm } from "#/lib/calm";
 import { clamp, lerp, mod } from "#/lib/math";
@@ -98,6 +99,10 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 	let time = 0;
 	let isPlaying = false;
 	let isHeld = false;
+	/** What a song makes of the gradient just now, for one that moves to a song. */
+	let hear: ((gradient: TGradient) => IHeard) | null = null;
+	/** The moment last drawn, or none when that one has to be drawn anew. */
+	let drawnTime = -1;
 	/** Where whoever moves the pointer wants to look from, and where they do so far. */
 	let wantedGaze: TGaze = [0, 0];
 	let gaze: TGaze = [0, 0];
@@ -209,7 +214,15 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		arrived = prefersCalm() ? 1 : Math.min(arrived + ms / BECOMES_MS, 1);
 		const by = prefersCalm() ? 1 : 1 - Math.exp(-ms / GLIDE_MS);
 		const isThere = [glide(by), bends.goOn(ms, isHeld, by), arrived === 1].every(Boolean);
-		const isMoving = !isThere || isPlaying || isHeld || comesBack;
+		const seen = { ...(shown ?? target), bends: bends.now() };
+		const heard = hear?.(seen);
+
+		if (heard) {
+			({ time } = heard);
+		}
+
+		const isMoving = !isThere || isPlaying || isHeld || comesBack || time !== drawnTime;
+		drawnTime = time;
 		const isLooking = !lookRound(ms);
 		const pixels = Math.min(
 			Math.min(window.devicePixelRatio || 1, 2),
@@ -240,21 +253,19 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		}
 
 		const [x, y] = gazeAt(time);
-		const isDrawn = engine.draw(
-			{ ...(shown ?? target), bends: bends.now() },
-			{
-				width,
-				height,
-				time,
-				fineness: isMoving ? fineness : 1,
-				// Looked at from elsewhere the picture itself is the same: once it's smooth it's not drawn again.
-				looks: looked < LOOKS ? 1 : 0,
-				hasLooked: looked,
-				gaze: [clamp(x + gaze[0], -1, 1), clamp(y + gaze[1], -1, 1)],
-				arrived: arrived * arrived * (3 - 2 * arrived),
-				colorsBy: prefersCalm() ? 1 : 1 - Math.exp(-ms / COLORS_MS),
-			},
-		);
+		const isDrawn = engine.draw(heard?.gradient ?? seen, {
+			width,
+			height,
+			time,
+			swells: heard?.swells,
+			fineness: isMoving ? fineness : 1,
+			// Looked at from elsewhere the picture itself is the same: once it's smooth it's not drawn again.
+			looks: looked < LOOKS ? 1 : 0,
+			hasLooked: looked,
+			gaze: [clamp(x + gaze[0], -1, 1), clamp(y + gaze[1], -1, 1)],
+			arrived: arrived * arrived * (3 - 2 * arrived),
+			colorsBy: prefersCalm() ? 1 : 1 - Math.exp(-ms / COLORS_MS),
+		});
 
 		if (isDrawn) {
 			for (const told of onDrawn) {
@@ -359,6 +370,16 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		/** Goes back to where the loop begins, which is where a mesh has its colors where they were put. */
 		comeBack: () => {
 			comesBack = true;
+			start();
+		},
+		/** Moves to a song from now on, by what that makes of a gradient, or to its own loop again. */
+		hear: (how: ((gradient: TGradient) => IHeard) | null) => {
+			if (hear && !how) {
+				time = 0;
+			}
+
+			hear = how;
+			drawnTime = -1;
 			start();
 		},
 		goTo: (share: number) => {

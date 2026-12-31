@@ -41,6 +41,8 @@ import { ColorRail } from "./ColorRail";
 import { GradientBar } from "./GradientBar";
 import { GradientTop } from "./GradientTop";
 import type { TGradientShelf } from "./shelves/shelves";
+import { SongBar } from "./song/SongBar";
+import { useSong } from "./song/useSong";
 import { FullScreenBar } from "./stage/FullScreenBar";
 import { GradientStage } from "./stage/GradientStage";
 import { LoopStrip } from "./stage/LoopStrip";
@@ -179,6 +181,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	const { bends } = tool === "place" ? spotsInHand(gradient) : gradient;
 	const picked = bends.some(({ id }) => id === pickedNow) ? pickedNow : null;
 	const [isPlaying, setIsPlaying] = useState(false);
+	const song = useSong(isPlaying, setIsPlaying);
 	const [shelf, setShelf] = useState<TGradientShelf | null>(null);
 	const [showsVariations, setShowsVariations] = useState(false);
 	const [isAboutOpen, setIsAboutOpen] = useState(false);
@@ -322,7 +325,9 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 		{ conflictBehavior: "allow" },
 	);
 
-	const { isDropping, dropHandlers } = usePictureDrop(gradient, setPicture);
+	const { isDropping, dropHandlers } = usePictureDrop(gradient, setPicture, (file) => {
+		void song.take(file);
+	});
 	const isAsLinked = linked !== null && gradientToLink(linked) === gradientToLink(gradient);
 	const tint = tintOf(gradient);
 
@@ -338,6 +343,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 					<GradientTop
 						gradient={gradient}
 						timeNow={() => live.current?.timeNow() ?? 0}
+						song={song}
 						steps={{ canUndo: !!undoneTo, canRedo: !!redoneTo, onUndo: undo, onRedo: redo }}
 						back={linked && { isThere: isAsLinked, onBack: () => setPicture(linked) }}
 						onAbout={() => setIsAboutOpen(true)}
@@ -384,6 +390,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 								picked={pickedNow}
 								onPick={pick}
 								isPlaying={isPlaying}
+								hear={song.hear}
 								// A hand is on one of them, so the loop can't go on to the next, nor a color sway from it.
 								onHeld={() =>
 									(gradient.others.length > 0 || tool === "place") && setIsPlaying(false)
@@ -448,6 +455,16 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 										isPlaying={isPlaying}
 										onPlay={togglePlaying}
 										onFullScreen={enter}
+										onSong={(file) => void song.take(file)}
+										isOpeningSong={song.isOpening}
+										song={
+											<SongBar
+												song={song}
+												gradient={gradient}
+												isPlaying={isPlaying}
+												onGoTo={() => live.current?.goTo(0)}
+											/>
+										}
 										hint={
 											hasPulled || tool !== "pull"
 												? null

@@ -8,10 +8,12 @@ import type { IUndoButtonsProps } from "../shell/UndoButtons";
 import { useCopiedAddress } from "../shell/useCopiedAddress";
 
 import { GradientExport } from "./export/GradientExport";
+import type { TSongInHand } from "./song/useSong";
 
 interface IGradientTopProps {
 	gradient: TGradient;
 	timeNow: () => number;
+	song?: TSongInHand;
 	steps: IUndoButtonsProps;
 	back: { isThere: boolean; onBack: () => void } | null;
 	onAbout: () => void;
@@ -23,6 +25,7 @@ interface IGradientTopProps {
 export const GradientTop = ({
 	gradient,
 	timeNow,
+	song,
 	steps,
 	back,
 	onAbout,
@@ -58,7 +61,9 @@ export const GradientTop = ({
 				icon: "grid",
 				onClick: () => void openInPatterns(),
 			}}
-			exportMenu={(look) => <GradientExport gradient={gradient} timeNow={timeNow} {...look} />}
+			exportMenu={(look) => (
+				<GradientExport gradient={gradient} timeNow={timeNow} song={song} {...look} />
+			)}
 			onAbout={onAbout}
 		/>
 	);

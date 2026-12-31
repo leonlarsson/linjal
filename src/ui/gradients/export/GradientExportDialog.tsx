@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { hundredths } from "#/lib/math";
 import { mostLoopsOf } from "#/render/exports/exportLoops";
@@ -13,6 +15,7 @@ import { QUALITY_HINT } from "../../export/exportWords";
 import { Dialog, NumberField, SelectField, TabPanel, Tabs } from "../../kit";
 import { SupportLink } from "../../shell/SupportLink";
 import { SmallGradient } from "../SmallGradient";
+import type { TSongInHand } from "../song/useSong";
 
 import {
 	type IGradientSize,
@@ -21,6 +24,7 @@ import {
 	sizeAt,
 	type TMovingFormat,
 } from "./gradientSizes";
+import { songPartOf, songPartsOf, type TSongPart } from "./songParts";
 import { useMakingGradient } from "./useMakingGradient";
 
 import styles from "./GradientExportDialog.module.css";
@@ -71,7 +75,13 @@ export interface IGradientExportChoices {
 		kind: (typeof PICTURE_KINDS)[number]["value"];
 		quality: TFileQuality;
 	};
-	video: { size: string; quality: TVideoQuality; rate: number; loops: number };
+	video: {
+		size: string;
+		quality: TVideoQuality;
+		rate: number;
+		loops: number;
+		songPart: TSongPart;
+	};
 	gif: { size: string; quality: TFileQuality; rate: number };
 	page: { cursor: (typeof CURSORS)[number]["value"] };
 }
@@ -79,7 +89,7 @@ export interface IGradientExportChoices {
 export const FIRST_CHOICES: IGradientExportChoices = {
 	format: "picture",
 	picture: { size: "2", kind: "png", quality: "highest" },
-	video: { size: "1920", quality: "highest", rate: 60, loops: 1 },
+	video: { size: "1920", quality: "highest", rate: 60, loops: 1, songPart: "whole" },
 	gif: { size: "480", quality: "highest", rate: 20 },
 	page: { cursor: "stirs" },
 };
@@ -126,6 +136,7 @@ interface IGradientExportDialogProps {
 	gradient: TGradient;
 	/** How far round its loop it's shown, 0 to 1: a still one is made as it's seen. */
 	time: number;
+	song?: TSongInHand;
 	choices: IGradientExportChoices;
 	onChoose: (choices: IGradientExportChoices) => void;
 	onClose: () => void;
@@ -135,6 +146,7 @@ interface IGradientExportDialogProps {
 export const GradientExportDialog = ({
 	gradient,
 	time,
+	song,
 	choices,
 	onChoose,
 	onClose,
@@ -152,13 +164,24 @@ export const GradientExportDialog = ({
 	];
 	const pictureKind = PICTURE_KINDS.find(({ value }) => value === picture.kind)?.label;
 	const loops = Math.min(video.loops, mostLoopsOf(loopSeconds));
+	const inHand = song?.inHand;
+	const [start] = useState(() => inHand?.player.secondsNow() ?? 0);
+	const part = inHand
+		? {
+				...songPartOf(video.songPart, start, inHand.song.sound.seconds),
+				song: inHand.song,
+				strength: song.strength,
+			}
+		: undefined;
+	const filmSeconds = part?.seconds ?? loopSeconds * loops;
 	const making = useMakingGradient(gradient, time, onClose);
 	const { progress, isBusy, isCopied, isCopying } = making;
 	const isWithoutVideo = !canExportVideo();
 	const save = () =>
 		({
 			picture: () => making.savePicture({ ...picture, scale: pictureSize.scale }),
-			video: () => making.saveVideo({ ...video, loops, scale: videoSize.scale }),
+			video: () =>
+				making.saveVideo({ ...video, part, loops: part ? 1 : loops, scale: videoSize.scale }),
 			gif: () => making.saveGif({ ...gif, scale: gifSize.scale }),
 			page: () => making.savePage(webOptions),
 		})[format]();
@@ -166,7 +189,7 @@ export const GradientExportDialog = ({
 	const factsOf = {
 		picture: [],
 		video: [
-			`${Math.round(loopSeconds * video.rate) * loops} frames at ${video.rate} fps, ${hundredths(loopSeconds * loops)} s`,
+			`${Math.round(filmSeconds * video.rate)} frames at ${video.rate} fps, ${hundredths(filmSeconds)} s`,
 		],
 		gif: [
 			`${Math.round(loopSeconds * gif.rate)} frames at ${gif.rate} fps, ${loopSeconds} s, repeats forever`,
@@ -289,17 +312,28 @@ export const GradientExportDialog = ({
 										onChange={(rate) => onChoose({ ...choices, video: { ...video, rate } })}
 									/>
 
-									<NumberField
-										label="Loops"
-										value={loops}
-										min={1}
-										max={mostLoopsOf(loopSeconds)}
-										step={1}
-										settles
-										onChange={(next) =>
-											onChoose({ ...choices, video: { ...video, loops: Math.round(next) } })
-										}
-									/>
+									{inHand ? (
+										<SelectField
+											label="Song"
+											value={video.songPart}
+											options={songPartsOf(start, inHand.song.sound.seconds)}
+											onChange={(songPart) =>
+												onChoose({ ...choices, video: { ...video, songPart } })
+											}
+										/>
+									) : (
+										<NumberField
+											label="Loops"
+											value={loops}
+											min={1}
+											max={mostLoopsOf(loopSeconds)}
+											step={1}
+											settles
+											onChange={(next) =>
+												onChoose({ ...choices, video: { ...video, loops: Math.round(next) } })
+											}
+										/>
+									)}
 								</>
 							)}
 

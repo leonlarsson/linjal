@@ -1,4 +1,4 @@
-import { STEP_NUMBERS } from "#/doc/gradients/gradientBends";
+import { MOST_STEPS, STEP_NUMBERS } from "#/doc/gradients/gradientBends";
 import { gazeAt, hasDepth, nearSizeOf, type TGaze } from "#/doc/gradients/gradientGaze";
 import { gradientBetween, momentAt, stepsAt, type TMoment } from "#/doc/gradients/gradientLoop";
 import { RAMP_LENGTH, rampOf } from "#/doc/gradients/gradientRamp";
@@ -32,9 +32,17 @@ export interface IGradientView {
 	arrived?: number;
 	/** Where one with depth is looked at from; without it, from where its loop has gone round to. */
 	gaze?: TGaze;
+	/** What a song does to it just now, after all that hands did, as `bendSteps()` has it. */
+	swells?: number[];
 	/** How much of the way from the colors last drawn to these it goes, 0 to 1. */
 	colorsBy?: number;
 }
+
+/** The steps of what was done to a gradient, and those of a song after them. */
+const withSwells = (steps: Float32Array<ArrayBuffer>, swells: number[]) =>
+	swells.length === 0
+		? steps
+		: new Float32Array([...steps, ...swells].slice(-MOST_STEPS * STEP_NUMBERS));
 
 /** The most pixels a shape is drawn in at once, whatever the picture's size; more for a file. */
 const MOST_SHAPE_PIXELS = 20_000_000;
@@ -466,7 +474,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			const { hasLooked = 0 } = view;
 			// Without light past white, colors are too coarse to be averaged.
 			const looks = format === gl.RGBA16F ? (view.looks ?? 1) : 1;
-			const steps = stepsAt(gradient, time, moment);
+			const steps = withSwells(stepsAt(gradient, time, moment), view.swells ?? []);
 
 			for (let look = hasLooked; look < hasLooked + looks; look++) {
 				const bentSize = drawBent(steps, { ...view, width, height }, look);

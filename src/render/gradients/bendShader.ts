@@ -1,3 +1,4 @@
+import { RIPPLE } from "#/doc/gradients/gradientBends";
 import { BEND_KINDS } from "#/doc/gradients/gradientSchema";
 
 /** What's added to a drop's tone, so it's told from a place. */
@@ -67,6 +68,11 @@ void main() {
 			}
 			// All it pushed aside is still there, closer together.
 			q = ends.xy + from * sqrt(1.0 - 1.0 / far);
+		} else if (kind == ${RIPPLE}) {
+			vec2 from = q - ends.xy;
+			float far = length(from);
+			float off = (far - ends.z) / way.x;
+			q -= from / max(far, 1e-4) * ends.w * exp(-off * off) * smoothstep(0.0, way.x, far);
 		} else {
 			vec2 from = q - ends.zw;
 			// A long pull takes more along, or the picture would fold over itself.

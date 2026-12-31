@@ -169,6 +169,17 @@ The picture alone, still in hand and still played, filling whatever shape the sc
 The gradient keeps its own size meanwhile, so nothing of it is a step to undo.
 An iPhone gives no page the whole screen, so there it fills the window.
 
+### To a song
+
+Where: `doc/gradients/gradientSound.ts`, `render/gradients/song.ts`, `ui/gradients/song/`.
+
+A song is read where it is and never leaves the browser. It's no part of the gradient, its link or its undo.
+`soundOf()` hears it once, all of it: how loud its low, middle and high parts are a hundred times a second, and each beat.
+`heardBy()` makes of that what the gradient is at any second of it, so what plays, a still and a film are the same picture.
+Low sounds make it larger and lighter, high ones give it a film of color, and it moves faster the louder it is.
+Each beat swells it somewhere and sends a wave out from there. Those are steps of a bend no hand can make (`RIPPLE`), after all the others.
+A video of it has the song's sound, in whichever of AAC and Opus the browser can write.
+
 ### Saved ones
 
 Where: `editor/gradients/savedGradients.ts`, `ui/gradients/shelves/ReadyShelf.tsx`.

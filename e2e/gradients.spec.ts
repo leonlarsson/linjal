@@ -279,3 +279,56 @@ test("a gradient is saved and found again, and has the whole screen to itself", 
 	await page.getByRole("button", { name: "Undo" }).last().click();
 	await expect(page.getByRole("button", { name: "Saved 1" })).toBeEnabled();
 });
+
+/** A song of a few seconds with a beat twice a second, as a file. */
+const songFile = (seconds: number) => {
+	const rate = 8000;
+	const samples = Buffer.alloc(44 + seconds * rate * 2);
+	samples.write("RIFF", 0);
+	samples.writeUInt32LE(samples.length - 8, 4);
+	samples.write("WAVEfmt ", 8);
+	samples.writeUInt32LE(16, 16);
+	samples.writeUInt16LE(1, 20);
+	samples.writeUInt16LE(1, 22);
+	samples.writeUInt32LE(rate, 24);
+	samples.writeUInt32LE(rate * 2, 28);
+	samples.writeUInt16LE(2, 32);
+	samples.writeUInt16LE(16, 34);
+	samples.write("data", 36);
+	samples.writeUInt32LE(samples.length - 44, 40);
+
+	for (let i = 0; i < seconds * rate; i++) {
+		const time = (i / rate) % 0.5;
+		const wave = Math.sin(2 * Math.PI * 60 * time) * Math.exp(-time * 12);
+		samples.writeInt16LE(Math.round(wave * 30000), 44 + i * 2);
+	}
+
+	return { name: "Two steps.wav", mimeType: "audio/wav", buffer: samples };
+};
+
+test("a gradient moves to a song, still until it's played, and is itself again without it", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
+	const before = await settled(page, 300, 300);
+	const chooser = page.waitForEvent("filechooser");
+	await page.getByRole("button", { name: "Move to a song…" }).click();
+	await (await chooser).setFiles(songFile(6));
+
+	const song = page.getByRole("slider", { name: "Song" });
+	await expect(song).toHaveAttribute("aria-valuetext", "0:00");
+	await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
+	await song.press("ArrowRight");
+	await expect(song).toHaveAttribute("aria-valuetext", "0:02");
+	expect((await settled(page, 300, 300)).equals(before)).toBe(false);
+
+	await page.getByRole("button", { name: "Export", exact: true }).click();
+	await page.getByRole("tab", { name: "Video" }).click();
+	await expect(page.getByRole("combobox", { name: "Song" })).toHaveText("All of it (0:06)");
+	await page.getByRole("button", { name: "Cancel" }).click();
+
+	await page.getByRole("button", { name: "Remove Two steps" }).click();
+	await expect(song).toHaveCount(0);
+	expect((await settled(page, 300, 300)).equals(before)).toBe(true);
+});

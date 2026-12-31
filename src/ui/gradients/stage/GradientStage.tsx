@@ -3,6 +3,7 @@ import { type PointerEvent, type RefObject, useEffect, useRef, useState } from "
 
 import { looksDeep } from "#/doc/gradients/gradientGaze";
 import type { TBendKind, TGradient } from "#/doc/gradients/gradientSchema";
+import type { IHeard } from "#/doc/gradients/gradientSound";
 import { placeIn, unitsOf } from "#/doc/gradients/gradientUnits";
 import { notify } from "#/editor/asking/toasts";
 import { hotkeyWhen } from "#/editor/asking/typing";
@@ -52,6 +53,8 @@ interface IGradientStageProps {
 	picked: string | null;
 	onPick: (id: string | null) => void;
 	isPlaying: boolean;
+	/** What a song makes of it just now, for one that moves to a song. */
+	hear?: ((gradient: TGradient) => IHeard) | null;
 	/** A hand is on it. */
 	onHeld?: () => void;
 	/** On a page that scrolls: only to be pulled, with no marks, and the wheel is the page's. */
@@ -77,6 +80,7 @@ export const GradientStage = ({
 	picked: pickedNow,
 	onPick,
 	isPlaying,
+	hear = null,
 	onHeld,
 	isBare = false,
 	hasMarks = !isBare,
@@ -130,6 +134,7 @@ export const GradientStage = ({
 	useEffect(() => live.current?.show(draft ? wholeOf(draft) : whole), [draft, whole]);
 	useEffect(() => live.current?.hold(isHeld), [isHeld]);
 	useEffect(() => live.current?.play(isPlaying), [isPlaying]);
+	useEffect(() => live.current?.hear(isPlacing ? null : hear), [hear, isPlacing]);
 	useEffect(() => {
 		if (isPlacing && !isPlaying) {
 			live.current?.comeBack();
