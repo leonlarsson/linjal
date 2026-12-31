@@ -102,6 +102,8 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 	let isHeld = false;
 	/** What a song makes of the gradient just now, for one that moves to a song. */
 	let hear: ((gradient: TGradient) => IHeard) | null = null;
+	/** Whether hands are on the one in hand while its song is stopped: that one is then shown, not the song's. */
+	let isBesideSong = false;
 	/** The moment last drawn, or none when that one has to be drawn anew. */
 	let drawnTime = -1;
 	/** Where whoever moves the pointer wants to look from, and where they do so far. */
@@ -206,6 +208,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		}
 
 		if (comesBack && !isPlaying) {
+			isBesideSong = true;
 			const way = time > 0.5 ? 1 - time : -time;
 			time += way * (prefersCalm() ? 1 : 1 - Math.exp(-ms / COMES_BACK_MS));
 			comesBack = Math.abs(way) > 0.001;
@@ -216,7 +219,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		const by = prefersCalm() ? 1 : 1 - Math.exp(-ms / GLIDE_MS);
 		const isThere = [glide(by), bends.goOn(ms, isHeld, by), arrived === 1].every(Boolean);
 		const seen = { ...(shown ?? target), bends: bends.now() };
-		const heard = hear?.(seen);
+		const heard = isBesideSong ? null : hear?.(seen);
 
 		if (heard) {
 			({ time } = heard);
@@ -368,6 +371,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		play: (plays: boolean) => {
 			isPlaying = plays;
 			comesBack &&= !plays;
+			isBesideSong &&= !plays;
 			start();
 		},
 		/** Goes back to where the loop begins, which is where a mesh has its colors where they were put. */
@@ -382,11 +386,14 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			}
 
 			hear = how;
+			isBesideSong = false;
+			comesBack = false;
 			drawnTime = -1;
 			start();
 		},
 		goTo: (share: number) => {
 			time = share;
+			isBesideSong = false;
 			start();
 		},
 		timeNow: () => time,
@@ -400,6 +407,8 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			};
 		},
 		close: () => {
+			// What's still on its way then finds nothing to draw.
+			target = null;
 			cancelAnimationFrame(frame);
 			canvas.removeEventListener("webglcontextrestored", onBack);
 			engine.close();
