@@ -233,6 +233,8 @@ Light that's added takes its color from the gradient's own (`toneAt()`), so it's
 Places are in the picture's own units, and are moved over it by hand and by the keyboard, as lamps are.
 In a loop they go to where the next gradient has them, and each that only one of them has comes or goes by its `strength`.
 
+Randomize and Variations bring them now and then, only on the shapes each is good on and within settings picked by eye (`editor/gradients/effectThrows.ts`).
+
 ### Trails
 
 Where: `doc/gradients/gradientTrails.ts`, `render/gradients/trails.ts`, `render/gradients/trailShader.ts`.
