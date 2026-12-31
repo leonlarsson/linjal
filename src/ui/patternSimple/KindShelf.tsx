@@ -5,8 +5,8 @@ import type { TPatternKind } from "#/doc/patterns/kinds/kindTypes";
 import { kindsFound } from "#/editor/patterns/kindSearch";
 
 import { PictureTile, SearchField } from "../kit";
-import { NoKindFound } from "../patterns/NoKindFound";
 import { kindPictureOf } from "../patternsHome/pictures";
+import { NoneFound } from "../shell/NoneFound";
 
 import styles from "./KindShelf.module.css";
 import shelves from "./Shelves.module.css";
@@ -81,7 +81,7 @@ export const KindShelf = ({ id, kind, onPick }: IKindShelfProps) => {
 						</PictureTile>
 					))}
 
-					{found.length === 0 && <NoKindFound onShowAll={() => search("")} />}
+					{found.length === 0 && <NoneFound things="kinds" onShowAll={() => search("")} />}
 				</fieldset>
 			</div>
 		</div>

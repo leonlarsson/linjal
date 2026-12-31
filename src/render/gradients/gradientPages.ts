@@ -1,33 +1,52 @@
-import { bendSteps, stepsUpTo } from "#/doc/gradients/gradientBends";
-import { allInLoop, alongLoop, gradientBetween } from "#/doc/gradients/gradientLoop";
+import { bendSteps } from "#/doc/gradients/gradientBends";
+import { isLit } from "#/doc/gradients/gradientGaze";
+import { allInLoop, gradientBetween, swaysOf, zooms } from "#/doc/gradients/gradientLoop";
 import { rampOf } from "#/doc/gradients/gradientRamp";
-import type { TGradient } from "#/doc/gradients/gradientSchema";
+import { areSameRibbons, MOST_PLACES, ribbonPlaces } from "#/doc/gradients/gradientRibbons";
+import type { TGradient, TGradientRibbon } from "#/doc/gradients/gradientSchema";
+import { trailOf } from "#/doc/gradients/gradientTrails";
+import { wovenOrder } from "#/doc/gradients/gradientWeave";
+import { strokesOf } from "#/doc/gradients/gradientWords";
+import type { TVec } from "#/lib/math";
 
 import { BEND } from "./bendShader";
-import { FINISH } from "./finishShader";
-import { createLattice, LATTICE_SIDE } from "./lattice";
+import { finishOf, finishPartsOf } from "./finishShader";
+import { LAMPS } from "./lampShader";
+import { LATTICE_SIDE } from "./lattice";
+import { NEAR } from "./nearShader";
+import { packedPatternMap } from "./patternMaps";
 import { type IPlayedGradient, playPage } from "./playPage";
+import { PLAY_PAGE_PARTS, RIBBON_PARTS } from "./playPageParts";
+import { RIBBON_CLOTH, RIBBON_PIECES } from "./ribbonShader";
 import { shaderOf } from "./shapes";
 import { COVER } from "./shapes/common";
-import { finishUniformsOf, isGlowing, shapeUniformsOf, type TUniforms } from "./uniforms";
+import { TRAIL, TRAILED } from "./trailShader";
+import {
+	finishUniformsOf,
+	needsBlur,
+	ribbonUniformsOf,
+	shapeUniformsOf,
+	type TUniforms,
+} from "./uniforms";
 
 /** How many moments of the way from one gradient to the next are written down. */
 const MOMENTS = 9;
 
 const shortOf = (value: number, parts: number) => Math.round(value * parts) / parts;
 
-/** What the shaders are told on the way from one to the next, but for what stays as it is. */
+/** What the shaders are told on the way from one to the next, but for what stays as the first has it. */
 const wayTo = (from: TGradient, to: TGradient) => {
 	const moments = Array.from({ length: MOMENTS }, (_, i) => {
 		const one = gradientBetween(from, to, i / (MOMENTS - 1));
 
 		return { shape: shapeUniformsOf(one), finish: finishUniformsOf(one) };
 	});
+	const own = { shape: shapeUniformsOf(from), finish: finishUniformsOf(from) };
 	const changing = (part: "shape" | "finish") => {
 		const listOf = (told: TUniforms, name: string) => told[name].values.join();
 
-		return Object.keys(moments[0][part]).filter((name) =>
-			moments.some((moment) => listOf(moment[part], name) !== listOf(moments[0][part], name)),
+		return Object.keys(own[part]).filter((name) =>
+			moments.some((moment) => listOf(moment[part], name) !== listOf(own[part], name)),
 		);
 	};
 	const names = { shape: changing("shape"), finish: changing("finish") };
@@ -42,6 +61,24 @@ const wayTo = (from: TGradient, to: TGradient) => {
 	}));
 };
 
+const playedRibbons = (ribbons: TGradientRibbon[], next: TGradientRibbon[]) => {
+	const ways = strokesOf(ribbons);
+	const { lengths } = ribbonPlaces(ways, MOST_PLACES, wovenOrder);
+
+	return {
+		ways: ways.map((way) => ({
+			...way,
+			path: way.path.map(([x, y]): TVec => [shortOf(x, 1e4), shortOf(y, 1e4)]),
+			width: shortOf(way.width, 1e4),
+		})),
+		looks: ribbonUniformsOf(ribbons, lengths, 1),
+		areSameNext: areSameRibbons(ribbons, next),
+	};
+};
+
+/** How wide a picture a pattern on a web page is drawn finely enough for, in pixels. */
+const MAP_ALONG = 960;
+
 /** How far a visitor's cursor stirs a gradient on a web page, in the picture's own units. */
 const VISITOR_REACH = 0.36;
 
@@ -51,47 +88,70 @@ export interface IWebOptions {
 }
 
 /** A gradient as a canvas and a script that plays it there, to paste into any page. */
-export const gradientCode = (gradient: TGradient, { isStirred }: IWebOptions) => {
+export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptions) => {
 	const all = allInLoop(gradient);
 	const shapes = [...new Set(all.map(({ shape }) => shape))];
+	const parts = finishPartsOf(gradient);
+	const hasRibbons = all.some(({ ribbons }) => ribbons.length > 0);
+	const maps = await Promise.all(all.map((one) => packedPatternMap(one, MAP_ALONG)));
 	const played: IPlayedGradient = {
 		cover: COVER,
 		bend: BEND,
 		rewind: gradient.rewind,
+		zoom: zooms(gradient) ? gradient.zoom : 0,
 		stirReach: isStirred ? VISITOR_REACH : 0,
 		shapes: shapes.map(shaderOf),
-		finish: FINISH,
+		finish: finishOf(parts),
 		side: LATTICE_SIDE,
 		loopSeconds: gradient.loopSeconds,
-		glows: all.some(isGlowing),
+		sways: swaysOf(gradient),
+		blurs: all.some(needsBlur),
+		near: parts.hasDepth ? NEAR : null,
+		lamps: all.some(isLit) ? LAMPS : null,
+		trails: all.some((one) => trailOf(one) > 0) ? [TRAIL, TRAILED] : null,
+		ribbons: hasRibbons ? [RIBBON_PIECES, RIBBON_CLOTH] : null,
 		all: all.map((one, i) => ({
 			shape: shapes.indexOf(one.shape),
 			seed: one.seed,
+			map: maps[i],
 			ramp: Array.from(rampOf(one))
 				.filter((_, at) => at % 4 !== 3)
 				.map((value) => shortOf(value, 1e4)),
 			steps: Array.from(bendSteps(one.bends), (value) => shortOf(value, 1e5)),
 			shapeUniforms: shapeUniformsOf(one),
 			finishUniforms: finishUniformsOf(one),
+			ribbons:
+				one.ribbons.length > 0
+					? playedRibbons(one.ribbons, all[(i + 1) % all.length].ribbons)
+					: null,
 			way: all.length > 1 ? wayTo(one, all[(i + 1) % all.length]) : [],
 		})),
 	};
+
+	const written = (some: Record<string, (...args: never[]) => unknown>) =>
+		Object.entries(some)
+			.map(([name, part]) => `${name}: ${part.toString()}`)
+			.join(",\n");
+	const partsWritten = [
+		written(PLAY_PAGE_PARTS),
+		...(hasRibbons ? [`ribbons: { ${written(RIBBON_PARTS)} }`] : []),
+	];
 
 	return `<canvas style="display: block; width: 100%; height: 100%"></canvas>
 <script>
 (() => {
 const gradient = ${JSON.stringify(played).replace(/</g, "\\u003c")};
-const latticeOf = ${createLattice.toString()};
-const stepsOf = ${stepsUpTo.toString()};
-const alongOf = ${alongLoop.toString()};
+const parts = { ${partsWritten.join(",\n")} };
 const play = ${playPage.toString()};
-play(document.currentScript.previousElementSibling, gradient, latticeOf, stepsOf, alongOf);
+const canvas = document.currentScript.previousElementSibling;
+const start = () => play(canvas, gradient, parts, start);
+start();
 })();
 </script>`;
 };
 
 /** A gradient as a web page of its own that plays it, with all it takes in the one file. */
-export const gradientWebPage = (gradient: TGradient, name: string, options: IWebOptions) => {
+export const gradientWebPage = async (gradient: TGradient, name: string, options: IWebOptions) => {
 	const page = `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
@@ -100,7 +160,7 @@ export const gradientWebPage = (gradient: TGradient, name: string, options: IWeb
 <style>
 	html, body { height: 100%; margin: 0; background: ${gradient.colors[0].color.slice(0, 7)}; }
 </style>
-${gradientCode(gradient, options)}
+${await gradientCode(gradient, options)}
 </html>
 `;
 

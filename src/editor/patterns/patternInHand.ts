@@ -1,7 +1,6 @@
-import { PATTERN_IN_HAND_KEY } from "#/lib/patternArrival";
-
 import { type ITabSteps, readTabSteps } from "../keeping/tabSteps";
 
+import { lastPatternLink } from "./lastPattern";
 import { type IPatternPicture, patternFromLink } from "./patternLink";
 import { pageHistory, startHistory } from "./pictureHistory";
 
@@ -9,29 +8,6 @@ import { pageHistory, startHistory } from "./pictureHistory";
  * The pattern in hand, which the generator and the patterns' start page share.
  * It needs nothing of the editor, so a page the server sends can ask for it.
  */
-
-/**
- * Keeps the pattern in hand, as its link.
- * The page's address stays clean, so this is what a reload or a later visit opens on.
- */
-export const rememberPattern = (link: string) => {
-	try {
-		window.localStorage.setItem(PATTERN_IN_HAND_KEY, link);
-	} catch {
-		// A browser that keeps nothing opens the page on a new pattern instead.
-	}
-};
-
-/** The pattern last in hand, as its link (what follows a `#`), or "" for none. */
-export const lastPatternLink = () => {
-	try {
-		const link = window.localStorage.getItem(PATTERN_IN_HAND_KEY) ?? "";
-
-		return /^[\w-]+$/.test(link) ? link : "";
-	} catch {
-		return "";
-	}
-};
 
 /** What's in hand now with the steps to it, or null for someone who has no pattern here yet. */
 export const patternInHand = (fallback: IPatternPicture): ITabSteps | null => {

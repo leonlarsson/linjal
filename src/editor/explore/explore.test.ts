@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { variationAt } from "#/doc/patterns/variations";
 
 import { PATTERN_EXAMPLES, pictureOfExample } from "../examples/patternExamples";
-import { heldOfLink, patternToLink, pictureOfHeld } from "../patterns/patternLink";
+import { heldOfLink } from "../patterns/heldLink";
+import { patternToLink, pictureOfHeld } from "../patterns/patternLink";
 
 import {
 	type ITrail,

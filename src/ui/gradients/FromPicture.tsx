@@ -1,0 +1,24 @@
+import { type ComponentProps, useRef } from "react";
+
+import { Button } from "../kit";
+
+import { FileInput } from "./FileInput";
+
+interface IFromPictureProps extends Pick<ComponentProps<typeof Button>, "size" | "variant"> {
+	onPicture: (picture: File) => void;
+}
+
+/** Asks for a picture to take something from. */
+export const FromPicture = ({ onPicture, ...button }: IFromPictureProps) => {
+	const input = useRef<HTMLInputElement>(null);
+
+	return (
+		<>
+			<Button {...button} icon="image" onClick={() => input.current?.click()}>
+				From a picture…
+			</Button>
+
+			<FileInput ref={input} accept="image/*" onFile={onPicture} />
+		</>
+	);
+};

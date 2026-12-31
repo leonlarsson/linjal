@@ -1,16 +1,19 @@
-import type { PointerEvent } from "react";
+import { type CSSProperties, type PointerEvent, useState } from "react";
 
 import { wayOf } from "#/doc/gradients/gradientBends";
+import { colorAt } from "#/doc/gradients/gradientRamp";
 import type { TGradient, TGradientBend } from "#/doc/gradients/gradientSchema";
 import { pixelsOf, unitsOf } from "#/doc/gradients/gradientUnits";
 import { add, angleOf, degToRad, lerpVec, sub, type TVec } from "#/lib/math";
 
 import { type IPictureBox, KNOB_FAR, type TBendPart } from "./useHands";
 
-import styles from "./BendMarks.module.css";
+import styles from "./Marks.module.css";
 
 interface IBendMarksProps {
 	gradient: TGradient;
+	/** What each of them is called. */
+	name: string;
 	box: IPictureBox;
 	picked: string | null;
 	isShown: boolean;
@@ -78,9 +81,20 @@ const Ring = ({ at: [x, y], radius }: { at: TVec; radius: number }) => (
 );
 
 /** What the hand has done to the picture, as marks to take hold of again. */
-export const BendMarks = ({ gradient, box, picked, isShown, onTake, onPick }: IBendMarksProps) => {
+export const BendMarks = ({
+	gradient,
+	name,
+	box,
+	picked,
+	isShown,
+	onTake,
+	onPick,
+}: IBendMarksProps) => {
+	/** The one the pointer is on, which shows its reach before it's picked. */
+	const [pointedAt, setPointedAt] = useState<string | null>(null);
 	const all = gradient.bends.map((bend) => ({ bend, marks: marksOf(bend, box) }));
 	const inHand = all.find(({ bend }) => bend.id === picked);
+	const pointed = all.find(({ bend }) => bend.id === pointedAt && bend.id !== picked);
 
 	return (
 		<div
@@ -90,7 +104,7 @@ export const BendMarks = ({ gradient, box, picked, isShown, onTake, onPick }: IB
 		>
 			<svg className={styles.lines} aria-hidden="true">
 				{all.map(({ bend, marks: { from, line } }) => (
-					<g key={bend.id} data-picked={bend.id === picked || undefined}>
+					<g key={bend.id}>
 						<path className={styles.under} d={line} />
 
 						<path className={styles.over} d={line} />
@@ -110,6 +124,10 @@ export const BendMarks = ({ gradient, box, picked, isShown, onTake, onPick }: IB
 
 				{inHand && inHand.bend.kind !== "comb" && (
 					<Ring at={inHand.marks.to} radius={inHand.marks.reach} />
+				)}
+
+				{pointed && pointed.bend.kind !== "comb" && (
+					<Ring at={pointed.marks.to} radius={pointed.marks.reach} />
 				)}
 
 				{inHand && hasKnob(inHand.bend) && (
@@ -152,12 +170,19 @@ export const BendMarks = ({ gradient, box, picked, isShown, onTake, onPick }: IB
 					key={bend.id}
 					type="button"
 					className={styles.place}
-					style={placed(marks.to)}
+					style={
+						{
+							...placed(marks.to),
+							"--own": bend.kind === "drop" ? colorAt(gradient, bend.tone) : undefined,
+						} as CSSProperties
+					}
 					data-bend={bend.id}
-					aria-label={`Bend ${i + 1} of ${all.length}`}
-					aria-description="Arrow keys pull it, [ and ] change its reach, comma and period turn it, minus and equals size it, Delete takes it away."
+					aria-label={`${name} ${i + 1} of ${all.length}`}
+					aria-description="Arrow keys pull it, [ and ] change its reach, comma and period turn it, minus and equals size it, Delete removes it."
 					aria-pressed={bend.id === picked}
 					onFocus={() => onPick(bend.id)}
+					onPointerEnter={() => setPointedAt(bend.id)}
+					onPointerLeave={() => setPointedAt(null)}
 					onPointerDown={(event) => onTake(event, "place", bend.id)}
 				/>
 			))}
