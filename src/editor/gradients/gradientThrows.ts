@@ -53,6 +53,7 @@ const CARRIES_PLAIN: TGradientShape[] = [
 	"cellophane",
 	"cocoon",
 	"delta",
+	"lens",
 ];
 /** How often those are in one hue. */
 const PLAIN = 0.2;
@@ -64,6 +65,7 @@ const CARRIES_PALE: TGradientShape[] = [
 	"nacre",
 	"cellophane",
 	"cocoon",
+	"lens",
 ];
 /** Any color can lie beside any other in these, and the darkest beside the lightest is a gray smudge. */
 const WITHOUT_DARKEST: TGradientShape[] = ["mesh", "bloom"];

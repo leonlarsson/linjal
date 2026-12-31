@@ -589,6 +589,22 @@ export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
 		starts: { sway: 0.35 },
 	},
 	{
+		id: "lens",
+		name: "Lens",
+		line: "Light thrown through thick glass",
+		throws: {
+			size: [0.7, 1.5],
+			turn: [-180, 180],
+			softness: [0.1, 0.7],
+			folds: [0.25, 0.9],
+			detail: [0.15, 0.9],
+			light: [0.4, 0.9],
+			grain: [0, 0.12],
+		},
+		suits: ["deep", "full", "pale"],
+		names: { softness: "Blur", folds: "Bend", detail: "Split colors", light: "Glow" },
+	},
+	{
 		id: "crystal",
 		name: "Crystal",
 		isExtra: true,

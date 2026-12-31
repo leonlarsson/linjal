@@ -25,6 +25,7 @@ import { GLOBE } from "./globe";
 import { HAZE } from "./haze";
 import { INK } from "./ink";
 import { type TChanceAt, withKnown } from "./known";
+import { LENS } from "./lens";
 import { MERCURY } from "./mercury";
 import { MESH } from "./mesh";
 import { NACRE } from "./nacre";
@@ -90,6 +91,7 @@ const SHAPES: Record<TGradientShape, string> = {
 	cellophane: CELLOPHANE,
 	cocoon: COCOON,
 	delta: DELTA,
+	lens: LENS,
 };
 
 /** What stays in its place as a shape zooms, for one that has no middle of its own. */
