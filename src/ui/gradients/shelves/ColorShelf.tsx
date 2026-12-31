@@ -11,6 +11,7 @@ import {
 } from "#/editor/gradients/gradientStops";
 
 import { Button, PictureTile, Segmented } from "../../kit";
+import { CopyColors } from "../CopyColors";
 import { FromPicture } from "../FromPicture";
 import { SmallGradient } from "../SmallGradient";
 import { notifyNoColors } from "../usePictureDrop";
@@ -90,6 +91,8 @@ export const ColorShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 						variant="ghost"
 						onPicture={(picture) => void takeFrom(picture)}
 					/>
+
+					<CopyColors gradient={gradient} />
 				</div>
 
 				<DayField gradient={gradient} onChange={onChange} />
