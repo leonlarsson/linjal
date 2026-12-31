@@ -49,6 +49,8 @@ interface IGradientStageProps {
 	picked: string | null;
 	onPick: (id: string | null) => void;
 	isPlaying: boolean;
+	/** A hand is on it. */
+	onHeld?: () => void;
 	/** On a page that scrolls: only to be pulled, with no marks, and the wheel is the page's. */
 	isBare?: boolean;
 	/** The first of it is on the page. */
@@ -70,6 +72,7 @@ export const GradientStage = ({
 	picked: pickedNow,
 	onPick,
 	isPlaying,
+	onHeld,
 	isBare = false,
 	onShown,
 	onRefused,
@@ -140,6 +143,10 @@ export const GradientStage = ({
 		onHeld: (held) => {
 			setIsHeld(held);
 			seen();
+
+			if (held) {
+				onHeld?.();
+			}
 		},
 		onFull: sayFull,
 		onAt: setAt,
@@ -341,7 +348,7 @@ export const GradientStage = ({
 					gradient={shown}
 					box={box}
 					picked={picked}
-					isShown={isNear || isHeld}
+					isShown={isHeld || (isNear && !(isPlaying && gradient.others.length > 0))}
 					onTake={take}
 					onPick={onPick}
 				/>

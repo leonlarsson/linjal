@@ -1,26 +1,37 @@
-import type { rewound } from "#/doc/gradients/gradientBends";
+import type { stepsUpTo } from "#/doc/gradients/gradientBends";
+import type { alongLoop } from "#/doc/gradients/gradientLoop";
 
 import type { createLattice } from "./lattice";
 import type { TUniforms } from "./uniforms";
 
+/** One gradient of those a page plays. */
+interface IPlayedOne {
+	/** Which of the shapes' shaders it's drawn by. */
+	shape: number;
+	seed: number;
+	/** Its colors from dark to light, three numbers each. */
+	ramp: number[];
+	/** All that was done to it, by `bendSteps()`; none where nothing was. */
+	steps: number[];
+	shapeUniforms: TUniforms;
+	finishUniforms: TUniforms;
+	/** What changes on its way to the next, at so many moments an even step apart. */
+	way: { shape: Record<string, number[]>; finish: Record<string, number[]> }[];
+}
+
 export interface IPlayedGradient {
 	cover: string;
-	/** What bends it, and all that was done to it, by `bendSteps()`; no steps where nothing was. */
 	bend: string;
-	steps: number[];
 	rewind: number;
 	/** How far a visitor's cursor stirs it, in the picture's own units; 0 for not at all. */
 	stirReach: number;
-	shape: string;
+	shapes: string[];
 	finish: string;
-	ramp: number[];
 	side: number;
-	seed: number;
-	sway: number;
 	loopSeconds: number;
-	shapeUniforms: TUniforms;
-	finishUniforms: TUniforms;
 	glows: boolean;
+	/** All the loop goes through, in turn. */
+	all: IPlayedOne[];
 }
 
 /**
@@ -31,7 +42,8 @@ export const playPage = (
 	canvas: HTMLCanvasElement,
 	played: IPlayedGradient,
 	latticeOf: typeof createLattice,
-	rewoundOf: typeof rewound,
+	stepsOf: typeof stepsUpTo,
+	alongOf: typeof alongLoop,
 ) => {
 	const gl = canvas.getContext("webgl2", { alpha: false, antialias: false });
 
@@ -43,7 +55,7 @@ export const playPage = (
 	const use = (program: WebGLProgram) => gl["useProgram"](program);
 	const canLight = gl.getExtension("EXT_color_buffer_float") !== null;
 	const lattice = latticeOf(played.side);
-	const programs = [played.shape, played.finish, played.bend].map((source) => {
+	const programs = [played.finish, played.bend, ...played.shapes].map((source) => {
 		const program = gl.createProgram();
 
 		for (const [kind, text] of [
@@ -63,17 +75,19 @@ export const playPage = (
 
 		return program;
 	});
-	const textures = [0, 1, 2, 3, 4].map((unit) => {
+	// The colors, the noise, the picture, the bends, what they come to, and the picture that's leaving.
+	const textures = [0, 1, 2, 3, 4, 5].map((unit) => {
 		const texture = gl.createTexture();
-		const filter = unit === 0 || unit === 2 ? gl.LINEAR : gl.NEAREST;
-		const wrap = unit === 1 ? gl.REPEAT : unit === 2 ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE;
+		const isPicture = unit === 2 || unit === 5;
+		const filter = unit === 0 || isPicture ? gl.LINEAR : gl.NEAREST;
+		const wrap = unit === 1 ? gl.REPEAT : isPicture ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE;
 		gl.activeTexture(gl.TEXTURE0 + unit);
 		gl.bindTexture(gl.TEXTURE_2D, texture);
 		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
 		gl.texParameteri(
 			gl.TEXTURE_2D,
 			gl.TEXTURE_MIN_FILTER,
-			unit === 2 && played.glows ? gl.LINEAR_MIPMAP_LINEAR : filter,
+			isPicture && played.glows ? gl.LINEAR_MIPMAP_LINEAR : filter,
 		);
 		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
 		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
@@ -95,25 +109,63 @@ export const playPage = (
 			}
 		}
 	};
-	const [shape, finish, bend] = programs;
-	const ramp = new Float32Array(played.ramp);
-	gl.activeTexture(gl.TEXTURE0);
-	gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, ramp.length / 4, 1, 0, gl.RGBA, gl.FLOAT, ramp);
-	use(shape);
-	tell(shape, {
-		...played.shapeUniforms,
-		ramp: { by: "whole", values: [0] },
-		lattice: { by: "whole", values: [1] },
-		bent: { by: "whole", values: [4] },
-	});
+	const [finish, bend, ...shapes] = programs;
+
+	for (const shape of shapes) {
+		use(shape);
+		tell(shape, {
+			ramp: { by: "whole", values: [0] },
+			lattice: { by: "whole", values: [1] },
+			bent: { by: "whole", values: [4] },
+		});
+	}
+
 	use(finish);
 	tell(finish, {
-		...played.finishUniforms,
 		ramp: { by: "whole", values: [0] },
 		scene: { by: "whole", values: [2] },
-		before: { by: "whole", values: [2] },
-		arrived: { by: 1, values: [1] },
+		before: { by: "whole", values: [5] },
 	});
+	const { all } = played;
+	const between = (from: number, to: number, by: number) => from + (to - from) * by;
+	/** What the shaders are told some of the way from one to the next. */
+	const toldOf = (which: number, by: number, part: "shape" | "finish"): TUniforms => {
+		const one = all[which];
+		const told = { ...(part === "shape" ? one.shapeUniforms : one.finishUniforms) };
+
+		if (by > 0) {
+			const along = by * (one.way.length - 1);
+			const at = Math.min(Math.floor(along), one.way.length - 2);
+			const [before, after] = [one.way[at][part], one.way[at + 1][part]];
+
+			for (const name of Object.keys(before)) {
+				told[name] = {
+					...told[name],
+					values: before[name].map((value, i) => between(value, after[name][i], along - at)),
+				};
+			}
+		}
+
+		return told;
+	};
+	let rampFor = "";
+	const setRamp = (which: number, by: number) => {
+		if (rampFor === `${which}:${by}`) {
+			return;
+		}
+
+		rampFor = `${which}:${by}`;
+		const [from, to] = [all[which].ramp, all[(which + 1) % all.length].ramp];
+		const count = from.length / 3;
+		const ramp = new Float32Array(count * 4).fill(1);
+
+		for (let i = 0; i < from.length; i++) {
+			ramp[Math.floor(i / 3) * 4 + (i % 3)] = between(from[i], to[i], by);
+		}
+
+		gl.activeTexture(gl.TEXTURE0);
+		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, count, 1, 0, gl.RGBA, gl.FLOAT, ramp);
+	};
 	const buffer = gl.createFramebuffer();
 	const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 	let size = "";
@@ -121,7 +173,10 @@ export const playPage = (
 		whole: { by: 2, values: [w, h] },
 		unit: { by: 1, values: [Math.sqrt(w * h) / 2.6] },
 	});
-	const ownSteps = new Float32Array(played.steps);
+	const ownSteps = all.map(({ steps }) => new Float32Array(steps));
+	const isBent = ownSteps.some(({ length }) => length > 0);
+	/** Whether what was done to it changes as it plays. */
+	const isBending = isBent && (all.length > 1 || played.rewind > 0);
 	/** What the visitor's cursor did lately: from where to where, and when. */
 	let stirs: { from: number[]; to: number[]; born: number }[] = [];
 	let cursor: number[] | null = null;
@@ -157,8 +212,11 @@ export const playPage = (
 		});
 	}
 
-	const stepsAt = (time: number, now: number) => {
-		const own = rewoundOf(ownSteps, played.rewind, time);
+	const stepsAt = (time: number, which: number, by: number, now: number) => {
+		const next = by > 0 ? stepsOf(ownSteps[(which + 1) % all.length], by) : [];
+		const rewound =
+			all.length > 1 ? by : played.rewind * (0.5 - 0.5 * Math.cos(time * Math.PI * 2));
+		const own = [...stepsOf(ownSteps[which], 1 - rewound), ...next];
 		stirs = stirs.filter(({ born }) => Math.exp((born - now) / settles) > least);
 		const stirred = stirs.flatMap(({ from, to, born }) => {
 			const share = Math.min(Math.exp((born - now) / settles), 1);
@@ -187,7 +245,7 @@ export const playPage = (
 
 		bentFor = steps;
 		// Where nothing changes it it's worked out once, which any card has time for.
-		const by = stirs.length > 0 || played.rewind > 0 ? fineness : 1;
+		const by = stirs.length > 0 || isBending ? fineness : 1;
 		const [wide, high] = [width, height].map((side) => Math.max(Math.round(side * by), 2));
 		const count = steps.length / 8;
 		gl.activeTexture(gl.TEXTURE3);
@@ -209,8 +267,11 @@ export const playPage = (
 			stepCount: { by: "whole", values: [count] },
 		});
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
-		use(shape);
-		tell(shape, { bentSize: { by: 2, values: [wide, high] } });
+
+		for (const shape of shapes) {
+			use(shape);
+			tell(shape, { bentSize: { by: 2, values: [wide, high] } });
+		}
 	};
 	let isSeen = true;
 	new IntersectionObserver(([entry]) => {
@@ -235,33 +296,42 @@ export const playPage = (
 		const width = Math.max(Math.round(canvas.clientWidth * sharp), 1);
 		const height = Math.max(Math.round(canvas.clientHeight * sharp), 1);
 		// Threads and drops have edges, which the soft shapes don't.
-		const by = ownSteps.length > 0 ? 0.9 : 0.7;
+		const by = isBent ? 0.9 : 0.7;
 		const [wide, high] = [width, height].map((side) => Math.max(Math.round(side * by), 1));
 
 		if (size !== `${width}x${height}`) {
 			size = `${width}x${height}`;
 			canvas.width = width;
 			canvas.height = height;
-			gl.activeTexture(gl.TEXTURE2);
-			gl.texImage2D(
-				gl.TEXTURE_2D,
-				0,
-				canLight ? gl.RGBA16F : gl.RGBA8,
-				wide,
-				high,
-				0,
-				gl.RGBA,
-				canLight ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE,
-				null,
-			);
+
+			for (const unit of all.length > 1 ? [2, 5] : [2]) {
+				gl.activeTexture(gl.TEXTURE0 + unit);
+				gl.texImage2D(
+					gl.TEXTURE_2D,
+					0,
+					canLight ? gl.RGBA16F : gl.RGBA8,
+					wide,
+					high,
+					0,
+					gl.RGBA,
+					canLight ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE,
+					null,
+				);
+			}
+
 			bentFor = null;
 		}
 
 		const time = calm.matches ? 0 : (now / 1000 / played.loopSeconds) % 1;
 		const turn = time * Math.PI * 2;
-		drawBent(stepsAt(time, now), width, height);
+		const { which, by: far } = alongOf(time, all.length);
+		const next = (which + 1) % all.length;
+		drawBent(stepsAt(time, which, far, now), width, height);
+		setRamp(which, far);
+		const told = toldOf(which, far, "shape");
+		const [from, to] = [all[which], all[next]];
 
-		if (lattice.update(played.seed, turn, played.sway)) {
+		if (lattice.update(from.seed, turn, told.sway.values[0], to.seed, far)) {
 			gl.activeTexture(gl.TEXTURE1);
 			const { directions } = lattice;
 			const { side } = played;
@@ -269,21 +339,44 @@ export const playPage = (
 		}
 
 		gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
-		gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, textures[2], 0);
 		gl.viewport(0, 0, wide, high);
-		use(shape);
-		tell(shape, { ...sizeOf(wide, high), turn: { by: 1, values: [turn] } });
-		gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-		if (played.glows) {
-			gl.activeTexture(gl.TEXTURE2);
-			gl.generateMipmap(gl.TEXTURE_2D);
+		// On its way to the next there are two to draw, each with what's its own.
+		for (const [unit, one] of far > 0
+			? ([
+					[5, from],
+					[2, to],
+				] as const)
+			: ([[2, from]] as const)) {
+			const { seed, stops, stopCount } = one.shapeUniforms;
+			const shape = shapes[one.shape];
+			const into = textures[unit];
+			gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, into, 0);
+			use(shape);
+			tell(shape, {
+				...told,
+				seed,
+				stops,
+				stopCount,
+				...sizeOf(wide, high),
+				turn: { by: 1, values: [turn] },
+			});
+			gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+			if (played.glows) {
+				gl.activeTexture(gl.TEXTURE0 + unit);
+				gl.generateMipmap(gl.TEXTURE_2D);
+			}
 		}
 
 		gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 		gl.viewport(0, 0, width, height);
 		use(finish);
-		tell(finish, sizeOf(width, height));
+		tell(finish, {
+			...toldOf(which, far, "finish"),
+			...sizeOf(width, height),
+			arrived: { by: 1, values: [far > 0 ? far : 1] },
+		});
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 	};
 	requestAnimationFrame(draw);

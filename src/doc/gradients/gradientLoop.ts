@@ -1,0 +1,122 @@
+import { lerp, mod } from "#/lib/math";
+
+import { bendSteps, rewoundShare, stepsUpTo } from "./gradientBends";
+import type { TGradient, TGradientEffect } from "./gradientSchema";
+
+/** The settings halfway between two are halfway themselves. */
+const MIXED = [
+	"shiftX",
+	"shiftY",
+	"softness",
+	"folds",
+	"detail",
+	"light",
+	"film",
+	"grain",
+	"exposure",
+	"contrast",
+	"saturation",
+	"sway",
+] as const;
+
+export const countInLoop = ({ others }: TGradient) => others.length + 1;
+
+/** All of a loop, from the one in hand on, each as a gradient of its own. */
+export const allInLoop = (gradient: TGradient): TGradient[] => {
+	const { width, height, loopSeconds, others } = gradient;
+
+	return [
+		gradient,
+		...others.map(({ id: _id, ...look }) => ({
+			...look,
+			width,
+			height,
+			loopSeconds,
+			others: [],
+			place: 0,
+		})),
+	];
+};
+
+/**
+ * Which one of a loop it is at a share of the way round, and how far that has become the next.
+ * It names nothing outside itself: a web page a gradient is saved as holds this function as it is.
+ */
+export const alongLoop = (time: number, count: number) => {
+	// How much of its turn each one stays as it is.
+	const stays = 0.26;
+	const along = (time - Math.floor(time)) * count;
+	const which = Math.min(Math.floor(along), count - 1);
+	const part = (along - which - stays / 2) / (1 - stays);
+
+	if (count === 1 || part <= 0) {
+		return { which, by: 0 };
+	}
+
+	if (part >= 1) {
+		return { which: (which + 1) % count, by: 0 };
+	}
+
+	return { which, by: part * part * part * (part * (part * 6 - 15) + 10) };
+};
+
+/** What a loop is at a share of the way round it: one of its gradients, or on its way to the next. */
+export const momentAt = (gradient: TGradient, time: number) => {
+	const all = allInLoop(gradient);
+	const { which, by } = alongLoop(time, all.length);
+
+	return { from: all[which], to: by > 0 ? all[(which + 1) % all.length] : null, by };
+};
+
+export type TMoment = ReturnType<typeof momentAt>;
+
+/** The short way round from one angle to another, in degrees. */
+const turnedTo = (from: number, to: number, by: number) =>
+	from + (mod(to - from + 180, 360) - 180) * by;
+
+/** What only one of them has comes or goes little by little. */
+const effectsBetween = (from: TGradientEffect[], to: TGradientEffect[], by: number) => {
+	const isIn = (effects: TGradientEffect[], { kind }: TGradientEffect) =>
+		effects.find((each) => each.kind === kind);
+
+	return [...from, ...to.filter((effect) => !isIn(from, effect))].map((effect) => {
+		const [a, b] = [isIn(from, effect), isIn(to, effect)];
+
+		return {
+			...effect,
+			amount: lerp(a?.amount ?? 0, b?.amount ?? 0, by),
+			size: lerp((a ?? effect).size, (b ?? effect).size, by),
+			angle: turnedTo((a ?? effect).angle, (b ?? effect).angle, by),
+		};
+	});
+};
+
+/** The settings some of the way from one gradient to another; its shape and colors are the first's. */
+export const gradientBetween = (from: TGradient, to: TGradient, by: number): TGradient => ({
+	...from,
+	...Object.fromEntries(MIXED.map((key) => [key, lerp(from[key], to[key], by)])),
+	size: from.size * (to.size / from.size) ** by,
+	turn: turnedTo(from.turn, to.turn, by),
+	hue: turnedTo(from.hue, to.hue, by),
+	effects: effectsBetween(from.effects, to.effects, by),
+});
+
+/** What was done to the picture by hand, as much of it as there is at a moment of the loop. */
+export const stepsAt = (gradient: TGradient, time: number, { from, to, by }: TMoment) => {
+	if (countInLoop(gradient) === 1) {
+		return stepsUpTo(bendSteps(gradient.bends), rewoundShare(gradient.rewind, time));
+	}
+
+	const before = bendSteps(from.bends);
+
+	if (!to) {
+		return before;
+	}
+
+	const [left, come] = [stepsUpTo(before, 1 - by), stepsUpTo(bendSteps(to.bends), by)];
+	const steps = new Float32Array(left.length + come.length);
+	steps.set(left);
+	steps.set(come, left.length);
+
+	return steps;
+};

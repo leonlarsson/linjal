@@ -43,10 +43,20 @@
 }
 
 /* Now and then one is as large as four, so there's something to rest on. */
-.tiles:not([data-few]) > li:nth-child(14n + 1),
-.tiles:not([data-few]) > li:nth-child(14n + 10) {
+.tiles:not([data-few], [data-loops]) > li:nth-child(14n + 1),
+.tiles:not([data-few], [data-loops]) > li:nth-child(14n + 10) {
 	grid-row: span 2;
 	grid-column: span 2;
+}
+
+.tiles[data-loops] {
+	margin-top: 22px;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+/* The next one's own room at the top is enough between two of them. */
+.wall:not(:last-child) {
+	padding-bottom: 0;
 }
 
 .tile {
@@ -90,7 +100,8 @@
 }
 
 @media (max-width: 1100px) {
-	.tiles {
+	.tiles,
+	.tiles[data-loops] {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
 }
@@ -112,7 +123,8 @@
 		flex: none;
 	}
 
-	.tiles {
+	.tiles,
+	.tiles[data-loops] {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 14px 10px;
 	}

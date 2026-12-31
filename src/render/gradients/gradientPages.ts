@@ -1,0 +1,108 @@
+import { bendSteps, stepsUpTo } from "#/doc/gradients/gradientBends";
+import { allInLoop, alongLoop, gradientBetween } from "#/doc/gradients/gradientLoop";
+import { rampOf } from "#/doc/gradients/gradientRamp";
+import type { TGradient } from "#/doc/gradients/gradientSchema";
+
+import { BEND } from "./bendShader";
+import { FINISH } from "./finishShader";
+import { createLattice, LATTICE_SIDE } from "./lattice";
+import { type IPlayedGradient, playPage } from "./playPage";
+import { shaderOf } from "./shapes";
+import { COVER } from "./shapes/common";
+import { finishUniformsOf, isGlowing, shapeUniformsOf, type TUniforms } from "./uniforms";
+
+/** How many moments of the way from one gradient to the next are written down. */
+const MOMENTS = 9;
+
+const shortOf = (value: number, parts: number) => Math.round(value * parts) / parts;
+
+/** What the shaders are told on the way from one to the next, but for what stays as it is. */
+const wayTo = (from: TGradient, to: TGradient) => {
+	const moments = Array.from({ length: MOMENTS }, (_, i) => {
+		const one = gradientBetween(from, to, i / (MOMENTS - 1));
+
+		return { shape: shapeUniformsOf(one), finish: finishUniformsOf(one) };
+	});
+	const changing = (part: "shape" | "finish") => {
+		const listOf = (told: TUniforms, name: string) => told[name].values.join();
+
+		return Object.keys(moments[0][part]).filter((name) =>
+			moments.some((moment) => listOf(moment[part], name) !== listOf(moments[0][part], name)),
+		);
+	};
+	const names = { shape: changing("shape"), finish: changing("finish") };
+	const toldBy = (told: TUniforms, kept: string[]) =>
+		Object.fromEntries(
+			kept.map((name) => [name, told[name].values.map((value) => shortOf(value, 1e4))]),
+		);
+
+	return moments.map(({ shape, finish }) => ({
+		shape: toldBy(shape, names.shape),
+		finish: toldBy(finish, names.finish),
+	}));
+};
+
+/** How far a visitor's cursor stirs a gradient on a web page, in the picture's own units. */
+const VISITOR_REACH = 0.36;
+
+export interface IWebOptions {
+	/** Whether the cursor of whoever looks at it stirs it. */
+	isStirred: boolean;
+}
+
+/** A gradient as a canvas and a script that plays it there, to paste into any page. */
+export const gradientCode = (gradient: TGradient, { isStirred }: IWebOptions) => {
+	const all = allInLoop(gradient);
+	const shapes = [...new Set(all.map(({ shape }) => shape))];
+	const played: IPlayedGradient = {
+		cover: COVER,
+		bend: BEND,
+		rewind: gradient.rewind,
+		stirReach: isStirred ? VISITOR_REACH : 0,
+		shapes: shapes.map(shaderOf),
+		finish: FINISH,
+		side: LATTICE_SIDE,
+		loopSeconds: gradient.loopSeconds,
+		glows: all.some(isGlowing),
+		all: all.map((one, i) => ({
+			shape: shapes.indexOf(one.shape),
+			seed: one.seed,
+			ramp: Array.from(rampOf(one))
+				.filter((_, at) => at % 4 !== 3)
+				.map((value) => shortOf(value, 1e4)),
+			steps: Array.from(bendSteps(one.bends), (value) => shortOf(value, 1e5)),
+			shapeUniforms: shapeUniformsOf(one),
+			finishUniforms: finishUniformsOf(one),
+			way: all.length > 1 ? wayTo(one, all[(i + 1) % all.length]) : [],
+		})),
+	};
+
+	return `<canvas style="display: block; width: 100%; height: 100%"></canvas>
+<script>
+(() => {
+const gradient = ${JSON.stringify(played).replace(/</g, "\\u003c")};
+const latticeOf = ${createLattice.toString()};
+const stepsOf = ${stepsUpTo.toString()};
+const alongOf = ${alongLoop.toString()};
+const play = ${playPage.toString()};
+play(document.currentScript.previousElementSibling, gradient, latticeOf, stepsOf, alongOf);
+})();
+</script>`;
+};
+
+/** A gradient as a web page of its own that plays it, with all it takes in the one file. */
+export const gradientWebPage = (gradient: TGradient, name: string, options: IWebOptions) => {
+	const page = `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${name.replace(/[<>&]/g, "")}</title>
+<style>
+	html, body { height: 100%; margin: 0; background: ${gradient.colors[0].color.slice(0, 7)}; }
+</style>
+${gradientCode(gradient, options)}
+</html>
+`;
+
+	return new Blob([page], { type: "text/html" });
+};

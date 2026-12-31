@@ -4,14 +4,43 @@ import { useState } from "react";
 import type { TGradientShape } from "#/doc/gradients/gradientSchema";
 import { GRADIENT_SHAPE_LIST, gradientShapeOf } from "#/doc/gradients/gradientShapes";
 import { READY_GRADIENTS } from "#/editor/gradients/readyGradients";
+import { READY_LOOPS } from "#/editor/gradients/readyLoops";
 
 import { Button } from "../../kit";
+import { LoopPicture } from "../LoopPicture";
 import { pictureOfReady } from "../readyPicture";
 
 import styles from "./ReadyWall.module.css";
 
 /** How many are in sight soon after the page is there, so they're fetched at once. */
 const FIRST = 8;
+
+/** Every ready-made loop, each a way into the editor with it. */
+export const LoopWall = () => (
+	<section className={styles.wall} aria-labelledby="loops">
+		<div className={styles.head}>
+			<h2 id="loops" className={styles.title}>
+				Loops
+			</h2>
+
+			<span className={styles.about}>{READY_LOOPS.length}</span>
+		</div>
+
+		<ul className={styles.tiles} data-loops="">
+			{READY_LOOPS.map(({ id, name, through }) => (
+				<li key={id}>
+					<Link to="/gradients/editor" hash={id} className={styles.tile} draggable={false}>
+						<span className={styles.picture}>
+							<LoopPicture through={through} />
+						</span>
+
+						<span className={styles.name}>{name}</span>
+					</Link>
+				</li>
+			))}
+		</ul>
+	</section>
+);
 
 /** Every ready-made one, each a way into the editor with it, all of them or those of one shape. */
 export const ReadyWall = () => {

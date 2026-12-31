@@ -1,7 +1,14 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { bendSteps, MOST_STEPS, rewound, STEP_NUMBERS } from "#/doc/gradients/gradientBends";
+import {
+	bendSteps,
+	MOST_STEPS,
+	rewoundShare,
+	STEP_NUMBERS,
+	stepsUpTo,
+} from "#/doc/gradients/gradientBends";
+import { momentAt, stepsAt } from "#/doc/gradients/gradientLoop";
 import { rampPixels } from "#/doc/gradients/gradientRamp";
 import { GRADIENT_SHAPES, GradientSchema, MOST_BENDS } from "#/doc/gradients/gradientSchema";
 import { GRADIENT_SHAPE_LIST } from "#/doc/gradients/gradientShapes";
@@ -22,7 +29,9 @@ import { GRADIENT_LINK_VERSION, gradientFromLink, gradientToLink } from "./gradi
 import { canLoseColor, turnedRound, withColorAt, withoutColor } from "./gradientStops";
 import { anotherGradient, rearranged, recolored } from "./gradientThrows";
 import { HERO_GRADIENTS } from "./heroGradients";
+import { inPlaceOf, loopThrough, rowOf, withAnother, withInHand, withoutInHand } from "./loop";
 import { nameOfGradient, READY_GRADIENTS, readyAsItCame, readyIn } from "./readyGradients";
+import { READY_LOOPS } from "./readyLoops";
 
 const silk = READY_GRADIENTS[0].gradient;
 
@@ -164,11 +173,11 @@ describe("stirring a gradient", () => {
 
 	it("is taken back halfway through its loop, and done again by the end", () => {
 		const steps = bendSteps(stirred(20).gradient.bends);
-		expect(rewound(steps, 1, 0)).toBe(steps);
-		expect(rewound(steps, 0, 0.5)).toBe(steps);
-		const [x, y, toX, toY] = rewound(steps, 1, 0.5);
+		expect(stepsUpTo(steps, rewoundShare(1, 0))).toBe(steps);
+		expect(stepsUpTo(steps, rewoundShare(0, 0.5))).toBe(steps);
+		const [x, y, toX, toY] = stepsUpTo(steps, rewoundShare(1, 0.5));
 		expect([toX, toY]).toEqual([x, y]);
-		const half = rewound(steps, 0.5, 0.5).length / steps.length;
+		const half = stepsUpTo(steps, rewoundShare(0.5, 0.5)).length / steps.length;
 		expect(half).toBeGreaterThan(0.45);
 		expect(half).toBeLessThan(0.6);
 	});
@@ -198,7 +207,7 @@ describe("dropping color into a gradient", () => {
 		const [first] = dropped.bends;
 		expect(endedAt(first, [1, 1])).toMatchObject({ x: 1, y: 1, toX: 1, toY: 1 });
 		const steps = bendSteps([first]);
-		expect(rewound(steps, 0.75, 0.5)[4]).toBeCloseTo(0.15);
+		expect(stepsUpTo(steps, rewoundShare(0.75, 0.5))[4]).toBeCloseTo(0.15);
 	});
 });
 
@@ -221,5 +230,60 @@ describe("a gradient's colors", () => {
 		const two = { ...silk, colors: silk.colors.slice(0, 2) };
 		expect(canLoseColor(two)).toBe(false);
 		expect(withoutColor(silk, silk.colors[1].id).colors).toHaveLength(silk.colors.length - 1);
+	});
+});
+
+describe("a loop through several gradients", () => {
+	const [first, second, third] = READY_GRADIENTS.map(({ gradient }) => gradient);
+	const loop = loopThrough([first, second, third]);
+	const seeds = (gradient: typeof first) => rowOf(gradient).map(({ seed }) => seed);
+
+	it("is the same loop whichever of it is in hand", () => {
+		const turned = withInHand(loop, 2);
+		expect(turned.seed).toBe(third.seed);
+		expect(seeds(turned)).toEqual(seeds(loop));
+		expect(withInHand(turned, 0)).toEqual(loop);
+		// What's a third of the way round one is where the other begins.
+		expect(momentAt(loop, 2 / 3).from.seed).toBe(momentAt(turned, 0).from.seed);
+	});
+
+	it("gets one more after the one in hand, and loses the one in hand", () => {
+		const more = withAnother(loop, READY_GRADIENTS[9].gradient);
+		expect(seeds(more)).toEqual([
+			first.seed,
+			READY_GRADIENTS[9].gradient.seed,
+			second.seed,
+			third.seed,
+		]);
+		expect(more.place).toBe(1);
+		expect(more.loopSeconds).toBe(24);
+		expect(withoutInHand(more)).toEqual(loop);
+		expect(seeds(withoutInHand(withInHand(loop, 0)))).toEqual([second.seed, third.seed]);
+	});
+
+	it("keeps its others when the one in hand is thrown anew, and in a link", () => {
+		const thrown = inPlaceOf(loop, anotherGradient(loop, 4));
+		expect(seeds(thrown).slice(1)).toEqual(seeds(loop).slice(1));
+		expect(gradientFromLink(gradientToLink(thrown))).toEqual(thrown);
+	});
+
+	it("takes back what was done to one as it does what was done to the next", () => {
+		const bent = READY_GRADIENTS.filter(({ gradient }) => gradient.bends.length > 0);
+		const both = loopThrough([bent[0].gradient, bent[1].gradient]);
+		const stepsIn = (time: number) => stepsAt(both, time, momentAt(both, time)).length;
+		expect(stepsIn(0)).toBe(bendSteps(bent[0].gradient.bends).length);
+		expect(stepsIn(0.5)).toBe(bendSteps(bent[1].gradient.bends).length);
+		const { by, to } = momentAt(both, 0.25);
+		expect(by).toBeCloseTo(0.5);
+		expect(to?.seed).toBe(bent[1].gradient.seed);
+	});
+
+	it("is ready-made with every gradient it names", () => {
+		for (const { through, gradient } of READY_LOOPS) {
+			expect(rowOf(gradient)).toHaveLength(through.length);
+		}
+
+		const ids = [...READY_GRADIENTS, ...READY_LOOPS].map(({ id }) => id);
+		expect(new Set(ids).size).toBe(ids.length);
 	});
 });

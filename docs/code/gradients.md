@@ -55,6 +55,20 @@ Moving the whole (`movedWhole()`) moves the bends too, so what was done stays as
 A picture is looked at many times, each a part of a pixel off, and those are averaged (`looks`).
 A file takes them all at once, and the live one over the frames after it comes to rest, so it's quick in the hand and smooth when it's let go of.
 
+### Several in one loop
+
+Where: `doc/gradients/gradientLoop.ts`, `editor/gradients/loop.ts`.
+
+A loop can go through several gradients, each becoming the next.
+The one in hand is always the gradient itself, and `others` are those that follow it, in turn; `place` is which of the row it is.
+So whatever changes a gradient changes the one in hand, and knows nothing of the rest.
+
+On the way from one to the next (`momentAt()`) everything they share is halfway too: the noise, the colors, the settings, and what hands did, which is taken back on one as it's done on the other (`stepsAt()`).
+Both shapes are drawn from that, and the lighter of them counts for more in each place, so it looks like one picture changing and not like two on top of each other.
+
+Another one taken in hand is no step of undo, and the picture flows there round the loop.
+Whatever changes the one in hand brings a loop that's paused halfway back to it.
+
 ### Another shape
 
 1. Add its id at the end of `GRADIENT_SHAPES`, and its entry to `GRADIENT_SHAPE_LIST`.
@@ -84,7 +98,7 @@ Hands are in `stage/useHands.ts`: one finger does what the tool does, two pull, 
 A drag is known only to the stage until it's let go, and is then one step of undo; so is a turn of the wheel.
 All that hands do, the keyboard does: Enter takes hold of the middle, the arrow keys pull, `[` and `]` set the reach, `,` and `.` turn, `-` and `=` size, Delete takes a bend away.
 
-Every ready-made gradient (`readyGradients.json`) has an address, `/gradients/editor#<its id>`.
+Every ready-made gradient (`readyGradients.json`) has an address, `/gradients/editor#<its id>`, and so has every ready-made loop through a few of them (`readyLoops.ts`).
 
 ## The start page
 
@@ -92,11 +106,11 @@ Where: `routes/gradients.tsx`, `ui/gradients/home/`.
 
 It opens on one of a few (`heroGradients.ts`), picked on the server so its picture is there before any script, and the live one fades in over it.
 It can be stirred right there, by the very stage the editor has (`isBare`).
-Nothing moves until someone stirs it or presses Play.
+Nothing moves until someone stirs it or presses Play, which goes through a few of them in one loop.
 
 ## Exports
 
-Where: `ui/gradients/export/`, `render/gradients/gradientFiles.ts`.
+Where: `ui/gradients/export/`, `render/gradients/gradientFiles.ts`, `render/gradients/gradientPages.ts`.
 - **PNG:** drawn anew at up to 8K, the most a browser draws in WebGL.
 - **Video and GIF:** made by what makes a document's (`exportVideo()`, `exportGif()`), which are handed frames from here.
   Highest quality keeps the grain, which the steps under it smooth away.

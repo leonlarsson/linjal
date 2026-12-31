@@ -1,0 +1,37 @@
+import { loopThrough } from "./loop";
+import { type IReadyGradient, READY_GRADIENTS } from "./readyGradients";
+
+interface IReadyLoop extends IReadyGradient {
+	/** The ready-made gradients it goes through, by their ids. */
+	through: string[];
+}
+
+const LOOPS = [
+	["day-at-sea", "Day at sea", "open-water hot-sand last-ferry violet-sky"],
+	["flower-shop", "Flower shop", "peony pinwheel succulent dahlia"],
+	["night-drive", "Night drive", "neon-sign searchlights hot-wire fiber-optic"],
+	["fairground", "Fairground", "carousel circus-tent gumball jester"],
+	["deep-sea", "Deep sea", "rock-pool kelp-forest nautilus glowworm"],
+	["dressing-up", "Dressing up", "opera-curtain feather-boa champagne-foil flamenco"],
+	["northern-sky", "Northern sky", "green-lights golden-sky violet-sky night-wind"],
+	["four-seasons", "Four seasons", "spring dahlia magma ice-river"],
+	["slow-fire", "Slow fire", "lit-fuse campfire foundry eclipse"],
+	["tea-time", "Tea time", "green-tea porcelain mocha cream-soda"],
+];
+
+/** Loops to start from, each through a few of the ready-made gradients. */
+export const READY_LOOPS: IReadyLoop[] = LOOPS.map(([id, name, ids]) => {
+	const through = ids.split(" ");
+	const gradients = through.flatMap((one) =>
+		READY_GRADIENTS.filter((ready) => ready.id === one).map(({ gradient }) => gradient),
+	);
+
+	return { id, name, through, gradient: loopThrough(gradients) };
+});
+
+/** The gradient or loop an address names after its `#`, as the links to them do. */
+export const readyInHash = (hash: string) => {
+	const wanted = hash.replace(/^#/, "");
+
+	return [...READY_GRADIENTS, ...READY_LOOPS].find(({ id }) => id === wanted);
+};

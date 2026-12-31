@@ -13,7 +13,7 @@ import { SupportLink } from "../../shell/SupportLink";
 import { TopBar } from "../../shell/TopBar";
 
 import { Hero } from "./Hero";
-import { ReadyWall } from "./ReadyWall";
+import { LoopWall, ReadyWall } from "./ReadyWall";
 
 import styles from "./GradientsHome.module.css";
 
@@ -66,6 +66,8 @@ export const GradientsHome = ({ hero }: IGradientsHomeProps) => {
 
 				<main>
 					<Hero sent={hero} gradient={gradient} onChange={setGradient} />
+
+					<LoopWall />
 
 					<ReadyWall />
 				</main>

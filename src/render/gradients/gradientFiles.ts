@@ -1,5 +1,3 @@
-import { bendSteps, rewound } from "#/doc/gradients/gradientBends";
-import { rampOf } from "#/doc/gradients/gradientRamp";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { newDoc } from "#/doc/makers";
 import type { ISize } from "#/lib/size";
@@ -17,15 +15,8 @@ import {
 } from "../exports/exportWork";
 import type { TVideoQuality } from "../exports/formats";
 
-import { BEND } from "./bendShader";
 import { createGradientEngine } from "./engine";
-import { FINISH } from "./finishShader";
 import { gradientStudio } from "./gradientStudio";
-import { createLattice, LATTICE_SIDE } from "./lattice";
-import { type IPlayedGradient, playPage } from "./playPage";
-import { shaderOf } from "./shapes";
-import { COVER } from "./shapes/common";
-import { finishUniformsOf, isGlowing, shapeUniformsOf } from "./uniforms";
 
 /** The most pixels a browser draws in WebGL, which is 8K: 7680 × 4320. */
 const MOST_PIXELS = 7680 * 4320;
@@ -164,61 +155,4 @@ export const gradientLoop = async (
 	} finally {
 		frames.close();
 	}
-};
-
-/** How far a visitor's cursor stirs a gradient on a web page, in the picture's own units. */
-const VISITOR_REACH = 0.36;
-
-export interface IWebOptions {
-	/** Whether the cursor of whoever looks at it stirs it. */
-	isStirred: boolean;
-}
-
-/** A gradient as a canvas and a script that plays it there, to paste into any page. */
-export const gradientCode = (gradient: TGradient, { isStirred }: IWebOptions) => {
-	const played: IPlayedGradient = {
-		cover: COVER,
-		bend: BEND,
-		rewind: gradient.rewind,
-		stirReach: isStirred ? VISITOR_REACH : 0,
-		steps: Array.from(bendSteps(gradient.bends), (value) => Math.round(value * 1e5) / 1e5),
-		shape: shaderOf(gradient.shape),
-		finish: FINISH,
-		ramp: Array.from(rampOf(gradient), (value) => Math.round(value * 1e5) / 1e5),
-		side: LATTICE_SIDE,
-		seed: gradient.seed,
-		sway: gradient.sway,
-		loopSeconds: gradient.loopSeconds,
-		shapeUniforms: shapeUniformsOf(gradient),
-		finishUniforms: finishUniformsOf(gradient),
-		glows: isGlowing(gradient),
-	};
-
-	return `<canvas style="display: block; width: 100%; height: 100%"></canvas>
-<script>
-(() => {
-const gradient = ${JSON.stringify(played).replace(/</g, "\\u003c")};
-const latticeOf = ${createLattice.toString()};
-const rewoundOf = ${rewound.toString()};
-const play = ${playPage.toString()};
-play(document.currentScript.previousElementSibling, gradient, latticeOf, rewoundOf);
-})();
-</script>`;
-};
-
-/** A gradient as a web page of its own that plays it, with all it takes in the one file. */
-export const gradientWebPage = (gradient: TGradient, name: string, options: IWebOptions) => {
-	const page = `<!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${name.replace(/[<>&]/g, "")}</title>
-<style>
-	html, body { height: 100%; margin: 0; background: ${gradient.colors[0].color.slice(0, 7)}; }
-</style>
-${gradientCode(gradient, options)}
-</html>
-`;
-
-	return new Blob([page], { type: "text/html" });
 };

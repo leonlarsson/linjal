@@ -3,6 +3,7 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { gradientEffectOf } from "#/doc/gradients/gradientEffects";
 import { gradientShapeOf } from "#/doc/gradients/gradientShapes";
 import { anotherGradient, rearranged, recolored } from "#/editor/gradients/gradientThrows";
+import { inPlaceOf } from "#/editor/gradients/loop";
 import { nameOfGradient } from "#/editor/gradients/readyGradients";
 
 import { Button, TitleButton, Tooltip, useDialogInFront } from "../kit";
@@ -131,7 +132,7 @@ export const GradientBar = ({
 						variant="solid"
 						icon={iconOf("wand")}
 						block
-						onClick={() => onChange(anotherGradient(gradient))}
+						onClick={() => onChange(inPlaceOf(gradient, anotherGradient(gradient)))}
 					>
 						Randomize
 					</Button>

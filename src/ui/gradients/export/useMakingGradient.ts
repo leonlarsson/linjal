@@ -6,13 +6,8 @@ import { nameOfGradient } from "#/editor/gradients/readyGradients";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import { sizeInWords } from "#/lib/size";
 import type { TVideoQuality } from "#/render/exports/formats";
-import {
-	gradientCode,
-	gradientLoop,
-	gradientPng,
-	gradientWebPage,
-	type IWebOptions,
-} from "#/render/gradients/gradientFiles";
+import { gradientLoop, gradientPng } from "#/render/gradients/gradientFiles";
+import { gradientCode, gradientWebPage, type IWebOptions } from "#/render/gradients/gradientPages";
 
 import { useDone } from "../../kit";
 
@@ -81,16 +76,24 @@ export const useMakingGradient = (gradient: TGradient, time: number, onClose: ()
 					}),
 				"mp4",
 			),
-		saveGif: ({ scale, quality, rate }: IGifWanted) =>
-			save(
+		saveGif: ({ scale, quality, rate }: IGifWanted) => {
+			const grainFor = ({ grain }: { grain: number }) =>
+				quality === "small" ? 0 : Math.max(grain, GIF_GRAIN);
+
+			return save(
 				(signal) =>
 					gradientLoop(
 						"gif",
-						{ ...gradient, grain: quality === "small" ? 0 : Math.max(gradient.grain, GIF_GRAIN) },
+						{
+							...gradient,
+							grain: grainFor(gradient),
+							others: gradient.others.map((one) => ({ ...one, grain: grainFor(one) })),
+						},
 						{ scale, framesPerSecond: rate, onProgress: setProgress, signal },
 					),
 				"gif",
-			),
+			);
+		},
 		savePage: (options: IWebOptions) =>
 			save(async () => gradientWebPage(gradient, name, options), "html"),
 		copyCode: async (options: IWebOptions) => {

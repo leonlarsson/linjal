@@ -1,3 +1,6 @@
+import type { TGradient } from "#/doc/gradients/gradientSchema";
+
+import { loopThrough } from "./loop";
 import { READY_GRADIENTS } from "./readyGradients";
 
 /** The ready-made ones the start page may open on, each with a large picture of its own. */
@@ -23,3 +26,11 @@ export const anyHero = (not?: string) => {
 
 export const heroOf = (id: string) =>
 	READY_GRADIENTS.find((ready) => ready.id === id) ?? READY_GRADIENTS[0];
+
+/** The hero a page opened on and the next few, as one loop: what Play goes through. */
+export const loopOfHeroes = (first: TGradient, id: string) => {
+	const at = HERO_GRADIENTS.indexOf(id);
+	const next = [1, 2, 3].map((far) => HERO_GRADIENTS[(at + far) % HERO_GRADIENTS.length]);
+
+	return loopThrough([first, ...next.map((one) => heroOf(one).gradient)]);
+};

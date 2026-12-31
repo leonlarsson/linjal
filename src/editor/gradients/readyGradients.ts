@@ -24,9 +24,12 @@ export const READY_GRADIENTS: IReadyGradient[] = READY.map(({ id, name, colors, 
 	}),
 }));
 
-/** The same settings, whatever size they're drawn at. */
-const settingsOf = ({ width: _width, height: _height, ...settings }: TGradient) =>
-	JSON.stringify(settings);
+/** The same settings, whatever size they're drawn at and whatever loop they're in. */
+const settingsOf = (gradient: TGradient) => {
+	const { width: _w, height: _h, others: _o, place: _p, loopSeconds: _s, ...settings } = gradient;
+
+	return JSON.stringify(settings);
+};
 
 /** The ready-made one a gradient still is, just as it came. */
 export const readyAsItCame = (gradient: TGradient) => {
@@ -39,10 +42,6 @@ export const readyAsItCame = (gradient: TGradient) => {
 export const nameOfGradient = ({ shape, seed }: TGradient) =>
 	READY_GRADIENTS.find(({ gradient }) => gradient.shape === shape && gradient.seed === seed)
 		?.name ?? gradientShapeOf(shape).name;
-
-/** The one an address names after its `#`, as the links to them do. */
-export const readyInHash = (hash: string) =>
-	READY_GRADIENTS.find(({ id }) => id === hash.replace(/^#/, ""));
 
 /** One of them, in a picture's size. */
 export const readyIn = (

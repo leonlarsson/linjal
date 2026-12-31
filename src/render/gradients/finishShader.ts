@@ -117,9 +117,22 @@ vec2 through(vec2 q, out float shade) {
 	return q;
 }
 
+float lightness(vec3 c) {
+	return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
+
+/** Where one goes over into the other the lighter of them counts for more, so neither looks like a veil. */
 vec3 lookedUp(vec2 at, float blur) {
 	vec3 now = textureLod(scene, at, blur).rgb;
-	return arrived < 1.0 ? mix(textureLod(before, at, 0.0).rgb, now, arrived) : now;
+
+	if (arrived >= 1.0) {
+		return now;
+	}
+
+	vec3 then = textureLod(before, at, blur).rgb;
+	float left = sq((1.0 - arrived) * (lightness(then) + 0.12));
+	float come = sq(arrived * (lightness(now) + 0.12));
+	return mix(then, now, come / (left + come));
 }
 
 vec3 seenAt(vec2 q) {
@@ -158,10 +171,6 @@ vec3 blurred(vec2 q, float level) {
 		sum += lookedUp(at + diagonal * step, level);
 	}
 	return sum / 16.0;
-}
-
-float lightness(vec3 c) {
-	return dot(c, vec3(0.2126, 0.7152, 0.0722));
 }
 
 vec3 encoded(vec3 c) {

@@ -1,6 +1,7 @@
+import { countInLoop } from "#/doc/gradients/gradientLoop";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { prefersCalm } from "#/lib/calm";
-import { clamp } from "#/lib/math";
+import { clamp, mod } from "#/lib/math";
 
 import { isSmallDevice } from "../workers/smallDevice";
 
@@ -31,6 +32,7 @@ const GLIDING = [
 const GLIDE_MS = 80;
 const COLORS_MS = 110;
 const BECOMES_MS = 420;
+const COMES_BACK_MS = 150;
 
 /** Least fine a shape is drawn while it moves, as a share of the picture's pixels each way. */
 const LEAST_FINE = 0.34;
@@ -59,6 +61,8 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 	let time = 0;
 	let isPlaying = false;
 	let isHeld = false;
+	/** Whether a loop of several is on its way back to the one in hand, which is what hands change. */
+	let comesBack = false;
 	let arrived = 1;
 	let frame = 0;
 	let last = 0;
@@ -135,10 +139,17 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			time = (time + ms / 1000 / target.loopSeconds) % 1;
 		}
 
+		if (comesBack && !isPlaying) {
+			const way = time > 0.5 ? 1 - time : -time;
+			time += way * (prefersCalm() ? 1 : 1 - Math.exp(-ms / COMES_BACK_MS));
+			comesBack = Math.abs(way) > 0.001;
+			time = comesBack ? time : 0;
+		}
+
 		arrived = prefersCalm() ? 1 : Math.min(arrived + ms / BECOMES_MS, 1);
 		const by = prefersCalm() ? 1 : 1 - Math.exp(-ms / GLIDE_MS);
 		const isThere = [glide(by), bends.goOn(ms, isHeld, by), arrived === 1].every(Boolean);
-		const isMoving = !isThere || isPlaying || isHeld;
+		const isMoving = !isThere || isPlaying || isHeld || comesBack;
 		const pixels = Math.min(
 			Math.min(window.devicePixelRatio || 1, 2),
 			Math.sqrt(mostPixels / (size.width * size.height)),
@@ -192,6 +203,30 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 
 	return {
 		show: (gradient: TGradient) => {
+			const count = countInLoop(gradient);
+			const isOfLoop = !!target && count === countInLoop(target) && count > 1;
+
+			for (const { shape } of gradient.others) {
+				engine.prepare(shape);
+			}
+
+			comesBack = count > 1 && !isPlaying;
+
+			if (target && isOfLoop && gradient.place !== target.place) {
+				// Another of the same loop is in hand: it's gone round to from where it was.
+				time = mod(time - (gradient.place - target.place) / count, 1);
+				target = gradient;
+				shown = gradient;
+				bends.show(gradient.bends, true);
+				start();
+
+				return;
+			}
+
+			if (target && !isOfLoop && count !== countInLoop(target)) {
+				time = 0;
+			}
+
 			const isOther = !target || gradient.shape !== target.shape || gradient.seed !== target.seed;
 
 			if (isOther && target) {
@@ -216,10 +251,12 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		/** Whether a hand is on it, which it then follows closely. */
 		hold: (held: boolean) => {
 			isHeld = held;
+			comesBack ||= held && target !== null && countInLoop(target) > 1;
 			start();
 		},
 		play: (plays: boolean) => {
 			isPlaying = plays;
+			comesBack &&= !plays;
 			start();
 		},
 		goTo: (share: number) => {

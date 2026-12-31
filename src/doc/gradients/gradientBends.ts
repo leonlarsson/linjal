@@ -1,4 +1,4 @@
-import { degToRad, distance, lerpVec, type TVec } from "#/lib/math";
+import { degToRad, distance, lerpVec, TAU, type TVec } from "#/lib/math";
 
 import { BEND_KINDS, type TGradientBend } from "./gradientSchema";
 
@@ -107,12 +107,15 @@ export const bendSteps = (bends: TGradientBend[]) => {
 	return new Float32Array(rows.slice(-MOST_STEPS).flat());
 };
 
+/** How much of what was done is there at a share of the way round a loop: all of it at both ends. */
+export const rewoundShare = (rewind: number, time: number) =>
+	1 - rewind * (0.5 - 0.5 * Math.cos(time * TAU));
+
 /**
- * The steps as far as they're done at a share of the way round a loop, the last one of them in part.
- * All of them are at its start and its end, and halfway `rewind` of them are taken back, last first.
+ * The steps as far as they're done when only a share of them is, the last one of those in part.
  * It names nothing outside itself: a web page a gradient is saved as holds this function as it is.
  */
-export const rewound = (steps: Float32Array<ArrayBuffer>, rewind: number, time: number) => {
+export const stepsUpTo = (steps: Float32Array<ArrayBuffer>, share: number) => {
 	const size = 8;
 	const count = steps.length / size;
 	// What's done in one go takes as long as a few steps of a stir.
@@ -123,26 +126,30 @@ export const rewound = (steps: Float32Array<ArrayBuffer>, rewind: number, time: 
 		left += lengthAt(i);
 	}
 
-	left *= 1 - rewind * (0.5 - 0.5 * Math.cos(time * Math.PI * 2));
+	left *= share;
 
 	for (let i = 0; i < count; i++) {
-		const share = left / lengthAt(i);
+		const part = left / lengthAt(i);
 
-		if (share < 1) {
+		if (part <= 0) {
+			return steps.slice(0, i * size);
+		}
+
+		if (part < 1) {
 			const done = steps.slice(0, (i + 1) * size);
 			const at = i * size;
 
 			// A drop grows by its area.
 			if (done[at + 7] === 3) {
-				done[at + 4] *= Math.sqrt(share);
+				done[at + 4] *= Math.sqrt(part);
 
 				return done;
 			}
 
-			done[at + 2] = done[at] + (done[at + 2] - done[at]) * share;
-			done[at + 3] = done[at + 1] + (done[at + 3] - done[at + 1]) * share;
-			done[at + 5] *= share;
-			done[at + 6] *= share;
+			done[at + 2] = done[at] + (done[at + 2] - done[at]) * part;
+			done[at + 3] = done[at + 1] + (done[at + 3] - done[at + 1]) * part;
+			done[at + 5] *= part;
+			done[at + 6] *= part;
 
 			return done;
 		}

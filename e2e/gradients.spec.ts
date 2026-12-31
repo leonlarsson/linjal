@@ -80,6 +80,27 @@ test("a gradient is pulled by hand and by the keyboard, a step of undo each time
 	await expect.poll(async () => (await kept(page))?.bends?.length ?? 0).toBe(0);
 });
 
+test("a loop goes through several gradients, and any of them can be taken in hand", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	await page.getByRole("button", { name: "Add to loop" }).click();
+	const strip = page.getByRole("toolbar", { name: "Loop" });
+	await expect(strip.getByRole("button", { pressed: true })).toHaveAccessibleName(/^2: /);
+	await strip.getByRole("button", { name: "1: Lilac hills" }).click();
+	await expect.poll(async () => (await kept(page))?.others?.length).toBe(1);
+	const { seed } = await kept(page);
+
+	// Only the one in hand is thrown anew.
+	await page.getByRole("button", { name: "Shuffle" }).click();
+	await expect.poll(async () => (await kept(page))?.seed).not.toBe(seed);
+	expect((await kept(page)).others).toHaveLength(1);
+
+	await strip.getByRole("button", { name: "Remove from loop" }).click();
+	await expect(page.getByRole("button", { name: "Add to loop" })).toHaveText("Add to loop");
+	await expect.poll(async () => (await kept(page))?.others ?? []).toHaveLength(0);
+});
+
 test("a gradient is exported at the size and quality that's chosen", async ({ page }) => {
 	await page.goto("/gradients/editor#lilac-hills");
 	await page.getByRole("button", { name: "Export", exact: true }).click();

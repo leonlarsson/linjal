@@ -76,7 +76,14 @@ export const LookShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 
 					{sliders.map(({ key, label, min, max, unit }) => {
 						const by = unit ? 1 : 100;
-						const isIdle = key === "rewind" && gradient.bends.length === 0;
+						const why =
+							key !== "rewind"
+								? undefined
+								: gradient.others.length > 0
+									? "Only with one gradient in the loop"
+									: gradient.bends.length === 0
+										? "No bends yet"
+										: undefined;
 
 						return (
 							<SliderField
@@ -86,8 +93,8 @@ export const LookShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 								min={min}
 								max={max}
 								step={1}
-								disabled={isIdle}
-								hint={isIdle ? "No bends yet" : undefined}
+								disabled={why !== undefined}
+								hint={why}
 								suffix={unit ?? (key === "size" ? "%" : undefined)}
 								onChange={(value) => onChange({ ...gradient, [key]: value / by })}
 							/>

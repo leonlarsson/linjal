@@ -20,7 +20,8 @@ import {
 } from "#/editor/gradients/gradientInHand";
 import { gradientFromLink, gradientToLink } from "#/editor/gradients/gradientLink";
 import { tintOf } from "#/editor/gradients/gradientTint";
-import { READY_GRADIENTS, readyIn, readyInHash } from "#/editor/gradients/readyGradients";
+import { READY_GRADIENTS, readyIn } from "#/editor/gradients/readyGradients";
+import { readyInHash } from "#/editor/gradients/readyLoops";
 import { sizeOfWindow } from "#/editor/gradients/windowSize";
 import { arrivedAt, startHistory } from "#/editor/patterns/pictureHistory";
 import { forgetHash } from "#/lib/forgetHash";
@@ -38,6 +39,7 @@ import { GradientBar } from "./GradientBar";
 import { GradientTop } from "./GradientTop";
 import type { TGradientShelf } from "./shelves/shelves";
 import { GradientStage } from "./stage/GradientStage";
+import { LoopStrip } from "./stage/LoopStrip";
 import { ToolBar } from "./stage/ToolBar";
 import type { IPictureBox } from "./stage/useHands";
 
@@ -302,7 +304,15 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 								picked={pickedNow}
 								onPick={pick}
 								isPlaying={isPlaying}
+								// A hand is on one of them, so the loop can't go on to the next.
+								onHeld={() => gradient.others.length > 0 && setIsPlaying(false)}
 								onRefused={() => setIsRefused(true)}
+							/>
+
+							<LoopStrip
+								gradient={gradient}
+								onChange={setPicture}
+								onTurn={(picture) => goOnFrom({ ...now, picture })}
 							/>
 
 							<ToolBar

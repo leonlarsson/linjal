@@ -35,6 +35,8 @@ export const MOST_COLORS = 8;
 export const MOST_BENDS = 40;
 /** The most places a stir goes through between its ends. */
 export const MOST_PATH = 120;
+/** The most gradients one loop goes through. */
+export const MOST_IN_LOOP = 6;
 
 const share = (unsaid: number) => z.number().min(0).max(1).default(unsaid);
 
@@ -113,9 +115,8 @@ const GradientEffectSchema = z.object({
 
 export type TGradientEffect = z.output<typeof GradientEffectSchema>;
 
-export const GradientSchema = z.object({
-	width: z.number().int().min(16).max(16384).default(1920),
-	height: z.number().int().min(16).max(16384).default(1200),
+/** What a gradient looks like, whatever its size. */
+const LOOK = {
 	shape: z.enum(GRADIENT_SHAPES).default("silk"),
 	seed: z.number().int().min(0).max(1e9).default(1),
 	colors: z.array(GradientColorSchema).min(2).max(MOST_COLORS).refine(hasOwnIds, OWN_IDS),
@@ -151,8 +152,27 @@ export const GradientSchema = z.object({
 	sway: share(0.5),
 	/** How much of what hands did is taken back halfway through the loop, and done again by its end. */
 	rewind: share(0),
+};
+
+export const GradientSchema = z.object({
+	width: z.number().int().min(16).max(16384).default(1920),
+	height: z.number().int().min(16).max(16384).default(1200),
+	...LOOK,
 	/** How many seconds until it's back where it began. */
 	loopSeconds: z.number().min(2).max(60).default(12),
+	/** Those the loop goes on through, in turn, before it's back at this one. */
+	others: z
+		.array(z.object({ id: ItemIdSchema, ...LOOK }))
+		.max(MOST_IN_LOOP - 1)
+		.refine(hasOwnIds, OWN_IDS)
+		.default([]),
+	/** Which of the loop this one is, as they're shown in a row: the one in hand is always this one. */
+	place: z
+		.number()
+		.int()
+		.min(0)
+		.max(MOST_IN_LOOP - 1)
+		.default(0),
 });
 
 export type TGradient = z.output<typeof GradientSchema>;

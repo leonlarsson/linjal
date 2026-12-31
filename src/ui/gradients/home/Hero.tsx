@@ -5,6 +5,7 @@ import { rampStops } from "#/doc/gradients/gradientRamp";
 import { MOST_BENDS, type TGradient } from "#/doc/gradients/gradientSchema";
 import { gradientToLink } from "#/editor/gradients/gradientLink";
 import { anotherGradient } from "#/editor/gradients/gradientThrows";
+import { loopOfHeroes } from "#/editor/gradients/heroGradients";
 import type { TLiveGradient } from "#/render/gradients/liveGradient";
 
 import { Button } from "../../kit";
@@ -31,6 +32,7 @@ export const Hero = ({ sent, gradient, onChange }: IHeroProps) => {
 	const [isShown, setIsShown] = useState(false);
 	const [isRefused, setIsRefused] = useState(false);
 	const [isPlaying, setIsPlaying] = useState(false);
+	const [hasThrown, setHasThrown] = useState(false);
 	useLayoutEffect(() => {
 		const { current } = room;
 
@@ -45,6 +47,14 @@ export const Hero = ({ sent, gradient, onChange }: IHeroProps) => {
 
 		return () => observer.disconnect();
 	}, []);
+	const play = () => {
+		// The first press sets off through several of them, unless it's been thrown anew since.
+		if (!isPlaying && !hasThrown && gradient.others.length === 0) {
+			onChange(loopOfHeroes(gradient, sent));
+		}
+
+		setIsPlaying(!isPlaying);
+	};
 	const open = () =>
 		void navigate({
 			to: "/gradients/editor",
@@ -82,6 +92,7 @@ export const Hero = ({ sent, gradient, onChange }: IHeroProps) => {
 							picked={null}
 							onPick={() => {}}
 							isPlaying={isPlaying}
+							onHeld={() => gradient.others.length > 0 && setIsPlaying(false)}
 							onShown={() => setIsShown(true)}
 							onRefused={() => setIsRefused(true)}
 						/>
@@ -102,12 +113,7 @@ export const Hero = ({ sent, gradient, onChange }: IHeroProps) => {
 				<p className={styles.about}>Drag it into shape. Export as PNG, video, GIF or a web page.</p>
 
 				<div className={styles.actions}>
-					<Button
-						size="xl"
-						variant="soft"
-						icon={isPlaying ? "pause" : "play"}
-						onClick={() => setIsPlaying(!isPlaying)}
-					>
+					<Button size="xl" variant="soft" icon={isPlaying ? "pause" : "play"} onClick={play}>
 						{isPlaying ? "Pause" : "Play"}
 					</Button>
 
@@ -115,7 +121,10 @@ export const Hero = ({ sent, gradient, onChange }: IHeroProps) => {
 						size="xl"
 						variant="soft"
 						icon="wand"
-						onClick={() => onChange(anotherGradient(gradient))}
+						onClick={() => {
+							setHasThrown(true);
+							onChange(anotherGradient(gradient));
+						}}
 					>
 						Randomize
 					</Button>
