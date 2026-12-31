@@ -176,6 +176,35 @@
 		]
 	},
 	{
+		"id": "cloudbreak",
+		"name": "Cloudbreak",
+		"shape": "clouds",
+		"seed": 956406,
+		"size": 0.67,
+		"turn": 7,
+		"softness": 0.43,
+		"folds": 0.57,
+		"detail": 0.48,
+		"light": 0.94,
+		"grain": 0.05,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "rays",
+				"amount": 0.7,
+				"size": 0.75,
+				"places": [
+					{
+						"id": "p1",
+						"x": 0.17,
+						"y": 0.46
+					}
+				]
+			}
+		],
+		"colors": ["#4a1a3a 0", "#a83a5a 0.2", "#f0705a 0.4", "#ffae70 0.6", "#ffdc9e 0.8", "#fff8e6 1"]
+	},
+	{
 		"id": "lilac-hills",
 		"name": "Lilac hills",
 		"shape": "haze",
@@ -272,6 +301,30 @@
 			"#feefdd 0.8",
 			"#fffaf2 1.0"
 		]
+	},
+	{
+		"id": "rainy-arcade",
+		"name": "Rainy arcade",
+		"shape": "ember",
+		"seed": 460573,
+		"size": 1.02,
+		"turn": -108,
+		"softness": 0.75,
+		"folds": 0.65,
+		"detail": 0.69,
+		"light": 0.84,
+		"grain": 0.12,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "rain",
+				"amount": 0.49,
+				"size": 0.84,
+				"trait": 0.45,
+				"places": []
+			}
+		],
+		"colors": ["#04010f 0", "#2a0a8f 0.2", "#7b1cff 0.4", "#ff3df0 0.6", "#ffb0f2 0.8", "#fff6ff 1"]
 	},
 	{
 		"id": "green-lights",
@@ -414,6 +467,38 @@
 		"colors": ["#a9c7ff 0", "#f1c6f0 0.333", "#ffe9d6 0.667", "#fffaf2 1"]
 	},
 	{
+		"id": "velvet-hour",
+		"name": "Velvet hour",
+		"shape": "strata",
+		"seed": 610512,
+		"size": 1.59,
+		"turn": 33,
+		"softness": 0.15,
+		"folds": 0.76,
+		"detail": 0.59,
+		"light": 0.88,
+		"grain": 0.08,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "focus",
+				"amount": 0.83,
+				"size": 0.2,
+				"angle": -29,
+				"trait": 0.3,
+				"places": [
+					{
+						"id": "p1",
+						"x": -0.09,
+						"y": -0.3
+					}
+				],
+				"isLine": true
+			}
+		],
+		"colors": ["#04020e 0", "#1c1466 0.2", "#5b2be0 0.4", "#e83fb8 0.6", "#ff8fa0 0.8", "#ffe6d5 1"]
+	},
+	{
 		"id": "tin-foil",
 		"name": "Tin foil",
 		"shape": "mercury",
@@ -512,6 +597,41 @@
 			"#f0d0e4 0.8",
 			"#ffffff 1.0"
 		]
+	},
+	{
+		"id": "skipping-stone",
+		"name": "Skipping stone",
+		"shape": "orbit",
+		"seed": 553771,
+		"size": 1.21,
+		"turn": -161,
+		"softness": 0.74,
+		"folds": 0.15,
+		"detail": 0.33,
+		"light": 0.71,
+		"grain": 0.19,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "ripples",
+				"amount": 0.79,
+				"size": 0.63,
+				"trait": 0.3,
+				"places": [
+					{
+						"id": "p1",
+						"x": -1,
+						"y": 0.55
+					},
+					{
+						"id": "p2",
+						"x": 0.58,
+						"y": -0.24
+					}
+				]
+			}
+		],
+		"colors": ["#01050c 0", "#042a4a 0.2", "#0b6f8f 0.4", "#37c6c0 0.6", "#ffc9a3 0.8", "#fff4ea 1"]
 	},
 	{
 		"id": "soap-dish",
@@ -630,6 +750,32 @@
 			}
 		],
 		"colors": ["#0a3d52 0", "#0f8a8d 0.2", "#4cc9a4 0.4", "#f9d56e 0.6", "#ff9a5c 0.8", "#ff5d73 1"]
+	},
+	{
+		"id": "end-of-summer",
+		"name": "End of summer",
+		"shape": "clouds",
+		"seed": 441733,
+		"size": 0.91,
+		"turn": -3,
+		"softness": 0.22,
+		"folds": 0.81,
+		"detail": 0.78,
+		"light": 0.85,
+		"grain": 0.07,
+		"zoom": 0.26,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "strayLight",
+				"amount": 0.7,
+				"size": 0.74,
+				"angle": -134,
+				"trait": 0.42,
+				"places": []
+			}
+		],
+		"colors": ["#03030a 0", "#14194d 0.2", "#3f37c9 0.4", "#e0479e 0.6", "#ff9e7a 0.8", "#fff0dc 1"]
 	},
 	{
 		"id": "glowworm",
@@ -849,6 +995,35 @@
 		],
 		"grain": 0.12,
 		"colors": ["#03030a 0", "#14194d 0.2", "#3f37c9 0.4", "#e0479e 0.6", "#ff9e7a 0.8", "#fff0dc 1"]
+	},
+	{
+		"id": "violet-lantern",
+		"name": "Violet lantern",
+		"shape": "echo",
+		"seed": 956406,
+		"size": 0.74,
+		"turn": 148,
+		"softness": 0.57,
+		"folds": 0.6,
+		"detail": 0.28,
+		"light": 0.89,
+		"zoom": 0.53,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "rays",
+				"amount": 0.72,
+				"size": 0.69,
+				"places": [
+					{
+						"id": "p1",
+						"x": -0.22,
+						"y": 0.31
+					}
+				]
+			}
+		],
+		"colors": ["#07030f 0", "#35115c 0.2", "#a3259e 0.4", "#ff5c93 0.6", "#ffb199 0.8", "#fff0e0 1"]
 	},
 	{
 		"id": "blue-hour",
@@ -1320,6 +1495,30 @@
 		"colors": ["#02070a 0", "#073b4c 0.2", "#0a7f8c 0.4", "#24c6b0 0.6", "#f0d67a 0.8", "#fffbe4 1"]
 	},
 	{
+		"id": "late-shower",
+		"name": "Late shower",
+		"shape": "ember",
+		"seed": 323348,
+		"size": 1.09,
+		"turn": -71,
+		"softness": 0.69,
+		"folds": 0.83,
+		"detail": 0.2,
+		"light": 0.57,
+		"grain": 0.09,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "rain",
+				"amount": 0.47,
+				"size": 0.76,
+				"trait": 0.59,
+				"places": []
+			}
+		],
+		"colors": ["#030309 0", "#0c2a8a 0.2", "#2f6bff 0.4", "#ff4f6d 0.6", "#ffb14f 0.8", "#fff2d0 1"]
+	},
+	{
 		"id": "rose-meringue",
 		"name": "Rose meringue",
 		"shape": "clouds",
@@ -1767,6 +1966,36 @@
 			"#ffe2cc 0.8",
 			"#fff7ee 1.0"
 		]
+	},
+	{
+		"id": "sleepy-tide",
+		"name": "Sleepy tide",
+		"shape": "sheets",
+		"seed": 687354,
+		"size": 0.84,
+		"turn": -49,
+		"softness": 0.65,
+		"folds": 0.64,
+		"detail": 0.55,
+		"light": 0.63,
+		"grain": 0.03,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "focus",
+				"amount": 0.82,
+				"size": 0.46,
+				"trait": 0.35,
+				"places": [
+					{
+						"id": "p1",
+						"x": 0.15,
+						"y": -0.36
+					}
+				]
+			}
+		],
+		"colors": ["#03030c 0", "#14205c 0.2", "#1f6fb8 0.4", "#2fd0b8 0.6", "#c79bff 0.8", "#fdf0ff 1"]
 	},
 	{
 		"id": "clear-day",
@@ -2284,6 +2513,41 @@
 		]
 	},
 	{
+		"id": "first-drop",
+		"name": "First drop",
+		"shape": "orbit",
+		"seed": 518233,
+		"size": 1.46,
+		"turn": -57,
+		"softness": 0.63,
+		"folds": 0.03,
+		"detail": 0.26,
+		"light": 0.86,
+		"grain": 0.15,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "ripples",
+				"amount": 0.76,
+				"size": 0.52,
+				"trait": 0.54,
+				"places": [
+					{
+						"id": "p1",
+						"x": -0.87,
+						"y": 0.43
+					},
+					{
+						"id": "p2",
+						"x": 0.57,
+						"y": -0.24
+					}
+				]
+			}
+		],
+		"colors": ["#02070a 0", "#073b4c 0.2", "#0a7f8c 0.4", "#24c6b0 0.6", "#f0d67a 0.8", "#fffbe4 1"]
+	},
+	{
 		"id": "coral-reef",
 		"name": "Coral reef",
 		"shape": "pool",
@@ -2758,6 +3022,31 @@
 		"film": 0.36,
 		"grain": 0.1,
 		"colors": ["#14213d 0", "#e63946 0.333", "#ffd23f 0.667", "#fff7e0 1"]
+	},
+	{
+		"id": "last-frame",
+		"name": "Last frame",
+		"shape": "orbit",
+		"seed": 518233,
+		"size": 1.46,
+		"turn": -57,
+		"softness": 0.63,
+		"folds": 0.03,
+		"detail": 0.26,
+		"light": 0.86,
+		"grain": 0.07,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "strayLight",
+				"amount": 0.81,
+				"size": 0.78,
+				"angle": 37,
+				"trait": 0.72,
+				"places": []
+			}
+		],
+		"colors": ["#03020c 0", "#1b0f7a 0.2", "#4326ff 0.4", "#0fb5ff 0.6", "#7dffe0 0.8", "#f7fffd 1"]
 	},
 	{
 		"id": "open-water",
@@ -3445,6 +3734,36 @@
 		]
 	},
 	{
+		"id": "blue-heaven",
+		"name": "Blue heaven",
+		"shape": "clouds",
+		"seed": 87891,
+		"size": 0.65,
+		"turn": -1,
+		"softness": 0.42,
+		"folds": 0.38,
+		"detail": 0.36,
+		"light": 0.9,
+		"grain": 0.08,
+		"zoom": 0.48,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "rays",
+				"amount": 0.72,
+				"size": 0.77,
+				"places": [
+					{
+						"id": "p1",
+						"x": -1.04,
+						"y": 0.63
+					}
+				]
+			}
+		],
+		"colors": ["#03030c 0", "#14205c 0.2", "#1f6fb8 0.4", "#2fd0b8 0.6", "#c79bff 0.8", "#fdf0ff 1"]
+	},
+	{
 		"id": "hula-hoop",
 		"name": "Hula hoop",
 		"shape": "ring",
@@ -4007,6 +4326,31 @@
 		"colors": ["#080205 0", "#4a0826 0.2", "#a01c40 0.4", "#ea7238 0.6", "#ffcb74 0.8", "#fff8e4 1"]
 	},
 	{
+		"id": "violet-drizzle",
+		"name": "Violet drizzle",
+		"shape": "ring",
+		"seed": 396034,
+		"size": 1.18,
+		"turn": -44,
+		"softness": 0.59,
+		"folds": 0.33,
+		"detail": 0.14,
+		"light": 0.83,
+		"grain": 0.12,
+		"zoom": 0.43,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "rain",
+				"amount": 0.81,
+				"size": 0.82,
+				"trait": 0.47,
+				"places": []
+			}
+		],
+		"colors": ["#05020d 0", "#26105a 0.2", "#6a2fc2 0.4", "#b06cf0 0.6", "#e3bdfb 0.8", "#fdf5ff 1"]
+	},
+	{
 		"id": "raspberry-fade",
 		"name": "Raspberry fade",
 		"shape": "fade",
@@ -4548,6 +4892,37 @@
 			"#9be8ff 0.84",
 			"#f8ffff 1"
 		]
+	},
+	{
+		"id": "red-delta",
+		"name": "Red delta",
+		"shape": "pool",
+		"seed": 603523,
+		"size": 0.86,
+		"turn": -143,
+		"softness": 0.64,
+		"folds": 0.45,
+		"light": 0.76,
+		"grain": 0.13,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "focus",
+				"amount": 0.79,
+				"size": 0.44,
+				"angle": -19,
+				"trait": 0.49,
+				"places": [
+					{
+						"id": "p1",
+						"x": -0.52,
+						"y": 0.11
+					}
+				],
+				"isLine": true
+			}
+		],
+		"colors": ["#040203 0", "#2e0a19 0.2", "#9b1430 0.4", "#f2512b 0.6", "#ffb347 0.8", "#fff2c9 1"]
 	},
 	{
 		"id": "teal-planet",
@@ -5144,6 +5519,41 @@
 			"#d5dff2 0.789",
 			"#ffffff 1"
 		]
+	},
+	{
+		"id": "summer-puddle",
+		"name": "Summer puddle",
+		"shape": "fade",
+		"seed": 337449,
+		"size": 0.85,
+		"turn": 25,
+		"softness": 0.66,
+		"folds": 0.45,
+		"detail": 0.48,
+		"light": 0.69,
+		"grain": 0.19,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "ripples",
+				"amount": 0.6,
+				"size": 0.46,
+				"trait": 0.74,
+				"places": [
+					{
+						"id": "p1",
+						"x": -0.49,
+						"y": 0.43
+					},
+					{
+						"id": "p2",
+						"x": 0.77,
+						"y": -0.33
+					}
+				]
+			}
+		],
+		"colors": ["#0a3d52 0", "#0f8a8d 0.2", "#4cc9a4 0.4", "#f9d56e 0.6", "#ff9a5c 0.8", "#ff5d73 1"]
 	},
 	{
 		"id": "delft-tiles",
@@ -5752,6 +6162,32 @@
 		]
 	},
 	{
+		"id": "found-film",
+		"name": "Found film",
+		"shape": "echo",
+		"seed": 837808,
+		"size": 1.37,
+		"turn": -127,
+		"softness": 0.44,
+		"folds": 0.24,
+		"detail": 0.65,
+		"light": 0.69,
+		"grain": 0.06,
+		"zoom": 0.46,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "strayLight",
+				"amount": 0.77,
+				"size": 0.63,
+				"angle": -121,
+				"trait": 0.63,
+				"places": []
+			}
+		],
+		"colors": ["#02040e 0", "#10225f 0.2", "#2f5fd0 0.4", "#8a8ff0 0.6", "#f3a6c8 0.8", "#fff0ea 1"]
+	},
+	{
 		"id": "rabbit-hole",
 		"name": "Rabbit hole",
 		"shape": "echo",
@@ -6322,6 +6758,34 @@
 		]
 	},
 	{
+		"id": "lantern-fish",
+		"name": "Lantern fish",
+		"shape": "echo",
+		"seed": 816139,
+		"size": 0.81,
+		"turn": -15,
+		"softness": 0.73,
+		"folds": 0.55,
+		"detail": 0.16,
+		"light": 0.62,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "rays",
+				"amount": 0.71,
+				"size": 0.6,
+				"places": [
+					{
+						"id": "p1",
+						"x": 0.25,
+						"y": 0.26
+					}
+				]
+			}
+		],
+		"colors": ["#020a0d 0", "#05404a 0.2", "#0f8a7e 0.4", "#8fcf8a 0.6", "#ffd07a 0.8", "#fff3dc 1"]
+	},
+	{
 		"id": "blue-fountain",
 		"name": "Blue fountain",
 		"shape": "sunburst",
@@ -6883,6 +7347,31 @@
 			"#ffb199 0.829",
 			"#fff0e0 1"
 		]
+	},
+	{
+		"id": "wet-embers",
+		"name": "Wet embers",
+		"shape": "ember",
+		"seed": 553771,
+		"size": 1.04,
+		"turn": -161,
+		"softness": 0.79,
+		"folds": 0.45,
+		"detail": 0.43,
+		"light": 0.61,
+		"grain": 0.09,
+		"zoom": 0.53,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "rain",
+				"amount": 0.52,
+				"size": 0.47,
+				"trait": 0.53,
+				"places": []
+			}
+		],
+		"colors": ["#060207 0", "#3d0a3a 0.2", "#b0123f 0.4", "#ff5420 0.6", "#ffbe3c 0.8", "#fff8d0 1"]
 	},
 	{
 		"id": "moon-jelly",
@@ -7476,6 +7965,38 @@
 		]
 	},
 	{
+		"id": "sun-on-blue",
+		"name": "Sun on blue",
+		"shape": "sheets",
+		"seed": 441733,
+		"size": 1.17,
+		"turn": -29,
+		"softness": 0.29,
+		"folds": 0.86,
+		"detail": 0.85,
+		"light": 0.8,
+		"grain": 0.07,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "focus",
+				"amount": 0.67,
+				"size": 0.36,
+				"angle": 33,
+				"trait": 0.53,
+				"places": [
+					{
+						"id": "p1",
+						"x": -0.42,
+						"y": -0.34
+					}
+				],
+				"isLine": true
+			}
+		],
+		"colors": ["#1a1464 0", "#3d2ee0 0.2", "#ff2f7e 0.4", "#ff8b3d 0.6", "#ffe14d 0.8", "#f2ffd6 1"]
+	},
+	{
 		"id": "passion-fruit",
 		"name": "Passion fruit",
 		"shape": "drape",
@@ -8056,6 +8577,42 @@
 		]
 	},
 	{
+		"id": "red-pond",
+		"name": "Red pond",
+		"shape": "orbit",
+		"seed": 869479,
+		"size": 1.26,
+		"turn": 50,
+		"softness": 0.7,
+		"folds": 0.52,
+		"detail": 0.47,
+		"light": 0.53,
+		"grain": 0.12,
+		"zoom": 0.45,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "ripples",
+				"amount": 0.82,
+				"size": 0.49,
+				"trait": 0.75,
+				"places": [
+					{
+						"id": "p1",
+						"x": -0.98,
+						"y": 0.4
+					},
+					{
+						"id": "p2",
+						"x": 0.37,
+						"y": -0.16
+					}
+				]
+			}
+		],
+		"colors": ["#060207 0", "#3d0a3a 0.2", "#b0123f 0.4", "#ff5420 0.6", "#ffbe3c 0.8", "#fff8d0 1"]
+	},
+	{
 		"id": "flash-flood",
 		"name": "Flash flood",
 		"shape": "strata",
@@ -8619,6 +9176,32 @@
 			"#f5f9ae 0.8",
 			"#fbffe6 1.0"
 		]
+	},
+	{
+		"id": "overexposed",
+		"name": "Overexposed",
+		"shape": "pool",
+		"seed": 979352,
+		"size": 0.98,
+		"turn": -61,
+		"softness": 0.05,
+		"folds": 0.54,
+		"detail": 0.42,
+		"light": 0.62,
+		"grain": 0.06,
+		"zoom": 0.31,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "strayLight",
+				"amount": 0.69,
+				"size": 0.65,
+				"angle": -44,
+				"trait": 0.61,
+				"places": []
+			}
+		],
+		"colors": ["#02040e 0", "#10225f 0.2", "#2f5fd0 0.4", "#8a8ff0 0.6", "#f3a6c8 0.8", "#fff0ea 1"]
 	},
 	{
 		"id": "kelp-rows",
@@ -9205,6 +9788,35 @@
 		]
 	},
 	{
+		"id": "pink-dazzle",
+		"name": "Pink dazzle",
+		"shape": "ember",
+		"seed": 121476,
+		"size": 0.79,
+		"turn": 96,
+		"softness": 0.47,
+		"folds": 0.65,
+		"detail": 0.28,
+		"light": 0.89,
+		"grain": 0.13,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "rays",
+				"amount": 0.65,
+				"size": 0.44,
+				"places": [
+					{
+						"id": "p1",
+						"x": 0.36,
+						"y": 0.29
+					}
+				]
+			}
+		],
+		"colors": ["#08020a 0", "#3d0a45 0.2", "#9c1d7d 0.4", "#ec4a9b 0.6", "#ffa3c7 0.8", "#fff0f6 1"]
+	},
+	{
 		"id": "white-lilac-thread",
 		"name": "White lilac thread",
 		"shape": "strands",
@@ -9749,6 +10361,29 @@
 			"#f2c9a0 0.831",
 			"#fff1e2 1"
 		]
+	},
+	{
+		"id": "rainy-morning",
+		"name": "Rainy morning",
+		"shape": "gleam",
+		"seed": 490626,
+		"size": 1.21,
+		"turn": -70,
+		"softness": 0.43,
+		"detail": 0.2,
+		"light": 0.73,
+		"grain": 0,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "rain",
+				"amount": 0.74,
+				"size": 0.68,
+				"trait": 0.74,
+				"places": []
+			}
+		],
+		"colors": ["#13243a 0", "#35608a 0.2", "#9cc7dd 0.4", "#f7dcb4 0.6", "#f7a97c 0.8", "#e0715c 1"]
 	},
 	{
 		"id": "wet-grass",
@@ -10310,6 +10945,36 @@
 			"#ffd0e0 0.841",
 			"#fff6ee 1"
 		]
+	},
+	{
+		"id": "half-asleep",
+		"name": "Half asleep",
+		"shape": "echo",
+		"seed": 934161,
+		"turn": 135,
+		"softness": 0.24,
+		"folds": 0.37,
+		"detail": 0.39,
+		"light": 0.88,
+		"grain": 0.05,
+		"zoom": -0.39,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "focus",
+				"amount": 0.84,
+				"size": 0.32,
+				"trait": 0.16,
+				"places": [
+					{
+						"id": "p1",
+						"x": -0.15,
+						"y": -0.24
+					}
+				]
+			}
+		],
+		"colors": ["#020a0d 0", "#05404a 0.2", "#0f8a7e 0.4", "#8fcf8a 0.6", "#ffd07a 0.8", "#fff3dc 1"]
 	},
 	{
 		"id": "olive-tin",
@@ -10876,6 +11541,41 @@
 			"#ffd36b 0.8",
 			"#fffbe2 1.0"
 		]
+	},
+	{
+		"id": "two-drops",
+		"name": "Two drops",
+		"shape": "fade",
+		"seed": 907946,
+		"size": 1.04,
+		"turn": -142,
+		"softness": 0.55,
+		"folds": 0.7,
+		"detail": 0.26,
+		"light": 0.31,
+		"grain": 0.38,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "ripples",
+				"amount": 0.82,
+				"size": 0.49,
+				"trait": 0.55,
+				"places": [
+					{
+						"id": "p1",
+						"x": -0.57,
+						"y": 0.18
+					},
+					{
+						"id": "p2",
+						"x": 0.35,
+						"y": -0.14
+					}
+				]
+			}
+		],
+		"colors": ["#03030a 0", "#14194d 0.2", "#3f37c9 0.4", "#e0479e 0.6", "#ff9e7a 0.8", "#fff0dc 1"]
 	},
 	{
 		"id": "green-flame",
@@ -11453,6 +12153,32 @@
 		]
 	},
 	{
+		"id": "darkroom",
+		"name": "Darkroom",
+		"shape": "ring",
+		"seed": 396034,
+		"size": 1.18,
+		"turn": -44,
+		"softness": 0.59,
+		"folds": 0.33,
+		"detail": 0.14,
+		"light": 0.83,
+		"film": 0.5,
+		"grain": 0.12,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "strayLight",
+				"amount": 0.54,
+				"size": 0.47,
+				"angle": -138,
+				"trait": 0.38,
+				"places": []
+			}
+		],
+		"colors": ["#04010f 0", "#2a0a8f 0.2", "#7b1cff 0.4", "#ff3df0 0.6", "#ffb0f2 0.8", "#fff6ff 1"]
+	},
+	{
 		"id": "summer-fair",
 		"name": "Summer fair",
 		"shape": "sunburst",
@@ -12009,6 +12735,36 @@
 			"#ffb0d9 0.773",
 			"#fff3f5 1"
 		]
+	},
+	{
+		"id": "green-morning",
+		"name": "Green morning",
+		"shape": "clouds",
+		"seed": 918709,
+		"size": 0.84,
+		"turn": 5,
+		"softness": 0.2,
+		"folds": 0.46,
+		"detail": 0.47,
+		"light": 0.83,
+		"grain": 0.01,
+		"zoom": 0.54,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "rays",
+				"amount": 0.76,
+				"size": 0.86,
+				"places": [
+					{
+						"id": "p1",
+						"x": -0.31,
+						"y": 0.81
+					}
+				]
+			}
+		],
+		"colors": ["#030704 0", "#12301c 0.2", "#2f6b35 0.4", "#7fae4a 0.6", "#d5e08d 0.8", "#fbfbe6 1"]
 	},
 	{
 		"id": "salmon-hills",
@@ -12580,6 +13336,30 @@
 		]
 	},
 	{
+		"id": "pine-rain",
+		"name": "Pine rain",
+		"shape": "ember",
+		"seed": 995707,
+		"size": 0.86,
+		"turn": -107,
+		"softness": 0.61,
+		"folds": 0.53,
+		"detail": 0.2,
+		"light": 0.77,
+		"grain": 0.18,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "rain",
+				"amount": 0.7,
+				"size": 0.78,
+				"trait": 0.4,
+				"places": []
+			}
+		],
+		"colors": ["#020a0d 0", "#05404a 0.2", "#0f8a7e 0.4", "#8fcf8a 0.6", "#ffd07a 0.8", "#fff3dc 1"]
+	},
+	{
 		"id": "synth-dusk",
 		"name": "Synth dusk",
 		"shape": "fade",
@@ -13136,6 +13916,31 @@
 			"#ffc8e0 0.832",
 			"#ff90b0 1"
 		]
+	},
+	{
+		"id": "old-postcard",
+		"name": "Old postcard",
+		"shape": "clouds",
+		"seed": 815877,
+		"size": 0.79,
+		"turn": 7,
+		"softness": 0.1,
+		"folds": 0.48,
+		"detail": 0.49,
+		"light": 0.59,
+		"grain": 0.1,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "strayLight",
+				"amount": 0.75,
+				"size": 0.61,
+				"angle": -93,
+				"trait": 0.53,
+				"places": []
+			}
+		],
+		"colors": ["#040203 0", "#2e0a19 0.2", "#9b1430 0.4", "#f2512b 0.6", "#ffb347 0.8", "#fff2c9 1"]
 	},
 	{
 		"id": "purple-potion",
