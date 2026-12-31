@@ -6,13 +6,22 @@ import { nameOfGradient } from "#/editor/gradients/readyGradients";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import { sizeInWords } from "#/lib/size";
 import type { TVideoQuality } from "#/render/exports/formats";
-import { gradientLoop, gradientPng } from "#/render/gradients/gradientFiles";
+import { gradientLoop, gradientPicture } from "#/render/gradients/gradientFiles";
 import { gradientCode, gradientWebPage, type IWebOptions } from "#/render/gradients/gradientPages";
 
 import { useDone } from "../../kit";
 
 /** The least grain that hides the steps between a GIF's colors. */
 const GIF_GRAIN = 0.15;
+
+/** How closely a JPG or WebP is kept when a small file is wanted. */
+const SMALLER = 0.82;
+
+interface IPictureWanted {
+	scale: number;
+	kind: "png" | "jpeg" | "webp";
+	quality: "highest" | "small";
+}
 
 interface IVideoWanted {
 	scale: number;
@@ -64,7 +73,17 @@ export const useMakingGradient = (gradient: TGradient, time: number, onClose: ()
 		isCopying,
 		isCopied: isDone(),
 		stop: () => stopper.current?.abort(),
-		savePng: (scale: number) => save(() => gradientPng(gradient, scale, time), "png"),
+		savePicture: ({ scale, kind, quality }: IPictureWanted) =>
+			save(
+				() =>
+					gradientPicture(gradient, {
+						scale,
+						time,
+						type: `image/${kind}`,
+						quality: quality === "small" ? SMALLER : 1,
+					}),
+				kind === "jpeg" ? "jpg" : kind,
+			),
 		saveVideo: ({ rate, ...wanted }: IVideoWanted) =>
 			save(
 				(signal) =>
@@ -113,7 +132,7 @@ export const useMakingGradient = (gradient: TGradient, time: number, onClose: ()
 
 			try {
 				// Given as a promise, or Safari takes the click for spent by the time it's made.
-				const picture = gradientPng(gradient, scale, time);
+				const picture = gradientPicture(gradient, { scale, time });
 				await navigator.clipboard.write([new ClipboardItem({ "image/png": picture })]);
 				markDone();
 			} catch {

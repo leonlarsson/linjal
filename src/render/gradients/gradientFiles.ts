@@ -41,8 +41,21 @@ export const largestGradient = ({ width, height }: ISize) => {
 	return pixels > MOST_PIXELS ? most * (1 - 1 / (Math.min(width, height) * most)) : most;
 };
 
-/** A gradient as a PNG, `scale` times its own size, as it is a share of the way round its loop. */
-export const gradientPng = async (gradient: TGradient, scale: number, time = 0) => {
+interface IPictureOptions {
+	/** How many times its own size. */
+	scale: number;
+	/** How far round its loop, 0 to 1. */
+	time?: number;
+	type?: "image/png" | "image/jpeg" | "image/webp";
+	/** How closely it's kept, 0 to 1, by the formats that leave something out. */
+	quality?: number;
+}
+
+/** A gradient as a still picture. */
+export const gradientPicture = async (
+	gradient: TGradient,
+	{ scale, time = 0, type, quality }: IPictureOptions,
+) => {
 	const [width, height] = [gradient.width, gradient.height].map((side) =>
 		Math.max(Math.round(side * scale), 1),
 	);
@@ -61,7 +74,7 @@ export const gradientPng = async (gradient: TGradient, scale: number, time = 0) 
 			kept.getContext("2d", { alpha: false })?.drawImage(engine.canvas, 0, 0);
 
 			if (!engine.isLost()) {
-				return canvasToBlob(kept);
+				return canvasToBlob(kept, type, quality);
 			}
 		}
 	}

@@ -242,11 +242,13 @@ test("a gradient is exported at the size and quality that's chosen", async ({ pa
 	const dialog = page.getByRole("dialog", { name: "Export" });
 	await dialog.getByRole("tab", { name: "Video" }).click();
 	await expect(dialog.getByRole("combobox", { name: "Quality" })).toHaveText("Highest");
-	await dialog.getByRole("tab", { name: "PNG" }).click();
+	await dialog.getByRole("tab", { name: "Picture" }).click();
 	await dialog.getByRole("combobox", { name: "Size" }).click();
 	await page.getByRole("option", { name: /^1×/ }).click();
 	const download = page.waitForEvent("download");
-	await dialog.getByRole("button", { name: "Export PNG" }).click();
-	expect((await download).suggestedFilename()).toBe("Lilac-hills.png");
+	await dialog.getByRole("combobox", { name: "Format" }).click();
+	await page.getByRole("option", { name: "WebP" }).click();
+	await dialog.getByRole("button", { name: "Export WebP" }).click();
+	expect((await download).suggestedFilename()).toBe("Lilac-hills.webp");
 	await expect(dialog).toHaveCount(0);
 });

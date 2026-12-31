@@ -1,7 +1,12 @@
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { hundredths } from "#/lib/math";
 import { mostLoopsOf } from "#/render/exports/exportLoops";
-import { canExportVideo, type TVideoQuality, VIDEO_QUALITIES } from "#/render/exports/formats";
+import {
+	canExportVideo,
+	canMakeWebp,
+	type TVideoQuality,
+	VIDEO_QUALITIES,
+} from "#/render/exports/formats";
 
 import { ExportFields } from "../../export/ExportFields";
 import { QUALITY_HINT } from "../../export/exportWords";
@@ -12,7 +17,7 @@ import { SmallGradient } from "../SmallGradient";
 import {
 	type IGradientSize,
 	movingSizes,
-	pngSizes,
+	pictureSizes,
 	sizeAt,
 	type TMovingFormat,
 } from "./gradientSizes";
@@ -21,7 +26,7 @@ import { useMakingGradient } from "./useMakingGradient";
 import styles from "./GradientExportDialog.module.css";
 
 const FORMATS = [
-	{ id: "png", label: "PNG" },
+	{ id: "picture", label: "Picture" },
 	{ id: "video", label: "Video" },
 	{ id: "gif", label: "GIF" },
 	{ id: "page", label: "Web page" },
@@ -32,8 +37,7 @@ export type TGradientFormat = (typeof FORMATS)[number]["id"];
 /** The longer side of the picture beside the settings, in pixels. */
 const PREVIEW = 680;
 
-const NOUNS: Record<TGradientFormat, string> = {
-	png: "PNG",
+const NOUNS: Record<Exclude<TGradientFormat, "picture">, string> = {
 	video: "video",
 	gif: "GIF",
 	page: "web page",
@@ -41,10 +45,18 @@ const NOUNS: Record<TGradientFormat, string> = {
 
 const RATES = { video: [60, 30, 24], gif: [25, 20, 12.5] };
 
-const GIF_QUALITIES = [
+const PICTURE_KINDS = [
+	{ value: "png", label: "PNG" },
+	{ value: "jpeg", label: "JPG" },
+	{ value: "webp", label: "WebP" },
+] as const;
+
+const FILE_QUALITIES = [
 	{ value: "highest", label: "Highest" },
 	{ value: "small", label: "Smaller file" },
 ] as const;
+
+type TFileQuality = (typeof FILE_QUALITIES)[number]["value"];
 
 const CURSORS = [
 	{ value: "stirs", label: "Stirs it" },
@@ -54,15 +66,19 @@ const CURSORS = [
 /** What was last chosen for each format. */
 export interface IGradientExportChoices {
 	format: TGradientFormat;
-	png: { size: string };
+	picture: {
+		size: string;
+		kind: (typeof PICTURE_KINDS)[number]["value"];
+		quality: TFileQuality;
+	};
 	video: { size: string; quality: TVideoQuality; rate: number; loops: number };
-	gif: { size: string; quality: (typeof GIF_QUALITIES)[number]["value"]; rate: number };
+	gif: { size: string; quality: TFileQuality; rate: number };
 	page: { cursor: (typeof CURSORS)[number]["value"] };
 }
 
 export const FIRST_CHOICES: IGradientExportChoices = {
-	format: "png",
-	png: { size: "2" },
+	format: "picture",
+	picture: { size: "2", kind: "png", quality: "highest" },
 	video: { size: "1920", quality: "highest", rate: 60, loops: 1 },
 	gif: { size: "480", quality: "highest", rate: 20 },
 	page: { cursor: "stirs" },
@@ -123,31 +139,32 @@ export const GradientExportDialog = ({
 	onChoose,
 	onClose,
 }: IGradientExportDialogProps) => {
-	const { format, png, video, gif, page } = choices;
+	const { format, picture, video, gif, page } = choices;
 	const webOptions = { isStirred: page.cursor === "stirs" };
 	const { loopSeconds } = gradient;
-	const pngs = pngSizes(gradient);
+	const pictures = pictureSizes(gradient);
 	const videos = movingSizes("video", gradient);
 	const gifs = movingSizes("gif", gradient);
-	const [pngSize, videoSize, gifSize] = [
-		chosenOf(pngs, png.size),
+	const [pictureSize, videoSize, gifSize] = [
+		chosenOf(pictures, picture.size),
 		chosenOf(videos, video.size),
 		chosenOf(gifs, gif.size),
 	];
+	const pictureKind = PICTURE_KINDS.find(({ value }) => value === picture.kind)?.label;
 	const loops = Math.min(video.loops, mostLoopsOf(loopSeconds));
 	const making = useMakingGradient(gradient, time, onClose);
 	const { progress, isBusy, isCopied, isCopying } = making;
 	const isWithoutVideo = !canExportVideo();
 	const save = () =>
 		({
-			png: () => making.savePng(pngSize.scale),
+			picture: () => making.savePicture({ ...picture, scale: pictureSize.scale }),
 			video: () => making.saveVideo({ ...video, loops, scale: videoSize.scale }),
 			gif: () => making.saveGif({ ...gif, scale: gifSize.scale }),
 			page: () => making.savePage(webOptions),
 		})[format]();
 	const preview = sizeAt(gradient, PREVIEW / Math.max(gradient.width, gradient.height));
 	const factsOf = {
-		png: [],
+		picture: [],
 		video: [
 			`${Math.round(loopSeconds * video.rate) * loops} frames at ${video.rate} fps, ${hundredths(loopSeconds * loops)} s`,
 		],
@@ -177,7 +194,7 @@ export const GradientExportDialog = ({
 			confirm={{
 				label: isBusy
 					? `Exporting… ${Math.floor((progress ?? 0) * 100)}%`
-					: `Export ${NOUNS[format]}`,
+					: `Export ${format === "picture" ? pictureKind : NOUNS[format]}`,
 				onConfirm: () => void save(),
 				disabled: isBusy || (format === "video" && isWithoutVideo),
 				disabledReason:
@@ -188,10 +205,10 @@ export const GradientExportDialog = ({
 				label: format === "page" ? "Copy code" : "Copy as PNG",
 				icon: "copy",
 				onClick: () =>
-					void (format === "page" ? making.copyCode(webOptions) : making.copy(pngSize.scale)),
+					void (format === "page" ? making.copyCode(webOptions) : making.copy(pictureSize.scale)),
 				disabledReason: isBusy
 					? "An export is running"
-					: format === "png" || format === "page"
+					: format === "picture" || format === "page"
 						? undefined
 						: "Only a still picture can be copied",
 				isDone: isCopied,
@@ -219,12 +236,35 @@ export const GradientExportDialog = ({
 							progress={progress}
 							facts={factsOf[format].map((fact) => <li key={fact}>{fact}</li>)}
 						>
-							{format === "png" && (
-								<SizeField
-									sizes={pngs}
-									chosen={pngSize}
-									onChange={(size) => onChoose({ ...choices, png: { size } })}
-								/>
+							{format === "picture" && (
+								<>
+									<SelectField
+										label="Format"
+										value={picture.kind}
+										options={PICTURE_KINDS.map((kind) => ({
+											...kind,
+											disabled: kind.value === "webp" && !canMakeWebp(),
+										}))}
+										onChange={(kind) => onChoose({ ...choices, picture: { ...picture, kind } })}
+									/>
+
+									<SizeField
+										sizes={pictures}
+										chosen={pictureSize}
+										onChange={(size) => onChoose({ ...choices, picture: { ...picture, size } })}
+									/>
+
+									{picture.kind !== "png" && (
+										<SelectField
+											label="Quality"
+											value={picture.quality}
+											options={[...FILE_QUALITIES]}
+											onChange={(quality) =>
+												onChoose({ ...choices, picture: { ...picture, quality } })
+											}
+										/>
+									)}
+								</>
 							)}
 
 							{format === "video" && (
@@ -274,7 +314,7 @@ export const GradientExportDialog = ({
 									<SelectField
 										label="Quality"
 										value={gif.quality}
-										options={[...GIF_QUALITIES]}
+										options={[...FILE_QUALITIES]}
 										onChange={(quality) => onChoose({ ...choices, gif: { ...gif, quality } })}
 									/>
 

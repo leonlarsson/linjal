@@ -16,9 +16,13 @@ export const largestInCanvas = (width: number, height: number) =>
 		Math.sqrt(MOST_CANVAS_PIXELS / (width * height)),
 	);
 
-export const canvasToBlob = (canvas: HTMLCanvasElement) =>
+export const canvasToBlob = (canvas: HTMLCanvasElement, type = "image/png", quality?: number) =>
 	new Promise<Blob>((resolve, reject) => {
-		canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("no picture"))), "image/png");
+		canvas.toBlob(
+			(blob) => (blob?.type === type ? resolve(blob) : reject(new Error("no picture"))),
+			type,
+			quality,
+		);
 	});
 
 export const withResolution = async (png: Blob, pixelsPerInch: number | undefined) => {

@@ -188,7 +188,7 @@ Nothing moves until someone stirs it or presses Play, which goes through a few o
 ## Exports
 
 Where: `ui/gradients/export/`, `render/gradients/gradientFiles.ts`, `render/gradients/gradientPages.ts`.
-- **PNG:** drawn anew at up to 8K, the most a browser draws in WebGL.
+- **Picture:** a PNG, JPG or WebP, drawn anew at up to 8K, the most a browser draws in WebGL.
 - **Video and GIF:** made by what makes a document's (`exportVideo()`, `exportGif()`), which are handed frames from here.
   Highest quality keeps the grain, which the steps under it smooth away.
   A GIF has only 256 colors, and a whisper of grain hides the steps between them.

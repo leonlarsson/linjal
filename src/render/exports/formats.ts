@@ -200,6 +200,19 @@ export const defaultFrameRateOf = (format: TExportFormat, doc: TDoc) => {
 /** Whether this browser can make video at all. */
 export const canExportVideo = () => typeof VideoEncoder !== "undefined";
 
+let makesWebp: boolean | undefined;
+
+/** Whether this browser can make WebP: Safari only shows them. */
+export const canMakeWebp = () => {
+	if (makesWebp === undefined) {
+		const canvas = document.createElement("canvas");
+		[canvas.width, canvas.height] = [1, 1];
+		makesWebp = canvas.toDataURL("image/webp").startsWith("data:image/webp");
+	}
+
+	return makesWebp;
+};
+
 /** What to end the file's name with: video comes out as MP4 or WebM, whichever the browser makes. */
 export const fileExtensionOf = (format: IExportFormat, blob: Blob) =>
 	blob.type === "video/webm" ? "webm" : format.extension;
