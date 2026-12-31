@@ -6,6 +6,7 @@ import {
 	type TGradientShape,
 } from "#/doc/gradients/gradientSchema";
 import { GRADIENT_SHAPE_LIST, gradientShapeOf } from "#/doc/gradients/gradientShapes";
+import { labOf } from "#/lib/color";
 import { clamp, lerp, round, seededRandom, type TChance } from "#/lib/math";
 import { newSeed } from "#/lib/newSeed";
 
@@ -21,6 +22,8 @@ const PATTERNED = 0.2;
 const DEEP = 0.4;
 /** How often one goes into itself as it plays, or now and then out of itself. */
 const ZOOMING = 0.35;
+/** How often a dark one leaves trails, which show the most there. What was combed would only be smeared. */
+const TRAILING = 0.45;
 /** How often one that isn't deep is lit by two lamps. */
 const LIT = 0.25;
 
@@ -96,6 +99,12 @@ export const thrownAgain = (gradient: TGradient, seed = newSeed()): TGradient =>
 	};
 };
 
+/** How light a dark one's colors are together at the most, from 0 to 1. */
+const MOST_DARK = 0.62;
+
+const isDark = ({ colors }: TGradient) =>
+	colors.reduce((sum, { color }) => sum + labOf(color)[0], 0) < colors.length * MOST_DARK;
+
 /** A warm lamp and a cold one, on either side. */
 const twoLamps = (chance: TChance): TGradientLamp[] => {
 	const side = chance() < 0.5 ? 1 : -1;
@@ -156,6 +165,13 @@ export const anotherGradient = (
 			pattern: oneOf(GRADIENT_PATTERNS, chance).id,
 			amount: round(lerp(0.25, 0.9, chance()), 2),
 			size: round(lerp(0.4, 0.8, chance()), 2),
+		});
+	}
+
+	if (isDark(made) && made.bends.length === 0 && chance() < TRAILING) {
+		return withEffect({ ...made, sway: round(lerp(0.5, 1, chance()), 2) }, "trails", {
+			amount: round(lerp(0.45, 0.85, chance()), 2),
+			size: round(lerp(0.45, 0.85, chance()), 2),
 		});
 	}
 
