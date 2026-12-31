@@ -36,6 +36,9 @@ const PICKED_PAIRS: TPair[] = [
 	["fade", "cocoon", "over", 0.7],
 	["haze", "cocoon", "light", 0.8],
 	["orbit", "cocoon", "light", 0.6],
+	["delta", "orbit", "light", 0.7],
+	["fade", "delta", "light", 0.8],
+	["bloom", "delta", "light", 0.8],
 ];
 
 export const SHAPES_IN_PAIRS = [...new Set(PICKED_PAIRS.map(([first]) => first))];

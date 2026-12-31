@@ -304,6 +304,9 @@ All lie in one plane that's bent a little, and each sways by itself.
 4. Look at a hundred throws of it, wide and tall, and list the best twenty in `PICKED_THROWS`: Randomize gives only those.
 5. Say in `gradientThrows.ts` which of the extras are good on it, and whether one hue or pale colors carry it.
 
+Delta's streams part round openings (`parted()` in `shapes/delta.ts`): a place's distance across them is taken from the edge of the opening, so they crowd together there and their light adds up.
+Each layer has three, in rows that never run into each other, since a stream would end in the open where two did.
+
 ### The live one
 
 Where: `liveGradient.ts`.
