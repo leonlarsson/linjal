@@ -6,7 +6,7 @@ import { heroOf } from "#/editor/gradients/heroGradients";
 import { APP_NAME } from "#/lib/app";
 
 import { AboutDialog } from "../../dialogs/AboutDialog";
-import { Button, IconButton, TooltipProvider } from "../../kit";
+import { Button, IconButton, Toaster, TooltipProvider } from "../../kit";
 import { ByWidth } from "../../shell/ByWidth";
 import { PageMenu } from "../../shell/PageMenu";
 import { SupportLink } from "../../shell/SupportLink";
@@ -76,6 +76,8 @@ export const GradientsHome = ({ hero }: IGradientsHomeProps) => {
 			</div>
 
 			<AboutDialog open={isAboutOpen} onOpenChange={setAboutOpen} />
+
+			<Toaster />
 		</TooltipProvider>
 	);
 };

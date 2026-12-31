@@ -1,5 +1,5 @@
 import { useHydrated, useNavigate } from "@tanstack/react-router";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { rampStops } from "#/doc/gradients/gradientRamp";
 import { MOST_BENDS, type TGradient } from "#/doc/gradients/gradientSchema";
@@ -13,6 +13,7 @@ import { FromPicture } from "../FromPicture";
 import { heroPictureOf } from "../readyPicture";
 import { GradientStage } from "../stage/GradientStage";
 import { takePicture, usePictureDrop } from "../usePictureDrop";
+import { useRoomSize } from "../useRoomSize";
 
 import styles from "./Hero.module.css";
 
@@ -30,25 +31,11 @@ export const Hero = ({ sent, gradient, onChange }: IHeroProps) => {
 	const room = useRef<HTMLDivElement>(null);
 	const stage = useRef<HTMLDivElement>(null);
 	const live = useRef<TLiveGradient | null>(null);
-	const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+	const size = useRoomSize(room, null);
 	const [isShown, setIsShown] = useState(false);
 	const [isRefused, setIsRefused] = useState(false);
 	const [isPlaying, setIsPlaying] = useState(false);
 	const [hasThrown, setHasThrown] = useState(false);
-	useLayoutEffect(() => {
-		const { current } = room;
-
-		if (!current) {
-			return;
-		}
-
-		const measure = () => setSize({ width: current.clientWidth, height: current.clientHeight });
-		measure();
-		const observer = new ResizeObserver(measure);
-		observer.observe(current);
-
-		return () => observer.disconnect();
-	}, []);
 	const play = () => {
 		// The first press sets off through several of them, unless it's been thrown anew since.
 		if (!isPlaying && !hasThrown && gradient.others.length === 0) {

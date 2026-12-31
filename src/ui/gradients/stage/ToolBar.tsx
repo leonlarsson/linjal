@@ -4,6 +4,7 @@ import { type ReactNode, useRef } from "react";
 import type { TGradientTool } from "#/editor/gradients/bends";
 
 import { Button, IconButton } from "../../kit";
+import { FileInput } from "../FileInput";
 
 import styles from "./ToolBar.module.css";
 
@@ -23,7 +24,7 @@ interface IToolBarProps {
 	onTool: (tool: TGradientTool) => void;
 	/** Whether the colors of a mesh can be placed. */
 	canPlace: boolean;
-	/** What the bin takes away, and why it can't now. */
+	/** What the bin removes, and why it can't now. */
 	removing: { label: string; why?: string };
 	bendCount: number;
 	onRemove: () => void;
@@ -118,20 +119,7 @@ export const ToolBar = ({
 						onClick={() => songs.current?.click()}
 					/>
 
-					<input
-						ref={songs}
-						type="file"
-						accept="audio/*"
-						hidden
-						onChange={(event) => {
-							const [file] = event.target.files ?? [];
-							event.target.value = "";
-
-							if (file) {
-								onSong(file);
-							}
-						}}
-					/>
+					<FileInput ref={songs} accept="audio/*" onFile={onSong} />
 
 					<IconButton
 						icon="maximize"

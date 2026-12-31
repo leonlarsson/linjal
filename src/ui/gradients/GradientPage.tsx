@@ -1,16 +1,9 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
-import {
-	type CSSProperties,
-	type RefObject,
-	useEffect,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { notify, notifyUnreadableLink } from "#/editor/asking/toasts";
-import { onSlider, unlessTyping } from "#/editor/asking/typing";
+import { hotkeyWhen, onSlider, unlessTyping } from "#/editor/asking/typing";
 import { kindOf, type TGradientTool, withoutBend } from "#/editor/gradients/bends";
 import { gradientBrought, seenThrough } from "#/editor/gradients/gradientBrought";
 import {
@@ -26,6 +19,7 @@ import { readyInHash } from "#/editor/gradients/readyLoops";
 import { saveGradient } from "#/editor/gradients/savedGradients";
 import { spotsInHand, withSpotsInHand } from "#/editor/gradients/spots";
 import { sizeOfWindow } from "#/editor/gradients/windowSize";
+import { singleKeysWork } from "#/editor/keeping/preferences";
 import { arrivedAt, startHistory } from "#/editor/patterns/pictureHistory";
 import { forgetHash } from "#/lib/forgetHash";
 import type { TLiveGradient } from "#/render/gradients/liveGradient";
@@ -51,6 +45,7 @@ import { useFullScreen } from "./stage/useFullScreen";
 import type { IPictureBox } from "./stage/useHands";
 import { VariationsView } from "./stage/VariationsView";
 import { usePictureDrop } from "./usePictureDrop";
+import { useRoomSize } from "./useRoomSize";
 
 import styles from "./GradientPage.module.css";
 
@@ -102,31 +97,6 @@ const openingIn = (room: { width: number; height: number }) => {
 	}
 
 	return { ...(inHand ?? { history: startHistory(first), linked: null }), isUnreadable, room };
-};
-
-/** How large the room for the picture is, now and as the window changes. */
-const useRoomSize = (
-	room: RefObject<HTMLElement | null>,
-	first: { width: number; height: number },
-) => {
-	const [size, setSize] = useState(first);
-	useLayoutEffect(() => {
-		const { current } = room;
-
-		if (!current) {
-			return;
-		}
-
-		const measure = () =>
-			setSize({ width: current.clientWidth || 1, height: current.clientHeight || 1 });
-		measure();
-		const observer = new ResizeObserver(measure);
-		observer.observe(current);
-
-		return () => observer.disconnect();
-	}, []);
-
-	return size;
 };
 
 /** One gradient to pull into shape, and all there is to change on it. */
@@ -213,13 +183,18 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 		const { current: before } = filled;
 		filled.current = windowSize;
 
-		if (
-			(before.width !== windowSize.width || before.height !== windowSize.height) &&
-			gradient.width === before.width &&
-			gradient.height === before.height
-		) {
-			goOnFrom({ ...now, picture: { ...gradient, ...windowSize } });
+		if (before.width === windowSize.width && before.height === windowSize.height) {
+			return;
 		}
+
+		const refilled = (one: TGradient) =>
+			one.width === before.width && one.height === before.height ? { ...one, ...windowSize } : one;
+		goOnFrom({
+			...now,
+			past: now.past.map(refilled),
+			picture: refilled(gradient),
+			future: now.future.map(refilled),
+		});
 	}, [windowSize.width, windowSize.height, isFull]);
 
 	useLayoutEffect(() => {
@@ -295,16 +270,38 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 		{ enabled: !hasDialog },
 	);
 	const togglePlaying = () => setIsPlaying((plays) => !plays);
-	const fromSlider = onSlider(togglePlaying);
-	const about = { enabled: !hasDialog, meta: { name: "Play or pause" } };
-	useHotkeys([{ hotkey: "Space", callback: togglePlaying, options: about }]);
+	const canPlay = !hasDialog && !showsVariations;
+	useHotkeys([
+		{
+			hotkey: "Space",
+			callback: togglePlaying,
+			options: { enabled: canPlay, meta: { name: "Play or pause" } },
+		},
+	]);
+	// A slider, a bend and a lamp keep the keyboard after they're dragged, and Space means the same there.
+	const playKeys = [
+		onSlider(togglePlaying),
+		hotkeyWhen(
+			(target) => target instanceof Element && target.matches("[data-bend], [data-lamp]"),
+			togglePlaying,
+		),
+	];
+	useHotkeys(
+		playKeys.map(({ callback, options }) => ({
+			hotkey: "Space",
+			callback,
+			options: { ...options, enabled: canPlay },
+		})),
+		{ conflictBehavior: "allow" },
+	);
+	const [usesKeys] = useState(singleKeysWork);
 	const screenKey = unlessTyping(isFull ? leave : enter);
 	useHotkeys(
 		[
 			{
 				hotkey: "F",
 				...screenKey,
-				options: { ...screenKey.options, meta: { name: "Full screen" } },
+				options: { ...screenKey.options, enabled: usesKeys, meta: { name: "Full screen" } },
 			},
 			{
 				hotkey: "Escape",
@@ -314,18 +311,6 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 		],
 		{ enabled: !hasDialog && !showsVariations, conflictBehavior: "allow" },
 	);
-	// A slider keeps the keyboard after it's dragged, and Space means the same there.
-	useHotkeys(
-		[
-			{
-				hotkey: "Space",
-				callback: fromSlider.callback,
-				options: { ...fromSlider.options, enabled: !hasDialog },
-			},
-		],
-		{ conflictBehavior: "allow" },
-	);
-
 	const { isDropping, dropHandlers } = usePictureDrop(gradient, setPicture, (file) => {
 		void song.take(file);
 	});
@@ -370,7 +355,13 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 							gradient={gradient}
 							onChange={setPicture}
 							room={room}
-							onClose={() => setShowsVariations(false)}
+							onClose={() => {
+								setShowsVariations(false);
+								// The button that had the keyboard goes along with the view.
+								requestAnimationFrame(() =>
+									stage.current?.querySelector<HTMLElement>("[role=application]")?.focus(),
+								);
+							}}
 							hasShelf={shelf !== null}
 						/>
 					) : (
