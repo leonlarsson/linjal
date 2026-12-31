@@ -10,6 +10,7 @@ import { gradientBrought, seenThrough } from "#/editor/gradients/gradientBrought
 import {
 	changedBetweenGradients,
 	gradientPage,
+	isOnlyMotion,
 	keepGradient,
 	openingGradient,
 } from "#/editor/gradients/gradientInHand";
@@ -139,6 +140,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 		goOnFrom,
 	} = useHistoryOf(opening.history, changedBetweenGradients, gradientPage);
 	const [linked, setLinked] = useState(opening.linked);
+	const isAlone = gradient.others.length === 0;
 	const canPlace = gradient.shape === "mesh";
 	const [toolPicked, setTool] = useState<TGradientTool>("pull");
 	const tool = toolPicked === "place" && !canPlace ? "pull" : toolPicked;
@@ -178,6 +180,15 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	const pick = (id: string | null) => {
 		setPicked(id);
 		setHasPulled((has) => has || id !== null);
+	};
+
+	const change = (next: TGradient) => {
+		// It would be changed out of sight, while the loop is at another.
+		if (!isAlone && !isOnlyMotion(gradient, next)) {
+			setIsPlaying(false);
+		}
+
+		setPicture(next);
 	};
 
 	// One that fills the window goes on filling it as that changes, which is no step to undo.
@@ -396,9 +407,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 								isPlaying={isPlaying}
 								hear={song.hear}
 								// A hand is on one of them, so the loop can't go on to the next, nor a color sway from it.
-								onHeld={() =>
-									(gradient.others.length > 0 || tool === "place") && setIsPlaying(false)
-								}
+								onHeld={() => (!isAlone || tool === "place") && setIsPlaying(false)}
 								onRefused={() => setIsRefused(true)}
 							/>
 
@@ -413,8 +422,11 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 								<>
 									<LoopStrip
 										gradient={gradient}
-										onChange={setPicture}
-										onTurn={(picture) => goOnFrom({ ...now, picture })}
+										onChange={change}
+										onTurn={(picture) => {
+											setIsPlaying(false);
+											goOnFrom({ ...now, picture });
+										}}
 										onVary={() => {
 											setIsPlaying(false);
 											setShowsVariations(true);
@@ -487,7 +499,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 				</main>
 
 				<div className={styles.foot}>
-					<ColorRail gradient={gradient} onChange={setPicture} />
+					<ColorRail gradient={gradient} onChange={change} />
 
 					<GradientBar
 						gradient={gradient}
@@ -497,7 +509,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 								setTool("place");
 							}
 
-							setPicture(next);
+							change(next);
 						}}
 						lamp={lamp}
 						onLamp={setLamp}

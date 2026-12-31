@@ -131,6 +131,25 @@ test("a loop goes through several gradients, and any of them can be taken in han
 	await expect.poll(async () => (await kept(page))?.others ?? []).toHaveLength(0);
 });
 
+test("changing one of a loop while it plays goes to that one, to see what's changed", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	await page.getByRole("button", { name: "Add to loop" }).click();
+	await page.getByRole("button", { name: "Play", exact: true }).click();
+	await page.getByRole("button", { name: "Adjust", exact: true }).click();
+	const pause = page.getByRole("button", { name: "Pause", exact: true });
+
+	// How long it takes is only seen as it plays.
+	await page.getByRole("textbox", { name: "Loop length" }).fill("20");
+	await page.keyboard.press("Enter");
+	await expect.poll(async () => (await kept(page))?.loopSeconds).toBe(20);
+	await expect(pause).toBeVisible();
+	await page.getByRole("textbox", { name: "Contrast" }).fill("20");
+	await page.keyboard.press("Enter");
+	await expect(pause).toHaveCount(0);
+});
+
 test("the colors of a mesh are put where they're wanted, and a picture becomes one", async ({
 	page,
 }) => {

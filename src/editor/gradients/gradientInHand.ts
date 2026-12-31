@@ -71,3 +71,9 @@ export const changedBetweenGradients = (from: TGradient, to: TGradient) => {
 		? [...items, ...changedIn("gradient", withoutLists(from), withoutLists(to))]
 		: changedIn("gradient", from, to);
 };
+
+/** Whether all that differs is how it moves, which there's only to see as it plays. */
+export const isOnlyMotion = (from: TGradient, to: TGradient) =>
+	changedBetweenGradients(from, to).every((name) =>
+		["gradient.loopSeconds", "gradient.sway"].includes(name),
+	);

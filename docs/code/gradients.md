@@ -214,6 +214,7 @@ Where: `routes/gradients_.editor.tsx`, `ui/gradients/`.
 
 The picture fills the page, and the page is tinted by it, by very little (`gradientTint.ts`).
 Its tools float over it, its colors lie on a rail under it, and Kind, Colors, Adjust, Effects, Pattern and Size open a shelf over its foot, so what's set is always seen on the picture itself.
+A change made while a loop of several plays goes to the one in hand and rests there, or it would be made out of sight.
 
 Hands are in `stage/useHands.ts`: one finger does what the tool does, two pull, turn and size at once (with Stir, Comb and Move the whole picture).
 Draw lays a ribbon (`editor/gradients/ribbons.ts`), joined by itself where its end comes back to its beginning.
