@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { GRADIENT_SHAPES } from "#/doc/gradients/gradientSchema";
-import { anyHero } from "#/editor/gradients/heroGradients";
+import { anyHero } from "#/editor/gradients/heroes";
 import { gradientsHead } from "#/lib/head";
 import { GradientsHome } from "#/ui/gradients/home/GradientsHome";
 

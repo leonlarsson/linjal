@@ -46,7 +46,8 @@ import { GRADIENT_LINK_VERSION, gradientFromLink, gradientToLink } from "./gradi
 import { GRADIENT_PATTERNS } from "./gradientPatterns";
 import { canLoseColor, turnedRound, widestGapIn, withColorAt, withoutColor } from "./gradientStops";
 import { anotherGradient, rearranged, recolored, withShape } from "./gradientThrows";
-import { HERO_GRADIENTS, heroOf, loopOfHeroes, WALL_GRADIENTS } from "./heroGradients";
+import { HERO_GRADIENTS, WALL_GRADIENTS } from "./heroes";
+import { heroOf, loopOfHeroes } from "./heroGradients";
 import { lampsOf, withAnotherLamp, withLamp, withoutLamp } from "./lamps";
 import { inPlaceOf, loopThrough, rowOf, withAnother, withInHand, withoutInHand } from "./loop";
 import { broughtFrom, patternInColorsOf, patternSettingsOf } from "./patternOfGradient";

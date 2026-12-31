@@ -316,7 +316,7 @@ One a browser can't open is left out of the list but never thrown away.
 
 Where: `routes/gradients.tsx`, `ui/gradients/home/`.
 
-It opens on one of a few (`heroGradients.ts`), picked on the server so its picture is there before any script, and the live one fades in over it.
+It opens on one of a few (`heroes.ts`, which holds only their names, since it comes with every page of the app), picked on the server so its picture is there before any script, and the live one fades in over it.
 It can be stirred right there, by the very stage the editor has (`isBare`).
 Nothing moves until someone stirs it or presses Play, which goes on through a few that suit it in one loop.
 A hand on it stirs all of those at once (`loopOf` of the stage), so it plays on meanwhile, and what was stirred stays.

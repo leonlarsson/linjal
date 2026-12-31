@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { gradientShapeOf } from "#/doc/gradients/gradientShapes";
-import { WALL_GRADIENTS } from "#/editor/gradients/heroGradients";
+import { WALL_GRADIENTS } from "#/editor/gradients/heroes";
 import { foundBy, READY_GROUPS, wordsOfReady } from "#/editor/gradients/readyFound";
 import { nameOfGradient, SMOOTH_GRADIENTS } from "#/editor/gradients/readyGradients";
 import { SMOOTH_LOOPS } from "#/editor/gradients/readyLoops";

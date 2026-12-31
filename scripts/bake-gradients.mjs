@@ -38,7 +38,7 @@ const bytesOf = (address) => Buffer.from(address.split(",")[1], "base64");
 
 const { ids, heroes, wall } = await page.evaluate(async () => {
 	const { READY_GRADIENTS } = await import("/src/editor/gradients/readyGradients.ts");
-	const { HERO_GRADIENTS, WALL_GRADIENTS } = await import("/src/editor/gradients/heroGradients.ts");
+	const { HERO_GRADIENTS, WALL_GRADIENTS } = await import("/src/editor/gradients/heroes.ts");
 
 	return {
 		ids: READY_GRADIENTS.map(({ id }) => id),
