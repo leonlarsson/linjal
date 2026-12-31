@@ -80,6 +80,12 @@ const spotsToward = (from: TGradientSpot[], to: TGradientSpot[], by: number) => 
 	return { spots: isThere ? to : spots.slice(0, MOST_SPOTS), isThere };
 };
 
+/** How a gradient is seen at a moment, for a still picture of it. */
+export interface ISeenNow {
+	time: number;
+	heard: IHeard | null;
+}
+
 /**
  * A gradient on a canvas on the page, which goes from what it was to what it's set to.
  * It draws only while something moves: a still one costs nothing.
@@ -102,6 +108,8 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 	let isHeld = false;
 	/** What a song makes of the gradient just now, for one that moves to a song. */
 	let hear: ((gradient: TGradient) => IHeard) | null = null;
+	/** What it was drawn as last, for one that moves to a song. */
+	let heardLast: IHeard | null = null;
 	/** Whether hands are on the one in hand while its song is stopped: that one is then shown, not the song's. */
 	let isBesideSong = false;
 	/** The moment last drawn, or none when that one has to be drawn anew. */
@@ -217,6 +225,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		const isThere = [glide(by), bends.goOn(ms, isHeld, by), arrived === 1].every(Boolean);
 		const seen = { ...(shown ?? target), bends: bends.now() };
 		const heard = isBesideSong ? null : hear?.(seen);
+		heardLast = heard ?? null;
 
 		if (heard) {
 			({ time } = heard);
@@ -393,7 +402,8 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			isBesideSong = false;
 			start();
 		},
-		timeNow: () => time,
+		/** What there is to see just now: how far round its loop, and what a song makes of it. */
+		seenNow: (): ISeenNow => ({ time, heard: heardLast }),
 		prepare: engine.prepare,
 		/** Is told after each drawing; hands back what stops that. */
 		onDrawn: (told: () => void) => {

@@ -34,6 +34,8 @@ const work = () => {
 interface ISmallDrawing {
 	/** Where one with depth is looked at from. */
 	gaze?: TGaze;
+	time?: number;
+	swells?: number[];
 	onDrawn?: () => void;
 }
 
@@ -41,7 +43,7 @@ interface ISmallDrawing {
 export const drawSmall = (
 	canvas: HTMLCanvasElement,
 	gradient: TGradient,
-	{ gaze, onDrawn }: ISmallDrawing = {},
+	{ onDrawn, ...seen }: ISmallDrawing = {},
 ) => {
 	const draw = () => {
 		const context = canvas.getContext("2d");
@@ -52,7 +54,7 @@ export const drawSmall = (
 			width,
 			height,
 			looks: gradient.bends.length > 0 ? 6 : 3,
-			gaze,
+			...seen,
 		});
 
 		if (engine && isDrawn) {

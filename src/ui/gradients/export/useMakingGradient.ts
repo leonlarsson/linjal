@@ -8,6 +8,7 @@ import { sizeInWords } from "#/lib/size";
 import type { TVideoQuality } from "#/render/exports/formats";
 import { gradientLoop, gradientPicture, type ISongPart } from "#/render/gradients/gradientFiles";
 import { gradientCode, gradientWebPage, type IWebOptions } from "#/render/gradients/gradientPages";
+import type { ISeenNow } from "#/render/gradients/liveGradient";
 
 import { useDone } from "../../kit";
 
@@ -38,7 +39,11 @@ interface IGifWanted {
 }
 
 /** Makes a gradient's files, saves or copies them, and can be stopped. */
-export const useMakingGradient = (gradient: TGradient, time: number, onClose: () => void) => {
+export const useMakingGradient = (
+	gradient: TGradient,
+	{ time, heard }: ISeenNow,
+	onClose: () => void,
+) => {
 	const [progress, setProgress] = useState<number | null>(null);
 	const stopper = useRef<AbortController | null>(null);
 	// Taken off the page while it's at work, it goes no further.
@@ -46,6 +51,8 @@ export const useMakingGradient = (gradient: TGradient, time: number, onClose: ()
 	const { isDone, markDone } = useDone();
 	const [isCopying, setIsCopying] = useState(false);
 	const name = nameOfGradient(gradient);
+	// A song may have it larger, lighter and in waves just now.
+	const still = { gradient, time, ...heard };
 
 	/** Makes a file and saves it; the dialog closes once that's done, unless it failed. */
 	const save = async (make: (signal: AbortSignal) => Promise<Blob>, ending: string) => {
@@ -55,6 +62,9 @@ export const useMakingGradient = (gradient: TGradient, time: number, onClose: ()
 
 		try {
 			const blob = await make(stop.signal);
+
+			// Some can't be stopped halfway, but they needn't be saved.
+			stop.signal.throwIfAborted();
 			const file = `${fileNameOf(name)}.${blob.type.includes("webm") ? "webm" : ending}`;
 			downloadBlob(blob, file);
 			notify(`Exported ${file}`, sizeInWords(blob.size), "success");
@@ -77,9 +87,9 @@ export const useMakingGradient = (gradient: TGradient, time: number, onClose: ()
 		savePicture: ({ scale, kind, quality }: IPictureWanted) =>
 			save(
 				() =>
-					gradientPicture(gradient, {
+					gradientPicture(still.gradient, {
+						...still,
 						scale,
-						time,
 						type: `image/${kind}`,
 						quality: quality === "small" ? SMALLER : 1,
 					}),
@@ -133,7 +143,7 @@ export const useMakingGradient = (gradient: TGradient, time: number, onClose: ()
 
 			try {
 				// Given as a promise, or Safari takes the click for spent by the time it's made.
-				const picture = gradientPicture(gradient, { scale, time });
+				const picture = gradientPicture(still.gradient, { ...still, scale });
 				await navigator.clipboard.write([new ClipboardItem({ "image/png": picture })]);
 				markDone();
 			} catch {

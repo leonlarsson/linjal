@@ -9,6 +9,7 @@ import {
 	type TVideoQuality,
 	VIDEO_QUALITIES,
 } from "#/render/exports/formats";
+import type { ISeenNow } from "#/render/gradients/liveGradient";
 
 import { ExportFields } from "../../export/ExportFields";
 import { QUALITY_HINT } from "../../export/exportWords";
@@ -36,7 +37,7 @@ const FORMATS = [
 	{ id: "page", label: "Web page" },
 ] as const;
 
-export type TGradientFormat = (typeof FORMATS)[number]["id"];
+type TGradientFormat = (typeof FORMATS)[number]["id"];
 
 /** The longer side of the picture beside the settings, in pixels. */
 const PREVIEW = 680;
@@ -68,7 +69,7 @@ const CURSORS = [
 ] as const;
 
 /** What was last chosen for each format. */
-export interface IGradientExportChoices {
+interface IGradientExportChoices {
 	format: TGradientFormat;
 	picture: {
 		size: string;
@@ -134,8 +135,8 @@ const chosenOf = (sizes: IGradientSize[], id: string) =>
 
 interface IGradientExportDialogProps {
 	gradient: TGradient;
-	/** How far round its loop it's shown, 0 to 1: a still one is made as it's seen. */
-	time: number;
+	/** How it's seen just now, which is how a still one is made. */
+	seen: ISeenNow;
 	song?: TSongInHand;
 	choices: IGradientExportChoices;
 	onChoose: (choices: IGradientExportChoices) => void;
@@ -145,7 +146,7 @@ interface IGradientExportDialogProps {
 /** What to save a gradient as, how large and how closely, before it's made. */
 export const GradientExportDialog = ({
 	gradient,
-	time,
+	seen,
 	song,
 	choices,
 	onChoose,
@@ -174,7 +175,7 @@ export const GradientExportDialog = ({
 			}
 		: undefined;
 	const filmSeconds = part?.seconds ?? loopSeconds * loops;
-	const making = useMakingGradient(gradient, time, onClose);
+	const making = useMakingGradient(gradient, seen, onClose);
 	const { progress, isBusy, isCopied, isCopying } = making;
 	const isWithoutVideo = !canExportVideo();
 	const save = () =>
@@ -252,7 +253,13 @@ export const GradientExportDialog = ({
 				<TabPanel value={format}>
 					<div className={styles.panel}>
 						<div className={styles.preview}>
-							<SmallGradient gradient={gradient} width={preview.width} height={preview.height} />
+							<SmallGradient
+								{...(format === "picture"
+									? { gradient, time: seen.time, ...seen.heard }
+									: { gradient })}
+								width={preview.width}
+								height={preview.height}
+							/>
 						</div>
 
 						<ExportFields
@@ -264,10 +271,15 @@ export const GradientExportDialog = ({
 									<SelectField
 										label="Format"
 										value={picture.kind}
-										options={PICTURE_KINDS.map((kind) => ({
-											...kind,
-											disabled: kind.value === "webp" && !canMakeWebp(),
-										}))}
+										options={PICTURE_KINDS.map(({ value, label }) => {
+											const isMissing = value === "webp" && !canMakeWebp();
+
+											return {
+												value,
+												label: isMissing ? `${label}, not in this browser` : label,
+												disabled: isMissing,
+											};
+										})}
 										onChange={(kind) => onChoose({ ...choices, picture: { ...picture, kind } })}
 									/>
 

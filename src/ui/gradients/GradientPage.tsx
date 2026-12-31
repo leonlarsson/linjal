@@ -343,7 +343,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 				<div className={styles.top}>
 					<GradientTop
 						gradient={gradient}
-						timeNow={() => live.current?.timeNow() ?? 0}
+						seenNow={() => live.current?.seenNow() ?? { time: 0, heard: null }}
 						song={song}
 						steps={{ canUndo: !!undoneTo, canRedo: !!redoneTo, onUndo: undo, onRedo: redo }}
 						back={linked && { isThere: isAsLinked, onBack: () => setPicture(linked) }}

@@ -51,6 +51,8 @@ interface IPictureOptions {
 	scale: number;
 	/** How far round its loop, 0 to 1. */
 	time?: number;
+	/** What the beats of a song do to it just then. */
+	swells?: number[];
 	type?: "image/png" | "image/jpeg" | "image/webp";
 	/** How closely it's kept, 0 to 1, by the formats that leave something out. */
 	quality?: number;
@@ -59,7 +61,7 @@ interface IPictureOptions {
 /** A gradient as a still picture. */
 export const gradientPicture = async (
 	gradient: TGradient,
-	{ scale, time = 0, type, quality }: IPictureOptions,
+	{ scale, time = 0, swells, type, quality }: IPictureOptions,
 ) => {
 	const [width, height] = [gradient.width, gradient.height].map((side) =>
 		Math.max(Math.round(side * scale), 1),
@@ -74,7 +76,7 @@ export const gradientPicture = async (
 	for (const looks of [PICTURE_LOOKS, 1]) {
 		const engine = gradientStudio();
 
-		if (engine?.draw(gradient, { width, height, time, looks, waits: true })) {
+		if (engine?.draw(gradient, { width, height, time, swells, looks, waits: true })) {
 			// What a context drew is gone after this turn, so it's taken over at once.
 			kept.getContext("2d", { alpha: false })?.drawImage(engine.canvas, 0, 0);
 
