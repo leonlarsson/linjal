@@ -39,7 +39,7 @@ const undoAll = async (page: Page) => {
 	}
 };
 
-test("the start page is there without scripts, and each gradient on it opens in the editor", async ({
+test("the start page is there without scripts, and each gradient on it has a page that opens it in the editor", async ({
 	page,
 	request,
 }) => {
@@ -57,6 +57,9 @@ test("the start page is there without scripts, and each gradient on it opens in 
 		});
 	}).toPass();
 	await page.getByRole("link", { name: /Low orbit/ }).click();
+	await expect(page).toHaveURL(/\/gradients\/examples\/low-orbit$/);
+	await expect(page.getByRole("heading", { name: "Low orbit", level: 1 })).toBeVisible();
+	await page.getByRole("button", { name: "Open in editor" }).click();
 	await expect(page).toHaveURL(/\/gradients\/editor/);
 	await expect(page.getByRole("button", { name: "Low orbit" })).toBeVisible();
 	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
@@ -108,9 +111,13 @@ test("all the gradients open where the few are, are found there, and Back finds 
 	await tiles.nth(8).scrollIntoViewIfNeeded();
 	// Where a page is scrolled to is written down a moment after it is.
 	await page.waitForTimeout(300);
+	const names = [found[8], found[9]].map((name) => ({ name, level: 1 }));
 	await tiles.nth(8).click();
-	await expect(page).toHaveURL(/\/gradients\/editor/);
-	await page.goBack();
+	await expect(page.getByRole("heading", names[0])).toBeVisible();
+	// The next is the next of those found, in the last one's place in the history.
+	await page.keyboard.press("ArrowRight");
+	await expect(page.getByRole("heading", names[1])).toBeVisible();
+	await page.getByRole("link", { name: "All examples" }).click();
 	await expect(tiles).toHaveText(found);
 	await expect(search).toHaveValue("orange");
 	await expect(tiles.nth(8)).toBeInViewport();
@@ -120,19 +127,49 @@ test("all the gradients open where the few are, are found there, and Back finds 
 
 	// Its address is sent whole and with what's looked for, and opens at them.
 	const html = await (await request.get("/gradients/examples?look=sky")).text();
-	expect(html).toContain("#low-orbit");
-	expect(html).not.toContain("#opera-curtain");
+	expect(html).toContain("/gradients/examples/low-orbit");
+	expect(html).not.toContain("/gradients/examples/opera-curtain");
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto("/gradients/examples?look=glass");
 	await expect(examples.getByRole("heading", { name: "Examples" })).toBeInViewport();
 	await expect(examples.getByRole("button", { name: "Glass", exact: true })).toBeInViewport();
 });
 
+test("a gradient's page says what it is, and what's done to it there comes along to the editor", async ({
+	page,
+	request,
+}) => {
+	const html = await (await request.get("/gradients/examples/pink-lemonade")).text();
+	expect(html).toContain("<title>Pink lemonade, a free gradient");
+	expect(html).toContain("https://linjal.app/gradients/pink-lemonade.webp");
+	expect((await request.get("/gradients/pink-lemonade.webp")).ok()).toBe(true);
+	await page.goto("/gradients/examples/nope");
+	await expect(page).toHaveURL(/\/gradients\/examples$/);
+
+	await page.goto("/gradients/examples/pink-lemonade");
+	const undo = page.getByRole("button", { name: "Undo" });
+	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
+	await expect(undo).toBeDisabled();
+	await page.mouse.move(500, 300);
+	await page.mouse.down();
+	await page.mouse.move(760, 380, { steps: 8 });
+	await page.mouse.up();
+	await expect(undo).toBeEnabled();
+	await page.getByRole("button", { name: "Open in editor" }).click();
+	await expect(page).toHaveURL(/\/gradients\/editor/);
+	await expect.poll(async () => (await kept(page))?.bends?.length).toBe(1);
+});
+
 test("the gradients are left out of menus and search until they're listed", async ({
 	page,
 	request,
 }) => {
-	for (const address of ["/gradients", "/gradients/examples", "/gradients/editor"]) {
+	for (const address of [
+		"/gradients",
+		"/gradients/examples",
+		"/gradients/examples/low-orbit",
+		"/gradients/editor",
+	]) {
 		const html = await (await request.get(address)).text();
 		expect(html.includes('content="noindex, nofollow"'), address).toBe(!GRADIENTS_ARE_LISTED);
 	}

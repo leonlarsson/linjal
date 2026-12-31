@@ -1,0 +1,48 @@
+.onPicture {
+	position: absolute;
+	display: flex;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-sm);
+	background: var(--surface-raised);
+}
+
+.back {
+	top: 16px;
+	left: 16px;
+}
+
+/* The ways on to others, at the middle of either side. */
+.previous,
+.next {
+	top: calc(50% - 23px);
+}
+
+.previous {
+	left: 16px;
+}
+
+.next {
+	right: 16px;
+}
+
+/* On a phone they'd cover the picture there: in its corners, where a thumb is. */
+@media (max-width: 760px) {
+	.back {
+		top: 10px;
+		left: 10px;
+	}
+
+	.previous,
+	.next {
+		top: auto;
+		bottom: 10px;
+	}
+
+	.previous {
+		left: 10px;
+	}
+
+	.next {
+		right: 10px;
+	}
+}

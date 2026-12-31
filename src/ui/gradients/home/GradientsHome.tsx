@@ -1,27 +1,24 @@
 import { useHydrated } from "@tanstack/react-router";
-import { type CSSProperties, useState } from "react";
+import { useState } from "react";
 
+import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { changedBetweenGradients } from "#/editor/gradients/gradientInHand";
-import { tintOf } from "#/editor/gradients/gradientTint";
-import { heroOf } from "#/editor/gradients/heroGradients";
+import { anotherGradient } from "#/editor/gradients/gradientThrows";
+import { heroOf, loopOfHeroes } from "#/editor/gradients/heroGradients";
 import { startHistory } from "#/editor/patterns/pictureHistory";
-import { APP_NAME } from "#/lib/app";
 
-import { AboutDialog } from "../../dialogs/AboutDialog";
-import { Button, IconButton, Toaster, TooltipProvider } from "../../kit";
+import { Button, useDialogInFront } from "../../kit";
 import { useHistoryOf } from "../../patterns/usePictureHistory";
-import { ByWidth } from "../../shell/ByWidth";
 import { ComeToExamples } from "../../shell/ComeToExamples";
-import { PageMenu } from "../../shell/PageMenu";
-import { SupportLink } from "../../shell/SupportLink";
-import { TopBar } from "../../shell/TopBar";
 import { useUndoKeys } from "../../shell/useUndoKeys";
+import { FromPicture } from "../FromPicture";
+import { heroPictureOf } from "../readyPicture";
+import { takePicture, usePictureDrop } from "../usePictureDrop";
 
+import { GradientsShell } from "./GradientsShell";
 import { Hero } from "./Hero";
 import { LoopWall, ReadyWall, SavedWall } from "./ReadyWall";
 import type { IGradientsSearch } from "./useGradientsWall";
-
-import styles from "./GradientsHome.module.css";
 
 interface IGradientsHomeProps {
 	/** The one the page opens on, by its id. */
@@ -40,70 +37,52 @@ export const GradientsHome = ({ hero, lookedFor }: IGradientsHomeProps) => {
 		undo,
 		redo,
 	} = useHistoryOf(opening, changedBetweenGradients);
-	const [isAboutOpen, setAboutOpen] = useState(false);
 	const [isSent] = useState(!useHydrated());
 	const [comesToExamples] = useState(lookedFor !== undefined);
-	useUndoKeys(undo, redo, !isAboutOpen);
+	useUndoKeys(undo, redo, useDialogInFront() === null);
+	const taken = (made: TGradient) => setPicture({ ...made, others: [], place: 0 });
+	const drop = usePictureDrop(gradient, taken);
+	const { shape, seed } = heroOf(hero).gradient;
+	// Another one that was thrown since, or made from a picture, plays by itself.
+	const isHero = gradient.shape === shape && gradient.seed === seed;
 
 	return (
-		<TooltipProvider>
-			<div className={styles.page} style={tintOf(gradient) as CSSProperties}>
-				<div className={styles.top}>
-					<TopBar
-						isRoomy
-						keepsName="unlessTiny"
-						linksHome
-						narrow="ends"
-						lead={<PageMenu at="/gradients" />}
-						trail={
-							<ByWidth
-								phone={
-									<>
-										<SupportLink isCompact />
-
-										<IconButton
-											icon="info"
-											label={`About ${APP_NAME}`}
-											onClick={() => setAboutOpen(true)}
-										/>
-									</>
-								}
-								wide={
-									<>
-										<Button variant="ghost" onClick={() => setAboutOpen(true)}>
-											About
-										</Button>
-
-										<SupportLink />
-									</>
-								}
-							/>
-						}
+		<GradientsShell gradient={gradient}>
+			<Hero
+				title="Gradients"
+				still={heroPictureOf(hero)}
+				gradient={gradient}
+				onChange={setPicture}
+				canUndo={undoneTo !== undefined}
+				onUndo={undo}
+				loopOf={isHero ? (one) => loopOfHeroes(one, hero) : null}
+				drop={drop}
+				beside={() => (
+					<Button
+						size="xl"
+						variant="soft"
+						icon="wand"
+						onClick={() => setPicture(anotherGradient(gradient))}
+					>
+						Randomize
+					</Button>
+				)}
+				more={
+					<FromPicture
+						size="xl"
+						variant="soft"
+						onPicture={(picture) => void takePicture(picture, gradient, taken)}
 					/>
-				</div>
+				}
+			/>
 
-				<main>
-					<Hero
-						sent={hero}
-						gradient={gradient}
-						onChange={setPicture}
-						canUndo={undoneTo !== undefined}
-						onUndo={undo}
-					/>
+			<SavedWall />
 
-					<SavedWall />
+			<LoopWall />
 
-					<LoopWall />
+			<ReadyWall search={lookedFor} />
 
-					<ReadyWall search={lookedFor} />
-				</main>
-
-				{comesToExamples && <ComeToExamples isSent={isSent} />}
-			</div>
-
-			<AboutDialog open={isAboutOpen} onOpenChange={setAboutOpen} />
-
-			<Toaster />
-		</TooltipProvider>
+			{comesToExamples && <ComeToExamples isSent={isSent} />}
+		</GradientsShell>
 	);
 };

@@ -19,24 +19,44 @@ const hasEffect = ({ effects }: TGradient, wanted: TGradientEffectKind) =>
 const LOOKS: {
 	id: string;
 	name: string;
+	/** What someone would call a gradient of it. */
+	word: string;
 	shapes?: TGradientShape[];
 	effects?: TGradientEffectKind[];
 }[] = [
-	{ id: "cloth", name: "Cloth", shapes: ["drape"] },
-	{ id: "metal", name: "Metal", shapes: ["mercury"] },
-	{ id: "paint", name: "Paint", shapes: ["ink"] },
-	{ id: "soft", name: "Soft", shapes: ["mesh", "bloom", "fade"] },
-	{ id: "glow", name: "Glow", shapes: ["ember", "smoke"] },
-	{ id: "streaks", name: "Streaks", effects: ["streaks"] },
-	{ id: "sky", name: "Sky", shapes: ["orbit", "aurora", "shore"], effects: ["stars"] },
-	{ id: "hills", name: "Hills", shapes: ["dunes", "haze"] },
-	{ id: "pleats", name: "Pleats", shapes: ["pleats"] },
-	{ id: "strands", name: "Strands", shapes: ["strands"] },
-	{ id: "light", name: "Light", shapes: ["sunburst", "beams"] },
-	{ id: "glass", name: "Glass", shapes: ["carafe", "veil"], effects: ["flutes", "frost"] },
-	{ id: "water", name: "Water", shapes: ["pool"] },
-	{ id: "print", name: "Print", effects: ["dither", "dots", "pixels"] },
+	{ id: "cloth", name: "Cloth", word: "Silk", shapes: ["drape"] },
+	{ id: "metal", name: "Metal", word: "Liquid metal", shapes: ["mercury"] },
+	{ id: "paint", name: "Paint", word: "Liquid", shapes: ["ink"] },
+	{ id: "soft", name: "Soft", word: "Soft", shapes: ["mesh", "bloom", "fade"] },
+	{ id: "glow", name: "Glow", word: "Glowing", shapes: ["ember", "smoke"] },
+	{ id: "streaks", name: "Streaks", word: "Motion blur", effects: ["streaks"] },
+	{ id: "sky", name: "Sky", word: "Sky", shapes: ["orbit", "aurora", "shore"], effects: ["stars"] },
+	{ id: "hills", name: "Hills", word: "Layered", shapes: ["dunes", "haze"] },
+	{ id: "pleats", name: "Pleats", word: "Striped", shapes: ["pleats"] },
+	{ id: "strands", name: "Strands", word: "Flowing line", shapes: ["strands"] },
+	{ id: "light", name: "Light", word: "Light ray", shapes: ["sunburst", "beams"] },
+	{
+		id: "glass",
+		name: "Glass",
+		word: "Glass",
+		shapes: ["carafe", "veil"],
+		effects: ["flutes", "frost"],
+	},
+	{ id: "water", name: "Water", word: "Water", shapes: ["pool"] },
+	{
+		id: "print",
+		name: "Print",
+		word: "Halftone and dither",
+		effects: ["dither", "dots", "pixels"],
+	},
 ];
+
+const looksLike = (gradient: TGradient, { shapes = [], effects = [] }: (typeof LOOKS)[number]) =>
+	shapes.includes(gradient.shape) || effects.some((kind) => hasEffect(gradient, kind));
+
+/** What one looks like most, if like any. */
+export const lookOf = ({ gradient }: IReadyGradient) =>
+	LOOKS.find((look) => looksLike(gradient, look));
 
 /** What the ready-made ones can be narrowed down to. */
 export const READY_GROUPS: {
@@ -45,11 +65,10 @@ export const READY_GROUPS: {
 	has: (ready: IReadyGradient) => boolean;
 }[] = [
 	{ id: "all", name: "All", has: () => true },
-	...LOOKS.map(({ id, name, shapes = [], effects = [] }) => ({
-		id,
-		name,
-		has: ({ gradient }: IReadyGradient) =>
-			shapes.includes(gradient.shape) || effects.some((kind) => hasEffect(gradient, kind)),
+	...LOOKS.map((look) => ({
+		id: look.id,
+		name: look.name,
+		has: ({ gradient }: IReadyGradient) => looksLike(gradient, look),
 	})),
 	{ id: "ribbons", name: "Ribbons", has: ({ gradient }) => gradient.ribbons.length > 0 },
 	{ id: "trails", name: "Trails", has: ({ gradient }) => hasEffect(gradient, "trails") },

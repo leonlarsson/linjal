@@ -25,6 +25,7 @@ const PAGES_TO_READ: RouteIds<RegisteredRouter["routeTree"]>[] = [
 	"/patterns_/finishes/",
 	"/patterns_/finishes/$finish",
 	"/_gradients",
+	"/gradients_/examples_/$id",
 ];
 
 /** Whether it's one of the pages to read, which the server draws whole: it says all there is itself. */

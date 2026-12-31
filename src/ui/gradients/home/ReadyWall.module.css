@@ -61,8 +61,12 @@
 	grid-column: span 2;
 }
 
-.tiles[data-loops] {
+/* Right under a heading, with nothing to narrow them down between. */
+.tiles[data-apart] {
 	margin-top: 22px;
+}
+
+.tiles[data-loops] {
 	grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 

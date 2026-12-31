@@ -326,6 +326,18 @@ All of them have an address, `/gradients/examples`, with what's looked for on it
 It works as the patterns' wall does and shares its parts: the address (`ui/shell/useWallAddress.ts`), the arrow keys (`useExampleKeys.ts`) and coming to the examples (`ui/shell/ComeToExamples.tsx`).
 Some are as large as four (`WALL_GRADIENTS`), and have a larger picture for that.
 
+### Each has a page
+
+Where: `routes/gradients_.examples_.$id.tsx`, `ui/gradients/home/ExamplePage.tsx`, `editor/gradients/readyPages.ts`.
+
+`/gradients/examples/curtain-call` is one ready-made gradient, large and live as on the start page (`Hero.tsx` is both), with its colors to copy and others of its look under it, those nearest in color first (`readyLike()`).
+What's done to it there comes along to the editor, and as it came it opens there by its id.
+The arrows and the arrow keys go on to the next of those it was found among: what was looked for is in the history's state (`gradientsFrom`).
+Each takes the last one's place in the history, and the page stays, so the first goes over into the next (`ExampleInHand`).
+A tile of one leads there wherever it's shown, but for those in the editor's shelf.
+Its link is previewed with the picture its tiles have, so there's none to make for it.
+An id is public once gradients are listed, so from then on it's for good.
+
 ## Exports
 
 Where: `ui/gradients/export/`, `render/gradients/gradientFiles.ts`, `render/gradients/gradientPages.ts`.

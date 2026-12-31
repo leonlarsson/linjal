@@ -3,18 +3,26 @@ import { APP_NAME, APP_URL, GRADIENTS_ARE_LISTED } from "./app";
 /** Between a page's name and the app's in its title: a spaced dash, not a dot. */
 const TITLE_SEPARATOR = " — ";
 
-/** A preview picture in `public/`: 1200 × 630, or twice that for a page that stands for itself. */
+/** A preview picture in `public/`: 1200 × 630 unless it says so. */
 export interface IPreviewImage {
 	path: string;
 	alt: string;
+	/** Twice that, for a page that stands for itself. */
 	isLarge?: boolean;
+	/** Its size, for a picture that wasn't made for this. */
+	size?: { width: number; height: number };
 }
 
 /** What a page's head says of its picture. */
-export const previewMeta = ({ path, alt, isLarge = false }: IPreviewImage) => [
+export const previewMeta = ({
+	path,
+	alt,
+	isLarge = false,
+	size: { width, height } = isLarge ? { width: 2400, height: 1260 } : { width: 1200, height: 630 },
+}: IPreviewImage) => [
 	{ property: "og:image", content: `${APP_URL}${path}` },
-	{ property: "og:image:width", content: isLarge ? "2400" : "1200" },
-	{ property: "og:image:height", content: isLarge ? "1260" : "630" },
+	{ property: "og:image:width", content: String(width) },
+	{ property: "og:image:height", content: String(height) },
 	{ property: "og:image:alt", content: alt },
 	{ name: "twitter:image", content: `${APP_URL}${path}` },
 ];
@@ -208,6 +216,10 @@ const GRADIENTS_PREVIEW_IMAGE: IPreviewImage = {
 	alt: "Twelve gradients: a flower, shining ribbons, soap bubbles, liquid metal, a spiral shell, northern lights, ink, glowing wire, a planet's edge, silk, beams of light and a sunset over water",
 };
 
+const GRADIENTS_CRUMB: ICrumb = { name: "Gradients", path: "/gradients" };
+
+const GRADIENT_EXAMPLES_CRUMB: ICrumb = { name: "Examples", path: "/gradients/examples" };
+
 /** What the gradients' start page says of itself, given how many shapes there are. */
 export const gradientsHead = (shapeCount: number) =>
 	gradientPageHead({
@@ -224,11 +236,15 @@ export const gradientExamplesHead = () =>
 		description:
 			"Gradients to start from, by look and color: cloth, liquid metal, glass, northern lights and more. Pick one, pull it into shape and save it as PNG, video or GIF. Free, in the browser.",
 		path: "/gradients/examples",
-		crumbs: [
-			{ name: "Gradients", path: "/gradients" },
-			{ name: "Examples", path: "/gradients/examples" },
-		],
+		crumbs: [GRADIENTS_CRUMB, GRADIENT_EXAMPLES_CRUMB],
 		image: GRADIENTS_PREVIEW_IMAGE,
+	});
+
+/** What the page of one ready-made gradient says of itself. */
+export const gradientExampleHead = ({ name, ...said }: IPageHead & { name: string }) =>
+	gradientPageHead({
+		...said,
+		crumbs: [GRADIENTS_CRUMB, GRADIENT_EXAMPLES_CRUMB, { name, path: said.path }],
 	});
 
 export const gradientEditorHead = () =>
@@ -237,10 +253,7 @@ export const gradientEditorHead = () =>
 		description:
 			"Make a gradient and drag it any way you like. Change its colors, add glass, mirrors or glow, and export it as PNG, video, GIF or a web page. Free.",
 		path: "/gradients/editor",
-		crumbs: [
-			{ name: "Gradients", path: "/gradients" },
-			{ name: "Editor", path: "/gradients/editor" },
-		],
+		crumbs: [GRADIENTS_CRUMB, { name: "Editor", path: "/gradients/editor" }],
 		image: GRADIENTS_PREVIEW_IMAGE,
 	});
 

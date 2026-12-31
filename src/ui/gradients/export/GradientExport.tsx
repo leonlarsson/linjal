@@ -14,6 +14,7 @@ interface IGradientExportProps {
 	song?: TSongInHand;
 	isCompact?: boolean;
 	variant?: "secondary" | "soft";
+	size?: "md" | "xl";
 }
 
 /** The button that opens the export dialog, which finds what was last chosen in it. */
@@ -23,6 +24,7 @@ export const GradientExport = ({
 	song,
 	isCompact,
 	variant,
+	size,
 }: IGradientExportProps) => {
 	const [choices, setChoices] = useState(FIRST_CHOICES);
 	const [seen, setSeen] = useState<ISeenNow | null>(null);
@@ -30,7 +32,7 @@ export const GradientExport = ({
 
 	return (
 		<>
-			<Button icon="download" isCompact={isCompact} variant={variant} onClick={open}>
+			<Button icon="download" isCompact={isCompact} variant={variant} size={size} onClick={open}>
 				Export
 			</Button>
 
