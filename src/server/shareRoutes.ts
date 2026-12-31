@@ -15,7 +15,7 @@ import type { IShareStore } from "./shares";
 import { isSharingDisabled, SHARING_PAUSED } from "./sharingControls";
 
 /**
- * The answers of the sharing routes, the same for every kind (`/api/user-docs`, `/api/user-patterns`).
+ * The answers of the sharing routes, the same for every kind (`SHARE_KINDS` has their addresses).
  * No Cloudflare imports here: each route hands in its own bindings.
  */
 
@@ -52,16 +52,16 @@ const READ_HEADERS = {
 const howToOf = (kind: TShareKind) => {
 	const info = SHARE_KINDS[kind];
 	const expiries = info.expiries.map((each) => each.seconds).join(", ");
-	const sent =
-		kind === "document"
-			? "POST it as JSON"
-			: 'POST { "link": "…" } as JSON, with what follows /patterns# in its long link';
+	const { longLinkAt } = info;
+	const sent = longLinkAt
+		? `POST { "link": "…" } as JSON, with what follows ${longLinkAt} in its long link`
+		: "POST it as JSON";
 
 	return {
 		about: `Shares a ${info.noun} by link: ${sent}. It's kept for ?expiresIn seconds and anyone with the link can open it until then. The answer has its url (opens it in the app), its jsonUrl (what's kept), when it expires, and a deleteKey to DELETE it early.${kind === "document" ? " It's checked first, as POST /api/check does: a document that doesn't open is refused with 400 and its problems." : ""}`,
 		expiresIn: `One of ${expiries} seconds (${info.expiries.map((each) => each.label.toLowerCase()).join(", ")})${info.expiries.some((each) => each.seconds === PERMANENT) ? "; 0 keeps it permanently" : ""}; ${info.programSeconds} when left out.`,
 		limit: `At most ${MOST_SENT_BYTES[kind].toLocaleString("en")} bytes sent, and ${sizeInWords(MOST_SHARED_BYTES[kind])} as kept, and a few shares a minute.`,
-		read: `GET ${info.api}/<id> reads one back (the ${idLengthOf(kind)} base64url characters after /${info.address}/): ${kind === "document" ? "the document as JSON" : "what follows /patterns# in its long link, as plain text"}, with an ${EXPIRES_HEADER} header unless it's permanent. 404 when it's gone (expired or deleted alike) or was shared under a minute ago elsewhere; 400 when the id can't be one. This address and its answer stay as they are.`,
+		read: `GET ${info.api}/<id> reads one back (the ${idLengthOf(kind)} base64url characters after /${info.address}/): ${longLinkAt ? `what follows ${longLinkAt} in its long link, as plain text` : "the document as JSON"}, with an ${EXPIRES_HEADER} header unless it's permanent. 404 when it's gone (expired or deleted alike) or was shared under a minute ago elsewhere; 400 when the id can't be one. This address and its answer stay as they are.`,
 		public: "Anyone with the link can open what's shared here. Share nothing private.",
 	};
 };
@@ -226,3 +226,6 @@ export const shareItemHandlers = (kind: TShareKind, bindingsOf: () => IShareBind
 
 	return { GET: read, DELETE: remove };
 };
+
+/** For what isn't switched on yet: without an answer of its own an address gives an empty page. */
+export const NOT_THERE = { ANY: () => new Response("Not found", { status: 404 }) };

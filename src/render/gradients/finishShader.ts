@@ -74,6 +74,10 @@ uniform float grain;
 uniform float exposure;
 uniform float contrast;
 uniform float saturation;
+uniform float vividness;
+uniform float blackness;
+/** Whether what's drawn is taken for the stronger colors of a wide screen. */
+uniform float wide;
 uniform vec2 hue;
 out vec4 color;
 ${LOOKED_UP}${MIXED}
@@ -188,6 +192,14 @@ vec3 blurred(vec2 q, float level) {
 
 vec3 encoded(vec3 c) {
 	return mix(1.055 * pow(max(c, 0.0031308), vec3(1.0 / 2.4)) - 0.055, c * 12.92, vec3(lessThan(c, vec3(0.0031308))));
+}
+
+/** A color as a wide screen has it: the same to the eye, or as strong as that screen's own. */
+vec3 widened(vec3 c) {
+	vec3 part = abs(c);
+	vec3 light = sign(c) * mix(pow((part + 0.055) / 1.055, vec3(2.4)), part / 12.92, vec3(lessThan(part, vec3(0.04045))));
+	light = mat3(0.82246, 0.03319, 0.01708, 0.17754, 0.96681, 0.0724, 0.0, 0.0, 0.91052) * light;
+	return mix(encoded(max(light, 0.0)), clamp(c, 0.0, 1.0), vividness);
 }
 
 /** Light past what a screen can show gives way bit by bit. */
@@ -551,13 +563,26 @@ void main() {
 		c = c * hue.x + cross(k, c) * hue.y + k * dot(k, c) * (1.0 - hue.x);
 	}
 
+	if (wide > 0.0) {
+		c = widened(c);
+	}
+
+	// What's black altogether has no grain either: a dot that's off stays off.
+	float shines = 1.0;
+
+	if (blackness > 0.0) {
+		float ends = 0.3 * blackness;
+		shines = smoothstep(ends * 0.55, ends * 2.2, max(c.r, max(c.g, c.b)));
+		c *= shines;
+	}
+
 	// As large in a large picture as in a small one, but never finer than a pixel.
 	float fine = max(unit / 460.0, 1.0);
 	float speck = specks(gl_FragCoord.xy / fine, 5) + 0.7 * specks(gl_FragCoord.xy / fine + 31.7, 6);
 	float l = clamp(dot(c, vec3(0.333)), 0.0, 1.0);
-	c += speck * grain * 0.3 * sqrt(min(unit / 460.0, 1.0)) * (0.28 + 0.72 * sqrt(l)) * (1.0 - 0.45 * l);
+	c += speck * grain * 0.3 * sqrt(min(unit / 460.0, 1.0)) * (0.28 + 0.72 * sqrt(l)) * (1.0 - 0.45 * l) * shines;
 	// Less than one step of what a screen shows, so a slow blend has no stripes.
 	ivec2 pixel = ivec2(gl_FragCoord.xy);
-	c += (chance(pixel, 7) + chance(pixel, 8) - 1.0) / 255.0;
+	c += (chance(pixel, 7) + chance(pixel, 8) - 1.0) / 255.0 * step(0.001, shines);
 	color = vec4(clamp(c, 0.0, 1.0), 1.0);
 }`;

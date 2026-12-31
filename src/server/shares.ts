@@ -1,6 +1,8 @@
 import { checkDoc } from "#/doc/checking/check";
 import { repairDoc } from "#/doc/checking/repair";
+import { gradientShapeOf } from "#/doc/gradients/gradientShapes";
 import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
+import { gradientFromLink, gradientToLink } from "#/editor/gradients/gradientLink";
 import { PATTERN_FALLBACK } from "#/editor/patterns/patternFallback";
 import { patternFromLink, patternToLink } from "#/editor/patterns/patternLink";
 import { safeJson } from "#/lib/safeJson";
@@ -104,13 +106,17 @@ const keptDocument = (text: string): IKept => {
 	return { text: JSON.stringify(doc), title: doc.name };
 };
 
-/** A pattern is sent as `{ "link". */
+/** The link in `{ "link": "…" }`, as patterns and gradients are sent. */
+const linkIn = (text: string, what: string) => {
+	const parsed = parsedJson(text, what);
+
+	return typeof parsed === "object" && parsed && "link" in parsed && typeof parsed.link === "string"
+		? parsed.link
+		: null;
+};
+
 const keptPattern = (text: string): IKept => {
-	const parsed = parsedJson(text, "a pattern");
-	const link =
-		typeof parsed === "object" && parsed && "link" in parsed && typeof parsed.link === "string"
-			? parsed.link
-			: null;
+	const link = linkIn(text, "a pattern");
 	const picture = link === null ? null : patternFromLink(link, PATTERN_FALLBACK);
 
 	if (!picture) {
@@ -126,16 +132,33 @@ const keptPattern = (text: string): IKept => {
 	return { text: patternToLink(picture), title: kind };
 };
 
+const keptGradient = (text: string): IKept => {
+	const link = linkIn(text, "a gradient");
+	const gradient = link === null ? null : gradientFromLink(link);
+
+	if (!gradient) {
+		throw new ShareRefused(
+			'It isn\'t a gradient: send { "link": "…" }, with what follows /gradients/editor# in its link.',
+		);
+	}
+
+	return { text: gradientToLink(gradient), title: gradientShapeOf(gradient.shape).name };
+};
+
 const KEPT: Record<TShareKind, (text: string) => IKept> = {
 	document: keptDocument,
 	pattern: keptPattern,
+	gradient: keptGradient,
 };
+
+/** Where one is in the store. Gradients are in the patterns' own, apart from those by their key. */
+const keyOf = (kind: TShareKind, id: string) => (kind === "gradient" ? `gradient:${id}` : id);
 
 /** What sharing gives: where it is, until when (null: permanent), and the key that deletes it (shown once). */
 export interface IShared {
 	id: string;
 	url: string;
-	/** What's kept, for programs: /api/user-docs/<id> or /api/user-patterns/<id>. */
+	/** What's kept, for programs, such as /api/user-docs/<id>. */
 	jsonUrl: string;
 	expiresAt: string | null;
 	deleteKey: string;
@@ -150,11 +173,11 @@ const expiriesInWords = (kind: TShareKind) =>
 const ID_TRIES = 3;
 
 /** A new random id that no share has, so a new share never overwrites another's. */
-const unusedId = async (store: IShareStore, bytes: number) => {
+const unusedId = async (store: IShareStore, kind: TShareKind) => {
 	for (let tries = 0; tries < ID_TRIES; tries++) {
-		const id = randomKey(bytes);
+		const id = randomKey(SHARE_KINDS[kind].idBytes);
 
-		if ((await store.getWithMetadata(id, "text")).value === null) {
+		if ((await store.getWithMetadata(keyOf(kind, id), "text")).value === null) {
 			return id;
 		}
 	}
@@ -187,15 +210,15 @@ export const share = async (
 		throw new ShareRefused(
 			kind === "document"
 				? `The document is ${sizeInWords(bytes)}: at most ${sizeInWords(most)} can be shared. Smaller pictures or fewer shapes would bring it under; Save sends a document of any size as a file.`
-				: `The pattern is ${sizeInWords(bytes)}: at most ${sizeInWords(most)} can be shared. Its long link still works.`,
+				: `The ${info.noun} is ${sizeInWords(bytes)}: at most ${sizeInWords(most)} can be shared. Its long link still works.`,
 		);
 	}
 
-	const id = await unusedId(store, info.idBytes);
+	const id = await unusedId(store, kind);
 	const deleteKey = randomKey(32);
 	const isPermanent = expiresIn === PERMANENT;
 	const expiresAt = isPermanent ? null : new Date(now.getTime() + expiresIn * 1000).toISOString();
-	await store.put(id, kept.text, {
+	await store.put(keyOf(kind, id), kept.text, {
 		...(isPermanent ? {} : { expirationTtl: expiresIn }),
 		metadata: fitMetadata(
 			{
@@ -223,7 +246,7 @@ export const readShare = async (store: IShareStore, kind: TShareKind, id: string
 		return null;
 	}
 
-	const { value, metadata } = await store.getWithMetadata(id, "text");
+	const { value, metadata } = await store.getWithMetadata(keyOf(kind, id), "text");
 
 	return value === null ? null : { text: value, metadata };
 };
@@ -245,7 +268,7 @@ export const deleteShare = async (
 		return "refused";
 	}
 
-	await store.delete(id);
+	await store.delete(keyOf(kind, id));
 
 	return "deleted";
 };

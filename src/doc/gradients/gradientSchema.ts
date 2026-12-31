@@ -232,6 +232,10 @@ const LOOK = {
 	saturation: z.number().min(-1).max(1).default(0),
 	/** In degrees. */
 	hue: z.number().min(-180).max(180).default(0),
+	/** How much stronger its colors are on a screen that has stronger ones, and in a picture for those. */
+	vividness: share(0),
+	/** How much of what's dark is black altogether, where a screen that lights each dot by itself is off. */
+	blackness: share(0),
 	/** How far it sways as it plays. */
 	sway: share(0.5),
 	/** How much of what hands did is taken back halfway through the loop, and done again by its end. */
@@ -244,6 +248,8 @@ export const GradientSchema = z.object({
 	width: z.number().int().min(16).max(16384).default(1920),
 	height: z.number().int().min(16).max(16384).default(1200),
 	...LOOK,
+	/** Whether it has the sky's colors at the hour it's looked at, in place of its own. */
+	followsDay: z.boolean().default(false),
 	/** How many seconds until it's back where it began. */
 	loopSeconds: z.number().min(2).max(60).default(12),
 	/** Those the loop goes on through, in turn, before it's back at this one. */

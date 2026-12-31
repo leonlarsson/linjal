@@ -4,7 +4,7 @@ Pictures of flowing color, drawn by the graphics card, to pull into shape by han
 
 **They aren't listed yet.** `GRADIENTS_ARE_LISTED` in `lib/app.ts` says whether menus, search engines and what language models read lead to them.
 Once it's on, the site map and the README need them too, and a test says so (`sitemap.test.ts`).
-Beside it are `GRADIENTS_CAN_BE_SHARED`, for Copy link, and `GRADIENTS_CAN_HAVE_TEXT`, for writing in one. Both are off for now; links that are opened and text that's there work either way.
+Beside it are `GRADIENTS_CAN_BE_SHARED`, for Copy link and short links (`docs/code/sharing.md`), and `GRADIENTS_CAN_HAVE_TEXT`, for writing in one. Both are off for now; links that are opened and text that's there work either way.
 
 ## What a gradient is
 
@@ -50,7 +50,7 @@ Where: `doc/gradients/gradientBends.ts`, `bendShader.ts`, `liveBends.ts`.
 - **Stretch** (`pull`): one place pulled, turned and sized, and what's round it along with it.
 - **Stir:** the way a hand went through the picture, which flows along with it and back on both sides, as liquid does. No color is ever squeezed out: the flow has no source.
 - **Comb:** all of the picture dragged along by teeth, and back a little between them.
-- **Drop:** a drop of one of its colors, which pushes the rest aside without squeezing any of it out. One in the middle of another makes a ring.
+- **Drop:** a drop of one of its colors, going toward the others at its edge, which pushes the rest aside without squeezing any of it out. One in the middle of another makes a ring.
 
 A shader of its own undoes them, last first: for every place, where it was before all of it.
 A stir is cut into short steps for that (`bendSteps()`).
@@ -78,7 +78,19 @@ While they're shown the loop is at its beginning (`comeBack()`), the one moment 
 
 **From a picture:** its pixels are gathered into patches by color and place, and each patch is a color of the mesh.
 What's colorful counts for more, or a patch of many colors would come out as mud.
-A picture is picked in the Shape shelf or on the start page, dropped on either page or pasted; it never leaves the browser.
+A picture is picked in the bar under the picture (in the Shape shelf on a phone) or on the start page, dropped on either page or pasted; it never leaves the browser.
+
+### Stronger colors, and black
+
+Where: `render/gradients/wideColor.ts`, `widened()` and `blackness` in `finishShader.ts`.
+
+Most screens show the colors of sRGB, and a wide one shows stronger ones too (Display P3).
+A gradient with `vividness` is drawn for those where the window is on such a screen: at none its colors are the same to the eye as anywhere, and at most each is as strong as the screen's own, while gray stays gray.
+A picture of it is saved with those colors in it, whatever screen it's made on, and a page it's exported as looks at the visitor's.
+Videos, GIFs and the small pictures of it have the usual colors.
+On any other screen the slider is greyed, since there would be nothing to see.
+
+`blackness` takes what's dark to black altogether, without grain or the noise that hides stripes, so an OLED screen turns those dots off.
 
 ### Smooth edges
 
@@ -100,6 +112,17 @@ Both shapes are drawn from that, and the lighter of them counts for more in each
 
 Another one taken in hand is no step of undo, and the picture flows there round the loop.
 Whatever changes the one in hand brings a loop that's paused halfway back to it.
+
+### The sky's colors
+
+Where: `doc/gradients/gradientDay.ts`, `editor/gradients/daylight.ts`, `ui/gradients/shelves/DayField.tsx`.
+
+A clear sky has colors at nine hours of the day (`DAY`), and at any other it's on its way from one to the next (`skyAt()`).
+Time of day, over the color sets, gives a gradient those of an hour, which are then its own like any others.
+One that follows the clock (`followsDay`) has them by the hour it's looked at: `atHour()` is what's drawn, saved and changed, and the colors kept in it are only those it had last.
+Any other color given to it ends that (`keptToDay()`).
+A page it's exported as has the colors of every hour in it, and goes by the clock of whoever visits.
+Loop the day is a loop of six in the one shape.
 
 ### Into itself
 
@@ -279,7 +302,7 @@ Shuffle is another matter: it keeps every setting, and only the seed is new.
 Where: `editor/gradients/variations.ts`, `ui/gradients/stage/VariationsView.tsx`.
 
 The gradient in hand in the middle and eight others round it, to choose instead of setting.
-Close ones are one step away each, Far ones keep its shape or its colors, and Mix is what it has with another one of the eight.
+Close ones are one step away each, one of them an effect laid over it. Far ones keep its shape or its colors, and Mix is what it has with another one of the eight.
 All come from a seed, so the same one gives the same eight.
 What hands did to it, its effects and the loop it's in are kept.
 The keys are those of the patterns' variations: 1 to 8, and M for eight more.
@@ -326,6 +349,18 @@ All of them have an address, `/gradients/examples`, with what's looked for on it
 It works as the patterns' wall does and shares its parts: the address (`ui/shell/useWallAddress.ts`), the arrow keys (`useExampleKeys.ts`) and coming to the examples (`ui/shell/ComeToExamples.tsx`).
 Some are as large as four (`WALL_GRADIENTS`), and have a larger picture for that.
 
+### Each has a page
+
+Where: `routes/gradients_.examples_.$id.tsx`, `ui/gradients/home/ExamplePage.tsx`, `editor/gradients/readyPages.ts`.
+
+`/gradients/examples/curtain-call` is one ready-made gradient, large and live as on the start page (`Hero.tsx` is both), with its colors to copy and others of its look under it, those nearest in color first (`readyLike()`).
+What's done to it there comes along to the editor, and as it came it opens there by its id.
+The arrows and the arrow keys go on to the next of those it was found among: what was looked for is in the history's state (`gradientsFrom`).
+Each takes the last one's place in the history, and the page stays, so the first goes over into the next (`ExampleInHand`).
+A tile of one leads there wherever it's shown, but for those in the editor's shelf.
+Its link is previewed with the picture its tiles have, so there's none to make for it.
+An id is public once gradients are listed, so from then on it's for good.
+
 ## Exports
 
 Where: `ui/gradients/export/`, `render/gradients/gradientFiles.ts`, `render/gradients/gradientPages.ts`.
@@ -336,6 +371,9 @@ Where: `ui/gradients/export/`, `render/gradients/gradientFiles.ts`, `render/grad
   Each frame is drawn by `gradientFilm.ts`, for the file and for the preview in the dialog alike (`FilmPreview.tsx`), which plays over and over.
   Highest quality keeps the grain, which the steps under it smooth away.
   A GIF has only 256 colors, and a whisper of grain hides the steps between them.
+- **Time lapse:** a video or a GIF of how it was made, from the steps there are to undo (`editor/gradients/timeLapse.ts`), since the last time another gradient came in its place.
+  Those are one long loop with each at rest, and in a loop that builds up (`buildsUp`) what two of them have alike stays while the rest is done.
+  The last of them gives way to the gradient itself, which plays for the end of the film.
 - **Web page:** one file with the shaders in it that plays the gradient (`playPage.ts`, with what it needs of the rest in `playPageParts.ts`), or the same as code to paste into a page of one's own (`gradientCode()`).
   Whoever looks at it stirs it with the cursor, if that's chosen, and it settles again.
   It isn't drawn while it's out of sight, and stands still for those who asked for less motion.

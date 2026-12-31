@@ -2,6 +2,7 @@ import { allInLoop } from "#/doc/gradients/gradientLoop";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { trailOf } from "#/doc/gradients/gradientTrails";
 import { newDoc } from "#/doc/makers";
+import type { ITimeLapse } from "#/editor/gradients/timeLapse";
 import type { ISize } from "#/lib/size";
 
 import { breathe } from "../exports/breathe";
@@ -67,6 +68,8 @@ export const gradientPicture = async (
 		Math.max(Math.round(side * scale), 1),
 	);
 	const kept = document.createElement("canvas");
+	const isWide = allInLoop(gradient).some(({ vividness }) => vividness > 0);
+	const colorSpace = isWide ? "display-p3" : "srgb";
 	kept.width = width;
 	kept.height = height;
 
@@ -78,9 +81,9 @@ export const gradientPicture = async (
 	for (const looks of hasTrails ? [TRAIL_LOOKS, 24] : [PICTURE_LOOKS, 1]) {
 		const engine = gradientStudio();
 
-		if (engine?.draw(gradient, { width, height, time, swells, looks, waits: true })) {
+		if (engine?.draw(gradient, { width, height, time, swells, looks, isWide, waits: true })) {
 			// What a context drew is gone after this turn, so it's taken over at once.
-			kept.getContext("2d", { alpha: false })?.drawImage(engine.canvas, 0, 0);
+			kept.getContext("2d", { alpha: false, colorSpace })?.drawImage(engine.canvas, 0, 0);
 
 			const isWhole = !engine.isLost();
 
@@ -104,6 +107,8 @@ interface ILoopOptions {
 	loops?: number;
 	/** Moves to a song, for as long as its part is, in place of the loop. */
 	part?: ISongPart;
+	/** Shows how it was made, in place of the loop alone. */
+	lapse?: ITimeLapse | null;
 	onProgress?: (share: number) => void;
 	signal?: AbortSignal;
 }
@@ -112,7 +117,7 @@ interface ILoopOptions {
 export const gradientLoop = async (
 	format: "video" | "gif",
 	gradient: TGradient,
-	{ signal, part, ...wanted }: ILoopOptions,
+	{ signal, part, lapse, ...wanted }: ILoopOptions,
 ) => {
 	const engine = createGradientEngine(document.createElement("canvas"));
 
@@ -123,7 +128,7 @@ export const gradientLoop = async (
 	const { width, height, loopSeconds } = gradient;
 	const doc = newDoc({ name: "Gradient", width, height });
 	const kept = document.createElement("canvas");
-	const film = createFilm(gradient, part);
+	const film = createFilm(gradient, part, lapse);
 	const drawn = (time: number, by: number) => {
 		kept.width = Math.max(Math.round(width * by), 1);
 		kept.height = Math.max(Math.round(height * by), 1);
@@ -182,7 +187,7 @@ export const gradientLoop = async (
 	};
 
 	// One after another: all of a large loop's at once would be a lot to keep.
-	for (const one of allInLoop(gradient)) {
+	for (const one of [...allInLoop(gradient), ...(lapse ? allInLoop(lapse.made) : [])]) {
 		const size = {
 			width: Math.round(width * wanted.scale),
 			height: Math.round(height * wanted.scale),
@@ -193,7 +198,7 @@ export const gradientLoop = async (
 
 	const sound = part && partOfSong(part.song.audio, part.start, part.seconds);
 	const options = { format, time: 0, signal, sound, ...wanted };
-	const span = { start: 0, end: part?.seconds ?? loopSeconds };
+	const span = { start: 0, end: lapse?.seconds ?? part?.seconds ?? loopSeconds };
 
 	try {
 		return await (format === "gif" ? exportGif : exportVideo)(doc, span, options, frames);

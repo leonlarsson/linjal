@@ -39,7 +39,7 @@ const undoAll = async (page: Page) => {
 	}
 };
 
-test("the start page is there without scripts, and each gradient on it opens in the editor", async ({
+test("the start page is there without scripts, and each gradient on it has a page that opens it in the editor", async ({
 	page,
 	request,
 }) => {
@@ -57,6 +57,9 @@ test("the start page is there without scripts, and each gradient on it opens in 
 		});
 	}).toPass();
 	await page.getByRole("link", { name: /Low orbit/ }).click();
+	await expect(page).toHaveURL(/\/gradients\/examples\/low-orbit$/);
+	await expect(page.getByRole("heading", { name: "Low orbit", level: 1 })).toBeVisible();
+	await page.getByRole("button", { name: "Open in editor" }).click();
 	await expect(page).toHaveURL(/\/gradients\/editor/);
 	await expect(page.getByRole("button", { name: "Low orbit" })).toBeVisible();
 	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
@@ -108,9 +111,13 @@ test("all the gradients open where the few are, are found there, and Back finds 
 	await tiles.nth(8).scrollIntoViewIfNeeded();
 	// Where a page is scrolled to is written down a moment after it is.
 	await page.waitForTimeout(300);
+	const names = [found[8], found[9]].map((name) => ({ name, level: 1 }));
 	await tiles.nth(8).click();
-	await expect(page).toHaveURL(/\/gradients\/editor/);
-	await page.goBack();
+	await expect(page.getByRole("heading", names[0])).toBeVisible();
+	// The next is the next of those found, in the last one's place in the history.
+	await page.keyboard.press("ArrowRight");
+	await expect(page.getByRole("heading", names[1])).toBeVisible();
+	await page.getByRole("link", { name: "All examples" }).click();
 	await expect(tiles).toHaveText(found);
 	await expect(search).toHaveValue("orange");
 	await expect(tiles.nth(8)).toBeInViewport();
@@ -120,19 +127,105 @@ test("all the gradients open where the few are, are found there, and Back finds 
 
 	// Its address is sent whole and with what's looked for, and opens at them.
 	const html = await (await request.get("/gradients/examples?look=sky")).text();
-	expect(html).toContain("#low-orbit");
-	expect(html).not.toContain("#opera-curtain");
+	expect(html).toContain("/gradients/examples/low-orbit");
+	expect(html).not.toContain("/gradients/examples/opera-curtain");
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto("/gradients/examples?look=glass");
 	await expect(examples.getByRole("heading", { name: "Examples" })).toBeInViewport();
 	await expect(examples.getByRole("button", { name: "Glass", exact: true })).toBeInViewport();
 });
 
+test("a gradient's page says what it is, and what's done to it there comes along to the editor", async ({
+	page,
+	request,
+}) => {
+	const html = await (await request.get("/gradients/examples/pink-lemonade")).text();
+	expect(html).toContain("<title>Pink lemonade, a free gradient");
+	expect(html).toContain("https://linjal.app/gradients/pink-lemonade.webp");
+	expect((await request.get("/gradients/pink-lemonade.webp")).ok()).toBe(true);
+	await page.goto("/gradients/examples/nope");
+	await expect(page).toHaveURL(/\/gradients\/examples$/);
+
+	await page.goto("/gradients/examples/pink-lemonade");
+	const undo = page.getByRole("button", { name: "Undo" });
+	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
+	await expect(undo).toBeDisabled();
+	await page.mouse.move(500, 300);
+	await page.mouse.down();
+	await page.mouse.move(760, 380, { steps: 8 });
+	await page.mouse.up();
+	await expect(undo).toBeEnabled();
+	await page.getByRole("button", { name: "Open in editor" }).click();
+	await expect(page).toHaveURL(/\/gradients\/editor/);
+	await expect.poll(async () => (await kept(page))?.bends?.length).toBe(1);
+});
+
+test("a gradient is shared by a short link, which opens it to be looked at", async ({
+	page,
+	context,
+	request,
+}) => {
+	if (!GRADIENTS_CAN_BE_SHARED) {
+		for (const path of ["/g/AAAAAAAAAAAA", "/g/AAAAAAAAAAAA/picture", "/api/user-gradients"]) {
+			expect((await request.get(path)).status(), path).toBe(404);
+		}
+
+		expect((await request.post("/api/user-gradients", { data: {} })).status()).toBe(404);
+
+		return;
+	}
+
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	await page.goto("/gradients/editor#cold-tap");
+	await page.getByRole("button", { name: "More" }).click();
+	await page.getByRole("menuitem", { name: "Share this gradient…" }).click();
+	await page.getByRole("button", { name: "Create link" }).click();
+	const link = await page.locator("[data-shared-link]").innerText();
+	expect(link).toMatch(/\/g\/[\w-]{12}$/);
+	const html = await (await request.get(link)).text();
+	expect(html).toContain(`${new URL(link).pathname}/picture`);
+	expect((await request.get(`${link}/picture`)).headers()["content-type"]).toBe("image/png");
+	await page.goto(link);
+	await expect(page.getByRole("heading", { name: "Cold tap", level: 1 })).toBeVisible();
+	await page.getByRole("button", { name: "Open in editor" }).click();
+	await expect(page).toHaveURL(/\/gradients\/editor/);
+});
+
+test("a gradient has the sky's colors at an hour, or goes on with the clock", async ({ page }) => {
+	await page.clock.install({ time: new Date("2026-06-01T12:00:00") });
+	await page.goto("/gradients/editor#koi-pond");
+	await page.getByRole("button", { name: "Colors", exact: true }).click();
+	const darkest = page
+		.getByRole("group", { name: "Colors", exact: true })
+		.getByRole("button")
+		.first();
+	const hour = page.getByRole("slider", { name: "Time of day" });
+	await hour.focus();
+	await page.keyboard.press("Home");
+	await expect(darkest).toHaveAccessibleName(/#02030d/);
+	const follows = page.getByRole("switch", { name: "Follow the clock" });
+	await follows.click();
+	await expect(darkest).toHaveAccessibleName(/#0a3f9c/);
+	await page.clock.fastForward("08:00:00");
+	await expect(darkest).toHaveAccessibleName(/#0b0a2e/);
+	await page.getByRole("button", { name: "Reverse" }).click();
+	await expect(follows).not.toBeChecked();
+	await page.getByRole("button", { name: "Loop the day" }).click();
+	await expect(page.getByRole("toolbar", { name: "Loop" }).locator("[aria-pressed]")).toHaveCount(
+		6,
+	);
+});
+
 test("the gradients are left out of menus and search until they're listed", async ({
 	page,
 	request,
 }) => {
-	for (const address of ["/gradients", "/gradients/examples", "/gradients/editor"]) {
+	for (const address of [
+		"/gradients",
+		"/gradients/examples",
+		"/gradients/examples/low-orbit",
+		"/gradients/editor",
+	]) {
 		const html = await (await request.get(address)).text();
 		expect(html.includes('content="noindex, nofollow"'), address).toBe(!GRADIENTS_ARE_LISTED);
 	}
@@ -343,7 +436,7 @@ test("the colors of a mesh are put where they're wanted, and a picture becomes o
 	await page.keyboard.press("Delete");
 	await expect.poll(async () => (await kept(page))?.spots?.length).toBe(9);
 
-	await page.getByRole("button", { name: "Shape", exact: true }).click();
+	await page.keyboard.press("Escape");
 	const chooser = page.waitForEvent("filechooser");
 	await page.getByRole("button", { name: "From a picture…" }).click();
 	await (await chooser).setFiles("public/gradients/dahlia.webp");
@@ -359,12 +452,13 @@ test("a gradient is chosen from its variations, a step of undo each time", async
 	await expect(other).toBeVisible();
 	await other.click();
 	await expect.poll(async () => (await kept(page))?.colors?.[0].color).toBeTruthy();
-	const taken = await kept(page);
+	const effectCount = async () => (await kept(page))?.effects?.length ?? 0;
+	expect(await effectCount()).toBe(0);
 
 	await page.keyboard.press("2");
-	await expect.poll(async () => (await kept(page))?.softness).not.toBe(taken.softness);
+	await expect.poll(effectCount).toBe(1);
 	await page.getByRole("button", { name: "Undo" }).click();
-	await expect.poll(async () => (await kept(page))?.softness).toBe(taken.softness);
+	await expect.poll(effectCount).toBe(0);
 
 	await other.hover();
 	await page.getByRole("button", { name: "Mix with the one in the middle" }).nth(2).click();
@@ -458,6 +552,46 @@ test("a gradient is exported at the size and quality that's chosen", async ({ pa
 	await dialog.getByRole("button", { name: "Export WebP" }).click();
 	expect((await download).suggestedFilename()).toBe("Lilac-hills.webp");
 	await expect(dialog).toHaveCount(0);
+});
+
+test("a picture is saved with the stronger colors a gradient has", async ({ page }) => {
+	await page.goto("/gradients/editor#koi-pond");
+	const saved = async () => {
+		await page.getByRole("button", { name: "Export", exact: true }).click();
+		const download = page.waitForEvent("download");
+		await page.getByRole("button", { name: "Export PNG" }).click();
+		const path = await (await download).path();
+
+		return (await readFile(path)).subarray(0, 400).toString("latin1");
+	};
+	expect(await saved()).not.toContain("iCCP");
+	await page.evaluate(async () => {
+		const [links, all] = await Promise.all([
+			import("/src/editor/gradients/gradientLink.ts" as string),
+			import("/src/editor/gradients/readyGradients.ts" as string),
+		]);
+		const [{ gradient }] = all.READY_GRADIENTS;
+		window.location.hash = links.gradientToLink({ ...gradient, vividness: 0.8 });
+	});
+	await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
+	expect(await saved()).toContain("iCCP");
+});
+
+test("a time lapse can be exported once something was done to a gradient", async ({ page }) => {
+	await page.goto("/gradients/editor#koi-pond");
+	const showing = async () => {
+		await page.getByRole("button", { name: "Export" }).click();
+		await page.getByRole("tab", { name: "Video" }).click();
+		await page.getByRole("combobox", { name: "Shows" }).click();
+	};
+	await showing();
+	await expect(page.getByRole("option", { name: /^Time lapse/ })).toBeDisabled();
+	await page.keyboard.press("Escape");
+	await page.getByRole("button", { name: "Cancel" }).click();
+	await page.getByRole("button", { name: "Recolor" }).click();
+	await showing();
+	await page.getByRole("option", { name: "Time lapse" }).click();
+	await expect(page.getByText("720 frames at 60 fps, 12 s")).toBeVisible();
 });
 
 test("the preview of a video and of a GIF plays, and stops when it's paused", async ({ page }) => {

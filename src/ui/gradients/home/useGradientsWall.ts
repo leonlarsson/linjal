@@ -15,7 +15,7 @@ const WALL = "/gradients/examples";
 /** The looks to choose from: the extras are only in the editor. */
 export const LOOK_CHOICES = READY_GROUPS.filter(({ id }) => id !== "extras");
 
-const lookedForIn = ({ look, q }: IGradientsSearch) => ({
+export const lookedForIn = ({ look, q }: IGradientsSearch) => ({
 	look: LOOK_CHOICES.find(({ id }) => id === look) ?? LOOK_CHOICES[0],
 	query: q ?? "",
 });

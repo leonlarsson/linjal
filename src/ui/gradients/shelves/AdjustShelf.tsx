@@ -1,5 +1,6 @@
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { gradientShapeOf } from "#/doc/gradients/gradientShapes";
+import { isScreenWide } from "#/render/gradients/wideColor";
 
 import { SliderField } from "../../kit";
 
@@ -46,6 +47,8 @@ const GROUPS: { name: string; sliders: ISlider[] }[] = [
 		sliders: [
 			{ key: "saturation", label: "Saturation", min: -100, max: 100 },
 			{ key: "hue", label: "Hue", min: -180, max: 180, unit: "°" },
+			{ key: "vividness", label: "Vividness", min: 0, max: 100 },
+			{ key: "blackness", label: "True black", min: 0, max: 100 },
 		],
 	},
 	{
@@ -65,6 +68,21 @@ const GROUPS: { name: string; sliders: ISlider[] }[] = [
 	},
 ];
 
+/** Why a setting does nothing just now, or nothing where it does. */
+const whyNot = (key: TSetting, { others, bends, ribbons }: TGradient) => {
+	if ((key === "rewind" || key === "zoom") && others.length > 0) {
+		return "Only with one gradient in the loop";
+	}
+
+	if (key === "rewind" && bends.length + ribbons.length === 0) {
+		return "No bends or ribbons yet";
+	}
+
+	return key === "vividness" && !isScreenWide()
+		? "This screen can't show stronger colors"
+		: undefined;
+};
+
 /** Every number of a gradient, in the words of the shape it has. */
 export const AdjustShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 	const { names } = gradientShapeOf(gradient.shape);
@@ -77,13 +95,7 @@ export const AdjustShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 
 					{sliders.map(({ key, label, min, max, unit }) => {
 						const by = unit ? 1 : 100;
-						const isAlone = key === "rewind" || key === "zoom";
-						const why =
-							isAlone && gradient.others.length > 0
-								? "Only with one gradient in the loop"
-								: key === "rewind" && gradient.bends.length + gradient.ribbons.length === 0
-									? "No bends or ribbons yet"
-									: undefined;
+						const why = whyNot(key, gradient);
 
 						return (
 							<SliderField

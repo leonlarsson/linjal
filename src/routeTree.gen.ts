@@ -27,6 +27,7 @@ import { Route as PatternsPatternsRouteImport } from './routes/_patterns.pattern
 import { Route as ApiCheckRouteImport } from './routes/api/check'
 import { Route as ApiPixelPictureRouteImport } from './routes/api/pixel-picture'
 import { Route as ApiStartersRouteImport } from './routes/api/starters'
+import { Route as GIdRouteImport } from './routes/g.$id'
 import { Route as GradientsEditorRouteImport } from './routes/gradients_.editor'
 import { Route as PIdRouteImport } from './routes/p.$id'
 import { Route as PatternsKindRouteImport } from './routes/patterns_.$kind'
@@ -49,8 +50,12 @@ import { Route as ApiPixelPalettesSplatRouteImport } from './routes/api/pixel-pa
 import { Route as ApiStartersIdRouteImport } from './routes/api/starters.$id'
 import { Route as ApiUserDocsIndexRouteImport } from './routes/api/user-docs/index'
 import { Route as ApiUserDocsIdRouteImport } from './routes/api/user-docs/$id'
+import { Route as ApiUserGradientsIndexRouteImport } from './routes/api/user-gradients/index'
+import { Route as ApiUserGradientsIdRouteImport } from './routes/api/user-gradients/$id'
 import { Route as ApiUserPatternsIndexRouteImport } from './routes/api/user-patterns/index'
 import { Route as ApiUserPatternsIdRouteImport } from './routes/api/user-patterns/$id'
+import { Route as GIdPictureRouteImport } from './routes/g.$id_.picture'
+import { Route as GradientsExamplesIdRouteImport } from './routes/gradients_.examples_.$id'
 import { Route as PatternsKindIdRouteImport } from './routes/patterns_.$kind_.$id'
 import { Route as PatternsExamplesIdRouteImport } from './routes/patterns_.examples.$id'
 import { Route as PatternsFinishesIndexRouteImport } from './routes/patterns_.finishes.index'
@@ -141,6 +146,11 @@ const ApiPixelPictureRoute = ApiPixelPictureRouteImport.update({
 const ApiStartersRoute = ApiStartersRouteImport.update({
   id: '/api/starters',
   path: '/api/starters',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GIdRoute = GIdRouteImport.update({
+  id: '/g/$id',
+  path: '/g/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GradientsEditorRoute = GradientsEditorRouteImport.update({
@@ -254,6 +264,16 @@ const ApiUserDocsIdRoute = ApiUserDocsIdRouteImport.update({
   path: '/api/user-docs/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiUserGradientsIndexRoute = ApiUserGradientsIndexRouteImport.update({
+  id: '/api/user-gradients/',
+  path: '/api/user-gradients/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiUserGradientsIdRoute = ApiUserGradientsIdRouteImport.update({
+  id: '/api/user-gradients/$id',
+  path: '/api/user-gradients/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiUserPatternsIndexRoute = ApiUserPatternsIndexRouteImport.update({
   id: '/api/user-patterns/',
   path: '/api/user-patterns/',
@@ -262,6 +282,16 @@ const ApiUserPatternsIndexRoute = ApiUserPatternsIndexRouteImport.update({
 const ApiUserPatternsIdRoute = ApiUserPatternsIdRouteImport.update({
   id: '/api/user-patterns/$id',
   path: '/api/user-patterns/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GIdPictureRoute = GIdPictureRouteImport.update({
+  id: '/g/$id_/picture',
+  path: '/g/$id/picture',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GradientsExamplesIdRoute = GradientsExamplesIdRouteImport.update({
+  id: '/gradients_/examples_/$id',
+  path: '/gradients/examples/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PatternsKindIdRoute = PatternsKindIdRouteImport.update({
@@ -306,6 +336,7 @@ export interface FileRoutesByFullPath {
   '/api/check': typeof ApiCheckRoute
   '/api/pixel-picture': typeof ApiPixelPictureRoute
   '/api/starters': typeof ApiStartersRouteWithChildren
+  '/g/$id': typeof GIdRoute
   '/gradients/editor': typeof GradientsEditorRoute
   '/p/$id': typeof PIdRoute
   '/patterns/$kind': typeof PatternsKindRoute
@@ -324,7 +355,10 @@ export interface FileRoutesByFullPath {
   '/api/pixel-palettes/$': typeof ApiPixelPalettesSplatRoute
   '/api/starters/$id': typeof ApiStartersIdRoute
   '/api/user-docs/$id': typeof ApiUserDocsIdRoute
+  '/api/user-gradients/$id': typeof ApiUserGradientsIdRoute
   '/api/user-patterns/$id': typeof ApiUserPatternsIdRoute
+  '/g/$id/picture': typeof GIdPictureRoute
+  '/gradients/examples/$id': typeof GradientsExamplesIdRoute
   '/patterns/$kind/$id': typeof PatternsKindIdRoute
   '/patterns/examples/$id': typeof PatternsExamplesIdRoute
   '/patterns/finishes/$finish': typeof PatternsFinishesFinishRoute
@@ -332,6 +366,7 @@ export interface FileRoutesByFullPath {
   '/api/pixel-examples/': typeof ApiPixelExamplesIndexRoute
   '/api/pixel-palettes/': typeof ApiPixelPalettesIndexRoute
   '/api/user-docs/': typeof ApiUserDocsIndexRoute
+  '/api/user-gradients/': typeof ApiUserGradientsIndexRoute
   '/api/user-patterns/': typeof ApiUserPatternsIndexRoute
   '/patterns/finishes/': typeof PatternsFinishesIndexRoute
   '/patterns/examples/': typeof PatternsPatternsExamplesIndexRoute
@@ -351,6 +386,7 @@ export interface FileRoutesByTo {
   '/api/check': typeof ApiCheckRoute
   '/api/pixel-picture': typeof ApiPixelPictureRoute
   '/api/starters': typeof ApiStartersRouteWithChildren
+  '/g/$id': typeof GIdRoute
   '/gradients/editor': typeof GradientsEditorRoute
   '/p/$id': typeof PIdRoute
   '/patterns/$kind': typeof PatternsKindRoute
@@ -369,7 +405,10 @@ export interface FileRoutesByTo {
   '/api/pixel-palettes/$': typeof ApiPixelPalettesSplatRoute
   '/api/starters/$id': typeof ApiStartersIdRoute
   '/api/user-docs/$id': typeof ApiUserDocsIdRoute
+  '/api/user-gradients/$id': typeof ApiUserGradientsIdRoute
   '/api/user-patterns/$id': typeof ApiUserPatternsIdRoute
+  '/g/$id/picture': typeof GIdPictureRoute
+  '/gradients/examples/$id': typeof GradientsExamplesIdRoute
   '/patterns/$kind/$id': typeof PatternsKindIdRoute
   '/patterns/examples/$id': typeof PatternsExamplesIdRoute
   '/patterns/finishes/$finish': typeof PatternsFinishesFinishRoute
@@ -377,6 +416,7 @@ export interface FileRoutesByTo {
   '/api/pixel-examples': typeof ApiPixelExamplesIndexRoute
   '/api/pixel-palettes': typeof ApiPixelPalettesIndexRoute
   '/api/user-docs': typeof ApiUserDocsIndexRoute
+  '/api/user-gradients': typeof ApiUserGradientsIndexRoute
   '/api/user-patterns': typeof ApiUserPatternsIndexRoute
   '/patterns/finishes': typeof PatternsFinishesIndexRoute
   '/patterns/examples': typeof PatternsPatternsExamplesIndexRoute
@@ -400,6 +440,7 @@ export interface FileRoutesById {
   '/api/check': typeof ApiCheckRoute
   '/api/pixel-picture': typeof ApiPixelPictureRoute
   '/api/starters': typeof ApiStartersRouteWithChildren
+  '/g/$id': typeof GIdRoute
   '/gradients_/editor': typeof GradientsEditorRoute
   '/p/$id': typeof PIdRoute
   '/patterns_/$kind': typeof PatternsKindRoute
@@ -419,7 +460,10 @@ export interface FileRoutesById {
   '/api/pixel-palettes/$': typeof ApiPixelPalettesSplatRoute
   '/api/starters/$id': typeof ApiStartersIdRoute
   '/api/user-docs/$id': typeof ApiUserDocsIdRoute
+  '/api/user-gradients/$id': typeof ApiUserGradientsIdRoute
   '/api/user-patterns/$id': typeof ApiUserPatternsIdRoute
+  '/g/$id_/picture': typeof GIdPictureRoute
+  '/gradients_/examples_/$id': typeof GradientsExamplesIdRoute
   '/patterns_/$kind_/$id': typeof PatternsKindIdRoute
   '/patterns_/examples/$id': typeof PatternsExamplesIdRoute
   '/patterns_/finishes/$finish': typeof PatternsFinishesFinishRoute
@@ -427,6 +471,7 @@ export interface FileRoutesById {
   '/api/pixel-examples/': typeof ApiPixelExamplesIndexRoute
   '/api/pixel-palettes/': typeof ApiPixelPalettesIndexRoute
   '/api/user-docs/': typeof ApiUserDocsIndexRoute
+  '/api/user-gradients/': typeof ApiUserGradientsIndexRoute
   '/api/user-patterns/': typeof ApiUserPatternsIndexRoute
   '/patterns_/finishes/': typeof PatternsFinishesIndexRoute
   '/_patterns/patterns_/examples/': typeof PatternsPatternsExamplesIndexRoute
@@ -448,6 +493,7 @@ export interface FileRouteTypes {
     | '/api/check'
     | '/api/pixel-picture'
     | '/api/starters'
+    | '/g/$id'
     | '/gradients/editor'
     | '/p/$id'
     | '/patterns/$kind'
@@ -466,7 +512,10 @@ export interface FileRouteTypes {
     | '/api/pixel-palettes/$'
     | '/api/starters/$id'
     | '/api/user-docs/$id'
+    | '/api/user-gradients/$id'
     | '/api/user-patterns/$id'
+    | '/g/$id/picture'
+    | '/gradients/examples/$id'
     | '/patterns/$kind/$id'
     | '/patterns/examples/$id'
     | '/patterns/finishes/$finish'
@@ -474,6 +523,7 @@ export interface FileRouteTypes {
     | '/api/pixel-examples/'
     | '/api/pixel-palettes/'
     | '/api/user-docs/'
+    | '/api/user-gradients/'
     | '/api/user-patterns/'
     | '/patterns/finishes/'
     | '/patterns/examples/'
@@ -493,6 +543,7 @@ export interface FileRouteTypes {
     | '/api/check'
     | '/api/pixel-picture'
     | '/api/starters'
+    | '/g/$id'
     | '/gradients/editor'
     | '/p/$id'
     | '/patterns/$kind'
@@ -511,7 +562,10 @@ export interface FileRouteTypes {
     | '/api/pixel-palettes/$'
     | '/api/starters/$id'
     | '/api/user-docs/$id'
+    | '/api/user-gradients/$id'
     | '/api/user-patterns/$id'
+    | '/g/$id/picture'
+    | '/gradients/examples/$id'
     | '/patterns/$kind/$id'
     | '/patterns/examples/$id'
     | '/patterns/finishes/$finish'
@@ -519,6 +573,7 @@ export interface FileRouteTypes {
     | '/api/pixel-examples'
     | '/api/pixel-palettes'
     | '/api/user-docs'
+    | '/api/user-gradients'
     | '/api/user-patterns'
     | '/patterns/finishes'
     | '/patterns/examples'
@@ -541,6 +596,7 @@ export interface FileRouteTypes {
     | '/api/check'
     | '/api/pixel-picture'
     | '/api/starters'
+    | '/g/$id'
     | '/gradients_/editor'
     | '/p/$id'
     | '/patterns_/$kind'
@@ -560,7 +616,10 @@ export interface FileRouteTypes {
     | '/api/pixel-palettes/$'
     | '/api/starters/$id'
     | '/api/user-docs/$id'
+    | '/api/user-gradients/$id'
     | '/api/user-patterns/$id'
+    | '/g/$id_/picture'
+    | '/gradients_/examples_/$id'
     | '/patterns_/$kind_/$id'
     | '/patterns_/examples/$id'
     | '/patterns_/finishes/$finish'
@@ -568,6 +627,7 @@ export interface FileRouteTypes {
     | '/api/pixel-examples/'
     | '/api/pixel-palettes/'
     | '/api/user-docs/'
+    | '/api/user-gradients/'
     | '/api/user-patterns/'
     | '/patterns_/finishes/'
     | '/_patterns/patterns_/examples/'
@@ -588,6 +648,7 @@ export interface RootRouteChildren {
   ApiCheckRoute: typeof ApiCheckRoute
   ApiPixelPictureRoute: typeof ApiPixelPictureRoute
   ApiStartersRoute: typeof ApiStartersRouteWithChildren
+  GIdRoute: typeof GIdRoute
   GradientsEditorRoute: typeof GradientsEditorRoute
   PIdRoute: typeof PIdRoute
   PatternsKindRoute: typeof PatternsKindRoute
@@ -599,7 +660,10 @@ export interface RootRouteChildren {
   ApiPixelExamplesSplatRoute: typeof ApiPixelExamplesSplatRoute
   ApiPixelPalettesSplatRoute: typeof ApiPixelPalettesSplatRoute
   ApiUserDocsIdRoute: typeof ApiUserDocsIdRoute
+  ApiUserGradientsIdRoute: typeof ApiUserGradientsIdRoute
   ApiUserPatternsIdRoute: typeof ApiUserPatternsIdRoute
+  GIdPictureRoute: typeof GIdPictureRoute
+  GradientsExamplesIdRoute: typeof GradientsExamplesIdRoute
   PatternsKindIdRoute: typeof PatternsKindIdRoute
   PatternsExamplesIdRoute: typeof PatternsExamplesIdRoute
   PatternsFinishesFinishRoute: typeof PatternsFinishesFinishRoute
@@ -607,6 +671,7 @@ export interface RootRouteChildren {
   ApiPixelExamplesIndexRoute: typeof ApiPixelExamplesIndexRoute
   ApiPixelPalettesIndexRoute: typeof ApiPixelPalettesIndexRoute
   ApiUserDocsIndexRoute: typeof ApiUserDocsIndexRoute
+  ApiUserGradientsIndexRoute: typeof ApiUserGradientsIndexRoute
   ApiUserPatternsIndexRoute: typeof ApiUserPatternsIndexRoute
   PatternsFinishesIndexRoute: typeof PatternsFinishesIndexRoute
 }
@@ -737,6 +802,13 @@ declare module '@tanstack/react-router' {
       path: '/api/starters'
       fullPath: '/api/starters'
       preLoaderRoute: typeof ApiStartersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/g/$id': {
+      id: '/g/$id'
+      path: '/g/$id'
+      fullPath: '/g/$id'
+      preLoaderRoute: typeof GIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/gradients_/editor': {
@@ -893,6 +965,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiUserDocsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/user-gradients/': {
+      id: '/api/user-gradients/'
+      path: '/api/user-gradients'
+      fullPath: '/api/user-gradients/'
+      preLoaderRoute: typeof ApiUserGradientsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/user-gradients/$id': {
+      id: '/api/user-gradients/$id'
+      path: '/api/user-gradients/$id'
+      fullPath: '/api/user-gradients/$id'
+      preLoaderRoute: typeof ApiUserGradientsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/user-patterns/': {
       id: '/api/user-patterns/'
       path: '/api/user-patterns'
@@ -905,6 +991,20 @@ declare module '@tanstack/react-router' {
       path: '/api/user-patterns/$id'
       fullPath: '/api/user-patterns/$id'
       preLoaderRoute: typeof ApiUserPatternsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/g/$id_/picture': {
+      id: '/g/$id_/picture'
+      path: '/g/$id/picture'
+      fullPath: '/g/$id/picture'
+      preLoaderRoute: typeof GIdPictureRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gradients_/examples_/$id': {
+      id: '/gradients_/examples_/$id'
+      path: '/gradients/examples/$id'
+      fullPath: '/gradients/examples/$id'
+      preLoaderRoute: typeof GradientsExamplesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/patterns_/$kind_/$id': {
@@ -1032,6 +1132,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCheckRoute: ApiCheckRoute,
   ApiPixelPictureRoute: ApiPixelPictureRoute,
   ApiStartersRoute: ApiStartersRouteWithChildren,
+  GIdRoute: GIdRoute,
   GradientsEditorRoute: GradientsEditorRoute,
   PIdRoute: PIdRoute,
   PatternsKindRoute: PatternsKindRoute,
@@ -1043,7 +1144,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPixelExamplesSplatRoute: ApiPixelExamplesSplatRoute,
   ApiPixelPalettesSplatRoute: ApiPixelPalettesSplatRoute,
   ApiUserDocsIdRoute: ApiUserDocsIdRoute,
+  ApiUserGradientsIdRoute: ApiUserGradientsIdRoute,
   ApiUserPatternsIdRoute: ApiUserPatternsIdRoute,
+  GIdPictureRoute: GIdPictureRoute,
+  GradientsExamplesIdRoute: GradientsExamplesIdRoute,
   PatternsKindIdRoute: PatternsKindIdRoute,
   PatternsExamplesIdRoute: PatternsExamplesIdRoute,
   PatternsFinishesFinishRoute: PatternsFinishesFinishRoute,
@@ -1051,6 +1155,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPixelExamplesIndexRoute: ApiPixelExamplesIndexRoute,
   ApiPixelPalettesIndexRoute: ApiPixelPalettesIndexRoute,
   ApiUserDocsIndexRoute: ApiUserDocsIndexRoute,
+  ApiUserGradientsIndexRoute: ApiUserGradientsIndexRoute,
   ApiUserPatternsIndexRoute: ApiUserPatternsIndexRoute,
   PatternsFinishesIndexRoute: PatternsFinishesIndexRoute,
 }

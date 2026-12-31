@@ -23,9 +23,13 @@ interface IPlayedOne {
 }
 
 export interface IPlayedGradient {
+	/** The colors at some hours of the day, for one that has those of the hour in place of its own. */
+	day: { hour: number; ramp: number[] }[] | null;
 	cover: string;
 	bend: string;
 	rewind: number;
+	/** Whether any of it has stronger colors for a screen that has those. */
+	isVivid: boolean;
 	/** How far it goes into itself, or out; 0 where a loop goes on to another. */
 	zoom: number;
 	/** How far a visitor's cursor stirs it, in the picture's own units; 0 for not at all. */
@@ -82,6 +86,15 @@ export const playPage = (
 	// Said once under a name that isn't a hook's, which `useProgram` looks like to the linter.
 	const use = (program: WebGLProgram) => gl["useProgram"](program);
 	const canLight = gl.getExtension("EXT_color_buffer_float") !== null;
+	const isWide =
+		played.isVivid &&
+		"drawingBufferColorSpace" in gl &&
+		window.matchMedia("(color-gamut: p3)").matches;
+
+	if (isWide) {
+		gl.drawingBufferColorSpace = "display-p3";
+	}
+
 	const lattice = latticeOf(played.side);
 	const programOf = (source: string, corners = played.cover) => {
 		const program = gl.createProgram();
@@ -213,6 +226,7 @@ export const playPage = (
 		scene: { by: "whole", values: [lamps ? litPicture : 2] },
 		before: { by: "whole", values: [5] },
 		near: { by: "whole", values: [nearMap] },
+		wide: { by: 1, values: [isWide ? 1 : 0] },
 	});
 
 	for (const one of [near, lamps]) {
@@ -253,14 +267,29 @@ export const playPage = (
 
 		return told;
 	};
+	/** The colors at the hour on the visitor's clock, on their way from those before to those after. */
+	const rampOfDay = (day: { hour: number; ramp: number[] }[], minute: number) => {
+		const next = day.findIndex(({ hour }) => hour * 60 > minute);
+		const [from, to] = [day[(next < 0 ? day.length : next) - 1], day[Math.max(next, 0)]];
+		const span = (to.hour - from.hour + 24) % 24;
+		const by = (minute / 60 - from.hour) / span;
+
+		return from.ramp.map((value, i) => between(value, to.ramp[i], by));
+	};
 	let rampFor = "";
 	const setRamp = (which: number, by: number) => {
-		if (rampFor === `${which}:${by}`) {
+		const clock = new Date();
+		const minute = played.day ? clock.getHours() * 60 + clock.getMinutes() : 0;
+		const wanted = played.day ? `at ${minute}` : `${which}:${by}`;
+
+		if (rampFor === wanted) {
 			return;
 		}
 
-		rampFor = `${which}:${by}`;
-		const [from, to] = [all[which].ramp, all[(which + 1) % all.length].ramp];
+		rampFor = wanted;
+		const own = [all[which].ramp, all[(which + 1) % all.length].ramp];
+		const ofDay = played.day && rampOfDay(played.day, minute);
+		const [from, to] = ofDay ? [ofDay, ofDay] : own;
 		const count = from.length / 3;
 		const ramp = new Float32Array(count * 4).fill(1);
 

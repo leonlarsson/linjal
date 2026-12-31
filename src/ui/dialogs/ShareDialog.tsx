@@ -69,6 +69,22 @@ const WORDS: Record<
 		noun: "pattern",
 		ownHeading: "This pattern's links",
 	},
+	gradient: {
+		title: "Share this gradient",
+		description: () => "Create a short link to this gradient.",
+		before: (
+			<>
+				<strong>Anyone with the link</strong> can view the gradient and make their own copy. Copy
+				link still gives you a long link that never expires.
+			</>
+		),
+		after:
+			"It shows the gradient as it is now, so create a new link to share later changes. New links can take a minute to work everywhere.",
+		create: "Create link",
+		whilePaused: "Copy link still works.",
+		noun: "gradient",
+		ownHeading: "This gradient's links",
+	},
 };
 
 /** Puts a link on the clipboard, saying so; whether it got there. */

@@ -1,7 +1,6 @@
 import { Link, useHydrated } from "@tanstack/react-router";
 import { useLayoutEffect, useRef } from "react";
 
-import { gradientShapeOf } from "#/doc/gradients/gradientShapes";
 import { WALL_GRADIENTS } from "#/editor/gradients/heroes";
 import { foundBy, wordsOfReady } from "#/editor/gradients/readyFound";
 import { nameOfGradient, SMOOTH_GRADIENTS } from "#/editor/gradients/readyGradients";
@@ -12,9 +11,9 @@ import { Button, PageButton, SearchField, Unseen } from "../../kit";
 import { useExampleKeys } from "../../patterns/examples/useExampleKeys";
 import { NoneFound } from "../../shell/NoneFound";
 import { LoopPicture } from "../LoopPicture";
-import { pictureOfReady, wallPictureOf } from "../readyPicture";
 import { SmallGradient } from "../SmallGradient";
 
+import { ReadyTile } from "./ReadyTile";
 import { type IGradientsSearch, LOOK_CHOICES, useGradientsWall } from "./useGradientsWall";
 
 import styles from "./ReadyWall.module.css";
@@ -39,7 +38,7 @@ export const SavedWall = () => {
 					<span className={styles.about}>{saved.length}</span>
 				</div>
 
-				<ul className={styles.tiles} data-loops="">
+				<ul className={styles.tiles} data-apart="" data-loops="">
 					{saved.map(({ id, link, gradient }) => (
 						<li key={id}>
 							<Link to="/gradients/editor" hash={link} className={styles.tile} draggable={false}>
@@ -68,7 +67,7 @@ export const LoopWall = () => (
 			<span className={styles.about}>{SMOOTH_LOOPS.length}</span>
 		</div>
 
-		<ul className={styles.tiles} data-loops="">
+		<ul className={styles.tiles} data-apart="" data-loops="">
 			{SMOOTH_LOOPS.map(({ id, name, through }) => (
 				<li key={id}>
 					<Link to="/gradients/editor" hash={id} className={styles.tile} draggable={false}>
@@ -90,7 +89,7 @@ interface IReadyWallProps {
 }
 
 /**
- * The ready-made ones of flowing color, each a way into the editor with it.
+ * The ready-made ones of flowing color, each a way to its page.
  * A few rows of them, until all are asked for or something is looked for.
  */
 export const ReadyWall = ({ search }: IReadyWallProps) => {
@@ -169,35 +168,16 @@ export const ReadyWall = ({ search }: IReadyWallProps) => {
 			</div>
 
 			<ul ref={list} className={styles.tiles}>
-				{shown.map(({ id, name, gradient }, i) => (
-					<li key={id} data-large={isLarge(id) || undefined}>
-						<Link
-							to="/gradients/editor"
-							hash={id}
-							className={styles.tile}
-							data-example={id}
-							tabIndex={hasKeys && id !== stopId ? -1 : undefined}
-							onFocus={() => onStop(id)}
-							draggable={false}
-						>
-							<img
-								className={styles.picture}
-								src={pictureOfReady(id)}
-								{...(isLarge(id) && {
-									srcSet: `${pictureOfReady(id)} 640w, ${wallPictureOf(id)} 1600w`,
-									sizes: "(max-width: 760px) 100vw, (max-width: 1100px) 67vw, 50vw",
-								})}
-								width={640}
-								height={400}
-								alt={`${name}: ${gradientShapeOf(gradient.shape).line.toLowerCase()}`}
-								loading={i < FIRST ? undefined : "lazy"}
-								decoding="async"
-								draggable={false}
-							/>
-
-							<span className={styles.name}>{name}</span>
-						</Link>
-					</li>
+				{shown.map((ready, i) => (
+					<ReadyTile
+						key={ready.id}
+						ready={ready}
+						isLarge={isLarge(ready.id)}
+						isLazy={i >= FIRST}
+						from={isOpen ? search : undefined}
+						tabIndex={hasKeys && ready.id !== stopId ? -1 : undefined}
+						onFocus={() => onStop(ready.id)}
+					/>
 				))}
 			</ul>
 

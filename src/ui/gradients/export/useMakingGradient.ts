@@ -4,6 +4,7 @@ import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { notify } from "#/editor/asking/toasts";
 import { composedIn } from "#/editor/gradients/composed";
 import { nameOfGradient } from "#/editor/gradients/readyGradients";
+import type { ITimeLapse } from "#/editor/gradients/timeLapse";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import { type ISize, sizeInWords } from "#/lib/size";
 import { type IZippedFile, zipOf } from "#/lib/zip";
@@ -37,12 +38,14 @@ interface IVideoWanted {
 	rate: number;
 	loops: number;
 	part?: ISongPart;
+	lapse?: ITimeLapse | null;
 }
 
 interface IGifWanted {
 	scale: number;
 	quality: "highest" | "small";
 	rate: number;
+	lapse?: ITimeLapse | null;
 }
 
 const endingOf = (kind: IPictureWanted["kind"]) => (kind === "jpeg" ? "jpg" : kind);
@@ -130,21 +133,24 @@ export const useMakingGradient = (
 					}),
 				"mp4",
 			),
-		saveGif: ({ scale, quality, rate }: IGifWanted) => {
+		saveGif: ({ scale, quality, rate, lapse }: IGifWanted) => {
 			const grainFor = ({ grain }: { grain: number }) =>
 				quality === "small" ? 0 : Math.max(grain, GIF_GRAIN);
+			const grained = (one: TGradient) => ({
+				...one,
+				grain: grainFor(one),
+				others: one.others.map((other) => ({ ...other, grain: grainFor(other) })),
+			});
 
 			return save(
 				(signal) =>
-					gradientLoop(
-						"gif",
-						{
-							...gradient,
-							grain: grainFor(gradient),
-							others: gradient.others.map((one) => ({ ...one, grain: grainFor(one) })),
-						},
-						{ scale, framesPerSecond: rate, onProgress: setProgress, signal },
-					),
+					gradientLoop("gif", grained(gradient), {
+						scale,
+						framesPerSecond: rate,
+						lapse: lapse && { ...lapse, made: grained(lapse.made) },
+						onProgress: setProgress,
+						signal,
+					}),
 				"gif",
 			);
 		},

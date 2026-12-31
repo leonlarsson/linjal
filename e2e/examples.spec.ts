@@ -120,21 +120,17 @@ test("one example plays at a time, while it's pointed at, unless less motion is 
 	await expect(playing).toHaveCount(0);
 });
 
-test("only the pictures near the view are made, and those made are kept", async ({ page }) => {
+test("only the pictures near the view are fetched", async ({ page }) => {
 	await page.setViewportSize({ width: 900, height: 500 });
 	await openPatterns(page);
 	const gallery = await openExamples(page);
 	const tiles = gallery.locator("[data-example]");
-	const pictures = gallery.locator("[data-example] img");
-	await expect(tiles.nth(0).locator("img")).toBeVisible();
-	await page.waitForTimeout(1500);
-	expect(await pictures.count()).toBeLessThan((await tiles.count()) / 2);
-	const first = await tiles.nth(0).locator("img").getAttribute("src");
+	const isThere = (picture: HTMLImageElement) => picture.naturalWidth > 0;
+	const [first, last] = [tiles.first().locator("img"), tiles.last().locator("img")];
+	await expect.poll(() => first.evaluate(isThere)).toBe(true);
+	expect(await last.evaluate(isThere)).toBe(false);
 	await tiles.last().scrollIntoViewIfNeeded();
-	await expect(tiles.last().locator("img")).toBeVisible();
-	await expect(tiles.nth(0).locator("img")).toHaveCount(0);
-	await tiles.nth(0).scrollIntoViewIfNeeded();
-	await expect(tiles.nth(0).locator("img")).toHaveAttribute("src", first ?? "");
+	await expect.poll(() => last.evaluate(isThere)).toBe(true);
 });
 
 test("a kind with no examples says so, and a grid's tile takes one without its motion", async ({

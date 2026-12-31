@@ -12,6 +12,7 @@ import { nameOfGradient } from "#/editor/gradients/readyGradients";
 import { Button, type TIconName, TitleButton, useDialogInFront } from "../kit";
 import { useMediaQuery, useStackedLayout, useTinyLayout } from "../shell/useMediaQuery";
 
+import { FromPicture } from "./FromPicture";
 import { GradientSize } from "./GradientSize";
 import { AdjustShelf } from "./shelves/AdjustShelf";
 import { ColorShelf } from "./shelves/ColorShelf";
@@ -25,6 +26,7 @@ import {
 	type IGradientShelfProps,
 	type TGradientShelf,
 } from "./shelves/shelves";
+import { takePicture } from "./usePictureDrop";
 
 import styles from "./GradientBar.module.css";
 import shelves from "./shelves/Shelves.module.css";
@@ -143,6 +145,14 @@ export const GradientBar = ({
 				))}
 
 				<GradientSize gradient={gradient} onChange={onChange} windowSize={windowSize} />
+
+				{!isStacked && (
+					<FromPicture
+						variant="ghost"
+						isCompact={isShort}
+						onPicture={(picture) => void takePicture(picture, gradient, onChange)}
+					/>
+				)}
 			</div>
 
 			<div className={styles.throws}>

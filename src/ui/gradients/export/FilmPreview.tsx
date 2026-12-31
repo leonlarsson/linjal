@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { TGradient } from "#/doc/gradients/gradientSchema";
+import type { ITimeLapse } from "#/editor/gradients/timeLapse";
 import { prefersCalm } from "#/lib/calm";
 import type { ISize } from "#/lib/size";
 import { createFilm, type ISongPart } from "#/render/gradients/gradientFilm";
@@ -13,6 +14,8 @@ interface IFilmPreviewProps {
 	gradient: TGradient;
 	/** The part of a song it moves to, in place of its loop. */
 	part?: ISongPart;
+	/** How it was made, in place of its loop alone. */
+	lapse?: ITimeLapse | null;
 	framesPerSecond: number;
 	size: ISize;
 	/** Stays on the frame it's at: while exporting, every frame it drew would slow that down. */
@@ -23,6 +26,7 @@ interface IFilmPreviewProps {
 export const FilmPreview = ({
 	gradient,
 	part,
+	lapse,
 	framesPerSecond,
 	size: { width, height },
 	isHeld,
@@ -31,7 +35,7 @@ export const FilmPreview = ({
 	const [isPaused, setIsPaused] = useState(prefersCalm);
 	/** How far into the playing it is, in ms, kept while it's paused. */
 	const played = useRef(0);
-	const seconds = part?.seconds ?? gradient.loopSeconds;
+	const seconds = lapse?.seconds ?? part?.seconds ?? gradient.loopSeconds;
 	useEffect(() => {
 		const context = canvas.current?.getContext("2d");
 
@@ -39,7 +43,7 @@ export const FilmPreview = ({
 			return;
 		}
 
-		const film = createFilm(gradient, part);
+		const film = createFilm(gradient, part, lapse);
 		const count = Math.max(Math.round(seconds * framesPerSecond), 1);
 		const started = performance.now() - played.current;
 		let shown = -1;
@@ -62,7 +66,10 @@ export const FilmPreview = ({
 				request = requestAnimationFrame(tick);
 			}
 		};
-		void Promise.resolve(bringPatternMaps(gradient, { width, height })).then(() => {
+		const maps = [gradient, ...(lapse ? [lapse.made] : [])].map((one) =>
+			bringPatternMaps(one, { width, height }),
+		);
+		void Promise.all(maps).then(() => {
 			if (!isOff) {
 				tick();
 			}
@@ -72,7 +79,7 @@ export const FilmPreview = ({
 			isOff = true;
 			cancelAnimationFrame(request);
 		};
-	}, [gradient, part, seconds, framesPerSecond, width, height, isHeld, isPaused]);
+	}, [gradient, part, lapse, seconds, framesPerSecond, width, height, isHeld, isPaused]);
 
 	return (
 		<>

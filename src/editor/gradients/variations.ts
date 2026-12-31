@@ -1,3 +1,4 @@
+import { gradientEffectOf } from "#/doc/gradients/gradientEffects";
 import { colorAt } from "#/doc/gradients/gradientRamp";
 import type { TGradient, TGradientEffect } from "#/doc/gradients/gradientSchema";
 import { gradientShapeOf, SMOOTH_SHAPES } from "#/doc/gradients/gradientShapes";
@@ -13,6 +14,7 @@ import {
 	type TChance,
 } from "#/lib/math";
 
+import { effectIn, withEffect } from "./effects";
 import { recolored, thrownAgain, withShape } from "./gradientThrows";
 
 export interface IVariation {
@@ -28,20 +30,23 @@ export const VARIATION_COUNT = 8;
 const shifted = (share: number, by: number) =>
 	hundredths(clamp(share + (share > 0.5 ? -by : by), 0, 1));
 
+/** What can lie over any gradient and leave it as smooth. */
+const OVER_IT = ["flutes", "streaks", "frost", "rings", "halo"] as const;
+
 /** A step each way there is to go, so each can be told from the rest. */
 const STEPS: ((gradient: TGradient, chance: TChance) => IVariation)[] = [
 	(gradient, chance) => ({
 		change: "Shuffled",
 		gradient: { ...gradient, seed: Math.floor(chance() * 1e6) },
 	}),
-	(gradient, chance) => ({
-		change: gradient.softness > 0.5 ? "Sharper" : "Softer",
-		gradient: {
-			...gradient,
-			softness: shifted(gradient.softness, chanceBetween(chance, 0.45, 0.6)),
-			detail: shifted(gradient.detail, chanceBetween(chance, 0.2, 0.5)),
-		},
-	}),
+	(gradient, chance) => {
+		const others = OVER_IT.filter((kind) => !effectIn(gradient, kind));
+		const kind = others[Math.floor(chance() * others.length)];
+
+		return kind
+			? { change: gradientEffectOf(kind).name, gradient: withEffect(gradient, kind) }
+			: { change: "Without effects", gradient: { ...gradient, effects: [] } };
+	},
 	(gradient, chance) => ({
 		change: "Other colors",
 		gradient: recolored(gradient, Math.floor(chance() * 1e6)),

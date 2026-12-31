@@ -14,6 +14,7 @@ import { createGradientEngine } from "./engine";
 import { createLiveBends } from "./liveBends";
 import { createPace } from "./pace";
 import { bringPatternMaps } from "./patternMaps";
+import { isScreenWide } from "./wideColor";
 
 /** The settings that glide to where they're set. */
 const GLIDING = [
@@ -30,6 +31,8 @@ const GLIDING = [
 	"exposure",
 	"contrast",
 	"saturation",
+	"vividness",
+	"blackness",
 	"hue",
 	"sway",
 	"rewind",
@@ -270,6 +273,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			swells: heard?.swells,
 			fineness: isMoving ? drawnAs.fineness : 1,
 			isQuick: isMoving,
+			isWide: isScreenWide(),
 			// Looked at from elsewhere the picture itself is the same: once it's smooth it's not drawn again.
 			looks,
 			hasLooked: looked,

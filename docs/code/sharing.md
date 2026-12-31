@@ -6,8 +6,10 @@ Short links, and what someone sees who opens one.
 
 Where: `lib/shares.ts`, `server/shares.ts`, `server/shareRoutes.ts`, `editor/sharing/shares.ts`, `ui/dialogs/ShareDialog.tsx`.
 
-Two kinds of thing are shared by link, a **document** and a **pattern**, by one set of code: what each kind is (`SHARE_KINDS`: its address, its API, its id's length, the expiries offered) is in `lib/shares.ts`, and everything else takes the kind.
-Each kind has a KV namespace of its own (`USER_DOCS`, `USER_PATTERNS`) and a rate limit of its own (`USER_DOC_UPLOADS`, `USER_PATTERN_UPLOADS`; per IPv4 address or IPv6 /64, `server/rateLimitKey.ts`), and the `SHARING_DISABLED` var pauses both.
+Three kinds of thing are shared by link, a **document**, a **pattern** and a **gradient**, by one set of code: what each kind is (`SHARE_KINDS`: its address, its API, its id's length, the expiries offered) is in `lib/shares.ts`, and everything else takes the kind.
+Each kind has a KV namespace of its own (`USER_DOCS`, `USER_PATTERNS`) and a rate limit of its own (`USER_DOC_UPLOADS`, `USER_PATTERN_UPLOADS`; per IPv4 address or IPv6 /64, `server/rateLimitKey.ts`), and the `SHARING_DISABLED` var pauses them all.
+A gradient is shared as a pattern is, at `/g/<id>` and `/api/user-gradients`, and is kept in the patterns' namespace under a key that begins with `gradient:` (`keyOf()`), with the patterns' rate limit.
+Until `GRADIENTS_CAN_BE_SHARED` in `lib/app.ts` is on, those addresses answer that there's nothing there and the menu item isn't shown.
 
 ### What the server keeps
 
@@ -31,6 +33,7 @@ A share link's page says what it holds in its head, so a link preview does too (
 It names nothing: a document's name is whatever the sharer typed, which a preview would carry as the site's own words, and a pattern's kind read as a name confused; the page itself shows them.
 The editor's route and `/p/<id>` are `ssr: "data-only"` so the server sends their heads at all (a route under one that's `ssr: false` gets none there).
 The preview's picture is the page's card: a pattern's the patterns page's (`PATTERNS_PREVIEW_IMAGE`), a document's the editor's.
+A gradient's is its own colors, painted as it's asked for at `/g/<id>/picture` (`server/sharedPicture.ts`): a server has no graphics card to draw the gradient itself, and a picture sent in by whoever shares it could be of anything.
 
 Shares and their API addresses are kept from search engines: a share's page by its own `noindex`, not by `public/robots.txt`, which would keep that from being read and keep X from drawing the link's preview.
 

@@ -68,10 +68,11 @@ export const ribbonUniformsOf = (
 	ribbons: TGradientRibbon[],
 	lengths: number[],
 	seen: number,
+	kept = 0,
 ): TUniforms => ({
 	ribbonLooks: {
 		by: 4,
-		values: ribbons.flatMap(({ tone, twist }, i) => [tone, twist, seen, lengths[i]]),
+		values: ribbons.flatMap(({ tone, twist }, i) => [tone, twist, i < kept ? 1 : seen, lengths[i]]),
 	},
 	// Each is cut from another part of the cloth, and keeps its folds as it's moved.
 	ribbonCuts: {
@@ -118,6 +119,8 @@ export const finishUniformsOf = (gradient: TGradient): TUniforms => {
 		exposure: one(gradient.exposure),
 		contrast: one(gradient.contrast),
 		saturation: one(gradient.saturation),
+		vividness: one(gradient.vividness),
+		blackness: one(gradient.blackness),
 		hue: { by: 2, values: [Math.cos(hue), Math.sin(hue)] },
 	};
 };

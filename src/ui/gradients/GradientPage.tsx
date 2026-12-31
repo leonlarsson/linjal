@@ -1,11 +1,13 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { atHour } from "#/doc/gradients/gradientDay";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { writes } from "#/doc/gradients/gradientWords";
 import { notify, notifyUnreadableLink } from "#/editor/asking/toasts";
 import { hotkeyWhen, onSlider, unlessTyping } from "#/editor/asking/typing";
 import { kindOf, type TGradientTool, withoutBend } from "#/editor/gradients/bends";
+import { keptToDay } from "#/editor/gradients/daylight";
 import { gradientBrought, seenThrough } from "#/editor/gradients/gradientBrought";
 import {
 	changedBetweenGradients,
@@ -49,6 +51,7 @@ import { ToolBar } from "./stage/ToolBar";
 import { useFullScreen } from "./stage/useFullScreen";
 import type { IPictureBox } from "./stage/useHands";
 import { VariationsView } from "./stage/VariationsView";
+import { useHour } from "./useGradientNow";
 import { usePictureDrop } from "./usePictureDrop";
 import { useRoomSize } from "./useRoomSize";
 
@@ -130,8 +133,8 @@ export const GradientPage = () => {
 const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) => {
 	const {
 		now,
-		picture: gradient,
-		setPicture,
+		picture,
+		setPicture: put,
 		undoneTo,
 		redoneTo,
 		undo,
@@ -140,6 +143,9 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 		future,
 		goOnFrom,
 	} = useHistoryOf(opening.history, changedBetweenGradients, gradientPage);
+	const hour = useHour(picture.followsDay);
+	const gradient = atHour(picture, hour);
+	const setPicture = (next: TGradient) => put(keptToDay(gradient, next));
 	const [linked, setLinked] = useState(opening.linked);
 	const isAlone = gradient.others.length === 0;
 	const canPlace = gradient.shape === "mesh";
@@ -339,7 +345,8 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	const { isDropping, dropHandlers } = usePictureDrop(gradient, setPicture, (file) => {
 		void song.take(file);
 	});
-	const isAsLinked = linked !== null && gradientToLink(linked) === gradientToLink(gradient);
+	const isAsLinked =
+		linked !== null && gradientToLink(atHour(linked, hour)) === gradientToLink(gradient);
 	const tint = tintOf(gradient);
 
 	return (
@@ -355,6 +362,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 						gradient={gradient}
 						seenNow={() => live.current?.seenNow() ?? { time: 0, heard: null }}
 						song={song}
+						past={past}
 						steps={{ canUndo: !!undoneTo, canRedo: !!redoneTo, onUndo: undo, onRedo: redo }}
 						back={linked && { isThere: isAsLinked, onBack: () => setPicture(linked) }}
 						onAbout={() => setIsAboutOpen(true)}

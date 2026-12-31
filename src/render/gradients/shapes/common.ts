@@ -150,9 +150,10 @@ bool isDrop(vec2 place) {
 	return place.x > ${DROP_PAST / 2}.0;
 }
 
-/** A drop of color, a little darker toward its edge as paint is where it gathers. */
+/** A drop of color, that goes toward the others at its edge as something round does in their light. */
 vec3 dropped(vec2 place) {
-	return at(place.x - ${DROP_PAST}.0 + 0.07 * (0.6 - place.y * place.y));
+	float tone = place.x - ${DROP_PAST}.0;
+	return at(tone + (tone > 0.5 ? -0.36 : 0.36) * place.y * place.y);
 }
 
 void main() {

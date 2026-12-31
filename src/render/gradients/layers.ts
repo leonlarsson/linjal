@@ -146,7 +146,7 @@ export const createLayers = (
 		layRibbons: (
 			program: IReadyProgram,
 			buffer: WebGLFramebuffer,
-			{ ribbons, seen }: IRibbonsNow,
+			{ ribbons, seen, kept }: IRibbonsNow,
 			steps: Float32Array<ArrayBuffer>,
 			asked: ILayerAsked,
 		) => {
@@ -155,7 +155,7 @@ export const createLayers = (
 			drawInto(laid, LAID_UNIT, size, buffer);
 			takeProgram(gl, program, {
 				...shapeUniformsOf(gradient),
-				...ribbonUniformsOf(ribbons, lengths, seen),
+				...ribbonUniformsOf(ribbons, lengths, seen, kept),
 				...toldOf(asked),
 				ramp: { by: "whole", values: [0] },
 				lattice: { by: "whole", values: [1] },

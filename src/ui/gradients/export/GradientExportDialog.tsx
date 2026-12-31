@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import type { TGradient } from "#/doc/gradients/gradientSchema";
+import { stagesOf, timeLapseOf } from "#/editor/gradients/timeLapse";
 import { hundredths } from "#/lib/math";
 import { mostLoopsOf } from "#/render/exports/exportLoops";
 import {
@@ -93,6 +94,8 @@ interface IGradientExportChoices {
 	};
 	gif: { size: string; quality: TFileQuality; rate: number };
 	page: { cursor: (typeof CURSORS)[number]["value"] };
+	/** What a video or a GIF shows, and how long a time lapse is, in seconds. */
+	film: { shows: "loop" | "lapse"; seconds: number };
 }
 
 export const FIRST_CHOICES: IGradientExportChoices = {
@@ -102,6 +105,7 @@ export const FIRST_CHOICES: IGradientExportChoices = {
 	video: { size: "1920", quality: "highest", rate: 60, loops: 1, songPart: "whole" },
 	gif: { size: "480", quality: "highest", rate: 20 },
 	page: { cursor: "stirs" },
+	film: { shows: "loop", seconds: 12 },
 };
 
 interface ISizeFieldProps {
@@ -147,6 +151,8 @@ interface IGradientExportDialogProps {
 	/** How it's seen just now, which is how a still one is made. */
 	seen: ISeenNow;
 	song?: TSongInHand;
+	/** What it was before, for a time lapse. */
+	past?: TGradient[];
 	choices: IGradientExportChoices;
 	onChoose: (choices: IGradientExportChoices) => void;
 	onClose: () => void;
@@ -157,11 +163,12 @@ export const GradientExportDialog = ({
 	gradient,
 	seen,
 	song,
+	past = [],
 	choices,
 	onChoose,
 	onClose,
 }: IGradientExportDialogProps) => {
-	const { format, picture, set, video, gif, page } = choices;
+	const { format, picture, set, video, gif, page, film } = choices;
 	const webOptions = { isStirred: page.cursor === "stirs" };
 	const { loopSeconds } = gradient;
 	const pictures = pictureSizes(gradient);
@@ -176,14 +183,21 @@ export const GradientExportDialog = ({
 	const loops = Math.min(video.loops, mostLoopsOf(loopSeconds));
 	const inHand = song?.inHand;
 	const [start] = useState(() => inHand?.player.secondsNow() ?? 0);
-	const part = inHand
-		? {
-				...songPartOf(video.songPart, start, inHand.song.sound.seconds),
-				song: inHand.song,
-				strength: song.strength,
-			}
-		: undefined;
-	const filmSeconds = part?.seconds ?? loopSeconds * loops;
+	const [stages] = useState(() => stagesOf(past, gradient));
+	const lapse = useMemo(
+		() => (film.shows === "lapse" ? timeLapseOf(stages, film.seconds) : null),
+		[stages, film],
+	);
+	const part =
+		inHand && !lapse
+			? {
+					...songPartOf(video.songPart, start, inHand.song.sound.seconds),
+					song: inHand.song,
+					strength: song.strength,
+				}
+			: undefined;
+	const filmSeconds = lapse?.seconds ?? part?.seconds ?? loopSeconds * loops;
+	const gifSeconds = lapse?.seconds ?? loopSeconds;
 	const making = useMakingGradient(gradient, seen, onClose);
 	const { progress, isBusy, isCopied, isCopying } = making;
 	const isWithoutVideo = !canExportVideo();
@@ -199,8 +213,14 @@ export const GradientExportDialog = ({
 			picture: () => making.savePicture({ ...picture, scale: pictureSize.scale }),
 			set: () => making.saveSet({ ...picture, sizes: setSizes }),
 			video: () =>
-				making.saveVideo({ ...video, part, loops: part ? 1 : loops, scale: videoSize.scale }),
-			gif: () => making.saveGif({ ...gif, scale: gifSize.scale }),
+				making.saveVideo({
+					...video,
+					part,
+					lapse,
+					loops: part || lapse ? 1 : loops,
+					scale: videoSize.scale,
+				}),
+			gif: () => making.saveGif({ ...gif, lapse, scale: gifSize.scale }),
 			page: () => making.savePage(webOptions),
 		})[format]();
 	const preview = sizeAt(gradient, PREVIEW / Math.max(gradient.width, gradient.height));
@@ -211,7 +231,7 @@ export const GradientExportDialog = ({
 			`${Math.round(filmSeconds * video.rate)} frames at ${video.rate} fps, ${hundredths(filmSeconds)} s`,
 		],
 		gif: [
-			`${Math.round(loopSeconds * gif.rate)} frames at ${gif.rate} fps, ${loopSeconds} s, repeats forever`,
+			`${Math.round(gifSeconds * gif.rate)} frames at ${gif.rate} fps, ${gifSeconds} s, repeats forever`,
 		],
 		page: [],
 	};
@@ -296,6 +316,7 @@ export const GradientExportDialog = ({
 										key={format}
 										gradient={gradient}
 										part={format === "video" ? part : undefined}
+										lapse={format === "page" ? null : lapse}
 										framesPerSecond={{ video, gif, page: PAGE_RATE }[format].rate}
 										size={preview}
 										isHeld={isBusy}
@@ -308,6 +329,35 @@ export const GradientExportDialog = ({
 							progress={progress}
 							facts={factsOf[format].map((fact) => <li key={fact}>{fact}</li>)}
 						>
+							{(format === "video" || format === "gif") && (
+								<SelectField
+									label="Shows"
+									value={lapse ? "lapse" : "loop"}
+									options={[
+										{ value: "loop", label: "The loop" },
+										{
+											value: "lapse",
+											label: stages.length > 1 ? "Time lapse" : "Time lapse, once it's changed",
+											disabled: stages.length < 2,
+										},
+									]}
+									onChange={(shows) => onChoose({ ...choices, film: { ...film, shows } })}
+								/>
+							)}
+
+							{lapse && (format === "video" || format === "gif") && (
+								<NumberField
+									label="Length"
+									value={film.seconds}
+									min={4}
+									max={60}
+									step={1}
+									suffix="s"
+									settles
+									onChange={(seconds) => onChoose({ ...choices, film: { ...film, seconds } })}
+								/>
+							)}
+
 							{(format === "picture" || format === "set") && (
 								<>
 									<SelectField
@@ -368,7 +418,7 @@ export const GradientExportDialog = ({
 										onChange={(rate) => onChoose({ ...choices, video: { ...video, rate } })}
 									/>
 
-									{inHand ? (
+									{lapse ? null : inHand ? (
 										<SelectField
 											label="Song"
 											value={video.songPart}

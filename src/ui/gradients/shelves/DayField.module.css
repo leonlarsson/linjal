@@ -1,0 +1,59 @@
+.day {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+	padding: 10px 20px 0 12px;
+	white-space: nowrap;
+}
+
+.label {
+	color: var(--text-muted);
+	font-size: var(--text-value);
+}
+
+.slider {
+	flex: 1;
+	min-width: 90px;
+}
+
+.picture {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: var(--radius-sm);
+}
+
+/* As wide whatever the hour, so nothing beside it moves. */
+.hour {
+	min-width: 62px;
+	color: var(--text);
+	font-size: var(--text-value);
+	font-variant-numeric: tabular-nums;
+}
+
+@container shelf (max-width: 1100px) {
+	.day {
+		padding-left: 20px;
+	}
+}
+
+@container shelf (max-width: 600px) {
+	.day {
+		flex-wrap: wrap;
+		gap: 4px 10px;
+		padding: 8px 14px 0;
+	}
+
+	.label {
+		display: none;
+	}
+
+	/* With the hour beside it, and the rest under them. */
+	.slider {
+		flex-basis: 60%;
+	}
+}
