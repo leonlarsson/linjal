@@ -6,6 +6,7 @@ import {
 	type TGradientShape,
 } from "#/doc/gradients/gradientSchema";
 import { GRADIENT_SHAPE_LIST, gradientShapeOf } from "#/doc/gradients/gradientShapes";
+import { placeIn } from "#/doc/gradients/gradientUnits";
 import { labOf } from "#/lib/color";
 import { clamp, lerp, round, seededRandom, type TChance } from "#/lib/math";
 import { newSeed } from "#/lib/newSeed";
@@ -13,11 +14,29 @@ import { newSeed } from "#/lib/newSeed";
 import { withEffect } from "./effects";
 import { GRADIENT_PATTERNS } from "./gradientPatterns";
 import { marbledBy } from "./marbling";
+import { thrownRibbons } from "./ribbonThrows";
 
 /** How often a new one was stirred or combed. */
 const MARBLED = 0.3;
 /** How often one that wasn't is seen through a pattern. */
 const PATTERNED = 0.2;
+/** How often one of the calm shapes, which leave room for that, has ribbons over it. */
+const RIBBONED = 0.4;
+const CALM: TGradientShape[] = [
+	"drape",
+	"mesh",
+	"ember",
+	"haze",
+	"orbit",
+	"veil",
+	"fade",
+	"shore",
+	"dunes",
+	"aurora",
+	"pool",
+	"smoke",
+	"relief",
+];
 /** How often one that isn't has depth. */
 const DEEP = 0.4;
 /** How often one goes into itself as it plays, or now and then out of itself. */
@@ -159,6 +178,16 @@ export const anotherGradient = (
 		rewind: bends.length > 0 ? 1 : 0,
 		zoom,
 	});
+
+	if (bends.length === 0 && CALM.includes(shape) && chance() < RIBBONED) {
+		return {
+			...made,
+			ribbons: thrownRibbons(chance, placeIn(width, height, [width, 0])),
+			// Most of them draw themselves as it plays.
+			rewind: chance() < 0.7 ? 1 : 0,
+			zoom: 0,
+		};
+	}
 
 	if (bends.length === 0 && chance() < PATTERNED) {
 		return withEffect(made, "pattern", {
