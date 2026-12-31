@@ -233,7 +233,9 @@ export const createRoamPlayer = (
 
 		drawnAt = `${width}x${height}`;
 		drew = drew === "scene" ? "leaving" : "scene";
-		const drawnAs = pace.now();
+		// One of two shapes takes as long as two.
+		const more = [picture, ...picture.others].map(({ moreShapes }) => moreShapes.length);
+		const drawnAs = pace.now(1 + Math.max(...more));
 		const looks = isMoving ? drawnAs.looks : Math.min(drawnAs.looks, LOOKS - looked);
 		const coming = isWaiting ? null : bringPatternMaps(picture, { width, height });
 

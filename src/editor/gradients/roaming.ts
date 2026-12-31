@@ -75,10 +75,19 @@ export const swaySecondsOf = ({ shape }: Pick<TGradient, "shape">) => characterO
 const RHYTHM = [0.35, 0.6, 0.85, 0.4, 0.15, 0.5, 0.7, 0.25, 0.9, 0.45, 0.6, 0.2];
 
 /** What may lie over one: what leaves its light as smooth as it was, also halfway to the next. */
-const ALLOWED: TGradientEffectKind[] = ["depth", "stars", "streaks", "halo"];
+const ALLOWED: TGradientEffectKind[] = ["depth", "stars", "halo", "strayLight", "rays"];
 
 /** How light mercury may be: its dark edges are hard lines in light colors. */
 const LIGHTEST_MERCURY = 0.68;
+
+/** What looks like a scratch across it, or like a heap of lines, with another shape in the picture. */
+const BEST_ALONE: TGradientShape[] = ["clouds", "cords"];
+
+/** Whether another shape in the picture lies calmly with the first: one that melts into it leaves it in pieces. */
+const goTogether = ({ shape, moreShapes }: TGradient) =>
+	moreShapes.every(
+		(one) => one.meets !== "melt" && ![shape, one.shape].some((each) => BEST_ALONE.includes(each)),
+	);
 
 /** How many places along its colors two are held against each other. */
 const PLACES = [0, 0.2, 0.4, 0.6, 0.8, 1];
@@ -155,17 +164,15 @@ const farApart = (one: IComing, other: IComing) => {
 
 /**
  * Whether one is flowing color and nothing else, all of it still good halfway to another.
- * Half of all carafes have a hard dark edge, and streaks tear all but soft ones into zigzags.
+ * Half of all carafes have a hard dark edge.
  */
-const belongs = ({ shape, bends, ribbons, effects, others }: TGradient) =>
-	shape !== "carafe" &&
-	bends.length === 0 &&
-	ribbons.length === 0 &&
-	others.length === 0 &&
-	effects.every(
-		({ kind }) =>
-			ALLOWED.includes(kind) && (kind !== "streaks" || characterOf(shape).kin === "soft"),
-	);
+const belongs = (gradient: TGradient) =>
+	gradient.shape !== "carafe" &&
+	gradient.bends.length === 0 &&
+	gradient.ribbons.length === 0 &&
+	gradient.others.length === 0 &&
+	goTogether(gradient) &&
+	gradient.effects.every(({ kind }) => ALLOWED.includes(kind));
 
 /** As it goes on for hours it goes on to another, and not into itself. */
 const madeForIt = (gradient: TGradient): TGradient => ({ ...gradient, zoom: 0, rewind: 0 });
@@ -210,6 +217,8 @@ const readyOnes = () => {
 export const createRoam = (first: TGradient, seed = newSeed()) => {
 	const chance = seededRandom(seed);
 	const [home, ...own] = allInLoop(first).map((one) => seenAs({ ...one, others: [], place: 0 }));
+	/** All a new one has from the first: with its kept colors, each of them would have those too. */
+	const size = { width: first.width, height: first.height, shape: first.shape };
 	const shown = new Set([home.name]);
 	/** Those that were last, the latest first. */
 	let last = [home];
@@ -220,7 +229,7 @@ export const createRoam = (first: TGradient, seed = newSeed()) => {
 
 	const isNear = (one: IComing) => farApart(home, one) < NEAR;
 	const throwOne = () => {
-		const made = madeForIt(anotherGradient(first, Math.floor(chance() * 1e9)));
+		const made = madeForIt(anotherGradient(size, Math.floor(chance() * 1e9)));
 
 		if (!belongs(made)) {
 			return;
@@ -285,7 +294,7 @@ export const createRoam = (first: TGradient, seed = newSeed()) => {
 			.slice(0, BEST);
 
 		return (
-			best[Math.floor(chance() * best.length)]?.one ?? seenAs(madeForIt(anotherGradient(first)))
+			best[Math.floor(chance() * best.length)]?.one ?? seenAs(madeForIt(anotherGradient(size)))
 		);
 	};
 

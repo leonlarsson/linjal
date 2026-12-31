@@ -70,7 +70,18 @@ describe("roaming", () => {
 			expect(one).toMatchObject({ width: 900, height: 1600, bends: [], ribbons: [], zoom: 0 });
 			expect(one.others).toEqual([]);
 			expect(one.effects.map(({ kind }) => kind)).not.toContain("trails");
+			expect(one.moreShapes.map(({ meets }) => meets)).not.toContain("melt");
 		}
+	});
+
+	it("leaves behind the colors that were kept in the first", () => {
+		const first = readyOf("low-orbit");
+		const colors = first.colors.map((color, i) => (i === 1 ? { ...color, isKept: true } : color));
+		const kept = colors[1].color;
+		const all = goneOn({ ...first, colors }, 60);
+		expect(all.filter((one) => one.colors.some(({ color }) => color === kept)).length).toBeLessThan(
+			9,
+		);
 	});
 
 	it("stays near the colors it began with, if that's chosen", () => {

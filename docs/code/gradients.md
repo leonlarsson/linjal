@@ -385,7 +385,7 @@ It's no part of a gradient, so links, exports and the web page know nothing of i
 - **It follows from the last:** near it in color, or of what moves alike, about as light, and turned by little, since the whole picture turns on its way there.
 - **Calm and strong ones take turns** (`RHYTHM`), by what each shape is like (`CHARACTERS`), which was measured. A new shape needs a line there, or it's taken for one in the middle.
 - **Nothing comes twice,** and no shape comes again within the last six.
-- **Only what stays whole on the way, and smooth:** `belongs` and `isSoft` leave out bends, ribbons, most effects and hard dark edges.
+- **Only what stays whole on the way, and smooth:** `belongs` and `isSoft` leave out bends, ribbons, most effects, two shapes that don't lie calmly together and hard dark edges.
 - With Similar colors all are near those of the first, or have the first one's own.
 
 After a change to any of that, look at a sheet of a hundred in turn, and at some halfway from one to the next.
