@@ -32,6 +32,16 @@ Each shape is a program of its own (`programs.ts`), compiled beside everything e
 What they share is in `shapes/common.ts`: the lattice noise is made from, places, light.
 The lattice (`lattice.ts`) is what moves: its directions swing as the loop goes round and are back where they were at its end, so every shape loops without a seam.
 
+### What lies over it
+
+Where: `doc/gradients/gradientEffects.ts`, `finishShader.ts`.
+
+Each effect reaches the shader as its amount, its size and its angle, so most need only their own few lines there.
+- **Frosted glass and Streaks** are one loop: each place is seen twenty times over, from all round it or from along one way.
+- **Stars** come only where the picture is dark. Each glints a whole number of times in a loop, and rays stay upright however the sky is turned.
+- **Dither** leaves few tones, with a screen of eight by eight dots between them.
+- **Pixels** are squares of the picture that double in size toward one side.
+
 ### What hands did to it
 
 Where: `doc/gradients/gradientBends.ts`, `bendShader.ts`, `liveBends.ts`.
@@ -240,7 +250,11 @@ Every ready-made gradient (`readyGradients.json`) has an address, `/gradients/ed
 Where: `editor/gradients/readyFound.ts`, `ui/gradients/shelves/ReadyShelf.tsx`, `ui/gradients/home/ReadyWall.tsx`.
 
 Flowing color is what the gradients are about, so that's all the start page shows (`SMOOTH_GRADIENTS`, `SMOOTH_LOOPS`).
-Flowers, spirals, bubbles, cut stones and whatever is seen through a pattern, such as the city scenes, are extras (`isExtra`): the editor has them after the others and under a tab of their own.
+Flowers, spirals, blades, bubbles, cut stones and whatever is seen through a pattern, such as the city scenes, are extras (`isExtra`): the editor has them after the others and under a tab of their own.
+
+There are hundreds, so they're under looks (`LOOKS`): cloth, metal, glass and so on, each a few shapes, or what lies over them.
+One can be under two of them, and a new shape needs a look, which a test asks for.
+In the file the flowing ones take turns by look, so the first few rows have some of everything.
 
 A gradient is a shape with its colors and everything set on it; the shape is only what it's drawn as.
 The name in the editor opens the gradients, and Shape changes the shape of the one in hand.
@@ -300,14 +314,16 @@ One a browser can't open is left out of the list but never thrown away.
 
 ## The start page
 
-Where: `routes/gradients.tsx`, `ui/gradients/home/`.
+Where: `routes/_gradients.tsx`, `ui/gradients/home/`.
 
-It opens on one of a few (`heroGradients.ts`), picked on the server so its picture is there before any script, and the live one fades in over it.
+It opens on one of a few (`heroes.ts`, which holds only their names, since it comes with every page of the app), picked on the server so its picture is there before any script, and the live one fades in over it.
 It can be stirred right there, by the very stage the editor has (`isBare`).
 Nothing moves until someone stirs it or presses Play, which goes on through a few that suit it in one loop.
 A hand on it stirs all of those at once (`loopOf` of the stage), so it plays on meanwhile, and what was stirred stays.
 The loop is only how it's played: a step to undo holds the one gradient.
 The examples under it are those of flowing color, and the first of them fill a few rows until all are asked for.
+All of them have an address, `/gradients/examples`, with what's looked for on it (`?look=glass&q=red`, `useGradientsWall.ts`): Show all goes there, and so does choosing a look or searching.
+It works as the patterns' wall does and shares its parts: the address (`ui/shell/useWallAddress.ts`), the arrow keys (`useExampleKeys.ts`) and coming to the examples (`ui/shell/ComeToExamples.tsx`).
 Some are as large as four (`WALL_GRADIENTS`), and have a larger picture for that.
 
 ## Exports

@@ -4,6 +4,7 @@ import { AURORA } from "./aurora";
 import { BEAMS } from "./beams";
 import { BLOOM } from "./bloom";
 import { BUBBLES } from "./bubbles";
+import { CARAFE } from "./carafe";
 import { COMMON, MAIN } from "./common";
 import { CRYSTAL } from "./crystal";
 import { DRAPE } from "./drape";
@@ -24,6 +25,8 @@ import { SHELL } from "./shell";
 import { SHORE } from "./shore";
 import { SMOKE } from "./smoke";
 import { STRANDS } from "./strands";
+import { SUNBURST } from "./sunburst";
+import { TURBINE } from "./turbine";
 import { VEIL } from "./veil";
 
 const SHAPES: Record<TGradientShape, string> = {
@@ -51,6 +54,9 @@ const SHAPES: Record<TGradientShape, string> = {
 	pearls: PEARLS,
 	shell: SHELL,
 	mesh: MESH,
+	turbine: TURBINE,
+	sunburst: SUNBURST,
+	carafe: CARAFE,
 };
 
 /** What stays in its place as a shape zooms, for one that has no middle of its own. */

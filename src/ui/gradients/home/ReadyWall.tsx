@@ -1,22 +1,21 @@
-import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { Link, useHydrated } from "@tanstack/react-router";
+import { useLayoutEffect, useRef } from "react";
 
-import { gradientShapeOf, SMOOTH_SHAPES } from "#/doc/gradients/gradientShapes";
-import { WALL_GRADIENTS } from "#/editor/gradients/heroGradients";
-import { foundBy, READY_GROUPS, wordsOfReady } from "#/editor/gradients/readyFound";
-import {
-	type IReadyGradient,
-	nameOfGradient,
-	SMOOTH_GRADIENTS,
-} from "#/editor/gradients/readyGradients";
+import { gradientShapeOf } from "#/doc/gradients/gradientShapes";
+import { WALL_GRADIENTS } from "#/editor/gradients/heroes";
+import { foundBy, wordsOfReady } from "#/editor/gradients/readyFound";
+import { nameOfGradient, SMOOTH_GRADIENTS } from "#/editor/gradients/readyGradients";
 import { SMOOTH_LOOPS } from "#/editor/gradients/readyLoops";
 import { useSavedGradients } from "#/editor/gradients/savedGradients";
 
-import { Button, SearchField } from "../../kit";
+import { Button, PageButton, SearchField, Unseen } from "../../kit";
+import { useExampleKeys } from "../../patterns/examples/useExampleKeys";
 import { NoneFound } from "../../shell/NoneFound";
 import { LoopPicture } from "../LoopPicture";
 import { pictureOfReady, wallPictureOf } from "../readyPicture";
 import { SmallGradient } from "../SmallGradient";
+
+import { type IGradientsSearch, LOOK_CHOICES, useGradientsWall } from "./useGradientsWall";
 
 import styles from "./ReadyWall.module.css";
 
@@ -85,35 +84,61 @@ export const LoopWall = () => (
 	</section>
 );
 
-/** Which of them can be shown: all, those with something over them, or those of one shape. */
-const CHOICES: { id: string; name: string; has: (ready: IReadyGradient) => boolean }[] = [
-	...READY_GROUPS.filter(({ id }) => id !== "extras"),
-	...SMOOTH_SHAPES.map(({ id, name }) => ({
-		id,
-		name,
-		has: ({ gradient }: IReadyGradient) => gradient.shape === id,
-	})),
-];
+interface IReadyWallProps {
+	/** What the address looks for among all of them, or nothing while only a few are out. */
+	search?: IGradientsSearch;
+}
 
-/** Every ready-made one of flowing color, each a way into the editor with it. */
-export const ReadyWall = () => {
-	const [choice, setChoice] = useState(CHOICES[0]);
-	const [query, setQuery] = useState("");
+/**
+ * The ready-made ones of flowing color, each a way into the editor with it.
+ * A few rows of them, until all are asked for or something is looked for.
+ */
+export const ReadyWall = ({ search }: IReadyWallProps) => {
+	const { isOpen, lookedFor, look } = useGradientsWall(search);
+	const { look: choice, query } = lookedFor;
 	const chosen = SMOOTH_GRADIENTS.filter(choice.has);
-	const [isWhole, setIsWhole] = useState(false);
 	const found = foundBy(chosen, wordsOfReady, query);
-	const isCut = !isWhole && found.length === SMOOTH_GRADIENTS.length;
+	const isCut = !isOpen && found.length === SMOOTH_GRADIENTS.length;
 	const shown = isCut ? found.slice(0, AT_FIRST) : found;
+	const looks = useRef<HTMLDivElement>(null);
+	const list = useRef<HTMLUListElement>(null);
+	const field = useRef<HTMLInputElement>(null);
+	const { stopId, onStop } = useExampleKeys({
+		wall: list,
+		search: field,
+		shown,
+		enabled: isOpen,
+	});
+	// Before the scripts run the arrow keys do nothing, so each is a stop of its own.
+	const hasKeys = useHydrated() && isOpen;
+	useLayoutEffect(() => {
+		// On a phone the looks are a row to swipe, and the one the address asks for may be out of sight.
+		const row = looks.current;
+		const chosen = row?.querySelector<HTMLElement>("[aria-pressed=true]");
+
+		if (row && chosen) {
+			const { left, width } = chosen.getBoundingClientRect();
+			row.scrollLeft += left + width / 2 - row.getBoundingClientRect().left - row.clientWidth / 2;
+		}
+	}, []);
 	const isLarge = (id: string) => shown.length > 6 && WALL_GRADIENTS.includes(id);
 
 	return (
-		<section className={styles.wall} aria-labelledby="ready">
+		<section className={styles.wall} aria-labelledby="examples">
 			<div className={styles.head}>
-				<h2 id="ready" className={styles.title}>
+				<h2 id="examples" className={styles.title}>
 					Examples
 				</h2>
 
 				<span className={styles.about}>{SMOOTH_GRADIENTS.length}</span>
+
+				{isOpen && (
+					<div className={styles.fewer}>
+						<PageButton to="/gradients" keepsPlace>
+							Show fewer
+						</PageButton>
+					</div>
+				)}
 
 				<div className={styles.search}>
 					<SearchField
@@ -123,29 +148,38 @@ export const ReadyWall = () => {
 						placeholder="Name, shape or color"
 						value={query}
 						note={`${found.length} of ${chosen.length}`}
-						onChange={setQuery}
+						inputRef={field}
+						onChange={(value) => look({ query: value })}
 					/>
 				</div>
 			</div>
 
 			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for a form's fields. */}
-			<div className={styles.shapes} role="group" aria-label="Shape">
-				{CHOICES.map((one) => (
+			<div ref={looks} className={styles.shapes} role="group" aria-label="Look">
+				{LOOK_CHOICES.map((one) => (
 					<Button
 						key={one.id}
 						variant={one === choice ? "solid" : "ghost"}
 						isActive={one === choice}
-						onClick={() => setChoice(one)}
+						onClick={() => look({ look: one })}
 					>
 						{one.name}
 					</Button>
 				))}
 			</div>
 
-			<ul className={styles.tiles}>
+			<ul ref={list} className={styles.tiles}>
 				{shown.map(({ id, name, gradient }, i) => (
 					<li key={id} data-large={isLarge(id) || undefined}>
-						<Link to="/gradients/editor" hash={id} className={styles.tile} draggable={false}>
+						<Link
+							to="/gradients/editor"
+							hash={id}
+							className={styles.tile}
+							data-example={id}
+							tabIndex={hasKeys && id !== stopId ? -1 : undefined}
+							onFocus={() => onStop(id)}
+							draggable={false}
+						>
 							<img
 								className={styles.picture}
 								src={pictureOfReady(id)}
@@ -169,21 +203,22 @@ export const ReadyWall = () => {
 
 			{isCut && (
 				<div className={styles.more}>
-					<Button size="xl" variant="soft" onClick={() => setIsWhole(true)}>
+					<PageButton size="xl" variant="soft" to="/gradients/examples" keepsPlace>
 						Show all {found.length}
-					</Button>
+					</PageButton>
 				</div>
 			)}
 
 			{shown.length === 0 && (
 				<NoneFound
 					things="gradients"
-					onShowAll={() => {
-						setQuery("");
-						setChoice(CHOICES[0]);
-					}}
+					onShowAll={() => look({ look: LOOK_CHOICES[0], query: "" })}
 				/>
 			)}
+
+			<span role="status">
+				<Unseen>{isOpen && `${found.length} of ${SMOOTH_GRADIENTS.length} gradients`}</Unseen>
+			</span>
 		</section>
 	);
 };

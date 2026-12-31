@@ -29,6 +29,9 @@ const CARRIES_PLAIN: TGradientShape[] = [
 	"petals",
 	"relief",
 	"shell",
+	"turbine",
+	"sunburst",
+	"carafe",
 ];
 /** How often those are in one hue. */
 const PLAIN = 0.2;
@@ -210,6 +213,35 @@ const EXTRAS: IExtra[] = [
 				amount: round(lerp(0.6, 0.85, chance()), 2),
 				size: round(lerp(0.4, 0.8, chance()), 2),
 				lamps: twoLamps(chance),
+			}),
+	},
+	{
+		on: ["mesh", "fade", "bloom", "shore", "haze", "ink"],
+		often: 1.4,
+		add: (gradient, chance) =>
+			withEffect(gradient, "streaks", {
+				amount: round(lerp(0.45, 0.95, chance()), 2),
+				size: round(lerp(0.3, 0.75, chance()), 2),
+				angle: Math.round(lerp(-90, 90, chance())),
+			}),
+	},
+	{
+		on: ["orbit", "aurora"],
+		often: 3,
+		add: (gradient, chance) =>
+			withEffect(gradient, "stars", {
+				amount: round(lerp(0.35, 0.8, chance()), 2),
+				size: round(lerp(0.3, 0.8, chance()), 2),
+				angle: Math.round(lerp(-180, 180, chance())),
+			}),
+	},
+	{
+		on: ["fade", "mesh", "ember", "bloom", "ink"],
+		often: 0.7,
+		add: (gradient, chance) =>
+			withEffect({ ...gradient, grain: 0 }, "dither", {
+				amount: round(lerp(0.45, 0.8, chance()), 2),
+				size: round(lerp(0.2, 0.45, chance()), 2),
 			}),
 	},
 	// Seen from straight on it's as it was.

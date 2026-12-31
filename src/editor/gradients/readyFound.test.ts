@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { foundBy, wordsOfReady } from "./readyFound";
-import { READY_GRADIENTS } from "./readyGradients";
+import { gradientShapeOf } from "#/doc/gradients/gradientShapes";
+
+import { foundBy, READY_GROUPS, wordsOfReady } from "./readyFound";
+import { READY_GRADIENTS, SMOOTH_GRADIENTS } from "./readyGradients";
 import TONES from "./readyTones.json";
 
 const found = (query: string) => foundBy(READY_GRADIENTS, wordsOfReady, query);
@@ -16,9 +18,20 @@ describe("searching the ready-made gradients", () => {
 		expect(found("nothing like it")).toEqual([]);
 	});
 
-	it("finds a pattern over one by its name, and the extras by theirs", () => {
-		expect(found("city").every(({ isExtra }) => isExtra)).toBe(true);
+	it("finds a pattern over one by its name", () => {
 		expect(found("city").map(({ id }) => id)).toContain("model-village");
+	});
+
+	it("has every flowing shape under a look, and plenty under every look", () => {
+		const looks = READY_GROUPS.filter(
+			({ id }) => !["all", "ribbons", "trails", "extras"].includes(id),
+		);
+		const without = SMOOTH_GRADIENTS.filter((ready) => !looks.some(({ has }) => has(ready)));
+		expect(without.filter(({ gradient }) => !gradientShapeOf(gradient.shape).isExtra)).toEqual([]);
+
+		for (const { name, has } of looks) {
+			expect(SMOOTH_GRADIENTS.filter(has).length, name).toBeGreaterThan(30);
+		}
 	});
 
 	it("knows of no tone of one that isn't there", () => {

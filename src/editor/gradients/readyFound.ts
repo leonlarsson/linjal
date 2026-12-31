@@ -1,5 +1,9 @@
 import { gradientEffectOf } from "#/doc/gradients/gradientEffects";
-import type { TGradient, TGradientEffectKind } from "#/doc/gradients/gradientSchema";
+import type {
+	TGradient,
+	TGradientEffectKind,
+	TGradientShape,
+} from "#/doc/gradients/gradientSchema";
 import { gradientShapeOf } from "#/doc/gradients/gradientShapes";
 import { colorWordsOf } from "#/lib/colorWords";
 import { matchesFilter } from "#/lib/matchesFilter";
@@ -11,15 +15,42 @@ import TONES from "./readyTones.json";
 const hasEffect = ({ effects }: TGradient, wanted: TGradientEffectKind) =>
 	effects.some(({ kind }) => kind === wanted);
 
-export type TReadyGroup = "all" | "ribbons" | "trails" | "extras";
+/** What the ready-made ones look like: by their shape, or by what lies over them. */
+const LOOKS: {
+	id: string;
+	name: string;
+	shapes?: TGradientShape[];
+	effects?: TGradientEffectKind[];
+}[] = [
+	{ id: "cloth", name: "Cloth", shapes: ["drape"] },
+	{ id: "metal", name: "Metal", shapes: ["mercury"] },
+	{ id: "paint", name: "Paint", shapes: ["ink"] },
+	{ id: "soft", name: "Soft", shapes: ["mesh", "bloom", "fade"] },
+	{ id: "glow", name: "Glow", shapes: ["ember", "smoke"] },
+	{ id: "streaks", name: "Streaks", effects: ["streaks"] },
+	{ id: "sky", name: "Sky", shapes: ["orbit", "aurora", "shore"], effects: ["stars"] },
+	{ id: "hills", name: "Hills", shapes: ["dunes", "haze"] },
+	{ id: "pleats", name: "Pleats", shapes: ["pleats"] },
+	{ id: "strands", name: "Strands", shapes: ["strands"] },
+	{ id: "light", name: "Light", shapes: ["sunburst", "beams"] },
+	{ id: "glass", name: "Glass", shapes: ["carafe", "veil"], effects: ["flutes", "frost"] },
+	{ id: "water", name: "Water", shapes: ["pool"] },
+	{ id: "print", name: "Print", effects: ["dither", "dots", "pixels"] },
+];
 
-/** What the ready-made ones can be narrowed down to, besides a shape. */
+/** What the ready-made ones can be narrowed down to. */
 export const READY_GROUPS: {
-	id: TReadyGroup;
+	id: string;
 	name: string;
 	has: (ready: IReadyGradient) => boolean;
 }[] = [
 	{ id: "all", name: "All", has: () => true },
+	...LOOKS.map(({ id, name, shapes = [], effects = [] }) => ({
+		id,
+		name,
+		has: ({ gradient }: IReadyGradient) =>
+			shapes.includes(gradient.shape) || effects.some((kind) => hasEffect(gradient, kind)),
+	})),
 	{ id: "ribbons", name: "Ribbons", has: ({ gradient }) => gradient.ribbons.length > 0 },
 	{ id: "trails", name: "Trails", has: ({ gradient }) => hasEffect(gradient, "trails") },
 	{ id: "extras", name: "Extras", has: ({ isExtra }) => isExtra },

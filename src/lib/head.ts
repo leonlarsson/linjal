@@ -217,6 +217,20 @@ export const gradientsHead = (shapeCount: number) =>
 		image: GRADIENTS_PREVIEW_IMAGE,
 	});
 
+/** What the page of all the ready-made gradients says of itself. */
+export const gradientExamplesHead = () =>
+	gradientPageHead({
+		title: "Gradient examples",
+		description:
+			"Gradients to start from, by look and color: cloth, liquid metal, glass, northern lights and more. Pick one, pull it into shape and save it as PNG, video or GIF. Free, in the browser.",
+		path: "/gradients/examples",
+		crumbs: [
+			{ name: "Gradients", path: "/gradients" },
+			{ name: "Examples", path: "/gradients/examples" },
+		],
+		image: GRADIENTS_PREVIEW_IMAGE,
+	});
+
 export const gradientEditorHead = () =>
 	gradientPageHead({
 		title: "Gradient editor",

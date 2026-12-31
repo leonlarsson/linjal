@@ -40,6 +40,8 @@
 	--tab-height: 44px;
 	--tab-font: var(--text-bar);
 	--tab-line: transparent;
+	--tab-room: 8px;
+	--tab-overflow: auto;
 
 	display: flex;
 	flex: none;

@@ -44,11 +44,13 @@ const settingsOf = (gradient: TGradient) => {
 	return JSON.stringify(settings);
 };
 
+let bySettings: Map<string, IReadyGradient> | undefined;
+
 /** The ready-made one a gradient still is, just as it came. */
 export const readyAsItCame = (gradient: TGradient) => {
-	const settings = settingsOf(gradient);
+	bySettings ??= new Map(READY_GRADIENTS.map((ready) => [settingsOf(ready.gradient), ready]));
 
-	return READY_GRADIENTS.find((ready) => settingsOf(ready.gradient) === settings);
+	return bySettings.get(settingsOf(gradient));
 };
 
 /** What a gradient is called: as the ready-made one it was made from, or else as its shape. */

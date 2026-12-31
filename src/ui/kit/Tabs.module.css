@@ -11,6 +11,8 @@
 	display: flex;
 	min-width: 0;
 	border-bottom: 1px solid var(--tab-line, var(--border));
+	overflow-x: var(--tab-overflow, visible);
+	scrollbar-width: none;
 }
 
 .tab {
@@ -24,7 +26,7 @@
 	gap: 6px;
 	min-width: 0;
 	height: var(--tab-height, 28px);
-	padding: 0 12px;
+	padding: 0 var(--tab-room, 12px);
 	font-size: var(--tab-font, var(--text-label));
 	font-weight: 500;
 	color: var(--text-muted);
@@ -123,7 +125,6 @@
 @media (max-width: 900px) {
 	.list:not([data-spread]) {
 		overflow-x: auto;
-		scrollbar-width: none;
 	}
 
 	.list:not([data-spread]) .tab {

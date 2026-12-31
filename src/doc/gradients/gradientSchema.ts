@@ -28,6 +28,9 @@ export const GRADIENT_SHAPES = [
 	"pearls",
 	"shell",
 	"mesh",
+	"turbine",
+	"sunburst",
+	"carafe",
 ] as const;
 
 export type TGradientShape = (typeof GRADIENT_SHAPES)[number];
@@ -147,6 +150,10 @@ export const GRADIENT_EFFECTS = [
 	"depth",
 	"lamps",
 	"trails",
+	"streaks",
+	"stars",
+	"pixels",
+	"dither",
 ] as const;
 
 export type TGradientEffectKind = (typeof GRADIENT_EFFECTS)[number];

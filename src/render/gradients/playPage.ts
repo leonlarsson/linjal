@@ -591,6 +591,7 @@ export const playPage = (
 		const isThere = mapSizes[mapOf][0] > 0;
 		tell(finish, {
 			...finishTold,
+			turn: { by: 1, values: [present * Math.PI * 2] },
 			...(isThere ? {} : { pattern: { by: 4 as const, values: [0, 0, 1, 0] } }),
 			cells: { by: "whole", values: [firstMap + mapOf] },
 			cellsSize: { by: 2, values: mapSizes[mapOf] },

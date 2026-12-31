@@ -339,6 +339,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			before: { by: "whole", values: [3] },
 			arrived: { by: 1, values: [arrived] },
 			gaze: { by: 2, values: gaze },
+			turn: { by: 1, values: [time * TAU] },
 			whole: { by: 2, values: [width, height] },
 			unit: { by: 1, values: [unitsOf(width, height)] },
 		});

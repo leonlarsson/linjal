@@ -100,7 +100,7 @@ The examples are four others each time the page is loaded as unlike each other a
 The server picks them (the route's `loader`) and sends them with the page, so they're there from its first paint; it doesn't know which were shown last, so now and then one of them is again.
 The tab keeps which they were, so they're the same four after a look at one and back.
 A new example is among them by itself: `vite.config.ts` writes the little that's asked of each into the build (`scripts/listExamples.ts`), since the examples themselves are too much to load for a row, so the dev server wants a restart to know of one.
-- **Show all grows that row into a wall of every example**, in the page's own colors, and that has an address: `/patterns/examples`, with what's looked for on it (`?family=lines&moving=true&q=red`, `useExamplesWall.ts`).
+- **Show all grows that row into a wall of every example**, in the page's own colors, and that has an address: `/patterns/examples`, with what's looked for on it (`?family=lines&moving=true&q=red`, `useExamplesWall.ts`, and `ui/shell/useWallAddress.ts` for what the gradients' has too).
   So the server draws the wall as it was left, Back and a reload find it, and a link to it can be sent.
   The two addresses share one route that stays put (`routes/_patterns.tsx`), so nothing but the row changes between them; someone who comes to it by its address is taken to the examples before the first paint (`ComeToExamples.tsx`).
   What's found, in which order and by which words (`editor/examples/exampleList.ts`), the filters (`ui/patterns/examples/ExampleFilters.tsx`) and the arrow keys (`ui/patterns/examples/useExampleKeys.ts`) are the generator's gallery's own: change them there, for both.

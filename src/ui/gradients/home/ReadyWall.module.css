@@ -23,6 +23,11 @@
 	font-size: 16px;
 }
 
+.fewer {
+	display: flex;
+	align-self: center;
+}
+
 .search {
 	display: flex;
 	flex: 0 1 280px;
@@ -122,6 +127,8 @@
 @media (max-width: 760px) {
 	.wall {
 		padding: 40px var(--edge) 96px;
+		/* The room at its top is less than the bar over the page is tall. */
+		scroll-margin-top: 24px;
 	}
 
 	.search {
