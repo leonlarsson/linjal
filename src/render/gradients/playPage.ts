@@ -376,6 +376,8 @@ export const playPage = (
 		const by = isBent ? 0.9 : 0.7;
 		const [wide, high] = [width, height].map((side) => Math.max(Math.round(side * by), 1));
 
+		ribbons?.clear(textures[2]);
+
 		if (size !== `${width}x${height}`) {
 			size = `${width}x${height}`;
 			canvas.width = width;
@@ -443,8 +445,6 @@ export const playPage = (
 
 		gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
 		gl.viewport(0, 0, wide, high);
-		ribbons?.clear(textures[2]);
-
 		const [own] = told.size.values;
 		const { outer, inner, opened } = zoomOf(own, played.zoom, time);
 
