@@ -39,12 +39,13 @@ import {
 } from "./bends";
 import { effectIn, withEffect, withoutEffect } from "./effects";
 import { seenThrough } from "./gradientBrought";
+import { changedBetweenGradients } from "./gradientInHand";
 import { GRADIENT_LINK_VERSION, gradientFromLink, gradientToLink } from "./gradientLink";
 import { GRADIENT_PATTERNS } from "./gradientPatterns";
-import { canLoseColor, turnedRound, withColorAt, withoutColor } from "./gradientStops";
+import { canLoseColor, turnedRound, widestGapIn, withColorAt, withoutColor } from "./gradientStops";
 import { anotherGradient, rearranged, recolored, withShape } from "./gradientThrows";
 import { HERO_GRADIENTS, heroOf } from "./heroGradients";
-import { lampsOf, withAnotherLamp, withLamp } from "./lamps";
+import { lampsOf, withAnotherLamp, withLamp, withoutLamp } from "./lamps";
 import { inPlaceOf, loopThrough, rowOf, withAnother, withInHand, withoutInHand } from "./loop";
 import { broughtFrom, patternInColorsOf, patternSettingsOf } from "./patternOfGradient";
 import { nameOfGradient, READY_GRADIENTS, readyAsItCame, readyIn } from "./readyGradients";
@@ -261,6 +262,18 @@ describe("a gradient's colors", () => {
 		const two = { ...drape, colors: drape.colors.slice(0, 2) };
 		expect(canLoseColor(two)).toBe(false);
 		expect(withoutColor(drape, drape.colors[1].id).colors).toHaveLength(drape.colors.length - 1);
+	});
+});
+
+describe("the widest gap between a gradient's colors", () => {
+	it("is where the next one goes", () => {
+		const [one, two, three] = READY_GRADIENTS[0].gradient.colors;
+		const colors = [
+			{ ...one, at: 0.9 },
+			{ ...two, at: 0.1 },
+			{ ...three, at: 0.3 },
+		];
+		expect(widestGapIn({ ...READY_GRADIENTS[0].gradient, colors })).toBeCloseTo(0.6);
 	});
 });
 
@@ -513,5 +526,23 @@ describe("a gradient that zooms", () => {
 		const zooming = { ...READY_GRADIENTS[0].gradient, zoom: 0.5 };
 		expect(zooms(zooming)).toBe(true);
 		expect(zooms(loopThrough([zooming, zooming]))).toBe(false);
+	});
+});
+
+describe("a step to undo", () => {
+	const gradient = READY_GRADIENTS[0].gradient;
+
+	it("is told by which color, bend or lamp it was, and what was done to it", () => {
+		const lit = withAnotherLamp(withEffect(gradient, "lamps"))?.gradient ?? gradient;
+		const [first] = lampsOf(lit);
+		const moved = withLamp(lit, first.id, { x: 0.1 });
+		const nudge = changedBetweenGradients(lit, moved);
+		const removal = changedBetweenGradients(moved, withoutLamp(moved, first.id));
+		expect(nudge).toEqual([`lamps.${first.id}`]);
+		expect(removal.some((name) => nudge.includes(name))).toBe(false);
+
+		const more = withColorAt(gradient, 0.5).gradient;
+		expect(changedBetweenGradients(gradient, more)).toHaveLength(1);
+		expect(changedBetweenGradients(more, more)).toEqual([]);
 	});
 });

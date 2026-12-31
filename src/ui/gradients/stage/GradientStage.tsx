@@ -173,7 +173,7 @@ export const GradientStage = ({
 	const sayFull = () =>
 		notify(
 			isPlacing ? "That's all the colors a mesh can have" : "That's all the bends one can have",
-			"Take one away to make another.",
+			"Remove one to make another.",
 			"info",
 		);
 	const hands = useHands({
@@ -227,8 +227,8 @@ export const GradientStage = ({
 	};
 	useHotkeys(
 		[
-			keyOf("Delete", "Take it away", remove),
-			keyOf("Backspace", "Take it away", remove),
+			keyOf("Delete", "Remove it", remove),
+			keyOf("Backspace", "Remove it", remove),
 			keyOf("[", "Reach less far", () => change(({ reach: far }) => ({ reach: far * 0.92 }))),
 			keyOf("]", "Reach farther", () => change(({ reach: far }) => ({ reach: far * 1.08 }))),
 			keyOf(",", "Turn it left", () => change((bend) => turnedBy(bend, 6))),
@@ -312,6 +312,15 @@ export const GradientStage = ({
 		};
 		setDraft(made);
 	};
+	useEffect(() => {
+		// Changed some other way meanwhile, by an undo say: that's what counts.
+		window.clearTimeout(turning.current?.rest);
+
+		if (turning.current) {
+			turning.current = null;
+			setDraft(null);
+		}
+	}, [gradient]);
 	const wheel = (event: WheelEvent) => {
 		const from = turning.current?.made ?? gradient;
 
