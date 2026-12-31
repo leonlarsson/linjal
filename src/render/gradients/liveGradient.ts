@@ -1,7 +1,12 @@
 import { gazeAt, looksDeep, type TGaze } from "#/doc/gradients/gradientGaze";
-import { bentAlike, countInLoop } from "#/doc/gradients/gradientLoop";
+import { bentAlike, countInLoop, meetAlike } from "#/doc/gradients/gradientLoop";
 import { areSameRibbons } from "#/doc/gradients/gradientRibbons";
-import { MOST_SPOTS, type TGradient, type TGradientSpot } from "#/doc/gradients/gradientSchema";
+import {
+	MOST_SPOTS,
+	type TGradient,
+	type TGradientSpot,
+	type TSecondShape,
+} from "#/doc/gradients/gradientSchema";
 import type { IHeard } from "#/doc/gradients/gradientSound";
 import { spotsOf } from "#/doc/gradients/gradientSpots";
 import { trailOf } from "#/doc/gradients/gradientTrails";
@@ -10,6 +15,7 @@ import { clamp, lerp, mod, turnBetween } from "#/lib/math";
 
 import { isSmallDevice } from "../workers/smallDevice";
 
+import { drawnPixels } from "./drawnPixels";
 import { createGradientEngine } from "./engine";
 import { createLiveBends } from "./liveBends";
 import { createPace } from "./pace";
@@ -87,6 +93,37 @@ const spotsToward = (from: TGradientSpot[], to: TGradientSpot[], by: number) => 
 	return { spots: isThere ? to : spots.slice(0, MOST_SPOTS), isThere };
 };
 
+const SECOND_PARTS = ["size", "turn", "amount"] as const;
+
+/** The same for its other shapes, which come and go only along with another picture. */
+const moreShapesToward = (from: TSecondShape[], to: TSecondShape[], by: number) => {
+	let isThere = true;
+	const moreShapes = to.map((goal, i) => {
+		const next = { ...goal };
+
+		for (const part of SECOND_PARTS) {
+			const now = from[i]?.[part] ?? goal[part];
+			const way = part === "turn" ? turnBetween(now, goal[part]) : goal[part] - now;
+
+			if (Math.abs(way) > 0.0015) {
+				next[part] = now + way * by;
+				isThere = false;
+			}
+		}
+
+		return next;
+	});
+
+	return { moreShapes: isThere ? to : moreShapes, isThere };
+};
+
+/** Whether two are drawn from the same shapes, so one can go to the other without a new picture. */
+const areSameShapes = (one: TGradient, other: TGradient) =>
+	one.shape === other.shape &&
+	one.seed === other.seed &&
+	one.moreShapes.length === other.moreShapes.length &&
+	meetAlike(one, other);
+
 /** How a gradient is seen at a moment, for a still picture of it. */
 export interface ISeenNow {
 	time: number;
@@ -105,7 +142,6 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 	}
 
 	const isSmall = isSmallDevice();
-	const mostPixels = isSmall ? 2_600_000 : 8_300_000;
 	let target: TGradient | null = null;
 	let shown: TGradient | null = null;
 	const bends = createLiveBends();
@@ -113,10 +149,12 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 	let time = 0;
 	let isPlaying = false;
 	let isHeld = false;
-	/** What a song makes of the gradient just now, for one that moves to a song. */
+	/** What a sound makes of the gradient just now, for one that moves to a song or a room. */
 	let hear: ((gradient: TGradient) => IHeard) | null = null;
-	/** What it was drawn as last, for one that moves to a song. */
+	/** What it was drawn as last, for one that moves to a sound. */
 	let heardLast: IHeard | null = null;
+	/** Whether the time it's at is a song's, which means nothing without that. */
+	let isSongTime = false;
 	/** Whether hands are on the one in hand while its song is stopped: that one is then shown, not the song's. */
 	let isBesideSong = false;
 	/** The moment last drawn, or none when that one has to be drawn anew. */
@@ -169,6 +207,12 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			isThere &&= moved.isThere;
 		}
 
+		if (areSameShapes(shown, target)) {
+			const moved = moreShapesToward(shown.moreShapes, target.moreShapes, by);
+			next.moreShapes = moved.moreShapes;
+			isThere &&= moved.isThere;
+		}
+
 		shown = next;
 
 		return isThere;
@@ -199,7 +243,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		last = now;
 
 		if (isPlaying) {
-			time = (time + ms / 1000 / target.loopSeconds) % 1;
+			time = (time + (ms / 1000 / target.loopSeconds) * (heardLast?.speed ?? 1)) % 1;
 		}
 
 		if (comesBack && !isPlaying) {
@@ -218,11 +262,14 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		const heard = isBesideSong ? null : hear?.(seen);
 		heardLast = heard ?? null;
 
-		if (heard) {
+		if (heard?.time !== undefined) {
 			({ time } = heard);
+			isSongTime = true;
 		}
 
-		const isMoving = !isThere || isPlaying || isHeld || comesBack || time !== drawnTime;
+		const isSettling = heard?.isSettling === true;
+		const isMoving =
+			!isThere || isPlaying || isHeld || comesBack || isSettling || time !== drawnTime;
 		const hasTrail = trailOf(seen) > 0;
 		// Playing, it goes on from the trail it has, which is only made anew once it's still.
 		const isTrailing = hasTrail && isPlaying && drawnTime >= 0 && looked > 0;
@@ -230,10 +277,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		const most = hasTrail ? TRAIL_LOOKS : LOOKS;
 		drawnTime = time;
 		const isLooking = !lookRound(ms);
-		const pixels = Math.min(
-			Math.min(window.devicePixelRatio || 1, 2),
-			Math.sqrt(mostPixels / (size.width * size.height)),
-		);
+		const pixels = drawnPixels(size, isSmall);
 		const isBlending = engine.isBlending();
 
 		if (!isTrailing && (isMoving || isBlending || wasMoving)) {
@@ -262,7 +306,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		const [x, y] = gazeAt(time);
 		// In a hand its trail is made of only a few looks, all of them each time.
 		const isRough = hasTrail && !isTrailing && (isMoving || isBlending);
-		const drawnAs = pace.now();
+		const drawnAs = pace.now(1 + seen.moreShapes.length);
 		// One that leaves a trail is drawn twice for each look.
 		const each = isTrailing ? Math.ceil(drawnAs.looks / 2) : drawnAs.looks;
 		const looks = isRough ? ROUGH_LOOKS : isTrailing ? each : Math.min(each, most - looked);
@@ -345,7 +389,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 				time = 0;
 			}
 
-			const isOther = !target || gradient.shape !== target.shape || gradient.seed !== target.seed;
+			const isOther = !target || !areSameShapes(target, gradient);
 
 			if (isOther && target) {
 				engine.holdBefore(!areSameRibbons(target.ribbons, gradient.ribbons));
@@ -393,10 +437,11 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			comesBack = true;
 			start();
 		},
-		/** Moves to a song from now on, by what that makes of a gradient, or to its own loop again. */
+		/** Moves to a sound from now on, by what that makes of a gradient, or to its own loop again. */
 		hear: (how: ((gradient: TGradient) => IHeard) | null) => {
-			if (hear && !how) {
+			if (!how && isSongTime) {
 				time = 0;
+				isSongTime = false;
 			}
 
 			hear = how;
@@ -410,7 +455,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			isBesideSong = false;
 			start();
 		},
-		/** What there is to see just now: how far round its loop, and what a song makes of it. */
+		/** What there is to see just now: how far round its loop, and what a sound makes of it. */
 		seenNow: (): ISeenNow => ({ time, heard: heardLast }),
 		/** Has the shaders for one it may go on to made ahead. */
 		prepareFor: engine.prepareFor,

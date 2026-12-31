@@ -24,7 +24,7 @@ const LOOKS: {
 	shapes?: TGradientShape[];
 	effects?: TGradientEffectKind[];
 }[] = [
-	{ id: "cloth", name: "Cloth", word: "Silk", shapes: ["drape"] },
+	{ id: "cloth", name: "Cloth", word: "Silk", shapes: ["drape", "whirl"] },
 	{ id: "metal", name: "Metal", word: "Metal", shapes: ["mercury", "gleam"] },
 	{ id: "paint", name: "Paint", word: "Liquid", shapes: ["ink"] },
 	{ id: "soft", name: "Soft", word: "Soft", shapes: ["mesh", "bloom", "fade"] },
@@ -34,7 +34,7 @@ const LOOKS: {
 		id: "sky",
 		name: "Sky",
 		word: "Sky",
-		shapes: ["orbit", "aurora", "shore", "clouds"],
+		shapes: ["orbit", "aurora", "shore", "clouds", "globe"],
 		effects: ["stars"],
 	},
 	{ id: "hills", name: "Hills", word: "Layered", shapes: ["dunes", "haze", "sheets"] },
@@ -45,14 +45,25 @@ const LOOKS: {
 		shapes: ["strata", "nacre", "echo"],
 	},
 	{ id: "pleats", name: "Pleats", word: "Striped", shapes: ["pleats"] },
-	{ id: "strands", name: "Strands", word: "Flowing line", shapes: ["strands", "cords", "plume"] },
-	{ id: "light", name: "Light", word: "Light ray", shapes: ["sunburst", "beams"] },
+	{
+		id: "strands",
+		name: "Strands",
+		word: "Flowing line",
+		shapes: ["strands", "cords", "plume", "filament"],
+	},
+	{
+		id: "light",
+		name: "Light",
+		word: "Light ray",
+		shapes: ["sunburst", "beams"],
+		effects: ["rays"],
+	},
 	{
 		id: "glass",
 		name: "Glass",
 		word: "Glass",
-		shapes: ["carafe", "veil"],
-		effects: ["flutes", "frost"],
+		shapes: ["carafe", "veil", "cellophane"],
+		effects: ["flutes", "frost", "rain"],
 	},
 	{ id: "water", name: "Water", word: "Water", shapes: ["pool"] },
 	{
@@ -82,6 +93,7 @@ export const READY_GROUPS: {
 		name: look.name,
 		has: ({ gradient }: IReadyGradient) => looksLike(gradient, look),
 	})),
+	{ id: "pairs", name: "Two shapes", has: ({ gradient }) => gradient.moreShapes.length > 0 },
 	{ id: "ribbons", name: "Ribbons", has: ({ gradient }) => gradient.ribbons.length > 0 },
 	{ id: "trails", name: "Trails", has: ({ gradient }) => hasEffect(gradient, "trails") },
 	{ id: "extras", name: "Extras", has: ({ isExtra }) => isExtra },
@@ -93,9 +105,11 @@ export const wordsOfGradient = (name: string, gradient: TGradient) => {
 
 	return [
 		name,
-		gradientShapeOf(gradient.shape).name,
-		// Said of what's in it, and not of how the whole of it looks.
-		gradientShapeOf(gradient.shape).line.replace(/\b(light|dark)\b/gi, ""),
+		...[gradient, ...gradient.moreShapes].flatMap(({ shape }) => [
+			gradientShapeOf(shape).name,
+			// Said of what's in it, and not of how the whole of it looks.
+			gradientShapeOf(shape).line.replace(/\b(light|dark)\b/gi, ""),
+		]),
 		gradient.ribbons.length > 0 && "ribbons",
 		...gradient.effects.flatMap(({ kind, pattern }) => [
 			gradientEffectOf(kind).name,

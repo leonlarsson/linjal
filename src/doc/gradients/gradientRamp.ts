@@ -2,6 +2,7 @@ import { fromLinear, hexOfRgb, labOf, lightOfLab, type TLab } from "#/lib/color"
 import { clamp, lerp } from "#/lib/math";
 
 import type { TGradient } from "./gradientSchema";
+import { labOfRich, richOf } from "./richBlend";
 
 /** How many colors a ramp is worked out in. */
 export const RAMP_LENGTH = 256;
@@ -48,6 +49,12 @@ export const rampOf = ({ colors, blend }: Pick<TGradient, "colors" | "blend">) =
 		});
 	}
 
+	if (blend === "rich") {
+		for (const [i, is] of richOf(stops.map((stop) => stop.is)).entries()) {
+			stops[i].is = is;
+		}
+	}
+
 	const slopes = ([0, 1, 2] as const).map((channel) => slopesOf(stops, channel));
 	let from = 0;
 
@@ -77,7 +84,8 @@ export const rampOf = ({ colors, blend }: Pick<TGradient, "colors" | "blend">) =
 				(t3 - t2) * wide * slopes[channel][from + 1]
 			);
 		}) as TLab;
-		ramp.set([...(blend === "light" ? color : lightOf(color)), 1], step * 4);
+		const mixed = blend === "rich" ? labOfRich(color, t, b.is[2] - a.is[2]) : color;
+		ramp.set([...(blend === "light" ? mixed : lightOf(mixed)), 1], step * 4);
 	}
 
 	return ramp;

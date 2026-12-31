@@ -1,10 +1,13 @@
 import type { TGradientShape } from "#/doc/gradients/gradientSchema";
 
+import type { TUniforms } from "../uniforms";
+
 import { AURORA } from "./aurora";
 import { BEAMS } from "./beams";
 import { BLOOM } from "./bloom";
 import { BUBBLES } from "./bubbles";
 import { CARAFE } from "./carafe";
+import { CELLOPHANE } from "./cellophane";
 import { CLOUDS } from "./clouds";
 import { COMMON, MAIN } from "./common";
 import { CORDS } from "./cords";
@@ -14,9 +17,12 @@ import { DUNES } from "./dunes";
 import { ECHO } from "./echo";
 import { EMBER } from "./ember";
 import { FADE } from "./fade";
+import { FILAMENT } from "./filament";
 import { GLEAM } from "./gleam";
+import { GLOBE } from "./globe";
 import { HAZE } from "./haze";
 import { INK } from "./ink";
+import { type TChanceAt, withKnown } from "./known";
 import { MERCURY } from "./mercury";
 import { MESH } from "./mesh";
 import { NACRE } from "./nacre";
@@ -24,7 +30,7 @@ import { ORBIT } from "./orbit";
 import { PEARLS } from "./pearls";
 import { PETALS } from "./petals";
 import { PLEATS } from "./pleats";
-import { PLUME } from "./plume";
+import { feathersOf, PLUME } from "./plume";
 import { POOL } from "./pool";
 import { RELIEF } from "./relief";
 import { RING } from "./ring";
@@ -37,6 +43,7 @@ import { STRATA } from "./strata";
 import { SUNBURST } from "./sunburst";
 import { TURBINE } from "./turbine";
 import { VEIL } from "./veil";
+import { WHIRL } from "./whirl";
 
 const SHAPES: Record<TGradientShape, string> = {
 	drape: DRAPE,
@@ -75,6 +82,10 @@ const SHAPES: Record<TGradientShape, string> = {
 	plume: PLUME,
 	gleam: GLEAM,
 	nacre: NACRE,
+	filament: FILAMENT,
+	whirl: WHIRL,
+	globe: GLOBE,
+	cellophane: CELLOPHANE,
 };
 
 /** What stays in its place as a shape zooms, for one that has no middle of its own. */
@@ -84,9 +95,38 @@ vec2 heart() {
 }
 `;
 
+/** What some of them make of their seed, once for a whole picture. */
+const WORKED_OUT: Partial<Record<TGradientShape, (chance: TChanceAt) => number[]>> = {
+	plume: feathersOf,
+};
+
+const KNOWN = Object.fromEntries(
+	Object.entries(SHAPES).map(([shape, own]) => [
+		shape,
+		withKnown(own, WORKED_OUT[shape as TGradientShape]),
+	]),
+) as Record<TGradientShape, ReturnType<typeof withKnown>>;
+
 /** The whole shader of a shape. */
 export const shaderOf = (shape: TGradientShape) => {
-	const own = SHAPES[shape];
+	const { source } = KNOWN[shape];
 
-	return COMMON + own + (own.includes("vec2 heart()") ? "" : HEART) + MAIN;
+	return COMMON + source + (source.includes("vec2 heart()") ? "" : HEART) + MAIN;
+};
+
+/** What was worked out last: several looks at a picture ask for the same. */
+const lately = new Map<string, TUniforms[string]>();
+
+/** What a shape is told that's the same all over the picture, whatever is set. */
+export const knownBy = (shape: TGradientShape, seed: number) => {
+	const key = `${shape} ${seed}`;
+	const known = lately.get(key) ?? KNOWN[shape].known(seed);
+
+	if (lately.size > 40) {
+		lately.clear();
+	}
+
+	lately.set(key, known);
+
+	return known;
 };

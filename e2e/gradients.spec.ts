@@ -532,6 +532,98 @@ test("a still one is drawn anew when its colors or the window change", async ({ 
 	expect((await settled(page, 300, 200)).equals(resized)).toBe(true);
 });
 
+test("a gradient gets a second shape, which meets the first in several ways, a step of undo each", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#cold-tap");
+	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
+	const secondNow = async () => (await kept(page))?.moreShapes?.[0];
+
+	await page.getByRole("button", { name: "Shape", exact: true }).click();
+	const first = await settled(page, 300, 200);
+	await page.getByRole("button", { name: "Second shape" }).click();
+	const tiles = page.getByRole("group", { name: "Second shapes" });
+	await tiles.getByRole("button", { name: "Drape" }).click();
+	await expect.poll(async () => (await secondNow())?.shape).toBe("drape");
+	expect((await settled(page, 300, 200)).equals(first)).toBe(false);
+
+	const settings = page.getByRole("group", { name: "Drape", exact: true });
+	await settings.getByRole("button", { name: "Melt" }).click();
+	await expect.poll(async () => (await secondNow())?.meets).toBe("melt");
+	await settings.getByRole("slider", { name: "Amount" }).press("End");
+	await expect.poll(async () => (await secondNow())?.amount).toBe(1);
+	await settings.getByRole("button", { name: "Swap" }).click();
+	await expect.poll(async () => (await secondNow())?.shape).toBe("mercury");
+	// A link leaves out the shape that goes without saying.
+	expect((await kept(page)).shape ?? "drape").toBe("drape");
+
+	const undo = page.getByRole("button", { name: "Undo" });
+	await undo.click();
+	await expect.poll(async () => (await secondNow())?.shape).toBe("drape");
+	await undo.click();
+	await expect.poll(async () => (await secondNow())?.amount).toBeLessThan(1);
+	await settings.getByRole("button", { name: "Remove" }).click();
+	await expect(settings).toHaveCount(0);
+	expect((await settled(page, 300, 200)).equals(first)).toBe(true);
+});
+
+test("a color that's kept stays through other colors, and palettes are made round it", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
+	await page.getByRole("button", { name: "Colors", exact: true }).click();
+	const own = page.getByRole("textbox", { name: "Your colors" });
+	const inHand = page.getByRole("button", { name: /^Color #0a9396.*kept$/ });
+	await own.fill("rgb(10 147 150)");
+	await own.press("Enter");
+	await expect(own).toHaveValue("#0a9396");
+	await expect(inHand).toBeVisible();
+
+	const sets = page.getByRole("group", { name: "Own color sets" }).getByRole("button");
+	expect(await sets.count()).toBeGreaterThanOrEqual(12);
+	await sets.nth(3).click();
+	await expect(sets.nth(3)).toHaveAttribute("aria-pressed", "true");
+	await expect(inHand).toBeVisible();
+
+	for (const name of ["Recolor", "Randomize"]) {
+		await page.getByRole("button", { name }).click();
+		await expect(inHand).toBeVisible();
+	}
+
+	await inHand.press("k");
+	await expect(inHand).toHaveCount(0);
+	await expect(own).toHaveValue("");
+	await expect(sets).toHaveCount(0);
+	await page.getByRole("button", { name: "Undo", exact: true }).click();
+	await expect(inHand).toBeVisible();
+});
+
+test("colors pasted on the page become the gradient's, and are copied as CSS", async ({
+	page,
+	context,
+	browserName,
+}) => {
+	test.skip(browserName !== "chromium", "Only Chromium lets a test read the clipboard.");
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	await page.goto("/gradients/editor#lilac-hills");
+	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
+	await page.evaluate(() => navigator.clipboard.writeText("12224f, #a8e6cf hsl(0 100% 50%)"));
+	await page.keyboard.press("ControlOrMeta+v");
+	const colors = page.getByRole("group", { name: "Colors", exact: true }).getByRole("button");
+	await expect(colors).toHaveCount(3);
+	await expect(colors.nth(0)).toHaveAccessibleName(/#12224f, 0%/);
+	await expect(colors.nth(1)).toHaveAccessibleName(/#a8e6cf, 50%/);
+	await expect(colors.nth(2)).toHaveAccessibleName(/#ff0000, 100%/);
+
+	await page.getByRole("button", { name: "Colors", exact: true }).click();
+	await page.getByRole("button", { name: "Copy colors" }).click();
+	await page.getByRole("menuitem", { name: "CSS variables" }).click();
+	await expect
+		.poll(() => page.evaluate(() => navigator.clipboard.readText()))
+		.toBe("--color-1: #12224f;\n--color-2: #a8e6cf;\n--color-3: #ff0000;");
+});
+
 test("a gradient is seen through a pattern, which goes to Patterns and back", async ({ page }) => {
 	await page.goto("/gradients/editor#lilac-hills");
 	await page.getByRole("button", { name: "Pattern", exact: true }).click();
@@ -702,6 +794,61 @@ test("a gradient is saved and found again, and has the whole screen to itself", 
 	await expect(page.getByRole("button", { name: "Lilac hills", exact: true })).toBeAttached();
 });
 
+test("a gradient roams into another over the whole screen, which is kept and opened in the editor", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	const name = page.getByRole("button", { name: /Lilac hills/ });
+	await expect(name).toBeVisible();
+	const button = (label: string) => page.getByRole("button", { name: label, exact: true });
+	await button("Roam").click();
+	const bar = page.getByRole("toolbar", { name: "Roam" });
+	await expect(button("Pause")).toBeVisible();
+	await button("30 s").click();
+	await bar.getByText("Similar colors").click();
+	await page.keyboard.press("ControlOrMeta+s");
+	await expect(button("Saved")).toBeAttached();
+
+	// The one that was saved isn't the one that's there anymore.
+	await page.keyboard.press("ArrowRight");
+	await expect(button("Save this one")).toBeAttached({ timeout: 15_000 });
+	await expect(bar).toHaveCSS("opacity", "0");
+	await page.keyboard.press("Space");
+	await expect(bar).toHaveCSS("opacity", "1");
+	await expect(button("Play")).toBeVisible();
+
+	await page.keyboard.press("Enter");
+	await expect(bar).toBeHidden();
+	await expect(name).toBeHidden();
+	await button("Undo").click();
+	await expect(name).toBeVisible();
+
+	// What was chosen is there the next time, and Escape goes back to the one in hand.
+	await button("Roam").click();
+	await expect(button("30 s")).toHaveAttribute("aria-pressed", "true");
+	await expect(page.getByRole("switch", { name: "Similar colors" })).toBeChecked();
+	await page.keyboard.press("Escape");
+	await expect(bar).toBeHidden();
+	await expect(name).toBeVisible();
+});
+
+test("the start page's gradient roams from one button, and opens in the editor from there", async ({
+	page,
+}) => {
+	await page.goto("/gradients");
+	const roam = page.getByRole("button", { name: "Roam", exact: true });
+	const bar = page.getByRole("toolbar", { name: "Roam" });
+	// A page the server sends is there before a press on it is heard.
+	await expect(async () => {
+		await roam.click();
+		await expect(bar).toBeVisible({ timeout: 500 });
+	}).toPass();
+	await bar.getByRole("button", { name: "Open in editor" }).click();
+	await expect(page).toHaveURL(/\/gradients\/editor/);
+	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
+	await expect(bar).toBeHidden();
+});
+
 /** A song of a few seconds with a beat twice a second, as a file. */
 const songFile = (seconds: number) => {
 	const rate = 8000;
@@ -842,6 +989,43 @@ test("a lamp is moved over the picture by hand and by the keyboard, and lights i
 	await expect(lamp).toHaveCount(0);
 	await page.getByRole("button", { name: "Undo" }).click();
 	await expect(lamp).toBeVisible();
+});
+
+test("what's in focus is moved, widened and turned over the picture, by hand and by the keyboard", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#neon-sign");
+	await page.getByRole("button", { name: "Effects" }).click();
+	await page.getByRole("button", { name: "Focus", exact: true }).click();
+	const focusNow = async () => (await kept(page))?.effects?.[0];
+	await expect.poll(async () => (await focusNow())?.places).toHaveLength(1);
+	const first = await focusNow();
+
+	const mark = page.getByRole("button", { name: "Focus 1 of 1" });
+	const box = await mark.boundingBox();
+	const [x, y] = [(box?.x ?? 0) + 14, (box?.y ?? 0) + 14];
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x - 200, y - 90, { steps: 4 });
+	await page.mouse.up();
+	await expect.poll(async () => (await focusNow())?.places[0].x).toBeLessThan(-0.2);
+	expect((await kept(page)).bends ?? []).toEqual([]);
+
+	const moved = await focusNow();
+	await mark.press("Shift+ArrowRight");
+	await expect
+		.poll(async () => (await focusNow())?.places[0].x)
+		.toBeCloseTo(moved.places[0].x + 0.2);
+	await mark.press("]");
+	await expect.poll(async () => (await focusNow())?.size).toBeGreaterThan(first.size);
+
+	await page.getByRole("button", { name: "Line", exact: true }).click();
+	await mark.press(",");
+	await expect.poll(async () => (await focusNow())?.angle).toBe(6);
+	await mark.press("Delete");
+	await expect(mark).toHaveCount(0);
+	await page.getByRole("button", { name: "Undo" }).click();
+	await expect(mark).toBeVisible();
 });
 
 test("a trail is the same at rest as when it was played up to that moment", async ({ page }) => {

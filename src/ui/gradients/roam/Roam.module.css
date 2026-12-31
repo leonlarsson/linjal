@@ -1,0 +1,124 @@
+.room {
+	position: absolute;
+	inset: 0;
+	outline: 0;
+	touch-action: none;
+}
+
+.room[data-asleep],
+.room[data-asleep] * {
+	cursor: none;
+}
+
+/* It comes in over the page it was started from. */
+.sheet {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	background: #000;
+	transition: opacity 900ms;
+}
+
+.sheet[data-shown] {
+	opacity: 1;
+}
+
+.sheet canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.bar {
+	--bar-control-height: 38px;
+
+	position: absolute;
+	bottom: max(16px, env(safe-area-inset-bottom));
+	left: 50%;
+	/* Else it's half as wide as the window at the most. */
+	width: max-content;
+	padding: 5px;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-lg);
+	background: var(--surface);
+	transform: translateX(-50%);
+	transition: opacity 200ms;
+}
+
+.row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+}
+
+/* The room it moves to, over what there is to press and no wider. */
+.heard {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	width: 0;
+	min-width: 100%;
+	box-sizing: border-box;
+	min-height: 38px;
+	padding: 0 8px 0 12px;
+}
+
+.heard > [data-slider-field] {
+	--label-width: 50px;
+
+	flex: none;
+	width: 220px;
+}
+
+.bar:not([data-awake]) {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.group {
+	display: flex;
+	gap: 2px;
+}
+
+.choices {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	font-size: var(--text-value);
+}
+
+/* What there is to choose stands over what there is to press. */
+@media (max-width: 599px) {
+	.bar {
+		width: min(100vw - 24px, 360px);
+	}
+
+	.row {
+		flex-wrap: wrap;
+		gap: 5px 0;
+	}
+
+	/* What's heard has no room beside how strongly it's followed. */
+	.heard:has([data-slider-field]) > div:not([data-slider-field]) {
+		display: none;
+	}
+
+	.heard > [data-slider-field] {
+		flex: 1;
+	}
+
+	.choices {
+		order: -1;
+		justify-content: space-between;
+		width: 100%;
+		padding: 0 4px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sheet,
+	.bar {
+		transition: none;
+	}
+}

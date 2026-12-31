@@ -6,7 +6,9 @@ import { trailOf } from "#/doc/gradients/gradientTrails";
 import { BEND } from "./bendShader";
 import { finishOf, finishPartsOf } from "./finishShader";
 import { LAMPS } from "./lampShader";
+import { MEET } from "./meetShader";
 import { NEAR } from "./nearShader";
+import { OVER_KINDS, overOf, oversOf, type TOver } from "./over";
 import { RIBBON_CLOTH, RIBBON_PIECES } from "./ribbonShader";
 import { shaderOf } from "./shapes";
 import { COVER } from "./shapes/common";
@@ -39,6 +41,9 @@ export type TPart =
 	| "lamps"
 	| "trail"
 	| "trailed"
+	| "meet"
+	| `over+${TOver}`
+	| `small+${TOver}`
 	| TFinish;
 
 const isFinish = (part: TPart): part is TFinish => part.startsWith("finish");
@@ -50,6 +55,12 @@ export const finishFor = (gradient: TGradient): TFinish => {
 	return `finish${hasPattern ? "+pattern" : ""}${hasDepth ? "+depth" : ""}`;
 };
 
+/** What draws an effect that has a go of its own. */
+const overPartsOf = (over: TOver): TPart[] => [
+	`over+${over}`,
+	...(overOf(over).small ? ([`small+${over}`] as const) : []),
+];
+
 /** Everything that's drawn with as a gradient's loop goes round. */
 export const partsFor = (gradient: TGradient): TPart[] => {
 	const all = allInLoop(gradient);
@@ -60,11 +71,20 @@ export const partsFor = (gradient: TGradient): TPart[] => {
 		["lamps", isLit],
 		["trail", (one) => trailOf(one) > 0],
 		["trailed", (one) => trailOf(one) > 0],
+		["meet", ({ moreShapes }) => moreShapes.length > 0],
+		...OVER_KINDS.flatMap((over) =>
+			overPartsOf(over).map((part): (typeof parts)[number] => [
+				part,
+				(one) => oversOf(one).includes(over),
+			]),
+		),
 	];
 
 	return [
 		finishFor(gradient),
-		...new Set(all.map(({ shape }) => shape)),
+		...new Set(
+			all.flatMap(({ shape, moreShapes }) => [shape, ...moreShapes.map((one) => one.shape)]),
+		),
 		...parts.flatMap(([part, isNeeded]) => (all.some(isNeeded) ? [part] : [])),
 	];
 };
@@ -74,6 +94,12 @@ const sourceOf = (part: TPart) => {
 		return finishOf({ hasPattern: part.includes("+pattern"), hasDepth: part.includes("+depth") });
 	}
 
+	const [size, over] = part.split("+") as ["over" | "small", TOver];
+
+	if (size === "over" || size === "small") {
+		return overOf(over)[size === "over" ? "whole" : "small"] ?? "";
+	}
+
 	const own = {
 		bend: BEND,
 		near: NEAR,
@@ -81,6 +107,7 @@ const sourceOf = (part: TPart) => {
 		lamps: LAMPS,
 		trail: TRAIL,
 		trailed: TRAILED,
+		meet: MEET,
 	};
 
 	return part in own ? own[part as keyof typeof own] : shaderOf(part as TGradientShape);

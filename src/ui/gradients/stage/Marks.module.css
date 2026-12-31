@@ -25,6 +25,11 @@
 	overflow: visible;
 }
 
+/* What goes on past the picture's edges ends at them. */
+.lines[data-cut] {
+	overflow: hidden;
+}
+
 .under,
 .over {
 	fill: none;
@@ -103,6 +108,10 @@
 
 .grip[data-part="reach"] {
 	cursor: nesw-resize;
+}
+
+.grip[data-part="turn"] {
+	cursor: grab;
 }
 
 .place:focus-visible {

@@ -9,6 +9,7 @@ export const createColorRamp = (gl: WebGL2RenderingContext) => {
 	let made = "";
 
 	return {
+		now,
 		/** Puts them in the texture that's bound, `colorsBy` of the way from the ones there now. */
 		set: ({ from, to, by }: TMoment, colorsBy: number) => {
 			const nameOf = ({ colors, blend }: TGradient) =>

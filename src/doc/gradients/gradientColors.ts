@@ -1,8 +1,9 @@
 import { lightnessOf } from "#/lib/color";
+import { thousandths } from "#/lib/math";
 
 import { MOST_COLORS, type TGradientColor } from "./gradientSchema";
 
-interface IGradientPalette {
+export interface IGradientPalette {
 	id: string;
 	name: string;
 	/** `deep` begins near black, `pale` never gets dark, `full` is what's between. */
@@ -91,12 +92,16 @@ export const GRADIENT_PALETTES: IGradientPalette[] = [
 	palette("dew", "Dew", "pale", "79b4dc 9fd0ea bfe3ee dcf0ec eff7e8 fffdf0", true),
 ];
 
+/** Where one of so many is when they're evenly spaced, from 0 to 1. */
+export const shareAlong = (which: number, count: number) =>
+	thousandths(which / Math.max(count - 1, 1));
+
 /** Colors spread evenly from the first to the last. */
 export const spreadOut = (colors: string[]): TGradientColor[] =>
 	colors.map((color, i) => ({
 		id: `c${i + 1}`,
 		color,
-		at: Math.round((i / Math.max(colors.length - 1, 1)) * 1000) / 1000,
+		at: shareAlong(i, colors.length),
 	}));
 
 /** Colors in no order as a gradient's: from the darkest to the lightest, and at least two. */

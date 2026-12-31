@@ -4,6 +4,7 @@ import { APP_NAME } from "#/lib/app";
 import { changedIn } from "../patterns/pictureHistory";
 import { playInHand } from "../patterns/playInHand";
 
+import { placeName } from "./effectPlaces";
 import { gradientFromLink, gradientToLink } from "./gradientLink";
 import { lampsOf } from "./lamps";
 
@@ -23,16 +24,21 @@ export const {
 	fromLink: gradientFromLink,
 });
 
-const withoutLists = ({ colors, spots, bends, ribbons, effects, ...rest }: TGradient) => rest;
+const withoutLists = ({ colors, moreShapes, spots, bends, ribbons, effects, ...rest }: TGradient) =>
+	rest;
 
 /** The lists of a gradient whose items hands change one at a time. */
 const listsOf = (gradient: TGradient): Record<string, { id: string }[]> => ({
 	colors: gradient.colors,
+	moreShapes: gradient.moreShapes,
 	spots: gradient.spots,
 	bends: gradient.bends,
 	ribbons: gradient.ribbons,
 	lamps: lampsOf(gradient),
-	effects: gradient.effects.map(({ lamps: _lamps, ...effect }) => effect),
+	places: gradient.effects.flatMap((effect) =>
+		effect.places.map((place) => ({ ...place, id: placeName(effect, place) })),
+	),
+	effects: gradient.effects.map(({ lamps: _lamps, places: _places, ...effect }) => effect),
 });
 
 /**
@@ -62,8 +68,13 @@ export const changedBetweenGradients = (from: TGradient, to: TGradient) => {
 				return [];
 			}
 
+			// Keeping a color changes nothing of it, so what's done to it before or after is another step.
+			if ("isKept" in was !== "isKept" in is) {
+				return changedIn(name, was, is);
+			}
+
 			// Writing one and then setting it is done in fields next to each other, and still two steps.
-			return list === "ribbons" ? changedIn(name, was, is) : name;
+			return list === "ribbons" || list === "moreShapes" ? changedIn(name, was, is) : name;
 		});
 	});
 

@@ -1,3 +1,4 @@
+import { firstPlacesOf } from "#/doc/gradients/gradientEffects";
 import { GradientSchema, type TGradient } from "#/doc/gradients/gradientSchema";
 import { isRecord } from "#/lib/isRecord";
 
@@ -36,6 +37,14 @@ export const gradientToLink = (gradient: TGradient) =>
 		),
 	});
 
+/** The same with each effect that's somewhere at the places it starts at, where a link doesn't say. */
+const withPlaces = <T extends Pick<TGradient, "effects">>(look: T): T => ({
+	...look,
+	effects: look.effects.map((effect) =>
+		effect.places.length > 0 ? effect : { ...effect, places: firstPlacesOf(effect.kind) },
+	),
+});
+
 /** The gradient a link holds, or null when it can't be read. */
 export const gradientFromLink = (link: string): TGradient | null => {
 	const held = heldOfLink(link);
@@ -46,5 +55,11 @@ export const gradientFromLink = (link: string): TGradient | null => {
 
 	const gradient = GradientSchema.safeParse(held).data ?? mendedGradient(held);
 
-	return gradient && { ...gradient, place: Math.min(gradient.place, gradient.others.length) };
+	return (
+		gradient && {
+			...withPlaces(gradient),
+			others: gradient.others.map(withPlaces),
+			place: Math.min(gradient.place, gradient.others.length),
+		}
+	);
 };

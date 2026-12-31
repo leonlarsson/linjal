@@ -5,10 +5,10 @@ vec3 shape(vec2 p) {
 	float fine = 1.5 / (unit * size);
 	for (int i = 0; i < 4; i++) {
 		float f = float(i);
-		vec2 m = vec2(-1.15 + f * 0.75 + 0.7 * chance(i, 61), -1.7 + 0.7 * chance(i, 62) + 0.12 * f);
+		vec2 m = vec2(-1.15 + f * 0.75 + 0.7 * chanceOf(i, 61, 4), -1.7 + 0.7 * chanceOf(i, 62, 4) + 0.12 * f);
 		vec2 w = p + (0.15 + folds) * 0.5 * noise2(p * 0.42 + f * 3.0, 63);
 		vec2 from = (w - m) * vec2(1.0, 0.92);
-		float d = length(from) - (1.35 + 0.65 * chance(i, 65));
+		float d = length(from) - (1.35 + 0.65 * chanceOf(i, 65, 4));
 		float inside = smoothstep(fine, -fine, d);
 		if (inside <= 0.0) {
 			continue;

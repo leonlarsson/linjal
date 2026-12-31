@@ -123,7 +123,8 @@ export const hsvToRgb = ({ h, s, v }: IHsv, a = 1): IRgba => {
 
 // OKLab (Björn Ottosson): a colour space where mixing and lightening look even to the eye.
 
-const toLinear = (channel: number) => {
+/** How much light a channel, 0 to 255, gives. */
+export const toLinear = (channel: number) => {
 	const c = channel / 255;
 
 	return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;

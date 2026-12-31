@@ -9,6 +9,9 @@ void main() {
 	gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
+/** What a second shape has for how far it's opened, which is never below nothing otherwise but for -1. */
+export const SECOND = -2;
+
 /** What every shape has at hand: the colors, noise, where a pixel is and what bends did to it. */
 export const COMMON = `#version 300 es
 precision highp float;
@@ -27,6 +30,11 @@ uniform vec2 heading;
 /** How much larger one that zooms is by now, as a share of that; and how far it's opened inside another. */
 uniform float gone;
 uniform float opened;
+/**
+ * Where a second shape is in the picture: on which side, how far over it, and how its edge waves.
+ * It's told apart by an \`opened\` of ${SECOND}.
+ */
+uniform vec4 melts;
 uniform float seed;
 /** How far round the loop it is, as an angle. */
 uniform float turn;
@@ -43,7 +51,7 @@ out vec4 color;
 
 /** The colors as light, from the darkest to the lightest. */
 vec3 at(float t) {
-	return texture(ramp, vec2((clamp(t, 0.0, 1.0) * 255.0 + 0.5) / 256.0, 0.5)).rgb;
+	return textureLod(ramp, vec2((clamp(t, 0.0, 1.0) * 255.0 + 0.5) / 256.0, 0.5), 0.0).rgb;
 }
 
 /** A highlight's color: the lightest one, and on toward white. */
@@ -150,19 +158,30 @@ vec2 bentAt(ivec2 i) {
 const MOST_LOOKS = 10;
 
 export const MAIN = `
+/** Where the shape's heart is, for one that zooms or opens up. */
+vec2 still = vec2(0.0);
+
 vec3 seen(vec2 q) {
 	vec2 p = (q - shift) / size;
 	p = vec2(heading.x * p.x + heading.y * p.y, heading.x * p.y - heading.y * p.x);
 	// One that zooms stays where it is at its heart.
-	return max(shape(gone == 0.0 ? p : p + gone * heart()), 0.0);
+	return max(shape(p + gone * still), 0.0);
+}
+
+/** How much of a second shape there is at a place, as it melts into the first. */
+float meltedAt(vec2 q) {
+	vec2 p = q - shift;
+	float wave = 0.4 * sin(1.3 * dot(p, vec2(-melts.y, melts.x)) + melts.w + 0.4 * sin(turn));
+	float farthest = dot(abs(melts.xy), 0.5 * whole / unit) + abs(dot(shift, melts.xy)) + 1.1;
+	return smoothstep(-0.7, 0.7, dot(p, melts.xy) + wave + melts.z * farthest);
 }
 
 /** How much of it is seen at a place, for one that opens up inside another. */
 float openedAt(vec2 q) {
 	if (opened < 0.0) {
-		return 1.0;
+		return opened == ${SECOND}.0 ? meltedAt(q) : 1.0;
 	}
-	vec2 h = heart() * size * (1.0 - gone);
+	vec2 h = still * size * (1.0 - gone);
 	vec2 middle = shift + vec2(heading.x * h.x - heading.y * h.y, heading.y * h.x + heading.x * h.y);
 	vec2 corner = 0.5 * whole / unit;
 	float nearest = length(max(abs(middle) - corner, 0.0));
@@ -182,40 +201,51 @@ vec3 dropped(vec2 place) {
 }
 
 void main() {
-	if (bentSize.x < 1.0) {
-		vec2 q = (gl_FragCoord.xy + nudge - 0.5 * whole) / unit;
-		color = vec4(seen(q), openedAt(q));
-		return;
+	if (gone != 0.0 || opened >= 0.0) {
+		still = heart();
 	}
-	vec2 p = (gl_FragCoord.xy + nudge) / whole * bentSize - 0.5;
-	ivec2 i = ivec2(floor(p));
-	vec2 f = p - vec2(i);
-	vec2 places[4] = vec2[4](bentAt(i), bentAt(i + ivec2(1, 0)), bentAt(i + ivec2(0, 1)), bentAt(i + 1));
-	float shares[4] = float[4]((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y);
-	vec3 drops = vec3(0.0);
 	vec2 q = vec2(0.0);
-	float open = 0.0;
-	for (int k = 0; k < 4; k++) {
-		if (isDrop(places[k])) {
-			drops += shares[k] * dropped(places[k]);
-		} else {
-			q += shares[k] * places[k];
-			open += shares[k];
+	vec3 drops = vec3(0.0);
+	float open = 1.0;
+	float seenOf = 1.0;
+	vec2 way = vec2(0.0);
+	int looks = 1;
+	if (bentSize.x < 1.0) {
+		q = (gl_FragCoord.xy + nudge - 0.5 * whole) / unit;
+	} else {
+		vec2 p = (gl_FragCoord.xy + nudge) / whole * bentSize - 0.5;
+		ivec2 i = ivec2(floor(p));
+		vec2 f = p - vec2(i);
+		vec2 places[4] = vec2[4](bentAt(i), bentAt(i + ivec2(1, 0)), bentAt(i + ivec2(0, 1)), bentAt(i + 1));
+		float shares[4] = float[4]((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y);
+		open = 0.0;
+		for (int k = 0; k < 4; k++) {
+			if (isDrop(places[k])) {
+				drops += shares[k] * dropped(places[k]);
+			} else {
+				q += shares[k] * places[k];
+				open += shares[k];
+			}
 		}
+		// A second shape leaves a drop as the first one has it.
+		seenOf = opened == ${SECOND}.0 ? open : 1.0;
+		if (open < 0.004) {
+			color = vec4(drops, seenOf);
+			return;
+		}
+		q /= open;
+		vec2 across = isDrop(places[0]) || isDrop(places[1]) ? vec2(0.0) : places[1] - places[0];
+		vec2 up = isDrop(places[0]) || isDrop(places[2]) ? vec2(0.0) : places[2] - places[0];
+		// Stirred, threads get thinner than a pixel: that one is then all of those that go through it.
+		way = 1.6 * bentSize.x / whole.x * (dot(across, across) > dot(up, up) ? across : up);
+		looks = int(clamp(length(way) * unit / 1.2, 1.0, ${MOST_LOOKS}.0));
 	}
-	if (open < 0.004) {
-		color = vec4(drops, 1.0);
-		return;
-	}
-	q /= open;
-	vec2 across = isDrop(places[0]) || isDrop(places[1]) ? vec2(0.0) : places[1] - places[0];
-	vec2 up = isDrop(places[0]) || isDrop(places[2]) ? vec2(0.0) : places[2] - places[0];
-	// Stirred, threads get thinner than a pixel: that one is then all of those that go through it.
-	vec2 way = 1.6 * bentSize.x / whole.x * (dot(across, across) > dot(up, up) ? across : up);
-	int looks = int(clamp(length(way) * unit / 1.2, 1.0, ${MOST_LOOKS}.0));
 	vec3 sum = vec3(0.0);
-	for (int n = 0; n < looks; n++) {
+	int n = 0;
+	// The shape is asked for in this one place, since a second would take as long again to compile.
+	do {
 		sum += seen(q + way * ((float(n) + 0.5) / float(looks) - 0.5));
-	}
-	color = vec4(drops + open * sum / float(looks), openedAt(q));
+		n++;
+	} while (n < looks);
+	color = vec4(drops + open * sum / float(looks), seenOf * openedAt(q));
 }`;

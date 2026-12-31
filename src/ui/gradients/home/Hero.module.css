@@ -72,9 +72,17 @@
 	gap: 8px;
 }
 
-@media (max-width: 760px) {
+/* Side by side the title would run under what's to press. */
+@media (max-width: 1080px) {
 	.words {
 		grid-template-columns: minmax(0, 1fr);
+		gap: 18px;
+		padding-block: 20px 24px;
+	}
+}
+
+@media (max-width: 760px) {
+	.words {
 		gap: 10px;
 		padding: 16px var(--edge) 20px;
 	}
@@ -89,9 +97,13 @@
 		grid-row: 1;
 	}
 
-	.actions > :nth-child(4),
-	.actions > :last-child {
+	.actions > :last-child,
+	.actions > :nth-child(4):nth-last-child(2) {
 		grid-column: 1 / -1;
+	}
+
+	.actions > :nth-child(5):not(:last-child) {
+		grid-column: 2 / -1;
 	}
 }
 
@@ -102,6 +114,7 @@
 	}
 
 	.words {
+		gap: 8px;
 		padding-block: 10px 12px;
 	}
 

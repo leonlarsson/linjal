@@ -1,30 +1,39 @@
 import { bendSteps } from "#/doc/gradients/gradientBends";
-import { spreadOut } from "#/doc/gradients/gradientColors";
-import { DAY } from "#/doc/gradients/gradientDay";
+import { DAY, skyFor } from "#/doc/gradients/gradientDay";
 import { isLit } from "#/doc/gradients/gradientGaze";
 import { allInLoop, gradientBetween, swaysOf, zooms } from "#/doc/gradients/gradientLoop";
 import { rampOf } from "#/doc/gradients/gradientRamp";
 import { areSameRibbons, MOST_PLACES, ribbonPlaces } from "#/doc/gradients/gradientRibbons";
-import type { TGradient, TGradientRibbon } from "#/doc/gradients/gradientSchema";
+import type {
+	TGradient,
+	TGradientRibbon,
+	TGradientShape,
+	TSecondShape,
+} from "#/doc/gradients/gradientSchema";
 import { trailOf } from "#/doc/gradients/gradientTrails";
 import { wovenOrder } from "#/doc/gradients/gradientWeave";
 import { strokesOf } from "#/doc/gradients/gradientWords";
-import type { TVec } from "#/lib/math";
+import { degToRad, type TVec } from "#/lib/math";
 
 import { BEND } from "./bendShader";
+import { besideOwn } from "./drawings";
 import { finishOf, finishPartsOf } from "./finishShader";
 import { LAMPS } from "./lampShader";
 import { LATTICE_SIDE } from "./lattice";
+import { MEET } from "./meetShader";
 import { NEAR } from "./nearShader";
+import { OVER_KINDS, overOf, oversOf } from "./over";
 import { packedPatternMap } from "./patternMaps";
 import { type IPlayedGradient, playPage } from "./playPage";
-import { PLAY_PAGE_PARTS, RIBBON_PARTS } from "./playPageParts";
+import { MEETING_PARTS, OVER_PAGE_PARTS, PLAY_PAGE_PARTS, RIBBON_PARTS } from "./playPageParts";
 import { RIBBON_CLOTH, RIBBON_PIECES } from "./ribbonShader";
 import { shaderOf } from "./shapes";
 import { COVER } from "./shapes/common";
 import { TRAIL, TRAILED } from "./trailShader";
 import {
 	finishUniformsOf,
+	meetingUniformsOf,
+	meltingOf,
 	needsBlur,
 	ribbonUniformsOf,
 	shapeUniformsOf,
@@ -84,6 +93,20 @@ const playedRibbons = (ribbons: TGradientRibbon[], next: TGradientRibbon[]) => {
 	};
 };
 
+const playedSecond = (gradient: TGradient, second: TSecondShape, shapes: TGradientShape[]) => {
+	const { seed, known, spots, spotWays, spotCount } = shapeUniformsOf(besideOwn(gradient, second));
+	const way = degToRad(second.turn);
+
+	return {
+		shape: shapes.indexOf(second.shape),
+		seed: second.seed,
+		size: second.size,
+		heading: [Math.cos(way), Math.sin(way)] satisfies TVec,
+		own: { seed, known, spots, spotWays, spotCount, ...meltingOf(second) },
+		meets: meetingUniformsOf(second),
+	};
+};
+
 /** How wide a picture a pattern on a web page is drawn finely enough for, in pixels. */
 const MAP_ALONG = 960;
 
@@ -98,15 +121,21 @@ export interface IWebOptions {
 /** A gradient as a canvas and a script that plays it there, to paste into any page. */
 export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptions) => {
 	const all = allInLoop(gradient);
-	const shapes = [...new Set(all.map(({ shape }) => shape))];
+	const shapes = [
+		...new Set(
+			all.flatMap(({ shape, moreShapes }) => [shape, ...moreShapes.map((one) => one.shape)]),
+		),
+	];
 	const parts = finishPartsOf(gradient);
+	const hasSecond = all.some(({ moreShapes }) => moreShapes.length > 0);
 	const hasRibbons = all.some(({ ribbons }) => ribbons.length > 0);
+	const overs = OVER_KINDS.filter((kind) => all.some((one) => oversOf(one).includes(kind)));
 	const maps = await Promise.all(all.map((one) => packedPatternMap(one, MAP_ALONG)));
 	const played: IPlayedGradient = {
 		day: gradient.followsDay
-			? DAY.map(({ hour, colors }) => ({
+			? DAY.map(({ hour }) => ({
 					hour,
-					ramp: writtenRamp({ colors: spreadOut(colors), blend: gradient.blend }),
+					ramp: writtenRamp({ colors: skyFor(gradient, hour), blend: gradient.blend }),
 				}))
 			: null,
 		isVivid: all.some(({ vividness }) => vividness > 0),
@@ -124,7 +153,13 @@ export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptio
 		near: parts.hasDepth ? NEAR : null,
 		lamps: all.some(isLit) ? LAMPS : null,
 		trails: all.some((one) => trailOf(one) > 0) ? [TRAIL, TRAILED] : null,
+		meet: hasSecond ? MEET : null,
 		ribbons: hasRibbons ? [RIBBON_PIECES, RIBBON_CLOTH] : null,
+		overs: overs.map((kind) => {
+			const { whole, small = null } = overOf(kind);
+
+			return { kind, whole, small };
+		}),
 		all: all.map((one, i) => ({
 			shape: shapes.indexOf(one.shape),
 			seed: one.seed,
@@ -137,6 +172,7 @@ export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptio
 				one.ribbons.length > 0
 					? playedRibbons(one.ribbons, all[(i + 1) % all.length].ribbons)
 					: null,
+			second: one.moreShapes[0] ? playedSecond(one, one.moreShapes[0], shapes) : null,
 			way: all.length > 1 ? wayTo(one, all[(i + 1) % all.length]) : [],
 		})),
 	};
@@ -147,7 +183,9 @@ export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptio
 			.join(",\n");
 	const partsWritten = [
 		written(PLAY_PAGE_PARTS),
+		...(hasSecond ? [`meetings: { ${written(MEETING_PARTS)} }`] : []),
 		...(hasRibbons ? [`ribbons: { ${written(RIBBON_PARTS)} }`] : []),
+		...(overs.length > 0 ? [`overs: { ${written(OVER_PAGE_PARTS)} }`] : []),
 	];
 
 	return `<canvas style="display: block; width: 100%; height: 100%"></canvas>

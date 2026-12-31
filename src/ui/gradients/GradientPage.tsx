@@ -19,6 +19,7 @@ import {
 import { gradientFromLink, gradientToLink } from "#/editor/gradients/gradientLink";
 import { tintOf } from "#/editor/gradients/gradientTint";
 import { holdingOf, removalOf } from "#/editor/gradients/holding";
+import { inPlaceOf } from "#/editor/gradients/loop";
 import { READY_GRADIENTS, readyIn } from "#/editor/gradients/readyGradients";
 import { readyInHash } from "#/editor/gradients/readyLoops";
 import { FIRST_CLOTH } from "#/editor/gradients/ribbons";
@@ -41,9 +42,11 @@ import { ColorRail } from "./ColorRail";
 import { CANNOT_DRAW } from "./cannotDraw";
 import { GradientBar } from "./GradientBar";
 import { GradientTop } from "./GradientTop";
+import { RoamScreen } from "./roam/RoamScreen";
+import { useRoam } from "./roam/useRoam";
 import type { TGradientShelf } from "./shelves/shelves";
-import { SongBar } from "./song/SongBar";
-import { useSong } from "./song/useSong";
+import { SoundBar, SoundInFull } from "./song/SoundBar";
+import { useSound } from "./song/useSound";
 import { FullScreenBar } from "./stage/FullScreenBar";
 import { GradientStage } from "./stage/GradientStage";
 import { LoopStrip } from "./stage/LoopStrip";
@@ -53,8 +56,10 @@ import { useFullScreen } from "./stage/useFullScreen";
 import type { IPictureBox } from "./stage/useHands";
 import { VariationsView } from "./stage/VariationsView";
 import { useHour } from "./useGradientNow";
+import { usePastedColors } from "./usePastedColors";
 import { usePictureDrop } from "./usePictureDrop";
 import { useRoomSize } from "./useRoomSize";
+import { useShapesAhead } from "./useShapesAhead";
 
 import styles from "./GradientPage.module.css";
 
@@ -170,7 +175,9 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	const cleared = tool === "draw" ? "ribbons" : "bends";
 	const [lamp, setLamp] = useState<string | null>(null);
 	const [isPlaying, setIsPlaying] = useState(false);
-	const song = useSong(isPlaying, setIsPlaying);
+	const roam = useRoam();
+	const sound = useSound(isPlaying, setIsPlaying, roam);
+	const { room: listened, song } = sound;
 	const [shelf, setShelf] = useState<TGradientShelf | null>(null);
 	const [showsVariations, setShowsVariations] = useState(false);
 	const [isAboutOpen, setIsAboutOpen] = useState(false);
@@ -186,6 +193,17 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	const isTouch = useMediaQuery("(hover: none)");
 	const { isFull, isAwake, enter, leave } = useFullScreen();
 	const ownSize = { width: gradient.width, height: gradient.height };
+	const { isRoaming } = roam;
+	const startRoaming = () => {
+		// It goes on listening to the room, but not to one that was paused.
+		if (listened.state === "paused") {
+			listened.leave();
+		}
+
+		// One by itself goes on from where it is on its way round.
+		roam.start({ gradient, swayed: isAlone ? live.current?.seenNow().time : 0 });
+		setIsPlaying(false);
+	};
 
 	const pick = (id: string | null) => {
 		setPicked(id);
@@ -218,7 +236,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	const filled = useRef(windowSize);
 	useEffect(() => {
 		// In full screen it keeps the size it goes back to.
-		if (isFull) {
+		if (isFull || isRoaming) {
 			return;
 		}
 
@@ -237,7 +255,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 			picture: refilled(gradient),
 			future: now.future.map(refilled),
 		});
-	}, [windowSize.width, windowSize.height, isFull]);
+	}, [windowSize.width, windowSize.height, isFull, isRoaming]);
 
 	useLayoutEffect(() => {
 		forgetHash();
@@ -296,6 +314,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 		}
 	};
 	const hasDialog = useDialogInFront() !== null;
+	useShapesAhead(gradient, !isPlaying && !isRefused && !hasDialog);
 	useUndoKeys(undo, redo, !hasDialog);
 	useHotkeys(
 		[{ hotkey: "Mod+S", callback: saveKey, options: { meta: { name: "Save the gradient" } } }],
@@ -314,7 +333,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	const playKeys = [
 		onSlider(togglePlaying),
 		hotkeyWhen(
-			(target) => target instanceof Element && target.matches("[data-bend], [data-lamp]"),
+			(target) => target instanceof Element && target.matches("[data-bend], [data-placed]"),
 			togglePlaying,
 		),
 	];
@@ -344,11 +363,13 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 		{ enabled: !hasDialog && !showsVariations, conflictBehavior: "allow" },
 	);
 	const { isDropping, dropHandlers } = usePictureDrop(gradient, setPicture, (file) => {
-		void song.take(file);
+		void sound.takeSong(file);
 	});
+	usePastedColors(gradient, change, hasDialog || showsVariations);
 	const isAsLinked =
 		linked !== null && gradientToLink(atHour(linked, hour)) === gradientToLink(gradient);
 	const tint = tintOf(gradient);
+	const soundBar = { sound, gradient, isPlaying, onGoTo: () => live.current?.goTo(0) };
 
 	return (
 		<TooltipProvider>
@@ -421,19 +442,23 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 								onLamp={setLamp}
 								showsLamps={shelf === "effects"}
 								isPlaying={isPlaying}
-								hear={song.hear}
+								hear={sound.hear}
 								// A hand is on one of them, so the loop can't go on to the next, nor a color sway from it.
 								onHeld={() => (!isAlone || tool === "place") && setIsPlaying(false)}
 								onRefused={() => setIsRefused(true)}
 							/>
 
 							{isFull ? (
-								<FullScreenBar
-									isAwake={isAwake}
-									isPlaying={isPlaying}
-									onPlay={togglePlaying}
-									onLeave={leave}
-								/>
+								<>
+									<FullScreenBar
+										isAwake={isAwake}
+										isPlaying={isPlaying}
+										onPlay={togglePlaying}
+										onLeave={leave}
+									/>
+
+									<SoundInFull isAwake={isAwake} {...soundBar} />
+								</>
 							) : (
 								<>
 									<div className={styles.loop} data-single={isAlone || undefined}>
@@ -477,8 +502,10 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 										isPlaying={isPlaying}
 										onPlay={togglePlaying}
 										onFullScreen={enter}
-										onSong={(file) => void song.take(file)}
+										onRoam={startRoaming}
+										onSong={(file) => void sound.takeSong(file)}
 										isOpeningSong={song.isOpening}
+										room={listened}
 										over={
 											<>
 												{tool === "draw" && (
@@ -494,12 +521,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 													/>
 												)}
 
-												<SongBar
-													song={song}
-													gradient={gradient}
-													isPlaying={isPlaying}
-													onGoTo={() => live.current?.goTo(0)}
-												/>
+												<SoundBar {...soundBar} />
 											</>
 										}
 										hint={hint}
@@ -531,6 +553,12 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 					/>
 				</div>
 			</div>
+
+			<RoamScreen
+				roam={roam}
+				room={listened}
+				onOpen={(shown) => setPicture(inPlaceOf(gradient, shown))}
+			/>
 
 			<AboutDialog open={isAboutOpen} onOpenChange={setIsAboutOpen} />
 

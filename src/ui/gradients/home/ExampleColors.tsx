@@ -3,6 +3,7 @@ import { notify } from "#/editor/asking/toasts";
 import { colorWordOf } from "#/lib/colorWords";
 
 import { Button, useDone } from "../../kit";
+import { CopyColors } from "../CopyColors";
 
 import styles from "./ExampleColors.module.css";
 import wall from "./ReadyWall.module.css";
@@ -25,6 +26,8 @@ export const ExampleColors = ({ gradient }: { gradient: TGradient }) => {
 				<h2 id="colors" className={wall.title}>
 					Colors
 				</h2>
+
+				<CopyColors gradient={gradient} />
 			</div>
 
 			<ul className={styles.colors}>

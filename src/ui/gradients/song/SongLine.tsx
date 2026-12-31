@@ -1,6 +1,5 @@
 import { type PointerEvent, useEffect, useRef } from "react";
 
-import { colorAt } from "#/doc/gradients/gradientRamp";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import type { ISound } from "#/doc/gradients/gradientSound";
 import { clockTime } from "#/lib/clockTime";
@@ -9,43 +8,25 @@ import type { TSongPlayer } from "#/render/gradients/song";
 
 import { useArrows } from "../../kit";
 
+import { drawLouds, loudColors, loudOf } from "./louds";
+
 import styles from "./SongBar.module.css";
 
-/** How wide a bar of it is with the room beside it, in px, and how much of that is the bar. */
-const BAR = 3;
-const BAR_SHARE = 0.67;
 /** How far an arrow key goes, in seconds. */
 const A_STEP = 2;
 
-/** Draws how loud a song is all along, each bar in the color that loud. */
-const drawLine = (canvas: HTMLCanvasElement, sound: ISound, gradient: TGradient) => {
-	const { clientWidth: wide, clientHeight: high } = canvas;
-	const context = canvas.getContext("2d");
-	const by = window.devicePixelRatio || 1;
-	const count = Math.floor(wide / BAR);
-
-	if (!context || count < 1) {
-		return;
-	}
-
-	canvas.width = Math.round(wide * by);
-	canvas.height = Math.round(high * by);
-	context.scale(by, by);
-	const { low, mid } = sound;
-
-	for (let i = 0; i < count; i++) {
-		const [from, to] = [i, i + 1].map((at) => Math.floor((at / count) * low.length));
+/** Draws how loud a song is all along. */
+const drawLine = (canvas: HTMLCanvasElement, { low, mid }: ISound, gradient: TGradient) =>
+	drawLouds(canvas, loudColors(gradient), (bar, count) => {
+		const [from, to] = [bar, bar + 1].map((at) => Math.floor((at / count) * low.length));
 		let loud = 0;
 
 		for (let at = from; at < to; at++) {
-			loud = Math.max(loud, low[at] * 0.55 + mid[at] * 0.45);
+			loud = Math.max(loud, loudOf(low[at], mid[at]));
 		}
 
-		const tall = Math.max(clamp(loud, 0, 1) * high, 2);
-		context.fillStyle = colorAt(gradient, 0.35 + clamp(loud, 0, 1) * 0.6);
-		context.fillRect(i * BAR, (high - tall) / 2, BAR * BAR_SHARE, tall);
-	}
-};
+		return loud;
+	});
 
 interface ISongLineProps {
 	sound: ISound;

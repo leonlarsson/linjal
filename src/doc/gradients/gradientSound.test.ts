@@ -28,11 +28,23 @@ describe("a song", () => {
 	const sound = soundOf(song, RATE);
 
 	it("has its beats where the drum is", () => {
-		expect(sound.beats).toHaveLength(SECONDS * 2);
+		expect(sound.beats.all).toHaveLength(SECONDS * 2);
 
-		for (const [i, { at }] of sound.beats.entries()) {
+		for (const [i, { at }] of sound.beats.all.entries()) {
 			expect(Math.abs(at - i * 0.5)).toBeLessThan(0.05);
 		}
+	});
+
+	it("has the beats of each part apart", () => {
+		const ringing = song.map((sample, i) => {
+			const since = (i / RATE + 0.25) % 1;
+
+			return sample + Math.sin((TAU * 8000 * i) / RATE) * Math.exp(-since * 30) * 0.4;
+		});
+		const { bass, treble } = soundOf(ringing, RATE).beats;
+		expect(bass).toHaveLength(SECONDS * 2);
+		expect(treble).toHaveLength(SECONDS);
+		expect(treble.every(({ at }) => Math.abs((at % 1) - 0.75) < 0.05)).toBe(true);
 	});
 
 	it("flows on faster where it's louder, and never back", () => {
@@ -43,12 +55,19 @@ describe("a song", () => {
 	});
 
 	it("does nothing when it's silent, or has no strength", () => {
-		expect(soundOf(new Float32Array(RATE), RATE).beats).toEqual([]);
-		expect(heardBy(gradient, sound, 2.6, 0)).toEqual({ gradient, time: 2.6 / 12, swells: [] });
+		expect(soundOf(new Float32Array(RATE), RATE).beats.all).toEqual([]);
+		expect(heardBy(gradient, sound, 2.6, { strength: 0, beats: "all" })).toEqual({
+			gradient,
+			time: 2.6 / 12,
+			swells: [],
+		});
 	});
 
 	it("makes a gradient swell at each beat, and never one that can't be drawn", () => {
-		const { gradient: moved, swells } = heardBy(gradient, sound, 2.6, 1);
+		const { gradient: moved, swells } = heardBy(gradient, sound, 2.6, {
+			strength: 1,
+			beats: "all",
+		});
 		expect(swells.length).toBeGreaterThan(0);
 		expect(swells.length % STEP_NUMBERS).toBe(0);
 		expect(GradientSchema.parse(moved)).toEqual(moved);

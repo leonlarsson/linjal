@@ -39,21 +39,93 @@
 	font-variant-numeric: tabular-nums;
 }
 
-.strength {
-	flex: none;
-	width: 236px;
+/* What a room was heard as so far, the last of it at the right. */
+.heard {
+	flex: 1;
+	min-width: 0;
+	height: 36px;
 }
 
+.heard[data-paused] {
+	opacity: 0.4;
+}
+
+.state {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	min-width: 76px;
+	color: var(--text);
+	font-size: var(--text-value);
+}
+
+/* On the air. */
+.state[data-on]::before {
+	width: 8px;
+	height: 8px;
+	border-radius: var(--radius-pill);
+	background: var(--hot);
+	content: "";
+}
+
+/* Said while the browser asks, with nothing beside it. */
+.state:has(+ button) {
+	flex: 1;
+	min-height: 36px;
+}
+
+.follow {
+	display: grid;
+	flex: none;
+	grid-template-columns: 220px 128px;
+	gap: 16px;
+}
+
+/* Short words, and as much of the track as there's room for. */
+.follow > div {
+	--label-width: 50px;
+}
+
+.follow > div + div {
+	--label-width: 34px;
+}
+
+/* Over a gradient that has the whole screen. */
+.full {
+	position: absolute;
+	right: 0;
+	bottom: max(16px, env(safe-area-inset-bottom));
+	left: 0;
+	display: flex;
+	justify-content: center;
+	pointer-events: none;
+}
+
+.full:not([data-awake], :has(:focus-visible)) {
+	opacity: 0;
+}
+
+.full:not([data-awake], :has(:focus-visible)) > * {
+	pointer-events: none;
+}
+
+/* What's heard in one row, and how it's followed in another. */
 @media (max-width: 539px) {
-	.line {
-		flex: 1 1 100%;
-		margin-right: 6px;
+	.line,
+	.heard {
+		flex: 1 1 50%;
 		height: 30px;
 	}
 
-	.strength {
-		flex: 1;
-		width: auto;
+	.follow {
+		flex: 1 1 calc(100% - 60px);
+		grid-template-columns: minmax(0, 1fr) 108px;
+		gap: 12px;
 		min-width: 0;
+	}
+
+	.follow > div {
+		--row-gap: 6px;
 	}
 }

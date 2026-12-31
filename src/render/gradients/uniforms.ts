@@ -2,15 +2,20 @@ import { hasDepth, isLit } from "#/doc/gradients/gradientGaze";
 import { lightOf } from "#/doc/gradients/gradientRamp";
 import {
 	GRADIENT_EFFECTS,
+	MEETINGS,
 	MOST_COLORS,
 	MOST_LAMPS,
 	type TGradient,
 	type TGradientRibbon,
+	type TSecondShape,
 } from "#/doc/gradients/gradientSchema";
 import { spotsOf } from "#/doc/gradients/gradientSpots";
 import { letterSizeOf } from "#/doc/gradients/gradientWords";
 import { labOf } from "#/lib/color";
-import { degToRad, hashToUnit } from "#/lib/math";
+import { degToRad, hashToUnit, TAU } from "#/lib/math";
+
+import { OVER_KINDS, oversOf } from "./over";
+import { knownBy } from "./shapes";
 
 /** What a shader is told, by name: how many numbers go together, and all of them. */
 export type TUniforms = Record<string, { by: 1 | 2 | 3 | 4 | "whole"; values: number[] }>;
@@ -27,6 +32,7 @@ export const shapeUniformsOf = (gradient: TGradient): TUniforms => {
 		size: one(gradient.size),
 		heading: { by: 2, values: [Math.cos(heading), Math.sin(heading)] },
 		seed: one(gradient.seed),
+		known: knownBy(gradient.shape, gradient.seed),
 		sway: one(gradient.sway),
 		softness: one(gradient.softness),
 		folds: one(gradient.folds),
@@ -94,7 +100,22 @@ export const ribbonUniformsOf = (
 	},
 });
 
-/** What the finish is told of one. */
+/** What effects with a go of their own are told besides: what else is set on each, and where it is. */
+const ownUniformsOf = ({ effects }: TGradient): TUniforms =>
+	Object.fromEntries(
+		OVER_KINDS.flatMap((kind) => {
+			const effect = effects.find((each) => each.kind === kind);
+			const { places = [], trait = 0, isLine = false } = effect ?? {};
+			const { x = 0, y = 0 } = places.at(0) ?? {};
+
+			return [
+				[`${kind}Trait`, { by: 2 as const, values: [trait, isLine ? 1 : 0] }],
+				[`${kind}Place`, { by: 2 as const, values: [x, y] }],
+			];
+		}),
+	);
+
+/** What the finish is told of one, and whatever comes before it. */
 export const finishUniformsOf = (gradient: TGradient): TUniforms => {
 	const hue = degToRad(gradient.hue);
 	const one = (value: number) => ({ by: 1 as const, values: [value] });
@@ -115,6 +136,7 @@ export const finishUniformsOf = (gradient: TGradient): TUniforms => {
 			}),
 		),
 		...lampUniformsOf(gradient),
+		...ownUniformsOf(gradient),
 		grain: one(gradient.grain),
 		exposure: one(gradient.exposure),
 		contrast: one(gradient.contrast),
@@ -129,6 +151,27 @@ export const finishUniformsOf = (gradient: TGradient): TUniforms => {
 export const needsBlur = (gradient: TGradient) =>
 	hasDepth(gradient) ||
 	isLit(gradient) ||
+	oversOf(gradient).length > 0 ||
 	gradient.effects.some(
 		({ kind, amount }) => (kind === "halo" || kind === "streaks") && amount > 0,
 	);
+
+/** Where a second shape is told it is in the picture: all over, but for one that melts into the first. */
+export const meltingOf = ({ meets, amount, seed, turn }: TSecondShape): TUniforms => {
+	// The edge goes another way for each seed, and turns along with the shape.
+	const way = degToRad(hashToUnit(`${seed}`) * 360 + turn);
+	const wave = hashToUnit(`${seed}wave`) * TAU;
+
+	return {
+		melts: {
+			by: 4,
+			values: [Math.cos(way), Math.sin(way), meets === "melt" ? amount * 2 - 1 : 9, wave],
+		},
+	};
+};
+
+/** What two shapes that meet are told of how they do. */
+export const meetingUniformsOf = ({ meets, amount }: TSecondShape): TUniforms => ({
+	way: { by: "whole", values: [MEETINGS.indexOf(meets)] },
+	amount: { by: 1, values: [amount] },
+});

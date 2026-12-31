@@ -2,7 +2,7 @@ import { gradientEffectOf } from "#/doc/gradients/gradientEffects";
 import type { TGradientEffect } from "#/doc/gradients/gradientSchema";
 import { withEffect, withoutEffect } from "#/editor/gradients/effects";
 
-import { Button, SliderField } from "../../kit";
+import { Button, SegmentedField, SliderField } from "../../kit";
 
 import type { IGradientShelfProps } from "./shelves";
 
@@ -32,6 +32,18 @@ export const EffectSettings = ({ gradient, effect, onChange }: IEffectSettingsPr
 					Remove
 				</Button>
 			</div>
+
+			{about.canBeLine && (
+				<SegmentedField
+					label="Shape"
+					value={effect.isLine ? "line" : "place"}
+					options={[
+						{ value: "place", label: "Round" },
+						{ value: "line", label: "Line" },
+					]}
+					onChange={(shape) => change({ isLine: shape === "line" })}
+				/>
+			)}
 
 			{about.amount !== "On" && (
 				<SliderField
@@ -64,6 +76,17 @@ export const EffectSettings = ({ gradient, effect, onChange }: IEffectSettingsPr
 					step={1}
 					suffix="°"
 					onChange={(angle) => change({ angle })}
+				/>
+			)}
+
+			{about.trait && (
+				<SliderField
+					label={about.trait}
+					value={Math.round(effect.trait * 100)}
+					min={0}
+					max={100}
+					step={1}
+					onChange={(trait) => change({ trait: trait / 100 })}
 				/>
 			)}
 		</fieldset>

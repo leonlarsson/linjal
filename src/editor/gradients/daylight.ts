@@ -1,4 +1,4 @@
-import { skyAt } from "#/doc/gradients/gradientDay";
+import { skyFor } from "#/doc/gradients/gradientDay";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 
 import { loopThrough } from "./loop";
@@ -10,7 +10,7 @@ const DAY_SECONDS = 24;
 /** The same gradient in the sky's colors at an hour, which then stay. */
 export const inLightOf = (gradient: TGradient, hour: number): TGradient => ({
 	...gradient,
-	colors: skyAt(hour),
+	colors: skyFor(gradient, hour),
 	followsDay: false,
 });
 
@@ -20,8 +20,14 @@ export const throughDay = (gradient: TGradient): TGradient => ({
 	loopSeconds: DAY_SECONDS,
 });
 
+const sameColors = (one: TGradient, other: TGradient) =>
+	one.colors.length === other.colors.length &&
+	one.colors.every(
+		({ color, at }, i) => color === other.colors[i].color && at === other.colors[i].at,
+	);
+
 /** What was changed on one that follows the day: with other colors than the sky's, it no longer does. */
 export const keptToDay = (shown: TGradient, next: TGradient): TGradient =>
-	next.followsDay && shown.followsDay && next.colors !== shown.colors
+	next.followsDay && shown.followsDay && !sameColors(shown, next)
 		? { ...next, followsDay: false }
 		: next;

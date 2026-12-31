@@ -16,6 +16,9 @@ const WAYS: IDrawnAs[] = [
 	{ fineness: 1, looks: 6 },
 ];
 
+/** How much there is to draw of one, against a whole picture seen once. */
+const costOf = ({ fineness, looks }: IDrawnAs) => fineness * fineness * looks;
+
 /** How long a frame may take, in ms, and how long one takes that has time to spare. */
 const LONG = 21;
 const SHORT = 18;
@@ -28,8 +31,9 @@ const FIRST_REST = 8000;
 /**
  * How well a gradient is drawn while it moves: as well as this machine keeps up with.
  * It goes by the middle one of the last frames, so a few long ones change nothing.
+ * `best` is the best way it's drawn, for one that shouldn't take all the machine has.
  */
-export const createPace = (isSmall: boolean) => {
+export const createPace = (isSmall: boolean, best = WAYS.length - 1) => {
 	let way = isSmall ? 2 : 3;
 	let frames: number[] = [];
 	let sinceChange = 0;
@@ -43,7 +47,19 @@ export const createPace = (isSmall: boolean) => {
 	};
 
 	return {
-		now: () => WAYS[way],
+		/** How to draw it now: one made of two shapes in half as many looks, so its frames take no longer. */
+		now: (shapes = 1): IDrawnAs => {
+			const most = costOf(WAYS[way]) / shapes;
+
+			return (
+				WAYS.slice(0, way + 1)
+					.filter((one) => costOf(one) < most * 1.05)
+					.at(-1) ?? {
+					fineness: Math.sqrt(most),
+					looks: 1,
+				}
+			);
+		},
 		/** Is told how long each frame took, in ms. */
 		took: (ms: number) => {
 			// The page was away, or something else held it up.
@@ -72,7 +88,7 @@ export const createPace = (isSmall: boolean) => {
 				resting = rest;
 				rest *= 2;
 				goTo(way - 1);
-			} else if (middle < SHORT && sinceChange > GOOD_FRAMES && way + 1 < tooMuch) {
+			} else if (middle < SHORT && sinceChange > GOOD_FRAMES && way + 1 < tooMuch && way < best) {
 				goTo(way + 1);
 			}
 		},

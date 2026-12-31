@@ -19,9 +19,9 @@ vec3 shape(vec2 p) {
 
 	for (int i = 0; i < 3; i++) {
 		float f = float(i);
-		float angle = 6.2831853 * (chance(i, 163) * 0.45 + f * 0.36 + chance(8, 163));
-		float r = mix(1.1, 2.3, chance(i, 164));
-		vec2 m = vec2(cos(angle), sin(angle)) * (r + mix(0.15, 0.95, chance(i, 165)));
+		float angle = 6.2831853 * (chanceOf(i, 163, 3) * 0.45 + f * 0.36 + chance(8, 163));
+		float r = mix(1.1, 2.3, chanceOf(i, 164, 3));
+		vec2 m = vec2(cos(angle), sin(angle)) * (r + mix(0.15, 0.95, chanceOf(i, 165, 3)));
 		vec2 w = p + (0.12 + 0.75 * folds) * noise2(p * 0.5 + f * 4.0, 166 + i * 3);
 		vec2 from = w - m;
 		float d = r - length(from);

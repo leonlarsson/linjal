@@ -3,6 +3,7 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { gradientEffectOf } from "#/doc/gradients/gradientEffects";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { gradientShapeOf } from "#/doc/gradients/gradientShapes";
+import { keepsAll } from "#/doc/gradients/keptColors";
 import { isForPopover } from "#/editor/asking/typing";
 import { effectIn } from "#/editor/gradients/effects";
 import { anotherGradient, rearranged, recolored } from "#/editor/gradients/gradientThrows";
@@ -46,6 +47,8 @@ interface IThrow {
 	hint: string;
 	isMain?: boolean;
 	thrown: (gradient: TGradient) => TGradient;
+	/** Why there's nothing for it to change. */
+	whyNot?: (gradient: TGradient) => string | undefined;
 }
 
 const THROWS: IThrow[] = [
@@ -60,6 +63,7 @@ const THROWS: IThrow[] = [
 		icon: "palette",
 		hint: "The same in other colors",
 		thrown: (gradient) => recolored(gradient),
+		whyNot: (gradient) => (keepsAll(gradient) ? "Every color is kept" : undefined),
 	},
 	{
 		name: "Randomize",
@@ -156,7 +160,7 @@ export const GradientBar = ({
 			</div>
 
 			<div className={styles.throws}>
-				{THROWS.map(({ name: throwName, icon, hint, isMain, thrown }) => (
+				{THROWS.map(({ name: throwName, icon, hint, isMain, thrown, whyNot }) => (
 					<Button
 						key={throwName}
 						size={hasIconsOnly ? "md" : isStacked ? "xl" : "lg"}
@@ -164,6 +168,8 @@ export const GradientBar = ({
 						icon={!hasIconsOnly && (isTiny || isLow) ? undefined : icon}
 						isCompact={hasIconsOnly}
 						hint={hint}
+						disabled={Boolean(whyNot?.(gradient))}
+						disabledReason={whyNot?.(gradient)}
 						block
 						onClick={() => onChange(thrown(gradient))}
 					>

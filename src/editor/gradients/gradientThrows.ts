@@ -1,20 +1,27 @@
 import { GRADIENT_PALETTES, spreadOut } from "#/doc/gradients/gradientColors";
 import {
 	GradientSchema,
+	MOST_COLORS,
 	type TGradient,
 	type TGradientBend,
+	type TGradientColor,
 	type TGradientLamp,
 	type TGradientShape,
 } from "#/doc/gradients/gradientSchema";
 import { gradientShapeOf, SMOOTH_SHAPES } from "#/doc/gradients/gradientShapes";
-import { placeIn } from "#/doc/gradients/gradientUnits";
+import { keptIn, roundKept, tasteOfColors } from "#/doc/gradients/keptColors";
+import { palettesRound } from "#/doc/gradients/ownPalettes";
+import { lightnessOf } from "#/lib/color";
 import { clamp, lerp, round, seededRandom, type TChance } from "#/lib/math";
 import { newSeed } from "#/lib/newSeed";
 
+import { arranged, oneOf } from "./arranged";
 import { withEffect } from "./effects";
+import { THROWN_EFFECTS, withThrownEffect } from "./effectThrows";
 import { stirredBy } from "./marbling";
+import { SHAPES_IN_PAIRS, withPickedPair } from "./pickedPairs";
 import { PICKED_THROWS } from "./pickedThrows";
-import { thrownRibbons } from "./ribbonThrows";
+import { besideIn, reseeded } from "./secondShape";
 
 /** Shapes with enough to see for one hue to carry them; the others are only as good as their colors. */
 const CARRIES_PLAIN: TGradientShape[] = [
@@ -40,16 +47,27 @@ const CARRIES_PLAIN: TGradientShape[] = [
 	"strata",
 	"plume",
 	"gleam",
+	"filament",
+	"whirl",
+	"globe",
+	"cellophane",
 ];
 /** How often those are in one hue. */
 const PLAIN = 0.2;
 /** Those that are still a picture in colors that never get dark. */
-const CARRIES_PALE: TGradientShape[] = ["pearls", "dunes", "sheets", "nacre"];
+const CARRIES_PALE: TGradientShape[] = ["pearls", "dunes", "sheets", "nacre", "cellophane"];
 /** Any color can lie beside any other in these, and the darkest beside the lightest is a gray smudge. */
 const WITHOUT_DARKEST: TGradientShape[] = ["mesh", "bloom"];
 /** Colors that go from blue straight to red, and the shapes that are only blotches in them. */
 const LEAPING = ["signal", "primaries", "arcade"];
-const WITHOUT_LEAPING: TGradientShape[] = ["clouds", "strata", "nacre", "cords"];
+const WITHOUT_LEAPING: TGradientShape[] = [
+	"clouds",
+	"strata",
+	"nacre",
+	"cords",
+	"globe",
+	"cellophane",
+];
 /** Those whose light can play in the colors of the rainbow, and how often it does. */
 const SHINES: TGradientShape[] = [
 	"drape",
@@ -60,6 +78,8 @@ const SHINES: TGradientShape[] = [
 	"shell",
 	"ring",
 	"gleam",
+	"whirl",
+	"cellophane",
 ];
 const RAINBOW = 0.15;
 /** Soft ones, which are more of a picture with something over them. */
@@ -69,11 +89,39 @@ const SELDOM = 0.5;
 /** How often one goes into itself as it plays, or now and then out of itself. */
 const ZOOMING = 0.35;
 
-const oneOf = <T>(all: readonly T[], chance: TChance) =>
-	all[Math.min(Math.floor(chance() * all.length), all.length - 1)];
+const namesOf = (colors: TGradientColor[]) => colors.map(({ color }) => color).join();
 
-const colorsFor = (shape: TGradientShape, chance: TChance, not: string) => {
+/** How often colors round those that are kept are made for them, and not a set made to hold them. */
+const MADE_ROUND = 0.6;
+
+/** Colors a shape is good in, with those that are kept among them, and never `not`. */
+const colorsFor = (
+	shape: TGradientShape,
+	chance: TChance,
+	kept: TGradientColor[],
+	not = "",
+): TGradientColor[] => {
 	const { suits } = gradientShapeOf(shape);
+
+	if (kept.length >= MOST_COLORS) {
+		return kept;
+	}
+
+	const anyOf = (all: TGradientColor[][]) => {
+		const others = all.filter((colors) => namesOf(colors) !== not);
+
+		return oneOf(others.length > 0 ? others : all, chance);
+	};
+
+	if (kept.length > 0 && chance() < MADE_ROUND) {
+		const round = palettesRound(kept.map(({ color }) => color));
+		const fitting = round.filter(
+			({ range }) => suits.includes(range) && (range !== "pale" || CARRIES_PALE.includes(shape)),
+		);
+
+		return anyOf((fitting.length > 0 ? fitting : round).map(({ colors }) => colors));
+	}
+
 	const isPlain = CARRIES_PLAIN.includes(shape) && chance() < PLAIN;
 	const first = WITHOUT_DARKEST.includes(shape) ? 1 : 0;
 	const fitting = GRADIENT_PALETTES.filter(
@@ -82,29 +130,16 @@ const colorsFor = (shape: TGradientShape, chance: TChance, not: string) => {
 			one.isPlain === isPlain &&
 			(one.range !== "pale" || CARRIES_PALE.includes(shape)) &&
 			!(LEAPING.includes(one.id) && WITHOUT_LEAPING.includes(shape)),
-	).map(({ colors }) => colors.slice(first));
+	).map(({ colors }) => roundKept(spreadOut(colors.slice(first)), kept));
 
-	return oneOf(
-		fitting.filter((colors) => colors.join() !== not),
-		chance,
+	return anyOf(
+		kept.length > 0
+			? // Not every set takes every color well: only the better half.
+				fitting
+					.sort((one, other) => tasteOfColors(other) - tasteOfColors(one))
+					.slice(0, Math.ceil(fitting.length / 2))
+			: fitting,
 	);
-};
-
-/** A shape arranged as one of those picked by eye. */
-const arranged = (shape: TGradientShape, pick: number) => {
-	const { throws, starts } = gradientShapeOf(shape);
-	const chance = seededRandom(pick);
-
-	return {
-		seed: Math.floor(chance() * 1e6),
-		...starts,
-		...Object.fromEntries(
-			Object.entries(throws).map(([key, [least, most]]) => [
-				key,
-				round(lerp(least, most, chance()), key === "turn" ? 0 : 2),
-			]),
-		),
-	} satisfies Partial<TGradient>;
 };
 
 const settingsFor = (shape: TGradientShape, chance: TChance) => {
@@ -122,31 +157,57 @@ const settingsFor = (shape: TGradientShape, chance: TChance) => {
 	} satisfies Partial<TGradient>;
 };
 
-const namesOf = ({ colors }: TGradient) => colors.map(({ color }) => color).join();
+/** How dark colors begin, as the sets of colors say it. */
+const rangeOf = ({ colors }: Pick<TGradient, "colors">) => {
+	const darkest = Math.min(...colors.map(({ color }) => lightnessOf(color)));
 
-/** Another of the same: arranged anew, and as it was otherwise. */
+	return darkest < 0.22 ? "deep" : darkest < 0.6 ? "full" : "pale";
+};
+
+/** One in the colors of another, or null where those do its shape no good. */
+export const inColorsOf = (gradient: TGradient, { colors, blend }: TGradient): TGradient | null => {
+	const { shape } = gradient;
+	const range = rangeOf({ colors });
+	const isGood =
+		gradientShapeOf(shape).suits.includes(range) &&
+		(range !== "pale" || CARRIES_PALE.includes(shape));
+
+	return isGood ? { ...gradient, colors, blend } : null;
+};
+
+/** Another of the same, each of its shapes arranged anew, and as it was otherwise. */
 export const rearranged = (gradient: TGradient, seed = newSeed()): TGradient => ({
 	...gradient,
 	seed,
+	moreShapes: reseeded(gradient.moreShapes, seed),
 	spots: [],
 	shiftX: 0,
 	shiftY: 0,
 });
 
-/** The same in other colors. */
+/** The same in other colors, but for those that are kept. */
 export const recolored = (gradient: TGradient, seed = newSeed()): TGradient => ({
 	...gradient,
-	colors: spreadOut(colorsFor(gradient.shape, seededRandom(seed), namesOf(gradient))),
+	colors: colorsFor(gradient.shape, seededRandom(seed), keptIn(gradient), namesOf(gradient.colors)),
 });
 
 /** The same shape and what hands did to it, with everything else thrown anew. */
 export const thrownAgain = (gradient: TGradient, seed = newSeed()): TGradient => {
 	const chance = seededRandom(seed);
+	const settings = settingsFor(gradient.shape, chance);
 
 	return {
 		...gradient,
-		...settingsFor(gradient.shape, chance),
-		colors: spreadOut(colorsFor(gradient.shape, chance, namesOf(gradient))),
+		...settings,
+		colors: colorsFor(gradient.shape, chance, keptIn(gradient), namesOf(gradient.colors)),
+		moreShapes: gradient.moreShapes.map((one) => ({
+			...one,
+			...besideIn(
+				{ size: 1, turn: 0, ...settings },
+				one.shape,
+				oneOf(PICKED_THROWS[one.shape], chance),
+			),
+		})),
 		shiftX: 0,
 		shiftY: 0,
 		hue: 0,
@@ -202,17 +263,6 @@ const EXTRAS: IExtra[] = [
 		add: (gradient, chance) => withBends(gradient, stirredBy(chance)),
 	},
 	{
-		on: ["fade", "ember", "smoke", "orbit"],
-		often: 1.2,
-		add: (gradient, chance) => ({
-			...gradient,
-			ribbons: thrownRibbons(chance, placeIn(gradient.width, gradient.height, [gradient.width, 0])),
-			// Most of them draw themselves as it plays.
-			rewind: chance() < 0.7 ? 1 : 0,
-			zoom: 0,
-		}),
-	},
-	{
 		on: ["fade", "mesh", "bloom", "ink", "ember", "orbit", "drape", "mercury", "smoke"],
 		often: 1,
 		add: (gradient, chance) => withEffect(gradient, "flutes", ofGlass(chance)),
@@ -227,7 +277,7 @@ const EXTRAS: IExtra[] = [
 			}),
 	},
 	{
-		on: ["mercury", "pleats", "drape", "dunes"],
+		on: ["mercury", "pleats", "drape", "dunes", "whirl", "globe"],
 		often: 0.9,
 		add: (gradient, chance) =>
 			withEffect(gradient, "lamps", {
@@ -272,6 +322,14 @@ const EXTRAS: IExtra[] = [
 		add: (gradient, chance) =>
 			withEffect(gradient, "depth", { amount: round(lerp(0.35, 0.7, chance()), 2) }),
 	},
+	{ on: SHAPES_IN_PAIRS, often: 2, add: withPickedPair },
+	...THROWN_EFFECTS.map(
+		(one): IExtra => ({
+			on: one.on,
+			often: one.often,
+			add: (gradient, chance) => withThrownEffect(gradient, one, chance),
+		}),
+	),
 ];
 
 /** How often there's nothing over it, beside those. */
@@ -295,7 +353,12 @@ const withExtra = (gradient: TGradient, chance: TChance) => {
 
 /** A whole new one of the same size: its shape, its colors and every setting. */
 export const anotherGradient = (
-	{ width, height, shape: last }: Pick<TGradient, "width" | "height"> & Partial<TGradient>,
+	{
+		width,
+		height,
+		shape: last,
+		colors = [],
+	}: Pick<TGradient, "width" | "height"> & Partial<TGradient>,
 	seed = newSeed(),
 ): TGradient => {
 	const chance = seededRandom(seed);
@@ -309,7 +372,7 @@ export const anotherGradient = (
 		height,
 		shape,
 		...settingsFor(shape, chance),
-		colors: spreadOut(colorsFor(shape, chance, "")),
+		colors: colorsFor(shape, chance, keptIn({ colors })),
 		zoom,
 	});
 

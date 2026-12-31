@@ -1,10 +1,13 @@
-import { useHydrated } from "@tanstack/react-router";
+import { useHydrated, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { changedBetweenGradients } from "#/editor/gradients/gradientInHand";
+import { gradientToLink } from "#/editor/gradients/gradientLink";
 import { anotherGradient } from "#/editor/gradients/gradientThrows";
 import { heroOf, loopOfHeroes } from "#/editor/gradients/heroGradients";
+import { readyAsItCame } from "#/editor/gradients/readyGradients";
+import { sizeOfWindow } from "#/editor/gradients/windowSize";
 import { startHistory } from "#/editor/patterns/pictureHistory";
 
 import { Button, useDialogInFront } from "../../kit";
@@ -13,6 +16,9 @@ import { ComeToExamples } from "../../shell/ComeToExamples";
 import { useUndoKeys } from "../../shell/useUndoKeys";
 import { FromPicture } from "../FromPicture";
 import { heroPictureOf } from "../readyPicture";
+import { RoamScreen } from "../roam/RoamScreen";
+import { ROAM_ABOUT, useRoam } from "../roam/useRoam";
+import { useRoom } from "../song/useRoom";
 import { takePicture, usePictureDrop } from "../usePictureDrop";
 
 import { GradientsShell } from "./GradientsShell";
@@ -42,6 +48,17 @@ export const GradientsHome = ({ hero, lookedFor }: IGradientsHomeProps) => {
 	useUndoKeys(undo, redo, useDialogInFront() === null);
 	const taken = (made: TGradient) => setPicture({ ...made, others: [], place: 0 });
 	const drop = usePictureDrop(gradient, taken);
+	const navigate = useNavigate();
+	const roam = useRoam();
+	const room = useRoom(roam);
+	const openShown = (shown: TGradient) => {
+		const { innerWidth, innerHeight } = window;
+		const whole = { ...shown, ...sizeOfWindow(innerWidth, innerHeight) };
+		void navigate({
+			to: "/gradients/editor",
+			hash: readyAsItCame(shown)?.id ?? gradientToLink(whole),
+		});
+	};
 	const { shape, seed } = heroOf(hero).gradient;
 	// Another one that was thrown since, or made from a picture, plays by itself.
 	const isHero = gradient.shape === shape && gradient.seed === seed;
@@ -70,12 +87,26 @@ export const GradientsHome = ({ hero, lookedFor }: IGradientsHomeProps) => {
 					</Button>
 				)}
 				more={(disabledReason) => (
-					<FromPicture
-						size="xl"
-						variant="soft"
-						disabledReason={disabledReason}
-						onPicture={(picture) => void takePicture(picture, gradient, taken)}
-					/>
+					<>
+						<Button
+							size="xl"
+							variant="soft"
+							icon="endless"
+							hint={ROAM_ABOUT}
+							disabled={Boolean(disabledReason)}
+							disabledReason={disabledReason}
+							onClick={() => roam.start({ gradient })}
+						>
+							Roam
+						</Button>
+
+						<FromPicture
+							size="xl"
+							variant="soft"
+							disabledReason={disabledReason}
+							onPicture={(picture) => void takePicture(picture, gradient, taken)}
+						/>
+					</>
 				)}
 			/>
 
@@ -84,6 +115,8 @@ export const GradientsHome = ({ hero, lookedFor }: IGradientsHomeProps) => {
 			<LoopWall />
 
 			<ReadyWall search={lookedFor} />
+
+			<RoamScreen roam={roam} room={room} onOpen={openShown} />
 
 			{comesToExamples && <ComeToExamples isSent={isSent} />}
 		</GradientsShell>

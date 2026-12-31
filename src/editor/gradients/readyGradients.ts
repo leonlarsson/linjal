@@ -12,8 +12,20 @@ export interface IReadyGradient {
 	gradient: TGradient;
 }
 
+/** One as it's written: each color with its place, and a ribbon's way as its places. */
+interface IWrittenGradient {
+	id: string;
+	name: string;
+	isExtra?: boolean;
+	colors: string[];
+	ribbons?: { way: string }[];
+}
+
+/** There are too many for their type to be read off the file. */
+const WRITTEN: IWrittenGradient[] = READY;
+
 /** Gradients to start from, in the order they're shown. */
-export const READY_GRADIENTS: IReadyGradient[] = READY.map(
+export const READY_GRADIENTS: IReadyGradient[] = WRITTEN.map(
 	({ id, name, isExtra = false, colors, ribbons = [], ...settings }) => ({
 		id,
 		name,
@@ -53,10 +65,11 @@ export const readyAsItCame = (gradient: TGradient) => {
 	return bySettings.get(settingsOf(gradient));
 };
 
-/** What a gradient is called: as the ready-made one it was made from, or else as its shape. */
-export const nameOfGradient = ({ shape, seed }: TGradient) =>
+/** What a gradient is called: as the ready-made one it was made from, or else as its shapes. */
+export const nameOfGradient = ({ shape, seed, moreShapes }: TGradient) =>
 	READY_GRADIENTS.find(({ gradient }) => gradient.shape === shape && gradient.seed === seed)
-		?.name ?? gradientShapeOf(shape).name;
+		?.name ??
+	[{ shape }, ...moreShapes].map((one) => gradientShapeOf(one.shape).name).join(" and ");
 
 /** One of them, in a picture's size. */
 export const readyIn = (

@@ -210,12 +210,13 @@ describe("links to gradients", () => {
 	 * When this fails, links already sent draw something else: raise `GRADIENT_LINK_VERSION`.
 	 */
 	it("draw what they did when they were made", () => {
-		const { colors, ...unsaid } = GradientSchema.parse({ colors: ready.colors });
+		const { colors, moreShapes, ...unsaid } = GradientSchema.parse({ colors: ready.colors });
 		const size = { width: 1200, height: 800 };
 		const patterns = GRADIENT_PATTERNS.map(({ id }) => patternSettingsOf(id, size));
 		const hashOf = (held: unknown) =>
 			createHash("sha256").update(JSON.stringify(held)).digest("hex").slice(0, 12);
 		expect(colors).toEqual(ready.colors);
+		expect(moreShapes).toEqual([]);
 		expect([GRADIENT_LINK_VERSION, hashOf(unsaid), hashOf(patterns)]).toEqual([
 			1,
 			"b0f9457be0f7",

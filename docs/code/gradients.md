@@ -17,6 +17,7 @@ Lengths are in the picture's own units (`unitsOf()`), from its middle and up, so
 
 Every shape is listed with its name, what it's thrown with and which colors suit it (`gradientShapes.ts`), every effect likewise (`gradientEffects.ts`).
 The colors become a row of 256, mixed evenly to the eye (`gradientRamp.ts`).
+The Rich blend goes round the wheel of hues instead of straight across it, so far ones never meet in gray (`richBlend.ts`).
 
 **Links are versioned** as patterns' are (`editor/gradients/gradientLink.ts`): a change that makes the same settings draw something else raises the version.
 
@@ -33,6 +34,14 @@ What they share is in `shapes/common.ts`: the lattice noise is made from, places
 The lattice (`lattice.ts`) is what moves: its directions swing as the loop goes round and are back where they were at its end, so every shape loops without a seam.
 Each place in it holds the next one's direction too, so `noise()` looks up two places and not four; `noiseSlope()` gives how steep it is as well, for less than asking three times.
 
+Every shape has to be quick without a graphics card too, where a branch saves nothing and only a loop that ends does:
+- **Numbers that are the same all over the picture** are worked out once (`shapes/known.ts`). `chance(4, 480)` and, in a loop, `chanceOf(i, 481, 6)` for one of six become a look at a list. A shape can also hand over what it makes of them, as Plume does.
+- **A shape with several things in it** goes from one that's seen to the next, in a small loop that only looks for it, and draws that one in the loop round it. Front to back, it stops where nothing behind is seen.
+- **Without a card** the lattice is in whole floats, which are quicker to look up there; on one, half floats are.
+
+`gradientStudio.ts` draws the small pictures, a few a frame.
+A card takes far longer over the first picture of a shape, so it's shown each of them once while a gradient's just looked at (`useShapesAhead()`), and the Shape shelf is then full at once.
+
 ### What lies over it
 
 Where: `doc/gradients/gradientEffects.ts`, `finishShader.ts`.
@@ -42,6 +51,23 @@ Each effect reaches the shader as its amount, its size and its angle, so most ne
 - **Stars** come only where the picture is dark. Each glints a whole number of times in a loop, and rays stay upright however the sky is turned.
 - **Dither** leaves few tones, with a screen of eight by eight dots between them.
 - **Pixels** are squares of the picture that double in size toward one side.
+
+### Two shapes
+
+Where: `editor/gradients/secondShape.ts`, `pickedPairs.ts`, `render/gradients/meeting.ts`, `meetShader.ts`, `ui/gradients/shelves/SecondShapeTiles.tsx`.
+
+A gradient can have a second shape (`moreShapes`, a list that holds one for now), with a seed, a size and an angle of its own.
+Its size and angle are against the first one's, so it goes along with whatever is done to that; bends and the settings of the look are shared.
+Each of the two is drawn as light into a picture of its own, and then one more shader makes one picture of them. Whatever lies over it, ribbons, lamps and trails too, knows nothing of there being two.
+- **Over:** what's light in the second lies over the first, with its shadow on it.
+- **Under:** the first lies on the second as thin cloth does on a form. Only the second's rise and fall is looked at, in a small soft picture of it (`formAt()`), so it's drawn at half size.
+- **Light:** the second's light falls over the first.
+- **Melt:** one becomes the other along a wide soft edge that flows, whose way goes by the second's seed.
+
+Darkened or lit, a color goes on to the next of the gradient's own that's as dark or as light (`tintsOf()`), and never to gray. Multiplying the two, adding them up and bending one by the slope of the other all came out muddy or harsh.
+Randomize gives one now and then, from pairs picked by eye (`PICKED_PAIRS`).
+
+One of two shapes takes about 1.2 to 1.9 times as long to draw as one. While it moves it's drawn in half as many looks as this machine keeps up with for one, or smaller (`pace.ts`).
 
 ### What hands did to it
 
@@ -125,6 +151,19 @@ Any other color given to it ends that (`keptToDay()`).
 A page it's exported as has the colors of every hour in it, and goes by the clock of whoever visits.
 Loop the day is a loop of six in the one shape.
 
+### Someone's own colors
+
+Where: `doc/gradients/keptColors.ts`, `ownPalettes.ts`, `paletteStops.ts`, `paletteTaste.ts`, `editor/gradients/givenColors.ts`, `ui/gradients/shelves/OwnColors.tsx`.
+
+A color can be kept (`isKept`), by the lock on the strip or K. It's the color that stays, not its place: whatever gives a gradient other colors puts them round it (`roundKept()`), at the place where they're most like it.
+So anything new that sets colors goes through `roundKept()` or `palettesRound()`.
+
+`palettesRound()` makes palettes that hold the kept ones exactly. It tries a few hundred ways through them in OKLCH, scores each (`tasteOf()`: mud, gray, red beside green and hard edges cost), and picks the best that are unlike each other.
+It takes 5 to 80 ms and is only done when what's kept has changed. After a change to any of it, look at what it makes of a few dozen colors, olive, beige, gray and black among them.
+
+Colors in any writing are read by `lib/colorsInText.ts`, pasted on the page or written under Your colors. Up to five given at once are kept, and one alone gets the best palette round it.
+Copy colors writes them as a list, as variables or as a gradient (`writtenColors.ts`).
+
 ### Into itself
 
 Where: `zoomedAt()` in `doc/gradients/gradientLoop.ts`, `openedAt()` in `render/gradients/shapes/common.ts`.
@@ -172,7 +211,7 @@ Whoever asked for less motion sees it from straight on.
 
 ### Lamps
 
-Where: `render/gradients/lampShader.ts`, `editor/gradients/lamps.ts`, `ui/gradients/stage/LampMarks.tsx`.
+Where: `render/gradients/lampShader.ts`, `editor/gradients/lamps.ts`, `ui/gradients/stage/PlacedMarks.tsx`.
 
 An effect (`lamps`) that darkens the picture and lights it with up to four lamps, as if its light parts were raised.
 It's a pass of its own between the shape and the finish: what comes out is a picture of light like the one that went in.
@@ -185,6 +224,24 @@ Brighter than a screen can show gives way for all three colors at once, so a war
 Lamps are in the picture's own units and stay where they are as the gradient under them moves.
 As it plays they swing to both sides, every other one the other way, and are back where they began at the loop's start.
 On the way from one gradient of a loop to the next, each goes to where the next one has it, and with a song they flare up on the beat.
+
+### Focus, Rain, Stray light and Rays
+
+Where: `render/gradients/over/`, `render/gradients/playPageOvers.ts`, `editor/gradients/effectPlaces.ts`, `ui/gradients/stage/PlacedMarks.tsx`.
+
+Each is a pass of its own after the lamps and before the finish, with a shader in a file of its own.
+They're drawn in the order of `OVERS`, each from what the last one made, and only those a gradient has are compiled.
+To add one, put its kind at the end of `GRADIENT_EFFECTS`, what's set on it in `gradientEffects.ts` and its shader in `OVERS`: the engine, files and web pages take it from there.
+
+A shader gets its amount, size and angle as every effect does, and besides that its `trait` (a third slider) and its `places`, by its kind's name.
+Whatever moves goes by `turn`, which is 0 at both ends of the loop, and at an amount of 0 it must leave the picture as it was.
+What's smooth but takes many looks is drawn into a small picture first (`small`): what melts away in Focus, and all of Rays.
+Light that's added takes its color from the gradient's own (`toneAt()`), so it's never gray where it fades.
+
+Places are in the picture's own units, and are moved over it by hand and by the keyboard, as lamps are.
+In a loop they go to where the next gradient has them.
+
+Randomize and Variations bring them now and then, only on the shapes each is good on and within settings picked by eye (`editor/gradients/effectThrows.ts`).
 
 ### Trails
 
@@ -234,7 +291,7 @@ Another letter is another entry of `LETTERS`: look at it between others, thick a
 
 1. Add its id at the end of `GRADIENT_SHAPES`, and its entry to `GRADIENT_SHAPE_LIST`.
 2. Write its shader in `render/gradients/shapes/`, and list it in `shapes/index.ts`.
-3. Add a few to `readyGradients.json`, and draw their pictures with `node scripts/bake-gradients.mjs <id>`.
+3. Add a few to `readyGradients.json`, before the extras at its end, and draw their pictures with `node scripts/bake-gradients.mjs <id>`.
 4. Look at a hundred throws of it, wide and tall, and list the best twenty in `PICKED_THROWS`: Randomize gives only those.
 5. Say in `gradientThrows.ts` which of the extras are good on it, and whether one hue or pale colors carry it.
 
@@ -310,11 +367,40 @@ The keys are those of the patterns' variations: 1 to 8, and M for eight more.
 
 ### Full screen
 
-Where: `ui/gradients/stage/useFullScreen.ts`, `FullScreenBar.tsx`.
+Where: `ui/gradients/stage/useFullScreen.ts`, `useAwake.ts`, `FullScreenBar.tsx`.
 
 The picture alone, still in hand and still played, filling whatever shape the screen has.
 The gradient keeps its own size meanwhile, so nothing of it is a step to undo.
 An iPhone gives no page the whole screen, so there it fills the window.
+
+### Roam
+
+Where: `ui/gradients/roam/`, `editor/gradients/roaming.ts`, `render/gradients/roamPlayer.ts`.
+
+From the gradient in hand it goes slowly on into another, and another, over the whole screen, until someone ends it.
+The editor's tools and the start page each have a button for it, and what's in hand stays as it was until one that's shown is opened.
+It's no part of a gradient, so links, exports and the web page know nothing of it. What's chosen on its bar is kept in the browser.
+
+`createRoam()` chooses what comes next, from the ready-made ones and from those Randomize throws, a few thrown between frames.
+- **It follows from the last:** near it in color, or of what moves alike, about as light, and turned by little, since the whole picture turns on its way there.
+- **Calm and strong ones take turns** (`RHYTHM`), by what each shape is like (`CHARACTERS`), which was measured. A new shape needs a line there, or it's taken for one in the middle.
+- **Nothing comes twice,** and no shape comes again within the last six.
+- **Only what stays whole on the way, and smooth:** `belongs` and `isSoft` leave out bends, ribbons, most effects, two shapes that don't lie calmly together and hard dark edges.
+- With Similar colors all are near those of the first, or have the first one's own.
+
+After a change to any of that, look at a sheet of a hundred in turn, and at some halfway from one to the next.
+
+`createRoamPlayer()` plays them, as loops of two (`others`), which is how one gradient becomes the next.
+How far they sway is told apart from how far on the way they are (`swayed`), so each can stay for ten minutes and still move.
+The next one is chosen, and drawn once as small as can be, right after the last has come: a card may take a tenth of a second for a shader's first drawing.
+On the way only one of the two is drawn in each frame (`anew`), so that costs hardly more than one by itself.
+It's never drawn better than with two looks, and a fast screen shows each frame twice, to be left on for an evening.
+
+It moves to the sound in the room too, from the microphone on its bar: the player's `hear()` takes what `useRoom()` hands out.
+- One that was listened to in the editor goes on being listened to, by the same microphone. A song waits.
+- Paused, the microphone is off until it plays again. Out of sight it's off too, but Roam goes on without it, and it's off once Roam is closed.
+- While a sound is heard both of the two on the way are drawn in each frame, a little smaller, so a beat goes evenly through them.
+- A change that's nearly due begins on a strong beat, three seconds early or late at the most.
 
 ### To a song
 
@@ -325,7 +411,22 @@ A song is read where it is and never leaves the browser. It's no part of the gra
 `heardBy()` makes of that what the gradient is at any second of it, so what plays, a still and a film are the same picture.
 Low sounds make it larger and lighter, high ones give it a film of color, and it moves faster the louder it is.
 Each beat swells it somewhere and sends a wave out from there. Those are steps of a bend no hand can make (`RIPPLE`), after all the others.
+Beats says which part of the sound those are taken from (`BEAT_SOURCES`), and Strength how much all of it does; a film goes by both.
 A video of it has the song's sound, in whichever of AAC and Opus the browser can write.
+
+### To the room
+
+Where: `doc/gradients/gradientRoom.ts`, `render/gradients/room.ts`, `ui/gradients/song/useRoom.ts`, `RoomBar.tsx`, `RoomHeard.tsx`, `RoomButton.tsx`.
+
+The microphone does to a gradient all that a song does (`movedBy()`), without knowing what comes next.
+`createRoomEar()` hears it a few samples at a time, as each frame asks for what's new, through the same filters a song goes through.
+- **Loud and quiet:** each part is turned up or down by how loud and how quiet it was in the last eight seconds. What's steady, as a fan is, hardly moves it, and one clap changes nothing.
+- **Beats** are told as soon as they're sure, half as hard as the hardest lately at least, so someone who speaks doesn't send out a wave with each syllable. Their waves are softer than a song's.
+- **Its loop** isn't at a time of the sound's but goes on faster or slower (`speed`): slowly in silence, and never with a jump.
+
+It's on only while it plays: Pause, another page and a page out of sight turn it off at once, and Play turns it on again. What was heard last then dies away (`isSettling`).
+Nothing of it is kept, so there's no sound to export: a picture is as it's seen just then, and a video is of the loop.
+One song or the room is followed at a time (`useSound.ts`), and a song waits while the room is. The screen stays on as either plays (`lib/keepScreenOn.ts`).
 
 ### Saved ones
 

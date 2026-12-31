@@ -1,0 +1,26 @@
+.own {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 12px 20px 0;
+}
+
+.field {
+	flex: 0 1 420px;
+	min-width: 0;
+}
+
+/* A phone zooms in on what's typed in, if it's any smaller. */
+@container shelf (max-width: 600px) {
+	.own {
+		padding: 10px 14px 0;
+	}
+
+	.field {
+		flex: 1;
+	}
+
+	.field input {
+		font-size: 16px;
+	}
+}

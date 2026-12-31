@@ -1,4 +1,6 @@
 import type { IPackedMap } from "./patternMaps";
+import type { IPlayedSecond } from "./playPageMeets";
+import type { IPlayedOver } from "./playPageOvers";
 import type { TPlayPageParts } from "./playPageParts";
 import type { IPlayedRibbons } from "./playPageRibbons";
 import type { TUniforms } from "./uniforms";
@@ -18,6 +20,8 @@ interface IPlayedOne {
 	finishUniforms: TUniforms;
 	/** The ribbons over it; none on a page without any. */
 	ribbons: IPlayedRibbons | null;
+	/** The second shape in it, where there is one. */
+	second: IPlayedSecond | null;
 	/** What changes on its way to the next, at so many moments an even step apart. */
 	way: { shape: Record<string, number[]>; finish: Record<string, number[]> }[];
 }
@@ -48,8 +52,12 @@ export interface IPlayedGradient {
 	lamps: string | null;
 	/** What gathers the light it leaves, and what puts that over it, for one with trails. */
 	trails: [string, string] | null;
+	/** What makes one picture of two shapes, for one with a second. */
+	meet: string | null;
 	/** What lays out the pieces of ribbons, and their cloth, for one with those. */
 	ribbons: [string, string] | null;
+	/** The effects with a go of their own, in the order they're drawn. */
+	overs: IPlayedOver[];
 	/** All the loop goes through, in turn. */
 	all: IPlayedOne[];
 }
@@ -223,7 +231,6 @@ export const playPage = (
 	use(finish);
 	tell(finish, {
 		ramp: { by: "whole", values: [0] },
-		scene: { by: "whole", values: [lamps ? litPicture : 2] },
 		before: { by: "whole", values: [5] },
 		near: { by: "whole", values: [nearMap] },
 		wide: { by: 1, values: [isWide ? 1 : 0] },
@@ -277,6 +284,7 @@ export const playPage = (
 		return from.ramp.map((value, i) => between(value, to.ramp[i], by));
 	};
 	let rampFor = "";
+	let rampNow = new Float32Array();
 	const setRamp = (which: number, by: number) => {
 		const clock = new Date();
 		const minute = played.day ? clock.getHours() * 60 + clock.getMinutes() : 0;
@@ -297,6 +305,7 @@ export const playPage = (
 			ramp[Math.floor(i / 3) * 4 + (i % 3)] = between(from[i], to[i], by);
 		}
 
+		rampNow = ramp;
 		gl.activeTexture(gl.TEXTURE0);
 		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, count, 1, 0, gl.RGBA, gl.FLOAT, ramp);
 	};
@@ -308,6 +317,16 @@ export const playPage = (
 	const cloth = played.ribbons && programOf(played.ribbons[1], played.ribbons[0]);
 	const tools = { gl, use, tell, blurs: played.blurs, format, kind, rewind: played.rewind };
 	const ribbons = cloth && parts.ribbons ? parts.ribbons.lays(tools, cloth, parts.ribbons) : null;
+	const meet = played.meet && programOf(played.meet);
+	const meetings =
+		meet && parts.meetings
+			? parts.meetings.meets({ ...tools, side: played.side }, shapes, meet, parts.meetings)
+			: null;
+	const overs = parts.overs?.lays(
+		{ gl, use, tell, programOf, format, kind },
+		played.overs,
+		parts.overs.sizeOfSmall,
+	);
 	const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 	let size = "";
 	const sizeOf = (w: number, h: number): TUniforms => ({
@@ -480,9 +499,29 @@ export const playPage = (
 			gl.activeTexture(gl.TEXTURE1);
 			const { directions } = lattice;
 			const { side } = played;
-			gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, side, side, 0, gl.RGBA, gl.FLOAT, directions);
+			gl.texImage2D(
+				gl.TEXTURE_2D,
+				0,
+				gl.RGBA16F,
+				side,
+				side,
+				0,
+				gl.RGBA,
+				gl.HALF_FLOAT,
+				directions,
+			);
 		}
 
+		meetings?.goTo({
+			from: from.second,
+			to: to.second,
+			by: far,
+			turn,
+			sway: told.sway.values[0],
+			ramp: rampNow,
+			rampName: rampFor,
+			size: [wide, high],
+		});
 		gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
 		gl.viewport(0, 0, wide, high);
 		const [own] = told.size.values;
@@ -496,14 +535,13 @@ export const playPage = (
 					[2, to, inner, played.zoom === 0 ? -1 : opened],
 				] as const)
 			: ([[2, from, own, -1]] as const)) {
-			const { seed, stops, stopCount, spots, spotWays, spotCount } = one.shapeUniforms;
+			const { seed, known, stops, stopCount, spots, spotWays, spotCount } = one.shapeUniforms;
 			const shape = shapes[one.shape];
-			const into = textures[unit];
-			gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, into, 0);
-			use(shape);
-			tell(shape, {
+			const into = meetings && one.second ? meetings.own : textures[unit];
+			const toldNow: TUniforms = {
 				...told,
 				seed,
+				known,
 				stops,
 				stopCount,
 				spots,
@@ -512,10 +550,16 @@ export const playPage = (
 				size: { by: 1, values: [scale] },
 				gone: { by: 1, values: [1 - own / scale] },
 				opened: { by: 1, values: [open] },
-				...sizeOf(wide, high),
 				turn: { by: 1, values: [turn] },
-			});
+			};
+			gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, into, 0);
+			use(shape);
+			tell(shape, { ...toldNow, ...sizeOf(wide, high) });
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+			if (one.second) {
+				meetings?.meet(one.second, toldNow, sizeOf(wide, high), textures[unit]);
+			}
 
 			if (played.blurs) {
 				gl.activeTexture(gl.TEXTURE0 + unit);
@@ -609,6 +653,20 @@ export const playPage = (
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 			gl.activeTexture(gl.TEXTURE0 + litPicture);
 			gl.generateMipmap(gl.TEXTURE_2D);
+			// What lamps light has both of them in it already.
+			arrived = { ...arrived, values: [1] };
+		}
+
+		const lit = lamps ? litPicture : 2;
+		const seen = overs?.lay(
+			lit,
+			{ ...finishTold, arrived, turn: { by: 1, values: [present * Math.PI * 2] } },
+			[wide, high],
+			sizeOf,
+		);
+
+		if (seen !== undefined && seen !== lit) {
+			arrived = { ...arrived, values: [1] };
 		}
 
 		gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -625,8 +683,8 @@ export const playPage = (
 			cells: { by: "whole", values: [firstMap + mapOf] },
 			cellsSize: { by: 2, values: mapSizes[mapOf] },
 			...sizeOf(width, height),
-			// What lamps light has both of them in it already.
-			arrived: lamps ? { by: 1, values: [1] } : arrived,
+			scene: { by: "whole", values: [seen ?? lit] },
+			arrived,
 			gaze: { by: 2, values: gazeOf(present).map((value, i) => within(value + gaze[i])) },
 		});
 		gl.drawArrays(gl.TRIANGLES, 0, 3);

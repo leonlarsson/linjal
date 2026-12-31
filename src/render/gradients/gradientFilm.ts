@@ -1,6 +1,6 @@
 import { allInLoop } from "#/doc/gradients/gradientLoop";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
-import { heardBy } from "#/doc/gradients/gradientSound";
+import { heardBy, type IFollowed } from "#/doc/gradients/gradientSound";
 import { trailOf } from "#/doc/gradients/gradientTrails";
 import type { ITimeLapse } from "#/editor/gradients/timeLapse";
 import { clamp } from "#/lib/math";
@@ -19,9 +19,8 @@ const MOST_BETWEEN = 0.2;
 const COMES_OUT = 0.6;
 
 /** The part of a song a film is made of, and how strongly the gradient moves to it. */
-export interface ISongPart {
+export interface ISongPart extends IFollowed {
 	song: ISong;
-	strength: number;
 	/** In seconds. */
 	start: number;
 	seconds: number;
@@ -77,7 +76,7 @@ export const createFilm = (gradient: TGradient, part?: ISongPart, lapse?: ITimeL
 				isHeld = true;
 			}
 
-			const heard = part && heardBy(gradient, part.song.sound, part.start + time, part.strength);
+			const heard = part && heardBy(gradient, part.song.sound, part.start + time, part);
 			const at = heard?.time ?? (time / gradient.loopSeconds) % 1;
 			const isNext = last !== null && time > last.time && time - last.time < MOST_BETWEEN;
 			const goesOn = hasTrails && isNext;

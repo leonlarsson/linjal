@@ -2,6 +2,7 @@ import { gradientEffectOf } from "#/doc/gradients/gradientEffects";
 import { colorAt } from "#/doc/gradients/gradientRamp";
 import type { TGradient, TGradientEffect } from "#/doc/gradients/gradientSchema";
 import { gradientShapeOf, SMOOTH_SHAPES } from "#/doc/gradients/gradientShapes";
+import { keptIn } from "#/doc/gradients/keptColors";
 import { freeIdIn } from "#/doc/patterns/settings/items";
 import { mixColors } from "#/lib/color";
 import {
@@ -15,7 +16,10 @@ import {
 } from "#/lib/math";
 
 import { effectIn, withEffect } from "./effects";
+import { THROWN_EFFECTS, withThrownEffect } from "./effectThrows";
+import { turnedRound } from "./gradientStops";
 import { recolored, thrownAgain, withShape } from "./gradientThrows";
+import { MEETING_LIST, reseeded, secondOf, withSecondAs } from "./secondShape";
 
 export interface IVariation {
 	/** What's other about it, in a word or two. */
@@ -33,18 +37,28 @@ const shifted = (share: number, by: number) =>
 /** What can lie over any gradient and leave it as smooth. */
 const OVER_IT = ["flutes", "streaks", "frost", "rings", "halo"] as const;
 
+/** Each of its shapes arranged anew. */
+const withSeed = (gradient: TGradient, chance: TChance): TGradient => {
+	const seed = Math.floor(chance() * 1e6);
+
+	return { ...gradient, seed, moreShapes: reseeded(gradient.moreShapes, seed) };
+};
+
 /** A step each way there is to go, so each can be told from the rest. */
 const STEPS: ((gradient: TGradient, chance: TChance) => IVariation)[] = [
-	(gradient, chance) => ({
-		change: "Shuffled",
-		gradient: { ...gradient, seed: Math.floor(chance() * 1e6) },
-	}),
+	(gradient, chance) => ({ change: "Shuffled", gradient: withSeed(gradient, chance) }),
 	(gradient, chance) => {
-		const others = OVER_IT.filter((kind) => !effectIn(gradient, kind));
-		const kind = others[Math.floor(chance() * others.length)];
+		const others = [
+			...OVER_IT.map((kind) => ({ kind, add: () => withEffect(gradient, kind) })),
+			...THROWN_EFFECTS.filter(({ on }) => on.includes(gradient.shape)).map((one) => ({
+				kind: one.kind,
+				add: () => withThrownEffect(gradient, one, chance),
+			})),
+		].filter(({ kind }) => !effectIn(gradient, kind));
+		const other = others.at(Math.floor(chance() * others.length));
 
-		return kind
-			? { change: gradientEffectOf(kind).name, gradient: withEffect(gradient, kind) }
+		return other
+			? { change: gradientEffectOf(other.kind).name, gradient: other.add() }
 			: { change: "Without effects", gradient: { ...gradient, effects: [] } };
 	},
 	(gradient, chance) => ({
@@ -70,17 +84,30 @@ const STEPS: ((gradient: TGradient, chance: TChance) => IVariation)[] = [
 			turn: Math.round(mod(gradient.turn + chanceBetween(chance, 50, 130) + 180, 360) - 180),
 		},
 	}),
-	(gradient, chance) => ({
-		change: "Another hue",
-		gradient: {
-			...gradient,
-			hue: Math.round(mod(gradient.hue + chanceBetween(chance, 40, 320) + 180, 360) - 180),
-		},
-	}),
-	(gradient, chance) => ({
-		change: gradientShapeOf(gradient.shape).names?.folds ?? "Folds",
-		gradient: { ...gradient, folds: shifted(gradient.folds, chanceBetween(chance, 0.45, 0.6)) },
-	}),
+	(gradient, chance) => {
+		const hue = Math.round(mod(gradient.hue + chanceBetween(chance, 40, 320) + 180, 360) - 180);
+
+		// Another hue would be another for those that are kept too.
+		return keptIn(gradient).length > 0
+			? { change: "Reversed", gradient: turnedRound(gradient) }
+			: { change: "Another hue", gradient: { ...gradient, hue } };
+	},
+	(gradient, chance) => {
+		const second = secondOf(gradient);
+		const others = MEETING_LIST.filter(({ id }) => id !== second?.meets);
+		const by = chanceBetween(chance, 0.45, 0.6);
+
+		if (second) {
+			const { id, name } = others[Math.floor(((by - 0.45) / 0.15) * others.length)];
+
+			return { change: name, gradient: withSecondAs(gradient, { meets: id }) };
+		}
+
+		return {
+			change: gradientShapeOf(gradient.shape).names?.folds ?? "Folds",
+			gradient: { ...gradient, folds: shifted(gradient.folds, by) },
+		};
+	},
 	(gradient, chance) => ({
 		change: "Light",
 		gradient: {
@@ -117,7 +144,11 @@ export const variationsFar = (gradient: TGradient, seed: number): IVariation[] =
 
 		return {
 			change: name,
-			gradient: { ...thrownAgain(withShape(gradient, id), next), colors, blend },
+			gradient: {
+				...thrownAgain({ ...withShape(gradient, id), moreShapes: [] }, next),
+				colors,
+				blend,
+			},
 		};
 	});
 };
@@ -127,7 +158,7 @@ const LOOK = ["softness", "folds", "detail", "light", "film", "grain", "sway"] a
 const colorsBetween = (one: TGradient, other: TGradient): TGradient["colors"] =>
 	one.colors.map((color) => ({
 		...color,
-		color: mixColors(color.color, colorAt(other, color.at), 0.5),
+		color: color.isKept ? color.color : mixColors(color.color, colorAt(other, color.at), 0.5),
 	}));
 
 const effectsOfBoth = (one: TGradientEffect[], other: TGradientEffect[]) =>
@@ -148,12 +179,11 @@ export const variationsOfTwo = (one: TGradient, other: TGradient, seed: number):
 		return {
 			change: isBetween ? `${name}, colors of both` : `${name}, other colors`,
 			gradient: {
-				...shaped,
+				// The first two are the plain swap, and the rest are arranged anew, or they'd be too alike.
+				...(i < 2 ? shaped : withSeed(shaped, chance)),
 				...Object.fromEntries(
 					LOOK.map((key) => [key, hundredths(lerp(shaped[key], colored[key], by))]),
 				),
-				// The first two are the plain swap, and the rest are arranged anew, or they'd be too alike.
-				seed: i < 2 ? shaped.seed : Math.floor(chance() * 1e6),
 				size: hundredths(lerp(shaped.size, colored.size, by)),
 				colors: isBetween ? colorsBetween(shaped, colored) : colored.colors,
 				blend: colored.blend,

@@ -40,6 +40,10 @@ export const GRADIENT_SHAPES = [
 	"plume",
 	"gleam",
 	"nacre",
+	"filament",
+	"whirl",
+	"globe",
+	"cellophane",
 ] as const;
 
 export type TGradientShape = (typeof GRADIENT_SHAPES)[number];
@@ -67,6 +71,8 @@ const GradientColorSchema = z.object({
 	color: ColorSchema,
 	/** Where on the way from dark to light it is, 0 to 1. */
 	at: z.number().min(0).max(1),
+	/** Whether it stays when the gradient gets other colors; unsaid it doesn't, so links needn't say it of each. */
+	isKept: z.boolean().optional(),
 });
 
 export type TGradientColor = z.output<typeof GradientColorSchema>;
@@ -163,6 +169,10 @@ export const GRADIENT_EFFECTS = [
 	"stars",
 	"pixels",
 	"dither",
+	"focus",
+	"rain",
+	"strayLight",
+	"rays",
 ] as const;
 
 export type TGradientEffectKind = (typeof GRADIENT_EFFECTS)[number];
@@ -184,6 +194,18 @@ const GradientLampSchema = z.object({
 
 export type TGradientLamp = z.output<typeof GradientLampSchema>;
 
+/** The most places one effect is at: a list all the same, for one that's at several some day. */
+export const MOST_EFFECT_PLACES = 1;
+
+/** Where on the picture an effect is, for one that's somewhere: what's sharp, or where rays come from. */
+const EffectPlaceSchema = z.object({
+	id: ItemIdSchema,
+	x: place.default(0),
+	y: place.default(0),
+});
+
+export type TEffectPlace = z.output<typeof EffectPlaceSchema>;
+
 const GradientEffectSchema = z.object({
 	id: ItemIdSchema,
 	kind: z.enum(GRADIENT_EFFECTS),
@@ -201,19 +223,59 @@ const GradientEffectSchema = z.object({
 		.default(""),
 	/** What it's lit by, for one with lamps. */
 	lamps: z.array(GradientLampSchema).max(MOST_LAMPS).refine(hasOwnIds, OWN_IDS).default([]),
+	/** What else there is to set on it: each effect says what that is (`gradientEffects.ts`). */
+	trait: share(0.5),
+	places: z.array(EffectPlaceSchema).max(MOST_EFFECT_PLACES).refine(hasOwnIds, OWN_IDS).default([]),
+	/** Whether what's sharp is all along a line through its place. */
+	isLine: z.boolean().default(false),
 });
 
 export type TGradientEffect = z.output<typeof GradientEffectSchema>;
+
+/**
+ * How a second shape meets the gradient's own.
+ * It lies over it, is under it as a form is under cloth, throws its light on it, or melts into it.
+ */
+export const MEETINGS = ["over", "under", "light", "melt"] as const;
+
+export type TMeeting = (typeof MEETINGS)[number];
+
+/** The most shapes a gradient has beside its own. */
+export const MOST_MORE_SHAPES = 1;
+
+/** Another shape in the same picture, which goes along with all that's done to the first. */
+const SecondShapeSchema = z.object({
+	id: ItemIdSchema,
+	shape: z.enum(GRADIENT_SHAPES).default("mercury"),
+	seed: z.number().int().min(0).max(1e9).default(1),
+	/** How large it is and which way up, against the first. */
+	size: z.number().min(0.25).max(4).default(1),
+	turn: z.number().min(-180).max(180).default(0),
+	meets: z.enum(MEETINGS).default("over"),
+	/** How much of it there is; at none it's the first shape alone. */
+	amount: share(0.6),
+});
+
+export type TSecondShape = z.output<typeof SecondShapeSchema>;
 
 /** What a gradient looks like, whatever its size. */
 const LOOK = {
 	shape: z.enum(GRADIENT_SHAPES).default("drape"),
 	seed: z.number().int().min(0).max(1e9).default(1),
 	colors: z.array(GradientColorSchema).min(2).max(MOST_COLORS).refine(hasOwnIds, OWN_IDS),
+	/** The shapes in the picture beside its own. */
+	moreShapes: z
+		.array(SecondShapeSchema)
+		.max(MOST_MORE_SHAPES)
+		.refine(hasOwnIds, OWN_IDS)
+		.default([]),
 	/** Where the colors of a mesh are; with none they're laid out by the seed. */
 	spots: z.array(GradientSpotSchema).max(MOST_SPOTS).refine(hasOwnIds, OWN_IDS).default([]),
-	/** How one color becomes the next: evenly to the eye, as light does, or with hardly a blend. */
-	blend: z.enum(["even", "light", "crisp"]).default("even"),
+	/**
+	 * How one color becomes the next: evenly to the eye, as light does, or with hardly a blend.
+	 * Or by the hues between them, so far ones never go gray in the middle.
+	 */
+	blend: z.enum(["even", "light", "crisp", "rich"]).default("even"),
 	/** The view of it: how large, which way up, and how far it was moved. */
 	size: z.number().min(0.25).max(4).default(1),
 	turn: z.number().min(-180).max(180).default(0),

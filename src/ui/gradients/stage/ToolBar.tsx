@@ -5,6 +5,9 @@ import type { TGradientTool } from "#/editor/gradients/bends";
 
 import { Button, IconButton } from "../../kit";
 import { FileInput } from "../FileInput";
+import { ROAM_ABOUT } from "../roam/useRoam";
+import { RoomButton } from "../song/RoomButton";
+import type { TRoomInHand } from "../song/useRoom";
 
 import styles from "./ToolBar.module.css";
 
@@ -33,9 +36,12 @@ interface IToolBarProps {
 	isPlaying: boolean;
 	onPlay: () => void;
 	onFullScreen: () => void;
+	/** Has it go on into others over the whole screen. */
+	onRoam: () => void;
 	/** Takes a song for the picture to move to. */
 	onSong: (file: File) => void;
 	isOpeningSong: boolean;
+	room: TRoomInHand;
 	/** What lies over the tools: the song in hand, and what a ribbon is made of. */
 	over: ReactNode;
 	/** Said over the tools until the picture was first taken hold of. */
@@ -54,8 +60,10 @@ export const ToolBar = ({
 	isPlaying,
 	onPlay,
 	onFullScreen,
+	onRoam,
 	onSong,
 	isOpeningSong,
+	room,
 	over,
 	hint,
 }: IToolBarProps) => {
@@ -129,12 +137,16 @@ export const ToolBar = ({
 
 					<FileInput ref={songs} accept="audio/*" onFile={onSong} />
 
+					<RoomButton room={room} />
+
 					<IconButton
 						icon="maximize"
 						label="Full screen"
 						shortcut={formatForDisplay("F")}
 						onClick={onFullScreen}
 					/>
+
+					<IconButton icon="endless" label="Roam" about={ROAM_ABOUT} onClick={onRoam} />
 				</span>
 			</div>
 		</div>
