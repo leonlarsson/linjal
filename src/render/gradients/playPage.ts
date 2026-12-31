@@ -34,6 +34,8 @@ export interface IPlayedGradient {
 	finish: string;
 	side: number;
 	loopSeconds: number;
+	/** How often everything sways there and back in that. */
+	sways: number;
 	/** Whether the picture is needed blurred. */
 	blurs: boolean;
 	/** What works out how near each part is, for one with depth. */
@@ -428,7 +430,7 @@ export const playPage = (
 		// A still one has its trail made of earlier moments, one after another.
 		const isPast = trail > 0 && calm.matches && gathered > 0;
 		const time = isPast ? (((present - backOf(gathered, trail)) % 1) + 1) % 1 : present;
-		const turn = time * Math.PI * 2;
+		const turn = time * Math.PI * 2 * played.sways;
 		const { which, by: far } = alongOf(time, all.length);
 		const next = (which + 1) % all.length;
 		drawBent(stepsAt(time, which, far, now), width, height);

@@ -22,6 +22,13 @@ const MIXED = [
 
 export const countInLoop = ({ others }: TGradient) => others.length + 1;
 
+/**
+ * How often everything sways there and back while a loop goes round.
+ * One with several is longer, and would hardly move if it swayed only once.
+ */
+export const swaysOf = (gradient: TGradient) =>
+	Math.max(Math.round(countInLoop(gradient) * 0.75), 1);
+
 /** All of a loop, from the one in hand on, each as a gradient of its own. */
 export const allInLoop = (gradient: TGradient): TGradient[] => {
 	const { width, height, loopSeconds, others } = gradient;
