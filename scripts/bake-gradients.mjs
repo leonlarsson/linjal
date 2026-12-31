@@ -56,7 +56,9 @@ for (const { to, ...one } of work) {
 		const { gradient } = READY_GRADIENTS.find((one) => one.id === id);
 		const engine = gradientStudio();
 		await bringPatternMaps(gradient, { width, height });
-		engine.draw(gradient, { width, height, looks: 16, waits: true });
+		// A trail is made of all the looks there are.
+		const looks = gradient.effects.some(({ kind }) => kind === "trails") ? 160 : 16;
+		engine.draw(gradient, { width, height, looks, waits: true });
 
 		// A large one is most of what the start page loads.
 		return engine.canvas.toDataURL("image/webp", width > 1000 ? 0.62 : 0.82);
