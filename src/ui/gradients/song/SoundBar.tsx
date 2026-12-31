@@ -1,5 +1,6 @@
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 
+import { RoomBar } from "./RoomBar";
 import { SongBar } from "./SongBar";
 import type { TSoundInHand } from "./useSound";
 
@@ -12,9 +13,17 @@ interface ISoundBarProps {
 	onGoTo: () => void;
 }
 
-/** What the gradient moves to, over a gradient that has the whole screen, gone while no hand is about. */
+/** What the gradient moves to, if it moves to a sound: the room, or the song in hand. */
+export const SoundBar = ({ sound, gradient, isPlaying, onGoTo }: ISoundBarProps) =>
+	sound.room.isInHand ? (
+		<RoomBar sound={sound} gradient={gradient} />
+	) : (
+		<SongBar sound={sound} gradient={gradient} isPlaying={isPlaying} onGoTo={onGoTo} />
+	);
+
+/** The same over a gradient that has the whole screen, gone while no hand is about. */
 export const SoundInFull = ({ isAwake, ...bar }: ISoundBarProps & { isAwake: boolean }) => (
 	<div className={styles.full} data-awake={isAwake || undefined}>
-		<SongBar {...bar} />
+		<SoundBar {...bar} />
 	</div>
 );

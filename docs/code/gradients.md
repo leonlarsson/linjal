@@ -327,7 +327,20 @@ Low sounds make it larger and lighter, high ones give it a film of color, and it
 Each beat swells it somewhere and sends a wave out from there. Those are steps of a bend no hand can make (`RIPPLE`), after all the others.
 Beats says which part of the sound those are taken from (`BEAT_SOURCES`), and Strength how much all of it does; a film goes by both.
 A video of it has the song's sound, in whichever of AAC and Opus the browser can write.
-The screen stays on as it plays (`lib/keepScreenOn.ts`).
+
+### To the room
+
+Where: `doc/gradients/gradientRoom.ts`, `render/gradients/room.ts`, `ui/gradients/song/useRoom.ts`, `RoomBar.tsx`.
+
+The microphone does to a gradient all that a song does (`movedBy()`), without knowing what comes next.
+`createRoomEar()` hears it a few samples at a time, as each frame asks for what's new, through the same filters a song goes through.
+- **Loud and quiet:** each part is turned up or down by how loud and how quiet it was in the last eight seconds. What's steady, as a fan is, hardly moves it, and one clap changes nothing.
+- **Beats** are told as soon as they're sure, half as hard as the hardest lately at least, so someone who speaks doesn't send out a wave with each syllable. Their waves are softer than a song's.
+- **Its loop** isn't at a time of the sound's but goes on faster or slower (`speed`): slowly in silence, and never with a jump.
+
+It's on only while it plays: Pause, another page and a page out of sight turn it off at once, and Play turns it on again. What was heard last then dies away (`isSettling`).
+Nothing of it is kept, so there's no sound to export: a picture is as it's seen just then, and a video is of the loop.
+One song or the room is followed at a time (`useSound.ts`), and a song waits while the room is. The screen stays on as either plays (`lib/keepScreenOn.ts`).
 
 ### Saved ones
 

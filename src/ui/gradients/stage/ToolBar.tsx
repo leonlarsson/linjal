@@ -36,6 +36,8 @@ interface IToolBarProps {
 	/** Takes a song for the picture to move to. */
 	onSong: (file: File) => void;
 	isOpeningSong: boolean;
+	/** The microphone: whether it's in hand, and why it can't be. */
+	room: { isInHand: boolean; why?: string; onToggle: () => void };
 	/** What lies over the tools: the song in hand, and what a ribbon is made of. */
 	over: ReactNode;
 	/** Said over the tools until the picture was first taken hold of. */
@@ -56,6 +58,7 @@ export const ToolBar = ({
 	onFullScreen,
 	onSong,
 	isOpeningSong,
+	room,
 	over,
 	hint,
 }: IToolBarProps) => {
@@ -128,6 +131,15 @@ export const ToolBar = ({
 					/>
 
 					<FileInput ref={songs} accept="audio/*" onFile={onSong} />
+
+					<IconButton
+						icon="microphone"
+						label="Listen to the room"
+						isActive={room.isInHand}
+						disabled={room.why !== undefined}
+						about={room.why}
+						onClick={room.onToggle}
+					/>
 
 					<IconButton
 						icon="maximize"

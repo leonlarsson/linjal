@@ -28,6 +28,7 @@ import { singleKeysWork } from "#/editor/keeping/preferences";
 import { arrivedAt, startHistory } from "#/editor/patterns/pictureHistory";
 import { forgetHash } from "#/lib/forgetHash";
 import type { TLiveGradient } from "#/render/gradients/liveGradient";
+import { canListen } from "#/render/gradients/room";
 
 import { AboutDialog } from "../dialogs/AboutDialog";
 import { PageButton, Toaster, TooltipProvider, useDialogInFront } from "../kit";
@@ -42,8 +43,7 @@ import { CANNOT_DRAW } from "./cannotDraw";
 import { GradientBar } from "./GradientBar";
 import { GradientTop } from "./GradientTop";
 import type { TGradientShelf } from "./shelves/shelves";
-import { SongBar } from "./song/SongBar";
-import { SoundInFull } from "./song/SoundBar";
+import { SoundBar, SoundInFull } from "./song/SoundBar";
 import { useSound } from "./song/useSound";
 import { FullScreenBar } from "./stage/FullScreenBar";
 import { GradientStage } from "./stage/GradientStage";
@@ -172,7 +172,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	const [lamp, setLamp] = useState<string | null>(null);
 	const [isPlaying, setIsPlaying] = useState(false);
 	const sound = useSound(isPlaying, setIsPlaying);
-	const { song } = sound;
+	const { room: listened, song } = sound;
 	const [shelf, setShelf] = useState<TGradientShelf | null>(null);
 	const [showsVariations, setShowsVariations] = useState(false);
 	const [isAboutOpen, setIsAboutOpen] = useState(false);
@@ -346,7 +346,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 		{ enabled: !hasDialog && !showsVariations, conflictBehavior: "allow" },
 	);
 	const { isDropping, dropHandlers } = usePictureDrop(gradient, setPicture, (file) => {
-		void song.take(file);
+		void sound.takeSong(file);
 	});
 	const isAsLinked =
 		linked !== null && gradientToLink(atHour(linked, hour)) === gradientToLink(gradient);
@@ -424,7 +424,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 								onLamp={setLamp}
 								showsLamps={shelf === "effects"}
 								isPlaying={isPlaying}
-								hear={song.hear}
+								hear={sound.hear}
 								// A hand is on one of them, so the loop can't go on to the next, nor a color sway from it.
 								onHeld={() => (!isAlone || tool === "place") && setIsPlaying(false)}
 								onRefused={() => setIsRefused(true)}
@@ -484,8 +484,13 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 										isPlaying={isPlaying}
 										onPlay={togglePlaying}
 										onFullScreen={enter}
-										onSong={(file) => void song.take(file)}
+										onSong={(file) => void sound.takeSong(file)}
 										isOpeningSong={song.isOpening}
+										room={{
+											isInHand: listened.isInHand,
+											why: canListen() ? undefined : "This browser can't listen",
+											onToggle: listened.isInHand ? listened.leave : listened.listen,
+										}}
 										over={
 											<>
 												{tool === "draw" && (
@@ -501,7 +506,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 													/>
 												)}
 
-												<SongBar {...soundBar} />
+												<SoundBar {...soundBar} />
 											</>
 										}
 										hint={hint}
