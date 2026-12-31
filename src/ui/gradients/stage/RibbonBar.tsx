@@ -2,6 +2,7 @@ import { rampStops } from "#/doc/gradients/gradientRamp";
 import { MOST_LETTERS, MOST_RIBBONS, type TGradient } from "#/doc/gradients/gradientSchema";
 import { writes } from "#/doc/gradients/gradientWords";
 import { RIBBON_WIDTH, type TCloth, withRibbon, written } from "#/editor/gradients/ribbons";
+import { GRADIENTS_CAN_HAVE_TEXT } from "#/lib/app";
 
 import { SliderField, TextField } from "../../kit";
 
@@ -56,14 +57,16 @@ export const RibbonBar = ({
 	return (
 		<OverTools label="Ribbon">
 			<div className={styles.fields}>
-				<TextField
-					label="Text"
-					value={ribbon?.text ?? ""}
-					maxLength={MOST_LETTERS}
-					disabled={isFull}
-					onType={write}
-					onChange={write}
-				/>
+				{GRADIENTS_CAN_HAVE_TEXT && (
+					<TextField
+						label="Text"
+						value={ribbon?.text ?? ""}
+						maxLength={MOST_LETTERS}
+						disabled={isFull}
+						onType={write}
+						onChange={write}
+					/>
+				)}
 
 				<SliderField
 					label="Width"

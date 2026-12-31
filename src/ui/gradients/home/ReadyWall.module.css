@@ -23,6 +23,14 @@
 	font-size: 16px;
 }
 
+.search {
+	display: flex;
+	flex: 0 1 280px;
+	align-self: center;
+	min-width: 0;
+	margin-left: auto;
+}
+
 .shapes {
 	--bar-control-font: 14px;
 
@@ -43,8 +51,7 @@
 }
 
 /* Now and then one is as large as four, so there's something to rest on. */
-.tiles:not([data-few], [data-loops]) > li:nth-child(14n + 1),
-.tiles:not([data-few], [data-loops]) > li:nth-child(14n + 10) {
+.tiles > li[data-large] {
 	grid-row: span 2;
 	grid-column: span 2;
 }
@@ -52,6 +59,12 @@
 .tiles[data-loops] {
 	margin-top: 22px;
 	grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.more {
+	display: flex;
+	justify-content: center;
+	margin-top: 28px;
 }
 
 /* The next one's own room at the top is enough between two of them. */
@@ -109,6 +122,16 @@
 @media (max-width: 760px) {
 	.wall {
 		padding: 40px var(--edge) 96px;
+	}
+
+	.search {
+		flex-basis: 100%;
+		margin-top: 8px;
+	}
+
+	/* A phone zooms in on what's typed in, if it's any smaller. */
+	.search input {
+		font-size: 16px;
 	}
 
 	.shapes {

@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { gradientToLink } from "#/editor/gradients/gradientLink";
+import { GRADIENTS_CAN_BE_SHARED } from "#/lib/app";
 import type { ISeenNow } from "#/render/gradients/liveGradient";
 
 import { PatternBar } from "../patterns/PatternBar";
@@ -46,6 +47,7 @@ export const GradientTop = ({
 			undo={steps}
 			copyLink={{
 				isDone: isCopied,
+				disabledReason: GRADIENTS_CAN_BE_SHARED ? undefined : "Not available yet",
 				onClick: () =>
 					void copyAddress(
 						`/gradients/editor#${gradientToLink(gradient)}`,

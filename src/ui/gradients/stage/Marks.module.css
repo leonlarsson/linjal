@@ -68,7 +68,7 @@
 .place::before,
 .grip::before {
 	position: absolute;
-	inset: 7px;
+	inset: 5px;
 	box-sizing: border-box;
 	border: 2px solid #ffffff;
 	border-radius: var(--radius-pill);
@@ -77,8 +77,12 @@
 	content: "";
 }
 
+.place:hover::before {
+	inset: 3px;
+}
+
 .place[aria-pressed="true"]::before {
-	inset: 5px;
+	inset: 3px;
 	background: var(--own, var(--accent));
 }
 

@@ -1,4 +1,7 @@
+import { hasDepth, isLit } from "#/doc/gradients/gradientGaze";
+import { allInLoop } from "#/doc/gradients/gradientLoop";
 import type { TGradient, TGradientShape } from "#/doc/gradients/gradientSchema";
+import { trailOf } from "#/doc/gradients/gradientTrails";
 
 import { BEND } from "./bendShader";
 import { finishOf, finishPartsOf } from "./finishShader";
@@ -45,6 +48,25 @@ export const finishFor = (gradient: TGradient): TFinish => {
 	const { hasPattern, hasDepth } = finishPartsOf(gradient);
 
 	return `finish${hasPattern ? "+pattern" : ""}${hasDepth ? "+depth" : ""}`;
+};
+
+/** Everything that's drawn with as a gradient's loop goes round. */
+export const partsFor = (gradient: TGradient): TPart[] => {
+	const all = allInLoop(gradient);
+	const parts: [part: TPart, isNeeded: (one: TGradient) => boolean][] = [
+		["bend", ({ bends }) => bends.length > 0],
+		["ribbons", ({ ribbons }) => ribbons.length > 0],
+		["near", hasDepth],
+		["lamps", isLit],
+		["trail", (one) => trailOf(one) > 0],
+		["trailed", (one) => trailOf(one) > 0],
+	];
+
+	return [
+		finishFor(gradient),
+		...new Set(all.map(({ shape }) => shape)),
+		...parts.flatMap(([part, isNeeded]) => (all.some(isNeeded) ? [part] : [])),
+	];
 };
 
 const sourceOf = (part: TPart) => {

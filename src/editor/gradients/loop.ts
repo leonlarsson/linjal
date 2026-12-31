@@ -19,7 +19,7 @@ const loopOf = (row: TGradient[], place: number, loopSeconds: number): TGradient
 };
 
 /** How long each has in a loop made of several at once, in seconds. */
-const SECONDS_EACH = 6;
+const SECONDS_EACH = 9;
 
 /** Some gradients as one loop, the first of them in hand. */
 export const loopThrough = (gradients: TGradient[]) =>

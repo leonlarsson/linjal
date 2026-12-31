@@ -29,14 +29,21 @@
 	gap: 6px;
 }
 
-/* Held upright (`useStackedLayout()`): what's pressed most lowest, under a thumb. */
+/*
+ * Held upright (`useStackedLayout()`): what opens a shelf lowest, where it stays as one comes out.
+ * The shelf takes the place of the throws, which go beside the name as icons.
+ */
 @media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
 	.bar {
 		--title-size: 22px;
 
 		grid-template-columns: minmax(0, 1fr);
-		gap: 4px;
-		padding: 6px 16px calc(14px + env(safe-area-inset-bottom));
+		gap: 4px 8px;
+		padding: 6px 16px calc(10px + env(safe-area-inset-bottom));
+	}
+
+	.bar[data-open] {
+		grid-template-columns: minmax(0, 1fr) auto;
 	}
 
 	.name {
@@ -46,7 +53,9 @@
 	.shelves {
 		--bar-control-height: 38px;
 
-		margin: 0 -10px 4px;
+		grid-row: 3;
+		grid-column: 1 / -1;
+		margin: 4px -10px 0;
 		justify-content: space-between;
 	}
 
@@ -54,6 +63,16 @@
 		grid-template-columns: 1fr 1fr 1.24fr;
 		justify-content: stretch;
 		gap: 8px;
+		height: var(--throws-height);
+	}
+
+	/* In the row of the name. */
+	.bar[data-open] .throws {
+		--bar-control-height: 40px;
+
+		grid-template-columns: repeat(3, 44px);
+		align-items: center;
+		gap: 6px;
 	}
 }
 

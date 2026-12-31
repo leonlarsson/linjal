@@ -11,7 +11,13 @@
 	grid-template-columns: minmax(0, 1fr);
 }
 
+/* The settings no wider than they are beside a picture. */
+.panel[data-set] > :last-child {
+	width: min(100%, 360px);
+}
+
 .preview {
+	position: relative;
 	display: grid;
 	place-items: center;
 	height: 240px;

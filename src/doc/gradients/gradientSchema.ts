@@ -122,7 +122,7 @@ const GradientRibbonSchema = z.object({
 	/** What it writes along its way; without, it's a plain ribbon. */
 	text: z.string().max(MOST_LETTERS).default(""),
 	/** Half of how wide it is where it lies flat. */
-	width: z.number().min(0.02).max(1).default(0.17),
+	width: z.number().min(0.03).max(1).default(0.17),
 	/** Which color it mostly is: where on the way from dark to light. */
 	tone: share(0.5),
 	/** How much it turns over along its way. */

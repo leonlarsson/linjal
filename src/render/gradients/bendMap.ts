@@ -5,7 +5,7 @@ import type { IReadyProgram } from "./programs";
 import { takeProgram } from "./tell";
 
 /** The most places the bends are worked out for: between those it's as good as straight. */
-const MOST_BENT = 600_000;
+const MOST_BENT = 1_600_000;
 const MOST_STILL_BENT = 4_000_000;
 const MOST_FILE_BENT = 12_000_000;
 
@@ -14,6 +14,8 @@ interface IBendMapAsked {
 	height: number;
 	/** How large the shape is drawn against the picture. */
 	fineness: number;
+	/** Whether it moves, so it may be worked out anew for every frame. */
+	isQuick: boolean;
 	isFile: boolean;
 	/** How far off its place it's looked at, in pixels. */
 	nudge: [x: number, y: number];
@@ -32,11 +34,11 @@ export const createBendMap = (
 	/** Works it out in the texture unit 5, wherever it isn't known; hands back its size. */
 	return (
 		now: Float32Array<ArrayBuffer>,
-		{ width, height, fineness, isFile, nudge }: IBendMapAsked,
+		{ width, height, fineness, isQuick, isFile, nudge }: IBendMapAsked,
 		buffer: WebGLFramebuffer,
 		program: IReadyProgram,
 	): [wide: number, high: number] => {
-		const most = isFile ? MOST_FILE_BENT : fineness < 1 ? MOST_BENT * fineness : MOST_STILL_BENT;
+		const most = isFile ? MOST_FILE_BENT : isQuick ? MOST_BENT * fineness : MOST_STILL_BENT;
 		const by = Math.min(fineness, Math.sqrt(most / (width * height)));
 		const [wide, high] = [width, height].map((side) => Math.max(Math.round(side * by), 2));
 		const asked = [wide, high, width / height, ...nudge].join();

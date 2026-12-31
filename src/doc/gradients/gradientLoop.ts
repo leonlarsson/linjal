@@ -22,6 +22,13 @@ const MIXED = [
 
 export const countInLoop = ({ others }: TGradient) => others.length + 1;
 
+/**
+ * How often everything sways there and back while a loop goes round.
+ * One with several is longer, and would hardly move if it swayed only once.
+ */
+export const swaysOf = (gradient: TGradient) =>
+	Math.max(Math.round(countInLoop(gradient) * 0.75), 1);
+
 /** All of a loop, from the one in hand on, each as a gradient of its own. */
 export const allInLoop = (gradient: TGradient): TGradient[] => {
 	const { width, height, loopSeconds, others } = gradient;
@@ -38,6 +45,12 @@ export const allInLoop = (gradient: TGradient): TGradient[] => {
 		})),
 	];
 };
+
+/** The same loop with what was done to the one in hand done to all of it. */
+export const bentAlike = (gradient: TGradient): TGradient => ({
+	...gradient,
+	others: gradient.others.map((one) => ({ ...one, bends: gradient.bends })),
+});
 
 /**
  * Which one of a loop it is at a share of the way round, and how far that has become the next.
@@ -156,7 +169,14 @@ export const stepsAt = (gradient: TGradient, time: number, { from, to, by }: TMo
 		return before;
 	}
 
-	const [left, come] = [stepsUpTo(before, 1 - by), stepsUpTo(bendSteps(to.bends), by)];
+	const after = bendSteps(to.bends);
+
+	// What was done to both of them stays as it is.
+	if (before.length === after.length && before.every((value, i) => value === after[i])) {
+		return before;
+	}
+
+	const [left, come] = [stepsUpTo(before, 1 - by), stepsUpTo(after, by)];
 	const steps = new Float32Array(left.length + come.length);
 	steps.set(left);
 	steps.set(come, left.length);
