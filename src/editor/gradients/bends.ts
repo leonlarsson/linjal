@@ -1,3 +1,5 @@
+import { nearestOnSegment } from "#/doc/geometry/bezier";
+import { wayOf } from "#/doc/gradients/gradientBends";
 import {
 	FARTHEST_PLACE,
 	MOST_BENDS,
@@ -99,6 +101,22 @@ export const takenHold = (
 };
 
 /** With one of its bends changed, as far as each part of it goes. */
+/** The one of what was placed that's nearest to a spot, by any part of its way; none farther than `most`. */
+export const bendNear = ({ bends }: TGradient, spot: TVec, most: number) => {
+	const near = bends.map((bend) => {
+		const way = wayOf(bend);
+		const away = way.slice(1).map((end, i) => nearestOnSegment(way[i], end, spot).distance);
+
+		return { bend, far: Math.min(...away) };
+	});
+
+	// Of two as near, the last one placed lies over the other.
+	return near.reduceRight<(typeof near)[number] | null>(
+		(best, one) => (one.far < (best?.far ?? most) ? one : best),
+		null,
+	)?.bend;
+};
+
 export const withBend = (
 	gradient: TGradient,
 	id: string,
@@ -246,7 +264,7 @@ export const movedWhole = (
 			...ribbon,
 			path: ribbon.path.map(moved),
 			// What writes is as wide as its letters are large, which grow along.
-			width: writes(ribbon) ? ribbon.width : thousandths(clamp(ribbon.width * grown, 0.02, 1)),
+			width: writes(ribbon) ? ribbon.width : thousandths(clamp(ribbon.width * grown, REACH.min, 1)),
 		})),
 	};
 };

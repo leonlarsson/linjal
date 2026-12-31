@@ -43,9 +43,18 @@ describe("a ribbon that writes", () => {
 	it("is a plain one with nothing to write", () => {
 		const [ribbon] = writing(" ");
 		expect(strokesOf([ribbon])).toEqual([
-			{ path: ribbon.path, isClosed: false, width: ribbon.width, of: 0 },
+			{ path: ribbon.path, isClosed: false, width: ribbon.width, isFine: false, of: 0 },
 		]);
 		expect(letterSizeOf(ribbon)).toBe(0);
+	});
+
+	it("is a plain one with only letters there are none of", () => {
+		for (const text of ["😀", "привет", "~"]) {
+			const [ribbon] = writing(text);
+			expect(strokesOf([ribbon]), text).toMatchObject([{ path: ribbon.path }]);
+		}
+
+		expect(strokesOf(writing("hi 😀"))).toHaveLength(2);
 	});
 
 	it("has letters as much larger as its way is longer", () => {
@@ -97,14 +106,13 @@ describe("a ribbon that writes", () => {
 	});
 
 	it("leaves room for all there can be", () => {
-		const ribbons = writing(
-			"quizzing & jumping ".repeat(3).slice(0, MOST_LETTERS),
-			{},
-			MOST_RIBBONS,
-		);
-		const { rows, count, lengths } = ribbonPlaces(strokesOf(ribbons), MOST_PLACES, wovenOrder);
-		expect(count).toBeLessThan(MOST_PLACES);
-		expect(rows.every(Number.isFinite)).toBe(true);
-		expect(lengths).toHaveLength(MOST_RIBBONS);
+		// The last is made of the most strokes there can be, with two dots over each letter.
+		for (const text of ["quizzing & jumping ".repeat(3), "ä".repeat(MOST_LETTERS)]) {
+			const strokes = strokesOf(writing(text.slice(0, MOST_LETTERS), {}, MOST_RIBBONS));
+			const { rows, count, lengths } = ribbonPlaces(strokes, MOST_PLACES, wovenOrder);
+			expect(count + strokes.length).toBeLessThanOrEqual(MOST_PLACES);
+			expect(rows.every(Number.isFinite)).toBe(true);
+			expect(lengths).toHaveLength(MOST_RIBBONS);
+		}
 	});
 });

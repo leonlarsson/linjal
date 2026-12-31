@@ -82,8 +82,9 @@ const goesOf = (text: string) => {
 	return { goes, wide: at };
 };
 
-/** Whether a ribbon writes something, or is a plain one. */
-export const writes = ({ text }: TGradientRibbon) => text.trim() !== "";
+/** Whether a ribbon writes something: with none of the letters there are, it's a plain one. */
+export const writes = ({ text }: Pick<TGradientRibbon, "text">) =>
+	[...text.toLowerCase().normalize("NFC")].some((sign) => letterOf(sign) !== null);
 
 /** Where a pen turns right back it goes round a little, or a ribbon would fold there. */
 const turnedRound = (places: TVec[]) =>
@@ -190,16 +191,20 @@ const written = (ribbon: TGradientRibbon): Omit<IRibbonStroke, "of">[] => {
 		}),
 		isClosed: false,
 		width: Math.min(ribbon.width * THICKNESS, MOST_THICK) * size,
+		isFine: true,
 	}));
 };
 
 /** The strokes ribbons are drawn in: one for each, or as many as a pen takes for what it writes. */
 export const strokesOf = (ribbons: TGradientRibbon[]): IRibbonStroke[] =>
 	ribbons.flatMap((ribbon, of) =>
-		(writes(ribbon) ? written(ribbon) : [ribbon]).map(({ path, isClosed, width }) => ({
-			path,
-			isClosed,
-			width,
-			of,
-		})),
+		(writes(ribbon) ? written(ribbon) : [{ ...ribbon, isFine: false }]).map(
+			({ path, isClosed, width, isFine }) => ({
+				path,
+				isClosed,
+				width,
+				isFine,
+				of,
+			}),
+		),
 	);

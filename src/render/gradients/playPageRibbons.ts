@@ -56,7 +56,7 @@ export const pageRibbons = (
 	program: WebGLProgram,
 	{ placesOf, along, orderOf, drawnOf }: IRibbonParts,
 ) => {
-	const most = 1024;
+	const most = 2048;
 	/** The ribbons whose places the card has, what had been done to the picture then, and how they lie. */
 	let known: {
 		ribbons: IPlayedRibbons;

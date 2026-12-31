@@ -1,6 +1,6 @@
 import { bendSteps } from "#/doc/gradients/gradientBends";
 import { isLit } from "#/doc/gradients/gradientGaze";
-import { allInLoop, gradientBetween, zooms } from "#/doc/gradients/gradientLoop";
+import { allInLoop, gradientBetween, swaysOf, zooms } from "#/doc/gradients/gradientLoop";
 import { rampOf } from "#/doc/gradients/gradientRamp";
 import { areSameRibbons, MOST_PLACES, ribbonPlaces } from "#/doc/gradients/gradientRibbons";
 import type { TGradient, TGradientRibbon } from "#/doc/gradients/gradientSchema";
@@ -104,6 +104,7 @@ export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptio
 		finish: finishOf(parts),
 		side: LATTICE_SIDE,
 		loopSeconds: gradient.loopSeconds,
+		sways: swaysOf(gradient),
 		blurs: all.some(needsBlur),
 		near: parts.hasDepth ? NEAR : null,
 		lamps: all.some(isLit) ? LAMPS : null,

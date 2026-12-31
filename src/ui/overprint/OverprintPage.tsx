@@ -4,7 +4,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { docOfOverprint, framesRound, savedSizeOf, type TOverprint } from "#/doc/print/overprint";
 import { notifyUnreadableLink } from "#/editor/asking/toasts";
-import { unlessTyping } from "#/editor/asking/typing";
 import { openOnArrival, readKeptSoon } from "#/editor/keeping/persistence";
 import { inksSaidOf } from "#/editor/overprint/inks";
 import { nameOfOverprint } from "#/editor/overprint/offeredPrints";
@@ -30,6 +29,7 @@ import { Toaster, TooltipProvider, Unseen, useDialogInFront } from "../kit";
 import { PatternBar } from "../patterns/PatternBar";
 import { useHistoryOf } from "../patterns/usePictureHistory";
 import { useCopiedAddress } from "../shell/useCopiedAddress";
+import { useUndoKeys } from "../shell/useUndoKeys";
 
 import { PrintExportMenu } from "./PrintExportMenu";
 import { PrintLabel } from "./PrintLabel";
@@ -231,8 +231,6 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 		onUndo: atTable(undo),
 		onRedo: atTable(redo),
 	};
-	const undoKey = unlessTyping(undoButtons.onUndo);
-	const redoKey = unlessTyping(undoButtons.onRedo);
 	const isAllHeld = held.length > 0 && held.length === print.inks.length;
 	const another = atTable(() => {
 		setPicture(next);
@@ -289,18 +287,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 			options: { enabled: hasKeys && !isOnTable, meta: { name: "Back to the table" } },
 		},
 	]);
-	useHotkeys(
-		[
-			{ hotkey: "Mod+Z", ...undoKey, options: { ...undoKey.options, meta: { name: "Undo" } } },
-			{
-				hotkey: "Mod+Shift+Z",
-				...redoKey,
-				options: { ...redoKey.options, meta: { name: "Redo" } },
-			},
-			{ hotkey: "Mod+Y", ...redoKey, options: { ...redoKey.options, meta: { name: "Redo" } } },
-		],
-		{ enabled: hasKeys },
-	);
+	useUndoKeys(undoButtons.onUndo, undoButtons.onRedo, hasKeys);
 
 	const { copyAddress, isCopied } = useCopiedAddress();
 	const isAsLinked = linked !== null && overprintToLink(linked) === overprintToLink(print);

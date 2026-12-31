@@ -64,6 +64,8 @@ interface IGradientStageProps {
 	isPlaying: boolean;
 	/** What a song makes of it just now, for one that moves to a song. */
 	hear?: ((gradient: TGradient) => IHeard) | null;
+	/** The loop it goes on through as it plays, which hands change all of at once. */
+	loopOf?: ((gradient: TGradient) => TGradient) | null;
 	/** A hand is on it. */
 	onHeld?: () => void;
 	/** On a page that scrolls: only to be pulled, with no marks, and the wheel is the page's. */
@@ -94,6 +96,7 @@ export const GradientStage = ({
 	showsLamps = false,
 	isPlaying,
 	hear = null,
+	loopOf = null,
 	onHeld,
 	isBare = false,
 	hasMarks = !isBare,
@@ -145,7 +148,10 @@ export const GradientStage = ({
 		};
 	}, []);
 	useEffect(() => live.current?.resize(box.width, box.height), [box.width, box.height]);
-	useEffect(() => live.current?.show(draft ? wholeOf(draft) : whole), [draft, whole]);
+	useEffect(() => {
+		const now = draft ? wholeOf(draft) : whole;
+		live.current?.show(loopOf?.(now) ?? now, loopOf !== null);
+	}, [draft, whole, loopOf]);
 	useEffect(() => live.current?.hold(isHeld), [isHeld]);
 	useEffect(() => live.current?.play(isPlaying), [isPlaying]);
 	useEffect(() => live.current?.hear(isPlacing ? null : hear), [hear, isPlacing]);
@@ -323,7 +329,7 @@ export const GradientStage = ({
 			turning.current = null;
 			setDraft(null);
 		}
-	}, [gradient]);
+	}, [whole]);
 	const wheel = (event: WheelEvent) => {
 		const from = turning.current?.made ?? gradient;
 
