@@ -21,6 +21,8 @@ interface IGradientTopProps {
 	gradient: TGradient;
 	seenNow: () => ISeenNow;
 	song?: TSongInHand;
+	/** What it was before. */
+	past: TGradient[];
 	steps: IUndoButtonsProps;
 	back: { isThere: boolean; onBack: () => void } | null;
 	onAbout: () => void;
@@ -31,6 +33,7 @@ export const GradientTop = ({
 	gradient,
 	seenNow,
 	song,
+	past,
 	steps,
 	back,
 	onAbout,
@@ -79,7 +82,7 @@ export const GradientTop = ({
 					onClick: () => void openInPatterns(),
 				}}
 				exportMenu={(look) => (
-					<GradientExport gradient={gradient} seenNow={seenNow} song={song} {...look} />
+					<GradientExport gradient={gradient} seenNow={seenNow} song={song} past={past} {...look} />
 				)}
 				more={
 					GRADIENTS_CAN_BE_SHARED && (

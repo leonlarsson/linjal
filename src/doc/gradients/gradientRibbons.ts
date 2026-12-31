@@ -380,10 +380,28 @@ export const areSameRibbons = (one: TGradientRibbon[], other: TGradientRibbon[])
 export interface IRibbonsNow {
 	ribbons: TGradientRibbon[];
 	seen: number;
+	/** How many of them, from the first on, are there whole all the same. */
+	kept?: number;
 }
 
-export const ribbonsAt = (gradient: TGradient, time: number, arrived = 1): IRibbonsNow => {
+/** In a loop that builds up, those that two of it begin with stay while one becomes the other. */
+export const ribbonsAt = (
+	gradient: TGradient,
+	time: number,
+	arrived = 1,
+	buildsUp = false,
+): IRibbonsNow => {
 	const { from, to, by } = momentAt(gradient, time);
+
+	if (buildsUp && to) {
+		const isLonger = to.ribbons.length > from.ribbons.length;
+		const [some, all] = isLonger ? [from.ribbons, to.ribbons] : [to.ribbons, from.ribbons];
+
+		if (areSameRibbons(some, all.slice(0, some.length))) {
+			return { ribbons: all, seen: isLonger ? by : 1 - by, kept: some.length };
+		}
+	}
+
 	const areSame = to !== null && areSameRibbons(from.ribbons, to.ribbons);
 	const rewind = gradient.others.length > 0 ? 0 : gradient.rewind;
 	const seen = ribbonsDrawn(time, by, rewind, areSame) * arrived;

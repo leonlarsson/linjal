@@ -1,7 +1,7 @@
 import { mixColors } from "#/lib/color";
 import { lerp, turnBetween } from "#/lib/math";
 
-import { bendSteps, rewoundShare, stepsUpTo } from "./gradientBends";
+import { bendSteps, rewoundShare, STEP_NUMBERS, stepsUpTo } from "./gradientBends";
 import type { TGradient, TGradientEffect, TGradientLamp } from "./gradientSchema";
 
 /** The settings halfway between two are halfway themselves. */
@@ -169,8 +169,24 @@ export const zoomedAt = (size: number, zoom: number, time: number) => {
 export const zooms = ({ zoom, others }: Pick<TGradient, "zoom" | "others">) =>
 	zoom !== 0 && others.length === 0;
 
-/** What was done to the picture by hand, as much of it as there is at a moment of the loop. */
-export const stepsAt = (gradient: TGradient, time: number, { from, to, by }: TMoment) => {
+/** How many numbers two begin with alike, by whole steps. */
+const sharedBy = (one: Float32Array, other: Float32Array) => {
+	const ends = one.findIndex((value, i) => value !== other[i]);
+	const shared = ends < 0 ? one.length : ends;
+
+	return shared - (shared % STEP_NUMBERS);
+};
+
+/**
+ * What was done to the picture by hand, as much of it as there is at a moment of the loop.
+ * In one that builds up, what was done to both of two stays while one becomes the other.
+ */
+export const stepsAt = (
+	gradient: TGradient,
+	time: number,
+	{ from, to, by }: TMoment,
+	buildsUp = false,
+) => {
 	if (countInLoop(gradient) === 1) {
 		return stepsUpTo(bendSteps(gradient.bends), rewoundShare(gradient.rewind, time));
 	}
@@ -188,10 +204,13 @@ export const stepsAt = (gradient: TGradient, time: number, { from, to, by }: TMo
 		return before;
 	}
 
-	const [left, come] = [stepsUpTo(before, 1 - by), stepsUpTo(after, by)];
-	const steps = new Float32Array(left.length + come.length);
-	steps.set(left);
-	steps.set(come, left.length);
+	const kept = buildsUp ? sharedBy(before, after) : 0;
+	const left = stepsUpTo(before.slice(kept), 1 - by);
+	const come = stepsUpTo(after.slice(kept), by);
+	const steps = new Float32Array(kept + left.length + come.length);
+	steps.set(before.subarray(0, kept));
+	steps.set(left, kept);
+	steps.set(come, kept + left.length);
 
 	return steps;
 };

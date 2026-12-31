@@ -48,6 +48,8 @@ export interface IGradientView {
 	gaze?: TGaze;
 	/** What a song does to it just now, after all that hands did, as `bendSteps()` has it. */
 	swells?: number[];
+	/** Whether each of its loop is the one before with more done to it: what two have alike then stays. */
+	buildsUp?: boolean;
 	/** How much of the way from the colors last drawn to these it goes, 0 to 1. */
 	colorsBy?: number;
 }
@@ -368,7 +370,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				programOf(finishFor({ ...now, others: [] }), false);
 			const near = hasDepth(now) ? programOf("near", waits) : null;
 			const lamps = isLit(now) ? programOf("lamps", waits) : null;
-			const laid = ribbonsAt(gradient, time, ribbonsCome ? arrived : 1);
+			const laid = ribbonsAt(gradient, time, ribbonsCome ? arrived : 1, view.buildsUp);
 			const ribbons = laid.ribbons.length > 0 ? programOf("ribbons", waits) : null;
 			const added = trail > 0 ? programOf("trail", waits) : null;
 			const trailed = trail > 0 ? programOf("trailed", waits) : null;
@@ -402,7 +404,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			const sways = swaysOf(gradient);
 			const span = since === undefined ? 0 : mod(time - since, 1);
 			const stepsOf = (at: number, moment: TMoment) =>
-				withSwells(stepsAt(gradient, at, moment), view.swells ?? []);
+				withSwells(stepsAt(gradient, at, moment, view.buildsUp), view.swells ?? []);
 			const size = { ...view, width, height };
 			/** Draws the shape as it is at a moment, and says how far it's come out of the one before. */
 			const drawMoment = (at: number, nudge: TVec, share: number, isFirst: boolean) => {

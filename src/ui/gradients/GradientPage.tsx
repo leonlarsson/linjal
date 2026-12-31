@@ -362,6 +362,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 						gradient={gradient}
 						seenNow={() => live.current?.seenNow() ?? { time: 0, heard: null }}
 						song={song}
+						past={past}
 						steps={{ canUndo: !!undoneTo, canRedo: !!redoneTo, onUndo: undo, onRedo: redo }}
 						back={linked && { isThere: isAsLinked, onBack: () => setPicture(linked) }}
 						onAbout={() => setIsAboutOpen(true)}

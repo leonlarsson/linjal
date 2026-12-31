@@ -12,6 +12,8 @@ interface IGradientExportProps {
 	gradient: TGradient;
 	seenNow: () => ISeenNow;
 	song?: TSongInHand;
+	/** What it was before, for a time lapse. */
+	past?: TGradient[];
 	isCompact?: boolean;
 	variant?: "secondary" | "soft";
 	size?: "md" | "xl";
@@ -22,6 +24,7 @@ export const GradientExport = ({
 	gradient,
 	seenNow,
 	song,
+	past,
 	isCompact,
 	variant,
 	size,
@@ -41,6 +44,7 @@ export const GradientExport = ({
 					gradient={gradient}
 					seen={seen}
 					song={song}
+					past={past}
 					choices={choices}
 					onChoose={setChoices}
 					onClose={() => setSeen(null)}

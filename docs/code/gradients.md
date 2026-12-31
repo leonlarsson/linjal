@@ -359,6 +359,9 @@ Where: `ui/gradients/export/`, `render/gradients/gradientFiles.ts`, `render/grad
   Each frame is drawn by `gradientFilm.ts`, for the file and for the preview in the dialog alike (`FilmPreview.tsx`), which plays over and over.
   Highest quality keeps the grain, which the steps under it smooth away.
   A GIF has only 256 colors, and a whisper of grain hides the steps between them.
+- **Time lapse:** a video or a GIF of how it was made, from the steps there are to undo (`editor/gradients/timeLapse.ts`), since the last time another gradient came in its place.
+  Those are one long loop with each at rest, and in a loop that builds up (`buildsUp`) what two of them have alike stays while the rest is done.
+  The last of them gives way to the gradient itself, which plays for the end of the film.
 - **Web page:** one file with the shaders in it that plays the gradient (`playPage.ts`, with what it needs of the rest in `playPageParts.ts`), or the same as code to paste into a page of one's own (`gradientCode()`).
   Whoever looks at it stirs it with the cursor, if that's chosen, and it settles again.
   It isn't drawn while it's out of sight, and stands still for those who asked for less motion.

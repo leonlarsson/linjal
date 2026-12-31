@@ -553,6 +553,23 @@ test("a gradient is exported at the size and quality that's chosen", async ({ pa
 	await expect(dialog).toHaveCount(0);
 });
 
+test("a time lapse can be exported once something was done to a gradient", async ({ page }) => {
+	await page.goto("/gradients/editor#koi-pond");
+	const showing = async () => {
+		await page.getByRole("button", { name: "Export" }).click();
+		await page.getByRole("tab", { name: "Video" }).click();
+		await page.getByRole("combobox", { name: "Shows" }).click();
+	};
+	await showing();
+	await expect(page.getByRole("option", { name: /^Time lapse/ })).toBeDisabled();
+	await page.keyboard.press("Escape");
+	await page.getByRole("button", { name: "Cancel" }).click();
+	await page.getByRole("button", { name: "Recolor" }).click();
+	await showing();
+	await page.getByRole("option", { name: "Time lapse" }).click();
+	await expect(page.getByText("720 frames at 60 fps, 12 s")).toBeVisible();
+});
+
 test("the preview of a video and of a GIF plays, and stops when it's paused", async ({ page }) => {
 	await page.goto("/gradients/editor#lilac-hills");
 	await page.getByRole("button", { name: "Export", exact: true }).click();
