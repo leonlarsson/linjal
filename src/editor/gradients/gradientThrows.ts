@@ -21,6 +21,8 @@ const MARBLED = 0.3;
 const PATTERNED = 0.2;
 /** How often one that isn't has depth. */
 const DEEP = 0.4;
+/** How often one goes into itself as it plays, or now and then out of itself. */
+const ZOOMING = 0.35;
 /** How often one that isn't deep is lit by two lamps. */
 const LIT = 0.25;
 
@@ -139,6 +141,8 @@ export const anotherGradient = (
 				)
 			: [];
 
+	const zoom =
+		chance() < ZOOMING ? round(lerp(0.25, 0.7, chance()), 2) * (chance() < 0.75 ? 1 : -1) : 0;
 	const made = GradientSchema.parse({
 		width,
 		height,
@@ -146,6 +150,7 @@ export const anotherGradient = (
 		...settings,
 		bends,
 		rewind: bends.length > 0 ? 1 : 0,
+		zoom,
 	});
 
 	if (bends.length === 0 && chance() < PATTERNED) {

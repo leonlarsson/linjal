@@ -85,6 +85,16 @@ Both shapes are drawn from that, and the lighter of them counts for more in each
 Another one taken in hand is no step of undo, and the picture flows there round the loop.
 Whatever changes the one in hand brings a loop that's paused halfway back to it.
 
+### Into itself
+
+Where: `zoomedAt()` in `doc/gradients/gradientLoop.ts`, `openedAt()` in `render/gradients/shapes/common.ts`.
+
+One that zooms grows as it plays while the same comes up inside it, and at the loop's end that's as large as the first was.
+Both are drawn, and the shape writes beside its color how much of the inner one is seen at a place, which `lookedUp()` goes by.
+So it opens from the middle outward, along with whatever was stretched.
+What stays in its place is the shape's `heart()`: a flower's middle, what a shell winds round, or else where the picture was moved to.
+Below nothing it goes the other way. In a loop of several it's left out, since that goes on to the next.
+
 ### Through a pattern
 
 Where: `render/gradients/patternMap.ts`, `editor/gradients/patternOfGradient.ts`.

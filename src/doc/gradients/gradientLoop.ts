@@ -128,6 +128,23 @@ export const gradientBetween = (from: TGradient, to: TGradient, by: number): TGr
 	effects: effectsBetween(from.effects, to.effects, by),
 });
 
+/**
+ * The two sizes one that zooms is drawn at, and how far the second has opened up inside the first.
+ * While the first goes past, the same comes up from its heart, and at the end that's as the first began.
+ * It names nothing outside itself: a web page a gradient is saved as holds this function as it is.
+ */
+export const zoomedAt = (size: number, zoom: number, time: number) => {
+	const times = 1 + Math.abs(zoom) * 3;
+	const opened = zoom < 0 ? 1 - time : time;
+	const outer = size * times ** opened;
+
+	return { outer, inner: outer / times, opened };
+};
+
+/** Whether it goes into itself as it plays: one by itself, since a loop of several goes on to the next. */
+export const zooms = ({ zoom, others }: Pick<TGradient, "zoom" | "others">) =>
+	zoom !== 0 && others.length === 0;
+
 /** What was done to the picture by hand, as much of it as there is at a moment of the loop. */
 export const stepsAt = (gradient: TGradient, time: number, { from, to, by }: TMoment) => {
 	if (countInLoop(gradient) === 1) {

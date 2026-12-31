@@ -197,6 +197,8 @@ const LOOK = {
 	sway: share(0.5),
 	/** How much of what hands did is taken back halfway through the loop, and done again by its end. */
 	rewind: share(0),
+	/** How far it goes into itself as it plays, or below nothing out of itself. */
+	zoom: z.number().min(-1).max(1).default(0),
 };
 
 export const GradientSchema = z.object({

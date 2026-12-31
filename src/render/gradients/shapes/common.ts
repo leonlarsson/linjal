@@ -23,6 +23,9 @@ uniform vec2 nudge;
 uniform vec2 shift;
 uniform float size;
 uniform vec2 heading;
+/** How much larger one that zooms is by now, as a share of that; and how far it's opened inside another. */
+uniform float gone;
+uniform float opened;
 uniform float seed;
 /** How far round the loop it is, as an angle. */
 uniform float turn;
@@ -141,7 +144,23 @@ const MOST_LOOKS = 10;
 export const MAIN = `
 vec3 seen(vec2 q) {
 	vec2 p = (q - shift) / size;
-	return max(shape(vec2(heading.x * p.x + heading.y * p.y, heading.x * p.y - heading.y * p.x)), 0.0);
+	p = vec2(heading.x * p.x + heading.y * p.y, heading.x * p.y - heading.y * p.x);
+	// One that zooms stays where it is at its heart.
+	return max(shape(gone == 0.0 ? p : p + gone * heart()), 0.0);
+}
+
+/** How much of it is seen at a place, for one that opens up inside another. */
+float openedAt(vec2 q) {
+	if (opened < 0.0) {
+		return 1.0;
+	}
+	vec2 h = heart() * size * (1.0 - gone);
+	vec2 middle = shift + vec2(heading.x * h.x - heading.y * h.y, heading.y * h.x + heading.x * h.y);
+	vec2 corner = 0.5 * whole / unit;
+	float nearest = length(max(abs(middle) - corner, 0.0));
+	float farthest = length(abs(middle) + corner);
+	float far = (length(q - middle) - nearest) / (farthest - nearest);
+	return smoothstep(0.0, 1.0, (opened * 1.6 - far) / 0.6);
 }
 
 bool isDrop(vec2 place) {
@@ -155,7 +174,8 @@ vec3 dropped(vec2 place) {
 
 void main() {
 	if (bentSize.x < 1.0) {
-		color = vec4(seen((gl_FragCoord.xy + nudge - 0.5 * whole) / unit), 1.0);
+		vec2 q = (gl_FragCoord.xy + nudge - 0.5 * whole) / unit;
+		color = vec4(seen(q), openedAt(q));
 		return;
 	}
 	vec2 p = gl_FragCoord.xy / whole * bentSize - 0.5;
@@ -188,5 +208,5 @@ void main() {
 	for (int n = 0; n < looks; n++) {
 		sum += seen(q + way * ((float(n) + 0.5) / float(looks) - 0.5));
 	}
-	color = vec4(drops + open * sum / float(looks), 1.0);
+	color = vec4(drops + open * sum / float(looks), openedAt(q));
 }`;

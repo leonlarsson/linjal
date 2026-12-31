@@ -18,8 +18,9 @@ uniform vec4 depth;
 out vec4 near;
 
 float nearness(vec2 at, float level) {
-	vec3 now = textureLod(scene, at, level).rgb;
-	vec3 seen = arrived < 1.0 ? mix(textureLod(before, at, level).rgb, now, arrived) : now;
+	vec4 come = textureLod(scene, at, level);
+	float share = arrived * come.a;
+	vec3 seen = share > 0.999 ? come.rgb : mix(textureLod(before, at, level).rgb, come.rgb, share);
 	float l = sqrt(clamp(dot(seen, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0));
 	return depth.x > 0.0 ? l : 1.0 - l;
 }

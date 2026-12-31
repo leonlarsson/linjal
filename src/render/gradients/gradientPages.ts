@@ -1,6 +1,12 @@
 import { bendSteps, stepsUpTo } from "#/doc/gradients/gradientBends";
 import { gazeAt, gazeOfTilt, isLit } from "#/doc/gradients/gradientGaze";
-import { allInLoop, alongLoop, gradientBetween } from "#/doc/gradients/gradientLoop";
+import {
+	allInLoop,
+	alongLoop,
+	gradientBetween,
+	zoomedAt,
+	zooms,
+} from "#/doc/gradients/gradientLoop";
 import { rampOf } from "#/doc/gradients/gradientRamp";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 
@@ -67,6 +73,7 @@ export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptio
 		cover: COVER,
 		bend: BEND,
 		rewind: gradient.rewind,
+		zoom: zooms(gradient) ? gradient.zoom : 0,
 		stirReach: isStirred ? VISITOR_REACH : 0,
 		shapes: shapes.map(shaderOf),
 		finish: finishOf(parts),
@@ -98,8 +105,9 @@ const stepsOf = ${stepsUpTo.toString()};
 const alongOf = ${alongLoop.toString()};
 const gazeOf = ${gazeAt.toString()};
 const tiltedTo = ${gazeOfTilt.toString()};
+const zoomOf = ${zoomedAt.toString()};
 const play = ${playPage.toString()};
-play(document.currentScript.previousElementSibling, gradient, latticeOf, stepsOf, alongOf, gazeOf, tiltedTo);
+play(document.currentScript.previousElementSibling, gradient, latticeOf, stepsOf, alongOf, gazeOf, tiltedTo, zoomOf);
 })();
 </script>`;
 };

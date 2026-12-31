@@ -9,7 +9,7 @@ import {
 	stepsUpTo,
 } from "#/doc/gradients/gradientBends";
 import { gazeAt, gazeOfTilt, looksDeep } from "#/doc/gradients/gradientGaze";
-import { gradientBetween, momentAt, stepsAt } from "#/doc/gradients/gradientLoop";
+import { gradientBetween, momentAt, stepsAt, zoomedAt, zooms } from "#/doc/gradients/gradientLoop";
 import { meshOf } from "#/doc/gradients/gradientOfPicture";
 import { colorAt, rampPixels } from "#/doc/gradients/gradientRamp";
 import {
@@ -486,5 +486,20 @@ describe("a gradient's lamps", () => {
 		const [halfThere] = lampsOf(gradientBetween(lit, moved, 0.5));
 		expect(halfOut).toEqual({ ...lamp, brightness: lamp.brightness / 2 });
 		expect(halfThere.x).toBeCloseTo(lamp.x + 0.5);
+	});
+});
+
+describe("a gradient that zooms", () => {
+	it("ends with the inner one as large as the first began, both ways", () => {
+		expect(zoomedAt(1.4, 0.5, 0)).toMatchObject({ outer: 1.4, opened: 0 });
+		expect(zoomedAt(1.4, 0.5, 1).inner).toBeCloseTo(1.4);
+		expect(zoomedAt(1.4, -0.5, 0).inner).toBeCloseTo(1.4);
+		expect(zoomedAt(1.4, -0.5, 1)).toMatchObject({ outer: 1.4, opened: 0 });
+	});
+
+	it("doesn't in a loop of several", () => {
+		const zooming = { ...READY_GRADIENTS[0].gradient, zoom: 0.5 };
+		expect(zooms(zooming)).toBe(true);
+		expect(zooms(loopThrough([zooming, zooming]))).toBe(false);
 	});
 });

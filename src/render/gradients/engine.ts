@@ -1,6 +1,13 @@
 import { MOST_STEPS, STEP_NUMBERS } from "#/doc/gradients/gradientBends";
 import { gazeAt, hasDepth, isLit, nearSizeOf, type TGaze } from "#/doc/gradients/gradientGaze";
-import { gradientBetween, momentAt, stepsAt, type TMoment } from "#/doc/gradients/gradientLoop";
+import {
+	gradientBetween,
+	momentAt,
+	stepsAt,
+	type TMoment,
+	zoomedAt,
+	zooms,
+} from "#/doc/gradients/gradientLoop";
 import { RAMP_LENGTH, rampOf } from "#/doc/gradients/gradientRamp";
 import type { TGradient, TGradientShape } from "#/doc/gradients/gradientSchema";
 import { unitsOf } from "#/doc/gradients/gradientUnits";
@@ -64,6 +71,14 @@ type TGl = WebGL2RenderingContext;
 interface IPicture {
 	texture: WebGLTexture;
 	size: string;
+}
+
+/** One shape to draw: into which picture, how large, and how far it's opened inside another. */
+interface IDrawing {
+	into: IPicture;
+	of: TGradient;
+	size?: number;
+	opened?: number;
 }
 
 /** Under another name, or the linter takes it for a hook. */
@@ -264,6 +279,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		{ program, places }: IReadyProgram,
 		bentSize: [wide: number, high: number],
 		look: number,
+		zoom: { gone: number; opened: number },
 	) => {
 		const held = partsNow();
 		const by = Math.min(
@@ -318,6 +334,8 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			unit: { by: 1, values: [unitsOf(wide, high)] },
 			turn: { by: 1, values: [time * TAU] },
 			nudge: { by: 2, values: nudgeOf(look) },
+			gone: { by: 1, values: [zoom.gone] },
+			opened: { by: 1, values: [zoom.opened] },
 		});
 
 		if (look > 0) {
@@ -485,18 +503,28 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				(to.shape === from.shape &&
 					to.seed === from.seed &&
 					(to.shape !== "mesh" || JSON.stringify(to.spots) === JSON.stringify(from.spots)));
-			const pictures = (
-				isOneShape
+			// Where its loop begins it's only itself.
+			const zoomed =
+				zooms(gradient) && time % 1 !== 0 ? zoomedAt(gradient.size, gradient.zoom, time) : null;
+			const pictures: IDrawing[] = zoomed
+				? [
+						{ into: leaving, of: from, size: zoomed.outer },
+						{ into: scene, of: from, size: zoomed.inner, opened: zoomed.opened },
+					]
+				: isOneShape
 					? [{ into: scene, of: from }]
 					: [
 							{ into: leaving, of: from },
 							{ into: scene, of: to },
-						]
-			).map(({ into, of: { shape, seed, colors, spots } }) => ({
-				into,
-				gradient: { ...now, shape, seed, colors, spots },
-				program: programOf(shape, !!view.waits),
-			}));
+						];
+			const drawings = pictures.map(
+				({ into, of: { shape, seed, colors, spots }, size = now.size, opened = -1 }) => ({
+					into,
+					gradient: { ...now, shape, seed, colors, spots, size },
+					zoom: { gone: 1 - now.size / size, opened },
+					program: programOf(shape, !!view.waits),
+				}),
+			);
 			const finish = programOf(finishFor(gradient), !!view.waits);
 			const near = hasDepth(now) ? programOf("near", !!view.waits) : null;
 			const lamps = isLit(now) ? programOf("lamps", !!view.waits) : null;
@@ -505,7 +533,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				!finish ||
 				(hasDepth(now) && !near) ||
 				(isLit(now) && !lamps) ||
-				pictures.some(({ program }) => !program)
+				drawings.some(({ program }) => !program)
 			) {
 				return false;
 			}
@@ -536,9 +564,10 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 					return false;
 				}
 
-				for (const { into, gradient: one, program } of pictures) {
+				for (const { into, gradient: one, zoom, program } of drawings) {
 					if (program) {
-						drawShape(into, one, moment, { ...view, width, height }, program, bentSize, look);
+						const size = { ...view, width, height };
+						drawShape(into, one, moment, size, program, bentSize, look, zoom);
 					}
 				}
 
@@ -546,15 +575,18 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				gl.flush();
 			}
 
-			const isLeaving = !isOneShape || (before !== null && arrived < 1);
+			const isBetween = zoomed !== null || !isOneShape;
+			const isLeaving = isBetween || (before !== null && arrived < 1);
+			// One that zooms says for each place how much of it is there yet.
+			const come = zoomed ? 1 : by;
 			drawFinish(
 				now,
 				{ ...view, width, height },
 				finish,
 				near,
 				lamps,
-				isLeaving ? (isOneShape ? before : leaving) : null,
-				isLeaving ? (isOneShape ? arrived : by) : 1,
+				isLeaving ? (isBetween ? leaving : before) : null,
+				isLeaving ? (isBetween ? come : arrived) : 1,
 			);
 
 			return true;

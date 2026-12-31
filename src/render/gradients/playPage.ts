@@ -1,6 +1,6 @@
 import type { stepsUpTo } from "#/doc/gradients/gradientBends";
 import type { gazeAt, gazeOfTilt } from "#/doc/gradients/gradientGaze";
-import type { alongLoop } from "#/doc/gradients/gradientLoop";
+import type { alongLoop, zoomedAt } from "#/doc/gradients/gradientLoop";
 
 import type { createLattice } from "./lattice";
 import type { IPackedMap } from "./patternMaps";
@@ -27,6 +27,8 @@ export interface IPlayedGradient {
 	cover: string;
 	bend: string;
 	rewind: number;
+	/** How far it goes into itself, or out; 0 where a loop goes on to another. */
+	zoom: number;
 	/** How far a visitor's cursor stirs it, in the picture's own units; 0 for not at all. */
 	stirReach: number;
 	shapes: string[];
@@ -55,6 +57,7 @@ export const playPage = (
 	alongOf: typeof alongLoop,
 	gazeOf: typeof gazeAt,
 	tiltedTo: typeof gazeOfTilt,
+	zoomOf: typeof zoomedAt,
 ) => {
 	const gl = canvas.getContext("webgl2", { alpha: false, antialias: false });
 
@@ -400,7 +403,11 @@ export const playPage = (
 			canvas.width = width;
 			canvas.height = height;
 
-			for (const unit of [2, ...(all.length > 1 ? [5] : []), ...(lamps ? [litPicture] : [])]) {
+			for (const unit of [
+				2,
+				...(all.length > 1 || played.zoom !== 0 ? [5] : []),
+				...(lamps ? [litPicture] : []),
+			]) {
 				gl.activeTexture(gl.TEXTURE0 + unit);
 				gl.texImage2D(
 					gl.TEXTURE_2D,
@@ -447,13 +454,17 @@ export const playPage = (
 		gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
 		gl.viewport(0, 0, wide, high);
 
+		const [own] = told.size.values;
+		const { outer, inner, opened } = zoomOf(own, played.zoom, time);
+
 		// On its way to the next there are two to draw, each with what's its own.
-		for (const [unit, one] of far > 0
+		// One that zooms is drawn twice too, the second as it opens up inside the first.
+		for (const [unit, one, scale, open] of far > 0 || played.zoom !== 0
 			? ([
-					[5, from],
-					[2, to],
+					[5, from, outer, -1],
+					[2, to, inner, played.zoom === 0 ? -1 : opened],
 				] as const)
-			: ([[2, from]] as const)) {
+			: ([[2, from, own, -1]] as const)) {
 			const { seed, stops, stopCount, spots, spotWays, spotCount } = one.shapeUniforms;
 			const shape = shapes[one.shape];
 			const into = textures[unit];
@@ -467,6 +478,9 @@ export const playPage = (
 				spots,
 				spotWays,
 				spotCount,
+				size: { by: 1, values: [scale] },
+				gone: { by: 1, values: [1 - own / scale] },
+				opened: { by: 1, values: [open] },
 				...sizeOf(wide, high),
 				turn: { by: 1, values: [turn] },
 			});
