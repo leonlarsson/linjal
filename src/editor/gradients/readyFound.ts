@@ -25,15 +25,27 @@ const LOOKS: {
 	effects?: TGradientEffectKind[];
 }[] = [
 	{ id: "cloth", name: "Cloth", word: "Silk", shapes: ["drape"] },
-	{ id: "metal", name: "Metal", word: "Liquid metal", shapes: ["mercury"] },
+	{ id: "metal", name: "Metal", word: "Metal", shapes: ["mercury", "gleam"] },
 	{ id: "paint", name: "Paint", word: "Liquid", shapes: ["ink"] },
 	{ id: "soft", name: "Soft", word: "Soft", shapes: ["mesh", "bloom", "fade"] },
-	{ id: "glow", name: "Glow", word: "Glowing", shapes: ["ember", "smoke"] },
+	{ id: "glow", name: "Glow", word: "Glowing", shapes: ["ember", "smoke", "ring"] },
 	{ id: "streaks", name: "Streaks", word: "Motion blur", effects: ["streaks"] },
-	{ id: "sky", name: "Sky", word: "Sky", shapes: ["orbit", "aurora", "shore"], effects: ["stars"] },
-	{ id: "hills", name: "Hills", word: "Layered", shapes: ["dunes", "haze"] },
+	{
+		id: "sky",
+		name: "Sky",
+		word: "Sky",
+		shapes: ["orbit", "aurora", "shore", "clouds"],
+		effects: ["stars"],
+	},
+	{ id: "hills", name: "Hills", word: "Layered", shapes: ["dunes", "haze", "sheets"] },
+	{
+		id: "stone",
+		name: "Stone and shell",
+		word: "Stone and shell",
+		shapes: ["strata", "nacre", "echo"],
+	},
 	{ id: "pleats", name: "Pleats", word: "Striped", shapes: ["pleats"] },
-	{ id: "strands", name: "Strands", word: "Flowing line", shapes: ["strands"] },
+	{ id: "strands", name: "Strands", word: "Flowing line", shapes: ["strands", "cords", "plume"] },
 	{ id: "light", name: "Light", word: "Light ray", shapes: ["sunburst", "beams"] },
 	{
 		id: "glass",

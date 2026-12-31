@@ -5,26 +5,35 @@ import { BEAMS } from "./beams";
 import { BLOOM } from "./bloom";
 import { BUBBLES } from "./bubbles";
 import { CARAFE } from "./carafe";
+import { CLOUDS } from "./clouds";
 import { COMMON, MAIN } from "./common";
+import { CORDS } from "./cords";
 import { CRYSTAL } from "./crystal";
 import { DRAPE } from "./drape";
 import { DUNES } from "./dunes";
+import { ECHO } from "./echo";
 import { EMBER } from "./ember";
 import { FADE } from "./fade";
+import { GLEAM } from "./gleam";
 import { HAZE } from "./haze";
 import { INK } from "./ink";
 import { MERCURY } from "./mercury";
 import { MESH } from "./mesh";
+import { NACRE } from "./nacre";
 import { ORBIT } from "./orbit";
 import { PEARLS } from "./pearls";
 import { PETALS } from "./petals";
 import { PLEATS } from "./pleats";
+import { PLUME } from "./plume";
 import { POOL } from "./pool";
 import { RELIEF } from "./relief";
+import { RING } from "./ring";
+import { SHEETS } from "./sheets";
 import { SHELL } from "./shell";
 import { SHORE } from "./shore";
 import { SMOKE } from "./smoke";
 import { STRANDS } from "./strands";
+import { STRATA } from "./strata";
 import { SUNBURST } from "./sunburst";
 import { TURBINE } from "./turbine";
 import { VEIL } from "./veil";
@@ -57,6 +66,15 @@ const SHAPES: Record<TGradientShape, string> = {
 	turbine: TURBINE,
 	sunburst: SUNBURST,
 	carafe: CARAFE,
+	sheets: SHEETS,
+	cords: CORDS,
+	clouds: CLOUDS,
+	ring: RING,
+	echo: ECHO,
+	strata: STRATA,
+	plume: PLUME,
+	gleam: GLEAM,
+	nacre: NACRE,
 };
 
 /** What stays in its place as a shape zooms, for one that has no middle of its own. */

@@ -45,7 +45,7 @@ import { changedBetweenGradients } from "./gradientInHand";
 import { GRADIENT_LINK_VERSION, gradientFromLink, gradientToLink } from "./gradientLink";
 import { GRADIENT_PATTERNS } from "./gradientPatterns";
 import { canLoseColor, turnedRound, widestGapIn, withColorAt, withoutColor } from "./gradientStops";
-import { anotherGradient, rearranged, recolored, withShape } from "./gradientThrows";
+import { anotherGradient, rearranged, recolored, thrownAgain, withShape } from "./gradientThrows";
 import { HERO_GRADIENTS, WALL_GRADIENTS } from "./heroes";
 import { heroOf, loopOfHeroes } from "./heroGradients";
 import { lampsOf, withAnotherLamp, withLamp, withoutLamp } from "./lamps";
@@ -172,6 +172,20 @@ describe("throwing a gradient", () => {
 			const picks = PICKED_THROWS[shape];
 			expect(picks.length, shape).toBeGreaterThan(9);
 			expect(new Set(picks).size, shape).toBe(picks.length);
+		}
+	});
+
+	it("keeps colors that go from blue straight to red off clouds and rock", () => {
+		const leaping = GRADIENT_PALETTES.filter(({ id }) =>
+			["signal", "primaries", "arcade"].includes(id),
+		).map(({ colors }) => colors[2]);
+		expect(leaping).toHaveLength(3);
+
+		for (let seed = 0; seed < 200; seed++) {
+			for (const shape of ["clouds", "strata"] as const) {
+				const { colors } = thrownAgain({ ...drape, shape }, seed);
+				expect(colors.some(({ color }) => leaping.includes(color))).toBe(false);
+			}
 		}
 	});
 
