@@ -1063,6 +1063,38 @@
 		]
 	},
 	{
+		"id": "stage-door-light",
+		"name": "Stage door light",
+		"shape": "fade",
+		"seed": 422621,
+		"size": 0.93,
+		"turn": -52,
+		"softness": 0.35,
+		"folds": 0.75,
+		"detail": 0.6,
+		"light": 0.7,
+		"grain": 0.07,
+		"colors": [
+			"#160a28 0",
+			"#5a2a78 0.2",
+			"#d0508a 0.4",
+			"#ff9a70 0.6",
+			"#ffe0a0 0.8",
+			"#fffbec 1"
+		],
+		"moreShapes": [
+			{
+				"id": "s1",
+				"meets": "light",
+				"amount": 0.8,
+				"shape": "lens",
+				"seed": 973029,
+				"size": 1.18,
+				"turn": 158
+			}
+		]
+	},
+	{
 		"id": "end-of-summer",
 		"name": "End of summer",
 		"shape": "clouds",
@@ -3478,6 +3510,38 @@
 			"#f9d56e 0.6",
 			"#ff9a5c 0.8",
 			"#ff5d73 1"
+		]
+	},
+	{
+		"id": "deep-end-light",
+		"name": "Deep end light",
+		"shape": "fade",
+		"seed": 907946,
+		"size": 1.04,
+		"turn": -142,
+		"softness": 0.4,
+		"folds": 0.75,
+		"detail": 0.5,
+		"light": 0.7,
+		"grain": 0.07,
+		"colors": [
+			"#03040f 0",
+			"#13206b 0.2",
+			"#2f62d8 0.4",
+			"#63c7e8 0.6",
+			"#ffd8b0 0.8",
+			"#fffaf0 1"
+		],
+		"moreShapes": [
+			{
+				"id": "s1",
+				"meets": "light",
+				"amount": 0.8,
+				"shape": "lens",
+				"seed": 903136,
+				"size": 0.84,
+				"turn": -24
+			}
 		]
 	},
 	{
@@ -6578,6 +6642,38 @@
 		]
 	},
 	{
+		"id": "blue-silk-bend",
+		"name": "Blue silk bend",
+		"shape": "fade",
+		"seed": 24351,
+		"size": 0.97,
+		"turn": 1,
+		"softness": 0.45,
+		"folds": 0.75,
+		"detail": 0.4,
+		"light": 0.7,
+		"grain": 0.07,
+		"colors": [
+			"#06021c 0",
+			"#1c1a90 0.2",
+			"#3f5cff 0.4",
+			"#a08cff 0.6",
+			"#ffb0d8 0.8",
+			"#fff2f0 1"
+		],
+		"moreShapes": [
+			{
+				"id": "s1",
+				"meets": "light",
+				"amount": 0.8,
+				"shape": "lens",
+				"seed": 935238,
+				"size": 0.84,
+				"turn": -163
+			}
+		]
+	},
+	{
 		"id": "candy-layers",
 		"name": "Candy layers",
 		"shape": "dunes",
@@ -8934,6 +9030,38 @@
 		]
 	},
 	{
+		"id": "amber-decanter",
+		"name": "Amber decanter",
+		"shape": "fade",
+		"seed": 938410,
+		"size": 0.79,
+		"turn": 170,
+		"softness": 0.4,
+		"folds": 0.65,
+		"detail": 0.6,
+		"light": 0.7,
+		"grain": 0.07,
+		"colors": [
+			"#0b0503 0",
+			"#4a1c0a 0.2",
+			"#b8501a 0.4",
+			"#f2a03c 0.6",
+			"#ffe09a 0.8",
+			"#fffbea 1"
+		],
+		"moreShapes": [
+			{
+				"id": "s1",
+				"meets": "light",
+				"amount": 0.8,
+				"shape": "lens",
+				"seed": 48592,
+				"size": 1.37,
+				"turn": -158
+			}
+		]
+	},
+	{
 		"id": "neon-river",
 		"name": "Neon river",
 		"shape": "strands",
@@ -11227,6 +11355,38 @@
 		]
 	},
 	{
+		"id": "silver-wake",
+		"name": "Silver wake",
+		"shape": "fade",
+		"seed": 422621,
+		"size": 0.93,
+		"turn": -52,
+		"softness": 0.35,
+		"folds": 0.85,
+		"detail": 0.4,
+		"light": 0.7,
+		"grain": 0.07,
+		"colors": [
+			"#020814 0",
+			"#083a6a 0.2",
+			"#1490b8 0.4",
+			"#7ae0d8 0.6",
+			"#e8f0c8 0.8",
+			"#fffef6 1"
+		],
+		"moreShapes": [
+			{
+				"id": "s1",
+				"meets": "light",
+				"amount": 0.8,
+				"shape": "lens",
+				"seed": 918709,
+				"size": 1.04,
+				"turn": 174
+			}
+		]
+	},
+	{
 		"id": "brown-sea",
 		"name": "Brown sea",
 		"shape": "shore",
@@ -13489,6 +13649,38 @@
 			"#f39a1f 0.649",
 			"#ffd873 0.828",
 			"#fff8e2 1"
+		]
+	},
+	{
+		"id": "rose-decanter",
+		"name": "Rose decanter",
+		"shape": "fade",
+		"seed": 956992,
+		"size": 0.87,
+		"turn": 9,
+		"softness": 0.35,
+		"folds": 0.55,
+		"detail": 0.5,
+		"light": 0.7,
+		"grain": 0.07,
+		"colors": [
+			"#38183c 0",
+			"#90406c 0.2",
+			"#e07880 0.4",
+			"#ffb090 0.6",
+			"#ffe0b0 0.8",
+			"#fffaea 1"
+		],
+		"moreShapes": [
+			{
+				"id": "s1",
+				"meets": "light",
+				"amount": 0.8,
+				"shape": "lens",
+				"seed": 51364,
+				"size": 0.99,
+				"turn": -18
+			}
 		]
 	},
 	{
@@ -15779,6 +15971,38 @@
 			"#ffc060 0.495",
 			"#fff0b0 0.747",
 			"#ffffff 1"
+		]
+	},
+	{
+		"id": "shell-lamp",
+		"name": "Shell lamp",
+		"shape": "fade",
+		"seed": 291204,
+		"size": 0.83,
+		"turn": 52,
+		"softness": 0.5,
+		"folds": 0.55,
+		"detail": 0.6,
+		"light": 0.7,
+		"grain": 0.07,
+		"colors": [
+			"#01060c 0",
+			"#0a2a40 0.2",
+			"#2a6a80 0.4",
+			"#90b8b0 0.6",
+			"#f0d8b8 0.8",
+			"#fffaf0 1"
+		],
+		"moreShapes": [
+			{
+				"id": "s1",
+				"meets": "light",
+				"amount": 0.8,
+				"shape": "lens",
+				"seed": 903821,
+				"size": 1.13,
+				"turn": 2
+			}
 		]
 	},
 	{

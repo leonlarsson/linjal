@@ -37,6 +37,7 @@ Each place in it holds the next one's direction too, so `noise()` looks up two p
 Every shape has to be quick without a graphics card too, where a branch saves nothing and only a loop that ends does:
 - **Numbers that are the same all over the picture** are worked out once (`shapes/known.ts`). `chance(4, 480)` and, in a loop, `chanceOf(i, 481, 6)` for one of six become a look at a list. A shape can also hand over what it makes of them, as Plume does.
 - **A shape with several things in it** goes from one that's seen to the next, in a small loop that only looks for it, and draws that one in the loop round it. Front to back, it stops where nothing behind is seen.
+- **Light that's thrown** (`shapes/lens.ts`) goes along some forty rays, and what falls between two of them is worked out at once, which keeps it smooth. Each of the three colors bends a little more than the last.
 - **Without a card** the lattice is in whole floats, which are quicker to look up there; on one, half floats are.
 
 `gradientStudio.ts` draws the small pictures, a few a frame.
