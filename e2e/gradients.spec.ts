@@ -213,6 +213,13 @@ test("a browser that can't draw gradients says so, and why what needs them is of
 	);
 });
 
+test("on a phone on its side the start page's title and buttons are in sight", async ({ page }) => {
+	await page.setViewportSize({ width: 844, height: 390 });
+	await page.goto("/gradients");
+	await expect(page.getByRole("heading", { name: "Gradients" })).toBeInViewport({ ratio: 1 });
+	await expect(page.getByRole("button", { name: "Open in editor" })).toBeInViewport({ ratio: 1 });
+});
+
 test("a gradient has the sky's colors at an hour, or goes on with the clock", async ({ page }) => {
 	await page.clock.install({ time: new Date("2026-06-01T12:00:00") });
 	await page.goto("/gradients/editor#koi-pond");

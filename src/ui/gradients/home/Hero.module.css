@@ -95,6 +95,21 @@
 	}
 }
 
+/* A phone on its side: the title and what's to press are in sight, under a lower picture. */
+@media (max-height: 480px) and (min-width: 761px) {
+	.hero {
+		min-height: 300px;
+	}
+
+	.words {
+		padding-block: 10px 12px;
+	}
+
+	.title {
+		font-size: 40px;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.live {
 		transition: none;
