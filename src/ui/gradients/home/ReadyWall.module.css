@@ -23,6 +23,14 @@
 	font-size: 16px;
 }
 
+.search {
+	display: flex;
+	flex: 0 1 280px;
+	align-self: center;
+	min-width: 0;
+	margin-left: auto;
+}
+
 .shapes {
 	--bar-control-font: 14px;
 
@@ -109,6 +117,16 @@
 @media (max-width: 760px) {
 	.wall {
 		padding: 40px var(--edge) 96px;
+	}
+
+	.search {
+		flex-basis: 100%;
+		margin-top: 8px;
+	}
+
+	/* A phone zooms in on what's typed in, if it's any smaller. */
+	.search input {
+		font-size: 16px;
 	}
 
 	.shapes {

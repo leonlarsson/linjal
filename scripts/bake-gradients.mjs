@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Writes the pictures of the ready-made gradients, and the link preview of their pages.
+ * Writes the pictures of the ready-made gradients, the link preview of their pages, and what each looks like.
  * Name some by their ids to bake only those, or `preview` for only that.
  * It needs the dev server.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
 const ROOT = new URL("../", import.meta.url).pathname;
@@ -27,6 +27,8 @@ const IN_PREVIEW = [
 	"night-market",
 	"model-village",
 ];
+
+const TONES = `${ROOT}src/editor/gradients/readyTones.json`;
 
 const browser = await chromium.launch();
 const page = await browser.newPage();
@@ -90,5 +92,45 @@ if (wanted.length === 0 || wanted.includes("preview")) {
 	}, IN_PREVIEW);
 	writeFileSync(`${ROOT}public/og-gradients.jpg`, bytesOf(preview));
 }
+
+// Which are dark, light and vivid is written down anew each time, whichever were baked.
+const seen = await page.evaluate(
+	async (pictures) => {
+		const canvas = new OffscreenCanvas(16, 10);
+		const context = canvas.getContext("2d", { willReadFrequently: true });
+		context.imageSmoothingQuality = "high";
+		const tones = [];
+
+		for (const [id, address] of pictures) {
+			const picture = await createImageBitmap(await (await fetch(address)).blob());
+			context.drawImage(picture, 0, 0, canvas.width, canvas.height);
+			const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+			let [light, vivid] = [0, 0];
+
+			for (let i = 0; i < data.length; i += 4) {
+				const [r, g, b] = data.subarray(i, i + 3);
+				light += 0.2126 * r + 0.7152 * g + 0.0722 * b;
+				vivid += Math.max(r, g, b) - Math.min(r, g, b);
+			}
+
+			const all = (data.length / 4) * 255;
+			tones.push({ id, light: light / all, vivid: vivid / all });
+		}
+
+		return tones;
+	},
+	ids.map((id) => {
+		const picture = readFileSync(`${PICTURES}/${id}.webp`).toString("base64");
+
+		return [id, `data:image/webp;base64,${picture}`];
+	}),
+);
+const idsWhere = (is) => seen.filter(is).map(({ id }) => id);
+const tones = {
+	dark: idsWhere(({ light }) => light < 0.28),
+	light: idsWhere(({ light }) => light > 0.62),
+	vivid: idsWhere(({ vivid }) => vivid > 0.42),
+};
+writeFileSync(TONES, `${JSON.stringify(tones, null, "\t")}\n`);
 
 await browser.close();

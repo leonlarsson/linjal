@@ -360,11 +360,20 @@ test("a gradient is saved and found again, and has the whole screen to itself", 
 	await saved.getByRole("link", { name: "Lilac hills" }).click();
 	await expect(picture).toBeVisible();
 	await page.getByRole("button", { name: /Lilac hills/ }).click();
-	await page.getByRole("button", { name: "Saved 1" }).click();
+	await page.getByRole("tab", { name: "Saved 1" }).click();
 	await page.getByRole("button", { name: "Remove Lilac hills" }).click();
-	await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeDisabled();
+	await expect(page.getByRole("tab", { name: "Saved", exact: true })).toBeDisabled();
 	await page.getByRole("button", { name: "Undo" }).last().click();
-	await expect(page.getByRole("button", { name: "Saved 1" })).toBeEnabled();
+	await expect(page.getByRole("tab", { name: "Saved 1" })).toBeEnabled();
+
+	await page.getByRole("tab", { name: "All" }).click();
+	const search = page.getByRole("textbox", { name: "Search the gradients" });
+	await search.fill("petals blue");
+	await expect(page.getByRole("button", { name: "Dahlia", exact: true })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Lilac hills", exact: true })).toBeHidden();
+	await search.fill("nothing like it");
+	await page.getByRole("button", { name: "Show all gradients" }).click();
+	await expect(page.getByRole("button", { name: "Lilac hills", exact: true })).toBeAttached();
 });
 
 /** A song of a few seconds with a beat twice a second, as a file. */

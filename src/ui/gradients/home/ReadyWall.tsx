@@ -1,13 +1,15 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
-import type { TGradient, TGradientEffectKind } from "#/doc/gradients/gradientSchema";
+import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { GRADIENT_SHAPE_LIST, gradientShapeOf } from "#/doc/gradients/gradientShapes";
+import { foundBy, READY_GROUPS, wordsOfReady } from "#/editor/gradients/readyFound";
 import { nameOfGradient, READY_GRADIENTS } from "#/editor/gradients/readyGradients";
 import { READY_LOOPS } from "#/editor/gradients/readyLoops";
 import { useSavedGradients } from "#/editor/gradients/savedGradients";
 
-import { Button } from "../../kit";
+import { Button, SearchField } from "../../kit";
+import { NoneFound } from "../../shell/NoneFound";
 import { LoopPicture } from "../LoopPicture";
 import { pictureOfReady } from "../readyPicture";
 import { SmallGradient } from "../SmallGradient";
@@ -77,15 +79,9 @@ export const LoopWall = () => (
 	</section>
 );
 
-const hasEffect = ({ effects }: TGradient, kind: TGradientEffectKind) =>
-	effects.some((effect) => effect.kind === kind);
-
 /** Which of them can be shown: all, those with something over them, or those of one shape. */
 const CHOICES: { id: string; name: string; has: (gradient: TGradient) => boolean }[] = [
-	{ id: "all", name: "All", has: () => true },
-	{ id: "ribbons", name: "Ribbons", has: ({ ribbons }) => ribbons.length > 0 },
-	{ id: "trails", name: "Trails", has: (gradient) => hasEffect(gradient, "trails") },
-	{ id: "patterns", name: "Patterns", has: (gradient) => hasEffect(gradient, "pattern") },
+	...READY_GROUPS,
 	...GRADIENT_SHAPE_LIST.map(({ id, name }) => ({
 		id,
 		name,
@@ -96,7 +92,9 @@ const CHOICES: { id: string; name: string; has: (gradient: TGradient) => boolean
 /** Every ready-made one, each a way into the editor with it. */
 export const ReadyWall = () => {
 	const [choice, setChoice] = useState(CHOICES[0]);
-	const shown = READY_GRADIENTS.filter(({ gradient }) => choice.has(gradient));
+	const [query, setQuery] = useState("");
+	const chosen = READY_GRADIENTS.filter(({ gradient }) => choice.has(gradient));
+	const shown = foundBy(chosen, wordsOfReady, query);
 
 	return (
 		<section className={styles.wall} aria-labelledby="ready">
@@ -106,10 +104,22 @@ export const ReadyWall = () => {
 				</h2>
 
 				<span className={styles.about}>{READY_GRADIENTS.length}</span>
+
+				<div className={styles.search}>
+					<SearchField
+						isBoxed
+						size="lg"
+						label="Search the gradients"
+						placeholder="Name, shape or color"
+						value={query}
+						note={`${shown.length} of ${chosen.length}`}
+						onChange={setQuery}
+					/>
+				</div>
 			</div>
 
 			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for a form's fields. */}
-			<div className={styles.shapes} role="group" aria-label="Kind">
+			<div className={styles.shapes} role="group" aria-label="Shape">
 				{CHOICES.map((one) => (
 					<Button
 						key={one.id}
@@ -142,6 +152,16 @@ export const ReadyWall = () => {
 					</li>
 				))}
 			</ul>
+
+			{shown.length === 0 && (
+				<NoneFound
+					things="gradients"
+					onShowAll={() => {
+						setQuery("");
+						setChoice(CHOICES[0]);
+					}}
+				/>
+			)}
 		</section>
 	);
 };

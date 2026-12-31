@@ -227,6 +227,15 @@ All that hands do, the keyboard does: Enter takes hold of the middle, the arrow 
 
 Every ready-made gradient (`readyGradients.json`) has an address, `/gradients/editor#<its id>`, and so has every ready-made loop through a few of them (`readyLoops.ts`).
 
+### Finding a ready-made one
+
+Where: `editor/gradients/readyFound.ts`, `ui/gradients/shelves/ReadyShelf.tsx`, `ui/gradients/home/ReadyWall.tsx`.
+
+A gradient is a shape with its colors and everything set on it; the shape is only what it's drawn as.
+The name in the editor opens the gradients, and Shape changes the shape of the one in hand.
+They're found by name, shape, color, what lies over them, and by dark, light or vivid.
+Those three are seen on the baked pictures and written to `readyTones.json` by `scripts/bake-gradients.mjs`, since the colors alone don't say which of them fills the picture.
+
 ### Randomize
 
 Where: `editor/gradients/gradientThrows.ts`, `pickedThrows.ts`.

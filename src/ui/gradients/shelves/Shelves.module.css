@@ -28,6 +28,40 @@
 	flex: none;
 }
 
+/* The gradients to go on from, under a line of their own that they scroll away beneath. */
+.picker {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.pickerHead {
+	--tab-height: 44px;
+	--tab-font: var(--text-bar);
+	--tab-line: transparent;
+
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	padding: 0 20px;
+	border-bottom: 1px solid var(--border);
+}
+
+/* The line under the open tab lies on the one under all of this. */
+.pickerTabs {
+	flex: 1;
+	min-width: 0;
+	margin-bottom: -1px;
+}
+
+.pickerSearch {
+	display: flex;
+	flex: 0 0 240px;
+	min-width: 0;
+}
+
 .blends {
 	width: 210px;
 	margin-right: 6px;
@@ -171,6 +205,30 @@
 @container shelf (max-width: 600px) {
 	.head {
 		padding: 10px 14px 0;
+	}
+
+	/* What there is to pick from under the search, the whole way across. */
+	.pickerHead {
+		--tab-height: 34px;
+
+		flex-wrap: wrap;
+		gap: 2px 8px;
+		padding: 8px 14px 0;
+	}
+
+	.pickerSearch {
+		flex: 1;
+	}
+
+	/* A phone zooms in on what's typed in, if it's any smaller. */
+	.pickerSearch input {
+		font-size: 16px;
+	}
+
+	.pickerTabs {
+		order: 1;
+		flex-basis: 100%;
+		margin: 0 -14px -1px;
 	}
 
 	.tiles {
