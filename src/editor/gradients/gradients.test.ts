@@ -46,7 +46,7 @@ import { GRADIENT_LINK_VERSION, gradientFromLink, gradientToLink } from "./gradi
 import { GRADIENT_PATTERNS } from "./gradientPatterns";
 import { canLoseColor, turnedRound, widestGapIn, withColorAt, withoutColor } from "./gradientStops";
 import { anotherGradient, rearranged, recolored, withShape } from "./gradientThrows";
-import { HERO_GRADIENTS, heroOf, WALL_GRADIENTS } from "./heroGradients";
+import { HERO_GRADIENTS, heroOf, loopOfHeroes, WALL_GRADIENTS } from "./heroGradients";
 import { lampsOf, withAnotherLamp, withLamp, withoutLamp } from "./lamps";
 import { inPlaceOf, loopThrough, rowOf, withAnother, withInHand, withoutInHand } from "./loop";
 import { broughtFrom, patternInColorsOf, patternSettingsOf } from "./patternOfGradient";
@@ -369,6 +369,19 @@ describe("a loop through several gradients", () => {
 		const { by, to } = momentAt(both, 0.25);
 		expect(by).toBeCloseTo(0.5);
 		expect(to?.seed).toBe(bent[1].gradient.seed);
+	});
+
+	it("keeps what was done to the start page's own as it goes on to the next", () => {
+		const [id] = HERO_GRADIENTS;
+		const taken = takenHold(heroOf(id).gradient, [0, 0], 0.4, "stir");
+		const pulled = withBend(taken.gradient, taken.id, { toX: 0.5, toY: 0.3 });
+		const loopOn = loopOfHeroes(pulled, id);
+		const steps = bendSteps(pulled.bends);
+		expect(steps.length).toBeGreaterThan(0);
+
+		for (const time of [0, 0.125, 0.25, 0.6]) {
+			expect(stepsAt(loopOn, time, momentAt(loopOn, time))).toEqual(steps);
+		}
 	});
 
 	it("is ready-made with every gradient it names", () => {

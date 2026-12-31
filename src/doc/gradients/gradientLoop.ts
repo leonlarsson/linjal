@@ -46,6 +46,12 @@ export const allInLoop = (gradient: TGradient): TGradient[] => {
 	];
 };
 
+/** The same loop with what was done to the one in hand done to all of it. */
+export const bentAlike = (gradient: TGradient): TGradient => ({
+	...gradient,
+	others: gradient.others.map((one) => ({ ...one, bends: gradient.bends })),
+});
+
 /**
  * Which one of a loop it is at a share of the way round, and how far that has become the next.
  * It names nothing outside itself: a web page a gradient is saved as holds this function as it is.
@@ -163,7 +169,14 @@ export const stepsAt = (gradient: TGradient, time: number, { from, to, by }: TMo
 		return before;
 	}
 
-	const [left, come] = [stepsUpTo(before, 1 - by), stepsUpTo(bendSteps(to.bends), by)];
+	const after = bendSteps(to.bends);
+
+	// What was done to both of them stays as it is.
+	if (before.length === after.length && before.every((value, i) => value === after[i])) {
+		return before;
+	}
+
+	const [left, come] = [stepsUpTo(before, 1 - by), stepsUpTo(after, by)];
 	const steps = new Float32Array(left.length + come.length);
 	steps.set(left);
 	steps.set(come, left.length);

@@ -286,14 +286,23 @@ export const playPage = (
 		unit: { by: 1, values: [Math.sqrt(w * h) / 2.6] },
 	});
 	const ownSteps = all.map(({ steps }) => new Float32Array(steps));
+	/** Whether the same was done to one and the next, which then stays as it is. */
+	const goesOnAlike = ownSteps.map(
+		(steps, i) => all.length > 1 && `${steps}` === `${ownSteps[(i + 1) % all.length]}`,
+	);
 	const isBent = ownSteps.some(({ length }) => length > 0);
 	/** Whether what was done to it changes as it plays. */
 	const isBending = isBent && (all.length > 1 || played.rewind > 0);
 	const stepsAt = (time: number, which: number, by: number, now: number) => {
-		const next = by > 0 ? stepsOf(ownSteps[(which + 1) % all.length], by) : [];
-		const rewound =
-			all.length > 1 ? by : played.rewind * (0.5 - 0.5 * Math.cos(time * Math.PI * 2));
-		const own = [...stepsOf(ownSteps[which], 1 - rewound), ...next];
+		const [these, those] = [ownSteps[which], ownSteps[(which + 1) % all.length]];
+		const isAlike = goesOnAlike[which];
+		const next = by > 0 && !isAlike ? stepsOf(those, by) : [];
+		const rewound = isAlike
+			? 0
+			: all.length > 1
+				? by
+				: played.rewind * (0.5 - 0.5 * Math.cos(time * Math.PI * 2));
+		const own = [...stepsOf(these, 1 - rewound), ...next];
 		const stirred = hands.stirs(now);
 		const steps = new Float32Array(own.length + stirred.length);
 		steps.set(own);

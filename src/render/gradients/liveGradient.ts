@@ -1,5 +1,5 @@
 import { gazeAt, looksDeep, type TGaze } from "#/doc/gradients/gradientGaze";
-import { countInLoop } from "#/doc/gradients/gradientLoop";
+import { bentAlike, countInLoop } from "#/doc/gradients/gradientLoop";
 import { areSameRibbons } from "#/doc/gradients/gradientRibbons";
 import { MOST_SPOTS, type TGradient, type TGradientSpot } from "#/doc/gradients/gradientSchema";
 import type { IHeard } from "#/doc/gradients/gradientSound";
@@ -123,6 +123,8 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 	let gaze: TGaze = [0, 0];
 	/** Whether a loop of several is on its way back to the one in hand, which is what hands change. */
 	let comesBack = false;
+	/** Whether hands change all of a loop at once: there's then no one of it to go back to. */
+	let isBentAsOne = false;
 	let arrived = 1;
 	let frame = 0;
 	let last = 0;
@@ -208,7 +210,8 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		arrived = prefersCalm() ? 1 : Math.min(arrived + ms / BECOMES_MS, 1);
 		const by = prefersCalm() ? 1 : 1 - Math.exp(-ms / GLIDE_MS);
 		const isThere = [glide(by), bends.goOn(ms, isHeld, by), arrived === 1].every(Boolean);
-		const seen = { ...(shown ?? target), bends: bends.now() };
+		const bent = { ...(shown ?? target), bends: bends.now() };
+		const seen = isBentAsOne ? bentAlike(bent) : bent;
 		const heard = isBesideSong ? null : hear?.(seen);
 		heardLast = heard ?? null;
 
@@ -312,14 +315,16 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 	canvas.addEventListener("webglcontextrestored", onBack);
 
 	return {
-		show: (gradient: TGradient) => {
+		/** Goes to a gradient; one that's bent as one has the same done to all of its loop. */
+		show: (gradient: TGradient, bentAsOne = false) => {
+			isBentAsOne = bentAsOne;
 			// Its colors may be all that changed, and nothing moves for those.
 			looked = isPlaying ? Math.min(looked, 1) : 0;
 			const count = countInLoop(gradient);
 			const isOfLoop = !!target && count === countInLoop(target) && count > 1;
 
 			engine.prepareFor(gradient);
-			comesBack = (count > 1 || comesBack) && !isPlaying;
+			comesBack = (count > 1 || comesBack) && !isPlaying && !isBentAsOne;
 
 			if (target && isOfLoop && gradient.place !== target.place) {
 				// Another of the same loop is in hand: it's gone round to from where it was.
@@ -360,7 +365,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		/** Whether a hand is on it, which it then follows closely. */
 		hold: (held: boolean) => {
 			isHeld = held;
-			comesBack ||= held && target !== null && countInLoop(target) > 1;
+			comesBack ||= held && !isBentAsOne && target !== null && countInLoop(target) > 1;
 			start();
 		},
 		/** Where one with depth is looked at from; not for whoever asked for less motion. */

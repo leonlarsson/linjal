@@ -56,6 +56,34 @@ test("the start page is there without scripts, and each gradient on it opens in 
 	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
 });
 
+test("the start page's gradient plays on while it's stirred, and each change is undone", async ({
+	page,
+}) => {
+	await page.goto("/gradients");
+	const undo = page.getByRole("button", { name: "Undo" });
+	const pause = page.getByRole("button", { name: "Pause", exact: true });
+	const room = page.getByRole("application", { name: "Gradient" });
+	await expect(room).toBeVisible();
+	await expect(undo).toBeDisabled();
+	await page.getByRole("button", { name: "Play", exact: true }).click();
+	// Playing it changes nothing about it.
+	await expect(undo).toBeDisabled();
+
+	await page.mouse.move(500, 300);
+	await page.mouse.down();
+	await page.mouse.move(760, 380, { steps: 8 });
+	await page.mouse.up();
+	await expect(pause).toBeVisible();
+	await expect(undo).toBeEnabled();
+
+	await page.getByRole("button", { name: "Randomize" }).click();
+	await undo.click();
+	await expect(undo).toBeEnabled();
+	await page.keyboard.press("ControlOrMeta+z");
+	await expect(undo).toBeDisabled();
+	await expect(pause).toBeVisible();
+});
+
 test("a gradient is pulled by hand and by the keyboard, a step of undo each time", async ({
 	page,
 }) => {

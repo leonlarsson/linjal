@@ -77,6 +77,7 @@ Where: `doc/gradients/gradientLoop.ts`, `editor/gradients/loop.ts`.
 
 A loop can go through several gradients, each becoming the next.
 The ready-made ones hold none that was combed or stirred: on the way to the next that comes undone, which looks wild.
+What was done alike to one and the next stays as it is (`stepsAt()`).
 The one in hand is always the gradient itself, and `others` are those that follow it, in turn; `place` is which of the row it is.
 So whatever changes a gradient changes the one in hand, and knows nothing of the rest.
 
@@ -296,6 +297,8 @@ Where: `routes/gradients.tsx`, `ui/gradients/home/`.
 It opens on one of a few (`heroGradients.ts`), picked on the server so its picture is there before any script, and the live one fades in over it.
 It can be stirred right there, by the very stage the editor has (`isBare`).
 Nothing moves until someone stirs it or presses Play, which goes on through a few that suit it in one loop.
+A hand on it stirs all of those at once (`loopOf` of the stage), so it plays on meanwhile, and what was stirred stays.
+The loop is only how it's played: a step to undo holds the one gradient.
 The examples under it lead with flowing light, and the first of them fill a few rows until all are asked for.
 Some are as large as four (`WALL_GRADIENTS`), and have a larger picture for that.
 
