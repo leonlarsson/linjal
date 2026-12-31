@@ -7,7 +7,7 @@ import { kindsFound } from "#/editor/patterns/kindSearch";
 import { FIRST_KINDS, KINDS_IN_ORDER } from "#/editor/patterns/patternsHome";
 
 import { Button, SearchField, Unseen } from "../kit";
-import { NoKindFound } from "../patterns/NoKindFound";
+import { NoneFound } from "../shell/NoneFound";
 
 import { kindPictureOf } from "./pictures";
 
@@ -103,7 +103,7 @@ export const KindTiles = () => {
 				))}
 			</ul>
 
-			{found.length === 0 && <NoKindFound onShowAll={() => search("")} />}
+			{found.length === 0 && <NoneFound things="kinds" onShowAll={() => search("")} />}
 
 			<span role="status">
 				<Unseen>{isSearched && `${found.length} of ${KINDS_IN_ORDER.length} kinds`}</Unseen>

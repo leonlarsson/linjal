@@ -4,7 +4,7 @@ import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { isLoopFull, rowOf, withAnother, withInHand, withoutInHand } from "#/editor/gradients/loop";
 import { nameOfGradient } from "#/editor/gradients/readyGradients";
 
-import { Button, IconButton, PictureTile } from "../../kit";
+import { Button, IconButton, PictureTile, useKeepsFocus } from "../../kit";
 import { SmallGradient } from "../SmallGradient";
 
 import styles from "./LoopStrip.module.css";
@@ -14,11 +14,15 @@ interface ILoopStripProps {
 	onChange: (gradient: TGradient) => void;
 	/** Another of them taken in hand, which changes nothing in the picture. */
 	onTurn: (gradient: TGradient) => void;
+	/** Shows the variations of the one in hand. */
+	onVary: () => void;
 }
 
 /** The gradients a loop goes through, over the picture: one is in hand, and there's room for more. */
-export const LoopStrip = ({ gradient, onChange, onTurn }: ILoopStripProps) => {
+export const LoopStrip = ({ gradient, onChange, onTurn, onVary }: ILoopStripProps) => {
 	const strip = useRef<HTMLDivElement>(null);
+	const bar = useRef<HTMLDivElement>(null);
+	useKeepsFocus(bar, "button");
 	const row = rowOf(gradient);
 	useEffect(() => {
 		// On a phone there's no room for all of them.
@@ -29,16 +33,20 @@ export const LoopStrip = ({ gradient, onChange, onTurn }: ILoopStripProps) => {
 
 	if (row.length === 1) {
 		return (
-			<div className={styles.strip}>
+			<div ref={bar} className={styles.strip}>
 				<Button variant="ghost" icon="plus" onClick={add}>
 					Add to loop
+				</Button>
+
+				<Button variant="ghost" icon="shapes" onClick={onVary}>
+					Variations
 				</Button>
 			</div>
 		);
 	}
 
 	return (
-		<div className={styles.strip} role="toolbar" aria-label="Loop">
+		<div ref={bar} className={styles.strip} role="toolbar" aria-label="Loop">
 			<div ref={strip} className={styles.row}>
 				{row.map((one, place) => (
 					<PictureTile
@@ -70,6 +78,8 @@ export const LoopStrip = ({ gradient, onChange, onTurn }: ILoopStripProps) => {
 				label="Remove from loop"
 				onClick={() => onChange(withoutInHand(gradient))}
 			/>
+
+			<IconButton icon="shapes" label="Variations" onClick={onVary} />
 		</div>
 	);
 };

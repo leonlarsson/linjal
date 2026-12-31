@@ -1,25 +1,23 @@
-import { STEP_NUMBERS } from "#/doc/gradients/gradientBends";
-import { gradientBetween, momentAt, stepsAt, type TMoment } from "#/doc/gradients/gradientLoop";
-import { RAMP_LENGTH, rampOf } from "#/doc/gradients/gradientRamp";
-import type { TGradient, TGradientShape } from "#/doc/gradients/gradientSchema";
+import { MOST_STEPS, STEP_NUMBERS } from "#/doc/gradients/gradientBends";
+import { gazeAt, hasDepth, isLit, type TGaze } from "#/doc/gradients/gradientGaze";
+import { stepsAt, swaysOf, type TMoment } from "#/doc/gradients/gradientLoop";
+import { type IRibbonsNow, ribbonsAt } from "#/doc/gradients/gradientRibbons";
+import type { TGradient } from "#/doc/gradients/gradientSchema";
+import { lookedBack, trailOf } from "#/doc/gradients/gradientTrails";
 import { unitsOf } from "#/doc/gradients/gradientUnits";
-import { lerp, TAU } from "#/lib/math";
+import { mod, TAU, type TVec } from "#/lib/math";
 import type { ISize } from "#/lib/size";
 
-import { BEND } from "./bendShader";
-import { FINISH } from "./finishShader";
+import { createBendMap } from "./bendMap";
+import { createColorRamp } from "./colorRamp";
+import { drawingsAt } from "./drawings";
 import { createLattice, LATTICE_SIDE } from "./lattice";
+import { createLayers, type ILayerPrograms } from "./layers";
 import { createPatternCells } from "./patternCells";
-import { shaderOf } from "./shapes";
-import { COVER } from "./shapes/common";
-import { finishUniformsOf, isGlowing, shapeUniformsOf, type TUniforms } from "./uniforms";
-
-interface IProgram {
-	program: WebGLProgram;
-	/** Null until it's been compiled, which goes on beside everything else. */
-	places: Map<string, WebGLUniformLocation> | null;
-	shaders: WebGLShader[];
-}
+import { createPrograms, finishFor, type IReadyProgram, partsFor, type TPart } from "./programs";
+import { mixIn, takeProgram } from "./tell";
+import { createTrails } from "./trails";
+import { finishUniformsOf, needsBlur, shapeUniformsOf } from "./uniforms";
 
 export interface IGradientView {
 	/** The picture's size in pixels. */
@@ -27,29 +25,44 @@ export interface IGradientView {
 	height: number;
 	/** How far round its loop it is, 0 to 1. */
 	time?: number;
-	/** How large the shape itself is drawn against the picture: less while it moves, more for a file. */
+	/** How large the shape itself is drawn against the picture: less while it moves. */
 	fineness?: number;
+	/** Whether it moves, and what's slow to work out needn't be as exact. */
+	isQuick?: boolean;
 	/**
 	 * How many looks are taken at it, each a part of a pixel off, and averaged: more are smoother.
 	 * A still picture can take them over many frames, by how many it has had.
 	 */
 	looks?: number;
 	hasLooked?: number;
+	/**
+	 * How far round the loop it was the last time, for one that plays and leaves a trail.
+	 * What's drawn goes on from the trail there is; without it that's made anew, each look from an earlier moment.
+	 */
+	since?: number;
 	/** Waits for the shader rather than drawing nothing. */
 	waits?: boolean;
 	/** How far it has gone from the picture `holdBefore()` kept to this one, 0 to 1. */
 	arrived?: number;
+	/** Where one with depth is looked at from; without it, from where its loop has gone round to. */
+	gaze?: TGaze;
+	/** What a song does to it just now, after all that hands did, as `bendSteps()` has it. */
+	swells?: number[];
 	/** How much of the way from the colors last drawn to these it goes, 0 to 1. */
 	colorsBy?: number;
 }
 
+/** The steps of what was done to a gradient, and those of a song after them. */
+const withSwells = (steps: Float32Array<ArrayBuffer>, swells: number[]) =>
+	swells.length === 0
+		? steps
+		: new Float32Array([...steps, ...swells].slice(-MOST_STEPS * STEP_NUMBERS));
+
 /** The most pixels a shape is drawn in at once, whatever the picture's size; more for a file. */
 const MOST_SHAPE_PIXELS = 20_000_000;
 const MOST_FILE_PIXELS = 48_000_000;
-/** The most places the bends are worked out for: between those it's as good as straight. */
-const MOST_BENT = 600_000;
-const MOST_STILL_BENT = 4_000_000;
-const MOST_FILE_BENT = 12_000_000;
+/** How many looks at one with trails are taken at how it is now, and not only at what it left behind. */
+const MOST_NOW_LOOKS = 12;
 
 /** How far off its place each look is, in pixels: the first not at all, and the rest spread evenly. */
 const nudgeOf = (look: number): [x: number, y: number] => [
@@ -59,8 +72,10 @@ const nudgeOf = (look: number): [x: number, y: number] => [
 
 type TGl = WebGL2RenderingContext;
 
-/** Whatever has a shader of its own: each shape, what bends it, and what finishes it. */
-type TPart = TGradientShape | "bend" | "finish";
+interface IShapeView extends IGradientView {
+	/** How far everything has swayed, as an angle. */
+	turn: number;
+}
 
 /** A shape drawn as light, and how large. */
 interface IPicture {
@@ -68,69 +83,14 @@ interface IPicture {
 	size: string;
 }
 
-const sourceOf = (part: TPart) =>
-	part === "finish" ? FINISH : part === "bend" ? BEND : shaderOf(part);
+/** What a moment is added to: the picture as it is now, or the light it left. */
+interface IAdded {
+	part: "now" | "left";
+	share: number;
+	count: number;
+}
 
-/** Under another name, or the linter takes it for a hook. */
-const use = (gl: TGl, program: WebGLProgram) => gl["useProgram"](program);
-
-const startProgram = (gl: TGl, source: string): IProgram => {
-	const program = gl.createProgram();
-	const shaders = (
-		[
-			[gl.VERTEX_SHADER, COVER],
-			[gl.FRAGMENT_SHADER, source],
-		] as const
-	).map(([kind, text]) => {
-		const shader = gl.createShader(kind);
-
-		if (!shader) {
-			throw new Error("no shader");
-		}
-
-		gl.shaderSource(shader, text);
-		gl.compileShader(shader);
-		gl.attachShader(program, shader);
-
-		return shader;
-	});
-	gl.linkProgram(program);
-
-	return { program, places: null, shaders };
-};
-
-const finishProgram = (gl: TGl, made: IProgram) => {
-	if (!gl.getProgramParameter(made.program, gl.LINK_STATUS)) {
-		if (gl.isContextLost()) {
-			return null;
-		}
-
-		const why = made.shaders.map((shader) => gl.getShaderInfoLog(shader)).join("\n");
-		throw new Error(`a gradient's shader: ${why || gl.getProgramInfoLog(made.program)}`);
-	}
-
-	const places = new Map<string, WebGLUniformLocation>();
-	const count = gl.getProgramParameter(made.program, gl.ACTIVE_UNIFORMS) as number;
-
-	for (let i = 0; i < count; i++) {
-		const name = gl.getActiveUniform(made.program, i)?.name;
-		const place = name && gl.getUniformLocation(made.program, name);
-
-		if (place) {
-			places.set(name.replace("[0]", ""), place);
-		}
-	}
-
-	made.places = places;
-
-	for (const shader of made.shaders) {
-		gl.deleteShader(shader);
-	}
-
-	made.shaders = [];
-
-	return places;
-};
+const sizeOf = ({ size }: IPicture) => size.split("x").map(Number) as [wide: number, high: number];
 
 /**
  * Draws gradients on one canvas.
@@ -151,8 +111,10 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 
 	const lattice = createLattice(LATTICE_SIDE);
 	let parts: ReturnType<typeof makeParts> | null = null;
-	let rampMade = "";
-	const rampNow = new Float32Array(RAMP_LENGTH * 4);
+	const ramp = createColorRamp(gl);
+	/** Whether the picture drawn last has ribbons, and whether those of this one are other ones. */
+	let hasLaid = false;
+	let ribbonsCome = false;
 
 	const textureOf = (filter: number, wrap: number) => {
 		const texture = gl.createTexture();
@@ -173,20 +135,18 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
 
 		return {
-			parallel: gl.getExtension("KHR_parallel_shader_compile"),
 			format,
 			kind,
-			programs: new Map<TPart, IProgram>(),
+			programs: createPrograms(gl),
 			ramp: textureOf(gl.LINEAR, gl.CLAMP_TO_EDGE),
 			cells: createPatternCells(gl, () => textureOf(gl.LINEAR, gl.CLAMP_TO_EDGE)),
 			lattice: textureOf(gl.NEAREST, gl.REPEAT),
 			scene: { texture: textureOf(gl.LINEAR, gl.MIRRORED_REPEAT), size: "" },
 			/** The one a loop is leaving, while it goes from one gradient to the next. */
 			leaving: { texture: textureOf(gl.LINEAR, gl.MIRRORED_REPEAT), size: "" },
-			steps: textureOf(gl.NEAREST, gl.CLAMP_TO_EDGE),
-			bent: textureOf(gl.NEAREST, gl.CLAMP_TO_EDGE),
-			/** What the bends were last worked out for. */
-			bentFor: { steps: new Float32Array(), wide: 0, high: 0, shape: 0, look: 0 },
+			layers: createLayers(gl, textureOf, { format, kind }),
+			bendMap: createBendMap(gl, textureOf),
+			trails: createTrails(gl, textureOf),
 			buffer: gl.createFramebuffer(),
 			/** What was drawn before this, while one picture becomes another. */
 			before: null as IPicture | null,
@@ -198,172 +158,49 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 
 		return parts;
 	};
-	const programOf = (name: TPart, waits: boolean) => {
-		const { programs, parallel } = partsNow();
-		let made = programs.get(name);
-
-		if (!made) {
-			made = startProgram(gl, sourceOf(name));
-			programs.set(name, made);
-		}
-
-		if (!made.places) {
-			const isDone =
-				!parallel || gl.getProgramParameter(made.program, parallel.COMPLETION_STATUS_KHR);
-
-			if (!isDone && !waits) {
-				return null;
-			}
-
-			if (!finishProgram(gl, made)) {
-				return null;
-			}
-		}
-
-		return { program: made.program, places: made.places ?? new Map() };
-	};
+	const programOf = (part: TPart, waits: boolean) => partsNow().programs(part, waits);
 	const onLost = (event: Event) => {
 		event.preventDefault();
 		parts = null;
-		rampMade = "";
+		ramp.forget();
 	};
 	canvas.addEventListener("webglcontextlost", onLost);
 
-	const tell = (places: Map<string, WebGLUniformLocation>, uniforms: TUniforms) => {
-		for (const [name, { by, values }] of Object.entries(uniforms)) {
-			const place = places.get(name);
-
-			if (!place) {
-				continue;
-			}
-
-			if (by === "whole") {
-				gl.uniform1i(place, values[0]);
-			} else {
-				[gl.uniform1fv, gl.uniform2fv, gl.uniform3fv, gl.uniform4fv][by - 1].call(
-					gl,
-					place,
-					values,
-				);
-			}
-		}
-	};
-	/** Works out where all of the picture was before it was bent; false while its shader is still being made. */
+	/** Where all of the picture was before it was bent; null while its shader is still being made. */
 	const drawBent = (
 		steps: Float32Array<ArrayBuffer>,
-		{ width, height, fineness = 1, waits }: IGradientView,
-		look: number,
+		{ width, height, fineness = 1, isQuick = false, waits }: IGradientView,
+		nudge: [x: number, y: number],
 	): [wide: number, high: number] | null => {
 		if (steps.length === 0) {
 			return [0, 0];
 		}
 
 		const program = programOf("bend", !!waits);
+		const { bendMap, buffer } = partsNow();
 
-		if (!program) {
-			return null;
-		}
-
-		const held = partsNow();
-		const by = Math.min(
-			fineness,
-			Math.sqrt(
-				(waits ? MOST_FILE_BENT : fineness < 1 ? MOST_BENT * fineness : MOST_STILL_BENT) /
-					(width * height),
-			),
+		return (
+			program &&
+			bendMap(
+				steps,
+				{ width, height, fineness, isQuick, isFile: !!waits, nudge: isQuick ? [0, 0] : nudge },
+				buffer,
+				program,
+			)
 		);
-		const [wide, high] = [width, height].map((side) => Math.max(Math.round(side * by), 2));
-		const { bentFor } = held;
-		const isKnown =
-			bentFor.wide === wide &&
-			bentFor.high === high &&
-			bentFor.shape === width / height &&
-			bentFor.look === look &&
-			bentFor.steps.length === steps.length &&
-			steps.every((value, i) => value === bentFor.steps[i]);
-		gl.activeTexture(gl.TEXTURE5);
-		gl.bindTexture(gl.TEXTURE_2D, held.bent);
-
-		if (isKnown) {
-			return [wide, high];
-		}
-
-		if (bentFor.wide !== wide || bentFor.high !== high) {
-			const { RG32UI, RG_INTEGER, UNSIGNED_INT } = gl;
-			gl.texImage2D(gl.TEXTURE_2D, 0, RG32UI, wide, high, 0, RG_INTEGER, UNSIGNED_INT, null);
-		}
-
-		held.bentFor = { steps, wide, high, shape: width / height, look };
-		const count = steps.length / STEP_NUMBERS;
-		gl.activeTexture(gl.TEXTURE4);
-		gl.bindTexture(gl.TEXTURE_2D, held.steps);
-		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 2, count, 0, gl.RGBA, gl.FLOAT, steps);
-		gl.bindFramebuffer(gl.FRAMEBUFFER, held.buffer);
-		gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, held.bent, 0);
-		gl.viewport(0, 0, wide, high);
-		use(gl, program.program);
-		tell(program.places, {
-			steps: { by: "whole", values: [4] },
-			stepCount: { by: "whole", values: [count] },
-			whole: { by: 2, values: [wide, high] },
-			unit: { by: 1, values: [unitsOf(wide, high)] },
-			nudge: { by: 2, values: nudgeOf(look) },
-		});
-		gl.drawArrays(gl.TRIANGLES, 0, 3);
-
-		return [wide, high];
 	};
-	/** The colors from dark to light, as light: what's drawn with goes there over a few frames. */
-	const setRamp = ({ from, to, by }: TMoment, colorsBy: number) => {
-		const nameOf = ({ colors, blend }: TGradient) =>
-			colors.map(({ color, at }) => `${color}${at}`).join() + blend;
-		const wanted = nameOf(from) + (to ? `${nameOf(to)}${by}` : "");
-
-		if (wanted === rampMade) {
-			return;
-		}
-
-		const ramp = rampOf(from);
-		const next = to && rampOf(to);
-		// A loop's own colors are on their way as it is.
-		const share = rampMade === "" || to ? 1 : colorsBy;
-		let farthest = 0;
-
-		for (let i = 0; i < ramp.length; i++) {
-			const goal = next ? lerp(ramp[i], next[i], by) : ramp[i];
-			rampNow[i] += (goal - rampNow[i]) * share;
-			farthest = Math.max(farthest, Math.abs(goal - rampNow[i]));
-		}
-
-		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, RAMP_LENGTH, 1, 0, gl.RGBA, gl.FLOAT, rampNow);
-		rampMade = farthest < 0.002 ? wanted : "on its way";
-	};
-	/** Draws one shape as light into a picture of its own. */
-	const drawShape = (
-		into: IPicture,
-		gradient: TGradient,
-		moment: TMoment,
-		{ width, height, time = 0, fineness = 1, colorsBy = 1, waits }: IGradientView,
-		{ program, places }: { program: WebGLProgram; places: Map<string, WebGLUniformLocation> },
-		bentSize: [wide: number, high: number],
-		look: number,
-	) => {
+	/** Has the colors and the noise there as they are at a moment. */
+	const goTo = (moment: TMoment, turn: number, sway: number, colorsBy: number) => {
 		const held = partsNow();
-		const by = Math.min(
-			fineness,
-			Math.sqrt((waits ? MOST_FILE_PIXELS : MOST_SHAPE_PIXELS) / (width * height)),
-		);
-		const [wide, high] = [width, height].map((side) => Math.max(Math.round(side * by), 1));
-
 		gl.activeTexture(gl.TEXTURE0);
 		gl.bindTexture(gl.TEXTURE_2D, held.ramp);
-		setRamp(moment, colorsBy);
+		ramp.set(moment, colorsBy);
 		gl.activeTexture(gl.TEXTURE1);
 		gl.bindTexture(gl.TEXTURE_2D, held.lattice);
 
 		const { from, to, by: far } = moment;
 
-		if (lattice.update(from.seed, time * TAU, gradient.sway, to?.seed, far) || !held.hasLattice) {
+		if (lattice.update(from.seed, turn, sway, to?.seed, far) || !held.hasLattice) {
 			gl.texImage2D(
 				gl.TEXTURE_2D,
 				0,
@@ -377,7 +214,27 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			);
 			held.hasLattice = true;
 		}
+	};
+	/** Draws one shape as light into a picture of its own. */
+	const drawShape = (
+		into: IPicture,
+		gradient: TGradient,
+		moment: TMoment,
+		{ width, height, turn, fineness = 1, isQuick, colorsBy = 1, waits }: IShapeView,
+		program: IReadyProgram,
+		bentSize: [wide: number, high: number],
+		nudge: [x: number, y: number],
+		share: number,
+		zoom: { gone: number; opened: number },
+	) => {
+		const held = partsNow();
+		const by = Math.min(
+			fineness,
+			Math.sqrt((waits ? MOST_FILE_PIXELS : MOST_SHAPE_PIXELS) / (width * height)),
+		);
+		const [wide, high] = [width, height].map((side) => Math.max(Math.round(side * by), 1));
 
+		goTo(moment, turn, gradient.sway, colorsBy);
 		gl.activeTexture(gl.TEXTURE2);
 		gl.bindTexture(gl.TEXTURE_2D, into.texture);
 
@@ -389,9 +246,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		gl.bindFramebuffer(gl.FRAMEBUFFER, held.buffer);
 		gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, into.texture, 0);
 		gl.viewport(0, 0, wide, high);
-		use(gl, program);
-
-		tell(places, {
+		takeProgram(gl, program, {
 			...shapeUniformsOf(gradient),
 			ramp: { by: "whole", values: [0] },
 			lattice: { by: "whole", values: [1] },
@@ -399,34 +254,25 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			bentSize: { by: 2, values: bentSize },
 			whole: { by: 2, values: [wide, high] },
 			unit: { by: 1, values: [unitsOf(wide, high)] },
-			turn: { by: 1, values: [time * TAU] },
-			nudge: { by: 2, values: nudgeOf(look) },
+			turn: { by: 1, values: [turn] },
+			// Otherwise the map of what was bent is off its place already.
+			nudge: { by: 2, values: bentSize[0] === 0 || isQuick ? nudge : [0, 0] },
+			gone: { by: 1, values: [zoom.gone] },
+			opened: { by: 1, values: [zoom.opened] },
 		});
 
-		if (look > 0) {
-			gl.enable(gl.BLEND);
-			// By a color, not by its alpha: some drivers leave that out.
-			const share = 1 / (look + 1);
-			gl.blendColor(share, share, share, share);
-			gl.blendFunc(gl.CONSTANT_COLOR, gl.ONE_MINUS_CONSTANT_COLOR);
+		if (share < 1) {
+			mixIn(gl, share);
 		}
 
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 		gl.disable(gl.BLEND);
 	};
-	const drawFinish = (
-		gradient: TGradient,
-		{ width, height }: IGradientView,
-		{ program, places }: { program: WebGLProgram; places: Map<string, WebGLUniformLocation> },
-		before: IPicture | null,
-		arrived: number,
-	) => {
-		const glows = isGlowing(gradient);
-		const { scene } = partsNow();
-
+	/** Has the shape, and the one it comes out of, there to be looked up; blurred ones too where they're needed. */
+	const bindPictures = (before: IPicture | null, blurs: boolean) => {
 		for (const [unit, picture] of [
 			[gl.TEXTURE3, before],
-			[gl.TEXTURE2, scene],
+			[gl.TEXTURE2, partsNow().scene],
 		] as const) {
 			gl.activeTexture(unit);
 			gl.bindTexture(gl.TEXTURE_2D, picture?.texture ?? null);
@@ -435,30 +281,64 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				gl.texParameteri(
 					gl.TEXTURE_2D,
 					gl.TEXTURE_MIN_FILTER,
-					glows ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR,
+					blurs ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR,
 				);
 			}
 
-			if (picture && glows) {
+			if (picture && blurs) {
 				gl.generateMipmap(gl.TEXTURE_2D);
 			}
+		}
+	};
+	const drawFinish = (
+		gradient: TGradient,
+		{ width, height, time = 0, gaze = gazeAt(time) }: IGradientView,
+		program: IReadyProgram,
+		{ ribbons, near, lamps }: ILayerPrograms,
+		laid: IRibbonsNow,
+		steps: Float32Array<ArrayBuffer>,
+		before: IPicture | null,
+		come: number,
+	) => {
+		const { layers, buffer, scene } = partsNow();
+		const [wide, high] = sizeOf(scene);
+		const size = { width: wide, height: high };
+		// What has ribbons over it, or is lit, has both of them in it already.
+		let arrived = come;
+		bindPictures(before, needsBlur(gradient));
+
+		hasLaid = ribbons !== null;
+
+		if (ribbons) {
+			layers.layRibbons(ribbons, buffer, laid, steps, { gradient, size, time, arrived });
+			arrived = 1;
+		}
+
+		if (near) {
+			layers.drawNear(near, buffer, { gradient, size: { width, height }, time, arrived });
+		}
+
+		if (lamps) {
+			layers.lightUp(lamps, buffer, { gradient, size, time, arrived });
+			arrived = 1;
 		}
 
 		gl.activeTexture(gl.TEXTURE6);
 		const cellsSize = partsNow().cells.bind(gradient, { width, height });
 		gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 		gl.viewport(0, 0, width, height);
-		use(gl, program);
-		tell(places, {
+		takeProgram(gl, program, {
 			...finishUniformsOf(gradient),
 			...(cellsSize
 				? { cellsSize: { by: 2, values: [cellsSize.width, cellsSize.height] } }
 				: { pattern: { by: 4, values: [0, 0, 1, 0] } }),
 			cells: { by: "whole", values: [6] },
+			near: { by: "whole", values: [7] },
 			scene: { by: "whole", values: [2] },
 			ramp: { by: "whole", values: [0] },
 			before: { by: "whole", values: [3] },
 			arrived: { by: 1, values: [arrived] },
+			gaze: { by: 2, values: gaze },
 			whole: { by: 2, values: [width, height] },
 			unit: { by: 1, values: [unitsOf(width, height)] },
 		});
@@ -473,28 +353,33 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				return false;
 			}
 
-			const { time = 0, arrived = 1 } = view;
-			const moment = momentAt(gradient, time);
-			const { from, to, by } = moment;
-			const now = to ? gradientBetween(from, to, by) : from;
-			const { scene, leaving, before, format } = partsNow();
-			// Two of one shape and seed differ in nothing that isn't halfway already.
-			const isOneShape = !to || (to.shape === from.shape && to.seed === from.seed);
-			const pictures = (
-				isOneShape
-					? [{ into: scene, of: from }]
-					: [
-							{ into: leaving, of: from },
-							{ into: scene, of: to },
-						]
-			).map(({ into, of: { shape, seed, colors } }) => ({
-				into,
-				gradient: { ...now, shape, seed, colors },
-				program: programOf(shape, !!view.waits),
-			}));
-			const finish = programOf("finish", !!view.waits);
+			const { time = 0, arrived = 1, hasLooked = 0, since } = view;
+			const shown = drawingsAt(gradient, time);
+			const { now } = shown;
+			const { scene, leaving, before, format, trails } = partsNow();
+			// Without light past white, colors are too coarse to be averaged.
+			const canAverage = format === gl.RGBA16F;
+			const trail = canAverage ? trailOf(now) : 0;
+			const waits = !!view.waits;
+			// Until the one for all of a loop is made, the one for how it is now will do.
+			const finish =
+				programOf(finishFor(gradient), waits) ??
+				programOf(finishFor({ ...now, others: [] }), false);
+			const near = hasDepth(now) ? programOf("near", waits) : null;
+			const lamps = isLit(now) ? programOf("lamps", waits) : null;
+			const laid = ribbonsAt(gradient, time, ribbonsCome ? arrived : 1);
+			const ribbons = laid.ribbons.length > 0 ? programOf("ribbons", waits) : null;
+			const added = trail > 0 ? programOf("trail", waits) : null;
+			const trailed = trail > 0 ? programOf("trailed", waits) : null;
 
-			if (!finish || pictures.some(({ program }) => !program)) {
+			if (
+				!finish ||
+				(hasDepth(now) && !near) ||
+				(isLit(now) && !lamps) ||
+				(laid.ribbons.length > 0 && !ribbons) ||
+				(trail > 0 && !(added && trailed)) ||
+				shown.drawings.some((one) => !programOf(one.gradient.shape, waits))
+			) {
 				return false;
 			}
 
@@ -512,55 +397,152 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				return false;
 			}
 
-			const { hasLooked = 0 } = view;
-			// Without light past white, colors are too coarse to be averaged.
-			const looks = format === gl.RGBA16F ? (view.looks ?? 1) : 1;
-			const steps = stepsAt(gradient, time, moment);
-
-			for (let look = hasLooked; look < hasLooked + looks; look++) {
-				const bentSize = drawBent(steps, { ...view, width, height }, look);
+			const looks = canAverage ? (view.looks ?? 1) : 1;
+			const sways = swaysOf(gradient);
+			const span = since === undefined ? 0 : mod(time - since, 1);
+			const stepsOf = (at: number, moment: TMoment) =>
+				withSwells(stepsAt(gradient, at, moment), view.swells ?? []);
+			const size = { ...view, width, height };
+			/** Draws the shape as it is at a moment, and says how far it's come out of the one before. */
+			const drawMoment = (at: number, nudge: TVec, share: number, isFirst: boolean) => {
+				const one = at === time ? shown : drawingsAt(gradient, at);
+				const bentSize = drawBent(stepsOf(at, one.moment), size, nudge);
 
 				if (!bentSize) {
-					return false;
+					return null;
 				}
 
-				for (const { into, gradient: one, program } of pictures) {
-					if (program) {
-						drawShape(into, one, moment, { ...view, width, height }, program, bentSize, look);
+				for (const { into, gradient: each, zoom } of one.drawings) {
+					const program = programOf(each.shape, waits);
+
+					if (!program) {
+						return null;
 					}
+
+					// Only the first look of a picture takes its colors on toward new ones.
+					const colorsBy = isFirst || one.moment.to ? size.colorsBy : 0;
+					const asked = { ...size, turn: at * TAU * sways, colorsBy };
+					const picture = into === "scene" ? scene : leaving;
+					drawShape(picture, each, one.moment, asked, program, bentSize, nudge, share, zoom);
 				}
 
 				// A lot at once is taken for a card that hangs.
 				gl.flush();
+
+				return one;
+			};
+			/** The same, added to what a trail is made of. */
+			const addMoment = (at: number, nudge: TVec, isFirst: boolean, to: IAdded[]) => {
+				const one = drawMoment(at, nudge, 1, isFirst);
+
+				if (!one || !added) {
+					return false;
+				}
+
+				bindPictures(one.isBetween ? leaving : null, false);
+
+				for (const { part, share, count } of to) {
+					const arrivedBy = one.isBetween ? one.come : 1;
+					trails.add(part, added, sizeOf(scene), { share, count, arrived: arrivedBy });
+				}
+
+				return true;
+			};
+
+			for (let i = 0; i < looks; i++) {
+				const look = hasLooked + i;
+				const share = 1 / (look + 1);
+
+				if (trail === 0) {
+					if (!drawMoment(time, nudgeOf(look), share, i === 0)) {
+						return false;
+					}
+				} else if (since !== undefined) {
+					const at = mod(since + (span * (i + 1)) / looks, 1);
+					const faded = 1 - Math.exp(-span / looks / trail);
+					const toLeft: IAdded = { part: "left", share: Math.max(share, faded), count: look };
+					const toNow: IAdded = { part: "now", share: 1 / (i + 1), count: i };
+					trails.seen = 0;
+
+					// What's left is looked at straight on, and only the picture itself from beside its place too.
+					if (
+						looks === 1
+							? !addMoment(at, [0, 0], true, [toLeft, toNow])
+							: !addMoment(at, [0, 0], i === 0, [toLeft]) ||
+								!addMoment(time, nudgeOf(i), false, [toNow])
+					) {
+						return false;
+					}
+				} else {
+					// While a hand is on it, what was done to it needn't be worked out again for each look.
+					const isRough = !!view.isQuick;
+					trails.seen = look === 0 ? 0 : trails.seen;
+					const { seen } = trails;
+					const toNow: IAdded = { part: "now", share: 1 / (seen + 1), count: seen };
+					const past = mod(time - lookedBack(look, trail), 1);
+
+					if (seen < (isRough ? 1 : MOST_NOW_LOOKS)) {
+						if (!addMoment(time, nudgeOf(isRough ? 0 : seen), i === 0, [toNow])) {
+							return false;
+						}
+
+						trails.seen++;
+					}
+
+					if (!addMoment(past, [0, 0], false, [{ part: "left", share, count: look }])) {
+						return false;
+					}
+				}
 			}
 
-			const isLeaving = !isOneShape || (before !== null && arrived < 1);
+			if (trailed && looks > 0) {
+				trails.putInto(trailed, scene.texture, finishUniformsOf(now));
+				// The last look was at an earlier moment.
+				goTo(shown.moment, time * TAU * sways, now.sway, 1);
+			}
+
+			// A trail has both of them in it already.
+			const isBetween = shown.isBetween && trail === 0;
+			const isLeaving = isBetween || (before !== null && arrived < 1);
 			drawFinish(
 				now,
 				{ ...view, width, height },
 				finish,
-				isLeaving ? (isOneShape ? before : leaving) : null,
-				isLeaving ? (isOneShape ? arrived : by) : 1,
+				{ ribbons, near, lamps },
+				laid,
+				ribbons ? stepsOf(time, shown.moment) : new Float32Array(),
+				isLeaving ? (isBetween ? leaving : before) : null,
+				isLeaving ? (isBetween ? shown.come : arrived) : 1,
 			);
 
 			return true;
 		},
-		/** Keeps the picture that was drawn last, for the next one to come out of. */
-		holdBefore: () => {
+		/** Keeps the picture that was drawn last, for the next one to come out of; its ribbons too if they go. */
+		holdBefore: (ribbonsGo: boolean) => {
 			if (!parts?.scene.size || gl.isContextLost()) {
 				return;
 			}
 
-			const { scene, before } = parts;
+			const { scene, before, layers } = parts;
+			ribbonsCome = ribbonsGo;
+
+			if (ribbonsGo && hasLaid) {
+				parts.before = layers.takeLaid(before);
+
+				return;
+			}
+
 			parts.scene = before ?? { texture: textureOf(gl.LINEAR, gl.MIRRORED_REPEAT), size: "" };
 			parts.before = scene;
 		},
 		/** Whether the colors last drawn are still on their way to the ones asked for. */
-		isBlending: () => rampMade === "on its way",
-		/** Has a shader made while nothing waits for it. */
-		prepare: (part: TGradientShape | "bend") => {
+		isBlending: ramp.isBlending,
+		/** Has the shaders all of a loop needs made while nothing waits for them. */
+		prepareFor: (gradient: TGradient) => {
 			if (!gl.isContextLost()) {
-				programOf(part, false);
+				for (const part of partsFor(gradient)) {
+					programOf(part, false);
+				}
 			}
 		},
 		isLost: () => gl.isContextLost(),

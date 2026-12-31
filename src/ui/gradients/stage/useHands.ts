@@ -1,8 +1,9 @@
 import { type PointerEvent, type RefObject, useEffect, useRef } from "react";
 
 import type { TBendKind, TGradient } from "#/doc/gradients/gradientSchema";
-import { placeIn } from "#/doc/gradients/gradientUnits";
+import { placeIn, unitsOf } from "#/doc/gradients/gradientUnits";
 import {
+	bendNear,
 	bendOf,
 	endedAt,
 	flowedOn,
@@ -17,6 +18,7 @@ import {
 	turnedBy,
 	withBend,
 } from "#/editor/gradients/bends";
+import { carriedBy, drawnOn } from "#/editor/gradients/ribbons";
 import {
 	angleOf,
 	distance,
@@ -41,6 +43,10 @@ export type TBendPart = "place" | "reach" | "knob";
 
 /** How far a hand moves, in px, before it's more than a press. */
 const A_PRESS = 4;
+/** How near what was placed, in px, a press picks it: a finger covers more than a pointer. */
+const ON_ONE = 26;
+/** How near the middle of a drop, in px, a press is one on it. */
+const ON_A_DROP = 12;
 /** How many px across make a whole turn, and how many up make it twice as large. */
 const PX_PER_TURN = 300;
 const PX_PER_DOUBLE = 130;
@@ -83,6 +89,8 @@ interface IHands {
 	onDraft: (draft: TGradient | null) => void;
 	onChange: (gradient: TGradient) => void;
 	onReach: (reach: number, kind: TBendKind) => void;
+	/** How many bends there can be. */
+	most: number;
 	onHeld: (isHeld: boolean) => void;
 	onFull: () => void;
 	onAt: (at: TVec | null) => void;
@@ -109,6 +117,7 @@ export const useHands = (hands: IHands) => {
 
 		return [clientX - (rect?.left ?? 0), clientY - (rect?.top ?? 0)];
 	};
+	const hasRoom = (gradient: TGradient) => !isFull(gradient, now.current.most);
 	const show = (gradient: TGradient) => {
 		draft.current = gradient;
 		now.current.onDraft(gradient);
@@ -124,7 +133,7 @@ export const useHands = (hands: IHands) => {
 		}
 
 		if (!held.bendId) {
-			if (isFull(held.from)) {
+			if (!hasRoom(held.from)) {
 				press.current = null;
 				onFull();
 
@@ -172,10 +181,16 @@ export const useHands = (hands: IHands) => {
 			);
 		} else if (held.part === "whole" && tool === "swell") {
 			show(withBend(held.from, id, { growth: 2 ** ((held.start[1] - at[1]) / PX_PER_DOUBLE) }));
-		} else if (held.part === "whole" && tool === "drop") {
+		} else if (held.part === "whole" && kindOf(tool) === "drop") {
 			const far = reachWithin(distance([x, y], [bend.x, bend.y]));
 			onReach(far, "drop");
 			show(withBend(held.from, id, { reach: far }));
+		} else if (tool === "draw") {
+			show(
+				held.part === "whole"
+					? drawnOn(draft.current ?? held.from, id, [x, y])
+					: withBend(held.from, id, carriedBy(bend, by)),
+			);
 		} else if (held.part === "whole" && tool === "stir") {
 			stir(held, bend.reach, [x, y]);
 		} else {
@@ -187,7 +202,7 @@ export const useHands = (hands: IHands) => {
 		const bend = bendOf(from, held.bendId);
 
 		// One stir holds only so long a way: a longer one goes on as the next.
-		if (bend && isWayFull(bend) && !isFull(from)) {
+		if (bend && isWayFull(bend) && hasRoom(from)) {
 			const taken = takenHold(from, [bend.toX, bend.toY], reach, "stir");
 			from = taken.gradient;
 			held.from = from;
@@ -230,7 +245,7 @@ export const useHands = (hands: IHands) => {
 
 		if (turnsWhole()) {
 			press.current = null;
-		} else if (!press.current?.bendId && !isFull(from)) {
+		} else if (!press.current?.bendId && hasRoom(from)) {
 			const taken = takenHold(from, two.middle, reach);
 			from = taken.gradient;
 			onPick(taken.id);
@@ -266,14 +281,28 @@ export const useHands = (hands: IHands) => {
 	const bendIdInHand = () => press.current?.bendId ?? null;
 	/** A press lets a drop fall, of the size the last one was; on one there is, right in its middle. */
 	const dropAt = ({ from, start, bendId }: IPress) => {
-		const { onChange, onFull, reach } = now.current;
-		const under = bendOf(from, bendId);
-		const place: TVec = under ? [under.toX, under.toY] : placeOf(start);
+		const { box, onChange, onFull, onPick, reach, tool } = now.current;
+		const at = placeOf(start);
+		const near = ON_A_DROP / unitsOf(box.width, box.height);
+		// By where it is, since a drop's mark may not be there yet.
+		const under =
+			bendOf(from, bendId) ??
+			(tool === "drop"
+				? from.bends.find(
+						({ kind, toX, toY }) => kind === "drop" && distance(at, [toX, toY]) < near,
+					)
+				: undefined);
+		const place: TVec = under ? [under.toX, under.toY] : at;
 
-		if (isFull(from)) {
+		if (!hasRoom(from)) {
 			onFull();
 		} else {
-			onChange(takenHold(from, place, reach, "drop").gradient);
+			const taken = takenHold(from, place, reach, "drop");
+			onChange(taken.gradient);
+
+			if (tool === "place") {
+				onPick(taken.id);
+			}
 		}
 	};
 	const letGo = (time: number) => {
@@ -285,10 +314,19 @@ export const useHands = (hands: IHands) => {
 			onChange(
 				isStirred ? flowedOn(draft.current, held.bendId ?? "", speedOf(held, time)) : draft.current,
 			);
-		} else if (held?.isPress && tool === "drop" && held.part !== "reach" && held.part !== "knob") {
+		} else if (
+			held?.isPress &&
+			(held.part === "whole" ? kindOf(tool) === "drop" : held.part === "place" && tool === "drop")
+		) {
 			dropAt(held);
 		} else if (held?.isPress && held.part === "whole") {
-			onPick(null);
+			const { box, picked } = now.current;
+			const under = bendNear(
+				held.from,
+				placeOf(held.start),
+				ON_ONE / unitsOf(box.width, box.height),
+			);
+			onPick(under && under.id !== picked ? under.id : null);
 		}
 
 		press.current = null;

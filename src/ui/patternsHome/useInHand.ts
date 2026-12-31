@@ -1,10 +1,8 @@
-import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useHydrated } from "@tanstack/react-router";
 import { useLayoutEffect, useState } from "react";
 
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import type { IColorSet } from "#/doc/patterns/kinds/kindTypes";
-import { unlessTyping } from "#/editor/asking/typing";
 import { pressed } from "#/editor/patterns/handpicked";
 import { patternInHand } from "#/editor/patterns/patternInHand";
 import type { IPatternPicture } from "#/editor/patterns/patternLink";
@@ -21,6 +19,7 @@ import type { TSheet } from "#/editor/patterns/prints";
 import { generatorLinkTo } from "../patterns/generatorLink";
 import { usePatternKept } from "../patterns/usePatternKept";
 import { usePictureHistory } from "../patterns/usePictureHistory";
+import { useUndoKeys } from "../shell/useUndoKeys";
 
 import { stretchOf } from "./stretched";
 
@@ -86,13 +85,7 @@ export const useInHand = (offered: IPatternPicture, sheet: TSheet) => {
 		setKept(true);
 		setPicture(next);
 	};
-	const undoKey = unlessTyping(undo);
-	const redoKey = unlessTyping(redo);
-	useHotkeys([
-		{ hotkey: "Mod+Z", ...undoKey, options: { ...undoKey.options, meta: { name: "Undo" } } },
-		{ hotkey: "Mod+Shift+Z", ...redoKey, options: { ...redoKey.options, meta: { name: "Redo" } } },
-		{ hotkey: "Mod+Y", ...redoKey, options: { ...redoKey.options, meta: { name: "Redo" } } },
-	]);
+	useUndoKeys(undo, redo);
 
 	return {
 		picture,
