@@ -1,4 +1,4 @@
-import { hexOfRgb, labOf, type TLab } from "#/lib/color";
+import { fromLinear, hexOfRgb, labOf, lightOfLab, type TLab } from "#/lib/color";
 import { clamp, lerp } from "#/lib/math";
 
 import type { TGradient } from "./gradientSchema";
@@ -9,17 +9,7 @@ export const RAMP_LENGTH = 256;
 type TStop = { at: number; is: TLab };
 
 /** A color as the light it gives, which is what the shapes mix. */
-export const lightOf = ([L, A, B]: TLab): TLab => {
-	const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
-	const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
-	const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
-
-	return [
-		Math.max(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, 0),
-		Math.max(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, 0),
-		Math.max(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s, 0),
-	];
-};
+export const lightOf = (lab: TLab) => lightOfLab(lab).map((light) => Math.max(light, 0)) as TLab;
 
 /**
  * How steep a line through the stops is at each, so that it never turns a corner nor swings past one.
@@ -93,11 +83,7 @@ export const rampOf = ({ colors, blend }: Pick<TGradient, "colors" | "blend">) =
 	return ramp;
 };
 
-const byteOf = (light: number) => {
-	const kept = clamp(light, 0, 1);
-
-	return Math.round((kept <= 0.0031308 ? kept * 12.92 : 1.055 * kept ** (1 / 2.4) - 0.055) * 255);
-};
+const byteOf = (light: number) => Math.round(fromLinear(clamp(light, 0, 1)));
 
 /** The same as a row of pixels. */
 export const rampPixels = (gradient: Pick<TGradient, "colors" | "blend">) =>

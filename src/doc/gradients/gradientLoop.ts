@@ -1,5 +1,5 @@
 import { mixColors } from "#/lib/color";
-import { lerp, mod } from "#/lib/math";
+import { lerp, turnBetween } from "#/lib/math";
 
 import { bendSteps, rewoundShare, stepsUpTo } from "./gradientBends";
 import type { TGradient, TGradientEffect, TGradientLamp } from "./gradientSchema";
@@ -72,8 +72,7 @@ export const momentAt = (gradient: TGradient, time: number) => {
 export type TMoment = ReturnType<typeof momentAt>;
 
 /** The short way round from one angle to another, in degrees. */
-const turnedTo = (from: number, to: number, by: number) =>
-	from + (mod(to - from + 180, 360) - 180) * by;
+const turnedTo = (from: number, to: number, by: number) => from + turnBetween(from, to) * by;
 
 /** Each lamp on its way to where the other has one; what only one has lights up or goes out. */
 const lampsBetween = (from: TGradientLamp[], to: TGradientLamp[], by: number) =>

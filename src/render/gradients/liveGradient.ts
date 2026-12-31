@@ -4,7 +4,7 @@ import { MOST_SPOTS, type TGradient, type TGradientSpot } from "#/doc/gradients/
 import type { IHeard } from "#/doc/gradients/gradientSound";
 import { spotsOf } from "#/doc/gradients/gradientSpots";
 import { prefersCalm } from "#/lib/calm";
-import { clamp, lerp, mod } from "#/lib/math";
+import { clamp, lerp, mod, turnBetween } from "#/lib/math";
 
 import { isSmallDevice } from "../workers/smallDevice";
 
@@ -137,11 +137,8 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		const next = { ...target };
 
 		for (const key of GLIDING) {
-			let way = target[key] - shown[key];
-
-			if (key === "turn" || key === "hue") {
-				way = ((((way + 180) % 360) + 360) % 360) - 180;
-			}
+			const isTurn = key === "turn" || key === "hue";
+			const way = isTurn ? turnBetween(shown[key], target[key]) : target[key] - shown[key];
 
 			if (Math.abs(way) > 0.0015) {
 				next[key] = shown[key] + way * by;

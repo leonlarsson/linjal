@@ -6,14 +6,12 @@ import {
 	type TGradientShape,
 } from "#/doc/gradients/gradientSchema";
 import { GRADIENT_SHAPE_LIST, gradientShapeOf } from "#/doc/gradients/gradientShapes";
-import { clamp, lerp, round, seededRandom } from "#/lib/math";
+import { clamp, lerp, round, seededRandom, type TChance } from "#/lib/math";
 import { newSeed } from "#/lib/newSeed";
 
 import { withEffect } from "./effects";
 import { GRADIENT_PATTERNS } from "./gradientPatterns";
 import { marbledBy } from "./marbling";
-
-type TChance = () => number;
 
 /** How often a new one was stirred or combed. */
 const MARBLED = 0.3;

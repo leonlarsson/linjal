@@ -1,17 +1,8 @@
 import { spreadOut } from "#/doc/gradients/gradientColors";
 import { colorAt } from "#/doc/gradients/gradientRamp";
 import { MOST_COLORS, type TGradient, type TGradientColor } from "#/doc/gradients/gradientSchema";
+import { freeIdIn } from "#/doc/patterns/settings/items";
 import { clamp, thousandths } from "#/lib/math";
-
-const freeId = (colors: TGradientColor[]) => {
-	let count = colors.length + 1;
-
-	while (colors.some(({ id }) => id === `c${count}`)) {
-		count++;
-	}
-
-	return `c${count}`;
-};
 
 export const hasAllColors = ({ colors }: TGradient) => colors.length >= MOST_COLORS;
 
@@ -20,7 +11,7 @@ export const canLoseColor = ({ colors }: TGradient) => colors.length > 2;
 
 /** One more color, the one there was at its place: nothing looks another until that's changed. */
 export const withColorAt = (gradient: TGradient, at: number) => {
-	const id = freeId(gradient.colors);
+	const id = freeIdIn(gradient.colors, "c");
 	const color = { id, color: colorAt(gradient, at), at: thousandths(clamp(at, 0, 1)) };
 
 	return { id, gradient: { ...gradient, colors: [...gradient.colors, color] } };
