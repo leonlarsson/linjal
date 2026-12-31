@@ -331,3 +331,23 @@ test("the arrow keys move a plant's tip any way on the picture, and a peak's up 
 	await expect.poll(async () => (await placed()).height).toBeGreaterThan(0.6);
 	expect(await placed()).toMatchObject({ x: 0.5, y: 0.5 });
 });
+
+test("a bloom of petals is dragged on the picture, and another is added", async ({ page }) => {
+	const picture = { v: 37, pattern: { kind: "petals" }, width: 960, height: 540 };
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const blooms = async () =>
+		((await keptPattern(page)).pattern?.petals as { blooms: { x: number }[] } | undefined)?.blooms;
+	const handle = page.getByRole("button", { name: "Bloom on the picture" });
+	const box = await handle.boundingBox();
+	const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x + 120, y + 40, { steps: 5 });
+	await page.mouse.up();
+	await expect.poll(async () => (await blooms())?.[0]?.x ?? 0).toBeGreaterThan(0.55);
+
+	await unfold(page, /^Blooms/);
+	await page.getByRole("button", { name: "Add bloom" }).click();
+	await expect.poll(async () => (await blooms())?.length).toBe(2);
+});
