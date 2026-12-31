@@ -42,7 +42,6 @@
 		"blue-eddy",
 		"thank-you",
 		"good-night",
-		"night-train",
 		"fish-tail",
 		"venetian-blind",
 		"porthole"
@@ -96,8 +95,7 @@
 		"mackerel-sky",
 		"abalone",
 		"out-of-office",
-		"cut-paper",
-		"desert-map"
+		"cut-paper"
 	],
 	"vivid": [
 		"cold-tap",
@@ -122,10 +120,8 @@
 		"red-river",
 		"carousel",
 		"cold-plasma",
-		"party-favor",
 		"stained-glass",
 		"purple-geode",
-		"desert-map",
 		"paper-parade"
 	]
 }
