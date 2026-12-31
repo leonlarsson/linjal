@@ -135,8 +135,10 @@ export interface IExportOptions {
 	range?: ISpan;
 	/** How many times over the file holds its loop, for the formats that can repeat; once if left out. */
 	loops?: number;
-	/** How closely a video keeps to what's drawn; the best if left out. */
+	/** How closely a video keeps to what's drawn; `veryHigh` if left out. */
 	quality?: TVideoQuality;
+	/** What's heard in a video, as long as the video is. */
+	sound?: AudioBuffer;
 	onProgress?: (share: number) => void;
 	/** Stops the export where it is: `exportDoc()` then throws, and nothing is made. */
 	signal?: AbortSignal;

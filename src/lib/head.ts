@@ -1,4 +1,4 @@
-import { APP_NAME, APP_URL } from "./app";
+import { APP_NAME, APP_URL, GRADIENTS_ARE_LISTED } from "./app";
 
 /** Between a page's name and the app's in its title: a spaced dash, not a dot. */
 const TITLE_SEPARATOR = " — ";
@@ -163,6 +163,15 @@ export const pageHead = ({
 	};
 };
 
+/** The same head for a page that search engines are to leave out. */
+export const leftOutOfSearch = (head: ReturnType<typeof pageHead>) => ({
+	...head,
+	meta: [...head.meta, { name: "robots", content: "noindex, nofollow" }],
+});
+
+const gradientPageHead = (said: IPageHead) =>
+	GRADIENTS_ARE_LISTED ? pageHead(said) : leftOutOfSearch(pageHead(said));
+
 /** What the overprint page says of itself. */
 export const overprintHead = () =>
 	pageHead({
@@ -196,23 +205,23 @@ export const exploreHead = () =>
 const GRADIENTS_PREVIEW_IMAGE: IPreviewImage = {
 	path: "/og-gradients.jpg",
 	isLarge: true,
-	alt: "Twelve gradients: a flower, red silk, soap bubbles, liquid metal, a spiral shell, northern lights, marbled ink, cut crystal, a planet's edge, layered paper, folds of light and a sunset over water",
+	alt: "Twelve gradients: a flower, shining ribbons, soap bubbles, liquid metal, a spiral shell, northern lights, ink, glowing wire, a planet's edge, silk, beams of light and a sunset over water",
 };
 
 /** What the gradients' start page says of itself, given how many shapes there are. */
 export const gradientsHead = (shapeCount: number) =>
-	pageHead({
+	gradientPageHead({
 		title: "Gradient generator",
-		description: `Make gradients by dragging them into shape. ${shapeCount} shapes, from silk and liquid metal to bubbles and petals. Free, in your browser. Export as PNG, video, GIF or a web page.`,
+		description: `A free gradient generator in your browser. ${shapeCount} shapes, such as silk, liquid metal, bubbles and petals. Export as PNG, video, GIF or a web page.`,
 		path: "/gradients",
 		image: GRADIENTS_PREVIEW_IMAGE,
 	});
 
 export const gradientEditorHead = () =>
-	pageHead({
+	gradientPageHead({
 		title: "Gradient editor",
 		description:
-			"Drag a gradient into shape, change its colors, and add glass, mirrors and glow. Free, in your browser. Export as PNG, video, GIF or a web page.",
+			"Make a gradient and drag it any way you like. Change its colors, add glass, mirrors or glow, and export it as PNG, video, GIF or a web page. Free.",
 		path: "/gradients/editor",
 		crumbs: [
 			{ name: "Gradients", path: "/gradients" },

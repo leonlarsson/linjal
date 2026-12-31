@@ -1,13 +1,15 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 
 import { gradientEffectOf } from "#/doc/gradients/gradientEffects";
+import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { gradientShapeOf } from "#/doc/gradients/gradientShapes";
+import { isForPopover } from "#/editor/asking/typing";
 import { effectIn } from "#/editor/gradients/effects";
 import { anotherGradient, rearranged, recolored } from "#/editor/gradients/gradientThrows";
 import { inPlaceOf } from "#/editor/gradients/loop";
 import { nameOfGradient } from "#/editor/gradients/readyGradients";
 
-import { Button, TitleButton, Tooltip, useDialogInFront } from "../kit";
+import { Button, type TIconName, TitleButton, useDialogInFront } from "../kit";
 import { useMediaQuery, useStackedLayout, useTinyLayout } from "../shell/useMediaQuery";
 
 import { GradientSize } from "./GradientSize";
@@ -36,6 +38,36 @@ const SHELF_PARTS = {
 	pattern: PatternShelf,
 };
 
+interface IThrow {
+	name: string;
+	icon: TIconName;
+	hint: string;
+	isMain?: boolean;
+	thrown: (gradient: TGradient) => TGradient;
+}
+
+const THROWS: IThrow[] = [
+	{
+		name: "Shuffle",
+		icon: "dice",
+		hint: "The same settings, arranged anew",
+		thrown: (gradient) => rearranged(gradient),
+	},
+	{
+		name: "Recolor",
+		icon: "palette",
+		hint: "The same in other colors",
+		thrown: (gradient) => recolored(gradient),
+	},
+	{
+		name: "Randomize",
+		icon: "wand",
+		hint: "A whole new gradient: its shape, its colors and every setting",
+		isMain: true,
+		thrown: (gradient) => inPlaceOf(gradient, anotherGradient(gradient)),
+	},
+];
+
 interface IGradientBarProps extends IGradientShelfProps {
 	shelf: TGradientShelf | null;
 	onShelf: (shelf: TGradientShelf | null) => void;
@@ -46,15 +78,18 @@ interface IGradientBarProps extends IGradientShelfProps {
 export const GradientBar = ({
 	gradient,
 	onChange,
+	lamp,
+	onLamp,
 	shelf,
 	onShelf,
 	windowSize,
 }: IGradientBarProps) => {
 	const isStacked = useStackedLayout();
 	const isTiny = useTinyLayout();
+	const isLow = useMediaQuery("(max-width: 940px) and (max-height: 500px)");
 	const isShort = useMediaQuery("(max-width: 1180px)");
 	const hasDialog = useDialogInFront() !== null;
-	useHotkey("Escape", () => onShelf(null), {
+	useHotkey("Escape", (event) => !isForPopover(event) && onShelf(null), {
 		enabled: shelf !== null && !hasDialog,
 		conflictBehavior: "allow",
 		meta: { name: "Close what's out" },
@@ -71,20 +106,19 @@ export const GradientBar = ({
 		effects,
 		pattern: effectIn(gradient, "pattern") ? "On" : "",
 	};
-	const size = isStacked ? "xl" : "lg";
-	const iconOf = <T,>(icon: T) => (isTiny ? undefined : icon);
+	const hasIconsOnly = isStacked && shelf !== null;
 
 	return (
-		<section className={styles.bar} aria-label="Gradient">
+		<section className={styles.bar} data-open={shelf !== null || undefined} aria-label="Gradient">
 			{Shelf && (
 				<div id={GRADIENT_SHELF_ID} className={shelves.shelf}>
-					<Shelf gradient={gradient} onChange={onChange} />
+					<Shelf gradient={gradient} onChange={onChange} lamp={lamp} onLamp={onLamp} />
 				</div>
 			)}
 
 			<div className={styles.name}>
 				<TitleButton
-					about={title === name ? "Gradient" : name}
+					about={title === name ? "Gradient" : "Example"}
 					title={title}
 					isOpen={shelf === "ready"}
 					aria-controls={shelf === "ready" ? GRADIENT_SHELF_ID : undefined}
@@ -112,41 +146,20 @@ export const GradientBar = ({
 			</div>
 
 			<div className={styles.throws}>
-				<Tooltip label="The same settings, arranged anew">
+				{THROWS.map(({ name: throwName, icon, hint, isMain, thrown }) => (
 					<Button
-						size={size}
-						variant="soft"
-						icon={iconOf("dice")}
+						key={throwName}
+						size={hasIconsOnly ? "md" : isStacked ? "xl" : "lg"}
+						variant={isMain ? "solid" : "soft"}
+						icon={!hasIconsOnly && (isTiny || isLow) ? undefined : icon}
+						isCompact={hasIconsOnly}
+						hint={hint}
 						block
-						onClick={() => onChange(rearranged(gradient))}
+						onClick={() => onChange(thrown(gradient))}
 					>
-						Shuffle
+						{throwName}
 					</Button>
-				</Tooltip>
-
-				<Tooltip label="The same in other colors">
-					<Button
-						size={size}
-						variant="soft"
-						icon={iconOf("palette")}
-						block
-						onClick={() => onChange(recolored(gradient))}
-					>
-						Recolor
-					</Button>
-				</Tooltip>
-
-				<Tooltip label="A whole new gradient: its kind, its colors and every setting">
-					<Button
-						size={size}
-						variant="solid"
-						icon={iconOf("wand")}
-						block
-						onClick={() => onChange(inPlaceOf(gradient, anotherGradient(gradient)))}
-					>
-						Randomize
-					</Button>
-				</Tooltip>
+				))}
 			</div>
 		</section>
 	);

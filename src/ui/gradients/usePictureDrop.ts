@@ -30,8 +30,12 @@ export const takePicture = async (
 	}
 };
 
-/** Makes a gradient of a picture that's dropped on the page or pasted. */
-export const usePictureDrop = (gradient: TGradient, onChange: TChange) => {
+/** Makes a gradient of a picture that's dropped on the page or pasted, or has it move to a song. */
+export const usePictureDrop = (
+	gradient: TGradient,
+	onChange: TChange,
+	onSong?: (song: File) => void,
+) => {
 	const take = (picture: Blob | undefined) => takePicture(picture, gradient, onChange);
 	const latest = useRef(take);
 	useEffect(() => {
@@ -51,5 +55,13 @@ export const usePictureDrop = (gradient: TGradient, onChange: TChange) => {
 		return () => window.removeEventListener("paste", onPaste);
 	}, []);
 
-	return useFileDrop((files) => take(pictureAmong(files)));
+	return useFileDrop(async (files) => {
+		const song = onSong && files.find(({ type }) => type.startsWith("audio/"));
+
+		if (song) {
+			onSong(song);
+		} else {
+			await take(pictureAmong(files));
+		}
+	});
 };

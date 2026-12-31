@@ -11,7 +11,7 @@ export const GRADIENT_SHELVES: {
 	name: string;
 	icon: TIconName;
 }[] = [
-	{ id: "shape", name: "Kind", icon: "shapes" },
+	{ id: "shape", name: "Shape", icon: "shapes" },
 	{ id: "colors", name: "Colors", icon: "palette" },
 	{ id: "adjust", name: "Adjust", icon: "sliders" },
 	{ id: "effects", name: "Effects", icon: "layers" },
@@ -23,4 +23,7 @@ export const GRADIENT_SHELF_ID = "gradient-shelf";
 export interface IGradientShelfProps {
 	gradient: TGradient;
 	onChange: (gradient: TGradient) => void;
+	/** The lamp in hand, here and on the picture. */
+	lamp?: string | null;
+	onLamp?: (id: string) => void;
 }

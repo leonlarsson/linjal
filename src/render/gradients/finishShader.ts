@@ -2,6 +2,9 @@ import { looksDeep } from "#/doc/gradients/gradientGaze";
 import { allInLoop } from "#/doc/gradients/gradientLoop";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 
+import { LOOKED_UP } from "./lookedUp";
+import { MIXED } from "./shaderParts";
+
 /** What a finish has in it that takes long, whether a gradient uses it or not. */
 export interface IFinishParts {
 	hasPattern: boolean;
@@ -67,16 +70,7 @@ uniform float contrast;
 uniform float saturation;
 uniform vec2 hue;
 out vec4 color;
-
-uint mixed(uint x) {
-	x ^= x >> 16;
-	x *= 0x7feb352du;
-	x ^= x >> 15;
-	x *= 0x846ca68bu;
-	x ^= x >> 16;
-	return x;
-}
-
+${LOOKED_UP}${MIXED}
 float chance(ivec2 i, int layer) {
 	return float(mixed(uint(i.x) + mixed(uint(i.y) + mixed(uint(layer)))) >> 8) / 16777216.0;
 }
@@ -90,10 +84,6 @@ float specks(vec2 p, int layer) {
 	float top = mix(chance(o, layer), chance(o + ivec2(1, 0), layer), f.x);
 	float low = mix(chance(o + ivec2(0, 1), layer), chance(o + ivec2(1, 1), layer), f.x);
 	return (mix(top, low, f.y) - 0.5) * 2.0;
-}
-
-float sq(float x) {
-	return x * x;
 }
 
 vec2 turned(vec2 p, vec2 way) {
@@ -135,7 +125,7 @@ vec2 through(vec2 q, out float shade) {
 		float f = (fract(w.x / wide) - 0.5) * 2.0;
 		float bent = ribbed(f, flutes.x);
 		w.x += bent * wide * 1.9;
-		shade += flutes.x * (0.2 * f * abs(f) + 0.32 * exp(-pow((f + 0.62) / 0.14, 2.0)) - 0.22 * pow(abs(f), 9.0));
+		shade += flutes.x * (0.2 * f * abs(f) + 0.32 * exp(-sq((f + 0.62) / 0.14)) - 0.22 * pow(abs(f), 9.0));
 		q = turnedBack(w, flutes.zw);
 	}
 
@@ -146,28 +136,10 @@ vec2 through(vec2 q, out float shade) {
 		q *= (r + ribbed(f, rings.x) * wide * 1.9) / max(r, 0.0001);
 		vec2 way = q / max(length(q), 0.0001);
 		float side = dot(way, normalize(vec2(-0.5, 0.8)));
-		shade += rings.x * side * (0.22 * f + 0.3 * exp(-pow((f - 0.6) / 0.16, 2.0)));
+		shade += rings.x * side * (0.22 * f + 0.3 * exp(-sq((f - 0.6) / 0.16)));
 	}
 
 	return q;
-}
-
-float lightness(vec3 c) {
-	return dot(c, vec3(0.2126, 0.7152, 0.0722));
-}
-
-/** Where one goes over into the other the lighter of them counts for more, so neither looks like a veil. */
-vec3 lookedUp(vec2 at, float blur) {
-	vec3 now = textureLod(scene, at, blur).rgb;
-
-	if (arrived >= 1.0) {
-		return now;
-	}
-
-	vec3 then = textureLod(before, at, blur).rgb;
-	float left = sq((1.0 - arrived) * (lightness(then) + 0.12));
-	float come = sq(arrived * (lightness(now) + 0.12));
-	return mix(then, now, come / (left + come));
 }
 
 vec3 seenAt(vec2 q) {

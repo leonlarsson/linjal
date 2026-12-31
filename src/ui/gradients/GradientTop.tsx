@@ -2,31 +2,33 @@ import { useNavigate } from "@tanstack/react-router";
 
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { gradientToLink } from "#/editor/gradients/gradientLink";
+import { GRADIENTS_CAN_BE_SHARED } from "#/lib/app";
+import type { ISeenNow } from "#/render/gradients/liveGradient";
 
 import { PatternBar } from "../patterns/PatternBar";
 import type { IUndoButtonsProps } from "../shell/UndoButtons";
 import { useCopiedAddress } from "../shell/useCopiedAddress";
 
 import { GradientExport } from "./export/GradientExport";
+import type { TSongInHand } from "./song/useSong";
 
 interface IGradientTopProps {
 	gradient: TGradient;
-	timeNow: () => number;
+	seenNow: () => ISeenNow;
+	song?: TSongInHand;
 	steps: IUndoButtonsProps;
 	back: { isThere: boolean; onBack: () => void } | null;
 	onAbout: () => void;
-	/** As the server sends it, before there's a gradient its buttons could do anything with. */
-	isEarly?: boolean;
 }
 
 /** The gradient editor's top bar. */
 export const GradientTop = ({
 	gradient,
-	timeNow,
+	seenNow,
+	song,
 	steps,
 	back,
 	onAbout,
-	isEarly,
 }: IGradientTopProps) => {
 	const { copyAddress, isCopied } = useCopiedAddress();
 	const navigate = useNavigate();
@@ -42,10 +44,10 @@ export const GradientTop = ({
 	return (
 		<PatternBar
 			at="/gradients/editor"
-			isEarly={isEarly}
 			undo={steps}
 			copyLink={{
 				isDone: isCopied,
+				disabledReason: GRADIENTS_CAN_BE_SHARED ? undefined : "Not available yet",
 				onClick: () =>
 					void copyAddress(
 						`/gradients/editor#${gradientToLink(gradient)}`,
@@ -58,7 +60,9 @@ export const GradientTop = ({
 				icon: "grid",
 				onClick: () => void openInPatterns(),
 			}}
-			exportMenu={(look) => <GradientExport gradient={gradient} timeNow={timeNow} {...look} />}
+			exportMenu={(look) => (
+				<GradientExport gradient={gradient} seenNow={seenNow} song={song} {...look} />
+			)}
 			onAbout={onAbout}
 		/>
 	);

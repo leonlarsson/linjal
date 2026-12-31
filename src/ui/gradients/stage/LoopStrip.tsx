@@ -4,7 +4,7 @@ import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { isLoopFull, rowOf, withAnother, withInHand, withoutInHand } from "#/editor/gradients/loop";
 import { nameOfGradient } from "#/editor/gradients/readyGradients";
 
-import { Button, IconButton, PictureTile } from "../../kit";
+import { Button, IconButton, PictureTile, useKeepsFocus } from "../../kit";
 import { SmallGradient } from "../SmallGradient";
 
 import styles from "./LoopStrip.module.css";
@@ -21,6 +21,8 @@ interface ILoopStripProps {
 /** The gradients a loop goes through, over the picture: one is in hand, and there's room for more. */
 export const LoopStrip = ({ gradient, onChange, onTurn, onVary }: ILoopStripProps) => {
 	const strip = useRef<HTMLDivElement>(null);
+	const bar = useRef<HTMLDivElement>(null);
+	useKeepsFocus(bar, "button");
 	const row = rowOf(gradient);
 	useEffect(() => {
 		// On a phone there's no room for all of them.
@@ -31,7 +33,7 @@ export const LoopStrip = ({ gradient, onChange, onTurn, onVary }: ILoopStripProp
 
 	if (row.length === 1) {
 		return (
-			<div className={styles.strip}>
+			<div ref={bar} className={styles.strip}>
 				<Button variant="ghost" icon="plus" onClick={add}>
 					Add to loop
 				</Button>
@@ -44,7 +46,7 @@ export const LoopStrip = ({ gradient, onChange, onTurn, onVary }: ILoopStripProp
 	}
 
 	return (
-		<div className={styles.strip} role="toolbar" aria-label="Loop">
+		<div ref={bar} className={styles.strip} role="toolbar" aria-label="Loop">
 			<div ref={strip} className={styles.row}>
 				{row.map((one, place) => (
 					<PictureTile

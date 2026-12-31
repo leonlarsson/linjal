@@ -2,7 +2,7 @@ import { useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import type { TGradient } from "#/doc/gradients/gradientSchema";
-import { unlessTyping } from "#/editor/asking/typing";
+import { isForPopover, unlessTyping } from "#/editor/asking/typing";
 import { inPlaceOf } from "#/editor/gradients/loop";
 import {
 	type IVariation,
@@ -142,7 +142,7 @@ export const VariationsView = ({
 		],
 		{ enabled: hasKeys },
 	);
-	useHotkey("Escape", onClose, {
+	useHotkey("Escape", (event) => !isForPopover(event) && onClose(), {
 		enabled: !hasDialog && !hasShelf,
 		conflictBehavior: "allow",
 		meta: { name: "Back to the picture" },

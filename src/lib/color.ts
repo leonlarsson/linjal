@@ -129,7 +129,8 @@ const toLinear = (channel: number) => {
 	return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 };
 
-const fromLinear = (c: number) =>
+/** How strong a channel is shown for so much light, 0 to 255. */
+export const fromLinear = (c: number) =>
 	(c <= 0.0031308 ? c * 12.92 : 1.055 * Math.max(c, 0) ** (1 / 2.4) - 0.055) * 255;
 
 /** A colour in OKLab: how light it is (0 to 1), and how far it leans to red over green and to yellow over blue. */
@@ -150,17 +151,23 @@ const toOklab = ({ r, g, b }: IRgba): TLab => {
 	];
 };
 
-const fromOklab = ([L, A, B]: TLab, a: number): IRgba => {
+/** A colour in OKLab as red, green and blue light, below 0 or past 1 where no screen can show it. */
+export const lightOfLab = ([L, A, B]: TLab): TLab => {
 	const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
 	const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
 	const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
 
-	return {
-		r: clamp(fromLinear(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s), 0, 255),
-		g: clamp(fromLinear(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s), 0, 255),
-		b: clamp(fromLinear(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s), 0, 255),
-		a,
-	};
+	return [
+		4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+		-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+		-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+	];
+};
+
+const fromOklab = (lab: TLab, a: number): IRgba => {
+	const [r, g, b] = lightOfLab(lab).map((light) => clamp(fromLinear(light), 0, 255));
+
+	return { r, g, b, a };
 };
 
 /**
@@ -193,17 +200,8 @@ export const labOfRgb = toOklab;
 /** A colour in OKLab, its alpha left out. */
 export const labOf = (color: string): TLab => [...readColor(color).lab];
 
-const isShown = ([L, A, B]: TLab) => {
-	const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
-	const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
-	const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
-
-	return [
-		4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-		-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-		-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
-	].every((channel) => channel >= -0.00002 && channel <= 1.0002);
-};
+const isShown = (lab: TLab) =>
+	lightOfLab(lab).every((light) => light >= -0.00002 && light <= 1.0002);
 
 /** The strongest a hue (in radians, OKLab's) can be at a lightness and still be shown. */
 export const mostChromaAt = (L: number, hue: number) => {
