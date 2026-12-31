@@ -7,7 +7,7 @@ const partOf = (owner: unknown, key: PropertyKey): unknown =>
 
 /**
  * A gradient from a link that asks for more than there is: a number past its range goes to the end of it.
- * A list that's too long is cut off, and ids there are two of are given anew.
+ * A list or a text that's too long is cut off, and ids there are two of are given anew.
  * Null where anything else is wrong with it.
  */
 export const mendedGradient = (held: object): TGradient | null => {
@@ -28,7 +28,7 @@ export const mendedGradient = (held: object): TGradient | null => {
 			Reflect.set(owner, key, issue.maximum);
 		} else if (issue.code === "too_small" && issue.origin === "number") {
 			Reflect.set(owner, key, issue.minimum);
-		} else if (issue.code === "too_big" && Array.isArray(value)) {
+		} else if (issue.code === "too_big" && (Array.isArray(value) || typeof value === "string")) {
 			Reflect.set(owner, key, value.slice(0, Number(issue.maximum)));
 		} else if (issue.code === "custom" && Array.isArray(value)) {
 			Reflect.set(

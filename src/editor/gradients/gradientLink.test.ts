@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
 	GRADIENT_EFFECTS,
 	GradientSchema,
+	MOST_LETTERS,
 	MOST_RIBBONS,
 	type TGradient,
 } from "#/doc/gradients/gradientSchema";
@@ -23,7 +24,7 @@ import { lampMovedTo, lampsOf, withAnotherLamp } from "./lamps";
 import { inPlaceOf, isLoopFull, withAnother, withInHand, withoutInHand } from "./loop";
 import { broughtFrom, patternSettingsOf } from "./patternOfGradient";
 import { READY_GRADIENTS } from "./readyGradients";
-import { drawnOn, FIRST_CLOTH, ribbonsInHand, withRibbonsInHand } from "./ribbons";
+import { drawnOn, FIRST_CLOTH, ribbonsInHand, withRibbonsInHand, written } from "./ribbons";
 import { spotsInHand, withSpotsInHand } from "./spots";
 import { variationsFar, variationsNear, variationsOfTwo } from "./variations";
 
@@ -41,6 +42,13 @@ describe("a link that asks for more than there is", () => {
 		const opened = gradientFromLink(heldToLink(held));
 		expect(opened).toMatchObject({ size: 4, place: 0, colors: ready.colors });
 		expect(opened?.bends.map(({ x }) => x)).toEqual([1000, 0]);
+	});
+
+	it("opens with a text cut off where it's too long", () => {
+		const { gradient } = written(ready, null, "hello", { ...FIRST_CLOTH, width: 0.2 });
+		const ribbons = [{ ...gradient.ribbons[0], text: "hello ".repeat(20) }];
+		const opened = gradientFromLink(heldToLink({ ...gradient, ribbons }));
+		expect(opened?.ribbons[0].text).toHaveLength(MOST_LETTERS);
 	});
 
 	it("isn't opened when something else is wrong with it", () => {
