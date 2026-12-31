@@ -37,7 +37,9 @@ const Ramp = ({ gradient }: { gradient: TGradient }) => {
 	const { colors, blend } = gradient;
 	useLayoutEffect(() => {
 		const pixels = new ImageData(rampPixels({ colors, blend }), RAMP_LENGTH, 1);
-		canvas.current?.getContext("2d")?.putImageData(pixels, 0, 0);
+		// Read often means kept in memory: one on the graphics card is emptied when that starts over.
+		const context = canvas.current?.getContext("2d", { willReadFrequently: true });
+		context?.putImageData(pixels, 0, 0);
 	}, [colors, blend]);
 
 	return <canvas ref={canvas} className={styles.ramp} width={RAMP_LENGTH} height={1} aria-hidden />;
