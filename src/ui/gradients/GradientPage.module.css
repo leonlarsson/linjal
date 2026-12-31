@@ -63,11 +63,6 @@
 		--rail-height: 38px;
 		--shelf-height: 44dvh;
 	}
-
-	/* What's left of the picture there is for looking at, and it can still be pulled. */
-	.page[data-shelf] .main > :last-child:not(:first-child) {
-		display: none;
-	}
 }
 
 @media (min-width: 540px) and (max-height: 500px) {
@@ -78,6 +73,13 @@
 
 	.foot {
 		min-height: calc(54px + var(--rail-height));
+	}
+}
+
+/* What's left of the picture there is for looking at, and it can still be pulled. */
+@media (max-width: 539px), (max-width: 900px) and (min-height: 501px), (max-height: 500px) {
+	.page[data-shelf] .main > :last-child:not(:first-child) {
+		display: none;
 	}
 }
 

@@ -65,7 +65,7 @@
 }
 
 /* The tools fill the width of a phone, so what else there is lies over them. */
-@media (max-width: 539px) {
+@media (max-width: 700px) {
 	.bar {
 		--bar-control-font: var(--text-value);
 		/* All eight of them, on the narrowest phone too. */

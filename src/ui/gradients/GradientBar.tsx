@@ -2,6 +2,7 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 
 import { gradientEffectOf } from "#/doc/gradients/gradientEffects";
 import { gradientShapeOf } from "#/doc/gradients/gradientShapes";
+import { isForPopover } from "#/editor/asking/typing";
 import { effectIn } from "#/editor/gradients/effects";
 import { anotherGradient, rearranged, recolored } from "#/editor/gradients/gradientThrows";
 import { inPlaceOf } from "#/editor/gradients/loop";
@@ -54,9 +55,10 @@ export const GradientBar = ({
 }: IGradientBarProps) => {
 	const isStacked = useStackedLayout();
 	const isTiny = useTinyLayout();
+	const isLow = useMediaQuery("(max-width: 940px) and (max-height: 500px)");
 	const isShort = useMediaQuery("(max-width: 1180px)");
 	const hasDialog = useDialogInFront() !== null;
-	useHotkey("Escape", () => onShelf(null), {
+	useHotkey("Escape", (event) => !isForPopover(event) && onShelf(null), {
 		enabled: shelf !== null && !hasDialog,
 		conflictBehavior: "allow",
 		meta: { name: "Close what's out" },
@@ -74,7 +76,7 @@ export const GradientBar = ({
 		pattern: effectIn(gradient, "pattern") ? "On" : "",
 	};
 	const size = isStacked ? "xl" : "lg";
-	const iconOf = <T,>(icon: T) => (isTiny ? undefined : icon);
+	const iconOf = <T,>(icon: T) => (isTiny || isLow ? undefined : icon);
 
 	return (
 		<section className={styles.bar} aria-label="Gradient">

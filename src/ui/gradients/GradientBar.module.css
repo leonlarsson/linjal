@@ -1,6 +1,7 @@
 .bar {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	/* The name gives way first: the throws are never cut short. */
+	grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
 	align-items: center;
 	gap: 0 16px;
 	box-sizing: border-box;
@@ -53,6 +54,15 @@
 		grid-template-columns: 1fr 1fr 1.24fr;
 		justify-content: stretch;
 		gap: 8px;
+	}
+}
+
+/* All six of them, on the narrowest phone too. */
+@media (max-width: 389px) {
+	.shelves {
+		--bar-control-side: 5px;
+
+		gap: 0;
 	}
 }
 
