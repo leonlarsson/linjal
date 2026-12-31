@@ -114,11 +114,15 @@ const DEEDS: ((gradient: TGradient, chance: () => number, place: TVec) => TGradi
 				? anotherGradient(gradient, seed)
 				: chance() < 0.5
 					? recolored(gradient, seed)
-					: rearranged(gradient),
+					: rearranged(gradient, seed),
 		);
 	},
 	(gradient, chance) => {
-		const next = isLoopFull(gradient) || chance() < 0.4 ? gradient : withAnother(gradient);
+		const seed = Math.floor(chance() * 1e6);
+		const next =
+			isLoopFull(gradient) || chance() < 0.4
+				? gradient
+				: withAnother(gradient, anotherGradient(gradient, seed));
 		const count = next.others.length + 1;
 
 		return count > 1 && chance() < 0.3
@@ -143,7 +147,9 @@ describe("whatever is done to a gradient", () => {
 				expect(error?.issues, `after ${done}`).toBeUndefined();
 			}
 
-			expect(gradientFromLink(gradientToLink(gradient))).toEqual(gradient);
+			// Written down, a place just below zero that's rounded to it is zero.
+			const written = JSON.parse(JSON.stringify(gradient));
+			expect(gradientFromLink(gradientToLink(gradient)), `after ${done}`).toEqual(written);
 		}
 	});
 
