@@ -24,7 +24,7 @@ const LOOKS: {
 	shapes?: TGradientShape[];
 	effects?: TGradientEffectKind[];
 }[] = [
-	{ id: "cloth", name: "Cloth", word: "Silk", shapes: ["drape"] },
+	{ id: "cloth", name: "Cloth", word: "Silk", shapes: ["drape", "whirl"] },
 	{ id: "metal", name: "Metal", word: "Metal", shapes: ["mercury", "gleam"] },
 	{ id: "paint", name: "Paint", word: "Liquid", shapes: ["ink"] },
 	{ id: "soft", name: "Soft", word: "Soft", shapes: ["mesh", "bloom", "fade"] },
@@ -34,7 +34,7 @@ const LOOKS: {
 		id: "sky",
 		name: "Sky",
 		word: "Sky",
-		shapes: ["orbit", "aurora", "shore", "clouds"],
+		shapes: ["orbit", "aurora", "shore", "clouds", "globe"],
 		effects: ["stars"],
 	},
 	{ id: "hills", name: "Hills", word: "Layered", shapes: ["dunes", "haze", "sheets"] },
@@ -45,7 +45,12 @@ const LOOKS: {
 		shapes: ["strata", "nacre", "echo"],
 	},
 	{ id: "pleats", name: "Pleats", word: "Striped", shapes: ["pleats"] },
-	{ id: "strands", name: "Strands", word: "Flowing line", shapes: ["strands", "cords", "plume"] },
+	{
+		id: "strands",
+		name: "Strands",
+		word: "Flowing line",
+		shapes: ["strands", "cords", "plume", "filament"],
+	},
 	{
 		id: "light",
 		name: "Light",
@@ -57,7 +62,7 @@ const LOOKS: {
 		id: "glass",
 		name: "Glass",
 		word: "Glass",
-		shapes: ["carafe", "veil"],
+		shapes: ["carafe", "veil", "cellophane"],
 		effects: ["flutes", "frost", "rain"],
 	},
 	{ id: "water", name: "Water", word: "Water", shapes: ["pool"] },

@@ -40,6 +40,10 @@ export const GRADIENT_SHAPES = [
 	"plume",
 	"gleam",
 	"nacre",
+	"filament",
+	"whirl",
+	"globe",
+	"cellophane",
 ] as const;
 
 export type TGradientShape = (typeof GRADIENT_SHAPES)[number];

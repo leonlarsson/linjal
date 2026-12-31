@@ -5,6 +5,7 @@ import { BEAMS } from "./beams";
 import { BLOOM } from "./bloom";
 import { BUBBLES } from "./bubbles";
 import { CARAFE } from "./carafe";
+import { CELLOPHANE } from "./cellophane";
 import { CLOUDS } from "./clouds";
 import { COMMON, MAIN } from "./common";
 import { CORDS } from "./cords";
@@ -14,7 +15,9 @@ import { DUNES } from "./dunes";
 import { ECHO } from "./echo";
 import { EMBER } from "./ember";
 import { FADE } from "./fade";
+import { FILAMENT } from "./filament";
 import { GLEAM } from "./gleam";
+import { GLOBE } from "./globe";
 import { HAZE } from "./haze";
 import { INK } from "./ink";
 import { MERCURY } from "./mercury";
@@ -37,6 +40,7 @@ import { STRATA } from "./strata";
 import { SUNBURST } from "./sunburst";
 import { TURBINE } from "./turbine";
 import { VEIL } from "./veil";
+import { WHIRL } from "./whirl";
 
 const SHAPES: Record<TGradientShape, string> = {
 	drape: DRAPE,
@@ -75,6 +79,10 @@ const SHAPES: Record<TGradientShape, string> = {
 	plume: PLUME,
 	gleam: GLEAM,
 	nacre: NACRE,
+	filament: FILAMENT,
+	whirl: WHIRL,
+	globe: GLOBE,
+	cellophane: CELLOPHANE,
 };
 
 /** What stays in its place as a shape zooms, for one that has no middle of its own. */

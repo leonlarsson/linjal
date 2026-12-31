@@ -21,6 +21,7 @@ interface IWrittenGradient {
 	ribbons?: { way: string }[];
 }
 
+/** There are too many for their type to be read off the file. */
 const WRITTEN: IWrittenGradient[] = READY;
 
 /** Gradients to start from, in the order they're shown. */

@@ -283,7 +283,7 @@ Another letter is another entry of `LETTERS`: look at it between others, thick a
 
 1. Add its id at the end of `GRADIENT_SHAPES`, and its entry to `GRADIENT_SHAPE_LIST`.
 2. Write its shader in `render/gradients/shapes/`, and list it in `shapes/index.ts`.
-3. Add a few to `readyGradients.json`, and draw their pictures with `node scripts/bake-gradients.mjs <id>`.
+3. Add a few to `readyGradients.json`, before the extras at its end, and draw their pictures with `node scripts/bake-gradients.mjs <id>`.
 4. Look at a hundred throws of it, wide and tall, and list the best twenty in `PICKED_THROWS`: Randomize gives only those.
 5. Say in `gradientThrows.ts` which of the extras are good on it, and whether one hue or pale colors carry it.
 
