@@ -51,7 +51,7 @@ out vec4 color;
 
 /** The colors as light, from the darkest to the lightest. */
 vec3 at(float t) {
-	return texture(ramp, vec2((clamp(t, 0.0, 1.0) * 255.0 + 0.5) / 256.0, 0.5)).rgb;
+	return textureLod(ramp, vec2((clamp(t, 0.0, 1.0) * 255.0 + 0.5) / 256.0, 0.5), 0.0).rgb;
 }
 
 /** A highlight's color: the lightest one, and on toward white. */

@@ -65,43 +65,36 @@ vec3 shape(vec2 p) {
 	vec3 c = vec3(0.0);
 	float open = 1.0;
 	float day = 1.0;
-	int i = 0;
 
-	// Goes from one whose hairs may be seen here to the next, the nearest first.
-	// Without a graphics card all in a loop is worked out for every turn of it, so the hairs aren't in the inner one.
-	do {
-		float f, side, len, a, u, wide, up, k, body, blur, loose, root, shade;
-		vec2 from;
-		bool isSeen;
-		do {
-			vec4 lies = known[2 * i + 2];
-			vec4 bent = known[2 * i + 3];
-			float r = abs(bent.x);
-			f = float(i);
-			side = sign(bent.x);
-			from = p - lies.xy + bend * (wind - (i == 0 ? held : vec2(0.0)));
-			len = length(from);
-			isSeen = abs(len - r + 0.22 * bent.z) < 1.225 * bent.y + 0.23 * bent.z;
-			// How far along it a place is, and from 0 to 1 between its root and its end.
-			a = r * atan(dot(from, lies.zw), side * (from.x * lies.w - from.y * lies.z));
-			u = a / 4.4 + 0.7;
-			wide = bent.y * (0.3 + 0.7 * smoothstep(0.0, 0.85, u));
-			// Toward its end it curls in more.
-			up = clamp(u, 0.0, 1.5);
-			float most = up * up * up * up;
-			k = (r - len - bent.z * most) / wide;
-			body = min(1.0 - k * k - 1.1 * most * up, min(u * 4.0, 4.0 * len / r - 1.2));
-			// Those farthest off are out of focus, and so is what's behind another, or their hairs would cross as a grid.
-			blur = clamp(softness * 0.7 + bent.w + 1.3 * (1.0 - day), 0.0, 1.0);
-			loose = mix(0.35, 1.15, smoothstep(0.1, 1.0, u));
-			root = smoothstep(0.0, 0.35, u);
-			shade = isSeen ? 1.0 - 0.7 * root * smoothstep(-0.5, 0.7, body) : 1.0;
-			// How long a hair can be at most says whether any may be seen.
-			float longest = 0.03 + 0.425 * fineness - blur * (0.1 + 0.425 * fineness);
-			isSeen = isSeen && body * 1.2 + 0.12 + loose * longest > 0.0;
-			day *= isSeen ? 1.0 : shade;
-			i++;
-		} while (!isSeen && i < 6);
+	// The nearest first, and hairs only where any may be seen.
+	// In one plain loop: without a graphics card, lines were left out at the edges of two in each other.
+	for (int i = 0; i < 6 && open >= 0.01; i++) {
+		vec4 lies = known[2 * i + 2];
+		vec4 bent = known[2 * i + 3];
+		float r = abs(bent.x);
+		float f = float(i);
+		float side = sign(bent.x);
+		vec2 from = p - lies.xy + bend * (wind - (i == 0 ? held : vec2(0.0)));
+		float len = length(from);
+		bool isSeen = abs(len - r + 0.22 * bent.z) < 1.225 * bent.y + 0.23 * bent.z;
+		// How far along it a place is, and from 0 to 1 between its root and its end.
+		float a = r * atan(dot(from, lies.zw), side * (from.x * lies.w - from.y * lies.z));
+		float u = a / 4.4 + 0.7;
+		float wide = bent.y * (0.3 + 0.7 * smoothstep(0.0, 0.85, u));
+		// Toward its end it curls in more.
+		float up = clamp(u, 0.0, 1.5);
+		float most = up * up * up * up;
+		float k = (r - len - bent.z * most) / wide;
+		float body = min(1.0 - k * k - 1.1 * most * up, min(u * 4.0, 4.0 * len / r - 1.2));
+		// Those farthest off are out of focus, and so is what's behind another, or their hairs would cross as a grid.
+		float blur = clamp(softness * 0.7 + bent.w + 1.3 * (1.0 - day), 0.0, 1.0);
+		float loose = mix(0.35, 1.15, smoothstep(0.1, 1.0, u));
+		float root = smoothstep(0.0, 0.35, u);
+		float shade = isSeen ? 1.0 - 0.7 * root * smoothstep(-0.5, 0.7, body) : 1.0;
+		// How long a hair can be at most says whether any may be seen.
+		float longest = 0.03 + 0.425 * fineness - blur * (0.1 + 0.425 * fineness);
+		isSeen = isSeen && body * 1.2 + 0.12 + loose * longest > 0.0;
+		day *= isSeen ? 1.0 : shade;
 
 		if (isSeen) {
 			// The hairs wander a little as they go, so they gather and part, and the finest cross over the rest.
@@ -138,7 +131,7 @@ vec3 shape(vec2 p) {
 			open *= 1.0 - cover;
 			day *= shade;
 		}
-	} while (i < 6 && open >= 0.01);
+	}
 
 	// Behind them all are others so far off that only their light and shade is left.
 	if (open >= 0.01) {
