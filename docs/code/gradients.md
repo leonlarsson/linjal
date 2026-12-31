@@ -325,7 +325,9 @@ A song is read where it is and never leaves the browser. It's no part of the gra
 `heardBy()` makes of that what the gradient is at any second of it, so what plays, a still and a film are the same picture.
 Low sounds make it larger and lighter, high ones give it a film of color, and it moves faster the louder it is.
 Each beat swells it somewhere and sends a wave out from there. Those are steps of a bend no hand can make (`RIPPLE`), after all the others.
+Beats says which part of the sound those are taken from (`BEAT_SOURCES`), and Strength how much all of it does; a film goes by both.
 A video of it has the song's sound, in whichever of AAC and Opus the browser can write.
+The screen stays on as it plays (`lib/keepScreenOn.ts`).
 
 ### Saved ones
 

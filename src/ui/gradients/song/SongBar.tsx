@@ -1,23 +1,23 @@
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 
-import { IconButton, SliderField } from "../../kit";
+import { IconButton } from "../../kit";
 import { OverTools } from "../stage/OverTools";
 
+import { FollowFields } from "./FollowFields";
 import { SongLine } from "./SongLine";
-import type { TSongInHand } from "./useSong";
-
-import styles from "./SongBar.module.css";
+import type { TSoundInHand } from "./useSound";
 
 interface ISongBarProps {
-	song: TSongInHand;
+	sound: TSoundInHand;
 	gradient: TGradient;
 	isPlaying: boolean;
 	onGoTo: () => void;
 }
 
-/** The song a gradient moves to: where it is, and how strongly it's followed. */
-export const SongBar = ({ song, gradient, isPlaying, onGoTo }: ISongBarProps) => {
-	const { inHand, strength, setStrength, remove } = song;
+/** The song a gradient moves to: where it is, and how it's followed. */
+export const SongBar = ({ sound, gradient, isPlaying, onGoTo }: ISongBarProps) => {
+	const { song, followed, onFollow } = sound;
+	const { inHand, remove } = song;
 
 	return (
 		inHand && (
@@ -30,16 +30,7 @@ export const SongBar = ({ song, gradient, isPlaying, onGoTo }: ISongBarProps) =>
 					onGoTo={onGoTo}
 				/>
 
-				<div className={styles.strength}>
-					<SliderField
-						label="Strength"
-						value={Math.round(strength * 100)}
-						min={0}
-						max={100}
-						step={1}
-						onChange={(value) => setStrength(value / 100)}
-					/>
-				</div>
+				<FollowFields followed={followed} onFollow={onFollow} />
 
 				<IconButton icon="close" label={`Remove ${inHand.song.name}`} onClick={remove} />
 			</OverTools>

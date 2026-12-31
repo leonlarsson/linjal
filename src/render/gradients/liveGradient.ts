@@ -113,10 +113,12 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 	let time = 0;
 	let isPlaying = false;
 	let isHeld = false;
-	/** What a song makes of the gradient just now, for one that moves to a song. */
+	/** What a sound makes of the gradient just now, for one that moves to a song or a room. */
 	let hear: ((gradient: TGradient) => IHeard) | null = null;
-	/** What it was drawn as last, for one that moves to a song. */
+	/** What it was drawn as last, for one that moves to a sound. */
 	let heardLast: IHeard | null = null;
+	/** Whether the time it's at is a song's, which means nothing without that. */
+	let isSongTime = false;
 	/** Whether hands are on the one in hand while its song is stopped: that one is then shown, not the song's. */
 	let isBesideSong = false;
 	/** The moment last drawn, or none when that one has to be drawn anew. */
@@ -199,7 +201,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		last = now;
 
 		if (isPlaying) {
-			time = (time + ms / 1000 / target.loopSeconds) % 1;
+			time = (time + (ms / 1000 / target.loopSeconds) * (heardLast?.speed ?? 1)) % 1;
 		}
 
 		if (comesBack && !isPlaying) {
@@ -218,11 +220,14 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		const heard = isBesideSong ? null : hear?.(seen);
 		heardLast = heard ?? null;
 
-		if (heard) {
+		if (heard?.time !== undefined) {
 			({ time } = heard);
+			isSongTime = true;
 		}
 
-		const isMoving = !isThere || isPlaying || isHeld || comesBack || time !== drawnTime;
+		const isSettling = heard?.isSettling === true;
+		const isMoving =
+			!isThere || isPlaying || isHeld || comesBack || isSettling || time !== drawnTime;
 		const hasTrail = trailOf(seen) > 0;
 		// Playing, it goes on from the trail it has, which is only made anew once it's still.
 		const isTrailing = hasTrail && isPlaying && drawnTime >= 0 && looked > 0;
@@ -393,10 +398,11 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			comesBack = true;
 			start();
 		},
-		/** Moves to a song from now on, by what that makes of a gradient, or to its own loop again. */
+		/** Moves to a sound from now on, by what that makes of a gradient, or to its own loop again. */
 		hear: (how: ((gradient: TGradient) => IHeard) | null) => {
-			if (hear && !how) {
+			if (!how && isSongTime) {
 				time = 0;
+				isSongTime = false;
 			}
 
 			hear = how;
@@ -410,7 +416,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			isBesideSong = false;
 			start();
 		},
-		/** What there is to see just now: how far round its loop, and what a song makes of it. */
+		/** What there is to see just now: how far round its loop, and what a sound makes of it. */
 		seenNow: (): ISeenNow => ({ time, heard: heardLast }),
 		/** Has the shaders for one it may go on to made ahead. */
 		prepareFor: engine.prepareFor,

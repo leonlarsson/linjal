@@ -43,7 +43,8 @@ import { GradientBar } from "./GradientBar";
 import { GradientTop } from "./GradientTop";
 import type { TGradientShelf } from "./shelves/shelves";
 import { SongBar } from "./song/SongBar";
-import { useSong } from "./song/useSong";
+import { SoundInFull } from "./song/SoundBar";
+import { useSound } from "./song/useSound";
 import { FullScreenBar } from "./stage/FullScreenBar";
 import { GradientStage } from "./stage/GradientStage";
 import { LoopStrip } from "./stage/LoopStrip";
@@ -170,7 +171,8 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	const cleared = tool === "draw" ? "ribbons" : "bends";
 	const [lamp, setLamp] = useState<string | null>(null);
 	const [isPlaying, setIsPlaying] = useState(false);
-	const song = useSong(isPlaying, setIsPlaying);
+	const sound = useSound(isPlaying, setIsPlaying);
+	const { song } = sound;
 	const [shelf, setShelf] = useState<TGradientShelf | null>(null);
 	const [showsVariations, setShowsVariations] = useState(false);
 	const [isAboutOpen, setIsAboutOpen] = useState(false);
@@ -349,6 +351,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	const isAsLinked =
 		linked !== null && gradientToLink(atHour(linked, hour)) === gradientToLink(gradient);
 	const tint = tintOf(gradient);
+	const soundBar = { sound, gradient, isPlaying, onGoTo: () => live.current?.goTo(0) };
 
 	return (
 		<TooltipProvider>
@@ -428,12 +431,16 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 							/>
 
 							{isFull ? (
-								<FullScreenBar
-									isAwake={isAwake}
-									isPlaying={isPlaying}
-									onPlay={togglePlaying}
-									onLeave={leave}
-								/>
+								<>
+									<FullScreenBar
+										isAwake={isAwake}
+										isPlaying={isPlaying}
+										onPlay={togglePlaying}
+										onLeave={leave}
+									/>
+
+									<SoundInFull isAwake={isAwake} {...soundBar} />
+								</>
 							) : (
 								<>
 									<div className={styles.loop} data-single={isAlone || undefined}>
@@ -494,12 +501,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 													/>
 												)}
 
-												<SongBar
-													song={song}
-													gradient={gradient}
-													isPlaying={isPlaying}
-													onGoTo={() => live.current?.goTo(0)}
-												/>
+												<SongBar {...soundBar} />
 											</>
 										}
 										hint={hint}

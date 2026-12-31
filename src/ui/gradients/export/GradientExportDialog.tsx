@@ -193,7 +193,7 @@ export const GradientExportDialog = ({
 			? {
 					...songPartOf(video.songPart, start, inHand.song.sound.seconds),
 					song: inHand.song,
-					strength: song.strength,
+					...song.followed,
 				}
 			: undefined;
 	const filmSeconds = lapse?.seconds ?? part?.seconds ?? loopSeconds * loops;
