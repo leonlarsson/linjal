@@ -108,7 +108,6 @@
 .progressBar {
 	height: 100%;
 	background: var(--accent);
-	transition: width 80ms linear;
 }
 
 /* A narrow window: the settings under the preview, which is as wide as the window allows. */
