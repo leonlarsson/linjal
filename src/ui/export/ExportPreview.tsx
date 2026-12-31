@@ -6,9 +6,8 @@ import { prefersCalm } from "#/lib/calm";
 import { renderToCanvas } from "#/render/canvas/drawCanvas";
 import { frameCountOf, type ISpan, timeOfFrame } from "#/render/exports/spans";
 
-import { IconButton } from "../kit";
-
 import { HELD_SECONDS } from "./exportWords";
+import { PreviewPause } from "./PreviewPause";
 
 import styles from "./ExportDialog.module.css";
 
@@ -91,15 +90,7 @@ export const Preview = ({
 				style={{ width, height }}
 			/>
 
-			{isAnimated && !isHeld && (
-				<div className={styles.pause} data-paused={isPaused || undefined}>
-					<IconButton
-						icon={isPaused ? "play" : "pause"}
-						label={isPaused ? "Play" : "Pause"}
-						onClick={() => setPaused(!isPaused)}
-					/>
-				</div>
-			)}
+			{isAnimated && !isHeld && <PreviewPause isPaused={isPaused} onChange={setPaused} />}
 		</div>
 	);
 };

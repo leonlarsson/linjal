@@ -1,7 +1,13 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
-import { GRADIENT_EFFECTS, GradientSchema, type TGradient } from "#/doc/gradients/gradientSchema";
+import {
+	GRADIENT_EFFECTS,
+	GradientSchema,
+	MOST_LETTERS,
+	MOST_RIBBONS,
+	type TGradient,
+} from "#/doc/gradients/gradientSchema";
 import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { seededRandom, type TVec } from "#/lib/math";
 
@@ -18,6 +24,7 @@ import { lampMovedTo, lampsOf, withAnotherLamp } from "./lamps";
 import { inPlaceOf, isLoopFull, withAnother, withInHand, withoutInHand } from "./loop";
 import { broughtFrom, patternSettingsOf } from "./patternOfGradient";
 import { READY_GRADIENTS } from "./readyGradients";
+import { drawnOn, FIRST_CLOTH, ribbonsInHand, withRibbonsInHand, written } from "./ribbons";
 import { spotsInHand, withSpotsInHand } from "./spots";
 import { variationsFar, variationsNear, variationsOfTwo } from "./variations";
 
@@ -35,6 +42,13 @@ describe("a link that asks for more than there is", () => {
 		const opened = gradientFromLink(heldToLink(held));
 		expect(opened).toMatchObject({ size: 4, place: 0, colors: ready.colors });
 		expect(opened?.bends.map(({ x }) => x)).toEqual([1000, 0]);
+	});
+
+	it("opens with a text cut off where it's too long", () => {
+		const { gradient } = written(ready, null, "hello", { ...FIRST_CLOTH, width: 0.2 });
+		const ribbons = [{ ...gradient.ribbons[0], text: "hello ".repeat(20) }];
+		const opened = gradientFromLink(heldToLink({ ...gradient, ribbons }));
+		expect(opened?.ribbons[0].text).toHaveLength(MOST_LETTERS);
 	});
 
 	it("isn't opened when something else is wrong with it", () => {
@@ -75,6 +89,28 @@ const DEEDS: ((gradient: TGradient, chance: () => number, place: TVec) => TGradi
 			mesh,
 			takenHold(held, [chance() * 6 - 3, chance()], 0.4, "drop").gradient,
 		);
+	},
+	(gradient, chance, place) => {
+		const held = ribbonsInHand(gradient);
+		const [first] = gradient.ribbons;
+
+		if (first && chance() < 0.5) {
+			const turned = { turn: chance() * 720, growth: chance() * 5 };
+
+			return withRibbonsInHand(gradient, withBend(held, first.id, turned), FIRST_CLOTH);
+		}
+
+		if (isFull(held, MOST_RIBBONS)) {
+			return { ...gradient, ribbons: [] };
+		}
+
+		let { gradient: made, id } = takenHold(held, place, chance(), "stir");
+
+		for (let i = 0; i < 300; i++) {
+			made = drawnOn(made, id, [Math.sin(i / 9) * 3, place[1] + Math.cos(i / (5 + 9 * place[0]))]);
+		}
+
+		return withRibbonsInHand(gradient, made, { tone: chance(), twist: chance() });
 	},
 	(gradient, chance) => {
 		const lit = withAnotherLamp(withEffect(gradient, "lamps"))?.gradient ?? gradient;
@@ -182,7 +218,7 @@ describe("links to gradients", () => {
 		expect(colors).toEqual(ready.colors);
 		expect([GRADIENT_LINK_VERSION, hashOf(unsaid), hashOf(patterns)]).toEqual([
 			1,
-			"5192f83f9285",
+			"74cbbd1b115d",
 			"4ad0ffeaf27e",
 		]);
 	});

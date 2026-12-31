@@ -1,9 +1,13 @@
+import { hasDepth, isLit } from "#/doc/gradients/gradientGaze";
+import { allInLoop } from "#/doc/gradients/gradientLoop";
 import type { TGradient, TGradientShape } from "#/doc/gradients/gradientSchema";
+import { trailOf } from "#/doc/gradients/gradientTrails";
 
 import { BEND } from "./bendShader";
 import { finishOf, finishPartsOf } from "./finishShader";
 import { LAMPS } from "./lampShader";
 import { NEAR } from "./nearShader";
+import { RIBBON_CLOTH, RIBBON_PIECES } from "./ribbonShader";
 import { shaderOf } from "./shapes";
 import { COVER } from "./shapes/common";
 import { TRAIL, TRAILED } from "./trailShader";
@@ -27,7 +31,15 @@ export interface IReadyProgram {
 type TFinish = `finish${"" | "+pattern"}${"" | "+depth"}`;
 
 /** Whatever has a shader of its own: each shape, what bends it, and what finishes it. */
-export type TPart = TGradientShape | "bend" | "near" | "lamps" | "trail" | "trailed" | TFinish;
+export type TPart =
+	| TGradientShape
+	| "bend"
+	| "near"
+	| "ribbons"
+	| "lamps"
+	| "trail"
+	| "trailed"
+	| TFinish;
 
 const isFinish = (part: TPart): part is TFinish => part.startsWith("finish");
 
@@ -38,21 +50,47 @@ export const finishFor = (gradient: TGradient): TFinish => {
 	return `finish${hasPattern ? "+pattern" : ""}${hasDepth ? "+depth" : ""}`;
 };
 
+/** Everything that's drawn with as a gradient's loop goes round. */
+export const partsFor = (gradient: TGradient): TPart[] => {
+	const all = allInLoop(gradient);
+	const parts: [part: TPart, isNeeded: (one: TGradient) => boolean][] = [
+		["bend", ({ bends }) => bends.length > 0],
+		["ribbons", ({ ribbons }) => ribbons.length > 0],
+		["near", hasDepth],
+		["lamps", isLit],
+		["trail", (one) => trailOf(one) > 0],
+		["trailed", (one) => trailOf(one) > 0],
+	];
+
+	return [
+		finishFor(gradient),
+		...new Set(all.map(({ shape }) => shape)),
+		...parts.flatMap(([part, isNeeded]) => (all.some(isNeeded) ? [part] : [])),
+	];
+};
+
 const sourceOf = (part: TPart) => {
 	if (isFinish(part)) {
 		return finishOf({ hasPattern: part.includes("+pattern"), hasDepth: part.includes("+depth") });
 	}
 
-	const own = { bend: BEND, near: NEAR, lamps: LAMPS, trail: TRAIL, trailed: TRAILED };
+	const own = {
+		bend: BEND,
+		near: NEAR,
+		ribbons: RIBBON_CLOTH,
+		lamps: LAMPS,
+		trail: TRAIL,
+		trailed: TRAILED,
+	};
 
 	return part in own ? own[part as keyof typeof own] : shaderOf(part as TGradientShape);
 };
 
-const startProgram = (gl: TGl, source: string): IProgram => {
+const startProgram = (gl: TGl, source: string, corners: string): IProgram => {
 	const program = gl.createProgram();
 	const shaders = (
 		[
-			[gl.VERTEX_SHADER, COVER],
+			[gl.VERTEX_SHADER, corners],
 			[gl.FRAGMENT_SHADER, source],
 		] as const
 	).map(([kind, text]) => {
@@ -116,7 +154,7 @@ export const createPrograms = (gl: TGl) => {
 		let made = programs.get(part);
 
 		if (!made) {
-			made = startProgram(gl, sourceOf(part));
+			made = startProgram(gl, sourceOf(part), part === "ribbons" ? RIBBON_PIECES : COVER);
 			programs.set(part, made);
 		}
 

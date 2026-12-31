@@ -1,6 +1,6 @@
 import { colorAt } from "#/doc/gradients/gradientRamp";
 import type { TGradient, TGradientEffect } from "#/doc/gradients/gradientSchema";
-import { GRADIENT_SHAPE_LIST, gradientShapeOf } from "#/doc/gradients/gradientShapes";
+import { gradientShapeOf, SMOOTH_SHAPES } from "#/doc/gradients/gradientShapes";
 import { freeIdIn } from "#/doc/patterns/settings/items";
 import { mixColors } from "#/lib/color";
 import {
@@ -96,13 +96,13 @@ export const variationsNear = (gradient: TGradient, seed: number): IVariation[] 
 /** Those farther off: half keep its shape and half its colors, and the rest is thrown anew. */
 export const variationsFar = (gradient: TGradient, seed: number): IVariation[] => {
 	const chance = seededRandom(seed);
-	const others = GRADIENT_SHAPE_LIST.filter(({ id }) => id !== gradient.shape);
+	const others = SMOOTH_SHAPES.filter(({ id }) => id !== gradient.shape);
 
 	return Array.from({ length: VARIATION_COUNT }, (_, i) => {
 		const next = Math.floor(chance() * 1e6);
 
 		if (i % 2 === 0) {
-			return { change: "Same kind", gradient: thrownAgain(gradient, next) };
+			return { change: "Same shape", gradient: thrownAgain(gradient, next) };
 		}
 
 		// Each from another part of the list, so no two of them are alike.
@@ -155,6 +155,7 @@ export const variationsOfTwo = (one: TGradient, other: TGradient, seed: number):
 				hue: isBetween ? 0 : colored.hue,
 				effects: i < 2 ? shaped.effects : effectsOfBoth(shaped.effects, colored.effects),
 				bends: shaped.bends.length > 0 ? shaped.bends : colored.bends,
+				ribbons: shaped.ribbons.length > 0 ? shaped.ribbons : colored.ribbons,
 			},
 		};
 	});

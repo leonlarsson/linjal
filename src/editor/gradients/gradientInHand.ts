@@ -23,13 +23,14 @@ export const {
 	fromLink: gradientFromLink,
 });
 
-const withoutLists = ({ colors, spots, bends, effects, ...rest }: TGradient) => rest;
+const withoutLists = ({ colors, spots, bends, ribbons, effects, ...rest }: TGradient) => rest;
 
 /** The lists of a gradient whose items hands change one at a time. */
 const listsOf = (gradient: TGradient): Record<string, { id: string }[]> => ({
 	colors: gradient.colors,
 	spots: gradient.spots,
 	bends: gradient.bends,
+	ribbons: gradient.ribbons,
 	lamps: lampsOf(gradient),
 	effects: gradient.effects.map(({ lamps: _lamps, ...effect }) => effect),
 });
@@ -48,11 +49,21 @@ export const changedBetweenGradients = (from: TGradient, to: TGradient) => {
 			const [was, is] = [before[list], after[list]].map((all) => all.find((one) => one.id === id));
 			const name = `${list}.${id}`;
 
-			if (!was || !is) {
-				return `${name} ${is ? "comes" : "goes"}`;
+			if (is && !was) {
+				// A ribbon comes with the first letter typed, and the rest of the word is the same step.
+				return "text" in is && is.text ? [`${name} comes`, `${name}.text`] : `${name} comes`;
 			}
 
-			return JSON.stringify(was) === JSON.stringify(is) ? [] : name;
+			if (!was || !is) {
+				return `${name} goes`;
+			}
+
+			if (JSON.stringify(was) === JSON.stringify(is)) {
+				return [];
+			}
+
+			// Writing one and then setting it is done in fields next to each other, and still two steps.
+			return list === "ribbons" ? changedIn(name, was, is) : name;
 		});
 	});
 
@@ -60,3 +71,9 @@ export const changedBetweenGradients = (from: TGradient, to: TGradient) => {
 		? [...items, ...changedIn("gradient", withoutLists(from), withoutLists(to))]
 		: changedIn("gradient", from, to);
 };
+
+/** Whether all that differs is how it moves, which there's only to see as it plays. */
+export const isOnlyMotion = (from: TGradient, to: TGradient) =>
+	changedBetweenGradients(from, to).every((name) =>
+		["gradient.loopSeconds", "gradient.sway"].includes(name),
+	);
