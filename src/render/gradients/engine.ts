@@ -8,6 +8,8 @@ import { unitsOf } from "#/doc/gradients/gradientUnits";
 import { mod, TAU, type TVec } from "#/lib/math";
 import type { ISize } from "#/lib/size";
 
+import { drawsWithoutCard } from "../drawsWithoutCard";
+
 import { createBendMap } from "./bendMap";
 import { createColorRamp } from "./colorRamp";
 import { drawingsAt, type IDrawn } from "./drawings";
@@ -78,6 +80,8 @@ const withSwells = (steps: Float32Array<ArrayBuffer>, swells: number[]) =>
 /** The most pixels a shape is drawn in at once, whatever the picture's size; more for a file. */
 const MOST_SHAPE_PIXELS = 20_000_000;
 const MOST_FILE_PIXELS = 48_000_000;
+/** After how many pixels what's asked for is sent on: a lot at once is taken for a card that hangs. */
+const PIXELS_AT_ONCE = 16_000_000;
 /** How many looks at one with trails are taken at how it is now, and not only at what it left behind. */
 const MOST_NOW_LOOKS = 12;
 
@@ -118,8 +122,11 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		return null;
 	}
 
+	const isWithoutCard = drawsWithoutCard(gl);
 	let parts: ReturnType<typeof makeParts> | null = null;
 	const ramp = createColorRamp(gl);
+	/** How many pixels of shapes were drawn since that was last sent on. */
+	let unsent = 0;
 	/** Whether the picture drawn last has ribbons, and whether those of this one are other ones. */
 	let hasLaid = false;
 	let ribbonsCome = false;
@@ -149,8 +156,8 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			programs: createPrograms(gl),
 			ramp: textureOf(gl.LINEAR, gl.CLAMP_TO_EDGE),
 			cells: createPatternCells(gl, () => textureOf(gl.LINEAR, gl.CLAMP_TO_EDGE)),
-			noise: createNoise(gl, textureOf),
-			secondNoise: createNoise(gl, textureOf),
+			noise: createNoise(gl, textureOf, isWithoutCard),
+			secondNoise: createNoise(gl, textureOf, isWithoutCard),
 			scene: makePicture(),
 			/** The one a loop is leaving, while it goes from one gradient to the next. */
 			leaving: makePicture(),
@@ -481,10 +488,14 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 					const whole = into === "scene" ? scene : leaving;
 					const picture = part === "whole" ? whole : meetings.pairFor(into)[part];
 					drawShape(picture, drawing, one.moment, asked, program, bentSize, nudge, share);
+					const [wide, high] = sizeOf(picture);
+					unsent += wide * high;
 				}
 
-				// A lot at once is taken for a card that hangs.
-				gl.flush();
+				if (unsent > PIXELS_AT_ONCE) {
+					gl.flush();
+					unsent = 0;
+				}
 
 				return one;
 			};

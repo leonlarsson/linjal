@@ -97,7 +97,7 @@ export const pageMeetings = (
 			if (lattice.update(seed, turn, sway, (to ?? from)?.seed ?? seed, by)) {
 				gl.activeTexture(gl.TEXTURE0 + units.noise);
 				const { directions } = lattice;
-				gl.texImage2D(TEXTURE_2D, 0, gl.RGBA16F, side, side, 0, gl.RGBA, gl.FLOAT, directions);
+				gl.texImage2D(TEXTURE_2D, 0, gl.RGBA16F, side, side, 0, gl.RGBA, gl.HALF_FLOAT, directions);
 			}
 
 			if (known.ramp !== rampName) {

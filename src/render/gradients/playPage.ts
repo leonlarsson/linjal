@@ -499,7 +499,17 @@ export const playPage = (
 			gl.activeTexture(gl.TEXTURE1);
 			const { directions } = lattice;
 			const { side } = played;
-			gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, side, side, 0, gl.RGBA, gl.FLOAT, directions);
+			gl.texImage2D(
+				gl.TEXTURE_2D,
+				0,
+				gl.RGBA16F,
+				side,
+				side,
+				0,
+				gl.RGBA,
+				gl.HALF_FLOAT,
+				directions,
+			);
 		}
 
 		meetings?.goTo({

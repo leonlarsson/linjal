@@ -4,8 +4,9 @@ import { createLattice, LATTICE_SIDE } from "./lattice";
 export const createNoise = (
 	gl: WebGL2RenderingContext,
 	textureOf: (filter: number, wrap: number) => WebGLTexture,
+	isWhole: boolean,
 ) => {
-	const lattice = createLattice(LATTICE_SIDE);
+	const lattice = createLattice(LATTICE_SIDE, isWhole);
 	const texture = textureOf(gl.NEAREST, gl.REPEAT);
 
 	/** Has it in the texture unit 1 as it is at a moment, some of the way from one seed's to another's. */
@@ -14,9 +15,9 @@ export const createNoise = (
 		gl.bindTexture(gl.TEXTURE_2D, texture);
 
 		if (lattice.update(from, turn, sway, to, far)) {
-			const { TEXTURE_2D, RGBA16F, RGBA, FLOAT } = gl;
+			const [format, kind] = isWhole ? [gl.RGBA32F, gl.FLOAT] : [gl.RGBA16F, gl.HALF_FLOAT];
 			const side = LATTICE_SIDE;
-			gl.texImage2D(TEXTURE_2D, 0, RGBA16F, side, side, 0, RGBA, FLOAT, lattice.directions);
+			gl.texImage2D(gl.TEXTURE_2D, 0, format, side, side, 0, gl.RGBA, kind, lattice.directions);
 		}
 	};
 };

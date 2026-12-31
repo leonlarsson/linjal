@@ -12,6 +12,8 @@ import {
 import type { TMarbledPaint } from "#/doc/schema/marbled";
 import { applyMatrix, invert, multiply, scaleOf, type TMatrix, type TVec } from "#/lib/math";
 
+import { drawsWithoutCard } from "../drawsWithoutCard";
+
 import { spareCanvas } from "./context";
 
 /**
@@ -454,15 +456,6 @@ const glOf = (failIfMajorPerformanceCaveat: boolean) => {
 	return { canvas, gl };
 };
 
-/** What browsers call drawing without a graphics card, when they don't own up to it. */
-const SLOW_CARDS = /swiftshader|llvmpipe|basic render|software/i;
-
-const nameOfCard = (gl: WebGL2RenderingContext | null) => {
-	const names = gl?.getExtension("WEBGL_debug_renderer_info");
-
-	return names ? String(gl?.getParameter(names.UNMASKED_RENDERER_WEBGL)) : "";
-};
-
 const drawWith = (gl: WebGL2RenderingContext, program: WebGLProgram) => {
 	// biome-ignore lint/correctness/useHookAtTopLevel: it is no hook of React's.
 	gl.useProgram(program);
@@ -540,7 +533,7 @@ const newNet = (gl: WebGL2RenderingContext): INet | null => {
 const newBench = (): IBench | null => {
 	const card = glOf(true);
 	const { canvas, gl } = card.gl ? card : glOf(false);
-	const isWithoutCard = !card.gl || SLOW_CARDS.test(nameOfCard(gl));
+	const isWithoutCard = !card.gl || (gl !== null && drawsWithoutCard(gl));
 	const program = gl && programOf(gl, INK);
 
 	if (!gl || !program) {
