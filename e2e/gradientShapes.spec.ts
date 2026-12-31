@@ -48,7 +48,7 @@ test("every shape is a picture that moves, and ends its loop as it began it", as
 test("Lens is picked from the shapes, and its rays split into colors as far as they're set to", async ({
 	page,
 }) => {
-	await page.goto("/gradients/editor#cold-tap");
+	await page.goto("/gradients/editor#lilac-hills");
 	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
 	await page.getByRole("button", { name: "Shape", exact: true }).click();
 	await page.getByRole("button", { name: "Lens", exact: true }).click();
