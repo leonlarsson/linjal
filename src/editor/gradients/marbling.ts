@@ -171,26 +171,34 @@ const FIGURES: ((chance: TChance, tones: number[]) => TStroke[])[] = [
 		}),
 ];
 
+/** Those that only stir, which leave what's there whole. */
+const STIRS = FIGURES.slice(4);
+
+const bendsOf = (strokes: TStroke[]): TGradientBend[] =>
+	strokes.map(({ kind, reach, way, tone = 0 }, i) => {
+		const places = way.map(([x, y]): TVec => [hundredths(x), hundredths(y)]);
+		const [[x, y], [toX, toY]] = [places[0], places[places.length - 1]];
+
+		return {
+			id: `b${i + 1}`,
+			kind: kind satisfies TBendKind,
+			x,
+			y,
+			toX,
+			toY,
+			path: places.slice(1, -1),
+			reach: hundredths(reach),
+			turn: 0,
+			growth: 1,
+			tone,
+		};
+	});
+
 /** Bends made by chance, the way a hand would drop, comb or stir. Tones are those of the gradient's colors. */
 export const marbledBy = (chance: TChance, tones: number[]): TGradientBend[] =>
 	// The first of them come out best of all.
-	FIGURES[Math.floor(chance() * chance() * FIGURES.length)](chance, tones).map(
-		({ kind, reach, way, tone = 0 }, i) => {
-			const places = way.map(([x, y]): TVec => [hundredths(x), hundredths(y)]);
-			const [[x, y], [toX, toY]] = [places[0], places[places.length - 1]];
+	bendsOf(FIGURES[Math.floor(chance() * chance() * FIGURES.length)](chance, tones));
 
-			return {
-				id: `b${i + 1}`,
-				kind: kind satisfies TBendKind,
-				x,
-				y,
-				toX,
-				toY,
-				path: places.slice(1, -1),
-				reach: hundredths(reach),
-				turn: 0,
-				growth: 1,
-				tone,
-			};
-		},
-	);
+/** The same, where only a stir goes through it. */
+export const stirredBy = (chance: TChance): TGradientBend[] =>
+	bendsOf(STIRS[Math.floor(chance() * STIRS.length)](chance, []));

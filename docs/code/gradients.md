@@ -195,7 +195,8 @@ Another letter is another entry of `LETTERS`: look at it between others, thick a
 1. Add its id at the end of `GRADIENT_SHAPES`, and its entry to `GRADIENT_SHAPE_LIST`.
 2. Write its shader in `render/gradients/shapes/`, and list it in `shapes/index.ts`.
 3. Add a few to `readyGradients.json`, and draw their pictures with `node scripts/bake-gradients.mjs <id>`.
-4. Look at two dozen throws of it before it's kept: every one should be worth saving.
+4. Look at a hundred throws of it, wide and tall, and list the best twenty in `PICKED_THROWS`: Randomize gives only those.
+5. Say in `gradientThrows.ts` which of the extras are good on it, and whether one hue or pale colors carry it.
 
 ### The live one
 
@@ -225,6 +226,18 @@ A drag is known only to the stage until it's let go, and is then one step of und
 All that hands do, the keyboard does: Enter takes hold of the middle, the arrow keys pull, `[` and `]` set the reach, `,` and `.` turn, `-` and `=` size, Delete takes away what's in hand. With Draw, Enter lays a ribbon across the picture.
 
 Every ready-made gradient (`readyGradients.json`) has an address, `/gradients/editor#<its id>`, and so has every ready-made loop through a few of them (`readyLoops.ts`).
+
+### Randomize
+
+Where: `editor/gradients/gradientThrows.ts`, `pickedThrows.ts`.
+
+Every one of them should be worth keeping, so little is left to chance alone:
+- **How a shape is arranged** is one of twenty or so picked by eye, each kept as the seed its settings are thrown from. A change to what a shape is thrown with makes others of them, which are then picked anew.
+- **Its colors** run through several hues. A set of one hue (`isPlain`) only comes on shapes with enough to see without, and a pale one only where it's still a picture.
+- **At most one thing lies over it** (`EXTRAS`), each only on the shapes it's good on.
+
+After a change to any of these, look at a few dozen, wide and tall.
+Shuffle is another matter: it keeps every setting, and only the seed is new.
 
 ### Variations
 

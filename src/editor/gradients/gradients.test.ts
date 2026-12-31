@@ -8,6 +8,7 @@ import {
 	STEP_NUMBERS,
 	stepsUpTo,
 } from "#/doc/gradients/gradientBends";
+import { GRADIENT_PALETTES } from "#/doc/gradients/gradientColors";
 import { gazeAt, gazeOfTilt, looksDeep } from "#/doc/gradients/gradientGaze";
 import { gradientBetween, momentAt, stepsAt, zoomedAt, zooms } from "#/doc/gradients/gradientLoop";
 import { meshOf } from "#/doc/gradients/gradientOfPicture";
@@ -48,6 +49,7 @@ import { HERO_GRADIENTS, heroOf } from "./heroGradients";
 import { lampsOf, withAnotherLamp, withLamp, withoutLamp } from "./lamps";
 import { inPlaceOf, loopThrough, rowOf, withAnother, withInHand, withoutInHand } from "./loop";
 import { broughtFrom, patternInColorsOf, patternSettingsOf } from "./patternOfGradient";
+import { PICKED_THROWS } from "./pickedThrows";
 import { nameOfGradient, READY_GRADIENTS, readyAsItCame, readyIn } from "./readyGradients";
 import { READY_LOOPS } from "./readyLoops";
 import {
@@ -126,6 +128,28 @@ describe("throwing a gradient", () => {
 			expect(thrown.shape).not.toBe(drape.shape);
 			expect(GradientSchema.parse(thrown)).toEqual(thrown);
 			expect(recolored(thrown, seed).colors).not.toEqual(thrown.colors);
+		}
+	});
+
+	it("has arrangements picked for every shape, none of them twice", () => {
+		for (const shape of GRADIENT_SHAPES) {
+			const picks = PICKED_THROWS[shape];
+			expect(picks.length, shape).toBeGreaterThan(9);
+			expect(new Set(picks).size, shape).toBe(picks.length);
+		}
+	});
+
+	it("gives a soft shape colors of more than one hue", () => {
+		const oneHue = GRADIENT_PALETTES.filter(({ isPlain }) => isPlain).map(
+			({ colors }) => colors[2],
+		);
+
+		for (let seed = 0; seed < 600; seed++) {
+			const { shape, colors } = anotherGradient(drape, seed);
+
+			if (shape === "fade" || shape === "mesh" || shape === "bloom" || shape === "shore") {
+				expect(colors.some(({ color }) => oneHue.includes(color))).toBe(false);
+			}
 		}
 	});
 });
