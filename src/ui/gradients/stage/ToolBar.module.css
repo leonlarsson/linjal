@@ -86,4 +86,9 @@
 	.side::before {
 		content: none;
 	}
+
+	/* Over those too. */
+	.hint {
+		margin-bottom: 54px;
+	}
 }
