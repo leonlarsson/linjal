@@ -10,6 +10,18 @@
 	pointer-events: none;
 }
 
+.over {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+}
+
+.over:empty {
+	display: none;
+}
+
 .bar {
 	--bar-control-height: 32px;
 	--bar-control-font: var(--text-bar);
@@ -24,13 +36,14 @@
 	pointer-events: auto;
 }
 
-.bends {
+.kinds,
+.side {
 	display: flex;
 	align-items: center;
 	gap: 2px;
 }
 
-.bends::before {
+.side::before {
 	width: 1px;
 	height: 20px;
 	margin: 0 4px;
@@ -64,13 +77,31 @@
 	}
 }
 
-/* Six tools fill the width of a phone, so what takes them back is over them. */
-@media (max-width: 539px) {
+/* The tools fill the width of a phone, so what else there is lies over them. */
+@media (max-width: 700px) {
 	.bar {
+		--bar-control-font: var(--text-value);
+		/* All nine of them, on most phones. */
+		--bar-control-side: 4px;
+
 		position: relative;
+		gap: 0;
+		box-sizing: border-box;
+		max-width: 100%;
 	}
 
-	.bends {
+	/* On the narrowest the last ones are a swipe away. */
+	.kinds {
+		gap: 0;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.kinds > * {
+		flex: none;
+	}
+
+	.side {
 		position: absolute;
 		right: -1px;
 		bottom: calc(100% + 8px);
@@ -80,7 +111,12 @@
 		background: var(--surface);
 	}
 
-	.bends::before {
+	.side::before {
 		content: none;
+	}
+
+	/* Over those too. */
+	.over {
+		margin-bottom: 54px;
 	}
 }

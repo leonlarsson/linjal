@@ -8,6 +8,7 @@ import { docOfPicture, type IPatternPicture } from "#/editor/patterns/patternLin
 
 import { bitmapFrom } from "../canvas/context";
 import { renderToCanvas } from "../canvas/drawCanvas";
+import { type IPatternMapWork, makePatternMap } from "../gradients/patternMap";
 import { type IPrintWindow, makePlate, makePrintWindow } from "../overprint/platePicture";
 import { type IFrameWork, type IMadeFrame, makeFrame } from "../playing/patternFrame";
 import { makeSliceWindow } from "../slice/sliceWindow";
@@ -95,6 +96,7 @@ export type TPictureWork =
 	| IPlateWork
 	| IPrintWindowWork
 	| ISliceWindowWork
+	| IPatternMapWork
 	| IFrameWork
 	| IPieceWork
 	| ITrackWork;
@@ -198,6 +200,11 @@ const made = async (work: TPictureWork): Promise<[TMadePicture, Transferable[]]>
 		}
 		case "sliceWindow": {
 			const image = await makeSliceWindow(work.slice, work.window);
+
+			return [image, [image]];
+		}
+		case "patternMap": {
+			const image = await makePatternMap(work);
 
 			return [image, [image]];
 		}

@@ -1,7 +1,20 @@
 /** A flower seen from very near, its petals one under another. */
 export const PETALS = `
+vec2 middle() {
+	return 0.55 * vec2(chance(0, 221) - 0.5, chance(1, 221) - 0.5);
+}
+
+/** Where all petals come from, wherever that's swayed to: a guess that gets better each time. */
+vec2 heart() {
+	vec2 p = middle();
+	for (int i = 0; i < 4; i++) {
+		p = middle() - folds * 0.42 * noise2(p * 0.7, 222);
+	}
+	return p;
+}
+
 vec3 shape(vec2 p) {
-	vec2 w = p - 0.55 * vec2(chance(0, 221) - 0.5, chance(1, 221) - 0.5);
+	vec2 w = p - middle();
 	w += folds * 0.42 * noise2(p * 0.7, 222);
 	float r = length(w);
 	float angle = atan(w.y, w.x);

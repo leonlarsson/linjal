@@ -1,4 +1,10 @@
+import { RIPPLE } from "#/doc/gradients/gradientBends";
 import { BEND_KINDS } from "#/doc/gradients/gradientSchema";
+
+import { TURNED } from "./shaderParts";
+
+/** What's added to a drop's tone, so it's told from a place. */
+export const DROP_PAST = 1000;
 
 /**
  * Works out where each place of the picture was before anything was done to it.
@@ -14,13 +20,11 @@ uniform sampler2D steps;
 uniform int stepCount;
 uniform vec2 whole;
 uniform float unit;
+/** How far off its place this look at it is. */
+uniform vec2 nudge;
+/** Where it was; in a drop its tone and how far from the middle, past what any place is. */
 out uvec2 place;
-
-vec2 turned(vec2 p, float angle) {
-	float c = cos(angle), s = sin(angle);
-	return vec2(c * p.x - s * p.y, s * p.x + c * p.y);
-}
-
+${TURNED}
 /** How liquid flows round something that goes through it: along with it, and back on both sides. */
 vec2 flow(vec2 from, vec2 moved, float reach) {
 	float far = reach * reach;
@@ -38,7 +42,7 @@ float combed(float beside, float apart) {
 }
 
 void main() {
-	vec2 q = (gl_FragCoord.xy - 0.5 * whole) / unit;
+	vec2 q = (gl_FragCoord.xy + nudge - 0.5 * whole) / unit;
 	for (int i = stepCount - 1; i >= 0; i--) {
 		vec4 ends = texelFetch(steps, ivec2(0, i), 0);
 		vec4 way = texelFetch(steps, ivec2(1, i), 0);
@@ -52,6 +56,20 @@ void main() {
 		} else if (kind == ${BEND_KINDS.indexOf("comb")}) {
 			vec2 along = moved / max(length(moved), 1e-6);
 			q -= moved * combed(dot(q - ends.xy, vec2(-along.y, along.x)), way.x);
+		} else if (kind == ${BEND_KINDS.indexOf("drop")}) {
+			vec2 from = q - ends.xy;
+			float far = dot(from, from) / max(way.x * way.x, 1e-9);
+			if (far < 1.0) {
+				q = vec2(${DROP_PAST}.0 + ends.z, far);
+				break;
+			}
+			// All it pushed aside is still there, closer together.
+			q = ends.xy + from * sqrt(1.0 - 1.0 / far);
+		} else if (kind == ${RIPPLE}) {
+			vec2 from = q - ends.xy;
+			float far = length(from);
+			float off = (far - ends.z) / way.x;
+			q -= from / max(far, 1e-4) * ends.w * exp(-off * off) * smoothstep(0.0, way.x, far);
 		} else {
 			vec2 from = q - ends.zw;
 			// A long pull takes more along, or the picture would fold over itself.

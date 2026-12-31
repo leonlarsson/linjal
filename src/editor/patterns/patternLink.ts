@@ -25,6 +25,7 @@ import { ColorSchema } from "#/doc/schema/values";
 import type { ISize } from "#/lib/size";
 
 import { withStoredColors } from "./heldColors";
+import { heldOfLink, heldToLink } from "./heldLink";
 import { olderToNow } from "./olderLinks";
 
 /** The most tiles a grid has along a side. */
@@ -282,26 +283,6 @@ export const settingsToHeld = (settings: TPatternSettings): object => {
 	);
 
 	return used.weave ? { ...used, weave: withoutNoFinishes(settings.weave) } : used;
-};
-
-/** Anything as the end of a link: its JSON in the letters a link can hold. */
-export const heldToLink = (held: object) => {
-	const bytes = new TextEncoder().encode(JSON.stringify(held));
-	const text = btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
-
-	return text.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-};
-
-/** What the end of a link holds, colors as the app stores them; null when it can't be read. */
-export const heldOfLink = (link: string): unknown => {
-	try {
-		const text = link.replace(/^#/, "").replace(/-/g, "+").replace(/_/g, "/");
-		const bytes = Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
-
-		return JSON.parse(new TextDecoder().decode(bytes));
-	} catch {
-		return null;
-	}
 };
 
 /**

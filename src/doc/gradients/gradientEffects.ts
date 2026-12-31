@@ -15,6 +15,39 @@ interface IGradientEffectKind {
 
 export const GRADIENT_EFFECT_LIST: IGradientEffectKind[] = [
 	{
+		id: "pattern",
+		name: "Pattern",
+		line: "Seen through a pattern, each cell of it a piece of cut glass",
+		amount: "Strength",
+		size: "Size",
+		starts: { amount: 0.7, size: 0.5 },
+	},
+	{
+		id: "depth",
+		name: "Depth",
+		line: "Its light parts are nearer, and it's looked at from where the pointer is",
+		amount: "Depth",
+		goesBothWays: true,
+		size: "Sharpness",
+		starts: { amount: 0.5, size: 0.5 },
+	},
+	{
+		id: "lamps",
+		name: "Lamps",
+		line: "Lit by lamps in the dark, with its light parts raised",
+		amount: "Darkness",
+		size: "Relief",
+		starts: { amount: 0.85, size: 0.55 },
+	},
+	{
+		id: "trails",
+		name: "Trails",
+		line: "What moves leaves its light behind",
+		amount: "Length",
+		size: "Light",
+		starts: { amount: 0.6, size: 0.4 },
+	},
+	{
 		id: "flutes",
 		name: "Fluted glass",
 		line: "Seen through ribs of glass",
