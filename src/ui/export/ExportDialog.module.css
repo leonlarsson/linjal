@@ -33,29 +33,6 @@
 	image-rendering: auto;
 }
 
-/* Shown once the pointer or the keyboard is on the preview, and for as long as it's paused. */
-.pause {
-	position: absolute;
-	right: 8px;
-	bottom: 8px;
-	display: flex;
-	border-radius: var(--radius-sm);
-	background: var(--surface);
-	opacity: 0;
-}
-
-.pause[data-paused],
-.pause:focus-within,
-.preview:hover .pause {
-	opacity: 1;
-}
-
-@media (hover: none) {
-	.pause {
-		opacity: 1;
-	}
-}
-
 .fields {
 	display: flex;
 	flex-direction: column;

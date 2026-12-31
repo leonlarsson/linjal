@@ -18,6 +18,7 @@ import { SupportLink } from "../../shell/SupportLink";
 import { SmallGradient } from "../SmallGradient";
 import type { TSongInHand } from "../song/useSong";
 
+import { FilmPreview } from "./FilmPreview";
 import { GradientSet, SET_SIZES } from "./GradientSet";
 import {
 	type IGradientSize,
@@ -49,6 +50,9 @@ const NOUNS: Record<Exclude<TGradientFormat, "picture" | "set">, string> = {
 	gif: "GIF",
 	page: "web page",
 };
+
+/** How often a web page draws it, as most screens do. */
+const PAGE_RATE = { rate: 60 };
 
 const RATES = { video: [60, 30, 24], gif: [25, 20, 12.5] };
 
@@ -279,13 +283,24 @@ export const GradientExportDialog = ({
 							/>
 						) : (
 							<div className={styles.preview}>
-								<SmallGradient
-									{...(format === "picture"
-										? { gradient, time: seen.time, ...seen.heard }
-										: { gradient })}
-									width={preview.width}
-									height={preview.height}
-								/>
+								{format === "picture" ? (
+									<SmallGradient
+										gradient={gradient}
+										time={seen.time}
+										{...seen.heard}
+										width={preview.width}
+										height={preview.height}
+									/>
+								) : (
+									<FilmPreview
+										key={format}
+										gradient={gradient}
+										part={format === "video" ? part : undefined}
+										framesPerSecond={{ video, gif, page: PAGE_RATE }[format].rate}
+										size={preview}
+										isHeld={isBusy}
+									/>
+								)}
 							</div>
 						)}
 

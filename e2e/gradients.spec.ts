@@ -390,6 +390,25 @@ test("a gradient is exported at the size and quality that's chosen", async ({ pa
 	await expect(dialog).toHaveCount(0);
 });
 
+test("the preview of a video and of a GIF plays, and stops when it's paused", async ({ page }) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	await page.getByRole("button", { name: "Export", exact: true }).click();
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	const seen = () =>
+		dialog.locator("canvas").evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL());
+
+	for (const format of ["Video", "GIF"]) {
+		await dialog.getByRole("tab", { name: format }).click();
+		const first = await seen();
+		await expect.poll(seen).not.toBe(first);
+		await dialog.getByRole("button", { name: "Pause" }).click();
+		await expect(dialog.getByRole("button", { name: "Play" })).toBeVisible();
+		const still = await seen();
+		await page.waitForTimeout(400);
+		expect(await seen()).toBe(still);
+	}
+});
+
 test("a gradient is exported in many shapes at once, without those left out", async ({ page }) => {
 	await page.goto("/gradients/editor#hello");
 	await page.getByRole("button", { name: "Export", exact: true }).click();

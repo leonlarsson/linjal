@@ -8,7 +8,8 @@ import { downloadBlob, fileNameOf } from "#/lib/download";
 import { type ISize, sizeInWords } from "#/lib/size";
 import { type IZippedFile, zipOf } from "#/lib/zip";
 import type { TVideoQuality } from "#/render/exports/formats";
-import { gradientLoop, gradientPicture, type ISongPart } from "#/render/gradients/gradientFiles";
+import { gradientLoop, gradientPicture } from "#/render/gradients/gradientFiles";
+import type { ISongPart } from "#/render/gradients/gradientFilm";
 import { gradientCode, gradientWebPage, type IWebOptions } from "#/render/gradients/gradientPages";
 import type { ISeenNow } from "#/render/gradients/liveGradient";
 
