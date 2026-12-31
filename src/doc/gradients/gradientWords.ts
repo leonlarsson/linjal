@@ -7,7 +7,7 @@ import type { TGradientRibbon } from "./gradientSchema";
 /** How far letters lean, how far apart words are, and how large a small letter is at the most. */
 const LEAN = 0.16;
 const SPACE = 0.7;
-const MOST_HIGH = 0.46;
+const MOST_HIGH = 0.17;
 /** Half of how wide the ribbon is, against its own width and the size of a letter. */
 const THICKNESS = 0.68;
 const MOST_THICK = 0.3;
@@ -150,7 +150,7 @@ const laidOut = ({ text, path, isClosed }: TGradientRibbon) => {
 	}
 
 	const long = far[far.length - 1];
-	const size = Math.min(long / Math.max(wide, 0.1), MOST_HIGH);
+	const size = Math.min(1 / Math.max(wide, 0.1), MOST_HIGH) * long;
 	// What leans reaches farther on than it began.
 	const from = (long - (wide + LEAN) * size) / 2;
 

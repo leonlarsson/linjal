@@ -6,6 +6,7 @@ import {
 	type TGradient,
 	type TGradientBend,
 } from "#/doc/gradients/gradientSchema";
+import { writes } from "#/doc/gradients/gradientWords";
 import { freeIdIn } from "#/doc/patterns/settings/items";
 import {
 	add,
@@ -244,7 +245,8 @@ export const movedWhole = (
 		ribbons: gradient.ribbons.map((ribbon) => ({
 			...ribbon,
 			path: ribbon.path.map(moved),
-			width: thousandths(clamp(ribbon.width * grown, 0.02, 1)),
+			// What writes is as wide as its letters are large, which grow along.
+			width: writes(ribbon) ? ribbon.width : thousandths(clamp(ribbon.width * grown, 0.02, 1)),
 		})),
 	};
 };

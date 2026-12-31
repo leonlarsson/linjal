@@ -48,6 +48,12 @@ describe("a ribbon that writes", () => {
 		expect(letterSizeOf(ribbon)).toBe(0);
 	});
 
+	it("has letters as much larger as its way is longer", () => {
+		const [ribbon] = writing("hi");
+		const longer = { ...ribbon, path: ribbon.path.map(([x, y]): TVec => [x * 2, y * 2]) };
+		expect(letterSizeOf(longer)).toBeCloseTo(letterSizeOf(ribbon) * 2, 4);
+	});
+
 	it("knows every letter, large or small, with what stands over it", () => {
 		for (const sign of Object.keys(LETTERS)) {
 			const strokes = strokesOf(writing(sign));
