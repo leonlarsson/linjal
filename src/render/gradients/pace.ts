@@ -16,6 +16,9 @@ const WAYS: IDrawnAs[] = [
 	{ fineness: 1, looks: 6 },
 ];
 
+/** How much there is to draw of one, against a whole picture seen once. */
+const costOf = ({ fineness, looks }: IDrawnAs) => fineness * fineness * looks;
+
 /** How long a frame may take, in ms, and how long one takes that has time to spare. */
 const LONG = 21;
 const SHORT = 18;
@@ -43,7 +46,19 @@ export const createPace = (isSmall: boolean) => {
 	};
 
 	return {
-		now: () => WAYS[way],
+		/** How to draw it now: one made of two shapes in half as many looks, so its frames take no longer. */
+		now: (shapes = 1): IDrawnAs => {
+			const most = costOf(WAYS[way]) / shapes;
+
+			return (
+				WAYS.slice(0, way + 1)
+					.filter((one) => costOf(one) < most * 1.05)
+					.at(-1) ?? {
+					fineness: Math.sqrt(most),
+					looks: 1,
+				}
+			);
+		},
 		/** Is told how long each frame took, in ms. */
 		took: (ms: number) => {
 			// The page was away, or something else held it up.

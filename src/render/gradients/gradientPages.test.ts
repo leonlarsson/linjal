@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { loopThrough } from "#/editor/gradients/loop";
 import { READY_GRADIENTS } from "#/editor/gradients/readyGradients";
+import { withSecondShape } from "#/editor/gradients/secondShape";
 
 import { gradientCode } from "./gradientPages";
 import type { IPlayedGradient } from "./playPage";
@@ -26,5 +27,14 @@ describe("a gradient as a web page", () => {
 		const halfway = first.way[Math.floor(first.way.length / 2)].finish;
 		expect(halfway.lampPlaces).toBeDefined();
 		expect(halfway.lampPlaces.slice(0, 2)).not.toEqual([0, 0]);
+	});
+
+	it("draws a second shape too, and says nothing of one where there is none", async () => {
+		const one = readyOne("low-orbit");
+		const plain = await gradientCode(one, { isStirred: false });
+		const code = await gradientCode(withSecondShape(one, "mercury"), { isStirred: false });
+		expect(playedIn(code).all[0].second).toBeDefined();
+		expect(code.length - plain.length).toBeGreaterThan(5000);
+		expect(plain).not.toContain("pageMeetings");
 	});
 });

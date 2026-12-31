@@ -82,6 +82,7 @@ export const READY_GROUPS: {
 		name: look.name,
 		has: ({ gradient }: IReadyGradient) => looksLike(gradient, look),
 	})),
+	{ id: "pairs", name: "Two shapes", has: ({ gradient }) => gradient.moreShapes.length > 0 },
 	{ id: "ribbons", name: "Ribbons", has: ({ gradient }) => gradient.ribbons.length > 0 },
 	{ id: "trails", name: "Trails", has: ({ gradient }) => hasEffect(gradient, "trails") },
 	{ id: "extras", name: "Extras", has: ({ isExtra }) => isExtra },
@@ -93,9 +94,11 @@ export const wordsOfGradient = (name: string, gradient: TGradient) => {
 
 	return [
 		name,
-		gradientShapeOf(gradient.shape).name,
-		// Said of what's in it, and not of how the whole of it looks.
-		gradientShapeOf(gradient.shape).line.replace(/\b(light|dark)\b/gi, ""),
+		...[gradient, ...gradient.moreShapes].flatMap(({ shape }) => [
+			gradientShapeOf(shape).name,
+			// Said of what's in it, and not of how the whole of it looks.
+			gradientShapeOf(shape).line.replace(/\b(light|dark)\b/gi, ""),
+		]),
 		gradient.ribbons.length > 0 && "ribbons",
 		...gradient.effects.flatMap(({ kind, pattern }) => [
 			gradientEffectOf(kind).name,

@@ -11,10 +11,12 @@ import { placeIn } from "#/doc/gradients/gradientUnits";
 import { clamp, lerp, round, seededRandom, type TChance } from "#/lib/math";
 import { newSeed } from "#/lib/newSeed";
 
+import { arranged } from "./arranged";
 import { withEffect } from "./effects";
 import { stirredBy } from "./marbling";
 import { PICKED_THROWS } from "./pickedThrows";
 import { thrownRibbons } from "./ribbonThrows";
+import { besideIn, reseeded } from "./secondShape";
 
 /** Shapes with enough to see for one hue to carry them; the others are only as good as their colors. */
 const CARRIES_PLAIN: TGradientShape[] = [
@@ -90,23 +92,6 @@ const colorsFor = (shape: TGradientShape, chance: TChance, not: string) => {
 	);
 };
 
-/** A shape arranged as one of those picked by eye. */
-const arranged = (shape: TGradientShape, pick: number) => {
-	const { throws, starts } = gradientShapeOf(shape);
-	const chance = seededRandom(pick);
-
-	return {
-		seed: Math.floor(chance() * 1e6),
-		...starts,
-		...Object.fromEntries(
-			Object.entries(throws).map(([key, [least, most]]) => [
-				key,
-				round(lerp(least, most, chance()), key === "turn" ? 0 : 2),
-			]),
-		),
-	} satisfies Partial<TGradient>;
-};
-
 const settingsFor = (shape: TGradientShape, chance: TChance) => {
 	const { starts } = gradientShapeOf(shape);
 	const { film = 0 } = starts ?? {};
@@ -124,10 +109,11 @@ const settingsFor = (shape: TGradientShape, chance: TChance) => {
 
 const namesOf = ({ colors }: TGradient) => colors.map(({ color }) => color).join();
 
-/** Another of the same: arranged anew, and as it was otherwise. */
+/** Another of the same, each of its shapes arranged anew, and as it was otherwise. */
 export const rearranged = (gradient: TGradient, seed = newSeed()): TGradient => ({
 	...gradient,
 	seed,
+	moreShapes: reseeded(gradient.moreShapes, seed),
 	spots: [],
 	shiftX: 0,
 	shiftY: 0,
@@ -142,11 +128,20 @@ export const recolored = (gradient: TGradient, seed = newSeed()): TGradient => (
 /** The same shape and what hands did to it, with everything else thrown anew. */
 export const thrownAgain = (gradient: TGradient, seed = newSeed()): TGradient => {
 	const chance = seededRandom(seed);
+	const settings = settingsFor(gradient.shape, chance);
 
 	return {
 		...gradient,
-		...settingsFor(gradient.shape, chance),
+		...settings,
 		colors: spreadOut(colorsFor(gradient.shape, chance, namesOf(gradient))),
+		moreShapes: gradient.moreShapes.map((one) => ({
+			...one,
+			...besideIn(
+				{ size: 1, turn: 0, ...settings },
+				one.shape,
+				oneOf(PICKED_THROWS[one.shape], chance),
+			),
+		})),
 		shiftX: 0,
 		shiftY: 0,
 		hue: 0,

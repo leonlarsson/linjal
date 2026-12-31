@@ -3,7 +3,7 @@ import { allInLoop } from "#/doc/gradients/gradientLoop";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 
 import { LOOKED_UP } from "./lookedUp";
-import { MIXED } from "./shaderParts";
+import { CUBIC, MIXED } from "./shaderParts";
 
 /** What a finish has in it that takes long, whether a gradient uses it or not. */
 export interface IFinishParts {
@@ -208,23 +208,10 @@ vec3 held(vec3 c) {
 }
 
 #ifdef DEPTH
-/** How near the picture is at a place, 0 to 1: a smooth curve through 16 pixels of the map, which is small. */
+${CUBIC}
+/** How near the picture is at a place, 0 to 1. */
 float nearnessAt(vec2 q) {
-	vec2 size = vec2(textureSize(near, 0));
-	vec2 p = (q * unit / whole + 0.5) * size - 0.5;
-	vec2 f = fract(p);
-	vec2 i = p - f;
-	vec2 first = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0;
-	vec2 second = (4.0 + f * f * (3.0 * f - 6.0)) / 6.0;
-	vec2 last = f * f * f / 6.0;
-	vec2 low = first + second;
-	vec2 a = (i - 0.5 + second / low) / size;
-	vec2 b = (i + 1.5 + last / (1.0 - low)) / size;
-	return mix(
-		mix(textureLod(near, b, 0.0).r, textureLod(near, vec2(a.x, b.y), 0.0).r, low.x),
-		mix(textureLod(near, vec2(b.x, a.y), 0.0).r, textureLod(near, a, 0.0).r, low.x),
-		low.y
-	);
+	return cubicAt(near, q * unit / whole + 0.5, 0.0).r;
 }
 
 const int DEPTH_STEPS = 16;

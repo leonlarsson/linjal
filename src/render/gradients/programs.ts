@@ -6,6 +6,7 @@ import { trailOf } from "#/doc/gradients/gradientTrails";
 import { BEND } from "./bendShader";
 import { finishOf, finishPartsOf } from "./finishShader";
 import { LAMPS } from "./lampShader";
+import { MEET } from "./meetShader";
 import { NEAR } from "./nearShader";
 import { RIBBON_CLOTH, RIBBON_PIECES } from "./ribbonShader";
 import { shaderOf } from "./shapes";
@@ -39,6 +40,7 @@ export type TPart =
 	| "lamps"
 	| "trail"
 	| "trailed"
+	| "meet"
 	| TFinish;
 
 const isFinish = (part: TPart): part is TFinish => part.startsWith("finish");
@@ -60,11 +62,14 @@ export const partsFor = (gradient: TGradient): TPart[] => {
 		["lamps", isLit],
 		["trail", (one) => trailOf(one) > 0],
 		["trailed", (one) => trailOf(one) > 0],
+		["meet", ({ moreShapes }) => moreShapes.length > 0],
 	];
 
 	return [
 		finishFor(gradient),
-		...new Set(all.map(({ shape }) => shape)),
+		...new Set(
+			all.flatMap(({ shape, moreShapes }) => [shape, ...moreShapes.map((one) => one.shape)]),
+		),
 		...parts.flatMap(([part, isNeeded]) => (all.some(isNeeded) ? [part] : [])),
 	];
 };
@@ -81,6 +86,7 @@ const sourceOf = (part: TPart) => {
 		lamps: LAMPS,
 		trail: TRAIL,
 		trailed: TRAILED,
+		meet: MEET,
 	};
 
 	return part in own ? own[part as keyof typeof own] : shaderOf(part as TGradientShape);

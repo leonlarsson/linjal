@@ -53,10 +53,11 @@ export const readyAsItCame = (gradient: TGradient) => {
 	return bySettings.get(settingsOf(gradient));
 };
 
-/** What a gradient is called: as the ready-made one it was made from, or else as its shape. */
-export const nameOfGradient = ({ shape, seed }: TGradient) =>
+/** What a gradient is called: as the ready-made one it was made from, or else as its shapes. */
+export const nameOfGradient = ({ shape, seed, moreShapes }: TGradient) =>
 	READY_GRADIENTS.find(({ gradient }) => gradient.shape === shape && gradient.seed === seed)
-		?.name ?? gradientShapeOf(shape).name;
+		?.name ??
+	[{ shape }, ...moreShapes].map((one) => gradientShapeOf(one.shape).name).join(" and ");
 
 /** One of them, in a picture's size. */
 export const readyIn = (

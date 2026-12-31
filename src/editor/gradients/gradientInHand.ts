@@ -23,11 +23,13 @@ export const {
 	fromLink: gradientFromLink,
 });
 
-const withoutLists = ({ colors, spots, bends, ribbons, effects, ...rest }: TGradient) => rest;
+const withoutLists = ({ colors, moreShapes, spots, bends, ribbons, effects, ...rest }: TGradient) =>
+	rest;
 
 /** The lists of a gradient whose items hands change one at a time. */
 const listsOf = (gradient: TGradient): Record<string, { id: string }[]> => ({
 	colors: gradient.colors,
+	moreShapes: gradient.moreShapes,
 	spots: gradient.spots,
 	bends: gradient.bends,
 	ribbons: gradient.ribbons,
@@ -63,7 +65,7 @@ export const changedBetweenGradients = (from: TGradient, to: TGradient) => {
 			}
 
 			// Writing one and then setting it is done in fields next to each other, and still two steps.
-			return list === "ribbons" ? changedIn(name, was, is) : name;
+			return list === "ribbons" || list === "moreShapes" ? changedIn(name, was, is) : name;
 		});
 	});
 

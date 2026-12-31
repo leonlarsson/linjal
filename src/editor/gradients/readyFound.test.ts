@@ -24,7 +24,7 @@ describe("searching the ready-made gradients", () => {
 
 	it("has every flowing shape under a look, and plenty under every look", () => {
 		const looks = READY_GROUPS.filter(
-			({ id }) => !["all", "ribbons", "trails", "extras"].includes(id),
+			({ id }) => !["all", "pairs", "ribbons", "trails", "extras"].includes(id),
 		);
 		const without = SMOOTH_GRADIENTS.filter((ready) => !looks.some(({ has }) => has(ready)));
 		expect(without.filter(({ gradient }) => !gradientShapeOf(gradient.shape).isExtra)).toEqual([]);

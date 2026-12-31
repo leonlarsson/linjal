@@ -16,6 +16,16 @@ describe("how well a gradient is drawn while it moves", () => {
 		expect(pace.now()).toEqual({ fineness: 1, looks: 6 });
 	});
 
+	it("draws one of two shapes in no more than the time of one", () => {
+		const pace = createPace(false);
+		run(pace, 16.7, 400);
+		expect(pace.now(2)).toEqual({ fineness: 1, looks: 3 });
+		run(pace, 40, 400);
+		expect(pace.now(1)).toEqual({ fineness: 0.5, looks: 1 });
+		expect(pace.now(2).looks).toBe(1);
+		expect(pace.now(2).fineness).toBeCloseTo(0.5 / Math.SQRT2);
+	});
+
 	it("isn't made coarser by a hiccup", () => {
 		const pace = createPace(false);
 		run(pace, 16.7, 400);

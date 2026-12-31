@@ -9,6 +9,9 @@ void main() {
 	gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
+/** What a second shape has for how far it's opened, which is never below nothing otherwise but for -1. */
+export const SECOND = -2;
+
 /** What every shape has at hand: the colors, noise, where a pixel is and what bends did to it. */
 export const COMMON = `#version 300 es
 precision highp float;
@@ -27,6 +30,11 @@ uniform vec2 heading;
 /** How much larger one that zooms is by now, as a share of that; and how far it's opened inside another. */
 uniform float gone;
 uniform float opened;
+/**
+ * Where a second shape is in the picture: on which side, how far over it, and how its edge waves.
+ * It's told apart by an \`opened\` of ${SECOND}.
+ */
+uniform vec4 melts;
 uniform float seed;
 /** How far round the loop it is, as an angle. */
 uniform float turn;
@@ -157,10 +165,18 @@ vec3 seen(vec2 q) {
 	return max(shape(gone == 0.0 ? p : p + gone * heart()), 0.0);
 }
 
+/** How much of a second shape there is at a place, as it melts into the first. */
+float meltedAt(vec2 q) {
+	vec2 p = q - shift;
+	float wave = 0.4 * sin(1.3 * dot(p, vec2(-melts.y, melts.x)) + melts.w + 0.4 * sin(turn));
+	float farthest = dot(abs(melts.xy), 0.5 * whole / unit) + abs(dot(shift, melts.xy)) + 1.1;
+	return smoothstep(-0.7, 0.7, dot(p, melts.xy) + wave + melts.z * farthest);
+}
+
 /** How much of it is seen at a place, for one that opens up inside another. */
 float openedAt(vec2 q) {
 	if (opened < 0.0) {
-		return 1.0;
+		return opened == ${SECOND}.0 ? meltedAt(q) : 1.0;
 	}
 	vec2 h = heart() * size * (1.0 - gone);
 	vec2 middle = shift + vec2(heading.x * h.x - heading.y * h.y, heading.y * h.x + heading.x * h.y);
@@ -203,8 +219,10 @@ void main() {
 			open += shares[k];
 		}
 	}
+	// A second shape leaves a drop as the first one has it.
+	float seenOf = opened == ${SECOND}.0 ? open : 1.0;
 	if (open < 0.004) {
-		color = vec4(drops, 1.0);
+		color = vec4(drops, seenOf);
 		return;
 	}
 	q /= open;
@@ -217,5 +235,5 @@ void main() {
 	for (int n = 0; n < looks; n++) {
 		sum += seen(q + way * ((float(n) + 0.5) / float(looks) - 0.5));
 	}
-	color = vec4(drops + open * sum / float(looks), openedAt(q));
+	color = vec4(drops + open * sum / float(looks), seenOf * openedAt(q));
 }`;

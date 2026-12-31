@@ -1,4 +1,5 @@
 import type { IPackedMap } from "./patternMaps";
+import type { IPlayedSecond } from "./playPageMeets";
 import type { TPlayPageParts } from "./playPageParts";
 import type { IPlayedRibbons } from "./playPageRibbons";
 import type { TUniforms } from "./uniforms";
@@ -18,6 +19,8 @@ interface IPlayedOne {
 	finishUniforms: TUniforms;
 	/** The ribbons over it; none on a page without any. */
 	ribbons: IPlayedRibbons | null;
+	/** The second shape in it, where there is one. */
+	second: IPlayedSecond | null;
 	/** What changes on its way to the next, at so many moments an even step apart. */
 	way: { shape: Record<string, number[]>; finish: Record<string, number[]> }[];
 }
@@ -48,6 +51,8 @@ export interface IPlayedGradient {
 	lamps: string | null;
 	/** What gathers the light it leaves, and what puts that over it, for one with trails. */
 	trails: [string, string] | null;
+	/** What makes one picture of two shapes, for one with a second. */
+	meet: string | null;
 	/** What lays out the pieces of ribbons, and their cloth, for one with those. */
 	ribbons: [string, string] | null;
 	/** All the loop goes through, in turn. */
@@ -277,6 +282,7 @@ export const playPage = (
 		return from.ramp.map((value, i) => between(value, to.ramp[i], by));
 	};
 	let rampFor = "";
+	let rampNow = new Float32Array();
 	const setRamp = (which: number, by: number) => {
 		const clock = new Date();
 		const minute = played.day ? clock.getHours() * 60 + clock.getMinutes() : 0;
@@ -297,6 +303,7 @@ export const playPage = (
 			ramp[Math.floor(i / 3) * 4 + (i % 3)] = between(from[i], to[i], by);
 		}
 
+		rampNow = ramp;
 		gl.activeTexture(gl.TEXTURE0);
 		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, count, 1, 0, gl.RGBA, gl.FLOAT, ramp);
 	};
@@ -308,6 +315,11 @@ export const playPage = (
 	const cloth = played.ribbons && programOf(played.ribbons[1], played.ribbons[0]);
 	const tools = { gl, use, tell, blurs: played.blurs, format, kind, rewind: played.rewind };
 	const ribbons = cloth && parts.ribbons ? parts.ribbons.lays(tools, cloth, parts.ribbons) : null;
+	const meet = played.meet && programOf(played.meet);
+	const meetings =
+		meet && parts.meetings
+			? parts.meetings.meets({ ...tools, side: played.side }, shapes, meet, parts.meetings)
+			: null;
 	const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 	let size = "";
 	const sizeOf = (w: number, h: number): TUniforms => ({
@@ -483,6 +495,16 @@ export const playPage = (
 			gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, side, side, 0, gl.RGBA, gl.FLOAT, directions);
 		}
 
+		meetings?.goTo({
+			from: from.second,
+			to: to.second,
+			by: far,
+			turn,
+			sway: told.sway.values[0],
+			ramp: rampNow,
+			rampName: rampFor,
+			size: [wide, high],
+		});
 		gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
 		gl.viewport(0, 0, wide, high);
 		const [own] = told.size.values;
@@ -498,10 +520,8 @@ export const playPage = (
 			: ([[2, from, own, -1]] as const)) {
 			const { seed, stops, stopCount, spots, spotWays, spotCount } = one.shapeUniforms;
 			const shape = shapes[one.shape];
-			const into = textures[unit];
-			gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, into, 0);
-			use(shape);
-			tell(shape, {
+			const into = meetings && one.second ? meetings.own : textures[unit];
+			const toldNow: TUniforms = {
 				...told,
 				seed,
 				stops,
@@ -512,10 +532,16 @@ export const playPage = (
 				size: { by: 1, values: [scale] },
 				gone: { by: 1, values: [1 - own / scale] },
 				opened: { by: 1, values: [open] },
-				...sizeOf(wide, high),
 				turn: { by: 1, values: [turn] },
-			});
+			};
+			gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, into, 0);
+			use(shape);
+			tell(shape, { ...toldNow, ...sizeOf(wide, high) });
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+			if (one.second) {
+				meetings?.meet(one.second, toldNow, sizeOf(wide, high), textures[unit]);
+			}
 
 			if (played.blurs) {
 				gl.activeTexture(gl.TEXTURE0 + unit);
