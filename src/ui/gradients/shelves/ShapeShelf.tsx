@@ -21,7 +21,7 @@ export const ShapeShelf = ({ gradient, onChange }: IGradientShelfProps) => (
 			/>
 		</div>
 
-		<fieldset className={styles.tiles} aria-label="Kinds">
+		<fieldset className={styles.tiles} aria-label="Shapes">
 			{GRADIENT_SHAPE_LIST.map(({ id, name }) => (
 				<PictureTile
 					key={id}

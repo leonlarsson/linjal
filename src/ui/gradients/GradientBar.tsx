@@ -62,7 +62,7 @@ const THROWS: IThrow[] = [
 	{
 		name: "Randomize",
 		icon: "wand",
-		hint: "A whole new gradient: its kind, its colors and every setting",
+		hint: "A whole new gradient: its shape, its colors and every setting",
 		isMain: true,
 		thrown: (gradient) => inPlaceOf(gradient, anotherGradient(gradient)),
 	},

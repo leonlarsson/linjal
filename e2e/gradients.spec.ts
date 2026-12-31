@@ -195,7 +195,7 @@ test("the colors of a mesh are put where they're wanted, and a picture becomes o
 }) => {
 	await page.goto("/gradients/editor#lilac-hills");
 	await expect(page.getByRole("button", { name: "Place" })).toBeDisabled();
-	await page.getByRole("button", { name: "Kind", exact: true }).click();
+	await page.getByRole("button", { name: "Shape", exact: true }).click();
 	await page.getByRole("button", { name: "Mesh", exact: true }).click();
 	await page.keyboard.press("Escape");
 	await expect.poll(async () => (await kept(page))?.shape).toBe("mesh");
@@ -208,7 +208,7 @@ test("the colors of a mesh are put where they're wanted, and a picture becomes o
 	await page.keyboard.press("Delete");
 	await expect.poll(async () => (await kept(page))?.spots?.length).toBe(9);
 
-	await page.getByRole("button", { name: "Kind", exact: true }).click();
+	await page.getByRole("button", { name: "Shape", exact: true }).click();
 	const chooser = page.waitForEvent("filechooser");
 	await page.getByRole("button", { name: "From a picture…" }).click();
 	await (await chooser).setFiles("public/gradients/dahlia.webp");
