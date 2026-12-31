@@ -273,6 +273,8 @@ Nothing moves until someone stirs it or presses Play, which goes through a few o
 
 Where: `ui/gradients/export/`, `render/gradients/gradientFiles.ts`, `render/gradients/gradientPages.ts`.
 - **Picture:** a PNG, JPG or WebP, drawn anew at up to 8K, the most a browser draws in WebGL.
+- **Set:** one picture for each of the sizes picked (`GradientSet.tsx`), all in one ZIP (`lib/zip.ts`).
+  Each is made for its shape (`composedIn()` in `editor/gradients/composed.ts`), not cut out of the one in hand: words and ribbons that are all in the picture stay in it, and what runs off its edge still does.
 - **Video and GIF:** made by what makes a document's (`exportVideo()`, `exportGif()`), which are handed frames from here.
   Highest quality keeps the grain, which the steps under it smooth away.
   A GIF has only 256 colors, and a whisper of grain hides the steps between them.

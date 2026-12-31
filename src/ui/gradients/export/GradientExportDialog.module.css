@@ -6,6 +6,11 @@
 	margin-top: 16px;
 }
 
+/* All the shapes of a set take the whole width, with what they're kept as under them. */
+.panel[data-set] {
+	grid-template-columns: minmax(0, 1fr);
+}
+
 .preview {
 	display: grid;
 	place-items: center;

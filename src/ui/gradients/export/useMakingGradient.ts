@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from "react";
 
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { notify } from "#/editor/asking/toasts";
+import { composedIn } from "#/editor/gradients/composed";
 import { nameOfGradient } from "#/editor/gradients/readyGradients";
 import { downloadBlob, fileNameOf } from "#/lib/download";
-import { sizeInWords } from "#/lib/size";
+import { type ISize, sizeInWords } from "#/lib/size";
+import { type IZippedFile, zipOf } from "#/lib/zip";
 import type { TVideoQuality } from "#/render/exports/formats";
 import { gradientLoop, gradientPicture, type ISongPart } from "#/render/gradients/gradientFiles";
 import { gradientCode, gradientWebPage, type IWebOptions } from "#/render/gradients/gradientPages";
@@ -24,6 +26,10 @@ interface IPictureWanted {
 	quality: "highest" | "small";
 }
 
+interface ISetWanted extends Omit<IPictureWanted, "scale"> {
+	sizes: (ISize & { name: string })[];
+}
+
 interface IVideoWanted {
 	scale: number;
 	quality: TVideoQuality;
@@ -37,6 +43,13 @@ interface IGifWanted {
 	quality: "highest" | "small";
 	rate: number;
 }
+
+const endingOf = (kind: IPictureWanted["kind"]) => (kind === "jpeg" ? "jpg" : kind);
+
+const keptAs = ({ kind, quality }: Omit<IPictureWanted, "scale">) => ({
+	type: `image/${kind}` as const,
+	quality: quality === "small" ? SMALLER : 1,
+});
 
 /** Makes a gradient's files, saves or copies them, and can be stopped. */
 export const useMakingGradient = (
@@ -84,17 +97,27 @@ export const useMakingGradient = (
 		isCopying,
 		isCopied: isDone(),
 		stop: () => stopper.current?.abort(),
-		savePicture: ({ scale, kind, quality }: IPictureWanted) =>
+		savePicture: ({ scale, ...wanted }: IPictureWanted) =>
 			save(
-				() =>
-					gradientPicture(still.gradient, {
-						...still,
-						scale,
-						type: `image/${kind}`,
-						quality: quality === "small" ? SMALLER : 1,
-					}),
-				kind === "jpeg" ? "jpg" : kind,
+				() => gradientPicture(still.gradient, { ...still, ...keptAs(wanted), scale }),
+				endingOf(wanted.kind),
 			),
+		/** One picture of each size, all in one file. */
+		saveSet: ({ sizes, ...wanted }: ISetWanted) =>
+			save(async (signal) => {
+				const files: IZippedFile[] = [];
+
+				for (const [i, size] of sizes.entries()) {
+					signal.throwIfAborted();
+					const made = composedIn(still.gradient, size);
+					const blob = await gradientPicture(made, { ...still, ...keptAs(wanted), scale: 1 });
+					const title = fileNameOf(`${name} ${size.name} ${size.width}x${size.height}`);
+					files.push({ name: `${title}.${endingOf(wanted.kind)}`, blob });
+					setProgress((i + 1) / sizes.length);
+				}
+
+				return zipOf(files);
+			}, "zip"),
 		saveVideo: ({ rate, ...wanted }: IVideoWanted) =>
 			save(
 				(signal) =>

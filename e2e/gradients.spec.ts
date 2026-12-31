@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./editor";
@@ -254,6 +255,30 @@ test("a gradient is exported at the size and quality that's chosen", async ({ pa
 	await dialog.getByRole("button", { name: "Export WebP" }).click();
 	expect((await download).suggestedFilename()).toBe("Lilac-hills.webp");
 	await expect(dialog).toHaveCount(0);
+});
+
+test("a gradient is exported in many shapes at once, without those left out", async ({ page }) => {
+	await page.goto("/gradients/editor#hello");
+	await page.getByRole("button", { name: "Export", exact: true }).click();
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	await dialog.getByRole("tab", { name: "Set" }).click();
+	const sizes = dialog.getByRole("group", { name: "Sizes" }).getByRole("button");
+
+	for (const size of await sizes.all()) {
+		await size.click();
+	}
+
+	await expect(dialog.getByRole("button", { name: "Export 0 pictures" })).toBeDisabled();
+	await dialog.getByRole("button", { name: "Banner" }).click();
+	await dialog.getByRole("button", { name: "Link preview" }).click();
+	const download = page.waitForEvent("download");
+	await dialog.getByRole("button", { name: "Export 2 pictures" }).click();
+	const file = await download;
+	expect(file.suggestedFilename()).toBe("Hello.zip");
+	const zip = (await readFile(await file.path())).toString("latin1");
+	expect(zip).toContain("Hello-Banner-1500x500.png");
+	expect(zip).toContain("Hello-Link-preview-1200x630.png");
+	expect(zip).not.toContain("Hello-Square");
 });
 
 test("a gradient is saved and found again, and has the whole screen to itself", async ({
