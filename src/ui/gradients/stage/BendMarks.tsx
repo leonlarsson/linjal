@@ -171,7 +171,7 @@ export const BendMarks = ({
 					}
 					data-bend={bend.id}
 					aria-label={`${name} ${i + 1} of ${all.length}`}
-					aria-description="Arrow keys pull it, [ and ] change its reach, comma and period turn it, minus and equals size it, Delete takes it away."
+					aria-description="Arrow keys pull it, [ and ] change its reach, comma and period turn it, minus and equals size it, Delete removes it."
 					aria-pressed={bend.id === picked}
 					onFocus={() => onPick(bend.id)}
 					onPointerDown={(event) => onTake(event, "place", bend.id)}

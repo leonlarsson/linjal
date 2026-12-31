@@ -1,7 +1,9 @@
+import { useRef } from "react";
+
 import { MOST_LAMPS, type TGradientLamp } from "#/doc/gradients/gradientSchema";
 import { lampsOf, withAnotherLamp, withLamp, withoutLamp } from "#/editor/gradients/lamps";
 
-import { Button, ColorField, ColorSwatch, IconButton, SliderField } from "../../kit";
+import { Button, ColorField, ColorSwatch, IconButton, SliderField, useKeepsFocus } from "../../kit";
 
 import type { IGradientShelfProps } from "./shelves";
 
@@ -26,8 +28,11 @@ export const LampSettings = ({
 	const change = (patch: Partial<TGradientLamp>) =>
 		lamp && onChange(withLamp(gradient, lamp.id, patch));
 
+	const settings = useRef<HTMLFieldSetElement>(null);
+	useKeepsFocus(settings, "button");
+
 	return (
-		<fieldset className={styles.settings} aria-label="Lamp">
+		<fieldset ref={settings} className={styles.settings} aria-label="Lamp">
 			<div className={styles.settingsHead}>
 				<div className={styles.lamps}>
 					{lamps.map(({ id, color }, i) => (
@@ -74,6 +79,7 @@ export const LampSettings = ({
 				<>
 					<ColorField
 						label="Color"
+						isOpaque
 						value={lamp.color}
 						onChange={(color) => change({ color: color.slice(0, 7) })}
 					/>
