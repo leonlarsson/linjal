@@ -80,6 +80,18 @@ While they're shown the loop is at its beginning (`comeBack()`), the one moment 
 What's colorful counts for more, or a patch of many colors would come out as mud.
 A picture is picked in the Shape shelf or on the start page, dropped on either page or pasted; it never leaves the browser.
 
+### Stronger colors, and black
+
+Where: `render/gradients/wideColor.ts`, `widened()` and `blackness` in `finishShader.ts`.
+
+Most screens show the colors of sRGB, and a wide one shows stronger ones too (Display P3).
+A gradient with `vividness` is drawn for those where the window is on such a screen: at none its colors are the same to the eye as anywhere, and at most each is as strong as the screen's own, while gray stays gray.
+A picture of it is saved with those colors in it, whatever screen it's made on, and a page it's exported as looks at the visitor's.
+Videos, GIFs and the small pictures of it have the usual colors.
+On any other screen the slider is greyed, since there would be nothing to see.
+
+`blackness` takes what's dark to black altogether, without grain or the noise that hides stripes, so an OLED screen turns those dots off.
+
 ### Smooth edges
 
 A picture is looked at many times, each a part of a pixel off, and those are averaged (`looks`).

@@ -18,6 +18,7 @@ import { createPrograms, finishFor, type IReadyProgram, partsFor, type TPart } f
 import { mixIn, takeProgram } from "./tell";
 import { createTrails } from "./trails";
 import { finishUniformsOf, needsBlur, shapeUniformsOf } from "./uniforms";
+import { takeWide } from "./wideColor";
 
 export interface IGradientView {
 	/** The picture's size in pixels. */
@@ -48,6 +49,8 @@ export interface IGradientView {
 	gaze?: TGaze;
 	/** What a song does to it just now, after all that hands did, as `bendSteps()` has it. */
 	swells?: number[];
+	/** Whether what it's drawn for shows the stronger colors of a wide screen. */
+	isWide?: boolean;
 	/** Whether each of its loop is the one before with more done to it: what two have alike then stays. */
 	buildsUp?: boolean;
 	/** How much of the way from the colors last drawn to these it goes, 0 to 1. */
@@ -294,7 +297,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 	};
 	const drawFinish = (
 		gradient: TGradient,
-		{ width, height, time = 0, gaze = gazeAt(time) }: IGradientView,
+		{ width, height, time = 0, gaze = gazeAt(time), isWide = false }: IGradientView,
 		program: IReadyProgram,
 		{ ribbons, near, lamps }: ILayerPrograms,
 		laid: IRibbonsNow,
@@ -331,6 +334,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		gl.viewport(0, 0, width, height);
 		takeProgram(gl, program, {
 			...finishUniformsOf(gradient),
+			wide: { by: 1, values: [takeWide(gl, isWide && gradient.vividness > 0) ? 1 : 0] },
 			...(cellsSize
 				? { cellsSize: { by: 2, values: [cellsSize.width, cellsSize.height] } }
 				: { pattern: { by: 4, values: [0, 0, 1, 0] } }),

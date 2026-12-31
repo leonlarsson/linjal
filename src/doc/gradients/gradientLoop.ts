@@ -17,6 +17,8 @@ const MIXED = [
 	"exposure",
 	"contrast",
 	"saturation",
+	"vividness",
+	"blackness",
 	"sway",
 ] as const;
 

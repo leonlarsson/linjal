@@ -109,6 +109,7 @@ export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptio
 					ramp: writtenRamp({ colors: spreadOut(colors), blend: gradient.blend }),
 				}))
 			: null,
+		isVivid: all.some(({ vividness }) => vividness > 0),
 		cover: COVER,
 		bend: BEND,
 		rewind: gradient.rewind,

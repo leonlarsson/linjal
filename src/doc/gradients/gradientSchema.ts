@@ -232,6 +232,10 @@ const LOOK = {
 	saturation: z.number().min(-1).max(1).default(0),
 	/** In degrees. */
 	hue: z.number().min(-180).max(180).default(0),
+	/** How much stronger its colors are on a screen that has stronger ones, and in a picture for those. */
+	vividness: share(0),
+	/** How much of what's dark is black altogether, where a screen that lights each dot by itself is off. */
+	blackness: share(0),
 	/** How far it sways as it plays. */
 	sway: share(0.5),
 	/** How much of what hands did is taken back halfway through the loop, and done again by its end. */

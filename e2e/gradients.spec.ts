@@ -553,6 +553,29 @@ test("a gradient is exported at the size and quality that's chosen", async ({ pa
 	await expect(dialog).toHaveCount(0);
 });
 
+test("a picture is saved with the stronger colors a gradient has", async ({ page }) => {
+	await page.goto("/gradients/editor#koi-pond");
+	const saved = async () => {
+		await page.getByRole("button", { name: "Export", exact: true }).click();
+		const download = page.waitForEvent("download");
+		await page.getByRole("button", { name: "Export PNG" }).click();
+		const path = await (await download).path();
+
+		return (await readFile(path)).subarray(0, 400).toString("latin1");
+	};
+	expect(await saved()).not.toContain("iCCP");
+	await page.evaluate(async () => {
+		const [links, all] = await Promise.all([
+			import("/src/editor/gradients/gradientLink.ts" as string),
+			import("/src/editor/gradients/readyGradients.ts" as string),
+		]);
+		const [{ gradient }] = all.READY_GRADIENTS;
+		window.location.hash = links.gradientToLink({ ...gradient, vividness: 0.8 });
+	});
+	await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
+	expect(await saved()).toContain("iCCP");
+});
+
 test("a time lapse can be exported once something was done to a gradient", async ({ page }) => {
 	await page.goto("/gradients/editor#koi-pond");
 	const showing = async () => {

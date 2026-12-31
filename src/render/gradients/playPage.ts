@@ -28,6 +28,8 @@ export interface IPlayedGradient {
 	cover: string;
 	bend: string;
 	rewind: number;
+	/** Whether any of it has stronger colors for a screen that has those. */
+	isVivid: boolean;
 	/** How far it goes into itself, or out; 0 where a loop goes on to another. */
 	zoom: number;
 	/** How far a visitor's cursor stirs it, in the picture's own units; 0 for not at all. */
@@ -84,6 +86,15 @@ export const playPage = (
 	// Said once under a name that isn't a hook's, which `useProgram` looks like to the linter.
 	const use = (program: WebGLProgram) => gl["useProgram"](program);
 	const canLight = gl.getExtension("EXT_color_buffer_float") !== null;
+	const isWide =
+		played.isVivid &&
+		"drawingBufferColorSpace" in gl &&
+		window.matchMedia("(color-gamut: p3)").matches;
+
+	if (isWide) {
+		gl.drawingBufferColorSpace = "display-p3";
+	}
+
 	const lattice = latticeOf(played.side);
 	const programOf = (source: string, corners = played.cover) => {
 		const program = gl.createProgram();
@@ -215,6 +226,7 @@ export const playPage = (
 		scene: { by: "whole", values: [lamps ? litPicture : 2] },
 		before: { by: "whole", values: [5] },
 		near: { by: "whole", values: [nearMap] },
+		wide: { by: 1, values: [isWide ? 1 : 0] },
 	});
 
 	for (const one of [near, lamps]) {

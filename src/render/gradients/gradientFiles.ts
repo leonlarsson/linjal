@@ -68,6 +68,8 @@ export const gradientPicture = async (
 		Math.max(Math.round(side * scale), 1),
 	);
 	const kept = document.createElement("canvas");
+	const isWide = allInLoop(gradient).some(({ vividness }) => vividness > 0);
+	const colorSpace = isWide ? "display-p3" : "srgb";
 	kept.width = width;
 	kept.height = height;
 
@@ -79,9 +81,9 @@ export const gradientPicture = async (
 	for (const looks of hasTrails ? [TRAIL_LOOKS, 24] : [PICTURE_LOOKS, 1]) {
 		const engine = gradientStudio();
 
-		if (engine?.draw(gradient, { width, height, time, swells, looks, waits: true })) {
+		if (engine?.draw(gradient, { width, height, time, swells, looks, isWide, waits: true })) {
 			// What a context drew is gone after this turn, so it's taken over at once.
-			kept.getContext("2d", { alpha: false })?.drawImage(engine.canvas, 0, 0);
+			kept.getContext("2d", { alpha: false, colorSpace })?.drawImage(engine.canvas, 0, 0);
 
 			const isWhole = !engine.isLost();
 
