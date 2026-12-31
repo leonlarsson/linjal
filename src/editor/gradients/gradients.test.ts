@@ -50,7 +50,14 @@ import { inPlaceOf, loopThrough, rowOf, withAnother, withInHand, withoutInHand }
 import { broughtFrom, patternInColorsOf, patternSettingsOf } from "./patternOfGradient";
 import { nameOfGradient, READY_GRADIENTS, readyAsItCame, readyIn } from "./readyGradients";
 import { READY_LOOPS } from "./readyLoops";
-import { drawnOn, FIRST_CLOTH, ribbonsInHand, withRibbonsInHand, written } from "./ribbons";
+import {
+	drawnOn,
+	FIRST_CLOTH,
+	ribbonsInHand,
+	withRibbon,
+	withRibbonsInHand,
+	written,
+} from "./ribbons";
 import { spotsInHand, withSpotsInHand } from "./spots";
 import { VARIATION_COUNT, variationsFar, variationsNear, variationsOfTwo } from "./variations";
 
@@ -573,9 +580,14 @@ describe("a ribbon drawn by hand", () => {
 		const next = written(first.gradient, first.id, "he", { ...FIRST_CLOTH, width: 0.2 });
 		expect(next.gradient.ribbons).toMatchObject([{ id: first.id, text: "he", width: 0.2 }]);
 		expect(gradientFromLink(gradientToLink(next.gradient))).toEqual(next.gradient);
-		const steps = [plain, first.gradient, next.gradient];
-		const [came, went] = [0, 1].map((i) => changedBetweenGradients(steps[i], steps[i + 1]));
+		const wider = withRibbon(next.gradient, first.id, { width: 0.3 });
+		const steps = [plain, first.gradient, next.gradient, wider];
+		const [came, went, set] = steps
+			.slice(1)
+			.map((step, i) => changedBetweenGradients(steps[i], step));
 		expect(came.some((name) => went.includes(name))).toBe(true);
+		// Set from the keyboard right after, how wide it is is a step of its own.
+		expect(set.some((name) => [...came, ...went].includes(name))).toBe(false);
 	});
 
 	it("goes on however long it gets", () => {
