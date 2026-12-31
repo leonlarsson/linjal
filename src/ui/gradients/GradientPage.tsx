@@ -180,6 +180,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	// What was picked may be gone since, by an undo.
 	const { bends } = tool === "place" ? spotsInHand(gradient) : gradient;
 	const picked = bends.some(({ id }) => id === pickedNow) ? pickedNow : null;
+	const [lamp, setLamp] = useState<string | null>(null);
 	const [isPlaying, setIsPlaying] = useState(false);
 	const song = useSong(isPlaying, setIsPlaying);
 	const [shelf, setShelf] = useState<TGradientShelf | null>(null);
@@ -389,6 +390,9 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 								}
 								picked={pickedNow}
 								onPick={pick}
+								lamp={lamp}
+								onLamp={setLamp}
+								showsLamps={shelf === "effects"}
 								isPlaying={isPlaying}
 								hear={song.hear}
 								// A hand is on one of them, so the loop can't go on to the next, nor a color sway from it.
@@ -492,6 +496,8 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 
 							setPicture(next);
 						}}
+						lamp={lamp}
+						onLamp={setLamp}
 						shelf={isFull ? null : shelf}
 						onShelf={setShelf}
 						windowSize={windowSize}

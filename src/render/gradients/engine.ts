@@ -1,5 +1,5 @@
 import { MOST_STEPS, STEP_NUMBERS } from "#/doc/gradients/gradientBends";
-import { gazeAt, hasDepth, nearSizeOf, type TGaze } from "#/doc/gradients/gradientGaze";
+import { gazeAt, hasDepth, isLit, nearSizeOf, type TGaze } from "#/doc/gradients/gradientGaze";
 import { gradientBetween, momentAt, stepsAt, type TMoment } from "#/doc/gradients/gradientLoop";
 import { RAMP_LENGTH, rampOf } from "#/doc/gradients/gradientRamp";
 import type { TGradient, TGradientShape } from "#/doc/gradients/gradientSchema";
@@ -121,6 +121,8 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			leaving: { texture: textureOf(gl.LINEAR, gl.MIRRORED_REPEAT), size: "" },
 			/** How near each part is, for one with depth. */
 			near: { texture: textureOf(gl.LINEAR, gl.MIRRORED_REPEAT), size: "" },
+			/** The shape as its lamps light it. */
+			lit: { texture: textureOf(gl.LINEAR, gl.MIRRORED_REPEAT), size: "" },
 			steps: textureOf(gl.NEAREST, gl.CLAMP_TO_EDGE),
 			bent: textureOf(gl.NEAREST, gl.CLAMP_TO_EDGE),
 			/** What the bends were last worked out for. */
@@ -361,11 +363,51 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		});
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 	};
+	/** Lights the shape with the gradient's lamps, and has the finish drawn from that. */
+	const drawLamps = (
+		gradient: TGradient,
+		time: number,
+		{ program, places }: IReadyProgram,
+		arrived: number,
+	) => {
+		const { scene, lit, buffer, format, kind } = partsNow();
+		const [wide, high] = scene.size.split("x").map(Number);
+		gl.activeTexture(gl.TEXTURE7 + 1);
+		gl.bindTexture(gl.TEXTURE_2D, lit.texture);
+
+		if (lit.size !== scene.size) {
+			gl.texImage2D(gl.TEXTURE_2D, 0, format, wide, high, 0, gl.RGBA, kind, null);
+			lit.size = scene.size;
+		}
+
+		gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
+		gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, lit.texture, 0);
+		gl.viewport(0, 0, wide, high);
+		use(gl, program);
+		const { lamps, lampPlaces, lampColors } = finishUniformsOf(gradient);
+		tell(places, {
+			lamps,
+			lampPlaces,
+			lampColors,
+			turn: { by: 1, values: [time * TAU] },
+			scene: { by: "whole", values: [2] },
+			before: { by: "whole", values: [3] },
+			arrived: { by: 1, values: [arrived] },
+			whole: { by: 2, values: [wide, high] },
+			unit: { by: 1, values: [unitsOf(wide, high)] },
+		});
+		gl.drawArrays(gl.TRIANGLES, 0, 3);
+		gl.activeTexture(gl.TEXTURE2);
+		gl.bindTexture(gl.TEXTURE_2D, lit.texture);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+		gl.generateMipmap(gl.TEXTURE_2D);
+	};
 	const drawFinish = (
 		gradient: TGradient,
 		{ width, height, time = 0, gaze = gazeAt(time) }: IGradientView,
 		{ program, places }: IReadyProgram,
 		near: IReadyProgram | null,
+		lamps: IReadyProgram | null,
 		before: IPicture | null,
 		arrived: number,
 	) => {
@@ -396,6 +438,10 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			drawNear(gradient, width, height, near, arrived);
 		}
 
+		if (lamps) {
+			drawLamps(gradient, time, lamps, arrived);
+		}
+
 		gl.activeTexture(gl.TEXTURE6);
 		const cellsSize = partsNow().cells.bind(gradient, { width, height });
 		gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -411,7 +457,8 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			scene: { by: "whole", values: [2] },
 			ramp: { by: "whole", values: [0] },
 			before: { by: "whole", values: [3] },
-			arrived: { by: 1, values: [arrived] },
+			// What lamps light has both of them in it already.
+			arrived: { by: 1, values: [lamps ? 1 : arrived] },
 			gaze: { by: 2, values: gaze },
 			whole: { by: 2, values: [width, height] },
 			unit: { by: 1, values: [unitsOf(width, height)] },
@@ -452,8 +499,14 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			}));
 			const finish = programOf(finishFor(gradient), !!view.waits);
 			const near = hasDepth(now) ? programOf("near", !!view.waits) : null;
+			const lamps = isLit(now) ? programOf("lamps", !!view.waits) : null;
 
-			if (!finish || (hasDepth(now) && !near) || pictures.some(({ program }) => !program)) {
+			if (
+				!finish ||
+				(hasDepth(now) && !near) ||
+				(isLit(now) && !lamps) ||
+				pictures.some(({ program }) => !program)
+			) {
 				return false;
 			}
 
@@ -499,6 +552,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				{ ...view, width, height },
 				finish,
 				near,
+				lamps,
 				isLeaving ? (isOneShape ? before : leaving) : null,
 				isLeaving ? (isOneShape ? arrived : by) : 1,
 			);

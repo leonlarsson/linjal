@@ -1,7 +1,8 @@
+import { mixColors } from "#/lib/color";
 import { lerp, mod } from "#/lib/math";
 
 import { bendSteps, rewoundShare, stepsUpTo } from "./gradientBends";
-import type { TGradient, TGradientEffect } from "./gradientSchema";
+import type { TGradient, TGradientEffect, TGradientLamp } from "./gradientSchema";
 
 /** The settings halfway between two are halfway themselves. */
 const MIXED = [
@@ -74,6 +75,24 @@ export type TMoment = ReturnType<typeof momentAt>;
 const turnedTo = (from: number, to: number, by: number) =>
 	from + (mod(to - from + 180, 360) - 180) * by;
 
+/** Each lamp on its way to where the other has one; what only one has lights up or goes out. */
+const lampsBetween = (from: TGradientLamp[], to: TGradientLamp[], by: number) =>
+	(from.length > to.length ? from : to).map((lamp, i) => {
+		const a = from.at(i) ?? { ...lamp, brightness: 0 };
+		const b = to.at(i) ?? { ...lamp, brightness: 0 };
+		const between = (key: "x" | "y" | "brightness" | "reach" | "swing") => lerp(a[key], b[key], by);
+
+		return {
+			...lamp,
+			x: between("x"),
+			y: between("y"),
+			brightness: between("brightness"),
+			reach: between("reach"),
+			swing: between("swing"),
+			color: mixColors(a.color, b.color, by),
+		};
+	});
+
 /** What only one of them has comes or goes little by little. */
 const effectsBetween = (from: TGradientEffect[], to: TGradientEffect[], by: number) => {
 	const isIn = (effects: TGradientEffect[], { kind }: TGradientEffect) =>
@@ -94,6 +113,7 @@ const effectsBetween = (from: TGradientEffect[], to: TGradientEffect[], by: numb
 			amount: lerp(a?.amount ?? 0, b?.amount ?? 0, by),
 			size: lerp((a ?? effect).size, (b ?? effect).size, by),
 			angle: turnedTo((a ?? effect).angle, (b ?? effect).angle, by),
+			lamps: lampsBetween(a?.lamps ?? [], b?.lamps ?? [], by),
 		};
 	});
 };

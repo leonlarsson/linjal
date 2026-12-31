@@ -9,7 +9,7 @@ export const RAMP_LENGTH = 256;
 type TStop = { at: number; is: TLab };
 
 /** A color as the light it gives, which is what the shapes mix. */
-const lightOf = ([L, A, B]: TLab): TLab => {
+export const lightOf = ([L, A, B]: TLab): TLab => {
 	const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
 	const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
 	const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;

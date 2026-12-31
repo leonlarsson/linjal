@@ -5,6 +5,8 @@ import type {
 	TGradientEffectKind,
 } from "#/doc/gradients/gradientSchema";
 
+import { anotherLamp } from "./lamps";
+
 const madeOf = (kind: TGradientEffectKind): TGradientEffect => {
 	const { starts } = gradientEffectOf(kind);
 
@@ -15,6 +17,7 @@ const madeOf = (kind: TGradientEffectKind): TGradientEffect => {
 		size: starts.size,
 		angle: starts.angle ?? 0,
 		pattern: "",
+		lamps: kind === "lamps" ? [anotherLamp()] : [],
 	};
 };
 

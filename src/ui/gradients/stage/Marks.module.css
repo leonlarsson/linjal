@@ -82,6 +82,16 @@
 	background: var(--own, var(--accent));
 }
 
+.lamp svg {
+	position: absolute;
+	inset: 0;
+	margin: auto;
+	width: 28px;
+	height: 28px;
+	overflow: visible;
+	stroke-linecap: round;
+}
+
 .grip::before {
 	inset: 9px;
 	background: #ffffff;

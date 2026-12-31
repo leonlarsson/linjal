@@ -332,3 +332,33 @@ test("a gradient moves to a song, still until it's played, and is itself again w
 	await expect(song).toHaveCount(0);
 	expect((await settled(page, 300, 300)).equals(before)).toBe(true);
 });
+
+test("a lamp is moved over the picture by hand and by the keyboard, and lights it from there", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	const effects = page.getByRole("button", { name: "Effects" });
+	await effects.click();
+	await page.getByRole("button", { name: "Lamps", exact: true }).click();
+	const lampNow = async () => (await kept(page))?.effects?.[0]?.lamps?.[0];
+	await expect.poll(async () => (await lampNow())?.color).toBe("#ffd19a");
+	const first = await lampNow();
+
+	const lamp = page.getByRole("button", { name: "Lamp 1 of 1" });
+	const box = await lamp.boundingBox();
+	const [x, y] = [(box?.x ?? 0) + 14, (box?.y ?? 0) + 14];
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x + 200, y + 40, { steps: 4 });
+	await page.mouse.up();
+	await expect.poll(async () => (await lampNow())?.x).toBeGreaterThan(first.x + 0.2);
+	expect((await kept(page)).bends ?? []).toEqual([]);
+
+	const moved = await lampNow();
+	await lamp.press("Shift+ArrowLeft");
+	await expect.poll(async () => (await lampNow())?.x).toBeCloseTo(moved.x - 0.2);
+	await lamp.press("Delete");
+	await expect(lamp).toHaveCount(0);
+	await page.getByRole("button", { name: "Undo" }).click();
+	await expect(lamp).toBeVisible();
+});

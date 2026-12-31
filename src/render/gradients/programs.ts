@@ -2,6 +2,7 @@ import type { TGradient, TGradientShape } from "#/doc/gradients/gradientSchema";
 
 import { BEND } from "./bendShader";
 import { finishOf, finishPartsOf } from "./finishShader";
+import { LAMPS } from "./lampShader";
 import { NEAR } from "./nearShader";
 import { shaderOf } from "./shapes";
 import { COVER } from "./shapes/common";
@@ -25,7 +26,7 @@ export interface IReadyProgram {
 type TFinish = `finish${"" | "+pattern"}${"" | "+depth"}`;
 
 /** Whatever has a shader of its own: each shape, what bends it, and what finishes it. */
-export type TPart = TGradientShape | "bend" | "near" | TFinish;
+export type TPart = TGradientShape | "bend" | "near" | "lamps" | TFinish;
 
 const isFinish = (part: TPart): part is TFinish => part.startsWith("finish");
 
@@ -41,7 +42,9 @@ const sourceOf = (part: TPart) => {
 		return finishOf({ hasPattern: part.includes("+pattern"), hasDepth: part.includes("+depth") });
 	}
 
-	return part === "bend" ? BEND : part === "near" ? NEAR : shaderOf(part);
+	const own = { bend: BEND, near: NEAR, lamps: LAMPS };
+
+	return part in own ? own[part as keyof typeof own] : shaderOf(part as TGradientShape);
 };
 
 const startProgram = (gl: TGl, source: string): IProgram => {

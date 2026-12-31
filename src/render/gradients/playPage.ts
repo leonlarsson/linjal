@@ -37,6 +37,8 @@ export interface IPlayedGradient {
 	blurs: boolean;
 	/** What works out how near each part is, for one with depth. */
 	near: string | null;
+	/** What lights it, for one with lamps. */
+	lamps: string | null;
 	/** All the loop goes through, in turn. */
 	all: IPlayedOne[];
 }
@@ -69,6 +71,7 @@ export const playPage = (
 		played.bend,
 		...played.shapes,
 		...(played.near ? [played.near] : []),
+		...(played.lamps ? [played.lamps] : []),
 	].map((source) => {
 		const program = gl.createProgram();
 
@@ -89,10 +92,11 @@ export const playPage = (
 
 		return program;
 	});
-	// The colors, the noise, the picture, the bends, what they come to, the picture that's leaving, and what's near.
-	const textures = [0, 1, 2, 3, 4, 5, 6].map((unit) => {
+	// First the colors, the noise, the picture, the bends and what they come to.
+	// Then the picture that's leaving, what's near, and the picture as it's lit.
+	const textures = [0, 1, 2, 3, 4, 5, 6, 7].map((unit) => {
 		const texture = gl.createTexture();
-		const isPicture = unit === 2 || unit === 5;
+		const isPicture = unit === 2 || unit === 5 || unit === 7;
 		const filter = unit === 0 || unit === 6 || isPicture ? gl.LINEAR : gl.NEAREST;
 		const wrap =
 			unit === 1 ? gl.REPEAT : isPicture || unit === 6 ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE;
@@ -131,13 +135,16 @@ export const playPage = (
 	};
 	const [finish, bend] = programs;
 	const shapes = programs.slice(2, 2 + played.shapes.length);
-	const near = played.near ? programs[programs.length - 1] : null;
+	const near = played.near ? programs[2 + shapes.length] : null;
+	const lamps = played.lamps ? programs[programs.length - 1] : null;
 	/** The size of each one's pattern, once it's there. */
 	const mapSizes = played.all.map(() => [0, 0]);
 	/** From which texture on the patterns are. */
-	const firstMap = 7;
+	const firstMap = 8;
 	/** The texture of how near each part is, and that map's size. */
 	const nearMap = 6;
+	/** The texture of the picture as it's lit. */
+	const litPicture = 7;
 	let nearSize = [2, 2];
 
 	played.all.forEach(async ({ map }, i) => {
@@ -171,14 +178,16 @@ export const playPage = (
 	use(finish);
 	tell(finish, {
 		ramp: { by: "whole", values: [0] },
-		scene: { by: "whole", values: [2] },
+		scene: { by: "whole", values: [lamps ? litPicture : 2] },
 		before: { by: "whole", values: [5] },
 		near: { by: "whole", values: [nearMap] },
 	});
 
-	if (near) {
-		use(near);
-		tell(near, { scene: { by: "whole", values: [2] }, before: { by: "whole", values: [5] } });
+	for (const one of [near, lamps]) {
+		if (one) {
+			use(one);
+			tell(one, { scene: { by: "whole", values: [2] }, before: { by: "whole", values: [5] } });
+		}
 	}
 
 	/** Where it's to be looked at from, by the cursor or how a phone is tilted, and where it is so far. */
@@ -391,7 +400,7 @@ export const playPage = (
 			canvas.width = width;
 			canvas.height = height;
 
-			for (const unit of all.length > 1 ? [2, 5] : [2]) {
+			for (const unit of [2, ...(all.length > 1 ? [5] : []), ...(lamps ? [litPicture] : [])]) {
 				gl.activeTexture(gl.TEXTURE0 + unit);
 				gl.texImage2D(
 					gl.TEXTURE_2D,
@@ -481,6 +490,22 @@ export const playPage = (
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 		}
 
+		if (lamps) {
+			const lit = textures[litPicture];
+			gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, lit, 0);
+			gl.viewport(0, 0, wide, high);
+			use(lamps);
+			tell(lamps, {
+				...finishTold,
+				arrived,
+				turn: { by: 1, values: [turn] },
+				...sizeOf(wide, high),
+			});
+			gl.drawArrays(gl.TRIANGLES, 0, 3);
+			gl.activeTexture(gl.TEXTURE0 + litPicture);
+			gl.generateMipmap(gl.TEXTURE_2D);
+		}
+
 		gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 		gl.viewport(0, 0, width, height);
 		use(finish);
@@ -493,7 +518,8 @@ export const playPage = (
 			cells: { by: "whole", values: [firstMap + mapOf] },
 			cellsSize: { by: 2, values: mapSizes[mapOf] },
 			...sizeOf(width, height),
-			arrived,
+			// What lamps light has both of them in it already.
+			arrived: lamps ? { by: 1, values: [1] } : arrived,
 			gaze: { by: 2, values: gazeOf(time).map((value, i) => within(value + gaze[i])) },
 		});
 		gl.drawArrays(gl.TRIANGLES, 0, 3);

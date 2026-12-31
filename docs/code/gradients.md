@@ -120,6 +120,22 @@ Files have that way round in them, and a web page follows the cursor or the tilt
 While only the gaze moves, the picture itself isn't drawn again.
 Whoever asked for less motion sees it from straight on.
 
+### Lamps
+
+Where: `render/gradients/lampShader.ts`, `editor/gradients/lamps.ts`, `ui/gradients/stage/LampMarks.tsx`.
+
+An effect (`lamps`) that darkens the picture and lights it with up to four lamps, as if its light parts were raised.
+It's a pass of its own between the shape and the finish: what comes out is a picture of light like the one that went in.
+So glass, a halo, a pattern and depth lie over what's lit, and know nothing of it.
+
+How high a place is comes from how light it is, looked up at three widths, so both fine lines and wide folds catch the light.
+Each lamp gives light by which way the surface faces, a shine, and a soft shadow behind whatever stands before it.
+Brighter than a screen can show gives way for all three colors at once, so a warm lamp stays warm.
+
+Lamps are in the picture's own units and stay where they are as the gradient under them moves.
+As it plays they swing to both sides, every other one the other way, and are back where they began at the loop's start.
+On the way from one gradient of a loop to the next, each goes to where the next one has it, and with a song they flare up on the beat.
+
 ### Another shape
 
 1. Add its id at the end of `GRADIENT_SHAPES`, and its entry to `GRADIENT_SHAPE_LIST`.

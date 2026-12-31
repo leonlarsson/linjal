@@ -2,6 +2,7 @@ import { GRADIENT_PALETTES, spreadOut } from "#/doc/gradients/gradientColors";
 import {
 	GradientSchema,
 	type TGradient,
+	type TGradientLamp,
 	type TGradientShape,
 } from "#/doc/gradients/gradientSchema";
 import { GRADIENT_SHAPE_LIST, gradientShapeOf } from "#/doc/gradients/gradientShapes";
@@ -20,6 +21,8 @@ const MARBLED = 0.3;
 const PATTERNED = 0.2;
 /** How often one that isn't has depth. */
 const DEEP = 0.4;
+/** How often one that isn't deep is lit by two lamps. */
+const LIT = 0.25;
 
 const oneOf = <T>(all: readonly T[], chance: TChance) =>
 	all[Math.min(Math.floor(chance() * all.length), all.length - 1)];
@@ -93,6 +96,25 @@ export const thrownAgain = (gradient: TGradient, seed = newSeed()): TGradient =>
 	};
 };
 
+/** A warm lamp and a cold one, on either side. */
+const twoLamps = (chance: TChance): TGradientLamp[] => {
+	const side = chance() < 0.5 ? 1 : -1;
+	const lamp = (id: string, x: number, color: string): TGradientLamp => ({
+		id,
+		x: round(x * lerp(0.4, 1.1, chance()), 2),
+		y: round(lerp(-0.5, 0.6, chance()), 2),
+		color,
+		brightness: round(lerp(0.6, 0.85, chance()), 2),
+		reach: round(lerp(0.7, 1.3, chance()), 2),
+		swing: 0.4,
+	});
+
+	return [
+		lamp("lamp1", side, oneOf(["#ffd19a", "#ff9a5a", "#ffb3a0"], chance)),
+		lamp("lamp2", -side, oneOf(["#7aa9ff", "#a58bff", "#7ff0e0"], chance)),
+	];
+};
+
 /** A whole new one of the same size: its shape, its colors and every setting. */
 export const anotherGradient = (
 	{ width, height, shape: last }: Pick<TGradient, "width" | "height"> & Partial<TGradient>,
@@ -134,8 +156,16 @@ export const anotherGradient = (
 		});
 	}
 
-	return chance() < DEEP
-		? withEffect(made, "depth", { amount: round(lerp(0.35, 0.7, chance()), 2) })
+	if (chance() < DEEP) {
+		return withEffect(made, "depth", { amount: round(lerp(0.35, 0.7, chance()), 2) });
+	}
+
+	return chance() < LIT
+		? withEffect(made, "lamps", {
+				amount: round(lerp(0.7, 0.95, chance()), 2),
+				size: round(lerp(0.4, 0.8, chance()), 2),
+				lamps: twoLamps(chance),
+			})
 		: made;
 };
 

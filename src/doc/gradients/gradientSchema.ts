@@ -115,9 +115,27 @@ export const GRADIENT_EFFECTS = [
 	"edges",
 	"pattern",
 	"depth",
+	"lamps",
 ] as const;
 
 export type TGradientEffectKind = (typeof GRADIENT_EFFECTS)[number];
+
+export const MOST_LAMPS = 4;
+
+/** A lamp over the picture, in the picture's own units from its middle and up. */
+const GradientLampSchema = z.object({
+	id: ItemIdSchema,
+	x: z.number().min(-4).max(4).default(-0.4),
+	y: z.number().min(-4).max(4).default(0.4),
+	color: ColorSchema.default("#ffd19a"),
+	brightness: share(0.6),
+	/** How far from it its light has mostly gone. */
+	reach: z.number().min(0.1).max(3).default(0.9),
+	/** How far it swings to each side as the gradient plays. */
+	swing: share(0.4),
+});
+
+export type TGradientLamp = z.output<typeof GradientLampSchema>;
 
 const GradientEffectSchema = z.object({
 	id: ItemIdSchema,
@@ -134,6 +152,8 @@ const GradientEffectSchema = z.object({
 		.regex(/^[\w-]*$/)
 		.max(20_000)
 		.default(""),
+	/** What it's lit by, for one with lamps. */
+	lamps: z.array(GradientLampSchema).max(MOST_LAMPS).refine(hasOwnIds, OWN_IDS).default([]),
 });
 
 export type TGradientEffect = z.output<typeof GradientEffectSchema>;

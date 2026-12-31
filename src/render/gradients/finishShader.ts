@@ -2,6 +2,8 @@ import { looksDeep } from "#/doc/gradients/gradientGaze";
 import { allInLoop } from "#/doc/gradients/gradientLoop";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 
+import { LOOKED_UP } from "./lookedUp";
+
 /** What a finish has in it that takes long, whether a gradient uses it or not. */
 export interface IFinishParts {
 	hasPattern: boolean;
@@ -67,7 +69,7 @@ uniform float contrast;
 uniform float saturation;
 uniform vec2 hue;
 out vec4 color;
-
+${LOOKED_UP}
 uint mixed(uint x) {
 	x ^= x >> 16;
 	x *= 0x7feb352du;
@@ -90,10 +92,6 @@ float specks(vec2 p, int layer) {
 	float top = mix(chance(o, layer), chance(o + ivec2(1, 0), layer), f.x);
 	float low = mix(chance(o + ivec2(0, 1), layer), chance(o + ivec2(1, 1), layer), f.x);
 	return (mix(top, low, f.y) - 0.5) * 2.0;
-}
-
-float sq(float x) {
-	return x * x;
 }
 
 vec2 turned(vec2 p, vec2 way) {
@@ -150,24 +148,6 @@ vec2 through(vec2 q, out float shade) {
 	}
 
 	return q;
-}
-
-float lightness(vec3 c) {
-	return dot(c, vec3(0.2126, 0.7152, 0.0722));
-}
-
-/** Where one goes over into the other the lighter of them counts for more, so neither looks like a veil. */
-vec3 lookedUp(vec2 at, float blur) {
-	vec3 now = textureLod(scene, at, blur).rgb;
-
-	if (arrived >= 1.0) {
-		return now;
-	}
-
-	vec3 then = textureLod(before, at, blur).rgb;
-	float left = sq((1.0 - arrived) * (lightness(then) + 0.12));
-	float come = sq(arrived * (lightness(now) + 0.12));
-	return mix(then, now, come / (left + come));
 }
 
 vec3 seenAt(vec2 q) {

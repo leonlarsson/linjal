@@ -1,11 +1,12 @@
 import { bendSteps, stepsUpTo } from "#/doc/gradients/gradientBends";
-import { gazeAt, gazeOfTilt } from "#/doc/gradients/gradientGaze";
+import { gazeAt, gazeOfTilt, isLit } from "#/doc/gradients/gradientGaze";
 import { allInLoop, alongLoop, gradientBetween } from "#/doc/gradients/gradientLoop";
 import { rampOf } from "#/doc/gradients/gradientRamp";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 
 import { BEND } from "./bendShader";
 import { finishOf, finishPartsOf } from "./finishShader";
+import { LAMPS } from "./lampShader";
 import { createLattice, LATTICE_SIDE } from "./lattice";
 import { NEAR } from "./nearShader";
 import { packedPatternMap } from "./patternMaps";
@@ -73,6 +74,7 @@ export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptio
 		loopSeconds: gradient.loopSeconds,
 		blurs: all.some(needsBlur),
 		near: parts.hasDepth ? NEAR : null,
+		lamps: all.some(isLit) ? LAMPS : null,
 		all: all.map((one, i) => ({
 			shape: shapes.indexOf(one.shape),
 			seed: one.seed,

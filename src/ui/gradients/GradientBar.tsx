@@ -46,6 +46,8 @@ interface IGradientBarProps extends IGradientShelfProps {
 export const GradientBar = ({
 	gradient,
 	onChange,
+	lamp,
+	onLamp,
 	shelf,
 	onShelf,
 	windowSize,
@@ -78,7 +80,7 @@ export const GradientBar = ({
 		<section className={styles.bar} aria-label="Gradient">
 			{Shelf && (
 				<div id={GRADIENT_SHELF_ID} className={shelves.shelf}>
-					<Shelf gradient={gradient} onChange={onChange} />
+					<Shelf gradient={gradient} onChange={onChange} lamp={lamp} onLamp={onLamp} />
 				</div>
 			)}
 

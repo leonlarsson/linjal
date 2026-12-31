@@ -16,6 +16,7 @@ import {
 	GRADIENT_SHAPES,
 	GradientSchema,
 	MOST_BENDS,
+	MOST_LAMPS,
 	type TGradient,
 } from "#/doc/gradients/gradientSchema";
 import { GRADIENT_SHAPE_LIST } from "#/doc/gradients/gradientShapes";
@@ -42,6 +43,7 @@ import { GRADIENT_PATTERNS } from "./gradientPatterns";
 import { canLoseColor, turnedRound, withColorAt, withoutColor } from "./gradientStops";
 import { anotherGradient, rearranged, recolored, withShape } from "./gradientThrows";
 import { HERO_GRADIENTS, heroOf } from "./heroGradients";
+import { lampsOf, withAnotherLamp, withLamp } from "./lamps";
 import { inPlaceOf, loopThrough, rowOf, withAnother, withInHand, withoutInHand } from "./loop";
 import { broughtFrom, patternInColorsOf, patternSettingsOf } from "./patternOfGradient";
 import { nameOfGradient, READY_GRADIENTS, readyAsItCame, readyIn } from "./readyGradients";
@@ -392,7 +394,11 @@ describe("the colors of a mesh", () => {
 });
 
 describe("variations of a gradient", () => {
-	const [one, other] = [READY_GRADIENTS[0], READY_GRADIENTS[6]].map(({ gradient }) => gradient);
+	const [one, other] = ["dahlia", "low-orbit"].map((id) => {
+		const ready = READY_GRADIENTS.find((each) => each.id === id);
+
+		return (ready ?? READY_GRADIENTS[0]).gradient;
+	});
 
 	it("are the same for a seed, can all be kept, and none is the one in hand", () => {
 		for (const vary of [
@@ -455,5 +461,30 @@ describe("a gradient with depth", () => {
 		expect(looksDeep(flat)).toBe(false);
 		expect(looksDeep(loopThrough([flat, deep]))).toBe(true);
 		expect(looksDeep(withEffect(deep, "depth", { amount: 0 }))).toBe(false);
+	});
+});
+
+describe("a gradient's lamps", () => {
+	const lit = withEffect(READY_GRADIENTS[0].gradient, "lamps");
+
+	it("are one at first and four at most, each in a color of its own", () => {
+		let all = lit;
+
+		for (let more = withAnotherLamp(all); more; more = withAnotherLamp(all)) {
+			all = more.gradient;
+		}
+
+		expect(lampsOf(lit)).toHaveLength(1);
+		expect(new Set(lampsOf(all).map(({ color }) => color)).size).toBe(MOST_LAMPS);
+		expect(GradientSchema.parse(all)).toEqual(all);
+	});
+
+	it("go out on the way to one of a loop that has none, and travel to where the next has them", () => {
+		const [lamp] = lampsOf(lit);
+		const moved = withLamp(lit, lamp.id, { x: lamp.x + 1 });
+		const [halfOut] = lampsOf(gradientBetween(lit, withoutEffect(lit, "lamps"), 0.5));
+		const [halfThere] = lampsOf(gradientBetween(lit, moved, 0.5));
+		expect(halfOut).toEqual({ ...lamp, brightness: lamp.brightness / 2 });
+		expect(halfThere.x).toBeCloseTo(lamp.x + 0.5);
 	});
 });

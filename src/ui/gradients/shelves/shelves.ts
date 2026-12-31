@@ -23,4 +23,7 @@ export const GRADIENT_SHELF_ID = "gradient-shelf";
 export interface IGradientShelfProps {
 	gradient: TGradient;
 	onChange: (gradient: TGradient) => void;
+	/** The lamp in hand, here and on the picture. */
+	lamp?: string | null;
+	onLamp?: (id: string) => void;
 }

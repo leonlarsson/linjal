@@ -28,6 +28,7 @@ import { createLiveGradient, type TLiveGradient } from "#/render/gradients/liveG
 import { useArrows } from "../../kit";
 
 import { BendMarks } from "./BendMarks";
+import { LampMarks } from "./LampMarks";
 import { type IPictureBox, type TBendPart, useHands } from "./useHands";
 import { useTilt } from "./useTilt";
 
@@ -52,6 +53,11 @@ interface IGradientStageProps {
 	onReach: (reach: number, kind: TBendKind) => void;
 	picked: string | null;
 	onPick: (id: string | null) => void;
+	/** The lamp in hand, of those that light it. */
+	lamp?: string | null;
+	onLamp?: (id: string) => void;
+	/** Whether the lamps are marked also while no hand is about. */
+	showsLamps?: boolean;
 	isPlaying: boolean;
 	/** What a song makes of it just now, for one that moves to a song. */
 	hear?: ((gradient: TGradient) => IHeard) | null;
@@ -79,6 +85,9 @@ export const GradientStage = ({
 	onReach,
 	picked: pickedNow,
 	onPick,
+	lamp = null,
+	onLamp,
+	showsLamps = false,
 	isPlaying,
 	hear = null,
 	onHeld,
@@ -232,6 +241,7 @@ export const GradientStage = ({
 	// A bend, or with the picture itself in hand the whole of it.
 	useArrows(room, {
 		name: "Stretch",
+		isMeant: ({ dataset }) => dataset.lamp === undefined,
 		onMove: (dx, dy, { target }) => {
 			const by: TVec = [dx * A_STEP, -dy * A_STEP];
 
@@ -397,6 +407,22 @@ export const GradientStage = ({
 					}
 					onTake={take}
 					onPick={onPick}
+				/>
+			)}
+
+			{hasMarks && onLamp && (
+				<LampMarks
+					gradient={draft ? wholeOf(draft) : whole}
+					box={box}
+					picked={lamp}
+					// As it plays they swing, away from where they're put.
+					isShown={(isNear || showsLamps) && !isPlaying && !isPlacing}
+					onPick={onLamp}
+					onDraft={(made) => {
+						seen();
+						setDraft(made);
+					}}
+					onChange={onWhole}
 				/>
 			)}
 

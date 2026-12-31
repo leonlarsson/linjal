@@ -9,6 +9,7 @@ import { PictureTile } from "../../kit";
 import { SmallGradient } from "../SmallGradient";
 
 import { EffectSettings } from "./EffectSettings";
+import { LampSettings } from "./LampSettings";
 import type { IGradientShelfProps } from "./shelves";
 
 import styles from "./Shelves.module.css";
@@ -17,7 +18,7 @@ import styles from "./Shelves.module.css";
 const FROM_ASIDE: TGaze = [0.9, 0.3];
 
 /** What can lie over a gradient, each as it would look, with the settings of the one last picked. */
-export const EffectShelf = ({ gradient, onChange }: IGradientShelfProps) => {
+export const EffectShelf = ({ gradient, onChange, lamp, onLamp }: IGradientShelfProps) => {
 	const [last, setLast] = useState<TGradientEffectKind | null>(null);
 	// A pattern has a shelf of its own.
 	const effects = gradient.effects.filter(({ kind }) => kind !== "pattern");
@@ -54,7 +55,15 @@ export const EffectShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 				})}
 			</fieldset>
 
-			{inHand && <EffectSettings gradient={gradient} effect={inHand} onChange={onChange} />}
+			{inHand && (
+				<div className={styles.inHand}>
+					<EffectSettings gradient={gradient} effect={inHand} onChange={onChange} />
+
+					{inHand.kind === "lamps" && (
+						<LampSettings gradient={gradient} onChange={onChange} lamp={lamp} onLamp={onLamp} />
+					)}
+				</div>
+			)}
 		</div>
 	);
 };

@@ -8,7 +8,7 @@ import { add, angleOf, degToRad, lerpVec, sub, type TVec } from "#/lib/math";
 
 import { type IPictureBox, KNOB_FAR, type TBendPart } from "./useHands";
 
-import styles from "./BendMarks.module.css";
+import styles from "./Marks.module.css";
 
 interface IBendMarksProps {
 	gradient: TGradient;
