@@ -76,6 +76,7 @@ A file takes them all at once, and the live one over the frames after it comes t
 Where: `doc/gradients/gradientLoop.ts`, `editor/gradients/loop.ts`.
 
 A loop can go through several gradients, each becoming the next.
+The ready-made ones hold none that was combed or stirred: on the way to the next that comes undone, which looks wild.
 The one in hand is always the gradient itself, and `others` are those that follow it, in turn; `place` is which of the row it is.
 So whatever changes a gradient changes the one in hand, and knows nothing of the rest.
 
@@ -203,7 +204,9 @@ Another letter is another entry of `LETTERS`: look at it between others, thick a
 Where: `liveGradient.ts`.
 
 It draws only when something changes or it plays, and never faster than the screen.
-While it moves it's drawn a little coarser if frames take long, and in full once it rests.
+While it moves each pixel is the average of a few looks at it, as many as the machine has time for (`pace.ts`), and it's only drawn coarser where every frame takes long.
+A few long frames, as when a shader is made, change nothing.
+Every shader a loop needs is asked for as it's shown (`prepareFor()`), so nothing waits on the way round.
 Colors glide to the new ones, another gradient comes out of the last.
 
 A graphics card can take its context away at any time.
@@ -292,7 +295,9 @@ Where: `routes/gradients.tsx`, `ui/gradients/home/`.
 
 It opens on one of a few (`heroGradients.ts`), picked on the server so its picture is there before any script, and the live one fades in over it.
 It can be stirred right there, by the very stage the editor has (`isBare`).
-Nothing moves until someone stirs it or presses Play, which goes through a few of them in one loop.
+Nothing moves until someone stirs it or presses Play, which goes on through a few that suit it in one loop.
+The examples under it lead with flowing light, and the first of them fill a few rows until all are asked for.
+Some are as large as four (`WALL_GRADIENTS`), and have a larger picture for that.
 
 ## Exports
 

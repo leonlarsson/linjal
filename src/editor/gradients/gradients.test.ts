@@ -28,6 +28,7 @@ import { EXAMPLE_GRADIENT } from "#/lib/agentGuide";
 import { TAU, type TVec } from "#/lib/math";
 
 import {
+	bendNear,
 	bendOf,
 	endedAt,
 	flowedOn,
@@ -87,6 +88,19 @@ describe("a gradient's link", () => {
 	it("is what the guide for agents says it is", () => {
 		expect(EXAMPLE_GRADIENT.v).toBe(GRADIENT_LINK_VERSION);
 		expect(GradientSchema.parse(EXAMPLE_GRADIENT)).toMatchObject({ shape: "drape", folds: 0.7 });
+	});
+});
+
+describe("what was placed on a gradient", () => {
+	it("is found by a press near any of its way, the last one placed first", () => {
+		const { gradient: one, id: first } = takenHold(drape, [-0.5, 0], 0.3);
+		const { gradient: two, id: second } = takenHold(one, [0.5, 0], 0.3);
+		const both = withBend(two, second, { toX: 0.5, toY: 0.6 });
+		expect(bendNear(both, [-0.49, 0.02], 0.1)?.id).toBe(first);
+		expect(bendNear(both, [0.53, 0.3], 0.1)?.id).toBe(second);
+		expect(bendNear(both, [0, 0], 0.1)).toBeUndefined();
+		const { gradient: three, id: third } = takenHold(both, [-0.5, 0], 0.3);
+		expect(bendNear(three, [-0.5, 0], 0.1)?.id).toBe(third);
 	});
 });
 
@@ -335,7 +349,7 @@ describe("a loop through several gradients", () => {
 			third.seed,
 		]);
 		expect(more.place).toBe(1);
-		expect(more.loopSeconds).toBe(24);
+		expect(more.loopSeconds).toBe(36);
 		expect(withoutInHand(more)).toEqual(loop);
 		expect(seeds(withoutInHand(withInHand(loop, 0)))).toEqual([second.seed, third.seed]);
 	});
@@ -583,7 +597,7 @@ describe("a step to undo", () => {
 });
 
 describe("a ribbon drawn by hand", () => {
-	const plain = READY_GRADIENTS[0].gradient;
+	const plain = drape;
 	/** One drawn along a curve, as a hand does that. */
 	const drawnAlong = (curve: (by: number) => TVec, count = 200) => {
 		const { gradient, id } = takenHold(ribbonsInHand(plain), curve(0), 0.1, "stir");

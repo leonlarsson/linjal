@@ -15,17 +15,17 @@ const wanted = process.argv.slice(2);
 /** Which are in the link preview, from its top left. */
 const IN_PREVIEW = [
 	"dahlia",
-	"succulent",
+	"curtain-call",
 	"bath-time",
 	"tin-foil",
 	"spiral-stairs",
 	"green-lights",
 	"koi-pond",
-	"stained-glass",
+	"hot-wire",
 	"low-orbit",
-	"cut-paper",
+	"evening-dress",
 	"night-market",
-	"model-village",
+	"hot-sand",
 ];
 
 const TONES = `${ROOT}src/editor/gradients/readyTones.json`;

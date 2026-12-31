@@ -3,62 +3,55 @@ import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { loopThrough } from "./loop";
 import { READY_GRADIENTS } from "./readyGradients";
 
-/** The ready-made ones the start page may open on, each with a large picture of its own. */
-export const HERO_GRADIENTS = [
-	"curtain-call",
-	"koi-pond",
-	"dahlia",
-	"model-village",
-	"feather-boa",
-	"maypole",
-	"green-lights",
-	"bath-time",
-	"spiral-stairs",
-	"brain-coral",
-	"jester",
-	"jump-leads",
-	"incense",
-	"hot-wire",
-	"tin-foil",
-];
+/** The ready-made ones the start page may open on, each with the ones it goes on to when it's played. */
+const HEROES: Record<string, string> = {
+	"curtain-call": "opera-curtain evening-dress swirling-skirt",
+	"cold-tap": "tin-foil champagne-foil cold-plasma",
+	"green-lights": "violet-sky golden-sky red-sky",
+	"grape-soda": "lilac-hills rice-terraces custard",
+	incense: "last-match amber electric-eel",
+	"tin-foil": "champagne-foil foundry honey",
+	dahlia: "succulent pom-pom gentian",
+	"hot-wire": "neon-sign blue-flame glowworm",
+	"evening-dress": "swirling-skirt forest-scarf candlelight",
+	"koi-pond": "violet-syrup rose-quartz green-marble",
+	"spiral-stairs": "lilac-drapes rice-terraces baltic",
+	"jump-leads": "blue-flame neon-sign fiber-optic",
+	maypole: "laundry-day windsock kite-tail",
+	"bath-time": "cream-soda pop green-tea",
+};
+
+/** Each has a large picture of its own. */
+export const HERO_GRADIENTS = Object.keys(HEROES);
 
 /** Those as large as four of the others on the start page, each with a picture that's sharp at that size. */
 export const WALL_GRADIENTS = [
-	"dahlia",
 	"curtain-call",
-	"quarry",
-	"paint-water",
-	"headlights",
-	"broken-bottle",
-	"night-train",
-	"squid",
-	"pinwheel",
-	"picnic",
-	"shoelaces",
-	"cherry-pie",
-	"party-favor",
-	"far-side",
-	"tug-of-war",
-	"paper-lanterns",
-	"disco-hills",
-	"tiger-eye",
-	"clear-day",
-	"rock-pool",
-	"glass-bells",
-	"goldfish-bowl",
-	"sugar-paper",
-	"hypnosis",
-	"desert-map",
-	"copper-still",
-	"lit-fuse",
-	"long-swell",
-	"grape-jelly",
+	"green-lights",
+	"tin-foil",
+	"koi-pond",
+	"spiral-stairs",
+	"maypole",
+	"evening-dress",
+	"neon-sign",
+	"champagne-foil",
+	"succulent",
+	"lilac-drapes",
 	"foundry",
-	"copper-wire",
-	"plum-jam",
+	"incense",
+	"canyon-walls",
+	"violet-sky",
+	"rose-quartz",
+	"club-night",
+	"kelp-forest",
+	"grape-soda",
 	"honey",
-	"glowworm",
-	"sea-glass",
+	"hot-toffee",
+	"sugar-paper",
+	"cold-plasma",
+	"glass-bells",
+	"bath-time",
+	"night-wind",
 ];
 
 export const anyHero = (not?: string) => {
@@ -70,10 +63,9 @@ export const anyHero = (not?: string) => {
 export const heroOf = (id: string) =>
 	READY_GRADIENTS.find((ready) => ready.id === id) ?? READY_GRADIENTS[0];
 
-/** The hero a page opened on and the next few, as one loop: what Play goes through. */
+/** The hero a page opened on and the few after it, as one loop: what Play goes through. */
 export const loopOfHeroes = (first: TGradient, id: string) => {
-	const at = HERO_GRADIENTS.indexOf(id);
-	const next = [1, 2, 3].map((far) => HERO_GRADIENTS[(at + far) % HERO_GRADIENTS.length]);
+	const next = HEROES[id]?.split(" ") ?? [];
 
 	return loopThrough([first, ...next.map((one) => heroOf(one).gradient)]);
 };
