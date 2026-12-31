@@ -32,6 +32,16 @@ Each shape is a program of its own (`programs.ts`), compiled beside everything e
 What they share is in `shapes/common.ts`: the lattice noise is made from, places, light.
 The lattice (`lattice.ts`) is what moves: its directions swing as the loop goes round and are back where they were at its end, so every shape loops without a seam.
 
+### What lies over it
+
+Where: `doc/gradients/gradientEffects.ts`, `finishShader.ts`.
+
+Each effect reaches the shader as its amount, its size and its angle, so most need only their own few lines there.
+- **Frosted glass and Streaks** are one loop: each place is seen twenty times over, from all round it or from along one way.
+- **Stars** come only where the picture is dark. Each glints a whole number of times in a loop, and rays stay upright however the sky is turned.
+- **Dither** leaves few tones, with a screen of eight by eight dots between them.
+- **Pixels** are squares of the picture that double in size toward one side.
+
 ### What hands did to it
 
 Where: `doc/gradients/gradientBends.ts`, `bendShader.ts`, `liveBends.ts`.

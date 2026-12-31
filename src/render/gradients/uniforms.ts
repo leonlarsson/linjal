@@ -126,4 +126,6 @@ export const finishUniformsOf = (gradient: TGradient): TUniforms => {
 export const needsBlur = (gradient: TGradient) =>
 	hasDepth(gradient) ||
 	isLit(gradient) ||
-	gradient.effects.some(({ kind, amount }) => kind === "halo" && amount > 0);
+	gradient.effects.some(
+		({ kind, amount }) => (kind === "halo" || kind === "streaks") && amount > 0,
+	);

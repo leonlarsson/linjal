@@ -49,6 +49,12 @@ uniform vec4 prism;
 uniform vec4 bands;
 uniform vec4 dots;
 uniform vec4 edges;
+uniform vec4 streaks;
+uniform vec4 stars;
+uniform vec4 pixels;
+uniform vec4 dither;
+/** How far round the loop it is, in radians. */
+uniform float turn;
 #ifdef PATTERN
 uniform vec4 pattern;
 #endif
@@ -142,13 +148,13 @@ vec2 through(vec2 q, out float shade) {
 	return q;
 }
 
-vec3 seenAt(vec2 q) {
-	return lookedUp(q * unit / whole + 0.5, 0.0);
+vec3 seenAt(vec2 q, float level) {
+	return lookedUp(q * unit / whole + 0.5, level);
 }
 
-vec3 seen(vec2 q) {
+vec3 seen(vec2 q, float level) {
 	if (prism.x == 0.0) {
-		return seenAt(q);
+		return seenAt(q, level);
 	}
 
 	// Farther apart toward the edge, as a lens does, or the same way everywhere at size 0.
@@ -159,7 +165,7 @@ vec3 seen(vec2 q) {
 	for (int i = 0; i < 9; i++) {
 		float t = float(i) / 8.0;
 		vec3 part = max(vec3(1.0 - abs(t - vec3(0.0, 0.5, 1.0)) * 2.4), 0.0);
-		sum += part * seenAt(q + way * (t - 0.5) * 2.0);
+		sum += part * seenAt(q + way * (t - 0.5) * 2.0, level);
 		all += part;
 	}
 
@@ -254,21 +260,42 @@ vec3 lit(vec2 q) {
 #endif
 
 	vec3 c = vec3(0.0);
+	int looks = 1;
+	float level = 0.0;
+	vec2 speck = vec2(0.0);
+	float first = 0.0;
+	vec2 smear = vec2(0.0);
+
+	if (streaks.x > 0.0) {
+		looks = 20;
+		// Each streak is drawn from another place along the way, and they end one by one.
+		vec2 w = turned(q, streaks.zw);
+		float many = min(mix(70.0, 5.0, sqrt(streaks.y)), unit / 3.0);
+		float drift = specks(vec2(w.x * 0.9, w.y * many * 0.22), 21);
+		drift += 0.6 * specks(vec2(w.x * 1.3 + 7.0, w.y * many * 0.5), 22);
+		drift += 0.35 * specks(vec2(w.x * 1.7 + 3.0, w.y * many), 23);
+		smear = streaks.zw * streaks.x * 1.25;
+		q += smear * drift * 0.42;
+		shade += streaks.x * 0.1 * drift;
+		float apart = streaks.x / 20.0 * unit * float(textureSize(scene, 0).x) / whole.x;
+		level = max(log2(apart) - 0.5, 0.0);
+	}
 
 	if (frost.x > 0.0) {
 		// Several places round each, thrown anew for every speck: grain in the glass, not in the picture.
+		looks = max(looks, 10);
 		float fine = max(unit * mix(0.0022, 0.016, frost.y * frost.y), 1.0);
 		vec2 at = gl_FragCoord.xy / fine;
-		vec2 speck = vec2(specks(at, 1), specks(at, 2));
-		float first = 6.2831853 * chance(ivec2(gl_FragCoord.xy), 9);
+		speck = vec2(specks(at, 1), specks(at, 2));
+		first = 6.2831853 * chance(ivec2(gl_FragCoord.xy), 9);
+	}
 
-		for (int i = 0; i < 10; i++) {
-			float angle = first + float(i) * 2.399963;
-			vec2 off = vec2(cos(angle), sin(angle)) * sqrt((float(i) + 0.5) / 10.0);
-			c += seen(q + (off * 0.75 + speck * 0.55) * frost.x * 0.17) / 10.0;
-		}
-	} else {
-		c = seen(q);
+	for (int i = 0; i < looks; i++) {
+		float part = (float(i) + 0.5) / float(looks);
+		float angle = first + float(i) * 2.399963;
+		vec2 off = vec2(cos(angle), sin(angle)) * sqrt(part);
+		vec2 there = q + (off * 0.75 + speck * 0.55) * frost.x * 0.17 + smear * (part - 0.5) * 0.8;
+		c += seen(there, level) / float(looks);
 	}
 
 	return c * (1.0 + shade * 0.9) + max(shade, 0.0) * 0.05 * texture(ramp, vec2(0.998, 0.5)).rgb;
@@ -324,9 +351,130 @@ vec3 throughPattern(vec2 q) {
 }
 #endif
 
+/** The middle of the square a place is in: they halve again and again toward one side, until there are none. */
+vec2 inSquare(vec2 q) {
+	float wide = mix(0.05, 0.42, pixels.y);
+	float across = dot(0.5 * whole / unit, abs(pixels.zw));
+
+	for (int i = 0; i < 6; i++) {
+		vec2 cell = floor(q / wide) + 0.5;
+		float far = dot(cell * wide, pixels.zw) / across + 0.22 * (chance(ivec2(cell), 31 + i) - 0.5);
+
+		if (wide * unit < 2.0) {
+			return q;
+		}
+
+		if (far > 1.25 - pixels.x * 2.6 + 0.26 * (5.0 - float(i)) * (1.0 - pixels.x)) {
+			return cell * wide;
+		}
+
+		wide *= 0.5;
+	}
+
+	return q;
+}
+
+/** Where in turn each of 64 dots of a square comes, 0 to 1, so that those there are lie evenly apart. */
+float turnOf(ivec2 i) {
+	int all = 0;
+	int crossed = i.x ^ i.y;
+
+	for (int bit = 0; bit < 3; bit++) {
+		all = all * 4 + ((crossed >> bit) & 1) * 2 + ((i.y >> bit) & 1);
+	}
+
+	return (float(all) + 0.5) / 64.0;
+}
+
+/** One of many cells a star can be in, and how bright that is at a place in it. */
+float starIn(vec2 g, ivec2 o, int layer, float rarest, float wide) {
+	float bright = chance(o, layer);
+
+	if (bright < rarest) {
+		return 0.0;
+	}
+
+	vec2 star = vec2(o) + 0.2 + 0.6 * vec2(chance(o, layer + 1), chance(o, layer + 2));
+	float phase = 6.2831853 * chance(o, layer + 3);
+	float often = 1.0 + floor(3.0 * chance(o, layer + 4));
+	float twinkle = 1.0 + 0.45 * (sin(turn * often + phase) - sin(phase));
+	return smoothstep(wide, wide * 0.2, length(g - star)) * twinkle * (0.3 + 0.7 * (bright - rarest) / (1.0 - rarest));
+}
+
+/** Stars: dust, plain ones, and a few so bright that they have rays. */
+vec3 starsAt(vec2 q) {
+	// The angle turns the whole sky, but the rays of a star stay upright.
+	q = turned(q, stars.zw);
+	vec3 sum = vec3(0.0);
+	float crowded = 0.5 + 0.5 * specks(q * 1.1 + 4.0, 41);
+	crowded = mix(crowded, 0.5 + 0.5 * specks(q * 2.7, 42), 0.35);
+
+	for (int i = 0; i < 2; i++) {
+		float many = i == 0 ? 54.0 : 17.0;
+		float rarest = 1.0 - stars.x * (i == 0 ? 0.62 * sq(crowded) : 0.3 * crowded);
+		float own = i == 0 ? 0.075 : 0.05;
+		// What would be finer than a pixel is one, and as much fainter.
+		float wide = max(own, 1.1 * many / unit);
+		vec2 g = q * many;
+		ivec2 o = ivec2(floor(g));
+		float one = starIn(g, o, 50 + i * 8, rarest, wide);
+		vec3 tint = mix(vec3(0.72, 0.84, 1.25), vec3(1.2, 0.95, 0.75), chance(o, 49));
+		sum += tint * one * (i == 0 ? 0.6 : 1.3) * min(1.4 * own / wide, 1.0);
+	}
+
+	if (stars.y <= 0.0) {
+		return sum;
+	}
+
+	float many = 2.1;
+	vec2 g = q * many;
+	ivec2 o = ivec2(floor(g));
+
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			ivec2 at = o + ivec2(i, j);
+			float bright = (chance(at, 71) - 1.0 + 0.5 * stars.x) / 0.5;
+
+			if (bright <= 0.0) {
+				continue;
+			}
+
+			vec2 off = (g - vec2(at) - 0.15 - 0.7 * vec2(chance(at, 72), chance(at, 73))) / many;
+			off = turnedBack(off, stars.zw);
+			float phase = 6.2831853 * chance(at, 74);
+			float long_ = stars.y * (0.05 + 0.2 * bright) * (1.0 + 0.2 * (sin(turn * 2.0 + phase) - sin(phase)));
+			float thin = max(0.0022, 0.7 / unit);
+			vec2 ray = exp(-abs(off.yx) / thin) * exp(-abs(off) / (long_ * 0.32)) * smoothstep(long_, 0.0, length(off));
+			float core = exp(-dot(off, off) / sq(0.006 + 0.008 * bright * stars.y));
+			float haze = 0.1 * exp(-length(off) / (0.12 * long_ + 0.01));
+			vec3 tint = mix(vec3(0.8, 0.9, 1.2), vec3(1.15, 0.97, 0.82), chance(at, 75));
+			sum += tint * (core * 1.6 + ray.x + ray.y + haze) * (0.5 + bright);
+		}
+	}
+
+	return sum;
+}
+
 void main() {
 	vec2 q = (gl_FragCoord.xy - 0.5 * whole) / unit;
 	vec2 place = q;
+
+	if (pixels.x > 0.0) {
+		q = inSquare(q);
+	}
+
+	ivec2 dot_ = ivec2(0);
+
+	if (dither.x > 0.0) {
+		// Whole pixels, or its dots come out uneven.
+		float side = max(floor(unit * mix(0.0022, 0.022, sq(dither.y)) + 0.5), 1.0);
+		dot_ = ivec2(floor(gl_FragCoord.xy / side));
+
+		if (pixels.x <= 0.0) {
+			q = ((vec2(dot_) + 0.5) * side - 0.5 * whole) / unit;
+		}
+	}
+
 	vec2 cell = vec2(0.0);
 	float wide = 1.0;
 
@@ -362,6 +510,18 @@ void main() {
 		float sharp = smoothstep(1.0 - edge, 1.0, step - low);
 		float into = mix(step - low, sharp, 1.0 - 0.6 * bands.y * (1.0 - edge));
 		c *= sq(max((low + into + 0.35) / (count * max(l, 0.001)), 0.0));
+	}
+
+	if (dither.x > 0.0) {
+		// Its tones are cut into a few, and a dot takes the one above or below by its turn.
+		float count = mix(9.0, 2.0, dither.x);
+		float l = sqrt(clamp(lightness(c), 0.0, 1.4));
+		float to = floor(max(l - 0.05, 0.0) * 1.05 * count + turnOf(dot_ & 7)) / count;
+		c *= sq(to / max(l, 0.02));
+	}
+
+	if (stars.x > 0.0) {
+		c += starsAt(place) * sq(1.0 - clamp(sqrt(max(lightness(c), 0.0)) * 1.15, 0.0, 1.0));
 	}
 
 	if (dots.x > 0.0) {
