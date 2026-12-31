@@ -54,9 +54,10 @@ for (const { to, ...one } of work) {
 		const { gradientStudio } = await import("/src/render/gradients/gradientStudio.ts");
 		const { gradient } = READY_GRADIENTS.find((one) => one.id === id);
 		const engine = gradientStudio();
-		engine.draw(gradient, { width, height, fineness: width < 1000 ? 2 : 1, waits: true });
+		engine.draw(gradient, { width, height, looks: 16, waits: true });
 
-		return engine.canvas.toDataURL("image/webp", 0.82);
+		// A large one is most of what the start page loads.
+		return engine.canvas.toDataURL("image/webp", width > 1000 ? 0.62 : 0.82);
 	}, one);
 	writeFileSync(`${PICTURES}/${to}`, bytesOf(picture));
 }
@@ -75,7 +76,7 @@ if (wanted.length === 0 || wanted.includes("preview")) {
 
 		for (const [at, id] of inPreview.entries()) {
 			const { gradient } = READY_GRADIENTS.find((one) => one.id === id);
-			engine.draw(gradient, { width, height, fineness: 2, waits: true });
+			engine.draw(gradient, { width, height, looks: 16, waits: true });
 			context.drawImage(engine.canvas, (at % across) * width, Math.floor(at / across) * height);
 		}
 

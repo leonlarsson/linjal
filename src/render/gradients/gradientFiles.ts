@@ -31,8 +31,9 @@ import { finishUniformsOf, isGlowing, shapeUniformsOf } from "./uniforms";
 const MOST_PIXELS = 7680 * 4320;
 const MOST_SIDE = 8192;
 
-/** How finely the shape of a file is drawn, against its pixels, so its edges are smooth. */
-const FILE_FINENESS = 1.5;
+/** How many looks at it a file is averaged from, so its edges are smooth: a still one, and each frame of a film. */
+const PICTURE_LOOKS = 12;
+const FRAME_LOOKS = 5;
 
 /** How many times its own size a gradient can be made in, at the most. */
 export const largestGradient = ({ width, height }: ISize) => {
@@ -57,10 +58,10 @@ export const gradientPng = async (gradient: TGradient, scale: number, time = 0) 
 	kept.height = height;
 
 	// A card that gives up on the finest gets another go, with less to do.
-	for (const fineness of [FILE_FINENESS, 0.75]) {
+	for (const looks of [PICTURE_LOOKS, 1]) {
 		const engine = gradientStudio();
 
-		if (engine?.draw(gradient, { width, height, time, fineness, waits: true })) {
+		if (engine?.draw(gradient, { width, height, time, looks, waits: true })) {
 			// What a context drew is gone after this turn, so it's taken over at once.
 			kept.getContext("2d", { alpha: false })?.drawImage(engine.canvas, 0, 0);
 
@@ -104,7 +105,7 @@ export const gradientLoop = async (
 			width: kept.width,
 			height: kept.height,
 			time: (time / loopSeconds) % 1,
-			fineness: FILE_FINENESS,
+			looks: FRAME_LOOKS,
 			waits: true,
 		});
 

@@ -17,6 +17,8 @@ uniform sampler2D steps;
 uniform int stepCount;
 uniform vec2 whole;
 uniform float unit;
+/** How far off its place this look at it is. */
+uniform vec2 nudge;
 /** Where it was; in a drop its tone and how far from the middle, past what any place is. */
 out uvec2 place;
 
@@ -42,7 +44,7 @@ float combed(float beside, float apart) {
 }
 
 void main() {
-	vec2 q = (gl_FragCoord.xy - 0.5 * whole) / unit;
+	vec2 q = (gl_FragCoord.xy + nudge - 0.5 * whole) / unit;
 	for (int i = stepCount - 1; i >= 0; i--) {
 		vec4 ends = texelFetch(steps, ivec2(0, i), 0);
 		vec4 way = texelFetch(steps, ivec2(1, i), 0);

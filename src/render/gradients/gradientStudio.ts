@@ -37,7 +37,14 @@ export const drawSmall = (canvas: HTMLCanvasElement, gradient: TGradient, onDraw
 
 		const engine = gradientStudio();
 
-		if (engine?.draw(gradient, { width, height, fineness: 1.4, waits: true })) {
+		if (
+			engine?.draw(gradient, {
+				width,
+				height,
+				looks: gradient.bends.length > 0 ? 6 : 3,
+				waits: true,
+			})
+		) {
 			context?.drawImage(engine.canvas, 0, 0);
 			onDrawn?.();
 		}

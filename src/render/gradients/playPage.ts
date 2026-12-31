@@ -173,6 +173,10 @@ export const playPage = (
 		return steps;
 	};
 	let bentFor: Float32Array | null = null;
+	/** How fine the map of the bends is while it changes: less where frames take long, in ms. */
+	let fineness = 1;
+	let pace = 16;
+	let last = 0;
 	/** Works out where all of the picture was before it was bent, wherever that has changed. */
 	const drawBent = (steps: Float32Array, width: number, height: number) => {
 		const known = bentFor;
@@ -182,7 +186,9 @@ export const playPage = (
 		}
 
 		bentFor = steps;
-		const [wide, high] = [width, height].map((side) => Math.max(Math.round(side / 2), 2));
+		// Where nothing changes it it's worked out once, which any card has time for.
+		const by = stirs.length > 0 || played.rewind > 0 ? fineness : 1;
+		const [wide, high] = [width, height].map((side) => Math.max(Math.round(side * by), 2));
 		const count = steps.length / 8;
 		gl.activeTexture(gl.TEXTURE3);
 
@@ -217,10 +223,20 @@ export const playPage = (
 			return;
 		}
 
+		pace += (Math.min(now - last, 60) - pace) * 0.1;
+		last = now;
+
+		if (pace > 21 && fineness > 0.4) {
+			fineness *= 0.85;
+			pace = 16;
+		}
+
 		const sharp = Math.min(window.devicePixelRatio, 1.5);
 		const width = Math.max(Math.round(canvas.clientWidth * sharp), 1);
 		const height = Math.max(Math.round(canvas.clientHeight * sharp), 1);
-		const [wide, high] = [width, height].map((side) => Math.max(Math.round(side * 0.7), 1));
+		// Threads and drops have edges, which the soft shapes don't.
+		const by = ownSteps.length > 0 ? 0.9 : 0.7;
+		const [wide, high] = [width, height].map((side) => Math.max(Math.round(side * by), 1));
 
 		if (size !== `${width}x${height}`) {
 			size = `${width}x${height}`;

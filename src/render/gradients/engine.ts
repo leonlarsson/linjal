@@ -26,6 +26,12 @@ export interface IGradientView {
 	time?: number;
 	/** How large the shape itself is drawn against the picture: less while it moves, more for a file. */
 	fineness?: number;
+	/**
+	 * How many looks are taken at it, each a part of a pixel off, and averaged: more are smoother.
+	 * A still picture can take them over many frames, by how many it has had.
+	 */
+	looks?: number;
+	hasLooked?: number;
 	/** Waits for the shader rather than drawing nothing. */
 	waits?: boolean;
 	/** How far it has gone from the picture `holdBefore()` kept to this one, 0 to 1. */
@@ -39,7 +45,14 @@ const MOST_SHAPE_PIXELS = 20_000_000;
 const MOST_FILE_PIXELS = 48_000_000;
 /** The most places the bends are worked out for: between those it's as good as straight. */
 const MOST_BENT = 600_000;
-const MOST_FILE_BENT = 3_000_000;
+const MOST_STILL_BENT = 4_000_000;
+const MOST_FILE_BENT = 12_000_000;
+
+/** How far off its place each look is, in pixels: the first not at all, and the rest spread evenly. */
+const nudgeOf = (look: number): [x: number, y: number] => [
+	((0.5 + look * 0.7549) % 1) - 0.5,
+	((0.5 + look * 0.5698) % 1) - 0.5,
+];
 
 type TGl = WebGL2RenderingContext;
 
@@ -161,7 +174,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			steps: textureOf(gl.NEAREST, gl.CLAMP_TO_EDGE),
 			bent: textureOf(gl.NEAREST, gl.CLAMP_TO_EDGE),
 			/** What the bends were last worked out for. */
-			bentFor: { steps: new Float32Array(), wide: 0, high: 0, shape: 0 },
+			bentFor: { steps: new Float32Array(), wide: 0, high: 0, shape: 0, look: 0 },
 			buffer: gl.createFramebuffer(),
 			sceneSize: "",
 			/** What was drawn before this, while one picture becomes another. */
@@ -228,6 +241,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 	const drawBent = (
 		gradient: TGradient,
 		{ width, height, time = 0, fineness = 1, waits }: IGradientView,
+		look: number,
 	): [wide: number, high: number] | null => {
 		if (gradient.bends.length === 0) {
 			return [0, 0];
@@ -243,7 +257,10 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		const steps = rewound(bendSteps(gradient.bends), gradient.rewind, time);
 		const by = Math.min(
 			fineness,
-			Math.sqrt((waits ? MOST_FILE_BENT : MOST_BENT * fineness) / (width * height)),
+			Math.sqrt(
+				(waits ? MOST_FILE_BENT : fineness < 1 ? MOST_BENT * fineness : MOST_STILL_BENT) /
+					(width * height),
+			),
 		);
 		const [wide, high] = [width, height].map((side) => Math.max(Math.round(side * by), 2));
 		const { bentFor } = held;
@@ -251,6 +268,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			bentFor.wide === wide &&
 			bentFor.high === high &&
 			bentFor.shape === width / height &&
+			bentFor.look === look &&
 			bentFor.steps.length === steps.length &&
 			steps.every((value, i) => value === bentFor.steps[i]);
 		gl.activeTexture(gl.TEXTURE5);
@@ -265,7 +283,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			gl.texImage2D(gl.TEXTURE_2D, 0, RG32UI, wide, high, 0, RG_INTEGER, UNSIGNED_INT, null);
 		}
 
-		held.bentFor = { steps, wide, high, shape: width / height };
+		held.bentFor = { steps, wide, high, shape: width / height, look };
 		const count = steps.length / STEP_NUMBERS;
 		gl.activeTexture(gl.TEXTURE4);
 		gl.bindTexture(gl.TEXTURE_2D, held.steps);
@@ -279,6 +297,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			stepCount: { by: "whole", values: [count] },
 			whole: { by: 2, values: [wide, high] },
 			unit: { by: 1, values: [unitsOf(wide, high)] },
+			nudge: { by: 2, values: nudgeOf(look) },
 		});
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 
@@ -289,6 +308,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		{ width, height, time = 0, fineness = 1, colorsBy = 1, waits }: IGradientView,
 		{ program, places }: { program: WebGLProgram; places: Map<string, WebGLUniformLocation> },
 		bentSize: [wide: number, high: number],
+		look: number,
 	) => {
 		const held = partsNow();
 		const by = Math.min(
@@ -356,8 +376,19 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			whole: { by: 2, values: [wide, high] },
 			unit: { by: 1, values: [unitsOf(wide, high)] },
 			turn: { by: 1, values: [time * TAU] },
+			nudge: { by: 2, values: nudgeOf(look) },
 		});
+
+		if (look > 0) {
+			gl.enable(gl.BLEND);
+			// By a color, not by its alpha: some drivers leave that out.
+			const share = 1 / (look + 1);
+			gl.blendColor(share, share, share, share);
+			gl.blendFunc(gl.CONSTANT_COLOR, gl.ONE_MINUS_CONSTANT_COLOR);
+		}
+
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
+		gl.disable(gl.BLEND);
 	};
 	const drawFinish = (
 		gradient: TGradient,
@@ -423,13 +454,22 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				return false;
 			}
 
-			const bentSize = drawBent(gradient, { ...view, width, height });
+			const { hasLooked = 0 } = view;
+			// Without light past white, colors are too coarse to be averaged.
+			const looks = partsNow().format === gl.RGBA16F ? (view.looks ?? 1) : 1;
 
-			if (!bentSize) {
-				return false;
+			for (let look = hasLooked; look < hasLooked + looks; look++) {
+				const bentSize = drawBent(gradient, { ...view, width, height }, look);
+
+				if (!bentSize) {
+					return false;
+				}
+
+				drawShape(gradient, { ...view, width, height }, shape, bentSize, look);
+				// A lot at once is taken for a card that hangs.
+				gl.flush();
 			}
 
-			drawShape(gradient, { ...view, width, height }, shape, bentSize);
 			drawFinish(gradient, { ...view, width, height }, finish);
 
 			return true;

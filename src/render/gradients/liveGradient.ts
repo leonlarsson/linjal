@@ -36,6 +36,8 @@ const BECOMES_MS = 420;
 const LEAST_FINE = 0.34;
 /** A frame that takes longer than this, in ms, is too long. */
 const LONG_FRAME = 21;
+/** How many frames a picture at rest goes on getting smoother. */
+const LOOKS = 24;
 
 /**
  * A gradient on a canvas on the page, which goes from what it was to what it's set to.
@@ -66,6 +68,8 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 	let ceiling = 1;
 	let sinceChange = 0;
 	let wasMoving = true;
+	/** How many looks were taken at the picture as it is, since it came to rest. */
+	let looked = 0;
 	const onDrawn = new Set<() => void>();
 
 	const glide = (by: number) => {
@@ -139,14 +143,20 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			Math.min(window.devicePixelRatio || 1, 2),
 			Math.sqrt(mostPixels / (size.width * size.height)),
 		);
+		const isBlending = engine.isBlending();
+
+		if (isMoving || isBlending || wasMoving) {
+			looked = 0;
+		}
+
 		const isDrawn = engine.draw(
 			{ ...(shown ?? target), bends: bends.now() },
 			{
 				width: size.width * pixels,
 				height: size.height * pixels,
 				time,
-				// At rest there's time for more than a coarse screen's own pixels, which smooths its edges.
-				fineness: isMoving ? fineness : pixels < 1.5 ? 1.5 : 1,
+				fineness: isMoving ? fineness : 1,
+				hasLooked: looked,
 				arrived: arrived * arrived * (3 - 2 * arrived),
 				colorsBy: prefersCalm() ? 1 : 1 - Math.exp(-ms / COLORS_MS),
 			},
@@ -158,8 +168,9 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			}
 		}
 
-		// Once more when it has come to rest, as fine as the screen is.
-		if (isMoving || wasMoving || !isDrawn || engine.isBlending()) {
+		looked = isDrawn ? looked + 1 : 0;
+
+		if (isMoving || engine.isBlending() || looked < LOOKS) {
 			wake();
 		}
 

@@ -18,6 +18,8 @@ uniform sampler2D lattice;
 /** The whole picture's size and one unit's, in this drawing's pixels. */
 uniform vec2 whole;
 uniform float unit;
+/** How far off its place this look at it is. */
+uniform vec2 nudge;
 uniform vec2 shift;
 uniform float size;
 uniform vec2 heading;
@@ -153,7 +155,7 @@ vec3 dropped(vec2 place) {
 
 void main() {
 	if (bentSize.x < 1.0) {
-		color = vec4(seen((gl_FragCoord.xy - 0.5 * whole) / unit), 1.0);
+		color = vec4(seen((gl_FragCoord.xy + nudge - 0.5 * whole) / unit), 1.0);
 		return;
 	}
 	vec2 p = gl_FragCoord.xy / whole * bentSize - 0.5;
