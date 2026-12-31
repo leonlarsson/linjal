@@ -1,0 +1,107 @@
+/** A sea of clouds from above, with the sun low behind it. */
+export const CLOUDS = `
+/** Round billows pressed together: which way each leans, and how high it stands there. */
+vec3 billows(vec2 p, int layer, float crisp) {
+	ivec2 cell = ivec2(floor(p));
+	vec2 f = p - vec2(cell);
+	float sum = 0.0;
+	vec2 lean = vec2(0.0);
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 way = directionAt(cell + ivec2(i, j) + ivec2(layer * 31, layer * 47));
+			vec2 m = f - vec2(float(i), float(j)) - 0.5 - 0.32 * way;
+			float near = exp(-crisp * (dot(m, m) + 0.24 * way.x));
+			sum += near;
+			lean += near * m;
+		}
+	}
+	return vec3(lean / sum, log(sum) / crisp);
+}
+
+vec3 shape(vec2 p) {
+	float horizon = mix(-0.15, 1.0, chance(0, 380));
+	vec2 sun = vec2(mix(-1.2, 1.2, chance(1, 380)), horizon + mix(0.0, 0.3, chance(2, 380)));
+	float behind = chance(3, 380);
+	vec3 c = vec3(0.0);
+	float open = 1.0;
+	int tall = 2 + int(chance(4, 380) * 3.0);
+	float tower = mix(-1.0, 1.0, chance(5, 380));
+	float day = smoothstep(-0.5, 0.45, noise(p * vec2(0.55, 0.8) + 4.0, 389));
+
+	// The nearest first: what's behind a full one is never worked out.
+	for (int i = 0; i < 8; i++) {
+		float f = float(i);
+		float far = f / 7.0;
+		float s = 2.9 * pow(0.6, f);
+		vec2 q = vec2(p.x / s + 9.0 * chance(i, 381), (p.y - horizon) / s + 1.0);
+		float rise = mix(0.1, 0.45 + 0.35 * folds, chance(i, 382)) * (1.0 - 0.35 * far);
+		if (i == tall) {
+			rise += (0.35 + 0.55 * folds) * exp(-sq((p.x - tower) / (0.8 * s + 0.2)));
+		}
+		if (q.y > rise + 1.2) {
+			continue;
+		}
+		vec2 w = q + 0.14 * noise2(q * 0.8 + f * 5.0, 383);
+		float top = rise + (0.15 + 0.55 * folds) * (0.6 + 0.3 * far) * noise(vec2(w.x * mix(0.8, 0.4, far), f * 3.7), 385);
+		// Far ones are seen from the side, so they lie flat.
+		w *= vec2(mix(1.0, 0.7, far), 1.0) * (1.0 + 0.5 * max(1.0 - 0.5 * f, 0.0));
+		vec3 a = billows(w * vec2(1.7, 2.0) + f * 7.0, 386, 5.5);
+		// Full of small ones in some places, smooth and blown soft in others.
+		float calm = smoothstep(-0.35, 0.4, noise(q * 1.1 + f * 4.0, 395));
+		float fine = mix(0.35, 1.15, detail) * mix(1.3, 0.5, calm) * mix(1.15, 0.7, softness);
+		float body = 1.32 * (top - q.y) + 0.6 * (a.z - 0.3 * max(a.z, 0.0)) + 0.14;
+		float edge = (0.05 * far * far + mix(0.008, 0.13, softness)) * mix(1.0, 1.8, far) * mix(0.6, 1.8, calm);
+		// Small ones that stand off by themselves are only wisps.
+		edge += 2.0 * clamp(-body, 0.0, 0.08);
+		if (body + 0.18 * fine < -0.5 * edge) {
+			continue;
+		}
+		vec3 b = billows(w * vec2(4.3, 4.8) + f * 3.0, 387, 6.0);
+		vec3 e = i > 5 ? vec3(0.0) : billows(w * 11.0 + f * 2.0, 388, 5.0);
+		float wool = i > 4 ? 0.0 : noise(w * 25.0, 396);
+		float small = (0.32 + 0.05 * far) * b.z + 0.17 * e.z + 0.03 * wool;
+		// Held back past the edge of the large one they sit on, so none of them floats.
+		float d = body + fine * (small - 0.35 * min(small, 0.0)) * (1.0 - 0.6 * smoothstep(0.05, 0.13, -body));
+		float covers = smoothstep(-0.5 * edge, 1.5 * edge, d);
+		if (covers <= 0.0) {
+			continue;
+		}
+		float deep = exp(-max(d, 0.0) * 1.3);
+		vec2 n = 1.5 * a.xy + fine * mix(0.3, 1.0, deep) * (0.95 * b.xy + 0.7 * e.xy);
+		vec2 toSun = sun - p;
+		float near = exp(-dot(toSun, toSun) * 0.8);
+		vec2 l = toSun + vec2(0.0, 0.6);
+		l /= max(length(l), 0.001);
+		float toward = dot(n, l);
+		float k = toward - mix(-0.05, 0.4, behind) + 0.4 * a.z + fine * (0.25 * b.z + 0.12 * wool);
+		float lit = 0.5 + 0.5 * k / sqrt(mix(0.1, 0.4, softness) + k * k);
+		float t = 0.01 + 0.17 * deep + 0.78 * lit * mix(0.3, 1.0, deep) * mix(0.35, 1.0, day) * mix(0.75, 1.1, near);
+		// Where it's thin the sun comes through it.
+		float thin = exp(-max(d + edge, 0.0) / (mix(0.04, 0.11, day) + edge)) * smoothstep(-0.3, 0.8, toward) * mix(0.08, 1.25, day) * smoothstep(0.1, 0.7, covers);
+		t += light * thin * (0.12 + 0.6 * near);
+		// Air between here and there takes on the light of the horizon.
+		t = mix(t, 0.6 + 0.34 * near, 0.9 * pow(far, 1.8));
+		vec3 cloud = at(t) + shine() * light * 0.5 * near * thin * smoothstep(0.5, 1.0, t);
+		cloud *= mix(vec3(1.0), 0.45 + 1.1 * rainbow(0.8 * a.z + 0.9 * d + 0.25 * p.x), 0.85 * film * smoothstep(0.15, 0.7, t));
+		cloud = mix(cloud, at(0.64 + 0.32 * near), 0.75 * smoothstep(0.5, 1.0, far));
+		c += open * covers * cloud;
+		open *= 1.0 - covers;
+		if (open < 0.02) {
+			return c / (1.0 - open);
+		}
+	}
+	if (open > 0.0) {
+		float up = max(p.y - horizon, 0.0);
+		vec2 toSun = (p - sun) * vec2(0.45, 1.0);
+		float far = dot(toSun, toSun);
+		float t = 0.05 + 0.56 * exp(-up * 1.5) + 0.36 / (1.0 + 4.0 * far);
+		// High and thin ones, drawn out by the wind.
+		vec2 w = p * vec2(0.5, 1.7) + 0.5 * noise2(p * vec2(0.6, 1.1), 391);
+		float high = noise(w, 393) + 0.3 * noise(w * vec2(2.0, 2.6), 394);
+		t += (0.1 + 0.16 * chance(6, 380)) * high * smoothstep(0.0, 0.5, up);
+		vec3 sky = at(t) + shine() * light * 0.7 * exp(-13.0 * (far + 0.3 * sq(toSun.x)));
+		sky *= mix(vec3(1.0), 0.5 + 1.05 * rainbow(1.1 * sqrt(far + 0.01) + 0.3 * high), 0.7 * film * smoothstep(0.25, 0.8, t));
+		c += open * sky;
+	}
+	return c;
+}`;

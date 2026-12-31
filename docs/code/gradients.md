@@ -290,7 +290,7 @@ Where: `editor/gradients/gradientThrows.ts`, `pickedThrows.ts`.
 
 Every one of them should be worth keeping, so little is left to chance alone:
 - **How a shape is arranged** is one of twenty or so picked by eye, each kept as the seed its settings are thrown from. A change to what a shape is thrown with makes others of them, which are then picked anew.
-- **Its colors** run through several hues. A set of one hue (`isPlain`) only comes on shapes with enough to see without, and a pale one only where it's still a picture.
+- **Its colors** run through several hues. A set of one hue (`isPlain`) only comes on shapes with enough to see without, and a pale one only where it's still a picture. Those that go from blue straight to red (`LEAPING`) stay off clouds and rock, which are only blotches in them.
 - **At most one thing lies over it** (`EXTRAS`), each only on the shapes it's good on.
 - **It's always flowing color**: never a shape that's an extra, and never a pattern.
 

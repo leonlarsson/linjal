@@ -32,15 +32,35 @@ const CARRIES_PLAIN: TGradientShape[] = [
 	"turbine",
 	"sunburst",
 	"carafe",
+	"sheets",
+	"cords",
+	"clouds",
+	"ring",
+	"echo",
+	"strata",
+	"plume",
+	"gleam",
 ];
 /** How often those are in one hue. */
 const PLAIN = 0.2;
 /** Those that are still a picture in colors that never get dark. */
-const CARRIES_PALE: TGradientShape[] = ["pearls", "dunes"];
+const CARRIES_PALE: TGradientShape[] = ["pearls", "dunes", "sheets", "nacre"];
 /** Any color can lie beside any other in these, and the darkest beside the lightest is a gray smudge. */
 const WITHOUT_DARKEST: TGradientShape[] = ["mesh", "bloom"];
+/** Colors that go from blue straight to red, and the shapes that are only blotches in them. */
+const LEAPING = ["signal", "primaries", "arcade"];
+const WITHOUT_LEAPING: TGradientShape[] = ["clouds", "strata", "nacre", "cords"];
 /** Those whose light can play in the colors of the rainbow, and how often it does. */
-const SHINES: TGradientShape[] = ["drape", "mercury", "pleats", "crystal", "petals", "shell"];
+const SHINES: TGradientShape[] = [
+	"drape",
+	"mercury",
+	"pleats",
+	"crystal",
+	"petals",
+	"shell",
+	"ring",
+	"gleam",
+];
 const RAINBOW = 0.15;
 /** Soft ones, which are more of a picture with something over them. */
 const SOFT: TGradientShape[] = ["fade", "mesh", "bloom", "shore"];
@@ -60,7 +80,8 @@ const colorsFor = (shape: TGradientShape, chance: TChance, not: string) => {
 		(one) =>
 			suits.includes(one.range) &&
 			one.isPlain === isPlain &&
-			(one.range !== "pale" || CARRIES_PALE.includes(shape)),
+			(one.range !== "pale" || CARRIES_PALE.includes(shape)) &&
+			!(LEAPING.includes(one.id) && WITHOUT_LEAPING.includes(shape)),
 	).map(({ colors }) => colors.slice(first));
 
 	return oneOf(
@@ -226,7 +247,7 @@ const EXTRAS: IExtra[] = [
 			}),
 	},
 	{
-		on: ["orbit", "aurora"],
+		on: ["orbit", "aurora", "ring"],
 		often: 3,
 		add: (gradient, chance) =>
 			withEffect(gradient, "stars", {
