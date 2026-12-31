@@ -11,9 +11,10 @@ import { placeIn } from "#/doc/gradients/gradientUnits";
 import { clamp, lerp, round, seededRandom, type TChance } from "#/lib/math";
 import { newSeed } from "#/lib/newSeed";
 
-import { arranged } from "./arranged";
+import { arranged, oneOf } from "./arranged";
 import { withEffect } from "./effects";
 import { stirredBy } from "./marbling";
+import { SHAPES_IN_PAIRS, withPickedPair } from "./pickedPairs";
 import { PICKED_THROWS } from "./pickedThrows";
 import { thrownRibbons } from "./ribbonThrows";
 import { besideIn, reseeded } from "./secondShape";
@@ -70,9 +71,6 @@ const SOFT: TGradientShape[] = ["fade", "mesh", "bloom", "shore"];
 const SELDOM = 0.5;
 /** How often one goes into itself as it plays, or now and then out of itself. */
 const ZOOMING = 0.35;
-
-const oneOf = <T>(all: readonly T[], chance: TChance) =>
-	all[Math.min(Math.floor(chance() * all.length), all.length - 1)];
 
 const colorsFor = (shape: TGradientShape, chance: TChance, not: string) => {
 	const { suits } = gradientShapeOf(shape);
@@ -267,6 +265,7 @@ const EXTRAS: IExtra[] = [
 		add: (gradient, chance) =>
 			withEffect(gradient, "depth", { amount: round(lerp(0.35, 0.7, chance()), 2) }),
 	},
+	{ on: SHAPES_IN_PAIRS, often: 2, add: withPickedPair },
 ];
 
 /** How often there's nothing over it, beside those. */

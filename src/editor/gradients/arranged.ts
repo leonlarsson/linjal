@@ -1,6 +1,9 @@
 import type { TGradient, TGradientShape } from "#/doc/gradients/gradientSchema";
 import { gradientShapeOf } from "#/doc/gradients/gradientShapes";
-import { lerp, round, seededRandom } from "#/lib/math";
+import { lerp, round, seededRandom, type TChance } from "#/lib/math";
+
+export const oneOf = <T>(all: readonly T[], chance: TChance) =>
+	all[Math.min(Math.floor(chance() * all.length), all.length - 1)];
 
 /** A shape arranged as one of those picked by eye. */
 export const arranged = (shape: TGradientShape, pick: number) => {
