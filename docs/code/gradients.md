@@ -405,7 +405,10 @@ After a change to any of that, look at a sheet of a hundred in turn, and at some
 
 `createRoamPlayer()` plays them, as loops of two (`others`), which is how one gradient becomes the next.
 How far they sway is told apart from how far on the way they are (`swayed`), so each can stay for ten minutes and still move.
-The next one is chosen, and drawn once as small as can be, right after the last has come: a card may take a tenth of a second for a shader's first drawing.
+The next one is chosen and made ready right after the last has come.
+A shader the card doesn't know holds it up twice, as it's put together and as it's first drawn with, by up to a tenth of a second or more, and nothing on the page can go round that.
+So the picture softly comes to rest for it (`HUSHES`), the shaders are made one by one (`prepareBit()`) and drawn with into tiny pictures of their own (`tryOut()`), and then it goes on. While a sound is heard it doesn't rest.
+What was tried out once needs none of that again (`knows()`).
 On the way only one of the two is drawn in each frame (`anew`), so that costs hardly more than one by itself.
 It's never drawn better than with two looks, and a fast screen shows each frame twice, to be left on for an evening.
 

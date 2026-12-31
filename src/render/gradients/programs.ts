@@ -21,6 +21,8 @@ interface IProgram {
 	/** Null until it's been compiled, which goes on beside everything else. */
 	places: Map<string, WebGLUniformLocation> | null;
 	shaders: WebGLShader[];
+	/** Whether its shaders were put together, or are still to be. */
+	isLinked: boolean;
 }
 
 /** One that can be drawn with, and where it's told each thing. */
@@ -133,9 +135,8 @@ const startProgram = (gl: TGl, source: string, corners: string): IProgram => {
 
 		return shader;
 	});
-	gl.linkProgram(program);
 
-	return { program, places: null, shaders };
+	return { program, places: null, shaders, isLinked: false };
 };
 
 const finishProgram = (gl: TGl, made: IProgram) => {
@@ -176,13 +177,36 @@ export const createPrograms = (gl: TGl) => {
 	const parallel = gl.getExtension("KHR_parallel_shader_compile");
 	const programs = new Map<TPart, IProgram>();
 
-	/** One of them, or null while it's still being made and nothing waits for it. */
-	return (part: TPart, waits: boolean): IReadyProgram | null => {
+	/**
+	 * One of them, or null while it's still being made and nothing waits for it.
+	 * Bit by bit, each call does one thing for it: a card may be held by each for some frames.
+	 */
+	return (part: TPart, waits: boolean, isBitByBit = false): IReadyProgram | null => {
 		let made = programs.get(part);
 
 		if (!made) {
 			made = startProgram(gl, sourceOf(part), part === "ribbons" ? RIBBON_PIECES : COVER);
 			programs.set(part, made);
+
+			if (isBitByBit) {
+				return null;
+			}
+		}
+
+		if (!made.isLinked) {
+			const isCompiled = (shader: WebGLShader) =>
+				!parallel || gl.getShaderParameter(shader, parallel.COMPLETION_STATUS_KHR);
+
+			if (isBitByBit && !made.shaders.every(isCompiled)) {
+				return null;
+			}
+
+			gl.linkProgram(made.program);
+			made.isLinked = true;
+
+			if (isBitByBit) {
+				return null;
+			}
 		}
 
 		if (!made.places) {

@@ -69,6 +69,8 @@ export interface IGradientView {
 	buildsUp?: boolean;
 	/** How much of the way from the colors last drawn to these it goes, 0 to 1. */
 	colorsBy?: number;
+	/** Whether it's only drawn for the card to have drawn it once, and the canvas stays as large as it is. */
+	isTrial?: boolean;
 }
 
 /** The steps of what was done to a gradient, and those of a song after them. */
@@ -142,6 +144,16 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		return texture;
 	};
 	const makePicture = () => ({ texture: textureOf(gl.LINEAR, gl.MIRRORED_REPEAT), size: "" });
+	/** What one gradient is drawn in on its way to the canvas. */
+	const makePictures = (format: number, kind: number) => ({
+		noise: createNoise(gl, textureOf, isWithoutCard),
+		secondNoise: createNoise(gl, textureOf, isWithoutCard),
+		scene: makePicture(),
+		/** The one a loop is leaving, while it goes from one gradient to the next. */
+		leaving: makePicture(),
+		meetings: createMeetings(gl, textureOf, ramp.now, makePicture),
+		layers: createLayers(gl, textureOf, { format, kind }),
+	});
 	/** Everything the card holds for this, made anew if it ever lost it. */
 	const makeParts = () => {
 		const canLight = !!gl.getExtension("EXT_color_buffer_float");
@@ -156,13 +168,11 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			programs: createPrograms(gl),
 			ramp: textureOf(gl.LINEAR, gl.CLAMP_TO_EDGE),
 			cells: createPatternCells(gl, () => textureOf(gl.LINEAR, gl.CLAMP_TO_EDGE)),
-			noise: createNoise(gl, textureOf, isWithoutCard),
-			secondNoise: createNoise(gl, textureOf, isWithoutCard),
-			scene: makePicture(),
-			/** The one a loop is leaving, while it goes from one gradient to the next. */
-			leaving: makePicture(),
-			meetings: createMeetings(gl, textureOf, ramp.now, makePicture),
-			layers: createLayers(gl, textureOf, { format, kind }),
+			...makePictures(format, kind),
+			/** The same once more and tiny, for what's only tried out. */
+			tiny: null as ReturnType<typeof makePictures> | null,
+			/** What it was drawn with at least once, by trying it out. */
+			triedOut: new Set<TPart>(),
 			bendMap: createBendMap(gl, textureOf),
 			trails: createTrails(gl, textureOf),
 			buffer: gl.createFramebuffer(),
@@ -380,7 +390,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 	};
 
-	return {
+	const engine = {
 		canvas,
 		isWithoutCard,
 		/** Draws it, and says whether it did: not while its shader is still being made. */
@@ -437,7 +447,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				Math.max(Math.round(side), 1),
 			);
 
-			if (canvas.width !== width || canvas.height !== height) {
+			if (!view.isTrial && (canvas.width !== width || canvas.height !== height)) {
 				canvas.width = width;
 				canvas.height = height;
 			}
@@ -630,6 +640,38 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			partsFor(gradient)
 				.map((part) => programOf(part, false))
 				.every(Boolean),
+		/** The same for one that plays meanwhile: a single thing each time it's called, one after another. */
+		prepareBit: (gradient: TGradient) =>
+			!gl.isContextLost() &&
+			partsFor(gradient).every((part) => partsNow().programs(part, false, true)),
+		/** Whether nothing of a gradient still has to be made or tried out. */
+		knows: (gradient: TGradient) =>
+			!gl.isContextLost() && partsFor(gradient).every((part) => partsNow().triedOut.has(part)),
+		/**
+		 * Draws one as small as can be under the picture that's drawn next, and says whether it did.
+		 * A card is held up as a shader is first drawn with, and by making room for a whole picture:
+		 * this has tiny ones of its own, so all that's there keeps its room.
+		 */
+		tryOut: (gradient: TGradient, view: IGradientView): boolean => {
+			if (gl.isContextLost()) {
+				return false;
+			}
+
+			const held = partsNow();
+			const { noise, secondNoise, scene, leaving, meetings, layers } = held;
+			held.tiny ??= makePictures(held.format, held.kind);
+			Object.assign(held, held.tiny);
+			const isDrawn = engine.draw(gradient, { ...view, isTrial: true });
+			Object.assign(held, { noise, secondNoise, scene, leaving, meetings, layers });
+
+			if (isDrawn) {
+				for (const part of partsFor(gradient)) {
+					held.triedOut.add(part);
+				}
+			}
+
+			return isDrawn;
+		},
 		isLost: () => gl.isContextLost(),
 		/** Puts the map of the pattern over a gradient on the card, so a film never waits for one. */
 		holdPattern: (gradient: TGradient, size: ISize) => {
@@ -644,6 +686,8 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			parts = null;
 		},
 	};
+
+	return engine;
 };
 
 export type TGradientEngine = NonNullable<ReturnType<typeof createGradientEngine>>;
