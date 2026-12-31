@@ -11,18 +11,25 @@ export interface IReadyGradient {
 }
 
 /** Gradients to start from, in the order they're shown. */
-export const READY_GRADIENTS: IReadyGradient[] = READY.map(({ id, name, colors, ...settings }) => ({
-	id,
-	name,
-	gradient: GradientSchema.parse({
-		...settings,
-		colors: colors.map((one, i) => {
-			const [color, at] = one.split(" ");
+export const READY_GRADIENTS: IReadyGradient[] = READY.map(
+	({ id, name, colors, ribbons = [], ...settings }) => ({
+		id,
+		name,
+		gradient: GradientSchema.parse({
+			...settings,
+			colors: colors.map((one, i) => {
+				const [color, at] = one.split(" ");
 
-			return { id: `c${i + 1}`, color, at: Number(at) };
+				return { id: `c${i + 1}`, color, at: Number(at) };
+			}),
+			ribbons: ribbons.map(({ way, ...ribbon }, i) => ({
+				id: `r${i + 1}`,
+				...ribbon,
+				path: way.split(" ").map((place) => place.split(",").map(Number)),
+			})),
 		}),
 	}),
-}));
+);
 
 /** The same settings, whatever size they're drawn at and whatever loop they're in. */
 const settingsOf = (gradient: TGradient) => {
