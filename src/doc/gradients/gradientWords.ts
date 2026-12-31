@@ -191,16 +191,20 @@ const written = (ribbon: TGradientRibbon): Omit<IRibbonStroke, "of">[] => {
 		}),
 		isClosed: false,
 		width: Math.min(ribbon.width * THICKNESS, MOST_THICK) * size,
+		isFine: true,
 	}));
 };
 
 /** The strokes ribbons are drawn in: one for each, or as many as a pen takes for what it writes. */
 export const strokesOf = (ribbons: TGradientRibbon[]): IRibbonStroke[] =>
 	ribbons.flatMap((ribbon, of) =>
-		(writes(ribbon) ? written(ribbon) : [ribbon]).map(({ path, isClosed, width }) => ({
-			path,
-			isClosed,
-			width,
-			of,
-		})),
+		(writes(ribbon) ? written(ribbon) : [{ ...ribbon, isFine: false }]).map(
+			({ path, isClosed, width, isFine }) => ({
+				path,
+				isClosed,
+				width,
+				isFine,
+				of,
+			}),
+		),
 	);

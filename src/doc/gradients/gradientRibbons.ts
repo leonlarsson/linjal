@@ -4,7 +4,7 @@ import type { TGradient, TGradientRibbon } from "./gradientSchema";
 import type { wovenOrder } from "./gradientWeave";
 
 /** The most places all ribbons of a picture are drawn from together. */
-export const MOST_PLACES = 1024;
+export const MOST_PLACES = 2048;
 /** How many rows of four numbers there are of those. */
 export const PLACE_ROWS = 3;
 
@@ -12,6 +12,8 @@ export const PLACE_ROWS = 3;
 export interface IRibbonStroke extends Pick<TGradientRibbon, "path" | "isClosed" | "width"> {
 	/** Whose it is, by the ribbon's place among them all. */
 	of: number;
+	/** Whether its way is fine already, with nothing to be found between its places. */
+	isFine: boolean;
 }
 
 /** A piece of a stroke by whose it is, and how far along the way as it was drawn. */
@@ -41,12 +43,10 @@ export const ribbonPlaces = (
 	const carry = carried?.along(carried.steps);
 	// Only a pull or a beat makes the picture larger somewhere: what's stirred or combed keeps its size.
 	const grows = Array.from(carried?.steps ?? []).some((kind, i) => i % 8 === 7 && kind % 4 === 0);
-	/** How many places of a way are looked at between two that were drawn. */
 	const spansOf = ({ path, isClosed }: IRibbonStroke) => (isClosed ? path.length : path.length - 1);
-	const between = Math.min(
-		Math.max(Math.round(600 / strokes.reduce((sum, one) => sum + spansOf(one), 1)), 3),
-		60,
-	);
+	const fewest = Math.round(600 / strokes.reduce((sum, one) => sum + spansOf(one), 1));
+	/** How many places of a way are looked at between two that were drawn. */
+	const betweenOf = ({ isFine }: IRibbonStroke) => Math.min(Math.max(fewest, isFine ? 1 : 3), 60);
 	type TPlace = [x: number, y: number];
 	/** With how many times its own width a ribbon has there, and how far along its way that is. */
 	type TWide = [x: number, y: number, wide: number, share: number];
@@ -90,6 +90,7 @@ export const ribbonPlaces = (
 		}
 
 		const spans = spansOf(ribbon);
+		const between = betweenOf(ribbon);
 		const wide = way.map(
 			(place, i): TWide => [...place, grownOf(place, at(way, i - 1), at(way, i + 1), width), 0],
 		);
@@ -221,7 +222,8 @@ export const ribbonPlaces = (
 		return { ribbon, curve, far, due, turns, ways };
 	};
 
-	const all = strokes.map(measured);
+	// Each has two ends at least, so past half as many there's no room for more.
+	const all = strokes.slice(0, Math.floor(most / 2)).map(measured);
 	const lengths: number[] = [];
 	/** How far along its ribbon each stroke begins. */
 	const begins = all.map(({ ribbon: { of }, far }) => {
@@ -231,7 +233,10 @@ export const ribbonPlaces = (
 		return before;
 	});
 	const wanted = all.map(({ due }) => Math.max(Math.ceil(due[due.length - 1]), 8));
-	const fits = Math.min((most - 1) / wanted.reduce((sum, count) => sum + count, 1), 1);
+	const fits = Math.min(
+		(most - wanted.length * 2) / wanted.reduce((sum, count) => sum + count - 2, 1),
+		1,
+	);
 	const places: {
 		at: TPlace;
 		way: TPlace;
@@ -243,7 +248,7 @@ export const ribbonPlaces = (
 	}[] = [];
 
 	for (const [whose, { ribbon, curve, far, due, turns, ways }] of all.entries()) {
-		const count = Math.max(Math.floor(wanted[whose] * fits), 2);
+		const count = 2 + Math.floor((wanted[whose] - 2) * fits);
 		let i = 0;
 
 		for (let k = 0; k < count; k++) {
