@@ -41,7 +41,7 @@ import { GRADIENT_LINK_VERSION, gradientFromLink, gradientToLink } from "./gradi
 import { GRADIENT_PATTERNS } from "./gradientPatterns";
 import { canLoseColor, turnedRound, withColorAt, withoutColor } from "./gradientStops";
 import { anotherGradient, rearranged, recolored, withShape } from "./gradientThrows";
-import { HERO_GRADIENTS } from "./heroGradients";
+import { HERO_GRADIENTS, heroOf } from "./heroGradients";
 import { inPlaceOf, loopThrough, rowOf, withAnother, withInHand, withoutInHand } from "./loop";
 import { broughtFrom, patternInColorsOf, patternSettingsOf } from "./patternOfGradient";
 import { nameOfGradient, READY_GRADIENTS, readyAsItCame, readyIn } from "./readyGradients";
@@ -49,7 +49,8 @@ import { READY_LOOPS } from "./readyLoops";
 import { spotsInHand, withSpotsInHand } from "./spots";
 import { VARIATION_COUNT, variationsFar, variationsNear, variationsOfTwo } from "./variations";
 
-const silk = READY_GRADIENTS[0].gradient;
+const curtain = heroOf("opera-curtain");
+const { gradient: drape } = curtain;
 
 describe("a gradient's link", () => {
 	it("holds all of it, and leaves out what goes without saying", () => {
@@ -57,9 +58,9 @@ describe("a gradient's link", () => {
 			expect(gradientFromLink(gradientToLink(gradient))).toEqual(gradient);
 		}
 
-		const { gradient: pulled } = takenHold(silk, [0.2, -0.1], 0.6);
+		const { gradient: pulled } = takenHold(drape, [0.2, -0.1], 0.6);
 		expect(gradientFromLink(gradientToLink(pulled))?.bends).toEqual(pulled.bends);
-		expect(atob(gradientToLink(silk).replace(/-/g, "+").replace(/_/g, "/"))).not.toContain(
+		expect(atob(gradientToLink(drape).replace(/-/g, "+").replace(/_/g, "/"))).not.toContain(
 			"loopSeconds",
 		);
 	});
@@ -71,7 +72,7 @@ describe("a gradient's link", () => {
 
 	it("is what the guide for agents says it is", () => {
 		expect(EXAMPLE_GRADIENT.v).toBe(GRADIENT_LINK_VERSION);
-		expect(GradientSchema.parse(EXAMPLE_GRADIENT)).toMatchObject({ shape: "silk", folds: 0.7 });
+		expect(GradientSchema.parse(EXAMPLE_GRADIENT)).toMatchObject({ shape: "drape", folds: 0.7 });
 	});
 });
 
@@ -95,22 +96,22 @@ describe("ready-made gradients", () => {
 	});
 
 	it("keep their name in any size and after they're pulled, but not in another arrangement", () => {
-		const [ready] = READY_GRADIENTS;
+		const ready = curtain;
 		const tall = readyIn(ready, { width: 1080, height: 1920 });
 		expect(readyAsItCame(tall)?.id).toBe(ready.id);
 		const { gradient: pulled } = takenHold(tall, [0, 0], 0.5);
 		expect(readyAsItCame(pulled)).toBeUndefined();
 		expect(nameOfGradient(pulled)).toBe(ready.name);
-		expect(nameOfGradient(rearranged(tall, 123))).toBe("Silk");
+		expect(nameOfGradient(rearranged(tall, 123))).toBe("Drape");
 	});
 });
 
 describe("throwing a gradient", () => {
 	it("gives the same for the same seed, and always one that can be kept", () => {
 		for (let seed = 0; seed < 200; seed++) {
-			const thrown = anotherGradient(silk, seed);
-			expect(anotherGradient(silk, seed)).toEqual(thrown);
-			expect(thrown.shape).not.toBe(silk.shape);
+			const thrown = anotherGradient(drape, seed);
+			expect(anotherGradient(drape, seed)).toEqual(thrown);
+			expect(thrown.shape).not.toBe(drape.shape);
 			expect(GradientSchema.parse(thrown)).toEqual(thrown);
 			expect(recolored(thrown, seed).colors).not.toEqual(thrown.colors);
 		}
@@ -119,7 +120,7 @@ describe("throwing a gradient", () => {
 
 describe("bending a gradient", () => {
 	it("takes hold where it's told, until there are as many as there can be", () => {
-		let gradient = silk;
+		let gradient = drape;
 
 		for (let i = 0; i < MOST_BENDS; i++) {
 			expect(isFull(gradient)).toBe(false);
@@ -132,25 +133,25 @@ describe("bending a gradient", () => {
 	});
 
 	it("goes no farther than each part of a bend can", () => {
-		const { gradient, id } = takenHold(silk, [0, 0], 0.5);
+		const { gradient, id } = takenHold(drape, [0, 0], 0.5);
 		const bent = withBend(gradient, id, { reach: 99, growth: 99, turn: 9999 });
 		expect(GradientSchema.parse(bent)).toEqual(bent);
 	});
 
 	it("moves, turns and sizes what was pulled along with the whole", () => {
-		const { gradient, id } = takenHold(silk, [1, 0], 0.5);
+		const { gradient, id } = takenHold(drape, [1, 0], 0.5);
 		const moved = movedWhole(gradient, { about: [0, 0], turn: 90, times: 2 });
 		const bend = bendOf(moved, id);
 		expect(bend?.x).toBeCloseTo(0);
 		expect(bend?.y).toBeCloseTo(2);
 		expect(bend?.reach).toBeCloseTo(1);
-		expect(moved.turn).toBeCloseTo(silk.turn + 90);
+		expect(moved.turn).toBeCloseTo(drape.turn + 90);
 	});
 });
 
 describe("stirring a gradient", () => {
 	const stirred = (count: number) => {
-		const { gradient, id } = takenHold(silk, [0, 0], 0.3, "stir");
+		const { gradient, id } = takenHold(drape, [0, 0], 0.3, "stir");
 		const ways = Array.from({ length: count }, (_, i): [number, number] => [
 			Math.cos(i / 4) - 1,
 			Math.sin(i / 4),
@@ -211,11 +212,11 @@ describe("stirring a gradient", () => {
 describe("dropping color into a gradient", () => {
 	const dropped = [0, 1, 2].reduce(
 		(made) => takenHold(made, [0.2, 0.1], 0.3, "drop").gradient,
-		silk,
+		drape,
 	);
 
 	it("goes from the darkest and the lightest color inward", () => {
-		const tones = silk.colors.map(({ at }) => at);
+		const tones = drape.colors.map(({ at }) => at);
 		expect(dropped.bends.map(({ tone }) => tone)).toEqual([tones[0], tones.at(-1), tones[1]]);
 	});
 
@@ -229,23 +230,23 @@ describe("dropping color into a gradient", () => {
 
 describe("a gradient's colors", () => {
 	it("are there in full where they are", () => {
-		const pixels = rampPixels(silk);
+		const pixels = rampPixels(drape);
 		const hex = (at: number) =>
 			`#${[0, 1, 2].map((k) => pixels[at * 4 + k].toString(16).padStart(2, "0")).join("")}`;
-		expect(hex(0)).toBe(silk.colors[0].color);
-		expect(hex(255)).toBe(silk.colors[silk.colors.length - 1].color);
+		expect(hex(0)).toBe(drape.colors[0].color);
+		expect(hex(255)).toBe(drape.colors[drape.colors.length - 1].color);
 	});
 
 	it("can be added without changing the picture, taken away and turned round", () => {
-		const added = withColorAt(silk, 0.5);
-		const [before, after] = [silk, added.gradient].map((one) => rampPixels(one));
+		const added = withColorAt(drape, 0.5);
+		const [before, after] = [drape, added.gradient].map((one) => rampPixels(one));
 		const farthest = Math.max(...before.map((value, i) => Math.abs(value - after[i])));
 		expect(farthest).toBeLessThan(14);
-		const round = turnedRound(silk);
-		expect(turnedRound(round).colors.map(({ at }) => at)).toEqual(silk.colors.map(({ at }) => at));
-		const two = { ...silk, colors: silk.colors.slice(0, 2) };
+		const round = turnedRound(drape);
+		expect(turnedRound(round).colors.map(({ at }) => at)).toEqual(drape.colors.map(({ at }) => at));
+		const two = { ...drape, colors: drape.colors.slice(0, 2) };
 		expect(canLoseColor(two)).toBe(false);
-		expect(withoutColor(silk, silk.colors[1].id).colors).toHaveLength(silk.colors.length - 1);
+		expect(withoutColor(drape, drape.colors[1].id).colors).toHaveLength(drape.colors.length - 1);
 	});
 });
 
@@ -305,20 +306,20 @@ describe("a loop through several gradients", () => {
 });
 
 describe("a gradient through a pattern", () => {
-	const honeycomb = withEffect(silk, "pattern", { pattern: "hexagons" });
+	const honeycomb = withEffect(drape, "pattern", { pattern: "hexagons" });
 
 	it("offers patterns by the names they have in Patterns", () => {
 		for (const { id, name } of GRADIENT_PATTERNS) {
 			expect(patternKindOf(id).name).toBe(name);
-			expect(patternSettingsOf(id, silk)?.kind).toBe(id);
+			expect(patternSettingsOf(id, drape)?.kind).toBe(id);
 		}
 	});
 
 	it("goes to Patterns in its colors and comes back in them, as large as it was", () => {
 		const picture = patternInColorsOf(honeycomb);
 		expect(picture.settings.kind).toBe("hexagons");
-		expect(picture.settings.colors[0]).toBe(silk.colors[0].color);
-		const back = seenThrough(silk, broughtFrom(picture));
+		expect(picture.settings.colors[0]).toBe(drape.colors[0].color);
+		const back = seenThrough(drape, broughtFrom(picture));
 		const effect = effectIn(back, "pattern");
 		expect(patternSettingsOf(effect?.pattern ?? "", back)).toEqual(picture.settings);
 		expect(back).toMatchObject({ width: picture.width, height: picture.height });
@@ -328,18 +329,18 @@ describe("a gradient through a pattern", () => {
 	});
 
 	it("lets one pattern go before another comes, on the way round a loop", () => {
-		const other = withEffect(silk, "pattern", { pattern: "arches" });
+		const other = withEffect(drape, "pattern", { pattern: "arches" });
 		const seen = [0.25, 0.5, 0.75].map((by) =>
 			effectIn(gradientBetween(honeycomb, other, by), "pattern"),
 		);
 		expect(seen.map((effect) => effect?.pattern)).toEqual(["hexagons", "arches", "arches"]);
 		expect(seen[1]?.amount).toBe(0);
-		expect(withoutEffect(honeycomb, "pattern")).toEqual(silk);
+		expect(withoutEffect(honeycomb, "pattern")).toEqual(drape);
 	});
 });
 
 describe("the colors of a mesh", () => {
-	const mesh: TGradient = { ...withShape(silk, "mesh"), size: 1.5, turn: 30, shiftX: 0.4 };
+	const mesh: TGradient = { ...withShape(drape, "mesh"), size: 1.5, turn: 30, shiftX: 0.4 };
 
 	it("are laid out by the seed until a hand moves one, wherever the picture was moved to", () => {
 		expect(mesh.spots).toEqual([]);
@@ -377,8 +378,8 @@ describe("the colors of a mesh", () => {
 				i % width < width / 2 ? [20, 40, 200, 255] : [250, 150, 40, 255],
 			).flat(),
 		);
-		const made = meshOf({ data, width, height }, silk);
-		const colorOf = ({ tone }: { tone: number }) => colorAt({ ...silk, ...made }, tone);
+		const made = meshOf({ data, width, height }, drape);
+		const colorOf = ({ tone }: { tone: number }) => colorAt({ ...drape, ...made }, tone);
 		expect(made?.colors).toHaveLength(2);
 		expect(new Set(made?.spots.filter(({ x }) => x < 0).map(colorOf))).toEqual(
 			new Set(["#1428c8"]),
@@ -386,7 +387,7 @@ describe("the colors of a mesh", () => {
 		expect(new Set(made?.spots.filter(({ x }) => x > 0).map(colorOf))).toEqual(
 			new Set(["#fa9628"]),
 		);
-		expect(meshOf({ data: data.map(() => 255), width, height }, silk)).toBeNull();
+		expect(meshOf({ data: data.map(() => 255), width, height }, drape)).toBeNull();
 	});
 });
 

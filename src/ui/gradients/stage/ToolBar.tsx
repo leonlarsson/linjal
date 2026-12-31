@@ -7,7 +7,7 @@ import { Button, IconButton } from "../../kit";
 import styles from "./ToolBar.module.css";
 
 const TOOLS: { value: TGradientTool; label: string; about?: string }[] = [
-	{ value: "pull", label: "Pull" },
+	{ value: "pull", label: "Stretch" },
 	{ value: "twirl", label: "Twirl", about: "Drag sideways" },
 	{ value: "swell", label: "Swell", about: "Drag up or down" },
 	{ value: "stir", label: "Stir" },

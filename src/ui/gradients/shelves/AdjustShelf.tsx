@@ -22,7 +22,7 @@ interface ISlider {
 
 const GROUPS: { name: string; sliders: ISlider[] }[] = [
 	{
-		name: "Shape",
+		name: "Form",
 		sliders: [
 			{ key: "size", label: "Size", min: 25, max: 400 },
 			{ key: "turn", label: "Angle", min: -180, max: 180, unit: "°" },
@@ -65,7 +65,7 @@ const GROUPS: { name: string; sliders: ISlider[] }[] = [
 ];
 
 /** Every number of a gradient, in the words of the shape it has. */
-export const LookShelf = ({ gradient, onChange }: IGradientShelfProps) => {
+export const AdjustShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 	const { names } = gradientShapeOf(gradient.shape);
 
 	return (

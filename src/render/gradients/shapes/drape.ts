@@ -1,5 +1,5 @@
 /** Cloth hung in long folds, lit from one side. */
-export const SILK = `
+export const DRAPE = `
 float cloth(vec2 p) {
 	vec2 w = p + folds * vec2(1.25, 0.5) * noise2(p * vec2(0.4, 0.34), 1);
 	float large = noise(vec2(w.x * 0.78, w.y * 0.24), 3);

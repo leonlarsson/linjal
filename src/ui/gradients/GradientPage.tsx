@@ -401,8 +401,8 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 									hasPulled || tool !== "pull"
 										? null
 										: isTouch
-											? "Drag to pull, two fingers to turn"
-											: "Drag to pull"
+											? "Drag to stretch, two fingers to turn"
+											: "Drag to stretch"
 								}
 							/>
 						</>

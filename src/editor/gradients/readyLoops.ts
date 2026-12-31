@@ -8,15 +8,15 @@ interface IReadyLoop extends IReadyGradient {
 
 const LOOPS = [
 	["day-at-sea", "Day at sea", "open-water hot-sand last-ferry violet-sky"],
-	["flower-shop", "Flower shop", "peony pinwheel succulent dahlia"],
+	["flower-shop", "Flower shop", "pom-pom pinwheel succulent dahlia"],
 	["night-drive", "Night drive", "neon-sign searchlights hot-wire fiber-optic"],
 	["fairground", "Fairground", "carousel circus-tent gumball jester"],
-	["deep-sea", "Deep sea", "rock-pool kelp-forest nautilus glowworm"],
-	["dressing-up", "Dressing up", "opera-curtain feather-boa champagne-foil flamenco"],
+	["deep-sea", "Deep sea", "rock-pool kelp-forest spiral-stairs glowworm"],
+	["dressing-up", "Dressing up", "opera-curtain feather-boa champagne-foil swirling-skirt"],
 	["northern-sky", "Northern sky", "green-lights golden-sky violet-sky night-wind"],
-	["four-seasons", "Four seasons", "spring dahlia magma ice-river"],
-	["slow-fire", "Slow fire", "lit-fuse campfire foundry eclipse"],
-	["tea-time", "Tea time", "green-tea porcelain mocha cream-soda"],
+	["four-seasons", "Four seasons", "spring dahlia hot-toffee ice-river"],
+	["slow-fire", "Slow fire", "lit-fuse camping-stove foundry sliver-of-sun"],
+	["tea-time", "Tea time", "green-tea tea-cup mocha cream-soda"],
 ];
 
 /** Loops to start from, each through a few of the ready-made gradients. */

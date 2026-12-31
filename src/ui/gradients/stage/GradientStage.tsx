@@ -223,7 +223,7 @@ export const GradientStage = ({
 	);
 	// A bend, or with the picture itself in hand the whole of it.
 	useArrows(room, {
-		name: "Pull",
+		name: "Stretch",
 		onMove: (dx, dy, { target }) => {
 			const by: TVec = [dx * A_STEP, -dy * A_STEP];
 

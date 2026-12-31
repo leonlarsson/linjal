@@ -5,19 +5,18 @@ import { READY_GRADIENTS } from "./readyGradients";
 
 /** The ready-made ones the start page may open on, each with a large picture of its own. */
 export const HERO_GRADIENTS = [
-	"opera-curtain",
 	"koi-pond",
 	"dahlia",
 	"model-village",
 	"feather-boa",
 	"green-lights",
 	"bath-time",
-	"nautilus",
+	"spiral-stairs",
 	"brain-coral",
 	"jester",
 	"incense",
 	"hot-wire",
-	"quicksilver",
+	"tin-foil",
 ];
 
 export const anyHero = (not?: string) => {

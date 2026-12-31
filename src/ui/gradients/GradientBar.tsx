@@ -11,9 +11,9 @@ import { Button, TitleButton, Tooltip, useDialogInFront } from "../kit";
 import { useMediaQuery, useStackedLayout, useTinyLayout } from "../shell/useMediaQuery";
 
 import { GradientSize } from "./GradientSize";
+import { AdjustShelf } from "./shelves/AdjustShelf";
 import { ColorShelf } from "./shelves/ColorShelf";
 import { EffectShelf } from "./shelves/EffectShelf";
-import { LookShelf } from "./shelves/LookShelf";
 import { PatternShelf } from "./shelves/PatternShelf";
 import { ReadyShelf } from "./shelves/ReadyShelf";
 import { ShapeShelf } from "./shelves/ShapeShelf";
@@ -31,7 +31,7 @@ const SHELF_PARTS = {
 	ready: ReadyShelf,
 	shape: ShapeShelf,
 	colors: ColorShelf,
-	look: LookShelf,
+	adjust: AdjustShelf,
 	effects: EffectShelf,
 	pattern: PatternShelf,
 };
@@ -136,7 +136,7 @@ export const GradientBar = ({
 					</Button>
 				</Tooltip>
 
-				<Tooltip label="A whole new gradient: its shape, its colors and every setting">
+				<Tooltip label="A whole new gradient: its kind, its colors and every setting">
 					<Button
 						size={size}
 						variant="solid"

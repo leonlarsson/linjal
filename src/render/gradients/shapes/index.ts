@@ -6,6 +6,7 @@ import { BLOOM } from "./bloom";
 import { BUBBLES } from "./bubbles";
 import { COMMON, MAIN } from "./common";
 import { CRYSTAL } from "./crystal";
+import { DRAPE } from "./drape";
 import { DUNES } from "./dunes";
 import { EMBER } from "./ember";
 import { FADE } from "./fade";
@@ -21,13 +22,12 @@ import { POOL } from "./pool";
 import { RELIEF } from "./relief";
 import { SHELL } from "./shell";
 import { SHORE } from "./shore";
-import { SILK } from "./silk";
 import { SMOKE } from "./smoke";
 import { STRANDS } from "./strands";
 import { VEIL } from "./veil";
 
 const SHAPES: Record<TGradientShape, string> = {
-	silk: SILK,
+	drape: DRAPE,
 	mercury: MERCURY,
 	ink: INK,
 	ember: EMBER,

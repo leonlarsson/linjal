@@ -33,7 +33,7 @@ The lattice (`lattice.ts`) is what moves: its directions swing as the loop goes 
 Where: `doc/gradients/gradientBends.ts`, `bendShader.ts`, `liveBends.ts`.
 
 `bends` is one list of four kinds, since what each does depends on those before it.
-- **Pull:** one place pulled, turned and sized, and what's round it along with it.
+- **Stretch** (`pull`): one place pulled, turned and sized, and what's round it along with it.
 - **Stir:** the way a hand went through the picture, which flows along with it and back on both sides, as liquid does. No color is ever squeezed out: the flow has no source.
 - **Comb:** all of the picture dragged along by teeth, and back a little between them.
 - **Drop:** a drop of one of its colors, which pushes the rest aside without squeezing any of it out. One in the middle of another makes a ring.
@@ -64,7 +64,7 @@ While they're shown the loop is at its beginning (`comeBack()`), the one moment 
 
 **From a picture:** its pixels are gathered into patches by color and place, and each patch is a color of the mesh.
 What's colorful counts for more, or a patch of many colors would come out as mud.
-A picture is picked in the Shape shelf or on the start page, dropped on either page or pasted; it never leaves the browser.
+A picture is picked in the Kind shelf or on the start page, dropped on either page or pasted; it never leaves the browser.
 
 ### Smooth edges
 
@@ -143,7 +143,7 @@ The live one draws again when it's back, and files are given up rather than save
 Where: `routes/gradients_.editor.tsx`, `ui/gradients/`.
 
 The picture fills the page, and the page is tinted by it, by very little (`gradientTint.ts`).
-Its tools float over it, its colors lie on a rail under it, and Shape, Colors, Look, Effects and Size open a shelf over its foot, so what's set is always seen on the picture itself.
+Its tools float over it, its colors lie on a rail under it, and Kind, Colors, Adjust, Effects, Pattern and Size open a shelf over its foot, so what's set is always seen on the picture itself.
 
 Hands are in `stage/useHands.ts`: one finger does what the tool does, two pull, turn and size at once (with Stir, Comb and Move the whole picture).
 A drag is known only to the stage until it's let go, and is then one step of undo; so is a turn of the wheel.

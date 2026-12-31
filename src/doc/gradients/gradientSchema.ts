@@ -4,7 +4,7 @@ import { ColorSchema, hasOwnIds, ItemIdSchema, OWN_IDS } from "#/doc/schema/valu
 
 /** What a gradient can be shaped as. */
 export const GRADIENT_SHAPES = [
-	"silk",
+	"drape",
 	"mercury",
 	"ink",
 	"ember",
@@ -140,7 +140,7 @@ export type TGradientEffect = z.output<typeof GradientEffectSchema>;
 
 /** What a gradient looks like, whatever its size. */
 const LOOK = {
-	shape: z.enum(GRADIENT_SHAPES).default("silk"),
+	shape: z.enum(GRADIENT_SHAPES).default("drape"),
 	seed: z.number().int().min(0).max(1e9).default(1),
 	colors: z.array(GradientColorSchema).min(2).max(MOST_COLORS).refine(hasOwnIds, OWN_IDS),
 	/** Where the colors of a mesh are; with none they're laid out by the seed. */

@@ -97,7 +97,7 @@ export const variationsFar = (gradient: TGradient, seed: number): IVariation[] =
 		const next = Math.floor(chance() * 1e6);
 
 		if (i % 2 === 0) {
-			return { change: "Same shape", gradient: thrownAgain(gradient, next) };
+			return { change: "Same kind", gradient: thrownAgain(gradient, next) };
 		}
 
 		// Each from another part of the list, so no two of them are alike.

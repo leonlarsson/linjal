@@ -21,8 +21,8 @@ interface IGradientShape {
 
 export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
 	{
-		id: "silk",
-		name: "Silk",
+		id: "drape",
+		name: "Drape",
 		line: "Cloth in long folds",
 		throws: {
 			size: [0.7, 1.5],

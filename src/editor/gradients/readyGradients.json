@@ -1,16 +1,42 @@
 [
 	{
-		"id": "opera-curtain",
-		"name": "Opera curtain",
-		"shape": "silk",
-		"seed": 3,
-		"turn": 18,
-		"softness": 0.35,
-		"folds": 0.55,
-		"light": 0.7,
-		"grain": 0.12,
+		"id": "dahlia",
+		"name": "Dahlia",
+		"shape": "petals",
+		"seed": 614444,
+		"size": 1.4,
+		"turn": 146,
+		"softness": 0.45,
+		"folds": 0.71,
+		"detail": 0.7,
+		"light": 0.4,
+		"grain": 0.15,
 		"effects": [{ "id": "depth", "kind": "depth", "amount": 0.5 }],
-		"colors": ["#080103 0", "#3d0711 0.2", "#a81522 0.4", "#ea3b30 0.6", "#ffab98 0.8", "#fff3ec 1"]
+		"colors": ["#1a1464 0", "#3d2ee0 0.2", "#ff2f7e 0.4", "#ff8b3d 0.6", "#ffe14d 0.8", "#f2ffd6 1"]
+	},
+	{
+		"id": "model-village",
+		"name": "Model village",
+		"shape": "bubbles",
+		"seed": 657914,
+		"size": 0.91,
+		"turn": 5,
+		"softness": 0.12,
+		"folds": 0.16,
+		"detail": 0.71,
+		"light": 0.8,
+		"film": 0.92,
+		"grain": 0.01,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.7,
+				"size": 0.6,
+				"pattern": "isometricCity"
+			}
+		],
+		"colors": ["#13243a 0", "#35608a 0.2", "#9cc7dd 0.4", "#f7dcb4 0.6", "#f7a97c 0.8", "#e0715c 1"]
 	},
 	{
 		"id": "feather-boa",
@@ -65,28 +91,19 @@
 		]
 	},
 	{
-		"id": "model-village",
-		"name": "Model village",
-		"shape": "bubbles",
-		"seed": 657914,
-		"size": 0.91,
-		"turn": 5,
-		"softness": 0.12,
-		"folds": 0.16,
-		"detail": 0.71,
-		"light": 0.8,
-		"film": 0.92,
-		"grain": 0.01,
-		"effects": [
-			{
-				"id": "e1",
-				"kind": "pattern",
-				"amount": 0.7,
-				"size": 0.6,
-				"pattern": "isometricCity"
-			}
-		],
-		"colors": ["#13243a 0", "#35608a 0.2", "#9cc7dd 0.4", "#f7dcb4 0.6", "#f7a97c 0.8", "#e0715c 1"]
+		"id": "spiral-stairs",
+		"name": "Spiral stairs",
+		"shape": "shell",
+		"seed": 948812,
+		"size": 1.51,
+		"turn": -87,
+		"softness": 0.17,
+		"folds": 0.39,
+		"detail": 0.45,
+		"light": 0.55,
+		"grain": 0.05,
+		"effects": [{ "id": "depth", "kind": "depth", "amount": 0.5 }],
+		"colors": ["#13224b 0", "#2b4f9e 0.2", "#5a8de0 0.4", "#9dc3f5 0.6", "#dcebfb 0.8", "#ffffff 1"]
 	},
 	{
 		"id": "street-party",
@@ -100,6 +117,22 @@
 		"film": 0.5,
 		"grain": 0.25,
 		"colors": ["#1a1464 0", "#3d2ee0 0.2", "#ff2f7e 0.4", "#ff8b3d 0.6", "#ffe14d 0.8", "#f2ffd6 1"]
+	},
+	{
+		"id": "bath-time",
+		"name": "Bath time",
+		"shape": "bubbles",
+		"seed": 710352,
+		"size": 0.98,
+		"turn": -17,
+		"softness": 0.5,
+		"folds": 0.54,
+		"detail": 0.2,
+		"light": 0.92,
+		"film": 0.91,
+		"grain": 0.07,
+		"effects": [{ "id": "depth", "kind": "depth", "amount": 0.5 }],
+		"colors": ["#02060d 0", "#0a2947 0.2", "#11676b 0.4", "#29cf8f 0.6", "#b9ffbd 0.8", "#f6fff2 1"]
 	},
 	{
 		"id": "low-orbit",
@@ -424,21 +457,6 @@
 		"colors": ["#03030a 0", "#14194d 0.2", "#3f37c9 0.4", "#e0479e 0.6", "#ff9e7a 0.8", "#fff0dc 1"]
 	},
 	{
-		"id": "dahlia",
-		"name": "Dahlia",
-		"shape": "petals",
-		"seed": 614444,
-		"size": 1.4,
-		"turn": 146,
-		"softness": 0.45,
-		"folds": 0.71,
-		"detail": 0.7,
-		"light": 0.4,
-		"grain": 0.15,
-		"effects": [{ "id": "depth", "kind": "depth", "amount": 0.5 }],
-		"colors": ["#1a1464 0", "#3d2ee0 0.2", "#ff2f7e 0.4", "#ff8b3d 0.6", "#ffe14d 0.8", "#f2ffd6 1"]
-	},
-	{
 		"id": "koi-pond",
 		"name": "Koi pond",
 		"shape": "ink",
@@ -489,8 +507,8 @@
 		"colors": ["#1a1464 0", "#ff2f7e 0.333", "#ffe14d 0.667", "#f2ffd6 1"]
 	},
 	{
-		"id": "peacock",
-		"name": "Peacock",
+		"id": "feather-duster",
+		"name": "Feather duster",
 		"shape": "ember",
 		"seed": 723657,
 		"size": 1.18,
@@ -533,7 +551,7 @@
 	{
 		"id": "pick-and-mix",
 		"name": "Pick and mix",
-		"shape": "silk",
+		"shape": "drape",
 		"seed": 76451,
 		"size": 1.16,
 		"turn": 48,
@@ -828,8 +846,8 @@
 		"colors": ["#04010f 0", "#7b1cff 0.333", "#ffb0f2 0.667", "#fff6ff 1"]
 	},
 	{
-		"id": "quicksilver",
-		"name": "Quicksilver",
+		"id": "tin-foil",
+		"name": "Tin foil",
 		"shape": "mercury",
 		"seed": 3,
 		"softness": 0.25,
@@ -838,8 +856,8 @@
 		"colors": ["#07080c 0", "#2a2f3d 0.25", "#7d879c 0.5", "#c9d2e2 0.75", "#ffffff 1"]
 	},
 	{
-		"id": "anemone",
-		"name": "Anemone",
+		"id": "paper-flower",
+		"name": "Paper flower",
 		"shape": "petals",
 		"seed": 440264,
 		"size": 1.14,
@@ -873,8 +891,8 @@
 		"colors": ["#03030a 0", "#14194d 0.2", "#3f37c9 0.4", "#e0479e 0.6", "#ff9e7a 0.8", "#fff0dc 1"]
 	},
 	{
-		"id": "postcard",
-		"name": "Postcard",
+		"id": "beach-hut",
+		"name": "Beach hut",
 		"shape": "shore",
 		"seed": 361658,
 		"size": 0.84,
@@ -1257,22 +1275,6 @@
 		]
 	},
 	{
-		"id": "bath-time",
-		"name": "Bath time",
-		"shape": "bubbles",
-		"seed": 710352,
-		"size": 0.98,
-		"turn": -17,
-		"softness": 0.5,
-		"folds": 0.54,
-		"detail": 0.2,
-		"light": 0.92,
-		"film": 0.91,
-		"grain": 0.07,
-		"effects": [{ "id": "depth", "kind": "depth", "amount": 0.5 }],
-		"colors": ["#02060d 0", "#0a2947 0.2", "#11676b 0.4", "#29cf8f 0.6", "#b9ffbd 0.8", "#f6fff2 1"]
-	},
-	{
 		"id": "night-shift",
 		"name": "Night shift",
 		"shape": "ink",
@@ -1626,8 +1628,8 @@
 		]
 	},
 	{
-		"id": "mermaid",
-		"name": "Mermaid",
+		"id": "fish-tail",
+		"name": "Fish tail",
 		"shape": "ember",
 		"seed": 897009,
 		"size": 0.92,
@@ -1717,21 +1719,6 @@
 			}
 		],
 		"colors": ["#040203 0", "#9b1430 0.333", "#ffb347 0.667", "#fff2c9 1"]
-	},
-	{
-		"id": "nautilus",
-		"name": "Nautilus",
-		"shape": "shell",
-		"seed": 948812,
-		"size": 1.51,
-		"turn": -87,
-		"softness": 0.17,
-		"folds": 0.39,
-		"detail": 0.45,
-		"light": 0.55,
-		"grain": 0.05,
-		"effects": [{ "id": "depth", "kind": "depth", "amount": 0.5 }],
-		"colors": ["#13224b 0", "#2b4f9e 0.2", "#5a8de0 0.4", "#9dc3f5 0.6", "#dcebfb 0.8", "#ffffff 1"]
 	},
 	{
 		"id": "ice-river",
@@ -2635,7 +2622,7 @@
 	{
 		"id": "far-side",
 		"name": "Far side",
-		"shape": "silk",
+		"shape": "drape",
 		"seed": 295129,
 		"size": 1.12,
 		"turn": -24,
@@ -2666,9 +2653,9 @@
 		"colors": ["#1a1464 0", "#3d2ee0 0.2", "#ff2f7e 0.4", "#ff8b3d 0.6", "#ffe14d 0.8", "#f2ffd6 1"]
 	},
 	{
-		"id": "flamenco",
-		"name": "Flamenco",
-		"shape": "silk",
+		"id": "swirling-skirt",
+		"name": "Swirling skirt",
+		"shape": "drape",
 		"seed": 480144,
 		"size": 0.86,
 		"turn": -31,
@@ -2919,8 +2906,8 @@
 		"colors": ["#0a0502 0", "#3d2010 0.2", "#8d5427 0.4", "#cf9150 0.6", "#f0cd9c 0.8", "#fff8ea 1"]
 	},
 	{
-		"id": "sorbet",
-		"name": "Sorbet",
+		"id": "ice-lolly",
+		"name": "Ice lolly",
 		"shape": "mesh",
 		"seed": 99184,
 		"softness": 0.58,
@@ -2931,8 +2918,8 @@
 		"colors": ["#ff9aa8 0", "#ffd49a 0.333", "#d9f3c9 0.667", "#b9ecec 1"]
 	},
 	{
-		"id": "whirlpool",
-		"name": "Whirlpool",
+		"id": "bath-plug",
+		"name": "Bath plug",
 		"shape": "strands",
 		"seed": 8,
 		"detail": 0.7,
@@ -3062,7 +3049,7 @@
 	{
 		"id": "parade",
 		"name": "Parade",
-		"shape": "silk",
+		"shape": "drape",
 		"seed": 34685,
 		"size": 1.17,
 		"turn": -21,
@@ -3337,8 +3324,21 @@
 		"colors": ["#0b0907 0", "#8e7a5c 0.333", "#efe2c4 0.667", "#fffdf6 1"]
 	},
 	{
-		"id": "porcelain",
-		"name": "Porcelain",
+		"id": "opera-curtain",
+		"name": "Opera curtain",
+		"shape": "drape",
+		"seed": 3,
+		"turn": 18,
+		"softness": 0.35,
+		"folds": 0.55,
+		"light": 0.7,
+		"grain": 0.12,
+		"effects": [{ "id": "depth", "kind": "depth", "amount": 0.5 }],
+		"colors": ["#080103 0", "#3d0711 0.2", "#a81522 0.4", "#ea3b30 0.6", "#ffab98 0.8", "#fff3ec 1"]
+	},
+	{
+		"id": "tea-cup",
+		"name": "Tea cup",
 		"shape": "dunes",
 		"seed": 174211,
 		"size": 1.12,
@@ -4231,8 +4231,8 @@
 		]
 	},
 	{
-		"id": "mallard",
-		"name": "Mallard",
+		"id": "duck-pond",
+		"name": "Duck pond",
 		"shape": "beams",
 		"seed": 918817,
 		"size": 1.24,
@@ -4503,7 +4503,7 @@
 	{
 		"id": "candlelight",
 		"name": "Candlelight",
-		"shape": "silk",
+		"shape": "drape",
 		"seed": 622936,
 		"size": 0.96,
 		"turn": -3,
@@ -4619,8 +4619,8 @@
 		"colors": ["#04010f 0", "#2a0a8f 0.2", "#7b1cff 0.4", "#ff3df0 0.6", "#ffb0f2 0.8", "#fff6ff 1"]
 	},
 	{
-		"id": "peony",
-		"name": "Peony",
+		"id": "pom-pom",
+		"name": "Pom pom",
 		"shape": "petals",
 		"seed": 153600,
 		"size": 0.83,
@@ -4932,8 +4932,8 @@
 		]
 	},
 	{
-		"id": "kaleidoscope",
-		"name": "Kaleidoscope",
+		"id": "folded-star",
+		"name": "Folded star",
 		"shape": "ink",
 		"seed": 21,
 		"folds": 0.6,
@@ -5001,8 +5001,8 @@
 		]
 	},
 	{
-		"id": "magma",
-		"name": "Magma",
+		"id": "hot-toffee",
+		"name": "Hot toffee",
 		"shape": "strands",
 		"seed": 776291,
 		"size": 1.03,
@@ -5046,8 +5046,8 @@
 		"colors": ["#1a1464 0", "#3d2ee0 0.2", "#ff2f7e 0.4", "#ff8b3d 0.6", "#ffe14d 0.8", "#f2ffd6 1"]
 	},
 	{
-		"id": "kingfisher",
-		"name": "Kingfisher",
+		"id": "goldfish-bowl",
+		"name": "Goldfish bowl",
 		"shape": "pool",
 		"seed": 370421,
 		"size": 1.38,
@@ -5458,8 +5458,8 @@
 		"colors": ["#5a2bd1 0", "#f06bd0 0.333", "#ffd0c2 0.667", "#fff2dc 1"]
 	},
 	{
-		"id": "amethyst",
-		"name": "Amethyst",
+		"id": "purple-geode",
+		"name": "Purple geode",
 		"shape": "crystal",
 		"seed": 406445,
 		"size": 1.03,
@@ -5781,8 +5781,8 @@
 		]
 	},
 	{
-		"id": "eclipse",
-		"name": "Eclipse",
+		"id": "sliver-of-sun",
+		"name": "Sliver of sun",
 		"shape": "orbit",
 		"seed": 166380,
 		"size": 1.03,
@@ -5797,7 +5797,7 @@
 	{
 		"id": "evening-dress",
 		"name": "Evening dress",
-		"shape": "silk",
+		"shape": "drape",
 		"seed": 683917,
 		"size": 1.42,
 		"turn": 38,
@@ -6590,8 +6590,8 @@
 		]
 	},
 	{
-		"id": "buttercup",
-		"name": "Buttercup",
+		"id": "custard",
+		"name": "Custard",
 		"shape": "haze",
 		"seed": 558478,
 		"size": 1.32,
@@ -6618,8 +6618,8 @@
 		"colors": ["#0a0203 0", "#350b10 0.2", "#7c1d24 0.4", "#c74a3e 0.6", "#ed9b7b 0.8", "#fdebdc 1"]
 	},
 	{
-		"id": "raspberry",
-		"name": "Raspberry",
+		"id": "jam-jar",
+		"name": "Jam jar",
 		"shape": "fade",
 		"seed": 827436,
 		"size": 0.89,
@@ -6932,8 +6932,8 @@
 		]
 	},
 	{
-		"id": "lighthouse",
-		"name": "Lighthouse",
+		"id": "harbor-lamp",
+		"name": "Harbor lamp",
 		"shape": "shore",
 		"seed": 14,
 		"softness": 0.3,
@@ -6966,7 +6966,7 @@
 	{
 		"id": "lit-fuse",
 		"name": "Lit fuse",
-		"shape": "silk",
+		"shape": "drape",
 		"seed": 817465,
 		"size": 1.17,
 		"turn": -15,
@@ -6981,7 +6981,7 @@
 	{
 		"id": "bonfire-night",
 		"name": "Bonfire night",
-		"shape": "silk",
+		"shape": "drape",
 		"seed": 822923,
 		"size": 0.98,
 		"turn": 11,
@@ -7030,8 +7030,8 @@
 		]
 	},
 	{
-		"id": "wisteria",
-		"name": "Wisteria",
+		"id": "lilac-drapes",
+		"name": "Lilac drapes",
 		"shape": "dunes",
 		"seed": 27495,
 		"size": 0.92,
@@ -7045,8 +7045,8 @@
 		"colors": ["#1f1d5c 0", "#4b4fc4 0.2", "#7e8df0 0.4", "#b8b6fa 0.6", "#e9d3f7 0.8", "#fff3fb 1"]
 	},
 	{
-		"id": "campfire",
-		"name": "Campfire",
+		"id": "camping-stove",
+		"name": "Camping stove",
 		"shape": "ember",
 		"seed": 687315,
 		"size": 1.03,
@@ -7308,9 +7308,9 @@
 		]
 	},
 	{
-		"id": "fern",
-		"name": "Fern",
-		"shape": "silk",
+		"id": "forest-scarf",
+		"name": "Forest scarf",
+		"shape": "drape",
 		"seed": 483436,
 		"size": 1.23,
 		"turn": 30,
@@ -7756,8 +7756,8 @@
 		]
 	},
 	{
-		"id": "malachite",
-		"name": "Malachite",
+		"id": "green-marble",
+		"name": "Green marble",
 		"shape": "ink",
 		"seed": 966197,
 		"size": 1.4,
@@ -7791,7 +7791,7 @@
 	{
 		"id": "palm-grove",
 		"name": "Palm grove",
-		"shape": "silk",
+		"shape": "drape",
 		"seed": 846820,
 		"size": 0.79,
 		"turn": 48,
@@ -7856,7 +7856,7 @@
 	{
 		"id": "parrot",
 		"name": "Parrot",
-		"shape": "silk",
+		"shape": "drape",
 		"seed": 4745,
 		"size": 1.35,
 		"turn": -4,
@@ -8248,8 +8248,8 @@
 		"colors": ["#0a0203 0", "#350b10 0.2", "#7c1d24 0.4", "#c74a3e 0.6", "#ed9b7b 0.8", "#fdebdc 1"]
 	},
 	{
-		"id": "meringue",
-		"name": "Meringue",
+		"id": "whipped-cream",
+		"name": "Whipped cream",
 		"shape": "shell",
 		"seed": 891944,
 		"size": 1.26,
@@ -8565,7 +8565,7 @@
 	{
 		"id": "whisky",
 		"name": "Whisky",
-		"shape": "silk",
+		"shape": "drape",
 		"seed": 403595,
 		"size": 1.09,
 		"turn": -38,
@@ -8577,8 +8577,8 @@
 		"colors": ["#0a0502 0", "#3d2010 0.2", "#8d5427 0.4", "#cf9150 0.6", "#f0cd9c 0.8", "#fff8ea 1"]
 	},
 	{
-		"id": "carnival",
-		"name": "Carnival",
+		"id": "paper-parade",
+		"name": "Paper parade",
 		"shape": "relief",
 		"seed": 40935,
 		"size": 1.43,
@@ -8593,8 +8593,8 @@
 		"colors": ["#1a1464 0", "#3d2ee0 0.2", "#ff2f7e 0.4", "#ff8b3d 0.6", "#ffe14d 0.8", "#f2ffd6 1"]
 	},
 	{
-		"id": "damson",
-		"name": "Damson",
+		"id": "plum-jam",
+		"name": "Plum jam",
 		"shape": "bloom",
 		"seed": 750773,
 		"size": 1.28,
@@ -8636,8 +8636,8 @@
 		"colors": ["#0a0502 0", "#3d2010 0.2", "#8d5427 0.4", "#cf9150 0.6", "#f0cd9c 0.8", "#fff8ea 1"]
 	},
 	{
-		"id": "spearmint",
-		"name": "Spearmint",
+		"id": "chewing-gum",
+		"name": "Chewing gum",
 		"shape": "shell",
 		"seed": 181296,
 		"size": 1.17,
@@ -8992,8 +8992,8 @@
 		"colors": ["#0b0907 0", "#453a2c 0.2", "#8e7a5c 0.4", "#cdb78f 0.6", "#efe2c4 0.8", "#fffdf6 1"]
 	},
 	{
-		"id": "lava",
-		"name": "Lava",
+		"id": "red-river",
+		"name": "Red river",
 		"shape": "strands",
 		"seed": 890474,
 		"size": 1.34,

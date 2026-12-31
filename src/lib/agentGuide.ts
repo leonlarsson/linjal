@@ -123,7 +123,7 @@ export const EXAMPLE_GRADIENT = {
 	v: 1,
 	width: 1920,
 	height: 1200,
-	shape: "silk",
+	shape: "drape",
 	seed: 7,
 	colors: [
 		{ id: "a", color: "#07060f", at: 0 },
