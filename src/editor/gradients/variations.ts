@@ -1,6 +1,6 @@
 import { colorAt } from "#/doc/gradients/gradientRamp";
 import type { TGradient, TGradientEffect } from "#/doc/gradients/gradientSchema";
-import { GRADIENT_SHAPE_LIST, gradientShapeOf } from "#/doc/gradients/gradientShapes";
+import { gradientShapeOf, SMOOTH_SHAPES } from "#/doc/gradients/gradientShapes";
 import { freeIdIn } from "#/doc/patterns/settings/items";
 import { mixColors } from "#/lib/color";
 import {
@@ -96,7 +96,7 @@ export const variationsNear = (gradient: TGradient, seed: number): IVariation[] 
 /** Those farther off: half keep its shape and half its colors, and the rest is thrown anew. */
 export const variationsFar = (gradient: TGradient, seed: number): IVariation[] => {
 	const chance = seededRandom(seed);
-	const others = GRADIENT_SHAPE_LIST.filter(({ id }) => id !== gradient.shape);
+	const others = SMOOTH_SHAPES.filter(({ id }) => id !== gradient.shape);
 
 	return Array.from({ length: VARIATION_COUNT }, (_, i) => {
 		const next = Math.floor(chance() * 1e6);

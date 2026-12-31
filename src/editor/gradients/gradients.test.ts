@@ -21,7 +21,7 @@ import {
 	MOST_LAMPS,
 	type TGradient,
 } from "#/doc/gradients/gradientSchema";
-import { GRADIENT_SHAPE_LIST } from "#/doc/gradients/gradientShapes";
+import { GRADIENT_SHAPE_LIST, gradientShapeOf } from "#/doc/gradients/gradientShapes";
 import { spotsOf } from "#/doc/gradients/gradientSpots";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { EXAMPLE_GRADIENT } from "#/lib/agentGuide";
@@ -51,7 +51,13 @@ import { lampsOf, withAnotherLamp, withLamp, withoutLamp } from "./lamps";
 import { inPlaceOf, loopThrough, rowOf, withAnother, withInHand, withoutInHand } from "./loop";
 import { broughtFrom, patternInColorsOf, patternSettingsOf } from "./patternOfGradient";
 import { PICKED_THROWS } from "./pickedThrows";
-import { nameOfGradient, READY_GRADIENTS, readyAsItCame, readyIn } from "./readyGradients";
+import {
+	nameOfGradient,
+	READY_GRADIENTS,
+	readyAsItCame,
+	readyIn,
+	SMOOTH_GRADIENTS,
+} from "./readyGradients";
 import { READY_LOOPS } from "./readyLoops";
 import {
 	drawnOn,
@@ -117,6 +123,18 @@ describe("ready-made gradients", () => {
 		expect(HERO_GRADIENTS.filter((id) => !existsSync(`public/gradients/hero/${id}.webp`))).toEqual(
 			[],
 		);
+	});
+
+	it("lead with flowing color, and so do the start page and Randomize", () => {
+		const smooth = SMOOTH_GRADIENTS.map(({ id }) => id);
+		expect(READY_GRADIENTS.slice(0, smooth.length).map(({ id }) => id)).toEqual(smooth);
+		expect([...HERO_GRADIENTS, ...WALL_GRADIENTS].filter((id) => !smooth.includes(id))).toEqual([]);
+
+		for (let seed = 0; seed < 200; seed++) {
+			const { shape, effects } = anotherGradient(drape, seed);
+			expect(gradientShapeOf(shape).isExtra, shape).toBeUndefined();
+			expect(effects.map(({ kind }) => kind)).not.toContain("pattern");
+		}
 	});
 
 	it("show every shape there is", () => {

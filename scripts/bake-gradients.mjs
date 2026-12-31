@@ -14,11 +14,11 @@ const wanted = process.argv.slice(2);
 
 /** Which are in the link preview, from its top left. */
 const IN_PREVIEW = [
-	"dahlia",
+	"rose-quartz",
 	"curtain-call",
-	"bath-time",
+	"cold-tap",
 	"tin-foil",
-	"spiral-stairs",
+	"lilac-hills",
 	"green-lights",
 	"koi-pond",
 	"hot-wire",

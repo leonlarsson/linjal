@@ -45,8 +45,15 @@ export const ReadyShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 	const link = gradientToLink(gradient);
 	const isSaved = saved.some((one) => one.link === link);
 	const group = READY_GROUPS.find(({ id }) => id === tab);
-	const gradients = group ? READY_GRADIENTS.filter((one) => group.has(one.gradient)) : [];
-	const loops = tab === "all" || tab === "loops" ? READY_LOOPS : [];
+	const gradients = group ? READY_GRADIENTS.filter(group.has) : [];
+	const loops = {
+		all: READY_LOOPS,
+		loops: READY_LOOPS,
+		extras: READY_LOOPS.filter(({ isExtra }) => isExtra),
+		ribbons: [],
+		trails: [],
+		saved: [],
+	}[tab];
 	const found = {
 		gradients: foundBy(gradients, wordsOfReady, query),
 		loops: foundBy(loops, (one) => wordsOfGradient(one.name, one.gradient), query),

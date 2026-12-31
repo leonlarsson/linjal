@@ -4,24 +4,25 @@ import { gradientShapeOf } from "#/doc/gradients/gradientShapes";
 import { colorWordsOf } from "#/lib/colorWords";
 import { matchesFilter } from "#/lib/matchesFilter";
 
+import { GRADIENT_PATTERNS } from "./gradientPatterns";
 import { type IReadyGradient, READY_GRADIENTS } from "./readyGradients";
 import TONES from "./readyTones.json";
 
 const hasEffect = ({ effects }: TGradient, wanted: TGradientEffectKind) =>
 	effects.some(({ kind }) => kind === wanted);
 
-export type TReadyGroup = "all" | "ribbons" | "trails" | "patterns";
+export type TReadyGroup = "all" | "ribbons" | "trails" | "extras";
 
 /** What the ready-made ones can be narrowed down to, besides a shape. */
 export const READY_GROUPS: {
 	id: TReadyGroup;
 	name: string;
-	has: (gradient: TGradient) => boolean;
+	has: (ready: IReadyGradient) => boolean;
 }[] = [
 	{ id: "all", name: "All", has: () => true },
-	{ id: "ribbons", name: "Ribbons", has: ({ ribbons }) => ribbons.length > 0 },
-	{ id: "trails", name: "Trails", has: (gradient) => hasEffect(gradient, "trails") },
-	{ id: "patterns", name: "Patterns", has: (gradient) => hasEffect(gradient, "pattern") },
+	{ id: "ribbons", name: "Ribbons", has: ({ gradient }) => gradient.ribbons.length > 0 },
+	{ id: "trails", name: "Trails", has: ({ gradient }) => hasEffect(gradient, "trails") },
+	{ id: "extras", name: "Extras", has: ({ isExtra }) => isExtra },
 ];
 
 /** Everything a search finds a gradient by: its name, its shape, what lies over it and its colors. */
@@ -33,8 +34,11 @@ export const wordsOfGradient = (name: string, gradient: TGradient) => {
 		gradientShapeOf(gradient.shape).name,
 		// Said of what's in it, and not of how the whole of it looks.
 		gradientShapeOf(gradient.shape).line.replace(/\b(light|dark)\b/gi, ""),
-		...READY_GROUPS.slice(1).flatMap((group) => (group.has(gradient) ? [group.name] : [])),
-		...gradient.effects.map(({ kind }) => gradientEffectOf(kind).name),
+		gradient.ribbons.length > 0 && "ribbons",
+		...gradient.effects.flatMap(({ kind, pattern }) => [
+			gradientEffectOf(kind).name,
+			GRADIENT_PATTERNS.find(({ id }) => id === pattern)?.name,
+		]),
 		...gradient.ribbons.map(({ text }) => text),
 		...colorWordsOf(colors),
 		gradient.others.length > 0 && "loop",

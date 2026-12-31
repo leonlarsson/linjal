@@ -45,20 +45,20 @@ test("the start page is there without scripts, and each gradient on it opens in 
 }) => {
 	const html = await (await request.get("/gradients")).text();
 	expect(html).toContain('<link rel="canonical" href="https://linjal.app/gradients"/>');
-	expect(html).toContain("/gradients/dahlia.webp");
+	expect(html).toContain("/gradients/curtain-call.webp");
 	expect((await request.get("/og-gradients.jpg")).ok()).toBe(true);
 
 	await page.goto("/gradients");
 	// A page the server sends is there before a press on it is heard.
 	await expect(async () => {
-		await page.getByRole("button", { name: "Petals", exact: true }).click();
+		await page.getByRole("button", { name: "Orbit", exact: true }).click();
 		await expect(page.getByRole("link", { name: /Opera curtain/ })).toHaveCount(0, {
 			timeout: 500,
 		});
 	}).toPass();
-	await page.getByRole("link", { name: /Dahlia/ }).click();
+	await page.getByRole("link", { name: /Low orbit/ }).click();
 	await expect(page).toHaveURL(/\/gradients\/editor/);
-	await expect(page.getByRole("button", { name: "Dahlia" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Low orbit" })).toBeVisible();
 	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
 	await expect(page.getByRole("button", { name: "Copy link" })).toBeEnabled({
 		enabled: GRADIENTS_CAN_BE_SHARED,

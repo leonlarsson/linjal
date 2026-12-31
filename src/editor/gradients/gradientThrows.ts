@@ -6,14 +6,13 @@ import {
 	type TGradientLamp,
 	type TGradientShape,
 } from "#/doc/gradients/gradientSchema";
-import { GRADIENT_SHAPE_LIST, gradientShapeOf } from "#/doc/gradients/gradientShapes";
+import { gradientShapeOf, SMOOTH_SHAPES } from "#/doc/gradients/gradientShapes";
 import { placeIn } from "#/doc/gradients/gradientUnits";
-import type { TPatternKind } from "#/doc/patterns/kinds/kindTypes";
 import { clamp, lerp, round, seededRandom, type TChance } from "#/lib/math";
 import { newSeed } from "#/lib/newSeed";
 
 import { withEffect } from "./effects";
-import { marbledBy, stirredBy } from "./marbling";
+import { stirredBy } from "./marbling";
 import { PICKED_THROWS } from "./pickedThrows";
 import { thrownRibbons } from "./ribbonThrows";
 
@@ -149,27 +148,6 @@ const twoLamps = (chance: TChance): TGradientLamp[] => {
 	];
 };
 
-/** Patterns of large pieces: one of fine lines hides the gradient more than it shows it. */
-const PATTERNS: TPatternKind[] = [
-	"hexagons",
-	"shards",
-	"penrose",
-	"cubes",
-	"triangles",
-	"splinters",
-	"waves",
-	"quilt",
-	"peaks",
-	"squares",
-	"rays",
-	"chevrons",
-	"scales",
-	"stripes",
-	"cells",
-	"isometricCity",
-	"circuitBoard",
-];
-
 interface IExtra {
 	/** The shapes it's good on. */
 	on: TGradientShape[];
@@ -194,19 +172,6 @@ const ofGlass = (chance: TChance) => ({
 
 /** What a new one can have over it, at the most one of them. */
 const EXTRAS: IExtra[] = [
-	// Combed or dropped into: what has lines of its own would only be mud.
-	{
-		on: ["fade", "mesh"],
-		often: 1,
-		add: (gradient, chance) =>
-			withBends(
-				gradient,
-				marbledBy(
-					chance,
-					gradient.colors.map(({ at }) => at),
-				),
-			),
-	},
 	{
 		on: ["fade", "mesh", "ink", "shore"],
 		often: 1,
@@ -229,22 +194,7 @@ const EXTRAS: IExtra[] = [
 		add: (gradient, chance) => withEffect(gradient, "flutes", ofGlass(chance)),
 	},
 	{
-		on: ["fade", "ember", "orbit", "mercury"],
-		often: 0.4,
-		add: (gradient, chance) => withEffect(gradient, "rings", ofGlass(chance)),
-	},
-	{
-		on: ["fade", "mesh", "ember", "ink", "drape", "mercury", "haze", "strands"],
-		often: 1,
-		add: (gradient, chance) =>
-			withEffect(gradient, "pattern", {
-				pattern: oneOf(PATTERNS, chance),
-				amount: round(lerp(0.4, 0.9, chance()), 2),
-				size: round(lerp(0.4, 0.8, chance()), 2),
-			}),
-	},
-	{
-		on: ["orbit", "bubbles", "beams", "strands", "ember"],
+		on: ["orbit", "beams", "strands", "ember"],
 		often: 0.6,
 		add: (gradient, chance) =>
 			withEffect({ ...gradient, sway: round(lerp(0.5, 1, chance()), 2) }, "trails", {
@@ -253,7 +203,7 @@ const EXTRAS: IExtra[] = [
 			}),
 	},
 	{
-		on: ["mercury", "crystal", "petals", "shell", "pearls", "pleats", "relief", "drape", "dunes"],
+		on: ["mercury", "pleats", "drape", "dunes"],
 		often: 0.9,
 		add: (gradient, chance) =>
 			withEffect(gradient, "lamps", {
@@ -264,7 +214,7 @@ const EXTRAS: IExtra[] = [
 	},
 	// Seen from straight on it's as it was.
 	{
-		on: GRADIENT_SHAPE_LIST.map(({ id }) => id).filter((id) => !SOFT.includes(id)),
+		on: SMOOTH_SHAPES.map(({ id }) => id).filter((id) => !SOFT.includes(id)),
 		often: 2,
 		add: (gradient, chance) =>
 			withEffect(gradient, "depth", { amount: round(lerp(0.35, 0.7, chance()), 2) }),
@@ -296,7 +246,7 @@ export const anotherGradient = (
 	seed = newSeed(),
 ): TGradient => {
 	const chance = seededRandom(seed);
-	const others = GRADIENT_SHAPE_LIST.map(({ id }) => id).filter((id) => id !== last);
+	const others = SMOOTH_SHAPES.map(({ id }) => id).filter((id) => id !== last);
 	const first = oneOf(others, chance);
 	const shape = SOFT.includes(first) && chance() < SELDOM ? oneOf(others, chance) : first;
 	const zoom =

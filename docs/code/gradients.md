@@ -239,6 +239,9 @@ Every ready-made gradient (`readyGradients.json`) has an address, `/gradients/ed
 
 Where: `editor/gradients/readyFound.ts`, `ui/gradients/shelves/ReadyShelf.tsx`, `ui/gradients/home/ReadyWall.tsx`.
 
+Flowing color is what the gradients are about, so that's all the start page shows (`SMOOTH_GRADIENTS`, `SMOOTH_LOOPS`).
+Flowers, spirals, bubbles, cut stones and whatever is seen through a pattern, such as the city scenes, are extras (`isExtra`): the editor has them after the others and under a tab of their own.
+
 A gradient is a shape with its colors and everything set on it; the shape is only what it's drawn as.
 The name in the editor opens the gradients, and Shape changes the shape of the one in hand.
 They're found by name, shape, color, what lies over them, and by dark, light or vivid.
@@ -252,6 +255,7 @@ Every one of them should be worth keeping, so little is left to chance alone:
 - **How a shape is arranged** is one of twenty or so picked by eye, each kept as the seed its settings are thrown from. A change to what a shape is thrown with makes others of them, which are then picked anew.
 - **Its colors** run through several hues. A set of one hue (`isPlain`) only comes on shapes with enough to see without, and a pale one only where it's still a picture.
 - **At most one thing lies over it** (`EXTRAS`), each only on the shapes it's good on.
+- **It's always flowing color**: never a shape that's an extra, and never a pattern.
 
 After a change to any of these, look at a few dozen, wide and tall.
 Shuffle is another matter: it keeps every setting, and only the seed is new.
@@ -303,7 +307,7 @@ It can be stirred right there, by the very stage the editor has (`isBare`).
 Nothing moves until someone stirs it or presses Play, which goes on through a few that suit it in one loop.
 A hand on it stirs all of those at once (`loopOf` of the stage), so it plays on meanwhile, and what was stirred stays.
 The loop is only how it's played: a step to undo holds the one gradient.
-The examples under it lead with flowing light, and the first of them fill a few rows until all are asked for.
+The examples under it are those of flowing color, and the first of them fill a few rows until all are asked for.
 Some are as large as four (`WALL_GRADIENTS`), and have a larger picture for that.
 
 ## Exports

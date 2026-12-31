@@ -16,6 +16,11 @@ describe("searching the ready-made gradients", () => {
 		expect(found("nothing like it")).toEqual([]);
 	});
 
+	it("finds a pattern over one by its name, and the extras by theirs", () => {
+		expect(found("city").every(({ isExtra }) => isExtra)).toBe(true);
+		expect(found("city").map(({ id }) => id)).toContain("model-village");
+	});
+
 	it("knows of no tone of one that isn't there", () => {
 		const ids = new Set(READY_GRADIENTS.map(({ id }) => id));
 		expect(

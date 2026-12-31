@@ -12,14 +12,11 @@ const HEROES: Record<string, string> = {
 	"grape-soda": "lilac-hills rice-terraces custard",
 	incense: "last-match amber electric-eel",
 	"tin-foil": "champagne-foil foundry honey",
-	dahlia: "succulent pom-pom gentian",
 	"hot-wire": "neon-sign blue-flame glowworm",
 	"evening-dress": "swirling-skirt forest-scarf candlelight",
 	"koi-pond": "violet-syrup rose-quartz green-marble",
-	"spiral-stairs": "lilac-drapes rice-terraces baltic",
 	"jump-leads": "blue-flame neon-sign fiber-optic",
 	maypole: "laundry-day windsock kite-tail",
-	"bath-time": "cream-soda pop green-tea",
 };
 
 /** Each has a large picture of its own. */
@@ -31,12 +28,10 @@ export const WALL_GRADIENTS = [
 	"green-lights",
 	"tin-foil",
 	"koi-pond",
-	"spiral-stairs",
 	"maypole",
 	"evening-dress",
 	"neon-sign",
 	"champagne-foil",
-	"succulent",
 	"lilac-drapes",
 	"foundry",
 	"incense",
@@ -50,9 +45,6 @@ export const WALL_GRADIENTS = [
 	"hot-toffee",
 	"sugar-paper",
 	"cold-plasma",
-	"glass-bells",
-	"bath-time",
-	"night-wind",
 ];
 
 export const anyHero = (not?: string) => {
