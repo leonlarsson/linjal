@@ -56,9 +56,13 @@ void main() {
 	light *= 1.0 - 0.75 * pale;
 	float isLight = smoothstep(0.45, 0.85, sqrt(max(lightness(c), 0.0)));
 	c = mix(c, c * c, min(pale * isLight * rays.x * 1.5 * (1.0 - shaft), 1.0));
-	// As it fades it goes down through the gradient's own colors, not to gray.
+	// As it fades it goes down through the gradient's own colors, not to gray, and it's never its palest one.
 	float much = sqrt(max(lightness(light), 0.0));
-	vec3 own = toneAt(0.12 + 1.15 * much) * smoothstep(0.0, 0.25, much);
+	vec3 own = toneAt(min(0.12 + 1.15 * much, 0.84)) * smoothstep(0.0, 0.25, much);
 	light = mix(light * 1.6, own, 0.65) * rays.x * 1.7;
-	color = vec4(c + light * (1.0 - 0.85 * clamp(c, 0.0, 1.0)), 1.0);
+	// It rises toward the gradient's own pale color, not to white, and what was lighter before stays so.
+	float most = max(lightness(toneAt(0.9)), 0.02);
+	float share = max(lightness(light) / most, 0.0001);
+	light *= 0.9 * (1.0 - exp(-share / 0.9)) / share;
+	color = vec4(min(c + light * max(1.0 - lightness(c) / most, 0.0), max(c, 1.0)), 1.0);
 }`;
