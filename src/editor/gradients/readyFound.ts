@@ -28,7 +28,7 @@ const LOOKS: {
 	{ id: "metal", name: "Metal", word: "Metal", shapes: ["mercury", "gleam"] },
 	{ id: "paint", name: "Paint", word: "Liquid", shapes: ["ink"] },
 	{ id: "soft", name: "Soft", word: "Soft", shapes: ["mesh", "bloom", "fade"] },
-	{ id: "glow", name: "Glow", word: "Glowing", shapes: ["ember", "smoke", "ring"] },
+	{ id: "glow", name: "Glow", word: "Glowing", shapes: ["ember", "smoke", "ring", "cocoon"] },
 	{ id: "streaks", name: "Streaks", word: "Motion blur", effects: ["streaks"] },
 	{
 		id: "sky",

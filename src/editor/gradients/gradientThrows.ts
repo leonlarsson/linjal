@@ -51,11 +51,19 @@ const CARRIES_PLAIN: TGradientShape[] = [
 	"whirl",
 	"globe",
 	"cellophane",
+	"cocoon",
 ];
 /** How often those are in one hue. */
 const PLAIN = 0.2;
 /** Those that are still a picture in colors that never get dark. */
-const CARRIES_PALE: TGradientShape[] = ["pearls", "dunes", "sheets", "nacre", "cellophane"];
+const CARRIES_PALE: TGradientShape[] = [
+	"pearls",
+	"dunes",
+	"sheets",
+	"nacre",
+	"cellophane",
+	"cocoon",
+];
 /** Any color can lie beside any other in these, and the darkest beside the lightest is a gray smudge. */
 const WITHOUT_DARKEST: TGradientShape[] = ["mesh", "bloom"];
 /** Colors that go from blue straight to red, and the shapes that are only blotches in them. */
@@ -80,6 +88,7 @@ const SHINES: TGradientShape[] = [
 	"gleam",
 	"whirl",
 	"cellophane",
+	"cocoon",
 ];
 const RAINBOW = 0.15;
 /** Soft ones, which are more of a picture with something over them. */

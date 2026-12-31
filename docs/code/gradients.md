@@ -287,6 +287,14 @@ A letter is the places a pen goes through, from the one before it to the next, s
 Capitals are written as small letters, accents stand over their letter, and a sign it doesn't know is a space.
 Another letter is another entry of `LETTERS`: look at it between others, thick and thin, before it's kept.
 
+### Cocoon
+
+Where: `render/gradients/shapes/cocoon.ts`.
+
+Up to five large round bodies, from the farthest to the nearest, each laid over those before it (Count says how many).
+A body has its own light, that comes from about the same side for all of them: its edge is sharp there, with light gathered inside it, and goes off into nothing on the other side.
+All lie in one plane that's bent a little, and each sways by itself.
+
 ### Another shape
 
 1. Add its id at the end of `GRADIENT_SHAPES`, and its entry to `GRADIENT_SHAPE_LIST`.

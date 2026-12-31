@@ -9,6 +9,7 @@ import { BUBBLES } from "./bubbles";
 import { CARAFE } from "./carafe";
 import { CELLOPHANE } from "./cellophane";
 import { CLOUDS } from "./clouds";
+import { COCOON } from "./cocoon";
 import { COMMON, MAIN } from "./common";
 import { CORDS } from "./cords";
 import { CRYSTAL } from "./crystal";
@@ -86,6 +87,7 @@ const SHAPES: Record<TGradientShape, string> = {
 	whirl: WHIRL,
 	globe: GLOBE,
 	cellophane: CELLOPHANE,
+	cocoon: COCOON,
 };
 
 /** What stays in its place as a shape zooms, for one that has no middle of its own. */

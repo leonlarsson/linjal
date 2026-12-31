@@ -46,6 +46,7 @@ const CHARACTERS: Partial<Record<TGradientShape, ICharacter>> = {
 	carafe: character(0.4, 0.51, 34, "glass"),
 	clouds: character(0.45, 0.29, 32, "layers"),
 	ring: character(0.45, 0.13, 28, "round"),
+	cocoon: character(0.45, 0.34, 32, "layers"),
 	dunes: character(0.45, 0.54, 36, "layers"),
 	sheets: character(0.45, 0.26, 36, "layers"),
 	aurora: character(0.5, 0.28, 38, "lines"),

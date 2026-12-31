@@ -556,6 +556,22 @@ export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
 		names: { softness: "Blur", folds: "Bend", detail: "Count", light: "Shine" },
 	},
 	{
+		id: "cocoon",
+		name: "Cocoon",
+		line: "Round bodies lit from within",
+		throws: {
+			size: [0.7, 1.5],
+			turn: [-180, 180],
+			softness: [0.15, 0.85],
+			folds: [0.2, 0.9],
+			detail: [0.1, 0.8],
+			light: [0.5, 0.95],
+			grain: [0.02, 0.12],
+		},
+		suits: ["deep", "full", "pale"],
+		names: { folds: "Bend", detail: "Count", light: "Glow" },
+	},
+	{
 		id: "crystal",
 		name: "Crystal",
 		isExtra: true,

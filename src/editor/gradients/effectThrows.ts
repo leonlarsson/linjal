@@ -47,6 +47,7 @@ export const THROWN_EFFECTS: IThrownEffect[] = [
 			"plume",
 			"sunburst",
 			"nacre",
+			"cocoon",
 		],
 		often: 0.7,
 		thrown: (chance, [wide, high]) => {
@@ -79,6 +80,7 @@ export const THROWN_EFFECTS: IThrownEffect[] = [
 			"ink",
 			"fade",
 			"shore",
+			"cocoon",
 		],
 		often: 0.5,
 		thrown: (chance) => ({
@@ -89,7 +91,19 @@ export const THROWN_EFFECTS: IThrownEffect[] = [
 	},
 	{
 		kind: "strayLight",
-		on: ["orbit", "ember", "beams", "cords", "echo", "pool", "clouds", "ring", "pleats", "strands"],
+		on: [
+			"orbit",
+			"ember",
+			"beams",
+			"cords",
+			"echo",
+			"pool",
+			"clouds",
+			"ring",
+			"pleats",
+			"strands",
+			"cocoon",
+		],
 		often: 0.5,
 		thrown: (chance) => ({
 			amount: between(chance, 0.5, 0.85),
