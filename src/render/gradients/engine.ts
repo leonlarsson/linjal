@@ -14,6 +14,7 @@ import { drawingsAt, type IDrawn } from "./drawings";
 import { createLayers, type ILayerPrograms } from "./layers";
 import { createMeetings, type IPicture, sizeOf } from "./meeting";
 import { createNoise } from "./noise";
+import { overOf, oversOf } from "./over";
 import { createPatternCells } from "./patternCells";
 import { createPrograms, finishFor, type IReadyProgram, partsFor, type TPart } from "./programs";
 import { mixIn, takeProgram } from "./tell";
@@ -293,9 +294,16 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 	};
 	const drawFinish = (
 		gradient: TGradient,
-		{ width, height, time = 0, gaze = gazeAt(time), isWide = false }: IGradientView,
+		{
+			width,
+			height,
+			time = 0,
+			gaze = gazeAt(time),
+			isWide = false,
+			buildsUp = false,
+		}: IGradientView,
 		program: IReadyProgram,
-		{ ribbons, near, lamps }: ILayerPrograms,
+		{ ribbons, near, lamps, overs }: ILayerPrograms,
 		laid: IRibbonsNow,
 		steps: Float32Array<ArrayBuffer>,
 		before: IPicture | null,
@@ -304,7 +312,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		const { layers, buffer, scene } = partsNow();
 		const [wide, high] = sizeOf(scene);
 		const size = { width: wide, height: high };
-		// What has ribbons over it, or is lit, has both of them in it already.
+		// What has ribbons over it, is lit or has an effect of its own drawn has both of them in it already.
 		let arrived = come;
 		bindPictures(before, needsBlur(gradient));
 
@@ -321,6 +329,13 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 
 		if (lamps) {
 			layers.lightUp(lamps, buffer, { gradient, size, time, arrived });
+			arrived = 1;
+		}
+
+		if (overs.length > 0) {
+			// While a film shows how it was made, nothing moves but what's done to it.
+			const at = buildsUp ? 0 : time;
+			layers.layOver(overs, buffer, { gradient, size: { width, height }, time: at, arrived });
 			arrived = 1;
 		}
 
@@ -370,6 +385,12 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				programOf(finishFor({ ...now, others: [] }), false);
 			const near = hasDepth(now) ? programOf("near", waits) : null;
 			const lamps = isLit(now) ? programOf("lamps", waits) : null;
+			const overs = oversOf(now).flatMap((over) => {
+				const whole = programOf(`over+${over}`, waits);
+				const small = overOf(over).small ? programOf(`small+${over}`, waits) : null;
+
+				return whole && (small || !overOf(over).small) ? [{ whole, small }] : [];
+			});
 			const laid = ribbonsAt(gradient, time, ribbonsCome ? arrived : 1, view.buildsUp);
 			const ribbons = laid.ribbons.length > 0 ? programOf("ribbons", waits) : null;
 			const added = trail > 0 ? programOf("trail", waits) : null;
@@ -385,6 +406,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				!finish ||
 				(hasDepth(now) && !near) ||
 				(isLit(now) && !lamps) ||
+				overs.length < oversOf(now).length ||
 				(laid.ribbons.length > 0 && !ribbons) ||
 				(trail > 0 && !(added && trailed)) ||
 				(hasMet && !meet) ||
@@ -542,7 +564,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				now,
 				{ ...view, width, height },
 				finish,
-				{ ribbons, near, lamps },
+				{ ribbons, near, lamps, overs },
 				laid,
 				ribbons ? stepsOf(time, shown.moment) : new Float32Array(),
 				isLeaving ? (isBetween ? leaving : before) : null,

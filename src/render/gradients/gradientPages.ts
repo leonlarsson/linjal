@@ -22,9 +22,10 @@ import { LAMPS } from "./lampShader";
 import { LATTICE_SIDE } from "./lattice";
 import { MEET } from "./meetShader";
 import { NEAR } from "./nearShader";
+import { OVER_KINDS, overOf, oversOf } from "./over";
 import { packedPatternMap } from "./patternMaps";
 import { type IPlayedGradient, playPage } from "./playPage";
-import { MEETING_PARTS, PLAY_PAGE_PARTS, RIBBON_PARTS } from "./playPageParts";
+import { MEETING_PARTS, OVER_PAGE_PARTS, PLAY_PAGE_PARTS, RIBBON_PARTS } from "./playPageParts";
 import { RIBBON_CLOTH, RIBBON_PIECES } from "./ribbonShader";
 import { shaderOf } from "./shapes";
 import { COVER } from "./shapes/common";
@@ -128,6 +129,7 @@ export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptio
 	const parts = finishPartsOf(gradient);
 	const hasSecond = all.some(({ moreShapes }) => moreShapes.length > 0);
 	const hasRibbons = all.some(({ ribbons }) => ribbons.length > 0);
+	const overs = OVER_KINDS.filter((kind) => all.some((one) => oversOf(one).includes(kind)));
 	const maps = await Promise.all(all.map((one) => packedPatternMap(one, MAP_ALONG)));
 	const played: IPlayedGradient = {
 		day: gradient.followsDay
@@ -153,6 +155,11 @@ export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptio
 		trails: all.some((one) => trailOf(one) > 0) ? [TRAIL, TRAILED] : null,
 		meet: hasSecond ? MEET : null,
 		ribbons: hasRibbons ? [RIBBON_PIECES, RIBBON_CLOTH] : null,
+		overs: overs.map((kind) => {
+			const { whole, small = null } = overOf(kind);
+
+			return { kind, whole, small };
+		}),
 		all: all.map((one, i) => ({
 			shape: shapes.indexOf(one.shape),
 			seed: one.seed,
@@ -178,6 +185,7 @@ export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptio
 		written(PLAY_PAGE_PARTS),
 		...(hasSecond ? [`meetings: { ${written(MEETING_PARTS)} }`] : []),
 		...(hasRibbons ? [`ribbons: { ${written(RIBBON_PARTS)} }`] : []),
+		...(overs.length > 0 ? [`overs: { ${written(OVER_PAGE_PARTS)} }`] : []),
 	];
 
 	return `<canvas style="display: block; width: 100%; height: 100%"></canvas>

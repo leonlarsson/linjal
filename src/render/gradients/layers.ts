@@ -13,6 +13,7 @@ import { strokesOf } from "#/doc/gradients/gradientWords";
 import { TAU } from "#/lib/math";
 import type { ISize } from "#/lib/size";
 
+import { smallSizeOf } from "./over";
 import type { IReadyProgram } from "./programs";
 import { takeProgram } from "./tell";
 import {
@@ -28,11 +29,21 @@ const NEAR_UNIT = 7;
 const LIT_UNIT = 8;
 const PLACES_UNIT = 11;
 const LAID_UNIT = 12;
+const OVER_UNITS = [13, 14];
+const SMALL_UNIT = 15;
+
+/** An effect with a go of its own: what draws it, and the small picture that needs, if any. */
+export interface IOverPrograms {
+	whole: IReadyProgram;
+	small: IReadyProgram | null;
+}
 
 export interface ILayerPrograms {
 	ribbons: IReadyProgram | null;
 	near: IReadyProgram | null;
 	lamps: IReadyProgram | null;
+	/** Those of the effects with a go of their own, in the order they're drawn. */
+	overs: IOverPrograms[];
 }
 
 interface ILayerAsked {
@@ -55,6 +66,9 @@ export const createLayers = (
 	const near = pictureOf();
 	const lit = pictureOf();
 	let laid = pictureOf();
+	/** Each effect is drawn from the one before it, so they take turns with two. */
+	const overs = OVER_UNITS.map(pictureOf);
+	const small = { texture: textureOf(gl.LINEAR, gl.CLAMP_TO_EDGE), size: "" };
 	const places = textureOf(gl.NEAREST, gl.CLAMP_TO_EDGE);
 	/** The ribbons whose places the card has, what had been done to the picture then, and how they lie. */
 	let known: {
@@ -185,6 +199,32 @@ export const createLayers = (
 			takeProgram(gl, program, { ...toldOf(asked), lamps, lampPlaces, lampColors });
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 			goOnFrom(lit, true);
+		},
+		/** Draws what lies over the picture, each effect from what the last one made of it. */
+		layOver: (all: IOverPrograms[], buffer: WebGLFramebuffer, asked: ILayerAsked) => {
+			const uniforms = finishUniformsOf(asked.gradient);
+			const [width, height] = smallSizeOf(asked.size.width, asked.size.height);
+
+			for (const [i, over] of all.entries()) {
+				const into = i % 2;
+				const now = { ...asked, arrived: i === 0 ? asked.arrived : 1 };
+				const own = { ...uniforms, ramp: { by: "whole" as const, values: [0] } };
+
+				if (over.small) {
+					drawInto(small, SMALL_UNIT, { width, height }, buffer);
+					takeProgram(gl, over.small, { ...own, ...toldOf({ ...now, size: { width, height } }) });
+					gl.drawArrays(gl.TRIANGLES, 0, 3);
+				}
+
+				drawInto(overs[into], OVER_UNITS[into], asked.size, buffer);
+				takeProgram(gl, over.whole, {
+					...own,
+					...toldOf(now),
+					small: { by: "whole", values: [SMALL_UNIT] },
+				});
+				gl.drawArrays(gl.TRIANGLES, 0, 3);
+				goOnFrom(overs[into], true);
+			}
 		},
 	};
 };

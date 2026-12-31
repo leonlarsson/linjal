@@ -936,6 +936,43 @@ test("a lamp is moved over the picture by hand and by the keyboard, and lights i
 	await expect(lamp).toBeVisible();
 });
 
+test("what's in focus is moved, widened and turned over the picture, by hand and by the keyboard", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#neon-sign");
+	await page.getByRole("button", { name: "Effects" }).click();
+	await page.getByRole("button", { name: "Focus", exact: true }).click();
+	const focusNow = async () => (await kept(page))?.effects?.[0];
+	await expect.poll(async () => (await focusNow())?.places).toHaveLength(1);
+	const first = await focusNow();
+
+	const mark = page.getByRole("button", { name: "Focus 1 of 1" });
+	const box = await mark.boundingBox();
+	const [x, y] = [(box?.x ?? 0) + 14, (box?.y ?? 0) + 14];
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x - 200, y - 90, { steps: 4 });
+	await page.mouse.up();
+	await expect.poll(async () => (await focusNow())?.places[0].x).toBeLessThan(-0.2);
+	expect((await kept(page)).bends ?? []).toEqual([]);
+
+	const moved = await focusNow();
+	await mark.press("Shift+ArrowRight");
+	await expect
+		.poll(async () => (await focusNow())?.places[0].x)
+		.toBeCloseTo(moved.places[0].x + 0.2);
+	await mark.press("]");
+	await expect.poll(async () => (await focusNow())?.size).toBeGreaterThan(first.size);
+
+	await page.getByRole("button", { name: "Line", exact: true }).click();
+	await mark.press(",");
+	await expect.poll(async () => (await focusNow())?.angle).toBe(6);
+	await mark.press("Delete");
+	await expect(mark).toHaveCount(0);
+	await page.getByRole("button", { name: "Undo" }).click();
+	await expect(mark).toBeVisible();
+});
+
 test("a trail is the same at rest as when it was played up to that moment", async ({ page }) => {
 	await page.goto("/robots.txt");
 	const apart = await page.evaluate(async () => {

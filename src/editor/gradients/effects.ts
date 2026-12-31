@@ -1,4 +1,4 @@
-import { gradientEffectOf } from "#/doc/gradients/gradientEffects";
+import { firstPlacesOf, gradientEffectOf } from "#/doc/gradients/gradientEffects";
 import type {
 	TGradient,
 	TGradientEffect,
@@ -19,6 +19,9 @@ const madeOf = (kind: TGradientEffectKind, id: string): TGradientEffect => {
 		angle: starts.angle ?? 0,
 		pattern: "",
 		lamps: kind === "lamps" ? [anotherLamp()] : [],
+		trait: starts.trait ?? 0.5,
+		places: firstPlacesOf(kind),
+		isLine: false,
 	};
 };
 

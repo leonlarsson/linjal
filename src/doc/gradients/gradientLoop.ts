@@ -2,7 +2,13 @@ import { mixColors } from "#/lib/color";
 import { lerp, turnBetween } from "#/lib/math";
 
 import { bendSteps, rewoundShare, STEP_NUMBERS, stepsUpTo } from "./gradientBends";
-import type { TGradient, TGradientEffect, TGradientLamp, TSecondShape } from "./gradientSchema";
+import type {
+	TEffectPlace,
+	TGradient,
+	TGradientEffect,
+	TGradientLamp,
+	TSecondShape,
+} from "./gradientSchema";
 
 /** The settings halfway between two are halfway themselves. */
 const MIXED = [
@@ -119,6 +125,20 @@ const lampsBetween = (from: TGradientLamp[], to: TGradientLamp[], by: number) =>
 		};
 	});
 
+/** The same of an effect's places. */
+const placesBetween = (from: TEffectPlace[], to: TEffectPlace[], by: number) =>
+	(from.length > to.length ? from : to).map((place, i) => {
+		const a = from.at(i) ?? { ...place, strength: 0 };
+		const b = to.at(i) ?? { ...place, strength: 0 };
+
+		return {
+			...place,
+			x: lerp(a.x, b.x, by),
+			y: lerp(a.y, b.y, by),
+			strength: lerp(a.strength, b.strength, by),
+		};
+	});
+
 /** What only one of them has comes or goes little by little. */
 const effectsBetween = (from: TGradientEffect[], to: TGradientEffect[], by: number) => {
 	const isIn = (effects: TGradientEffect[], { kind }: TGradientEffect) =>
@@ -127,8 +147,10 @@ const effectsBetween = (from: TGradientEffect[], to: TGradientEffect[], by: numb
 	return [...from, ...to.filter((effect) => !isIn(from, effect))].map((effect) => {
 		const [a, b] = [isIn(from, effect), isIn(to, effect)];
 
-		// A pattern can't become another little by little: the one goes, and then the other comes.
-		if (a && b && a.kind === "pattern" && (a.pattern !== b.pattern || a.size !== b.size)) {
+		const isOther = a?.kind === "pattern" && (a.pattern !== b?.pattern || a.size !== b.size);
+
+		// A pattern can't become another little by little, nor a place a line: the one goes, and then the other comes.
+		if (a && b && (isOther || a.isLine !== b.isLine)) {
 			return by < 0.5
 				? { ...a, amount: a.amount * (1 - by * 2) }
 				: { ...b, amount: b.amount * (by * 2 - 1) };
@@ -140,6 +162,9 @@ const effectsBetween = (from: TGradientEffect[], to: TGradientEffect[], by: numb
 			size: lerp((a ?? effect).size, (b ?? effect).size, by),
 			angle: turnedTo((a ?? effect).angle, (b ?? effect).angle, by),
 			lamps: lampsBetween(a?.lamps ?? [], b?.lamps ?? [], by),
+			trait: lerp((a ?? effect).trait, (b ?? effect).trait, by),
+			// One that only comes or goes does so where it is.
+			places: placesBetween((a ?? effect).places, (b ?? effect).places, by),
 		};
 	});
 };

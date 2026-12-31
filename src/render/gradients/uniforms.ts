@@ -4,6 +4,7 @@ import {
 	GRADIENT_EFFECTS,
 	MEETINGS,
 	MOST_COLORS,
+	MOST_EFFECT_PLACES,
 	MOST_LAMPS,
 	type TGradient,
 	type TGradientRibbon,
@@ -13,6 +14,8 @@ import { spotsOf } from "#/doc/gradients/gradientSpots";
 import { letterSizeOf } from "#/doc/gradients/gradientWords";
 import { labOf } from "#/lib/color";
 import { degToRad, hashToUnit, TAU } from "#/lib/math";
+
+import { OVER_KINDS, oversOf } from "./over";
 
 /** What a shader is told, by name: how many numbers go together, and all of them. */
 export type TUniforms = Record<string, { by: 1 | 2 | 3 | 4 | "whole"; values: number[] }>;
@@ -96,7 +99,32 @@ export const ribbonUniformsOf = (
 	},
 });
 
-/** What the finish is told of one. */
+/** What effects with a go of their own are told besides: what else is set on each, and where it is. */
+const ownUniformsOf = ({ effects }: TGradient): TUniforms =>
+	Object.fromEntries(
+		OVER_KINDS.flatMap((kind) => {
+			const effect = effects.find((each) => each.kind === kind);
+			const { places = [], trait = 0, isLine = false } = effect ?? {};
+			// Those that aren't there are where the first is, so one that comes goes out from it.
+			const all = Array.from(
+				{ length: MOST_EFFECT_PLACES },
+				(_, i) => places.at(i) ?? places.at(0),
+			);
+
+			return [
+				[`${kind}Trait`, { by: 2 as const, values: [trait, isLine ? 1 : 0] }],
+				[
+					`${kind}Places`,
+					{
+						by: 3 as const,
+						values: all.flatMap((at, i) => [at?.x ?? 0, at?.y ?? 0, places.at(i)?.strength ?? 0]),
+					},
+				],
+			];
+		}),
+	);
+
+/** What the finish is told of one, and whatever comes before it. */
 export const finishUniformsOf = (gradient: TGradient): TUniforms => {
 	const hue = degToRad(gradient.hue);
 	const one = (value: number) => ({ by: 1 as const, values: [value] });
@@ -117,6 +145,7 @@ export const finishUniformsOf = (gradient: TGradient): TUniforms => {
 			}),
 		),
 		...lampUniformsOf(gradient),
+		...ownUniformsOf(gradient),
 		grain: one(gradient.grain),
 		exposure: one(gradient.exposure),
 		contrast: one(gradient.contrast),
@@ -131,6 +160,7 @@ export const finishUniformsOf = (gradient: TGradient): TUniforms => {
 export const needsBlur = (gradient: TGradient) =>
 	hasDepth(gradient) ||
 	isLit(gradient) ||
+	oversOf(gradient).length > 0 ||
 	gradient.effects.some(
 		({ kind, amount }) => (kind === "halo" || kind === "streaks") && amount > 0,
 	);

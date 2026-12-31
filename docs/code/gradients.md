@@ -203,7 +203,7 @@ Whoever asked for less motion sees it from straight on.
 
 ### Lamps
 
-Where: `render/gradients/lampShader.ts`, `editor/gradients/lamps.ts`, `ui/gradients/stage/LampMarks.tsx`.
+Where: `render/gradients/lampShader.ts`, `editor/gradients/lamps.ts`, `ui/gradients/stage/PlacedMarks.tsx`.
 
 An effect (`lamps`) that darkens the picture and lights it with up to four lamps, as if its light parts were raised.
 It's a pass of its own between the shape and the finish: what comes out is a picture of light like the one that went in.
@@ -216,6 +216,22 @@ Brighter than a screen can show gives way for all three colors at once, so a war
 Lamps are in the picture's own units and stay where they are as the gradient under them moves.
 As it plays they swing to both sides, every other one the other way, and are back where they began at the loop's start.
 On the way from one gradient of a loop to the next, each goes to where the next one has it, and with a song they flare up on the beat.
+
+### Focus, Rain, Ripples, Stray light and Rays
+
+Where: `render/gradients/over/`, `render/gradients/playPageOvers.ts`, `editor/gradients/effectPlaces.ts`, `ui/gradients/stage/PlacedMarks.tsx`.
+
+Each is a pass of its own after the lamps and before the finish, with a shader in a file of its own.
+They're drawn in the order of `OVERS`, each from what the last one made, and only those a gradient has are compiled.
+To add one, put its kind at the end of `GRADIENT_EFFECTS`, what's set on it in `gradientEffects.ts` and its shader in `OVERS`: the engine, files and web pages take it from there.
+
+A shader gets its amount, size and angle as every effect does, and besides that its `trait` (a third slider) and its `places`, by its kind's name.
+Whatever moves goes by `turn`, which is 0 at both ends of the loop, and at an amount of 0 it must leave the picture as it was.
+What's smooth but takes many looks is drawn into a small picture first (`small`): what melts away in Focus, and all of Rays.
+Light that's added takes its color from the gradient's own (`toneAt()`), so it's never gray where it fades.
+
+Places are in the picture's own units, and are moved over it by hand and by the keyboard, as lamps are.
+In a loop they go to where the next gradient has them, and each that only one of them has comes or goes by its `strength`.
 
 ### Trails
 

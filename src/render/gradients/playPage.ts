@@ -1,5 +1,6 @@
 import type { IPackedMap } from "./patternMaps";
 import type { IPlayedSecond } from "./playPageMeets";
+import type { IPlayedOver } from "./playPageOvers";
 import type { TPlayPageParts } from "./playPageParts";
 import type { IPlayedRibbons } from "./playPageRibbons";
 import type { TUniforms } from "./uniforms";
@@ -55,6 +56,8 @@ export interface IPlayedGradient {
 	meet: string | null;
 	/** What lays out the pieces of ribbons, and their cloth, for one with those. */
 	ribbons: [string, string] | null;
+	/** The effects with a go of their own, in the order they're drawn. */
+	overs: IPlayedOver[];
 	/** All the loop goes through, in turn. */
 	all: IPlayedOne[];
 }
@@ -228,7 +231,6 @@ export const playPage = (
 	use(finish);
 	tell(finish, {
 		ramp: { by: "whole", values: [0] },
-		scene: { by: "whole", values: [lamps ? litPicture : 2] },
 		before: { by: "whole", values: [5] },
 		near: { by: "whole", values: [nearMap] },
 		wide: { by: 1, values: [isWide ? 1 : 0] },
@@ -320,6 +322,11 @@ export const playPage = (
 		meet && parts.meetings
 			? parts.meetings.meets({ ...tools, side: played.side }, shapes, meet, parts.meetings)
 			: null;
+	const overs = parts.overs?.lays(
+		{ gl, use, tell, programOf, format, kind },
+		played.overs,
+		parts.overs.sizeOfSmall,
+	);
 	const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 	let size = "";
 	const sizeOf = (w: number, h: number): TUniforms => ({
@@ -635,6 +642,20 @@ export const playPage = (
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 			gl.activeTexture(gl.TEXTURE0 + litPicture);
 			gl.generateMipmap(gl.TEXTURE_2D);
+			// What lamps light has both of them in it already.
+			arrived = { ...arrived, values: [1] };
+		}
+
+		const lit = lamps ? litPicture : 2;
+		const seen = overs?.lay(
+			lit,
+			{ ...finishTold, arrived, turn: { by: 1, values: [present * Math.PI * 2] } },
+			[wide, high],
+			sizeOf,
+		);
+
+		if (seen !== undefined && seen !== lit) {
+			arrived = { ...arrived, values: [1] };
 		}
 
 		gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -651,8 +672,8 @@ export const playPage = (
 			cells: { by: "whole", values: [firstMap + mapOf] },
 			cellsSize: { by: 2, values: mapSizes[mapOf] },
 			...sizeOf(width, height),
-			// What lamps light has both of them in it already.
-			arrived: lamps ? { by: 1, values: [1] } : arrived,
+			scene: { by: "whole", values: [seen ?? lit] },
+			arrived,
 			gaze: { by: 2, values: gazeOf(present).map((value, i) => within(value + gaze[i])) },
 		});
 		gl.drawArrays(gl.TRIANGLES, 0, 3);

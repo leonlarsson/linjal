@@ -4,6 +4,7 @@ import { APP_NAME } from "#/lib/app";
 import { changedIn } from "../patterns/pictureHistory";
 import { playInHand } from "../patterns/playInHand";
 
+import { placeName } from "./effectPlaces";
 import { gradientFromLink, gradientToLink } from "./gradientLink";
 import { lampsOf } from "./lamps";
 
@@ -34,7 +35,10 @@ const listsOf = (gradient: TGradient): Record<string, { id: string }[]> => ({
 	bends: gradient.bends,
 	ribbons: gradient.ribbons,
 	lamps: lampsOf(gradient),
-	effects: gradient.effects.map(({ lamps: _lamps, ...effect }) => effect),
+	places: gradient.effects.flatMap((effect) =>
+		effect.places.map((place) => ({ ...place, id: placeName(effect, place) })),
+	),
+	effects: gradient.effects.map(({ lamps: _lamps, places: _places, ...effect }) => effect),
 });
 
 /**

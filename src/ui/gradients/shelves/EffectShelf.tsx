@@ -3,7 +3,8 @@ import { useState } from "react";
 import { GRADIENT_EFFECT_LIST } from "#/doc/gradients/gradientEffects";
 import type { TGaze } from "#/doc/gradients/gradientGaze";
 import type { TGradientEffectKind } from "#/doc/gradients/gradientSchema";
-import { withEffect, withoutEffect } from "#/editor/gradients/effects";
+import { placeName } from "#/editor/gradients/effectPlaces";
+import { effectIn, withEffect, withoutEffect } from "#/editor/gradients/effects";
 
 import { PictureTile } from "../../kit";
 import { SmallGradient } from "../SmallGradient";
@@ -50,14 +51,25 @@ export const EffectShelf = ({ gradient, onChange, lamp, onLamp }: IGradientShelf
 						name={name}
 						isPicked={isOn}
 						onPick={() => {
+							setLast(id);
+
 							// One that's on is taken in hand first, and only then away.
-							if (!isOn) {
-								onChange(withEffect(gradient, id));
-							} else if (inHand?.kind === id) {
+							if (isOn && inHand?.kind === id) {
 								onChange(withoutEffect(gradient, id));
+
+								return;
 							}
 
-							setLast(id);
+							const next = isOn ? gradient : withEffect(gradient, id);
+							const effect = effectIn(next, id);
+
+							if (!isOn) {
+								onChange(next);
+							}
+
+							if (effect && effect.places.length > 0) {
+								onLamp?.(placeName(effect, effect.places[0]));
+							}
 						}}
 					>
 						<SmallGradient

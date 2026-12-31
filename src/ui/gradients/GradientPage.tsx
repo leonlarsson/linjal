@@ -317,7 +317,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	const playKeys = [
 		onSlider(togglePlaying),
 		hotkeyWhen(
-			(target) => target instanceof Element && target.matches("[data-bend], [data-lamp]"),
+			(target) => target instanceof Element && target.matches("[data-bend], [data-placed]"),
 			togglePlaying,
 		),
 	];

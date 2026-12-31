@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { withEffect } from "#/editor/gradients/effects";
 import { withKept } from "#/editor/gradients/gradientStops";
 import { loopThrough } from "#/editor/gradients/loop";
 import { READY_GRADIENTS } from "#/editor/gradients/readyGradients";
@@ -56,5 +57,22 @@ describe("a gradient as a web page", () => {
 		for (const { ramp } of day ?? []) {
 			expect(nearestIn(ramp)).toBeLessThan(0.02);
 		}
+	});
+
+	it("has what draws an effect only where one of its loop has that, and what it needs with it", async () => {
+		const plain = readyOne("low-orbit");
+		const plainCode = await gradientCode(plain, { isStirred: false });
+		expect(playedIn(plainCode).overs).toEqual([]);
+		expect(plainCode).not.toContain("overs: { lays");
+
+		const loop = loopThrough([plain, withEffect(withEffect(plain, "rain"), "focus")]);
+		const code = await gradientCode(loop, { isStirred: false });
+		const { overs, all } = playedIn(code);
+		expect(overs.map(({ kind, small }) => [kind, small !== null])).toEqual([
+			["focus", true],
+			["rain", false],
+		]);
+		expect(code).toContain("overs: { lays");
+		expect(all[0].way[4].finish.rain[0]).toBeGreaterThan(0);
 	});
 });

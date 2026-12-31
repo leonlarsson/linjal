@@ -8,8 +8,10 @@ import { wovenOrder } from "#/doc/gradients/gradientWeave";
 
 import { formSizeOf } from "./formSize";
 import { createLattice } from "./lattice";
+import { smallSizeOf } from "./over";
 import { visitorHands } from "./playPageHands";
 import { pageMeetings } from "./playPageMeets";
+import { pageOvers } from "./playPageOvers";
 import { pageRibbons } from "./playPageRibbons";
 import { tintsOf } from "./tints";
 
@@ -46,7 +48,11 @@ export const MEETING_PARTS = {
 	formSizeOf,
 };
 
+/** What only a page with effects that have a go of their own needs besides. */
+export const OVER_PAGE_PARTS = { lays: pageOvers, sizeOfSmall: smallSizeOf };
+
 export type TPlayPageParts = typeof PLAY_PAGE_PARTS & {
 	ribbons?: typeof RIBBON_PARTS;
 	meetings?: typeof MEETING_PARTS;
+	overs?: typeof OVER_PAGE_PARTS;
 };

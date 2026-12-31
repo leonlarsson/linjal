@@ -29,7 +29,7 @@ import { createLiveGradient, type TLiveGradient } from "#/render/gradients/liveG
 import { useArrows } from "../../kit";
 
 import { BendMarks } from "./BendMarks";
-import { LampMarks } from "./LampMarks";
+import { PlacedMarks } from "./PlacedMarks";
 import { type IPictureBox, type TBendPart, useHands } from "./useHands";
 import { useTilt } from "./useTilt";
 
@@ -56,10 +56,10 @@ interface IGradientStageProps {
 	onReach: (reach: number, kind: TBendKind) => void;
 	picked: string | null;
 	onPick: (id: string | null) => void;
-	/** The lamp in hand, of those that light it. */
+	/** The lamp in hand, or the place of another effect. */
 	lamp?: string | null;
 	onLamp?: (id: string) => void;
-	/** Whether the lamps are marked also while no hand is about. */
+	/** Whether the lamps and places are marked also while no hand is about. */
 	showsLamps?: boolean;
 	isPlaying: boolean;
 	/** What a song makes of it just now, for one that moves to a song. */
@@ -248,7 +248,7 @@ export const GradientStage = ({
 	// A bend, or with the picture itself in hand the whole of it.
 	useArrows(room, {
 		name: "Stretch",
-		isMeant: ({ dataset }) => dataset.lamp === undefined,
+		isMeant: ({ dataset }) => dataset.placed === undefined,
 		onMove: (dx, dy, { target }) => {
 			const by: TVec = [dx * A_STEP, -dy * A_STEP];
 
@@ -433,7 +433,7 @@ export const GradientStage = ({
 			)}
 
 			{hasMarks && onLamp && (
-				<LampMarks
+				<PlacedMarks
 					gradient={draft ? wholeOf(draft) : whole}
 					box={box}
 					picked={lamp}

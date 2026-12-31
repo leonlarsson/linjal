@@ -165,6 +165,11 @@ export const GRADIENT_EFFECTS = [
 	"stars",
 	"pixels",
 	"dither",
+	"focus",
+	"rain",
+	"ripples",
+	"strayLight",
+	"rays",
 ] as const;
 
 export type TGradientEffectKind = (typeof GRADIENT_EFFECTS)[number];
@@ -186,6 +191,20 @@ const GradientLampSchema = z.object({
 
 export type TGradientLamp = z.output<typeof GradientLampSchema>;
 
+/** The most places one effect is at. */
+export const MOST_EFFECT_PLACES = 5;
+
+/** Where on the picture an effect is, for one that's somewhere: what's sharp, or where rings go out from. */
+const EffectPlaceSchema = z.object({
+	id: ItemIdSchema,
+	x: place.default(0),
+	y: place.default(0),
+	/** How much of it there is here: less on the way to a gradient of the loop that has it elsewhere. */
+	strength: share(1),
+});
+
+export type TEffectPlace = z.output<typeof EffectPlaceSchema>;
+
 const GradientEffectSchema = z.object({
 	id: ItemIdSchema,
 	kind: z.enum(GRADIENT_EFFECTS),
@@ -203,6 +222,11 @@ const GradientEffectSchema = z.object({
 		.default(""),
 	/** What it's lit by, for one with lamps. */
 	lamps: z.array(GradientLampSchema).max(MOST_LAMPS).refine(hasOwnIds, OWN_IDS).default([]),
+	/** What else there is to set on it: each effect says what that is (`gradientEffects.ts`). */
+	trait: share(0.5),
+	places: z.array(EffectPlaceSchema).max(MOST_EFFECT_PLACES).refine(hasOwnIds, OWN_IDS).default([]),
+	/** Whether what's sharp is all along a line through its place. */
+	isLine: z.boolean().default(false),
 });
 
 export type TGradientEffect = z.output<typeof GradientEffectSchema>;

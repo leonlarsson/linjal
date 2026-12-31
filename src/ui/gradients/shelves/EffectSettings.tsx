@@ -1,8 +1,9 @@
 import { gradientEffectOf } from "#/doc/gradients/gradientEffects";
 import type { TGradientEffect } from "#/doc/gradients/gradientSchema";
+import { withPlaceCount } from "#/editor/gradients/effectPlaces";
 import { withEffect, withoutEffect } from "#/editor/gradients/effects";
 
-import { Button, SliderField } from "../../kit";
+import { Button, SegmentedField, SliderField } from "../../kit";
 
 import type { IGradientShelfProps } from "./shelves";
 
@@ -15,6 +16,7 @@ interface IEffectSettingsProps extends IGradientShelfProps {
 /** All there is to set on one of a gradient's effects, beside the ones to choose from. */
 export const EffectSettings = ({ gradient, effect, onChange }: IEffectSettingsProps) => {
 	const about = gradientEffectOf(effect.kind);
+	const { places } = about;
 	const change = (patch: Partial<TGradientEffect>) =>
 		onChange(withEffect(gradient, effect.kind, patch));
 
@@ -32,6 +34,18 @@ export const EffectSettings = ({ gradient, effect, onChange }: IEffectSettingsPr
 					Remove
 				</Button>
 			</div>
+
+			{about.canBeLine && (
+				<SegmentedField
+					label="Shape"
+					value={effect.isLine ? "line" : "place"}
+					options={[
+						{ value: "place", label: "Round" },
+						{ value: "line", label: "Line" },
+					]}
+					onChange={(shape) => change({ isLine: shape === "line" })}
+				/>
+			)}
 
 			{about.amount !== "On" && (
 				<SliderField
@@ -64,6 +78,28 @@ export const EffectSettings = ({ gradient, effect, onChange }: IEffectSettingsPr
 					step={1}
 					suffix="°"
 					onChange={(angle) => change({ angle })}
+				/>
+			)}
+
+			{about.trait && (
+				<SliderField
+					label={about.trait}
+					value={Math.round(effect.trait * 100)}
+					min={0}
+					max={100}
+					step={1}
+					onChange={(trait) => change({ trait: trait / 100 })}
+				/>
+			)}
+
+			{places && places.most > 1 && (
+				<SliderField
+					label="Places"
+					value={effect.places.length}
+					min={1}
+					max={places.most}
+					step={1}
+					onChange={(count) => onChange(withPlaceCount(gradient, effect, count))}
 				/>
 			)}
 		</fieldset>
