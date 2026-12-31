@@ -94,7 +94,7 @@ const playedRibbons = (ribbons: TGradientRibbon[], next: TGradientRibbon[]) => {
 };
 
 const playedSecond = (gradient: TGradient, second: TSecondShape, shapes: TGradientShape[]) => {
-	const { seed, spots, spotWays, spotCount } = shapeUniformsOf(besideOwn(gradient, second));
+	const { seed, known, spots, spotWays, spotCount } = shapeUniformsOf(besideOwn(gradient, second));
 	const way = degToRad(second.turn);
 
 	return {
@@ -102,7 +102,7 @@ const playedSecond = (gradient: TGradient, second: TSecondShape, shapes: TGradie
 		seed: second.seed,
 		size: second.size,
 		heading: [Math.cos(way), Math.sin(way)] satisfies TVec,
-		own: { seed, spots, spotWays, spotCount, ...meltingOf(second) },
+		own: { seed, known, spots, spotWays, spotCount, ...meltingOf(second) },
 		meets: meetingUniformsOf(second),
 	};
 };

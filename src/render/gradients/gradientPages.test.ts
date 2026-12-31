@@ -37,6 +37,8 @@ describe("a gradient as a web page", () => {
 		const plain = await gradientCode(one, { isStirred: false });
 		const code = await gradientCode(withSecondShape(one, "mercury"), { isStirred: false });
 		expect(playedIn(code).all[0].second).toBeDefined();
+		const withPlume = await gradientCode(withSecondShape(one, "plume"), { isStirred: false });
+		expect(playedIn(withPlume).all[0].second?.own.known.values.length).toBeGreaterThan(0);
 		expect(code.length - plain.length).toBeGreaterThan(5000);
 		expect(plain).not.toContain("pageMeetings");
 	});

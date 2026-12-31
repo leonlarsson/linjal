@@ -15,7 +15,6 @@ import { labOf } from "#/lib/color";
 import { degToRad, hashToUnit, TAU } from "#/lib/math";
 
 import { OVER_KINDS, oversOf } from "./over";
-
 import { knownBy } from "./shapes";
 
 /** What a shader is told, by name: how many numbers go together, and all of them. */
