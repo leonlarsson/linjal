@@ -17,6 +17,8 @@ import { SmallGradient } from "../SmallGradient";
 
 import styles from "./ReadyWall.module.css";
 
+/** How many there are before all of them are asked for, which fill whole rows. */
+const AT_FIRST = 28;
 /** How many are in sight soon after the page is there, so they're fetched at once. */
 const FIRST = 8;
 
@@ -95,14 +97,17 @@ export const ReadyWall = () => {
 	const [choice, setChoice] = useState(CHOICES[0]);
 	const [query, setQuery] = useState("");
 	const chosen = READY_GRADIENTS.filter(({ gradient }) => choice.has(gradient));
-	const shown = foundBy(chosen, wordsOfReady, query);
+	const [isWhole, setIsWhole] = useState(false);
+	const found = foundBy(chosen, wordsOfReady, query);
+	const isCut = !isWhole && found.length === READY_GRADIENTS.length;
+	const shown = isCut ? found.slice(0, AT_FIRST) : found;
 	const isLarge = (id: string) => shown.length > 6 && WALL_GRADIENTS.includes(id);
 
 	return (
 		<section className={styles.wall} aria-labelledby="ready">
 			<div className={styles.head}>
 				<h2 id="ready" className={styles.title}>
-					Ready-made
+					Examples
 				</h2>
 
 				<span className={styles.about}>{READY_GRADIENTS.length}</span>
@@ -114,7 +119,7 @@ export const ReadyWall = () => {
 						label="Search the gradients"
 						placeholder="Name, shape or color"
 						value={query}
-						note={`${shown.length} of ${chosen.length}`}
+						note={`${found.length} of ${chosen.length}`}
 						onChange={setQuery}
 					/>
 				</div>
@@ -158,6 +163,14 @@ export const ReadyWall = () => {
 					</li>
 				))}
 			</ul>
+
+			{isCut && (
+				<div className={styles.more}>
+					<Button size="xl" variant="soft" onClick={() => setIsWhole(true)}>
+						Show all {found.length}
+					</Button>
+				</div>
+			)}
 
 			{shown.length === 0 && (
 				<NoneFound

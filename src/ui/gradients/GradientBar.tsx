@@ -118,7 +118,7 @@ export const GradientBar = ({
 
 			<div className={styles.name}>
 				<TitleButton
-					about={title === name ? "Gradient" : name}
+					about={title === name ? "Gradient" : "Example"}
 					title={title}
 					isOpen={shelf === "ready"}
 					aria-controls={shelf === "ready" ? GRADIENT_SHELF_ID : undefined}

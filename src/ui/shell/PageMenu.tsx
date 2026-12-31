@@ -145,7 +145,7 @@ export const PageMenu = ({
 					<MenuItem
 						label="Gradient editor"
 						icon={at === "/gradients/editor" ? "check" : "waves"}
-						description="Pull one into shape"
+						description="Make your own"
 						onClick={() => goToGradients("/gradients/editor")}
 					/>
 

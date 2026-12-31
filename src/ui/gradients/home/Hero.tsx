@@ -93,7 +93,11 @@ export const Hero = ({ sent, gradient, onChange }: IHeroProps) => {
 							onPick={() => {}}
 							isPlaying={isPlaying}
 							onHeld={() => gradient.others.length > 0 && setIsPlaying(false)}
-							onShown={() => setIsShown(true)}
+							onShown={() => {
+								setIsShown(true);
+								// So that Play sets off at once.
+								live.current?.prepareFor(loopOfHeroes(gradient, sent));
+							}}
 							onRefused={() => setIsRefused(true)}
 						/>
 					</div>
@@ -109,8 +113,6 @@ export const Hero = ({ sent, gradient, onChange }: IHeroProps) => {
 				<h1 id="gradients" className={styles.title}>
 					Gradients
 				</h1>
-
-				<p className={styles.about}>Drag it into shape. Export as PNG, video, GIF or a web page.</p>
 
 				<div className={styles.actions}>
 					<Button size="xl" variant="soft" icon={isPlaying ? "pause" : "play"} onClick={play}>

@@ -61,6 +61,12 @@
 	grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
+.more {
+	display: flex;
+	justify-content: center;
+	margin-top: 28px;
+}
+
 /* The next one's own room at the top is enough between two of them. */
 .wall:not(:last-child) {
 	padding-bottom: 0;

@@ -132,7 +132,7 @@ export const ReadyShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 			) : tab === "saved" ? (
 				<SavedTiles saved={found.saved} gradient={gradient} onChange={onChange} />
 			) : (
-				<fieldset className={styles.tiles} aria-label="Ready-made gradients">
+				<fieldset className={styles.tiles} aria-label="Examples">
 					{found.gradients.map((ready) => (
 						<PictureTile
 							key={ready.id}
