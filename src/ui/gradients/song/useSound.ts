@@ -1,15 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
-import type { IFollowed } from "#/doc/gradients/gradientSound";
 import { keepScreenOn } from "#/lib/keepScreenOn";
 
-import { useRoom } from "./useRoom";
+import { type IPlays, useRoom } from "./useRoom";
 import { useSong } from "./useSong";
 
-/** What the gradient moves to: a song or the room, one at a time, and how it follows that. */
-export const useSound = (isPlaying: boolean, onPlay: (plays: boolean) => void) => {
-	const [followed, setFollowed] = useState<IFollowed>({ strength: 0.7, beats: "all" });
-	const room = useRoom(isPlaying, onPlay, followed);
+/**
+ * What the gradient moves to: a song or the room, one at a time, and how it follows that.
+ * While it roams, that moves to the room instead, and a song waits.
+ */
+export const useSound = (
+	isPlaying: boolean,
+	onPlay: (plays: boolean) => void,
+	roam: IPlays & { isRoaming: boolean },
+) => {
+	const room = useRoom(roam.isRoaming ? roam : { isPlaying, onPlay });
+	const { followed, onFollow } = room;
 	// A song waits while the room is listened to, and is still there after it.
 	const song = useSong(isPlaying && !room.isInHand, onPlay, followed);
 	const isMoved = isPlaying && (room.isInHand || song.inHand !== null);
@@ -17,7 +23,7 @@ export const useSound = (isPlaying: boolean, onPlay: (plays: boolean) => void) =
 
 	return {
 		followed,
-		onFollow: setFollowed,
+		onFollow,
 		room,
 		song: {
 			...song,
@@ -26,7 +32,7 @@ export const useSound = (isPlaying: boolean, onPlay: (plays: boolean) => void) =
 				song.remove();
 			},
 		},
-		hear: room.isInHand ? room.hear : (song.hear ?? room.hear),
+		hear: roam.isRoaming ? null : room.isInHand ? room.hear : (song.hear ?? room.hear),
 		takeSong: async (file: File) => {
 			if (await song.take(file)) {
 				room.forget();

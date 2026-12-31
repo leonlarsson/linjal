@@ -1,5 +1,6 @@
 import { countInLoop, ownLookOf } from "#/doc/gradients/gradientLoop";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
+import type { IHeard } from "#/doc/gradients/gradientSound";
 import { createRoam, swaySecondsOf } from "#/editor/gradients/roaming";
 import { prefersCalm } from "#/lib/calm";
 import { clamp, lerp, smooth, TAU } from "#/lib/math";
@@ -22,6 +23,15 @@ const HURRIED_CROSSING = 1.6;
 const SETS_OFF = 0.08;
 /** How long it takes to go faster or slower on the way, in seconds. */
 const CHANGES_PACE = 0.25;
+/** How hard a beat is that a change begins on, 0 to 1, and how far from when it was due that can be, in seconds. */
+const STRONG = 0.5;
+const OFF_TIME = 3;
+/** How much of the way in a second it sets off with then, so that's seen on the beat. */
+const BEAT_RATE = 0.8;
+/** How much faster it sways to a sound: as slow as it is by itself, loud and quiet would look the same. */
+const WITH_SOUND = 2;
+/** How long it takes to go over to that and back, in seconds. */
+const TAKES_UP = 0.6;
 /** How long it takes to get going and to come to rest, in seconds. */
 const STARTS = 0.4;
 /** The least time between two frames, in ms: a faster screen shows each of them twice. */
@@ -112,6 +122,8 @@ export const createRoamPlayer = (
 	/** How fast it goes, 0 to 1: it neither starts nor stops at once. */
 	let speed = 0;
 	let swayed = firstSwayed;
+	/** How fast it sways, against how it does by itself. */
+	let pull = 1;
 	let frame = 0;
 	let last = 0;
 	let wasMoving = false;
@@ -122,6 +134,11 @@ export const createRoamPlayer = (
 	let drew: "leaving" | "scene" = "scene";
 	let drawnAt = "";
 	let isWaiting = false;
+	/** What the sound in a room makes of a gradient just now, and what it made of the last one. */
+	let hear: ((gradient: TGradient) => IHeard) | null = null;
+	let heard: IHeard | null = null;
+	/** How long ago a strong beat was heard, in seconds. */
+	let sinceBeat = Number.POSITIVE_INFINITY;
 
 	const isCrossing = () => next !== null && crossed > 0;
 	const crossingSeconds = () => Math.min(seconds * CROSSES, LONGEST_CROSSING);
@@ -158,14 +175,17 @@ export const createRoamPlayer = (
 		}
 
 		if (crossed === 0) {
-			const isTime = isPlaying && stayed >= seconds - crossingSeconds();
+			const isBeat = sinceBeat === 0;
+			const off = Math.min(seconds / 10, OFF_TIME);
+			const early = isBeat ? off : sinceBeat < off ? -off : 0;
+			const isTime = isPlaying && stayed >= seconds - crossingSeconds() - early;
 
 			if (!isReady || !(isTime || asked)) {
 				return;
 			}
 
-			crossed = asked ? SETS_OFF : 0;
-			rate = 0;
+			crossed = asked || isBeat ? SETS_OFF : 0;
+			rate = isBeat ? BEAT_RATE : 0;
 		}
 
 		const wasShown = shownNow();
@@ -194,7 +214,10 @@ export const createRoamPlayer = (
 			swaySecondsOf((next ?? now).gradient),
 			smooth(crossed),
 		);
-		swayed = (swayed + goes / sways) % 1;
+		const wanted = heard?.beat === undefined ? 1 : (heard.speed ?? 1) * WITH_SOUND;
+		pull = lerp(pull, wanted, 1 - Math.exp(-by / TAKES_UP));
+		swayed = (swayed + (goes / sways) * pull) % 1;
+		sinceBeat = (heard?.beat ?? 0) > STRONG ? 0 : sinceBeat + by;
 		stayed += goes;
 		now.age += goes;
 
@@ -221,11 +244,13 @@ export const createRoamPlayer = (
 		}
 
 		goOn(clamp(took, 1, 60) / 1000);
-		const isMoving = speed > 0 || asked !== null;
 		const by = drawnPixels(size, isSmall);
 		const [width, height] = [size.width * by, size.height * by].map(Math.round);
 		makeReady(width, height);
-		const picture = next && isCrossing() ? both(next) : lookedAt(now);
+		const quiet = next && isCrossing() ? both(next) : lookedAt(now);
+		heard = hear?.(quiet) ?? null;
+		const picture = heard?.gradient ?? quiet;
+		const isMoving = speed > 0 || asked !== null || heard?.isSettling === true;
 
 		if (isMoving || wasMoving || drawnAt !== `${width}x${height}`) {
 			looked = 0;
@@ -233,9 +258,12 @@ export const createRoamPlayer = (
 
 		drawnAt = `${width}x${height}`;
 		drew = drew === "scene" ? "leaving" : "scene";
-		// One of two shapes takes as long as two.
-		const more = [picture, ...picture.others].map(({ moreShapes }) => moreShapes.length);
-		const drawnAs = pace.now(1 + Math.max(...more));
+		// Both of the two are drawn anew while a beat may go through them, as fast as that is.
+		const inTurn = isMoving && heard?.beat === undefined;
+		const counts = [picture, ...picture.others].map(({ moreShapes }) => 1 + moreShapes.length);
+		const drawnAs = pace.now(
+			inTurn ? Math.max(...counts) : counts.reduce((sum, count) => sum + count, 0),
+		);
 		const looks = isMoving ? drawnAs.looks : Math.min(drawnAs.looks, LOOKS - looked);
 		const coming = isWaiting ? null : bringPatternMaps(picture, { width, height });
 
@@ -254,7 +282,8 @@ export const createRoamPlayer = (
 			// Half of a loop of two is the way from the one to the other.
 			time: countInLoop(picture) > 1 ? crossed / 2 : 0,
 			swayed,
-			anew: isMoving ? drew : undefined,
+			anew: inTurn ? drew : undefined,
+			swells: heard?.swells,
 			fineness: isMoving ? drawnAs.fineness : 1,
 			isQuick: isMoving,
 			isWide: isScreenWide(),
@@ -306,6 +335,11 @@ export const createRoamPlayer = (
 		/** Goes on to the next one now, also while it's paused; faster if it's on its way there. */
 		goOnNow: () => {
 			asked = crossed > 0 ? HURRIED_CROSSING : ASKED_CROSSING;
+			wake();
+		},
+		/** Moves to a sound from now on, or to none. */
+		hear: (how: ((gradient: TGradient) => IHeard) | null) => {
+			hear = how;
 			wake();
 		},
 		setSeconds: (each: number) => {

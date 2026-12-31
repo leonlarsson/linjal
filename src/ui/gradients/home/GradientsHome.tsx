@@ -16,7 +16,9 @@ import { ComeToExamples } from "../../shell/ComeToExamples";
 import { useUndoKeys } from "../../shell/useUndoKeys";
 import { FromPicture } from "../FromPicture";
 import { heroPictureOf } from "../readyPicture";
+import { RoamScreen } from "../roam/RoamScreen";
 import { ROAM_ABOUT, useRoam } from "../roam/useRoam";
+import { useRoom } from "../song/useRoom";
 import { takePicture, usePictureDrop } from "../usePictureDrop";
 
 import { GradientsShell } from "./GradientsShell";
@@ -47,14 +49,16 @@ export const GradientsHome = ({ hero, lookedFor }: IGradientsHomeProps) => {
 	const taken = (made: TGradient) => setPicture({ ...made, others: [], place: 0 });
 	const drop = usePictureDrop(gradient, taken);
 	const navigate = useNavigate();
-	const { start, roam } = useRoam((shown) => {
+	const roam = useRoam();
+	const room = useRoom(roam);
+	const openShown = (shown: TGradient) => {
 		const { innerWidth, innerHeight } = window;
 		const whole = { ...shown, ...sizeOfWindow(innerWidth, innerHeight) };
 		void navigate({
 			to: "/gradients/editor",
 			hash: readyAsItCame(shown)?.id ?? gradientToLink(whole),
 		});
-	});
+	};
 	const { shape, seed } = heroOf(hero).gradient;
 	// Another one that was thrown since, or made from a picture, plays by itself.
 	const isHero = gradient.shape === shape && gradient.seed === seed;
@@ -91,7 +95,7 @@ export const GradientsHome = ({ hero, lookedFor }: IGradientsHomeProps) => {
 							hint={ROAM_ABOUT}
 							disabled={Boolean(disabledReason)}
 							disabledReason={disabledReason}
-							onClick={() => start({ gradient })}
+							onClick={() => roam.start({ gradient })}
 						>
 							Roam
 						</Button>
@@ -112,7 +116,7 @@ export const GradientsHome = ({ hero, lookedFor }: IGradientsHomeProps) => {
 
 			<ReadyWall search={lookedFor} />
 
-			{roam}
+			<RoamScreen roam={roam} room={room} onOpen={openShown} />
 
 			{comesToExamples && <ComeToExamples isSent={isSent} />}
 		</GradientsShell>

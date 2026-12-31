@@ -1,6 +1,12 @@
 import { formatForDisplay } from "@tanstack/react-hotkeys";
 
+import type { TGradient } from "#/doc/gradients/gradientSchema";
+
 import { IconButton, LabeledSwitch, Segmented } from "../../kit";
+import { StrengthField } from "../song/FollowFields";
+import { RoomButton } from "../song/RoomButton";
+import { RoomHeard } from "../song/RoomHeard";
+import type { TRoomInHand } from "../song/useRoom";
 
 import { type IRoamChoices, STAYS } from "./roamChoices";
 
@@ -8,10 +14,14 @@ import styles from "./Roam.module.css";
 
 interface IRoamBarProps {
 	isAwake: boolean;
-	/** Something on it was pressed. */
+	/** Something on it was pressed, or had a key. */
 	onPressed: () => void;
+	onKey: () => void;
 	isPlaying: boolean;
 	isSaved: boolean;
+	/** The one that's there, whose colors the sound is shown in. */
+	shown: TGradient;
+	room: TRoomInHand;
 	choices: IRoamChoices;
 	onChoices: (choices: IRoamChoices) => void;
 	onPlay: () => void;
@@ -25,8 +35,11 @@ interface IRoamBarProps {
 export const RoamBar = ({
 	isAwake,
 	onPressed,
+	onKey,
 	isPlaying,
 	isSaved,
+	shown,
+	room,
 	choices,
 	onChoices,
 	onPlay,
@@ -41,61 +54,74 @@ export const RoamBar = ({
 		aria-label="Roam"
 		data-awake={isAwake || undefined}
 		onPointerUp={onPressed}
+		onKeyDown={onKey}
 	>
-		<span className={styles.group}>
-			<IconButton
-				icon={isPlaying ? "pause" : "play"}
-				label={isPlaying ? "Pause" : "Play"}
-				shortcut={formatForDisplay("Space")}
-				onClick={onPlay}
-			/>
+		{room.isInHand && (
+			<div className={styles.heard}>
+				<RoomHeard room={room} gradient={shown}>
+					<StrengthField followed={room.followed} onFollow={room.onFollow} />
+				</RoomHeard>
+			</div>
+		)}
 
-			<IconButton
-				icon="skipForward"
-				label="Next"
-				shortcut={formatForDisplay("ArrowRight")}
-				onClick={onNext}
-			/>
-		</span>
+		<div className={styles.row}>
+			<span className={styles.group}>
+				<IconButton
+					icon={isPlaying ? "pause" : "play"}
+					label={isPlaying ? "Pause" : "Play"}
+					shortcut={formatForDisplay("Space")}
+					onClick={onPlay}
+				/>
 
-		<span className={styles.choices}>
-			<Segmented
-				size="bar"
-				label="Each stays"
-				value={String(choices.seconds)}
-				options={STAYS.map(({ id, label }) => ({ value: id as string, label }))}
-				onChange={(id) => onChoices({ ...choices, seconds: Number(id) })}
-			/>
+				<IconButton
+					icon="skipForward"
+					label="Next"
+					shortcut={formatForDisplay("ArrowRight")}
+					onClick={onNext}
+				/>
 
-			<LabeledSwitch
-				label="Similar colors"
-				checked={choices.staysNear}
-				onChange={(staysNear) => onChoices({ ...choices, staysNear })}
-			/>
-		</span>
+				<RoomButton room={room} />
+			</span>
 
-		<span className={styles.group}>
-			<IconButton
-				icon="save"
-				label={isSaved ? "Saved" : "Save this one"}
-				shortcut={formatForDisplay("Mod+S")}
-				isDone={isSaved}
-				onClick={onSave}
-			/>
+			<span className={styles.choices}>
+				<Segmented
+					size="bar"
+					label="Each stays"
+					value={String(choices.seconds)}
+					options={STAYS.map(({ id, label }) => ({ value: id as string, label }))}
+					onChange={(id) => onChoices({ ...choices, seconds: Number(id) })}
+				/>
 
-			<IconButton
-				icon="sliders"
-				label="Open in editor"
-				shortcut={formatForDisplay("Enter")}
-				onClick={onOpen}
-			/>
+				<LabeledSwitch
+					label="Similar colors"
+					checked={choices.staysNear}
+					onChange={(staysNear) => onChoices({ ...choices, staysNear })}
+				/>
+			</span>
 
-			<IconButton
-				icon="close"
-				label="Close"
-				shortcut={formatForDisplay("Escape")}
-				onClick={onClose}
-			/>
-		</span>
+			<span className={styles.group}>
+				<IconButton
+					icon="save"
+					label={isSaved ? "Saved" : "Save this one"}
+					shortcut={formatForDisplay("Mod+S")}
+					isDone={isSaved}
+					onClick={onSave}
+				/>
+
+				<IconButton
+					icon="sliders"
+					label="Open in editor"
+					shortcut={formatForDisplay("Enter")}
+					onClick={onOpen}
+				/>
+
+				<IconButton
+					icon="close"
+					label="Close"
+					shortcut={formatForDisplay("Escape")}
+					onClick={onClose}
+				/>
+			</span>
+		</div>
 	</div>
 );

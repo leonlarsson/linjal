@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import type { IFollowed } from "#/doc/gradients/gradientSound";
@@ -20,15 +20,28 @@ const tell = (title: string, about: string) =>
 
 export type TRoomState = "away" | "asking" | "listening" | "paused";
 
+/** What moves to a room as it plays. */
+export interface IPlays {
+	isPlaying: boolean;
+	onPlay: (plays: boolean) => void;
+	/** Whether it roams: that goes on by itself once the microphone is off. */
+	isRoaming?: boolean;
+}
+
+const FIRST_FOLLOWED: IFollowed = { strength: 0.7, beats: "all" };
+
 /**
- * The room the gradient moves to, while it's in hand.
+ * The room the gradient moves to, while it's in hand, and how it's followed.
  * Its microphone is on only as it plays, and off at once when that ends or the page is out of sight.
  */
-export const useRoom = (
-	isPlaying: boolean,
-	onPlay: (plays: boolean) => void,
-	followed: IFollowed,
-) => {
+export const useRoom = (plays: IPlays) => {
+	const { isPlaying, isRoaming } = plays;
+	const [followed, setFollowed] = useState(FIRST_FOLLOWED);
+	/** What moves to it just now, for what the browser tells. */
+	const latest = useRef(plays);
+	useLayoutEffect(() => {
+		latest.current = plays;
+	});
 	const [state, setState] = useState<TRoomState>("away");
 	/** The same at once, for what's told by the browser between two drawings of the page. */
 	const now = useRef<TRoomState>("away");
@@ -40,22 +53,38 @@ export const useRoom = (
 		now.current = next;
 		setState(next);
 	};
-	/** Turns the microphone off; it's on again with Play. */
-	const rest = () => {
-		room.stop();
+	/** The microphone is off: what only plays to it stops too, and has it on again with Play. */
+	const stopped = () => {
+		const goesOn = latest.current.isRoaming && latest.current.isPlaying;
 
-		if (now.current !== "away") {
+		if (goesOn) {
+			go("away");
+		} else if (now.current !== "away") {
 			go("paused");
-			onPlay(false);
+			latest.current.onPlay(false);
 		}
 	};
 	const [room] = useState(() =>
 		createRoom(() => {
-			go("paused");
-			onPlay(false);
-			tell("The microphone is gone", "Connect it, then press Play.");
+			stopped();
+			tell(
+				"The microphone is gone",
+				now.current === "away" ? "Connect it, then listen again." : "Connect it, then press Play.",
+			);
 		}),
 	);
+	const rest = () => {
+		room.stop();
+		stopped();
+	};
+	const leave = () => {
+		room.stop();
+		go("away");
+
+		if (!latest.current.isRoaming) {
+			latest.current.onPlay(false);
+		}
+	};
 	const listen = async () => {
 		go("asking");
 		const heard = await room.listen();
@@ -64,10 +93,9 @@ export const useRoom = (
 			setWasHeard(true);
 			go("listening");
 			toastManager.close("microphone");
-			onPlay(true);
+			latest.current.onPlay(true);
 		} else if (heard !== false) {
-			go("away");
-			onPlay(false);
+			leave();
 			tell(...WHY_NOT[heard]);
 		}
 	};
@@ -79,6 +107,12 @@ export const useRoom = (
 		}
 	}, [isPlaying]);
 	useEffect(() => {
+		// It was listened to for as long as that roamed.
+		if (!isRoaming && now.current === "paused") {
+			leave();
+		}
+	}, [isRoaming]);
+	useEffect(() => {
 		const hide = () => document.hidden && rest();
 		document.addEventListener("visibilitychange", hide);
 		window.addEventListener("pagehide", rest);
@@ -89,13 +123,10 @@ export const useRoom = (
 			room.stop();
 		};
 	}, []);
-	const leave = () => {
-		room.stop();
-		go("away");
-		onPlay(false);
-	};
 
 	return {
+		followed,
+		onFollow: setFollowed,
 		state,
 		isInHand: state !== "away",
 		now: room.now,

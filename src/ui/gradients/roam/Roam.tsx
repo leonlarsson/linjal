@@ -9,39 +9,35 @@ import { saveGradient, useSavedGradients } from "#/editor/gradients/savedGradien
 import { keepScreenOn } from "#/lib/keepScreenOn";
 import { createRoamPlayer, type TRoamPlayer } from "#/render/gradients/roamPlayer";
 
+import type { TRoomInHand } from "../song/useRoom";
 import { useRoomSize } from "../useRoomSize";
 
 import { RoamBar } from "./RoamBar";
 import { type IRoamChoices, keepRoamChoices, readRoamChoices } from "./roamChoices";
+import type { IRoamFrom, TRoamInHand } from "./useRoam";
 
 import styles from "./Roam.module.css";
 
-export interface IRoamFrom {
-	gradient: TGradient;
-	/** How far round its sway it's seen, 0 to 1. */
-	swayed?: number;
-}
-
 interface IRoamProps {
 	/** What it's all in, which has the keyboard while nothing on the bar has. */
-	room: RefObject<HTMLDivElement | null>;
+	content: RefObject<HTMLDivElement | null>;
 	from: IRoamFrom;
-	isAwake: boolean;
-	/** A key did something there is to see on the bar. */
-	onWake: () => void;
+	roam: TRoamInHand;
+	room: TRoomInHand;
 	onOpen: (gradient: TGradient) => void;
-	onClose: () => void;
 }
 
 /** One gradient after another over the whole screen, and what there is to press while they go on. */
-export const Roam = ({ room, from, isAwake, onWake, onOpen, onClose }: IRoamProps) => {
+export const Roam = ({ content, from, roam, room, onOpen }: IRoamProps) => {
+	const { isPlaying, onPlay, wake, leave } = roam;
+	// What's said while the browser asks stays until that's answered.
+	const isAwake = roam.isAwake || room.state === "asking";
 	const sheet = useRef<HTMLDivElement>(null);
 	const player = useRef<TRoamPlayer | null>(null);
-	const [isPlaying, setIsPlaying] = useState(true);
 	const [isDrawn, setIsDrawn] = useState(false);
 	const [shown, setShown] = useState(from.gradient);
 	const [choices, setChoices] = useState<IRoamChoices>(readRoamChoices);
-	const size = useRoomSize(room, null);
+	const size = useRoomSize(content, null);
 	const link = gradientToLink(shown);
 	const isSaved = useSavedGradients((s) => s.saved.some((one) => one.link === link));
 
@@ -61,7 +57,7 @@ export const Roam = ({ room, from, isAwake, onWake, onOpen, onClose }: IRoamProp
 		});
 
 		if (!made) {
-			onClose();
+			leave();
 
 			return;
 		}
@@ -80,11 +76,12 @@ export const Roam = ({ room, from, isAwake, onWake, onOpen, onClose }: IRoamProp
 		}
 	}, [size]);
 	useEffect(() => player.current?.play(isPlaying), [isPlaying]);
+	useEffect(() => player.current?.hear(room.hear), [room.hear]);
 	useEffect(() => (isPlaying ? keepScreenOn() : undefined), [isPlaying]);
 	useEffect(() => {
 		// A button that's out of sight can't be pressed by mistake.
 		if (!isAwake) {
-			room.current?.focus();
+			content.current?.focus();
 		}
 	}, [isAwake]);
 
@@ -98,7 +95,7 @@ export const Roam = ({ room, from, isAwake, onWake, onOpen, onClose }: IRoamProp
 		setChoices(next);
 		keepRoamChoices(next);
 	};
-	const togglePlaying = () => setIsPlaying(!isPlaying);
+	const togglePlaying = () => onPlay(!isPlaying);
 	const goOn = () => player.current?.goOnNow();
 	const save = () => {
 		if (saveGradient(shown)) {
@@ -111,7 +108,7 @@ export const Roam = ({ room, from, isAwake, onWake, onOpen, onClose }: IRoamProp
 		hotkeyWhen(
 			(target) => !(target instanceof Element && target.closest("button, input, [role=switch]")),
 			() => {
-				onWake();
+				wake();
 				run();
 			},
 		);
@@ -127,25 +124,25 @@ export const Roam = ({ room, from, isAwake, onWake, onOpen, onClose }: IRoamProp
 
 			return { hotkey, callback, options: { ...options, meta: { name } } };
 		}),
-		{ target: room, conflictBehavior: "allow" },
+		{ target: content, conflictBehavior: "allow" },
 	);
 	useHotkeys(
 		[
 			{
 				hotkey: "Mod+S",
 				callback: () => {
-					onWake();
+					wake();
 					save();
 				},
 				options: { meta: { name: "Save this one" } },
 			},
 		],
-		{ target: room, conflictBehavior: "allow" },
+		{ target: content, conflictBehavior: "allow" },
 	);
 
 	return (
 		<div
-			ref={room}
+			ref={content}
 			className={styles.room}
 			data-asleep={!isAwake || undefined}
 			tabIndex={-1}
@@ -156,21 +153,24 @@ export const Roam = ({ room, from, isAwake, onWake, onOpen, onClose }: IRoamProp
 
 			<RoamBar
 				isAwake={isAwake}
+				onKey={wake}
 				onPressed={() => {
 					// What was pressed by hand has no use for the keys.
 					requestAnimationFrame(
-						() => !document.activeElement?.matches(":focus-visible") && room.current?.focus(),
+						() => !document.activeElement?.matches(":focus-visible") && content.current?.focus(),
 					);
 				}}
 				isPlaying={isPlaying}
 				isSaved={isSaved}
 				choices={choices}
+				shown={shown}
+				room={room}
 				onChoices={choose}
 				onPlay={togglePlaying}
 				onNext={goOn}
 				onSave={save}
 				onOpen={open}
-				onClose={onClose}
+				onClose={leave}
 			/>
 		</div>
 	);

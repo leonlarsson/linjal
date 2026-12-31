@@ -14,6 +14,9 @@ const LAST_SAMPLES = 8192;
 /** How long the picture takes to go over to the room and back, in seconds. */
 const COMES_IN = 0.7;
 
+/** How long a beat has only just begun, in seconds: it's hardest some way into that. */
+const BEGINS = 0.09;
+
 /** Why a room can't be listened to. */
 export type TNotHeard = "refused" | "no microphone" | "in use";
 
@@ -162,6 +165,7 @@ export const createRoom = (onLost: () => void) => {
 			return {
 				...movedBy(gradient, now, { ...followed, strength }, ROOM_WAVE),
 				speed,
+				beat: Math.max(0, ...now.beats.map(({ age, force }) => (age < BEGINS ? force : 0))),
 				isSettling: microphone === null,
 			};
 		},

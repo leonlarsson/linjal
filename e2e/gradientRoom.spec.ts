@@ -102,3 +102,59 @@ test("a microphone that isn't allowed is said to be, and nothing plays", async (
 	await expect(page.getByRole("region", { name: "The room" })).toHaveCount(0);
 	await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
 });
+
+test("one that roams goes on listening to the room, and without it once that's over or out of sight", async ({
+	page,
+}) => {
+	await withMicrophone(page);
+	await open(page);
+	const press = (name: string) => page.getByRole("button", { name, exact: true }).click();
+	const bar = page.getByRole("toolbar", { name: "Roam" });
+	const listens = bar.getByRole("status");
+	await press("Listen to the room");
+	await expect(page.getByRole("region", { name: "The room" })).toBeVisible();
+	await expect.poll(() => microphones(page)).toEqual([true]);
+
+	// The same microphone, which isn't asked for again.
+	await press("Roam");
+	await expect(listens).toHaveText("Listening");
+	await expect(bar.getByRole("slider", { name: "Strength" })).toBeVisible();
+	expect(await microphones(page)).toEqual([true]);
+
+	await page.keyboard.press("Space");
+	await expect(listens).toHaveText("Paused");
+	expect(await microphones(page)).toEqual([false]);
+	await page.keyboard.press("Space");
+	await expect(listens).toHaveText("Listening");
+	expect(await microphones(page)).toEqual([false, true]);
+
+	await page.evaluate(() => {
+		Object.defineProperty(document, "hidden", { value: true, configurable: true });
+		document.dispatchEvent(new Event("visibilitychange"));
+		Object.defineProperty(document, "hidden", { value: false, configurable: true });
+		document.dispatchEvent(new Event("visibilitychange"));
+	});
+	await expect(listens).toHaveCount(0);
+	expect(await microphones(page)).toEqual([false, false]);
+	await expect(bar.getByRole("button", { name: "Pause", exact: true })).toBeAttached();
+
+	await page.mouse.move(300, 200);
+	await bar.getByRole("button", { name: "Listen to the room" }).click();
+	await expect(listens).toHaveText("Listening");
+	await page.mouse.move(320, 200);
+	await bar.getByRole("button", { name: "Close", exact: true }).click();
+	await expect(bar).toBeHidden();
+	expect(await microphones(page)).toEqual([false, false, false]);
+	await expect(page.getByRole("region", { name: "The room" })).toHaveCount(0);
+});
+
+test("one that roams goes on where the microphone isn't allowed", async ({ page }) => {
+	await withMicrophone(page, "NotAllowedError");
+	await open(page);
+	await page.getByRole("button", { name: "Roam", exact: true }).click();
+	const bar = page.getByRole("toolbar", { name: "Roam" });
+	await bar.getByRole("button", { name: "Listen to the room" }).click();
+	await expect(page.getByText("The microphone isn't allowed").first()).toBeVisible();
+	await expect(bar.getByRole("status")).toHaveCount(0);
+	await expect(bar.getByRole("button", { name: "Pause", exact: true })).toBeAttached();
+});

@@ -16,7 +16,7 @@ interface ISoundBarProps {
 /** What the gradient moves to, if it moves to a sound: the room, or the song in hand. */
 export const SoundBar = ({ sound, gradient, isPlaying, onGoTo }: ISoundBarProps) =>
 	sound.room.isInHand ? (
-		<RoomBar sound={sound} gradient={gradient} />
+		<RoomBar room={sound.room} gradient={gradient} />
 	) : (
 		<SongBar sound={sound} gradient={gradient} isPlaying={isPlaying} onGoTo={onGoTo} />
 	);

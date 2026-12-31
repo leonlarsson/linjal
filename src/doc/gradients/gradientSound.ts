@@ -233,6 +233,8 @@ export interface IHeard {
 	time?: number;
 	/** How fast its loop goes on, against its own speed, for a room. */
 	speed?: number;
+	/** How hard a beat is that just began, 0 to 1, for a room. */
+	beat?: number;
 	/** Whether it's still on its way back to how it is without a sound. */
 	isSettling?: boolean;
 }

@@ -6,6 +6,8 @@ import type { TGradientTool } from "#/editor/gradients/bends";
 import { Button, IconButton } from "../../kit";
 import { FileInput } from "../FileInput";
 import { ROAM_ABOUT } from "../roam/useRoam";
+import { RoomButton } from "../song/RoomButton";
+import type { TRoomInHand } from "../song/useRoom";
 
 import styles from "./ToolBar.module.css";
 
@@ -39,8 +41,7 @@ interface IToolBarProps {
 	/** Takes a song for the picture to move to. */
 	onSong: (file: File) => void;
 	isOpeningSong: boolean;
-	/** The microphone: whether it's in hand, and why it can't be. */
-	room: { isInHand: boolean; why?: string; onToggle: () => void };
+	room: TRoomInHand;
 	/** What lies over the tools: the song in hand, and what a ribbon is made of. */
 	over: ReactNode;
 	/** Said over the tools until the picture was first taken hold of. */
@@ -136,14 +137,7 @@ export const ToolBar = ({
 
 					<FileInput ref={songs} accept="audio/*" onFile={onSong} />
 
-					<IconButton
-						icon="microphone"
-						label="Listen to the room"
-						isActive={room.isInHand}
-						disabled={room.why !== undefined}
-						about={room.why}
-						onClick={room.onToggle}
-					/>
+					<RoomButton room={room} />
 
 					<IconButton
 						icon="maximize"

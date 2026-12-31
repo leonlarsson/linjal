@@ -396,6 +396,12 @@ The next one is chosen, and drawn once as small as can be, right after the last 
 On the way only one of the two is drawn in each frame (`anew`), so that costs hardly more than one by itself.
 It's never drawn better than with two looks, and a fast screen shows each frame twice, to be left on for an evening.
 
+It moves to the sound in the room too, from the microphone on its bar: the player's `hear()` takes what `useRoom()` hands out.
+- One that was listened to in the editor goes on being listened to, by the same microphone. A song waits.
+- Paused, the microphone is off until it plays again. Out of sight it's off too, but Roam goes on without it, and it's off once Roam is closed.
+- While a sound is heard both of the two on the way are drawn in each frame, a little smaller, so a beat goes evenly through them.
+- A change that's nearly due begins on a strong beat, three seconds early or late at the most.
+
 ### To a song
 
 Where: `doc/gradients/gradientSound.ts`, `render/gradients/song.ts`, `ui/gradients/song/`.
@@ -410,7 +416,7 @@ A video of it has the song's sound, in whichever of AAC and Opus the browser can
 
 ### To the room
 
-Where: `doc/gradients/gradientRoom.ts`, `render/gradients/room.ts`, `ui/gradients/song/useRoom.ts`, `RoomBar.tsx`.
+Where: `doc/gradients/gradientRoom.ts`, `render/gradients/room.ts`, `ui/gradients/song/useRoom.ts`, `RoomBar.tsx`, `RoomHeard.tsx`, `RoomButton.tsx`.
 
 The microphone does to a gradient all that a song does (`movedBy()`), without knowing what comes next.
 `createRoomEar()` hears it a few samples at a time, as each frame asks for what's new, through the same filters a song goes through.

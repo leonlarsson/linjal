@@ -29,7 +29,6 @@ import { singleKeysWork } from "#/editor/keeping/preferences";
 import { arrivedAt, startHistory } from "#/editor/patterns/pictureHistory";
 import { forgetHash } from "#/lib/forgetHash";
 import type { TLiveGradient } from "#/render/gradients/liveGradient";
-import { canListen } from "#/render/gradients/room";
 
 import { AboutDialog } from "../dialogs/AboutDialog";
 import { PageButton, Toaster, TooltipProvider, useDialogInFront } from "../kit";
@@ -43,6 +42,7 @@ import { ColorRail } from "./ColorRail";
 import { CANNOT_DRAW } from "./cannotDraw";
 import { GradientBar } from "./GradientBar";
 import { GradientTop } from "./GradientTop";
+import { RoamScreen } from "./roam/RoamScreen";
 import { useRoam } from "./roam/useRoam";
 import type { TGradientShelf } from "./shelves/shelves";
 import { SoundBar, SoundInFull } from "./song/SoundBar";
@@ -175,7 +175,8 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	const cleared = tool === "draw" ? "ribbons" : "bends";
 	const [lamp, setLamp] = useState<string | null>(null);
 	const [isPlaying, setIsPlaying] = useState(false);
-	const sound = useSound(isPlaying, setIsPlaying);
+	const roam = useRoam();
+	const sound = useSound(isPlaying, setIsPlaying, roam);
 	const { room: listened, song } = sound;
 	const [shelf, setShelf] = useState<TGradientShelf | null>(null);
 	const [showsVariations, setShowsVariations] = useState(false);
@@ -192,10 +193,15 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	const isTouch = useMediaQuery("(hover: none)");
 	const { isFull, isAwake, enter, leave } = useFullScreen();
 	const ownSize = { width: gradient.width, height: gradient.height };
-	const { isRoaming, start, roam } = useRoam((shown) => setPicture(inPlaceOf(gradient, shown)));
+	const { isRoaming } = roam;
 	const startRoaming = () => {
+		// It goes on listening to the room, but not to one that was paused.
+		if (listened.state === "paused") {
+			listened.leave();
+		}
+
 		// One by itself goes on from where it is on its way round.
-		start({ gradient, swayed: isAlone ? live.current?.seenNow().time : 0 });
+		roam.start({ gradient, swayed: isAlone ? live.current?.seenNow().time : 0 });
 		setIsPlaying(false);
 	};
 
@@ -499,11 +505,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 										onRoam={startRoaming}
 										onSong={(file) => void sound.takeSong(file)}
 										isOpeningSong={song.isOpening}
-										room={{
-											isInHand: listened.isInHand,
-											why: canListen() ? undefined : "This browser can't listen",
-											onToggle: listened.isInHand ? listened.leave : listened.listen,
-										}}
+										room={listened}
 										over={
 											<>
 												{tool === "draw" && (
@@ -552,7 +554,11 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 				</div>
 			</div>
 
-			{roam}
+			<RoamScreen
+				roam={roam}
+				room={listened}
+				onOpen={(shown) => setPicture(inPlaceOf(gradient, shown))}
+			/>
 
 			<AboutDialog open={isAboutOpen} onOpenChange={setIsAboutOpen} />
 
