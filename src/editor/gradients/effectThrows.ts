@@ -48,6 +48,7 @@ export const THROWN_EFFECTS: IThrownEffect[] = [
 			"sunburst",
 			"nacre",
 			"cocoon",
+			"delta",
 		],
 		often: 0.7,
 		thrown: (chance, [wide, high]) => {
@@ -81,6 +82,7 @@ export const THROWN_EFFECTS: IThrownEffect[] = [
 			"fade",
 			"shore",
 			"cocoon",
+			"delta",
 		],
 		often: 0.5,
 		thrown: (chance) => ({

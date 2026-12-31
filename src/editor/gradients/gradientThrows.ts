@@ -52,6 +52,7 @@ const CARRIES_PLAIN: TGradientShape[] = [
 	"globe",
 	"cellophane",
 	"cocoon",
+	"delta",
 ];
 /** How often those are in one hue. */
 const PLAIN = 0.2;
@@ -89,6 +90,7 @@ const SHINES: TGradientShape[] = [
 	"whirl",
 	"cellophane",
 	"cocoon",
+	"delta",
 ];
 const RAINBOW = 0.15;
 /** Soft ones, which are more of a picture with something over them. */
@@ -286,7 +288,7 @@ const EXTRAS: IExtra[] = [
 			}),
 	},
 	{
-		on: ["mercury", "pleats", "drape", "dunes", "whirl", "globe"],
+		on: ["mercury", "pleats", "drape", "dunes", "whirl", "globe", "delta"],
 		often: 0.9,
 		add: (gradient, chance) =>
 			withEffect(gradient, "lamps", {

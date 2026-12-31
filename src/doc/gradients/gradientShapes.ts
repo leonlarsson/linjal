@@ -572,6 +572,23 @@ export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
 		names: { folds: "Bend", detail: "Count", light: "Glow" },
 	},
 	{
+		id: "delta",
+		name: "Delta",
+		line: "Streams of light that part and meet",
+		throws: {
+			size: [0.7, 1.4],
+			turn: [-180, 180],
+			softness: [0.1, 0.7],
+			folds: [0.25, 0.95],
+			detail: [0.2, 0.9],
+			light: [0.45, 0.95],
+			grain: [0, 0.12],
+		},
+		suits: ["deep", "full"],
+		names: { folds: "Bend", detail: "Fine streams", light: "Glow" },
+		starts: { sway: 0.35 },
+	},
+	{
 		id: "crystal",
 		name: "Crystal",
 		isExtra: true,

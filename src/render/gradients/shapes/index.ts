@@ -13,6 +13,7 @@ import { COCOON } from "./cocoon";
 import { COMMON, MAIN } from "./common";
 import { CORDS } from "./cords";
 import { CRYSTAL } from "./crystal";
+import { DELTA } from "./delta";
 import { DRAPE } from "./drape";
 import { DUNES } from "./dunes";
 import { ECHO } from "./echo";
@@ -88,6 +89,7 @@ const SHAPES: Record<TGradientShape, string> = {
 	globe: GLOBE,
 	cellophane: CELLOPHANE,
 	cocoon: COCOON,
+	delta: DELTA,
 };
 
 /** What stays in its place as a shape zooms, for one that has no middle of its own. */

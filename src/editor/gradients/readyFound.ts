@@ -49,7 +49,7 @@ const LOOKS: {
 		id: "strands",
 		name: "Strands",
 		word: "Flowing line",
-		shapes: ["strands", "cords", "plume", "filament"],
+		shapes: ["strands", "cords", "plume", "filament", "delta"],
 	},
 	{
 		id: "light",

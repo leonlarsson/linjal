@@ -57,6 +57,7 @@ const CHARACTERS: Partial<Record<TGradientShape, ICharacter>> = {
 	pool: character(0.6, 0.29, 42, "glass"),
 	cords: character(0.65, 0.17, 48, "lines"),
 	echo: character(0.65, 0.15, 34, "round"),
+	delta: character(0.65, 0.27, 56, "lines"),
 	ink: character(0.7, 0.43, 74, "flowing"),
 	beams: character(0.7, 0.24, 30, "lines"),
 	pleats: character(0.8, 0.23, 58, "lines"),
