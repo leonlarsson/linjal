@@ -19,17 +19,11 @@ export const OptionsBar = () => {
 	const tool = useEditor((s) => s.tool);
 	const preferences = useEditor((s) => s.preferences);
 	const setPreferences = useEditor((s) => s.setPreferences);
-	const isInPixels = useEditor((s) => s.isInPixels);
 	const pixelName = usePixelOptions((s) => pixelToolInfo(s).name);
 	const info = toolOf(tool);
 
 	return (
-		<section
-			className={styles.bar}
-			aria-label="Tool options"
-			data-part=""
-			data-wraps={canRepeat(tool) || isInPixels || undefined}
-		>
+		<section className={styles.bar} aria-label="Tool options" data-part="">
 			<ModeSwitch />
 
 			<span className={styles.tool}>{tool === "pixels" ? pixelName : info.name}</span>

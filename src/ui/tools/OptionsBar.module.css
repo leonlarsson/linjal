@@ -2,9 +2,9 @@
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	height: 36px;
 	min-width: 0;
-	padding: 0 10px;
+	min-height: 36px;
+	padding: 3px 10px;
 	border-bottom: 1px solid var(--divider);
 	background: var(--panel-header);
 }
@@ -17,28 +17,15 @@
 	font-weight: 600;
 }
 
+/* Where they don't fit they take a second row, so none is out of reach. */
 .settings {
 	display: flex;
 	flex: 1;
 	align-items: center;
-	gap: 8px;
+	flex-wrap: wrap;
+	gap: 2px 8px;
 	min-width: 0;
 	overflow: hidden;
-}
-
-/*
- * A drawing tool with symmetry has the most settings: where they don't fit they take a second row.
- * So none is out of reach.
- */
-.bar[data-wraps] {
-	height: auto;
-	min-height: 36px;
-	padding-block: 3px;
-}
-
-.bar[data-wraps] > .settings {
-	flex-wrap: wrap;
-	row-gap: 2px;
 }
 
 .snapping {
@@ -85,8 +72,6 @@
 	.bar {
 		flex-wrap: wrap;
 		row-gap: 2px;
-		height: auto;
-		min-height: 36px;
 		padding-block: 4px;
 	}
 

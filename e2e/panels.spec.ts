@@ -34,6 +34,31 @@ test("nothing in the side panel runs past its edge, at any width", async ({ page
 	}
 });
 
+test("nothing in the options bar or the timeline's bar is cut off in a narrow window", async ({
+	page,
+}) => {
+	await openEditor(page);
+	await page.keyboard.press("Control+a");
+	const bars = [
+		page.getByRole("region", { name: "Tool options" }).locator("> div"),
+		page.getByRole("button", { name: "Add keyframe" }).locator(".."),
+	];
+
+	for (const width of [901, 1000, 1120]) {
+		await page.setViewportSize({ width, height: 760 });
+
+		for (const bar of bars) {
+			await expect
+				.poll(() =>
+					bar.evaluateAll((all) =>
+						Math.max(...all.map((one) => one.scrollWidth - one.clientWidth)),
+					),
+				)
+				.toBe(0);
+		}
+	}
+});
+
 test("panels resize by their edges and remember it", async ({ page }) => {
 	await openEditor(page);
 	const edge = page.getByRole("separator", { name: "Resize side panel" });
