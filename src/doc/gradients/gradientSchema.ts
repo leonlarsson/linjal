@@ -244,6 +244,8 @@ export const GradientSchema = z.object({
 	width: z.number().int().min(16).max(16384).default(1920),
 	height: z.number().int().min(16).max(16384).default(1200),
 	...LOOK,
+	/** Whether it has the sky's colors at the hour it's looked at, in place of its own. */
+	followsDay: z.boolean().default(false),
 	/** How many seconds until it's back where it began. */
 	loopSeconds: z.number().min(2).max(60).default(12),
 	/** Those the loop goes on through, in turn, before it's back at this one. */

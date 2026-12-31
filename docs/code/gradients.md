@@ -101,6 +101,17 @@ Both shapes are drawn from that, and the lighter of them counts for more in each
 Another one taken in hand is no step of undo, and the picture flows there round the loop.
 Whatever changes the one in hand brings a loop that's paused halfway back to it.
 
+### The sky's colors
+
+Where: `doc/gradients/gradientDay.ts`, `editor/gradients/daylight.ts`, `ui/gradients/shelves/DayField.tsx`.
+
+A clear sky has colors at nine hours of the day (`DAY`), and at any other it's on its way from one to the next (`skyAt()`).
+Time of day, over the color sets, gives a gradient those of an hour, which are then its own like any others.
+One that follows the clock (`followsDay`) has them by the hour it's looked at: `atHour()` is what's drawn, saved and changed, and the colors kept in it are only those it had last.
+Any other color given to it ends that (`keptToDay()`).
+A page it's exported as has the colors of every hour in it, and goes by the clock of whoever visits.
+Loop the day is a loop of six in the one shape.
+
 ### Into itself
 
 Where: `zoomedAt()` in `doc/gradients/gradientLoop.ts`, `openedAt()` in `render/gradients/shapes/common.ts`.

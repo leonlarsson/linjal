@@ -1,4 +1,6 @@
 import { bendSteps } from "#/doc/gradients/gradientBends";
+import { spreadOut } from "#/doc/gradients/gradientColors";
+import { DAY } from "#/doc/gradients/gradientDay";
 import { isLit } from "#/doc/gradients/gradientGaze";
 import { allInLoop, gradientBetween, swaysOf, zooms } from "#/doc/gradients/gradientLoop";
 import { rampOf } from "#/doc/gradients/gradientRamp";
@@ -31,6 +33,12 @@ import {
 
 /** How many moments of the way from one gradient to the next are written down. */
 const MOMENTS = 9;
+
+/** Colors as a page has them: three numbers each, as short as they can be. */
+const writtenRamp = (one: Pick<TGradient, "colors" | "blend">) =>
+	Array.from(rampOf(one))
+		.filter((_, at) => at % 4 !== 3)
+		.map((value) => shortOf(value, 1e4));
 
 const shortOf = (value: number, parts: number) => Math.round(value * parts) / parts;
 
@@ -95,6 +103,12 @@ export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptio
 	const hasRibbons = all.some(({ ribbons }) => ribbons.length > 0);
 	const maps = await Promise.all(all.map((one) => packedPatternMap(one, MAP_ALONG)));
 	const played: IPlayedGradient = {
+		day: gradient.followsDay
+			? DAY.map(({ hour, colors }) => ({
+					hour,
+					ramp: writtenRamp({ colors: spreadOut(colors), blend: gradient.blend }),
+				}))
+			: null,
 		cover: COVER,
 		bend: BEND,
 		rewind: gradient.rewind,
@@ -114,9 +128,7 @@ export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptio
 			shape: shapes.indexOf(one.shape),
 			seed: one.seed,
 			map: maps[i],
-			ramp: Array.from(rampOf(one))
-				.filter((_, at) => at % 4 !== 3)
-				.map((value) => shortOf(value, 1e4)),
+			ramp: writtenRamp(one),
 			steps: Array.from(bendSteps(one.bends), (value) => shortOf(value, 1e5)),
 			shapeUniforms: shapeUniformsOf(one),
 			finishUniforms: finishUniformsOf(one),

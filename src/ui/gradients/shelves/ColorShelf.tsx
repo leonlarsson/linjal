@@ -15,6 +15,7 @@ import { FromPicture } from "../FromPicture";
 import { SmallGradient } from "../SmallGradient";
 import { notifyNoColors } from "../usePictureDrop";
 
+import { DayField } from "./DayField";
 import type { IGradientShelfProps } from "./shelves";
 
 import styles from "./Shelves.module.css";
@@ -40,46 +41,50 @@ export const ColorShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 
 	return (
 		<>
-			<div className={styles.head}>
-				<div className={styles.blends}>
-					<Segmented
-						label="Blend"
-						value={gradient.blend}
-						options={BLENDS}
-						onChange={(blend) => onChange({ ...gradient, blend })}
-					/>
+			<div className={styles.heads}>
+				<div className={styles.head}>
+					<div className={styles.blends}>
+						<Segmented
+							label="Blend"
+							value={gradient.blend}
+							options={BLENDS}
+							onChange={(blend) => onChange({ ...gradient, blend })}
+						/>
+					</div>
+
+					<Button
+						size="sm"
+						variant="ghost"
+						icon="plus"
+						disabled={hasAllColors(gradient)}
+						disabledReason={`${MOST_COLORS} colors are the most`}
+						onClick={() => onChange(withColorAt(gradient, widestGapIn(gradient)).gradient)}
+					>
+						Add color
+					</Button>
+
+					<Button
+						size="sm"
+						variant="ghost"
+						icon="flipH"
+						onClick={() => onChange(turnedRound(gradient))}
+					>
+						Reverse
+					</Button>
+
+					<Button
+						size="sm"
+						variant="ghost"
+						icon="distributeH"
+						onClick={() => onChange(evenlySpread(gradient))}
+					>
+						Space evenly
+					</Button>
+
+					<FromPicture size="sm" variant="ghost" onPicture={(picture) => void takeFrom(picture)} />
 				</div>
 
-				<Button
-					size="sm"
-					variant="ghost"
-					icon="plus"
-					disabled={hasAllColors(gradient)}
-					disabledReason={`${MOST_COLORS} colors are the most`}
-					onClick={() => onChange(withColorAt(gradient, widestGapIn(gradient)).gradient)}
-				>
-					Add color
-				</Button>
-
-				<Button
-					size="sm"
-					variant="ghost"
-					icon="flipH"
-					onClick={() => onChange(turnedRound(gradient))}
-				>
-					Reverse
-				</Button>
-
-				<Button
-					size="sm"
-					variant="ghost"
-					icon="distributeH"
-					onClick={() => onChange(evenlySpread(gradient))}
-				>
-					Space evenly
-				</Button>
-
-				<FromPicture size="sm" variant="ghost" onPicture={(picture) => void takeFrom(picture)} />
+				<DayField gradient={gradient} onChange={onChange} />
 			</div>
 
 			<fieldset className={styles.tiles} aria-label="Color sets">

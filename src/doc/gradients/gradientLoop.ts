@@ -31,7 +31,7 @@ export const swaysOf = (gradient: TGradient) =>
 
 /** All of a loop, from the one in hand on, each as a gradient of its own. */
 export const allInLoop = (gradient: TGradient): TGradient[] => {
-	const { width, height, loopSeconds, others } = gradient;
+	const { width, height, loopSeconds, followsDay, others } = gradient;
 
 	return [
 		gradient,
@@ -40,11 +40,23 @@ export const allInLoop = (gradient: TGradient): TGradient[] => {
 			width,
 			height,
 			loopSeconds,
+			followsDay,
 			others: [],
 			place: 0,
 		})),
 	];
 };
+
+/** What each one of a loop has for itself: the rest is the whole loop's. */
+export const ownLookOf = ({
+	width: _w,
+	height: _h,
+	loopSeconds: _s,
+	followsDay: _f,
+	others: _o,
+	place: _p,
+	...look
+}: TGradient): Omit<TGradient["others"][number], "id"> => look;
 
 /** The same loop with what was done to the one in hand done to all of it. */
 export const bentAlike = (gradient: TGradient): TGradient => ({

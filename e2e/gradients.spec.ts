@@ -191,6 +191,31 @@ test("a gradient is shared by a short link, which opens it to be looked at", asy
 	await expect(page).toHaveURL(/\/gradients\/editor/);
 });
 
+test("a gradient has the sky's colors at an hour, or goes on with the clock", async ({ page }) => {
+	await page.clock.install({ time: new Date("2026-06-01T12:00:00") });
+	await page.goto("/gradients/editor#koi-pond");
+	await page.getByRole("button", { name: "Colors", exact: true }).click();
+	const darkest = page
+		.getByRole("group", { name: "Colors", exact: true })
+		.getByRole("button")
+		.first();
+	const hour = page.getByRole("slider", { name: "Time of day" });
+	await hour.focus();
+	await page.keyboard.press("Home");
+	await expect(darkest).toHaveAccessibleName(/#02030d/);
+	const follows = page.getByRole("switch", { name: "Follow the clock" });
+	await follows.click();
+	await expect(darkest).toHaveAccessibleName(/#0a3f9c/);
+	await page.clock.fastForward("08:00:00");
+	await expect(darkest).toHaveAccessibleName(/#0b0a2e/);
+	await page.getByRole("button", { name: "Reverse" }).click();
+	await expect(follows).not.toBeChecked();
+	await page.getByRole("button", { name: "Loop the day" }).click();
+	await expect(page.getByRole("toolbar", { name: "Loop" }).locator("[aria-pressed]")).toHaveCount(
+		6,
+	);
+});
+
 test("the gradients are left out of menus and search until they're listed", async ({
 	page,
 	request,

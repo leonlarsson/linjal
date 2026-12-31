@@ -218,7 +218,7 @@ describe("links to gradients", () => {
 		expect(colors).toEqual(ready.colors);
 		expect([GRADIENT_LINK_VERSION, hashOf(unsaid), hashOf(patterns)]).toEqual([
 			1,
-			"74cbbd1b115d",
+			"5d2005e24e66",
 			"4ad0ffeaf27e",
 		]);
 	});

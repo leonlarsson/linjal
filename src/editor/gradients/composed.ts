@@ -1,6 +1,6 @@
 import { bendSteps } from "#/doc/gradients/gradientBends";
 import { carriedAlong } from "#/doc/gradients/gradientCarried";
-import { allInLoop } from "#/doc/gradients/gradientLoop";
+import { allInLoop, ownLookOf } from "#/doc/gradients/gradientLoop";
 import type { TGradient, TGradientRibbon } from "#/doc/gradients/gradientSchema";
 import { unitsOf } from "#/doc/gradients/gradientUnits";
 import { strokesOf, writes } from "#/doc/gradients/gradientWords";
@@ -104,11 +104,6 @@ export const composedIn = (gradient: TGradient, size: ISize): TGradient => {
 
 	return {
 		...first,
-		others: others.map(
-			({ width: _w, height: _h, loopSeconds: _s, others: _o, place: _p, ...look }, i) => ({
-				id: gradient.others[i].id,
-				...look,
-			}),
-		),
+		others: others.map((one, i) => ({ id: gradient.others[i].id, ...ownLookOf(one) })),
 	};
 };

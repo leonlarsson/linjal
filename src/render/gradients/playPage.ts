@@ -23,6 +23,8 @@ interface IPlayedOne {
 }
 
 export interface IPlayedGradient {
+	/** The colors at some hours of the day, for one that has those of the hour in place of its own. */
+	day: { hour: number; ramp: number[] }[] | null;
 	cover: string;
 	bend: string;
 	rewind: number;
@@ -253,14 +255,29 @@ export const playPage = (
 
 		return told;
 	};
+	/** The colors at the hour on the visitor's clock, on their way from those before to those after. */
+	const rampOfDay = (day: { hour: number; ramp: number[] }[], minute: number) => {
+		const next = day.findIndex(({ hour }) => hour * 60 > minute);
+		const [from, to] = [day[(next < 0 ? day.length : next) - 1], day[Math.max(next, 0)]];
+		const span = (to.hour - from.hour + 24) % 24;
+		const by = (minute / 60 - from.hour) / span;
+
+		return from.ramp.map((value, i) => between(value, to.ramp[i], by));
+	};
 	let rampFor = "";
 	const setRamp = (which: number, by: number) => {
-		if (rampFor === `${which}:${by}`) {
+		const clock = new Date();
+		const minute = played.day ? clock.getHours() * 60 + clock.getMinutes() : 0;
+		const wanted = played.day ? `at ${minute}` : `${which}:${by}`;
+
+		if (rampFor === wanted) {
 			return;
 		}
 
-		rampFor = `${which}:${by}`;
-		const [from, to] = [all[which].ramp, all[(which + 1) % all.length].ramp];
+		rampFor = wanted;
+		const own = [all[which].ramp, all[(which + 1) % all.length].ramp];
+		const ofDay = played.day && rampOfDay(played.day, minute);
+		const [from, to] = ofDay ? [ofDay, ofDay] : own;
 		const count = from.length / 3;
 		const ramp = new Float32Array(count * 4).fill(1);
 

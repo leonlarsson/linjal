@@ -259,6 +259,8 @@ interface IPlainSliderProps {
 	/** How far Shift and an arrow key, or Page up and Page down, go: ten steps unless given. */
 	largeStep?: number;
 	marks?: number[];
+	/** What fills the track, as a `SliderField`'s. */
+	track?: ReactNode;
 }
 
 /** A slider alone, without a label or a number box: a scrub bar, say. */
@@ -272,6 +274,7 @@ export const PlainSlider = ({
 	step,
 	largeStep = step * 10,
 	marks = [],
+	track,
 }: IPlainSliderProps) => (
 	<Slider.Root
 		className={styles.slider}
@@ -285,6 +288,8 @@ export const PlainSlider = ({
 		<Slider.Control className={styles.sliderControl}>
 			<Slider.Track className={styles.sliderTrack}>
 				<Slider.Indicator className={styles.sliderIndicator} />
+
+				{track}
 
 				{marks.map((mark) => (
 					<span

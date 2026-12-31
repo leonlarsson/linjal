@@ -14,6 +14,7 @@ import { LinkScreen } from "../../shell/LinkScreen";
 import { useUndoKeys } from "../../shell/useUndoKeys";
 import { sharedByLinkWords, ViewNote } from "../../shell/ViewNote";
 import { GradientExport } from "../export/GradientExport";
+import { useGradientNow } from "../useGradientNow";
 
 import { ExampleColors } from "./ExampleColors";
 import { GradientsShell } from "./GradientsShell";
@@ -30,25 +31,26 @@ const SharedGradient = ({ gradient, expiresAt }: IArrived) => {
 		opening,
 		changedBetweenGradients,
 	);
+	const now = useGradientNow(picture);
 	useUndoKeys(undo, redo, useDialogInFront() === null);
 
 	return (
-		<GradientsShell gradient={picture}>
+		<GradientsShell gradient={now}>
 			<ViewNote>{sharedByLinkWords(expiresAt)}</ViewNote>
 
 			<Hero
 				title={nameOfGradient(gradient)}
-				gradient={picture}
+				gradient={now}
 				onChange={setPicture}
 				canUndo={undoneTo !== undefined}
 				onUndo={undo}
 				addressOf={gradientToLink}
 				beside={(seenNow) => (
-					<GradientExport size="xl" variant="soft" gradient={picture} seenNow={seenNow} />
+					<GradientExport size="xl" variant="soft" gradient={now} seenNow={seenNow} />
 				)}
 			/>
 
-			<ExampleColors gradient={picture} />
+			<ExampleColors gradient={now} />
 		</GradientsShell>
 	);
 };

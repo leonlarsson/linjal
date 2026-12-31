@@ -1,4 +1,4 @@
-import { allInLoop, countInLoop } from "#/doc/gradients/gradientLoop";
+import { allInLoop, countInLoop, ownLookOf } from "#/doc/gradients/gradientLoop";
 import { MOST_IN_LOOP, type TGradient } from "#/doc/gradients/gradientSchema";
 import { clamp, mod } from "#/lib/math";
 
@@ -9,11 +9,9 @@ type TOther = TGradient["others"][number];
 /** A row of gradients as one loop, with the one at `place` in hand. */
 const loopOf = (row: TGradient[], place: number, loopSeconds: number): TGradient => {
 	const { width, height } = row[place];
-	const others = [...row.slice(place + 1), ...row.slice(0, place)].map((gradient, i): TOther => {
-		const { width: _w, height: _h, loopSeconds: _s, others: _o, place: _p, ...look } = gradient;
-
-		return { id: `o${i + 1}`, ...look };
-	});
+	const others = [...row.slice(place + 1), ...row.slice(0, place)].map(
+		(gradient, i): TOther => ({ id: `o${i + 1}`, ...ownLookOf(gradient) }),
+	);
 
 	return { ...row[place], width, height, loopSeconds, others, place };
 };
