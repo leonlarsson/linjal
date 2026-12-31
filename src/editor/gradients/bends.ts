@@ -246,7 +246,7 @@ export const movedWhole = (
 			...ribbon,
 			path: ribbon.path.map(moved),
 			// What writes is as wide as its letters are large, which grow along.
-			width: writes(ribbon) ? ribbon.width : thousandths(clamp(ribbon.width * grown, 0.02, 1)),
+			width: writes(ribbon) ? ribbon.width : thousandths(clamp(ribbon.width * grown, REACH.min, 1)),
 		})),
 	};
 };

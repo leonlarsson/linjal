@@ -618,5 +618,9 @@ describe("a ribbon drawn by hand", () => {
 		expect(moved.ribbons[0].path[0]).toEqual([0.5, 2]);
 		expect(moved.ribbons[0].width).toBe(0.2);
 		expect(inHand).toEqual(moved);
+		// Letters grow with the whole, so how wide they are for their size stays.
+		const words = written(plain, null, "hello", { ...FIRST_CLOTH, width: 0.05 }).gradient;
+		const held = movedWhole(ribbonsInHand(words), { about: [0, 0], times: 0.5 });
+		expect(withRibbonsInHand(words, held, FIRST_CLOTH).ribbons[0].width).toBe(0.05);
 	});
 });
