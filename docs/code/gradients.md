@@ -161,6 +161,14 @@ All come from a seed, so the same one gives the same eight.
 What hands did to it, its effects and the loop it's in are kept.
 The keys are those of the patterns' variations: 1 to 8, and M for eight more.
 
+### Full screen
+
+Where: `ui/gradients/stage/useFullScreen.ts`, `FullScreenBar.tsx`.
+
+The picture alone, still in hand and still played, filling whatever shape the screen has.
+The gradient keeps its own size meanwhile, so nothing of it is a step to undo.
+An iPhone gives no page the whole screen, so there it fills the window.
+
 ### Saved ones
 
 Where: `editor/gradients/savedGradients.ts`, `ui/gradients/shelves/ReadyShelf.tsx`.

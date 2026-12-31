@@ -29,6 +29,7 @@ interface IToolBarProps {
 	onSmooth: () => void;
 	isPlaying: boolean;
 	onPlay: () => void;
+	onFullScreen: () => void;
 	/** Said over the tools until the picture was first taken hold of. */
 	hint: string | null;
 }
@@ -44,6 +45,7 @@ export const ToolBar = ({
 	onSmooth,
 	isPlaying,
 	onPlay,
+	onFullScreen,
 	hint,
 }: IToolBarProps) => (
 	<div className={styles.tools}>
@@ -92,6 +94,13 @@ export const ToolBar = ({
 					label={isPlaying ? "Pause" : "Play"}
 					shortcut={formatForDisplay("Space")}
 					onClick={onPlay}
+				/>
+
+				<IconButton
+					icon="maximize"
+					label="Full screen"
+					shortcut={formatForDisplay("F")}
+					onClick={onFullScreen}
 				/>
 			</span>
 		</div>

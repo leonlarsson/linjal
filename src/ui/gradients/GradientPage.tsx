@@ -41,9 +41,11 @@ import { ColorRail } from "./ColorRail";
 import { GradientBar } from "./GradientBar";
 import { GradientTop } from "./GradientTop";
 import type { TGradientShelf } from "./shelves/shelves";
+import { FullScreenBar } from "./stage/FullScreenBar";
 import { GradientStage } from "./stage/GradientStage";
 import { LoopStrip } from "./stage/LoopStrip";
 import { ToolBar } from "./stage/ToolBar";
+import { useFullScreen } from "./stage/useFullScreen";
 import type { IPictureBox } from "./stage/useHands";
 import { VariationsView } from "./stage/VariationsView";
 import { usePictureDrop } from "./usePictureDrop";
@@ -188,6 +190,8 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	const room = useRoomSize(main, opening.room);
 	const windowSize = sizeOfWindow(room.width, room.height);
 	const isTouch = useMediaQuery("(hover: none)");
+	const { isFull, isAwake, enter, leave } = useFullScreen();
+	const ownSize = { width: gradient.width, height: gradient.height };
 
 	const pick = (id: string | null) => {
 		setPicked(id);
@@ -197,6 +201,11 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	// One that fills the window goes on filling it as that changes, which is no step to undo.
 	const filled = useRef(windowSize);
 	useEffect(() => {
+		// In full screen it keeps the size it goes back to.
+		if (isFull) {
+			return;
+		}
+
 		const { current: before } = filled;
 		filled.current = windowSize;
 
@@ -207,7 +216,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 		) {
 			goOnFrom({ ...now, picture: { ...gradient, ...windowSize } });
 		}
-	}, [windowSize.width, windowSize.height]);
+	}, [windowSize.width, windowSize.height, isFull]);
 
 	useLayoutEffect(() => {
 		forgetHash();
@@ -285,6 +294,22 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	const fromSlider = onSlider(togglePlaying);
 	const about = { enabled: !hasDialog, meta: { name: "Play or pause" } };
 	useHotkeys([{ hotkey: "Space", callback: togglePlaying, options: about }]);
+	const screenKey = unlessTyping(isFull ? leave : enter);
+	useHotkeys(
+		[
+			{
+				hotkey: "F",
+				...screenKey,
+				options: { ...screenKey.options, meta: { name: "Full screen" } },
+			},
+			{
+				hotkey: "Escape",
+				callback: leave,
+				options: { enabled: isFull, meta: { name: "Leave full screen" } },
+			},
+		],
+		{ enabled: !hasDialog && !showsVariations, conflictBehavior: "allow" },
+	);
 	// A slider keeps the keyboard after it's dragged, and Space means the same there.
 	useHotkeys(
 		[
@@ -303,7 +328,12 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 
 	return (
 		<TooltipProvider>
-			<div className={styles.page} style={tint as CSSProperties} data-shelf={shelf ?? undefined}>
+			<div
+				className={styles.page}
+				style={tint as CSSProperties}
+				data-shelf={(!isFull && shelf) || undefined}
+				data-full={isFull ? (isAwake ? "awake" : "asleep") : undefined}
+			>
 				<div className={styles.top}>
 					<GradientTop
 						gradient={gradient}
@@ -339,9 +369,11 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 					) : (
 						<>
 							<GradientStage
-								gradient={gradient}
-								onChange={setPicture}
-								box={boxIn(gradient, room)}
+								// The whole screen is filled, whatever shape it has, and the gradient keeps its own.
+								gradient={isFull ? { ...gradient, ...room } : gradient}
+								onChange={(next) => setPicture(isFull ? { ...next, ...ownSize } : next)}
+								hasMarks={!isFull}
+								box={isFull ? { left: 0, top: 0, ...room } : boxIn(gradient, room)}
 								room={stage}
 								live={live}
 								tool={tool}
@@ -359,59 +391,73 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 								onRefused={() => setIsRefused(true)}
 							/>
 
-							<LoopStrip
-								gradient={gradient}
-								onChange={setPicture}
-								onTurn={(picture) => goOnFrom({ ...now, picture })}
-								onVary={() => {
-									setIsPlaying(false);
-									setShowsVariations(true);
-								}}
-							/>
+							{isFull ? (
+								<FullScreenBar
+									isAwake={isAwake}
+									isPlaying={isPlaying}
+									onPlay={togglePlaying}
+									onLeave={leave}
+								/>
+							) : (
+								<>
+									<LoopStrip
+										gradient={gradient}
+										onChange={setPicture}
+										onTurn={(picture) => goOnFrom({ ...now, picture })}
+										onVary={() => {
+											setIsPlaying(false);
+											setShowsVariations(true);
+										}}
+									/>
 
-							<ToolBar
-								tool={tool}
-								onTool={(next) => {
-									setTool(next);
-									setPicked(null);
-								}}
-								canPlace={canPlace}
-								removing={
-									tool === "place"
-										? {
-												label: "Remove color",
-												why: !picked
-													? "No color picked"
-													: bends.length < 2
-														? "One is the least"
-														: undefined,
-											}
-										: {
-												label: picked || bends.length < 2 ? "Remove bend" : "Remove last bend",
-												why: bends.length === 0 ? "No bends yet" : undefined,
-											}
-								}
-								bendCount={gradient.bends.length}
-								onRemove={() => {
-									const gone = picked ?? bends.at(-1)?.id;
+									<ToolBar
+										tool={tool}
+										onTool={(next) => {
+											setTool(next);
+											setPicked(null);
+										}}
+										canPlace={canPlace}
+										removing={
+											tool === "place"
+												? {
+														label: "Remove color",
+														why: !picked
+															? "No color picked"
+															: bends.length < 2
+																? "One is the least"
+																: undefined,
+													}
+												: {
+														label: picked || bends.length < 2 ? "Remove bend" : "Remove last bend",
+														why: bends.length === 0 ? "No bends yet" : undefined,
+													}
+										}
+										bendCount={gradient.bends.length}
+										onRemove={() => {
+											const gone = picked ?? bends.at(-1)?.id;
 
-									if (gone && tool === "place") {
-										setPicture(withSpotsInHand(gradient, withoutBend(spotsInHand(gradient), gone)));
-									} else if (gone) {
-										setPicture(withoutBend(gradient, gone));
-									}
-								}}
-								onSmooth={() => setPicture({ ...gradient, bends: [] })}
-								isPlaying={isPlaying}
-								onPlay={togglePlaying}
-								hint={
-									hasPulled || tool !== "pull"
-										? null
-										: isTouch
-											? "Drag to stretch, two fingers to turn"
-											: "Drag to stretch"
-								}
-							/>
+											if (gone && tool === "place") {
+												setPicture(
+													withSpotsInHand(gradient, withoutBend(spotsInHand(gradient), gone)),
+												);
+											} else if (gone) {
+												setPicture(withoutBend(gradient, gone));
+											}
+										}}
+										onSmooth={() => setPicture({ ...gradient, bends: [] })}
+										isPlaying={isPlaying}
+										onPlay={togglePlaying}
+										onFullScreen={enter}
+										hint={
+											hasPulled || tool !== "pull"
+												? null
+												: isTouch
+													? "Drag to stretch, two fingers to turn"
+													: "Drag to stretch"
+										}
+									/>
+								</>
+							)}
 						</>
 					)}
 				</main>
@@ -429,7 +475,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 
 							setPicture(next);
 						}}
-						shelf={shelf}
+						shelf={isFull ? null : shelf}
 						onShelf={setShelf}
 						windowSize={windowSize}
 					/>

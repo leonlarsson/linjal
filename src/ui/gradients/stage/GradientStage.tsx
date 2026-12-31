@@ -56,6 +56,8 @@ interface IGradientStageProps {
 	onHeld?: () => void;
 	/** On a page that scrolls: only to be pulled, with no marks, and the wheel is the page's. */
 	isBare?: boolean;
+	/** Whether what was done to it is marked on it, and where the hand would reach. */
+	hasMarks?: boolean;
 	/** The first of it is on the page. */
 	onShown?: () => void;
 	/** This browser can't draw one. */
@@ -77,6 +79,7 @@ export const GradientStage = ({
 	isPlaying,
 	onHeld,
 	isBare = false,
+	hasMarks = !isBare,
 	onShown,
 	onRefused,
 }: IGradientStageProps) => {
@@ -339,7 +342,7 @@ export const GradientStage = ({
 	}, []);
 
 	const unit = unitsOf(box.width, box.height);
-	const showsRing = at && !isHeld && isNear && tool !== "move" && !picked;
+	const showsRing = (hasMarks || isBare) && at && !isHeld && isNear && tool !== "move" && !picked;
 
 	return (
 		<div
@@ -377,7 +380,7 @@ export const GradientStage = ({
 				aria-description="Arrow keys move it. Enter takes hold of its middle."
 			/>
 
-			{!isBare && (
+			{hasMarks && (
 				<BendMarks
 					gradient={shown}
 					name={isPlacing ? "Color" : "Bend"}

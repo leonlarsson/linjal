@@ -42,6 +42,15 @@
 	bottom: calc(var(--shelf-height) + 12px);
 }
 
+/* The picture alone. */
+.page[data-full] :is(.top, .foot) {
+	display: none;
+}
+
+.page[data-full="asleep"] * {
+	cursor: none;
+}
+
 .foot {
 	position: relative;
 	flex: none;
