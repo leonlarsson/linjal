@@ -78,7 +78,7 @@ While they're shown the loop is at its beginning (`comeBack()`), the one moment 
 
 **From a picture:** its pixels are gathered into patches by color and place, and each patch is a color of the mesh.
 What's colorful counts for more, or a patch of many colors would come out as mud.
-A picture is picked in the Shape shelf or on the start page, dropped on either page or pasted; it never leaves the browser.
+A picture is picked in the bar under the picture (in the Shape shelf on a phone) or on the start page, dropped on either page or pasted; it never leaves the browser.
 
 ### Stronger colors, and black
 

@@ -4,7 +4,8 @@ import { Button } from "../kit";
 
 import { FileInput } from "./FileInput";
 
-interface IFromPictureProps extends Pick<ComponentProps<typeof Button>, "size" | "variant"> {
+interface IFromPictureProps
+	extends Pick<ComponentProps<typeof Button>, "size" | "variant" | "isCompact"> {
 	onPicture: (picture: File) => void;
 }
 

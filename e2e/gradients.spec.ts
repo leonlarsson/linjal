@@ -436,7 +436,7 @@ test("the colors of a mesh are put where they're wanted, and a picture becomes o
 	await page.keyboard.press("Delete");
 	await expect.poll(async () => (await kept(page))?.spots?.length).toBe(9);
 
-	await page.getByRole("button", { name: "Shape", exact: true }).click();
+	await page.keyboard.press("Escape");
 	const chooser = page.waitForEvent("filechooser");
 	await page.getByRole("button", { name: "From a picture…" }).click();
 	await (await chooser).setFiles("public/gradients/dahlia.webp");
