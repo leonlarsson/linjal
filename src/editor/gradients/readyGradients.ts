@@ -12,8 +12,19 @@ export interface IReadyGradient {
 	gradient: TGradient;
 }
 
+/** One as it's written: each color with its place, and a ribbon's way as its places. */
+interface IWrittenGradient {
+	id: string;
+	name: string;
+	isExtra?: boolean;
+	colors: string[];
+	ribbons?: { way: string }[];
+}
+
+const WRITTEN: IWrittenGradient[] = READY;
+
 /** Gradients to start from, in the order they're shown. */
-export const READY_GRADIENTS: IReadyGradient[] = READY.map(
+export const READY_GRADIENTS: IReadyGradient[] = WRITTEN.map(
 	({ id, name, isExtra = false, colors, ribbons = [], ...settings }) => ({
 		id,
 		name,

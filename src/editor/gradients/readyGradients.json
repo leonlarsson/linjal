@@ -22343,6 +22343,407 @@
 		]
 	},
 	{
+		"id": "lit-ridge",
+		"name": "Lit ridge",
+		"shape": "haze",
+		"seed": 413329,
+		"size": 0.83,
+		"turn": 9,
+		"softness": 0.42,
+		"folds": 0.23,
+		"detail": 0.36,
+		"light": 0.51,
+		"grain": 0.14,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "orbit",
+				"seed": 737403,
+				"size": 1.49,
+				"turn": -161,
+				"meets": "light",
+				"amount": 0.8
+			}
+		],
+		"colors": ["#030309 0", "#0c2a8a 0.2", "#2f6bff 0.4", "#ff4f6d 0.6", "#ffb14f 0.8", "#fff2d0 1"]
+	},
+	{
+		"id": "shot-silk",
+		"name": "Shot silk",
+		"shape": "nacre",
+		"seed": 956406,
+		"size": 0.73,
+		"turn": 148,
+		"softness": 0.52,
+		"folds": 0.45,
+		"detail": 0.43,
+		"light": 0.89,
+		"grain": 0.05,
+		"sway": 0.35,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "drape",
+				"seed": 338773,
+				"size": 1.59,
+				"turn": -110,
+				"meets": "light",
+				"amount": 0.7
+			}
+		],
+		"colors": ["#13243a 0", "#35608a 0.2", "#9cc7dd 0.4", "#f7dcb4 0.6", "#f7a97c 0.8", "#e0715c 1"]
+	},
+	{
+		"id": "saffron-wind",
+		"name": "Saffron wind",
+		"shape": "fade",
+		"seed": 724307,
+		"size": 1,
+		"turn": 117,
+		"softness": 0.41,
+		"folds": 0.58,
+		"detail": 0.26,
+		"light": 0.7,
+		"grain": 0.14,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "ink",
+				"seed": 516115,
+				"size": 1.06,
+				"turn": 47,
+				"meets": "under",
+				"amount": 0.7
+			}
+		],
+		"colors": ["#2a0f6b 0", "#6a22d0 0.2", "#e02fa0 0.4", "#ff6a3d 0.6", "#ffc52e 0.8", "#fff3c0 1"]
+	},
+	{
+		"id": "night-wing",
+		"name": "Night wing",
+		"shape": "orbit",
+		"seed": 301159,
+		"size": 1.45,
+		"turn": -122,
+		"softness": 0.65,
+		"folds": 0.49,
+		"detail": 0.22,
+		"light": 0.87,
+		"grain": 0.14,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "plume",
+				"seed": 918709,
+				"size": 0.67,
+				"turn": -116,
+				"meets": "light",
+				"amount": 0.7
+			}
+		],
+		"colors": ["#03030c 0", "#14205c 0.2", "#1f6fb8 0.4", "#2fd0b8 0.6", "#c79bff 0.8", "#fdf0ff 1"]
+	},
+	{
+		"id": "paper-wave",
+		"name": "Paper wave",
+		"shape": "fade",
+		"seed": 377133,
+		"size": 0.99,
+		"turn": 14,
+		"softness": 0.59,
+		"folds": 0.86,
+		"detail": 0.54,
+		"light": 0.52,
+		"grain": 0.14,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "sheets",
+				"seed": 87891,
+				"size": 0.81,
+				"turn": -25,
+				"meets": "over",
+				"amount": 0.7
+			}
+		],
+		"colors": ["#102a6b 0", "#2f6fe0 0.2", "#5fc7e8 0.4", "#f7e0a8 0.6", "#ffa178 0.8", "#f2607a 1"]
+	},
+	{
+		"id": "jade-seam",
+		"name": "Jade seam",
+		"shape": "strata",
+		"seed": 137218,
+		"size": 1.56,
+		"turn": -59,
+		"softness": 0.34,
+		"folds": 0.74,
+		"detail": 0.65,
+		"light": 0.88,
+		"grain": 0.03,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "ember",
+				"seed": 553771,
+				"size": 0.67,
+				"turn": -102,
+				"meets": "light",
+				"amount": 0.7
+			}
+		],
+		"colors": ["#02060d 0", "#0a2947 0.2", "#11676b 0.4", "#29cf8f 0.6", "#b9ffbd 0.8", "#f6fff2 1"]
+	},
+	{
+		"id": "loose-knot",
+		"name": "Loose knot",
+		"shape": "ring",
+		"seed": 295981,
+		"size": 0.95,
+		"turn": 171,
+		"softness": 0.52,
+		"folds": 0.27,
+		"detail": 0.49,
+		"light": 0.43,
+		"grain": 0.07,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "ink",
+				"seed": 347790,
+				"size": 1.49,
+				"turn": 129,
+				"meets": "melt",
+				"amount": 0.5
+			}
+		],
+		"colors": ["#04030c 0", "#1c1a5e 0.2", "#5a3bd1 0.4", "#b86ef0 0.6", "#ffb0d9 0.8", "#fff3f5 1"]
+	},
+	{
+		"id": "cloud-rim",
+		"name": "Cloud rim",
+		"shape": "orbit",
+		"seed": 135285,
+		"size": 1.43,
+		"turn": 7,
+		"softness": 0.25,
+		"folds": 0.45,
+		"detail": 0.39,
+		"light": 0.51,
+		"grain": 0.14,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "clouds",
+				"seed": 837808,
+				"size": 0.74,
+				"turn": -13,
+				"meets": "over",
+				"amount": 0.6
+			}
+		],
+		"colors": ["#02040e 0", "#10225f 0.2", "#2f5fd0 0.4", "#8a8ff0 0.6", "#f3a6c8 0.8", "#fff0ea 1"]
+	},
+	{
+		"id": "spotlit-fringe",
+		"name": "Spotlit fringe",
+		"shape": "gleam",
+		"seed": 815877,
+		"size": 1.02,
+		"turn": 153,
+		"softness": 0.1,
+		"folds": 0.5,
+		"detail": 0.19,
+		"light": 0.54,
+		"grain": 0.1,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "plume",
+				"seed": 295981,
+				"size": 0.89,
+				"turn": 18,
+				"meets": "light",
+				"amount": 0.7
+			}
+		],
+		"colors": ["#07030f 0", "#35115c 0.2", "#a3259e 0.4", "#ff5c93 0.6", "#ffb199 0.8", "#fff0e0 1"]
+	},
+	{
+		"id": "gilt-fin",
+		"name": "Gilt fin",
+		"shape": "drape",
+		"seed": 553771,
+		"size": 1.21,
+		"turn": -45,
+		"softness": 0.74,
+		"folds": 0.45,
+		"detail": 0.43,
+		"light": 0.67,
+		"grain": 0.08,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "fade",
+				"seed": 927807,
+				"size": 0.59,
+				"turn": 1,
+				"meets": "melt",
+				"amount": 0.5
+			}
+		],
+		"colors": ["#02070a 0", "#073b4c 0.2", "#0a7f8c 0.4", "#24c6b0 0.6", "#f0d67a 0.8", "#fffbe4 1"]
+	},
+	{
+		"id": "brass-fold",
+		"name": "Brass fold",
+		"shape": "gleam",
+		"seed": 587954,
+		"size": 1.27,
+		"turn": 119,
+		"softness": 0.43,
+		"folds": 0.21,
+		"detail": 0.48,
+		"light": 0.48,
+		"grain": 0.05,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "sheets",
+				"seed": 237258,
+				"size": 0.8,
+				"turn": -138,
+				"meets": "under",
+				"amount": 0.8
+			}
+		],
+		"colors": ["#0a0402 0", "#4a1b05 0.2", "#b5530c 0.4", "#f39a1f 0.6", "#ffd873 0.8", "#fff8e2 1"]
+	},
+	{
+		"id": "fruit-silk",
+		"name": "Fruit silk",
+		"shape": "fade",
+		"seed": 724307,
+		"size": 1,
+		"turn": 117,
+		"softness": 0.41,
+		"folds": 0.58,
+		"detail": 0.26,
+		"light": 0.7,
+		"grain": 0.14,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "drape",
+				"seed": 50211,
+				"size": 1.48,
+				"turn": -82,
+				"meets": "light",
+				"amount": 0.8
+			}
+		],
+		"colors": ["#1a1464 0", "#3d2ee0 0.2", "#ff2f7e 0.4", "#ff8b3d 0.6", "#ffe14d 0.8", "#f2ffd6 1"]
+	},
+	{
+		"id": "teal-feather",
+		"name": "Teal feather",
+		"shape": "plume",
+		"seed": 606570,
+		"size": 1.36,
+		"turn": 154,
+		"softness": 0.71,
+		"folds": 0.65,
+		"detail": 0.27,
+		"light": 0.59,
+		"grain": 0.09,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "orbit",
+				"seed": 518233,
+				"size": 1.07,
+				"turn": 149,
+				"meets": "over",
+				"amount": 0.7
+			}
+		],
+		"colors": ["#03030c 0", "#14205c 0.2", "#1f6fb8 0.4", "#2fd0b8 0.6", "#c79bff 0.8", "#fdf0ff 1"]
+	},
+	{
+		"id": "morning-shelf",
+		"name": "Morning shelf",
+		"shape": "sheets",
+		"seed": 563627,
+		"size": 1.29,
+		"turn": 26,
+		"softness": 0.59,
+		"folds": 0.6,
+		"detail": 0.24,
+		"light": 0.45,
+		"grain": 0.05,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "fade",
+				"seed": 337449,
+				"size": 0.66,
+				"turn": -1,
+				"meets": "melt",
+				"amount": 0.5
+			}
+		],
+		"colors": ["#01050c 0", "#042a4a 0.2", "#0b6f8f 0.4", "#37c6c0 0.6", "#ffc9a3 0.8", "#fff4ea 1"]
+	},
+	{
+		"id": "plum-river",
+		"name": "Plum river",
+		"shape": "sheets",
+		"seed": 87891,
+		"size": 0.8,
+		"turn": -11,
+		"softness": 0.6,
+		"folds": 0.39,
+		"detail": 0.22,
+		"light": 0.85,
+		"grain": 0.09,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"meets": "light",
+				"amount": 0.8,
+				"shape": "ember",
+				"seed": 932520,
+				"size": 1.38,
+				"turn": 77
+			}
+		],
+		"colors": ["#2a0f6b 0", "#6a22d0 0.2", "#e02fa0 0.4", "#ff6a3d 0.6", "#ffc52e 0.8", "#fff3c0 1"]
+	},
+	{
+		"id": "slow-syrup",
+		"name": "Slow syrup",
+		"shape": "drape",
+		"seed": 548290,
+		"size": 1.36,
+		"turn": -6,
+		"softness": 0.73,
+		"folds": 0.47,
+		"detail": 0.31,
+		"light": 0.73,
+		"grain": 0.07,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "fade",
+				"seed": 224415,
+				"size": 0.69,
+				"turn": -20,
+				"meets": "melt",
+				"amount": 0.5
+			}
+		],
+		"colors": ["#1a1464 0", "#3d2ee0 0.2", "#ff2f7e 0.4", "#ff8b3d 0.6", "#ffe14d 0.8", "#f2ffd6 1"]
+	},
+	{
 		"id": "model-village",
 		"name": "Model village",
 		"isExtra": true,
