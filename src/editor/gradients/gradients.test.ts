@@ -13,6 +13,7 @@ import { gradientBetween, momentAt, stepsAt, zoomedAt, zooms } from "#/doc/gradi
 import { meshOf } from "#/doc/gradients/gradientOfPicture";
 import { colorAt, rampPixels } from "#/doc/gradients/gradientRamp";
 import {
+	BEND_KINDS,
 	GRADIENT_SHAPES,
 	GradientSchema,
 	MOST_BENDS,
@@ -187,7 +188,11 @@ describe("stirring a gradient", () => {
 			gradient = { ...gradient, bends: [...gradient.bends, bend] };
 		}
 
-		expect(bendSteps(gradient.bends).length / STEP_NUMBERS).toBeLessThanOrEqual(MOST_STEPS);
+		const dropped = takenHold(drape, [0.5, 0.5], 0.2, "drop").gradient.bends;
+		const steps = bendSteps([...dropped, ...gradient.bends.slice(1)]);
+		expect(steps.length / STEP_NUMBERS).toBeLessThanOrEqual(MOST_STEPS);
+		// What was done first is still there.
+		expect([steps[0], steps[1], steps[7]]).toEqual([0.5, 0.5, BEND_KINDS.indexOf("drop")]);
 	});
 
 	it("is taken back halfway through its loop, and done again by the end", () => {
