@@ -5,7 +5,6 @@ import { inPlaceOf } from "#/editor/gradients/loop";
 import {
 	foundBy,
 	READY_GROUPS,
-	type TReadyGroup,
 	wordsOfGradient,
 	wordsOfReady,
 } from "#/editor/gradients/readyFound";
@@ -29,15 +28,20 @@ import type { IGradientShelfProps } from "./shelves";
 
 import styles from "./Shelves.module.css";
 
-type TReadyTab = TReadyGroup | "loops" | "saved";
+const LOOPS_TAB = { value: "loops", label: "Loops" };
 
-const LOOPS_TAB = { value: "loops" as const, label: "Loops" };
+const loopsIn = (tab: string) =>
+	tab === "extras"
+		? READY_LOOPS.filter(({ isExtra }) => isExtra)
+		: tab === "all" || tab === "loops"
+			? READY_LOOPS
+			: [];
 
 /** The gradients to go on from: those that come with the app, and those saved here. */
 export const ReadyShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 	const saved = useSavedGradients((s) => s.saved);
 	const isStacked = useStackedLayout();
-	const [wanted, setWanted] = useState<TReadyTab>("all");
+	const [wanted, setWanted] = useState("all");
 	const [query, setQuery] = useState("");
 	const shelf = useRef<HTMLDivElement>(null);
 	const inHand = readyAsItCame(gradient);
@@ -46,14 +50,7 @@ export const ReadyShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 	const isSaved = saved.some((one) => one.link === link);
 	const group = READY_GROUPS.find(({ id }) => id === tab);
 	const gradients = group ? READY_GRADIENTS.filter(group.has) : [];
-	const loops = {
-		all: READY_LOOPS,
-		loops: READY_LOOPS,
-		extras: READY_LOOPS.filter(({ isExtra }) => isExtra),
-		ribbons: [],
-		trails: [],
-		saved: [],
-	}[tab];
+	const loops = loopsIn(tab);
 	const found = {
 		gradients: foundBy(gradients, wordsOfReady, query),
 		loops: foundBy(loops, (one) => wordsOfGradient(one.name, one.gradient), query),
@@ -66,7 +63,7 @@ export const ReadyShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 	const count = found.gradients.length + found.loops.length + found.saved.length;
 	const total = tab === "saved" ? saved.length : gradients.length + loops.length;
 	const toTop = () => shelf.current?.querySelector("fieldset")?.scrollTo({ top: 0 });
-	const open = (next: TReadyTab) => {
+	const open = (next: string) => {
 		setWanted(next);
 		toTop();
 	};
@@ -95,7 +92,7 @@ export const ReadyShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 				</div>
 
 				<div className={styles.pickerTabs}>
-					<Tabs<TReadyTab>
+					<Tabs
 						value={tab}
 						onChange={open}
 						tabs={[

@@ -51,7 +51,7 @@ test("the start page is there without scripts, and each gradient on it opens in 
 	await page.goto("/gradients");
 	// A page the server sends is there before a press on it is heard.
 	await expect(async () => {
-		await page.getByRole("button", { name: "Orbit", exact: true }).click();
+		await page.getByRole("button", { name: "Sky", exact: true }).click();
 		await expect(page.getByRole("link", { name: /Opera curtain/ })).toHaveCount(0, {
 			timeout: 500,
 		});

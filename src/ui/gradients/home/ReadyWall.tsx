@@ -1,14 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { gradientShapeOf, SMOOTH_SHAPES } from "#/doc/gradients/gradientShapes";
+import { gradientShapeOf } from "#/doc/gradients/gradientShapes";
 import { WALL_GRADIENTS } from "#/editor/gradients/heroGradients";
 import { foundBy, READY_GROUPS, wordsOfReady } from "#/editor/gradients/readyFound";
-import {
-	type IReadyGradient,
-	nameOfGradient,
-	SMOOTH_GRADIENTS,
-} from "#/editor/gradients/readyGradients";
+import { nameOfGradient, SMOOTH_GRADIENTS } from "#/editor/gradients/readyGradients";
 import { SMOOTH_LOOPS } from "#/editor/gradients/readyLoops";
 import { useSavedGradients } from "#/editor/gradients/savedGradients";
 
@@ -85,15 +81,7 @@ export const LoopWall = () => (
 	</section>
 );
 
-/** Which of them can be shown: all, those with something over them, or those of one shape. */
-const CHOICES: { id: string; name: string; has: (ready: IReadyGradient) => boolean }[] = [
-	...READY_GROUPS.filter(({ id }) => id !== "extras"),
-	...SMOOTH_SHAPES.map(({ id, name }) => ({
-		id,
-		name,
-		has: ({ gradient }: IReadyGradient) => gradient.shape === id,
-	})),
-];
+const CHOICES = READY_GROUPS.filter(({ id }) => id !== "extras");
 
 /** Every ready-made one of flowing color, each a way into the editor with it. */
 export const ReadyWall = () => {
@@ -129,7 +117,7 @@ export const ReadyWall = () => {
 			</div>
 
 			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for a form's fields. */}
-			<div className={styles.shapes} role="group" aria-label="Shape">
+			<div className={styles.shapes} role="group" aria-label="Look">
 				{CHOICES.map((one) => (
 					<Button
 						key={one.id}

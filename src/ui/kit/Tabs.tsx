@@ -79,6 +79,10 @@ export const Tabs = <TValue extends string>({
 				data-spread={isSpread || undefined}
 				data-compact={showsIcons || undefined}
 				data-none-open={showsNoneOpen || undefined}
+				// Where they don't all fit, the wheel goes along them.
+				onWheel={(event) => {
+					event.currentTarget.scrollLeft += event.deltaY;
+				}}
 			>
 				{tabs.map((tab) => {
 					const button = (

@@ -252,6 +252,10 @@ Where: `editor/gradients/readyFound.ts`, `ui/gradients/shelves/ReadyShelf.tsx`, 
 Flowing color is what the gradients are about, so that's all the start page shows (`SMOOTH_GRADIENTS`, `SMOOTH_LOOPS`).
 Flowers, spirals, blades, bubbles, cut stones and whatever is seen through a pattern, such as the city scenes, are extras (`isExtra`): the editor has them after the others and under a tab of their own.
 
+There are hundreds, so they're under looks (`LOOKS`): cloth, metal, glass and so on, each a few shapes, or what lies over them.
+One can be under two of them, and a new shape needs a look, which a test asks for.
+In the file the flowing ones take turns by look, so the first few rows have some of everything.
+
 A gradient is a shape with its colors and everything set on it; the shape is only what it's drawn as.
 The name in the editor opens the gradients, and Shape changes the shape of the one in hand.
 They're found by name, shape, color, what lies over them, and by dark, light or vivid.
