@@ -1,6 +1,6 @@
 import { allInLoop } from "#/doc/gradients/gradientLoop";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
-import { heardBy } from "#/doc/gradients/gradientSound";
+import { trailOf } from "#/doc/gradients/gradientTrails";
 import { newDoc } from "#/doc/makers";
 import type { ISize } from "#/lib/size";
 
@@ -18,17 +18,20 @@ import {
 import type { TVideoQuality } from "../exports/formats";
 
 import { createGradientEngine } from "./engine";
+import { createFilm, type ISongPart, TRAIL_LOOKS } from "./gradientFilm";
 import { gradientStudio } from "./gradientStudio";
-import { bringPatternMaps } from "./patternMaps";
-import { type ISong, partOfSong } from "./song";
+import { needPatternMaps } from "./patternMaps";
+import { partOfSong } from "./song";
 
 /** The most pixels a browser draws in WebGL, which is 8K: 7680 × 4320. */
 const MOST_PIXELS = 7680 * 4320;
 const MOST_SIDE = 8192;
 
-/** How many looks at it a file is averaged from, so its edges are smooth: a still one, and each frame of a film. */
+/** A picture larger than this leaves too much behind on the card, so all of that is given back. */
+const MOST_KEPT_PIXELS = 4_000_000;
+
+/** How many looks at it a still one is averaged from, so its edges are smooth. */
 const PICTURE_LOOKS = 12;
-const FRAME_LOOKS = 5;
 
 /** How many times its own size a gradient can be made in, at the most. */
 export const largestGradient = ({ width, height }: ISize) => {
@@ -48,6 +51,8 @@ interface IPictureOptions {
 	scale: number;
 	/** How far round its loop, 0 to 1. */
 	time?: number;
+	/** What the beats of a song do to it just then. */
+	swells?: number[];
 	type?: "image/png" | "image/jpeg" | "image/webp";
 	/** How closely it's kept, 0 to 1, by the formats that leave something out. */
 	quality?: number;
@@ -56,7 +61,7 @@ interface IPictureOptions {
 /** A gradient as a still picture. */
 export const gradientPicture = async (
 	gradient: TGradient,
-	{ scale, time = 0, type, quality }: IPictureOptions,
+	{ scale, time = 0, swells, type, quality }: IPictureOptions,
 ) => {
 	const [width, height] = [gradient.width, gradient.height].map((side) =>
 		Math.max(Math.round(side * scale), 1),
@@ -65,17 +70,25 @@ export const gradientPicture = async (
 	kept.width = width;
 	kept.height = height;
 
-	await bringPatternMaps(gradient, { width, height });
+	await needPatternMaps(gradient, { width, height });
 
 	// A card that gives up on the finest gets another go, with less to do.
-	for (const looks of [PICTURE_LOOKS, 1]) {
+	const hasTrails = allInLoop(gradient).some((one) => trailOf(one) > 0);
+
+	for (const looks of hasTrails ? [TRAIL_LOOKS, 24] : [PICTURE_LOOKS, 1]) {
 		const engine = gradientStudio();
 
-		if (engine?.draw(gradient, { width, height, time, looks, waits: true })) {
+		if (engine?.draw(gradient, { width, height, time, swells, looks, waits: true })) {
 			// What a context drew is gone after this turn, so it's taken over at once.
 			kept.getContext("2d", { alpha: false })?.drawImage(engine.canvas, 0, 0);
 
-			if (!engine.isLost()) {
+			const isWhole = !engine.isLost();
+
+			if (width * height > MOST_KEPT_PIXELS) {
+				engine.close();
+			}
+
+			if (isWhole) {
 				return canvasToBlob(kept, type, quality);
 			}
 		}
@@ -83,15 +96,6 @@ export const gradientPicture = async (
 
 	throw new Error("no gradient");
 };
-
-/** The part of a song a film is made of, and how strongly the gradient moves to it. */
-export interface ISongPart {
-	song: ISong;
-	strength: number;
-	/** In seconds. */
-	start: number;
-	seconds: number;
-}
 
 interface ILoopOptions {
 	scale: number;
@@ -119,16 +123,13 @@ export const gradientLoop = async (
 	const { width, height, loopSeconds } = gradient;
 	const doc = newDoc({ name: "Gradient", width, height });
 	const kept = document.createElement("canvas");
+	const film = createFilm(gradient, part);
 	const drawn = (time: number, by: number) => {
 		kept.width = Math.max(Math.round(width * by), 1);
 		kept.height = Math.max(Math.round(height * by), 1);
-		const heard = part && heardBy(gradient, part.song.sound, part.start + time, part.strength);
-		const isDrawn = engine.draw(heard?.gradient ?? gradient, {
+		const isDrawn = film.draw(engine, time, {
 			width: kept.width,
 			height: kept.height,
-			time: heard?.time ?? (time / loopSeconds) % 1,
-			swells: heard?.swells,
-			looks: FRAME_LOOKS,
 			waits: true,
 		});
 
@@ -186,7 +187,7 @@ export const gradientLoop = async (
 			width: Math.round(width * wanted.scale),
 			height: Math.round(height * wanted.scale),
 		};
-		await bringPatternMaps(one.others.length > 0 ? { ...one, others: [] } : one, size);
+		await needPatternMaps(one.others.length > 0 ? { ...one, others: [] } : one, size);
 		engine.holdPattern(one, size);
 	}
 

@@ -3,6 +3,12 @@ import { useEffect, useState } from "react";
 /** How long what's over the picture stays after a hand was last seen, in ms. */
 const STAYS = 2000;
 
+const endFullScreen = () => {
+	if (document.fullscreenElement) {
+		void document.exitFullscreen();
+	}
+};
+
 /** The picture alone on the screen, and whether a hand is about. */
 export const useFullScreen = () => {
 	const [isFull, setIsFull] = useState(false);
@@ -15,7 +21,11 @@ export const useFullScreen = () => {
 		};
 		document.addEventListener("fullscreenchange", follow);
 
-		return () => document.removeEventListener("fullscreenchange", follow);
+		return () => {
+			document.removeEventListener("fullscreenchange", follow);
+			// Another page doesn't have the screen to itself.
+			endFullScreen();
+		};
 	}, []);
 	useEffect(() => {
 		if (!isFull) {
@@ -49,10 +59,7 @@ export const useFullScreen = () => {
 		},
 		leave: () => {
 			setIsFull(false);
-
-			if (document.fullscreenElement) {
-				void document.exitFullscreen();
-			}
+			endFullScreen();
 		},
 	};
 };

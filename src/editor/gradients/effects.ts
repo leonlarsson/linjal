@@ -4,17 +4,21 @@ import type {
 	TGradientEffect,
 	TGradientEffectKind,
 } from "#/doc/gradients/gradientSchema";
+import { freeIdIn } from "#/doc/patterns/settings/items";
 
-const madeOf = (kind: TGradientEffectKind): TGradientEffect => {
+import { anotherLamp } from "./lamps";
+
+const madeOf = (kind: TGradientEffectKind, id: string): TGradientEffect => {
 	const { starts } = gradientEffectOf(kind);
 
 	return {
-		id: kind,
+		id,
 		kind,
 		amount: starts.amount,
 		size: starts.size,
 		angle: starts.angle ?? 0,
 		pattern: "",
+		lamps: kind === "lamps" ? [anotherLamp()] : [],
 	};
 };
 
@@ -38,6 +42,6 @@ export const withEffect = (
 		...gradient,
 		effects: now
 			? gradient.effects.map((one) => (one === now ? { ...one, ...patch } : one))
-			: [...gradient.effects, { ...madeOf(kind), ...patch }],
+			: [...gradient.effects, { ...madeOf(kind, freeIdIn(gradient.effects, "e")), ...patch }],
 	};
 };

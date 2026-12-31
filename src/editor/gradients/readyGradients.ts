@@ -6,23 +6,36 @@ import READY from "./readyGradients.json";
 export interface IReadyGradient {
 	id: string;
 	name: string;
+	/** More of a drawing than flowing color: only the editor offers it, after the others. */
+	isExtra: boolean;
 	/** Without a size of its own: it takes that of the picture it goes in. */
 	gradient: TGradient;
 }
 
 /** Gradients to start from, in the order they're shown. */
-export const READY_GRADIENTS: IReadyGradient[] = READY.map(({ id, name, colors, ...settings }) => ({
-	id,
-	name,
-	gradient: GradientSchema.parse({
-		...settings,
-		colors: colors.map((one, i) => {
-			const [color, at] = one.split(" ");
+export const READY_GRADIENTS: IReadyGradient[] = READY.map(
+	({ id, name, isExtra = false, colors, ribbons = [], ...settings }) => ({
+		id,
+		name,
+		isExtra,
+		gradient: GradientSchema.parse({
+			...settings,
+			colors: colors.map((one, i) => {
+				const [color, at] = one.split(" ");
 
-			return { id: `c${i + 1}`, color, at: Number(at) };
+				return { id: `c${i + 1}`, color, at: Number(at) };
+			}),
+			ribbons: ribbons.map(({ way, ...ribbon }, i) => ({
+				id: `r${i + 1}`,
+				...ribbon,
+				path: way.split(" ").map((place) => place.split(",").map(Number)),
+			})),
 		}),
 	}),
-}));
+);
+
+/** Those of flowing color, which the start page shows. */
+export const SMOOTH_GRADIENTS = READY_GRADIENTS.filter(({ isExtra }) => !isExtra);
 
 /** The same settings, whatever size they're drawn at and whatever loop they're in. */
 const settingsOf = (gradient: TGradient) => {

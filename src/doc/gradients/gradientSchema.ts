@@ -41,6 +41,13 @@ export const MOST_SPOTS = MOST_BENDS;
 /** The most gradients one loop goes through. */
 export const MOST_IN_LOOP = 6;
 
+/** A place in the picture's own units, from its middle and up (`unitsOf()`): far past the widest there is. */
+export const FARTHEST_PLACE = 1000;
+const place = z.number().min(-FARTHEST_PLACE).max(FARTHEST_PLACE);
+
+/** The longest link a pattern a gradient is seen through can have. */
+export const LONGEST_PATTERN = 20_000;
+
 const share = (unsaid: number) => z.number().min(0).max(1).default(unsaid);
 
 const GradientColorSchema = z.object({
@@ -55,8 +62,8 @@ export type TGradientColor = z.output<typeof GradientColorSchema>;
 /** One color of a mesh: where it is, before the picture is moved, turned and sized, and how far it reaches. */
 const GradientSpotSchema = z.object({
 	id: ItemIdSchema,
-	x: z.number().min(-20).max(20),
-	y: z.number().min(-20).max(20),
+	x: place,
+	y: place,
 	/** Which color: where on the way from dark to light. */
 	tone: share(0.5),
 	reach: z.number().min(0.03).max(3).default(0.6),
@@ -75,18 +82,17 @@ export type TBendKind = (typeof BEND_KINDS)[number];
 /**
  * Where the picture was taken hold of, and what was done to it there.
  * What was at `x`, `y` is now at `toX`, `toY`, turned and grown, and less so the farther from it.
- * Places are in the picture's own units, from its middle and up (`unitsOf()`).
  */
 const GradientBendSchema = z.object({
 	id: ItemIdSchema,
 	kind: z.enum(BEND_KINDS).default("pull"),
-	x: z.number(),
-	y: z.number(),
-	toX: z.number(),
-	toY: z.number(),
+	x: place,
+	y: place,
+	toX: place,
+	toY: place,
 	/** Where a stir went on its way there. */
 	path: z
-		.array(z.tuple([z.number(), z.number()]))
+		.array(z.tuple([place, place]))
 		.max(MOST_PATH)
 		.default([]),
 	/** How far round it the picture goes along, how far apart a comb's teeth are, or how large a drop is. */
@@ -100,6 +106,30 @@ const GradientBendSchema = z.object({
 });
 
 export type TGradientBend = z.output<typeof GradientBendSchema>;
+
+export const MOST_RIBBONS = 8;
+export const MOST_LETTERS = 40;
+
+/** A ribbon of silk over the picture, along a way a hand drew. */
+const GradientRibbonSchema = z.object({
+	id: ItemIdSchema,
+	path: z
+		.array(z.tuple([place, place]))
+		.min(2)
+		.max(MOST_PATH),
+	/** Whether its end goes on into its beginning. */
+	isClosed: z.boolean().default(false),
+	/** What it writes along its way; without, it's a plain ribbon. */
+	text: z.string().max(MOST_LETTERS).default(""),
+	/** Half of how wide it is where it lies flat. */
+	width: z.number().min(0.03).max(1).default(0.17),
+	/** Which color it mostly is: where on the way from dark to light. */
+	tone: share(0.5),
+	/** How much it turns over along its way. */
+	twist: share(0.5),
+});
+
+export type TGradientRibbon = z.output<typeof GradientRibbonSchema>;
 
 /** What lies over a gradient, or changes how it's seen. */
 export const GRADIENT_EFFECTS = [
@@ -115,9 +145,28 @@ export const GRADIENT_EFFECTS = [
 	"edges",
 	"pattern",
 	"depth",
+	"lamps",
+	"trails",
 ] as const;
 
 export type TGradientEffectKind = (typeof GRADIENT_EFFECTS)[number];
+
+export const MOST_LAMPS = 4;
+
+/** A lamp over the picture. */
+const GradientLampSchema = z.object({
+	id: ItemIdSchema,
+	x: place.default(-0.4),
+	y: place.default(0.4),
+	color: ColorSchema.default("#ffd19a"),
+	brightness: share(0.6),
+	/** How far from it its light has mostly gone. */
+	reach: z.number().min(0.1).max(3).default(0.9),
+	/** How far it swings to each side as the gradient plays. */
+	swing: share(0.4),
+});
+
+export type TGradientLamp = z.output<typeof GradientLampSchema>;
 
 const GradientEffectSchema = z.object({
 	id: ItemIdSchema,
@@ -132,8 +181,10 @@ const GradientEffectSchema = z.object({
 	pattern: z
 		.string()
 		.regex(/^[\w-]*$/)
-		.max(20_000)
+		.max(LONGEST_PATTERN)
 		.default(""),
+	/** What it's lit by, for one with lamps. */
+	lamps: z.array(GradientLampSchema).max(MOST_LAMPS).refine(hasOwnIds, OWN_IDS).default([]),
 });
 
 export type TGradientEffect = z.output<typeof GradientEffectSchema>;
@@ -162,6 +213,7 @@ const LOOK = {
 	/** How much of a rainbow its highlights have in them, as a soap film does. */
 	film: share(0),
 	bends: z.array(GradientBendSchema).max(MOST_BENDS).refine(hasOwnIds, OWN_IDS).default([]),
+	ribbons: z.array(GradientRibbonSchema).max(MOST_RIBBONS).refine(hasOwnIds, OWN_IDS).default([]),
 	effects: z
 		.array(GradientEffectSchema)
 		.max(GRADIENT_EFFECTS.length)
@@ -177,6 +229,8 @@ const LOOK = {
 	sway: share(0.5),
 	/** How much of what hands did is taken back halfway through the loop, and done again by its end. */
 	rewind: share(0),
+	/** How far it goes into itself as it plays, or below nothing out of itself. */
+	zoom: z.number().min(-1).max(1).default(0),
 };
 
 export const GradientSchema = z.object({

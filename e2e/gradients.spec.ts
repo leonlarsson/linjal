@@ -1,4 +1,11 @@
-import type { Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import type { Locator, Page } from "@playwright/test";
+
+import {
+	GRADIENTS_ARE_LISTED,
+	GRADIENTS_CAN_BE_SHARED,
+	GRADIENTS_CAN_HAVE_TEXT,
+} from "../src/lib/app";
 
 import { expect, test } from "./editor";
 
@@ -38,21 +45,87 @@ test("the start page is there without scripts, and each gradient on it opens in 
 }) => {
 	const html = await (await request.get("/gradients")).text();
 	expect(html).toContain('<link rel="canonical" href="https://linjal.app/gradients"/>');
-	expect(html).toContain("/gradients/dahlia.webp");
+	expect(html).toContain("/gradients/curtain-call.webp");
 	expect((await request.get("/og-gradients.jpg")).ok()).toBe(true);
 
 	await page.goto("/gradients");
 	// A page the server sends is there before a press on it is heard.
 	await expect(async () => {
-		await page.getByRole("button", { name: "Petals", exact: true }).click();
+		await page.getByRole("button", { name: "Orbit", exact: true }).click();
 		await expect(page.getByRole("link", { name: /Opera curtain/ })).toHaveCount(0, {
 			timeout: 500,
 		});
 	}).toPass();
-	await page.getByRole("link", { name: /Dahlia/ }).click();
+	await page.getByRole("link", { name: /Low orbit/ }).click();
 	await expect(page).toHaveURL(/\/gradients\/editor/);
-	await expect(page.getByRole("button", { name: "Dahlia" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Low orbit" })).toBeVisible();
 	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Copy link" })).toBeEnabled({
+		enabled: GRADIENTS_CAN_BE_SHARED,
+	});
+});
+
+test("the gradients are left out of menus and search until they're listed", async ({
+	page,
+	request,
+}) => {
+	for (const address of ["/gradients", "/gradients/editor"]) {
+		const html = await (await request.get(address)).text();
+		expect(html.includes('content="noindex, nofollow"'), address).toBe(!GRADIENTS_ARE_LISTED);
+	}
+
+	for (const address of ["/editor", "/patterns/overprint", "/llms.txt"]) {
+		const text = await (await request.get(address)).text();
+		expect(text.includes("/gradients"), address).toBe(GRADIENTS_ARE_LISTED);
+	}
+
+	await page.goto("/patterns");
+	const pages = page.getByRole("navigation", { name: "Pages" }).getByRole("button");
+	await expect(async () => {
+		await pages.click();
+		await expect(page.getByRole("menuitem", { name: "Patterns start page" })).toBeVisible({
+			timeout: 500,
+		});
+	}).toPass();
+	await expect(page.getByRole("menuitem", { name: "Gradients start page" })).toHaveCount(
+		GRADIENTS_ARE_LISTED ? 1 : 0,
+	);
+	// Whoever has the address finds their way between its pages.
+	await page.goto("/gradients");
+	await expect(async () => {
+		await pages.click();
+		await expect(page.getByRole("menuitem", { name: "Gradient editor" })).toBeVisible({
+			timeout: 500,
+		});
+	}).toPass();
+});
+
+test("the start page's gradient plays on while it's stirred, and each change is undone", async ({
+	page,
+}) => {
+	await page.goto("/gradients");
+	const undo = page.getByRole("button", { name: "Undo" });
+	const pause = page.getByRole("button", { name: "Pause", exact: true });
+	const room = page.getByRole("application", { name: "Gradient" });
+	await expect(room).toBeVisible();
+	await expect(undo).toBeDisabled();
+	await page.getByRole("button", { name: "Play", exact: true }).click();
+	// Playing it changes nothing about it.
+	await expect(undo).toBeDisabled();
+
+	await page.mouse.move(500, 300);
+	await page.mouse.down();
+	await page.mouse.move(760, 380, { steps: 8 });
+	await page.mouse.up();
+	await expect(pause).toBeVisible();
+	await expect(undo).toBeEnabled();
+
+	await page.getByRole("button", { name: "Randomize" }).click();
+	await undo.click();
+	await expect(undo).toBeEnabled();
+	await page.keyboard.press("ControlOrMeta+z");
+	await expect(undo).toBeDisabled();
+	await expect(pause).toBeVisible();
 });
 
 test("a gradient is pulled by hand and by the keyboard, a step of undo each time", async ({
@@ -130,12 +203,71 @@ test("a loop goes through several gradients, and any of them can be taken in han
 	await expect.poll(async () => (await kept(page))?.others ?? []).toHaveLength(0);
 });
 
+test("changing one of a loop while it plays goes to that one, to see what's changed", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	await page.getByRole("button", { name: "Add to loop" }).click();
+	await page.getByRole("button", { name: "Play", exact: true }).click();
+	await page.getByRole("button", { name: "Adjust", exact: true }).click();
+	const pause = page.getByRole("button", { name: "Pause", exact: true });
+
+	// How long it takes is only seen as it plays.
+	await page.getByRole("textbox", { name: "Loop length" }).fill("20");
+	await page.keyboard.press("Enter");
+	await expect.poll(async () => (await kept(page))?.loopSeconds).toBe(20);
+	await expect(pause).toBeVisible();
+	await page.getByRole("textbox", { name: "Contrast" }).fill("20");
+	await page.keyboard.press("Enter");
+	await expect(pause).toHaveCount(0);
+});
+
+test("what's open on a phone covers nothing else, and leaves the picture in sight", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 667 });
+	await page.goto("/gradients/editor#dahlia");
+	const boxOf = async (locator: Locator) => {
+		const box = await locator.boundingBox();
+
+		return { top: box?.y ?? 0, bottom: (box?.y ?? 0) + (box?.height ?? 0) };
+	};
+	const bar = page.getByRole("region", { name: "Gradient" });
+	const tab = (name: string) => bar.getByRole("button", { name, exact: true });
+	const { top } = await boxOf(tab("Pattern"));
+
+	for (const [name, tiles, settings] of [
+		["Effects", "Effects", "Lamp"],
+		["Pattern", "Patterns", "Pattern"],
+	]) {
+		await tab(name).click();
+		const tile = page.getByRole("group", { name: tiles }).getByRole("button").nth(1);
+		await tile.click();
+		await expect(tile).toBeInViewport({ ratio: 0.9 });
+		const [shelf, set, title, tabs] = await Promise.all(
+			[
+				page.locator("#gradient-shelf"),
+				page.getByRole("group", { name: settings, exact: true }).locator(".."),
+				bar.getByRole("button", { name: "Dahlia" }),
+				tab(name),
+			].map(boxOf),
+		);
+		expect(title.bottom).toBeLessThanOrEqual(shelf.top);
+		expect(set.top).toBeGreaterThan(shelf.top);
+		expect(set.bottom).toBeLessThanOrEqual(shelf.bottom);
+		expect(shelf.bottom).toBeLessThanOrEqual(tabs.top);
+		// What was pressed is still under the finger, and a third of the screen is the picture's.
+		expect(tabs.top).toBe(top);
+		expect(title.top).toBeGreaterThan(667 / 3);
+	}
+});
+
 test("the colors of a mesh are put where they're wanted, and a picture becomes one", async ({
 	page,
 }) => {
 	await page.goto("/gradients/editor#lilac-hills");
 	await expect(page.getByRole("button", { name: "Place" })).toBeDisabled();
-	await page.getByRole("button", { name: "Kind", exact: true }).click();
+	await page.getByRole("button", { name: "Shape", exact: true }).click();
 	await page.getByRole("button", { name: "Mesh", exact: true }).click();
 	await page.keyboard.press("Escape");
 	await expect.poll(async () => (await kept(page))?.shape).toBe("mesh");
@@ -148,7 +280,7 @@ test("the colors of a mesh are put where they're wanted, and a picture becomes o
 	await page.keyboard.press("Delete");
 	await expect.poll(async () => (await kept(page))?.spots?.length).toBe(9);
 
-	await page.getByRole("button", { name: "Kind", exact: true }).click();
+	await page.getByRole("button", { name: "Shape", exact: true }).click();
 	const chooser = page.waitForEvent("filechooser");
 	await page.getByRole("button", { name: "From a picture…" }).click();
 	await (await chooser).setFiles("public/gradients/dahlia.webp");
@@ -198,12 +330,15 @@ test("one with depth is looked at from where the pointer is", async ({ page }) =
 	expect((await seenFrom(40)).equals(await seenFrom(1200))).toBe(false);
 });
 
-test("a still one is drawn anew when the window changes, not stretched from what it was", async ({
-	page,
-}) => {
+test("a still one is drawn anew when its colors or the window change", async ({ page }) => {
 	await page.goto("/gradients/editor#lilac-hills");
 	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
-	await settled(page, 300, 200);
+	const first = await settled(page, 300, 200);
+	await page.getByRole("button", { name: "Recolor" }).click();
+	const recolored = await settled(page, 300, 200);
+	expect(recolored.equals(first)).toBe(false);
+	await page.getByRole("button", { name: "Undo" }).click();
+	expect((await settled(page, 300, 200)).equals(recolored)).toBe(false);
 	await page.setViewportSize({ width: 1000, height: 640 });
 	const resized = await settled(page, 300, 200);
 	await page.reload();
@@ -223,7 +358,16 @@ test("a gradient is seen through a pattern, which goes to Patterns and back", as
 	await expect(page.getByRole("button", { name: /Hexagons/ }).first()).toBeVisible();
 
 	await page.getByRole("button", { name: "More", exact: true }).click();
-	await page.getByRole("menuitem", { name: /Open in Gradients/ }).click();
+	const back = page.getByRole("menuitem", { name: /Open in Gradients/ });
+
+	if (!GRADIENTS_ARE_LISTED) {
+		await expect(page.getByRole("menuitem", { name: /Open in Overprint/ })).toBeVisible();
+		await expect(back).toHaveCount(0);
+
+		return;
+	}
+
+	await back.click();
 	await expect(page).toHaveURL(/gradients\/editor/);
 	// Its own pattern now, as a link, and the first of those to choose from.
 	await expect
@@ -253,6 +397,49 @@ test("a gradient is exported at the size and quality that's chosen", async ({ pa
 	await expect(dialog).toHaveCount(0);
 });
 
+test("the preview of a video and of a GIF plays, and stops when it's paused", async ({ page }) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	await page.getByRole("button", { name: "Export", exact: true }).click();
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	const seen = () =>
+		dialog.locator("canvas").evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL());
+
+	for (const format of ["Video", "GIF"]) {
+		await dialog.getByRole("tab", { name: format }).click();
+		const first = await seen();
+		await expect.poll(seen).not.toBe(first);
+		await dialog.getByRole("button", { name: "Pause" }).click();
+		await expect(dialog.getByRole("button", { name: "Play" })).toBeVisible();
+		const still = await seen();
+		await page.waitForTimeout(400);
+		expect(await seen()).toBe(still);
+	}
+});
+
+test("a gradient is exported in many shapes at once, without those left out", async ({ page }) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	await page.getByRole("button", { name: "Export", exact: true }).click();
+	const dialog = page.getByRole("dialog", { name: "Export" });
+	await dialog.getByRole("tab", { name: "Set" }).click();
+	const sizes = dialog.getByRole("group", { name: "Sizes" }).getByRole("button");
+
+	for (const size of await sizes.all()) {
+		await size.click();
+	}
+
+	await expect(dialog.getByRole("button", { name: "Export 0 pictures" })).toBeDisabled();
+	await dialog.getByRole("button", { name: "Banner" }).click();
+	await dialog.getByRole("button", { name: "Link preview" }).click();
+	const download = page.waitForEvent("download");
+	await dialog.getByRole("button", { name: "Export 2 pictures" }).click();
+	const file = await download;
+	expect(file.suggestedFilename()).toBe("Lilac-hills.zip");
+	const zip = (await readFile(await file.path())).toString("latin1");
+	expect(zip).toContain("Lilac-hills-Banner-1500x500.png");
+	expect(zip).toContain("Lilac-hills-Link-preview-1200x630.png");
+	expect(zip).not.toContain("Lilac-hills-Square");
+});
+
 test("a gradient is saved and found again, and has the whole screen to itself", async ({
 	page,
 }) => {
@@ -273,11 +460,20 @@ test("a gradient is saved and found again, and has the whole screen to itself", 
 	await saved.getByRole("link", { name: "Lilac hills" }).click();
 	await expect(picture).toBeVisible();
 	await page.getByRole("button", { name: /Lilac hills/ }).click();
-	await page.getByRole("button", { name: "Saved 1" }).click();
+	await page.getByRole("tab", { name: "Saved 1" }).click();
 	await page.getByRole("button", { name: "Remove Lilac hills" }).click();
-	await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeDisabled();
+	await expect(page.getByRole("tab", { name: "Saved", exact: true })).toBeDisabled();
 	await page.getByRole("button", { name: "Undo" }).last().click();
-	await expect(page.getByRole("button", { name: "Saved 1" })).toBeEnabled();
+	await expect(page.getByRole("tab", { name: "Saved 1" })).toBeEnabled();
+
+	await page.getByRole("tab", { name: "All" }).click();
+	const search = page.getByRole("textbox", { name: "Search the gradients" });
+	await search.fill("petals blue");
+	await expect(page.getByRole("button", { name: "Dahlia", exact: true })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Lilac hills", exact: true })).toBeHidden();
+	await search.fill("nothing like it");
+	await page.getByRole("button", { name: "Show all gradients" }).click();
+	await expect(page.getByRole("button", { name: "Lilac hills", exact: true })).toBeAttached();
 });
 
 /** A song of a few seconds with a beat twice a second, as a file. */
@@ -331,4 +527,132 @@ test("a gradient moves to a song, still until it's played, and is itself again w
 	await page.getByRole("button", { name: "Remove Two steps" }).click();
 	await expect(song).toHaveCount(0);
 	expect((await settled(page, 300, 300)).equals(before)).toBe(true);
+});
+
+test("a ribbon is drawn by hand and by the keyboard, and joined where it comes back to its beginning", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	const stage = page.getByRole("application", { name: "Gradient" });
+	await expect(stage).toBeVisible();
+	const box = (await stage.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+	const [x, y] = [box.x + box.width * 0.5, box.y + box.height * 0.4];
+	const ribbonsNow = async () => (await kept(page))?.ribbons ?? [];
+	await page.getByRole("button", { name: "Draw", exact: true }).click();
+	await page.mouse.move(x + 150, y);
+	await page.mouse.down();
+
+	for (let i = 1; i <= 24; i++) {
+		const angle = (i / 24) * Math.PI * 2;
+		await page.mouse.move(x + 150 * Math.cos(angle), y + 120 * Math.sin(angle));
+	}
+
+	await page.mouse.up();
+	await expect.poll(async () => (await ribbonsNow())[0]?.isClosed).toBe(true);
+	expect((await kept(page)).bends ?? []).toEqual([]);
+
+	// The bar has the one just drawn.
+	const [{ tone = 0.5 }] = await ribbonsNow();
+	await page.getByRole("slider", { name: "Color" }).press("ArrowRight");
+	await expect.poll(async () => (await ribbonsNow())[0]?.tone).toBeGreaterThan(tone);
+
+	await stage.press("Enter");
+	await expect.poll(async () => (await ribbonsNow()).length).toBe(2);
+	await page.getByRole("button", { name: "Ribbon 1 of 2" }).press("Delete");
+	await expect.poll(async () => (await ribbonsNow()).length).toBe(1);
+	await undoAll(page);
+	await expect.poll(async () => (await ribbonsNow()).length).toBe(0);
+});
+
+test("a word is written as it's typed, and over one that's there", async ({ page }) => {
+	test.skip(!GRADIENTS_CAN_HAVE_TEXT, "Text can't be written yet");
+	await page.goto("/gradients/editor#incense");
+	const textsNow = async () =>
+		((await kept(page))?.ribbons ?? []).map(({ text }: { text?: string }) => text);
+	await page.getByRole("button", { name: "Draw", exact: true }).click();
+	const field = page.getByRole("textbox", { name: "Text" });
+	await field.pressSequentially("dream");
+	await field.press("Enter");
+	await expect.poll(textsNow).toEqual(["dream"]);
+	await page.keyboard.press("Control+z");
+	await expect.poll(textsNow).toEqual([]);
+	await page.keyboard.press("Control+Shift+z");
+	await expect.poll(textsNow).toEqual(["dream"]);
+
+	// With another tool and back, what's written is in hand again.
+	await page.getByRole("button", { name: "Stretch", exact: true }).click();
+	await page.getByRole("button", { name: "Draw", exact: true }).click();
+	await expect(field).toHaveValue("dream");
+	await field.fill("morning");
+	await field.press("Enter");
+	await expect.poll(textsNow).toEqual(["morning"]);
+});
+
+test("a lamp is moved over the picture by hand and by the keyboard, and lights it from there", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	const effects = page.getByRole("button", { name: "Effects" });
+	await effects.click();
+	await page.getByRole("button", { name: "Lamps", exact: true }).click();
+	const lampNow = async () => (await kept(page))?.effects?.[0]?.lamps?.[0];
+	await expect.poll(async () => (await lampNow())?.color).toBe("#ffd19a");
+	const first = await lampNow();
+
+	const lamp = page.getByRole("button", { name: "Lamp 1 of 1" });
+	const box = await lamp.boundingBox();
+	const [x, y] = [(box?.x ?? 0) + 14, (box?.y ?? 0) + 14];
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x + 200, y + 40, { steps: 4 });
+	await page.mouse.up();
+	await expect.poll(async () => (await lampNow())?.x).toBeGreaterThan(first.x + 0.2);
+	expect((await kept(page)).bends ?? []).toEqual([]);
+
+	const moved = await lampNow();
+	await lamp.press("Shift+ArrowLeft");
+	await expect.poll(async () => (await lampNow())?.x).toBeCloseTo(moved.x - 0.2);
+	await lamp.press("Delete");
+	await expect(lamp).toHaveCount(0);
+	await page.getByRole("button", { name: "Undo" }).click();
+	await expect(lamp).toBeVisible();
+});
+
+test("a trail is the same at rest as when it was played up to that moment", async ({ page }) => {
+	await page.goto("/robots.txt");
+	const apart = await page.evaluate(async () => {
+		const { createGradientEngine } = await import("/src/render/gradients/engine.ts" as string);
+		const { READY_GRADIENTS } = await import("/src/editor/gradients/readyGradients.ts" as string);
+		const [width, height, looks] = [120, 76, 64];
+		const ready = READY_GRADIENTS.find(({ id }: { id: string }) => id === "fun-fair");
+		const gradient = { ...ready.gradient, grain: 0 };
+		const engine = createGradientEngine(document.createElement("canvas"));
+		const pixels = () => {
+			const canvas = Object.assign(document.createElement("canvas"), { width, height });
+			const context = canvas.getContext("2d");
+			context?.drawImage(engine.canvas, 0, 0);
+
+			return context?.getImageData(0, 0, width, height).data ?? [];
+		};
+		const drawn = (given: typeof gradient, time: number, more = {}) => {
+			engine.draw(given, { width, height, time, looks, waits: true, ...more });
+
+			return pixels();
+		};
+		const between = (one: ArrayLike<number>, other: ArrayLike<number>) =>
+			Array.from(one).reduce((sum, value, i) => sum + Math.abs(value - other[i]), 0) / one.length;
+
+		const rest = drawn(gradient, 0.5);
+		const without = drawn({ ...gradient, effects: [] }, 0.5);
+		drawn(gradient, 0.1);
+
+		for (let i = 1; i <= 20; i++) {
+			const since = 0.1 + (i - 1) / 50;
+			drawn(gradient, 0.1 + i / 50, { since, hasLooked: looks, looks: 4 });
+		}
+
+		return { played: between(rest, pixels()), without: between(rest, without) };
+	});
+	expect(apart.without).toBeGreaterThan(3);
+	expect(apart.played).toBeLessThan(1);
 });

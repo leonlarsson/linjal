@@ -184,6 +184,14 @@ export const heardBy = (
 		film: clamp(one.film + high * 0.16, 0, 1),
 		exposure: clamp(one.exposure + low * 0.15 + high * 0.07 - strength * 0.06, -1, 1),
 		saturation: clamp(one.saturation + mid * 0.12, -1, 1),
+		// Lamps dim between the beats and flare up on them.
+		effects: one.effects.map((effect) => ({
+			...effect,
+			lamps: effect.lamps.map((lamp) => ({
+				...lamp,
+				brightness: lamp.brightness * (1 - strength * 0.4 + low * 1.1),
+			})),
+		})),
 	});
 
 	return {

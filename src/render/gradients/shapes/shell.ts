@@ -1,7 +1,12 @@
 /** Ribs that wind in on a point, each a little smaller than the one before. */
 export const SHELL = `
+/** What it winds round. */
+vec2 heart() {
+	return vec2(mix(-0.5, 0.5, chance(0, 271)), mix(-0.3, 0.3, chance(1, 271)));
+}
+
 vec3 shape(vec2 p) {
-	vec2 w = p - vec2(mix(-0.5, 0.5, chance(0, 271)), mix(-0.3, 0.3, chance(1, 271)));
+	vec2 w = p - heart();
 	w += folds * 0.45 * noise2(p * 0.6, 272) * smoothstep(0.0, 0.9, length(w));
 	float r = max(length(w), 0.0005);
 	float angle = atan(w.y, w.x) / 6.28318;

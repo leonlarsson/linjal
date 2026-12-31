@@ -4,6 +4,7 @@ import { type ReactNode, useRef } from "react";
 import type { TGradientTool } from "#/editor/gradients/bends";
 
 import { Button, IconButton } from "../../kit";
+import { FileInput } from "../FileInput";
 
 import styles from "./ToolBar.module.css";
 
@@ -14,6 +15,7 @@ const TOOLS: { value: TGradientTool; label: string; about?: string }[] = [
 	{ value: "stir", label: "Stir" },
 	{ value: "comb", label: "Comb" },
 	{ value: "drop", label: "Drop" },
+	{ value: "draw", label: "Draw" },
 	{ value: "place", label: "Place" },
 	{ value: "move", label: "Move", about: "Scroll to zoom" },
 ];
@@ -23,19 +25,19 @@ interface IToolBarProps {
 	onTool: (tool: TGradientTool) => void;
 	/** Whether the colors of a mesh can be placed. */
 	canPlace: boolean;
-	/** What the bin takes away, and why it can't now. */
+	/** What the bin and the eraser remove, and why they can't now. */
 	removing: { label: string; why?: string };
-	bendCount: number;
+	clearing: { label: string; why?: string };
 	onRemove: () => void;
-	onSmooth: () => void;
+	onClear: () => void;
 	isPlaying: boolean;
 	onPlay: () => void;
 	onFullScreen: () => void;
 	/** Takes a song for the picture to move to. */
 	onSong: (file: File) => void;
 	isOpeningSong: boolean;
-	/** The song in hand, over the tools. */
-	song: ReactNode;
+	/** What lies over the tools: the song in hand, and what a ribbon is made of. */
+	over: ReactNode;
 	/** Said over the tools until the picture was first taken hold of. */
 	hint: string | null;
 }
@@ -46,43 +48,50 @@ export const ToolBar = ({
 	onTool,
 	canPlace,
 	removing,
-	bendCount,
+	clearing,
 	onRemove,
-	onSmooth,
+	onClear,
 	isPlaying,
 	onPlay,
 	onFullScreen,
 	onSong,
 	isOpeningSong,
-	song,
+	over,
 	hint,
 }: IToolBarProps) => {
 	const songs = useRef<HTMLInputElement>(null);
 
 	return (
 		<div className={styles.tools}>
-			{hint && (
-				<p className={styles.hint} role="note">
-					{hint}
-				</p>
-			)}
+			<div className={styles.over}>
+				{hint && (
+					<p className={styles.hint} role="note">
+						{hint}
+					</p>
+				)}
 
-			{song}
+				{over}
+			</div>
 
 			<div className={styles.bar} role="toolbar" aria-label="Tools">
-				{TOOLS.map(({ value, label, about }) => (
-					<Button
-						key={value}
-						variant={tool === value ? "soft" : "ghost"}
-						isActive={tool === value}
-						hint={about}
-						disabledReason={value === "place" && !canPlace ? "Only for Mesh" : undefined}
-						disabled={value === "place" && !canPlace}
-						onClick={() => onTool(value)}
-					>
-						{label}
-					</Button>
-				))}
+				<span className={styles.kinds}>
+					{TOOLS.map(({ value, label, about }) => (
+						<Button
+							key={value}
+							variant={tool === value ? "soft" : "ghost"}
+							isActive={tool === value}
+							hint={about}
+							disabledReason={value === "place" && !canPlace ? "Only for Mesh" : undefined}
+							disabled={value === "place" && !canPlace}
+							onClick={(event) => {
+								onTool(value);
+								event.currentTarget.scrollIntoView({ block: "nearest", inline: "center" });
+							}}
+						>
+							{label}
+						</Button>
+					))}
+				</span>
 
 				<span className={styles.side}>
 					<IconButton
@@ -95,10 +104,10 @@ export const ToolBar = ({
 
 					<IconButton
 						icon="eraser"
-						label="Remove all bends"
-						disabled={bendCount === 0}
-						about={bendCount === 0 ? "No bends yet" : undefined}
-						onClick={onSmooth}
+						label={clearing.label}
+						disabled={clearing.why !== undefined}
+						about={clearing.why}
+						onClick={onClear}
 					/>
 
 					<span className={styles.seam} />
@@ -118,20 +127,7 @@ export const ToolBar = ({
 						onClick={() => songs.current?.click()}
 					/>
 
-					<input
-						ref={songs}
-						type="file"
-						accept="audio/*"
-						hidden
-						onChange={(event) => {
-							const [file] = event.target.files ?? [];
-							event.target.value = "";
-
-							if (file) {
-								onSong(file);
-							}
-						}}
-					/>
+					<FileInput ref={songs} accept="audio/*" onFile={onSong} />
 
 					<IconButton
 						icon="maximize"

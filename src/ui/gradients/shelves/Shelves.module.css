@@ -7,9 +7,11 @@
 	z-index: 2;
 	display: flex;
 	flex-direction: column;
+	box-sizing: border-box;
 	height: var(--shelf-height);
 	border-top: 1px solid var(--divider);
 	background: var(--panel-header);
+	container: shelf / inline-size;
 }
 
 .head {
@@ -24,6 +26,40 @@
 
 .head > * {
 	flex: none;
+}
+
+/* The gradients to go on from, under a line of their own that they scroll away beneath. */
+.picker {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.pickerHead {
+	--tab-height: 44px;
+	--tab-font: var(--text-bar);
+	--tab-line: transparent;
+
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	padding: 0 20px;
+	border-bottom: 1px solid var(--border);
+}
+
+/* The line under the open tab lies on the one under all of this. */
+.pickerTabs {
+	flex: 1;
+	min-width: 0;
+	margin-bottom: -1px;
+}
+
+.pickerSearch {
+	display: flex;
+	flex: 0 0 240px;
+	min-width: 0;
 }
 
 .blends {
@@ -131,6 +167,18 @@
 	border-left: 1px solid var(--border);
 }
 
+.inHand {
+	display: flex;
+	min-height: 0;
+	overflow: hidden auto;
+}
+
+.lamps {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
 .settingsHead {
 	display: flex;
 	align-items: center;
@@ -142,20 +190,50 @@
 	margin: 0;
 }
 
-@media (max-width: 1100px) {
+.tiles > * {
+	scroll-margin: 12px;
+}
+
+@container shelf (max-width: 1100px) {
 	.groups {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 16px 24px;
 	}
 }
 
-@media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
+/* On a phone, held either way. */
+@container shelf (max-width: 600px) {
 	.head {
 		padding: 10px 14px 0;
 	}
 
+	/* What there is to pick from under the search, the whole way across. */
+	.pickerHead {
+		--tab-height: 34px;
+
+		flex-wrap: wrap;
+		gap: 2px 8px;
+		padding: 8px 14px 0;
+	}
+
+	.pickerSearch {
+		flex: 1;
+	}
+
+	/* A phone zooms in on what's typed in, if it's any smaller. */
+	.pickerSearch input {
+		font-size: 16px;
+	}
+
+	.pickerTabs {
+		order: 1;
+		flex-basis: 100%;
+		margin: 0 -14px -1px;
+	}
+
 	.tiles {
-		grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+		/* Three in a row on every phone. */
+		grid-template-columns: repeat(auto-fill, minmax(clamp(84px, 27%, 108px), 1fr));
 		gap: 10px;
 		padding: 12px 14px;
 	}
@@ -165,17 +243,42 @@
 		padding: 12px 14px 20px;
 	}
 
-	/* What the one in hand is set to first, then the rest of them to scroll through. */
+	/* Under the tiles, so none of them moves as one is picked. */
 	.effects {
-		grid-template-rows: auto minmax(0, 1fr);
-		grid-template-columns: minmax(0, 1fr);
+		grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+	}
+
+	.inHand {
+		flex-direction: column;
+		max-height: calc(var(--shelf-height) * 0.6);
 	}
 
 	.settings {
-		grid-row: 1;
+		flex: none;
 		width: auto;
-		padding: 8px 14px;
-		border-bottom: 1px solid var(--border);
+		padding: 6px 14px;
+		border-top: 1px solid var(--border);
 		border-left: 0;
+	}
+}
+
+/* Held upright it's a part of the bar, between the name and what opened it. */
+@media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
+	.shelf {
+		position: relative;
+		bottom: auto;
+		grid-row: 2;
+		grid-column: 1 / -1;
+		margin: 0 -16px;
+		border-bottom: 1px solid var(--divider);
+	}
+}
+
+/* Held sideways it's beside the picture. */
+@media (min-width: 540px) and (max-height: 500px) {
+	.shelf {
+		left: 50%;
+		padding-right: env(safe-area-inset-right);
+		border-left: 1px solid var(--divider);
 	}
 }
