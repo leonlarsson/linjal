@@ -1,5 +1,6 @@
 import { DROP_PAST } from "../bendShader";
 import { LATTICE_SIDE } from "../lattice";
+import { MIXED, SQUARED, TURNED } from "../shaderParts";
 
 /** A triangle that covers everything, with no points to hand over. */
 export const COVER = `#version 300 es
@@ -23,6 +24,9 @@ uniform vec2 nudge;
 uniform vec2 shift;
 uniform float size;
 uniform vec2 heading;
+/** How much larger one that zooms is by now, as a share of that; and how far it's opened inside another. */
+uniform float gone;
+uniform float opened;
 uniform float seed;
 /** How far round the loop it is, as an angle. */
 uniform float turn;
@@ -52,16 +56,7 @@ vec3 shine() {
 vec3 rainbow(float thick) {
 	return 0.5 + 0.5 * cos(6.28318 * (thick + vec3(0.0, 0.33, 0.67)));
 }
-
-uint mixed(uint x) {
-	x ^= x >> 16;
-	x *= 0x7feb352du;
-	x ^= x >> 15;
-	x *= 0x846ca68bu;
-	x ^= x >> 16;
-	return x;
-}
-
+${MIXED}
 /** A number from 0 to 1 for one of several, by the seed. */
 float chance(int i, int layer) {
 	return float(mixed(uint(i) + mixed(uint(layer) + uint(seed) * 977u)) >> 8) / 16777216.0;
@@ -115,19 +110,10 @@ vec4 face(vec2 p, int layer) {
 	}
 	return vec4(lean, sqrt(next) - sqrt(nearest), nearest);
 }
-
-vec2 turned(vec2 p, float angle) {
-	float c = cos(angle), s = sin(angle);
-	return vec2(c * p.x - s * p.y, s * p.x + c * p.y);
-}
-
-float square(float x) {
-	return x * x;
-}
-
+${TURNED}${SQUARED}
 /** A bump of a height of 1 round nothing, so wide. */
 float bump(float x, float wide) {
-	return exp(-square(x / wide));
+	return exp(-sq(x / wide));
 }
 
 vec2 bentAt(ivec2 i) {
@@ -141,7 +127,23 @@ const MOST_LOOKS = 10;
 export const MAIN = `
 vec3 seen(vec2 q) {
 	vec2 p = (q - shift) / size;
-	return max(shape(vec2(heading.x * p.x + heading.y * p.y, heading.x * p.y - heading.y * p.x)), 0.0);
+	p = vec2(heading.x * p.x + heading.y * p.y, heading.x * p.y - heading.y * p.x);
+	// One that zooms stays where it is at its heart.
+	return max(shape(gone == 0.0 ? p : p + gone * heart()), 0.0);
+}
+
+/** How much of it is seen at a place, for one that opens up inside another. */
+float openedAt(vec2 q) {
+	if (opened < 0.0) {
+		return 1.0;
+	}
+	vec2 h = heart() * size * (1.0 - gone);
+	vec2 middle = shift + vec2(heading.x * h.x - heading.y * h.y, heading.y * h.x + heading.x * h.y);
+	vec2 corner = 0.5 * whole / unit;
+	float nearest = length(max(abs(middle) - corner, 0.0));
+	float farthest = length(abs(middle) + corner);
+	float far = (length(q - middle) - nearest) / (farthest - nearest);
+	return smoothstep(0.0, 1.0, (opened * 1.6 - far) / 0.6);
 }
 
 bool isDrop(vec2 place) {
@@ -155,10 +157,11 @@ vec3 dropped(vec2 place) {
 
 void main() {
 	if (bentSize.x < 1.0) {
-		color = vec4(seen((gl_FragCoord.xy + nudge - 0.5 * whole) / unit), 1.0);
+		vec2 q = (gl_FragCoord.xy + nudge - 0.5 * whole) / unit;
+		color = vec4(seen(q), openedAt(q));
 		return;
 	}
-	vec2 p = gl_FragCoord.xy / whole * bentSize - 0.5;
+	vec2 p = (gl_FragCoord.xy + nudge) / whole * bentSize - 0.5;
 	ivec2 i = ivec2(floor(p));
 	vec2 f = p - vec2(i);
 	vec2 places[4] = vec2[4](bentAt(i), bentAt(i + ivec2(1, 0)), bentAt(i + ivec2(0, 1)), bentAt(i + 1));
@@ -188,5 +191,5 @@ void main() {
 	for (int n = 0; n < looks; n++) {
 		sum += seen(q + way * ((float(n) + 0.5) / float(looks) - 0.5));
 	}
-	color = vec4(drops + open * sum / float(looks), 1.0);
+	color = vec4(drops + open * sum / float(looks), openedAt(q));
 }`;

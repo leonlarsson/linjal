@@ -15,11 +15,11 @@ import {
 } from "#/editor/gradients/gradientStops";
 import { clamp } from "#/lib/math";
 
-import { Button, ColorPicker, Popover, useArrows } from "../kit";
+import { Button, ColorPicker, Popover, useArrows, useKeepsFocus } from "../kit";
 
 import styles from "./ColorRail.module.css";
 
-/** How far a color is dragged off the rail before letting go takes it away, in px. */
+/** How far a color is dragged off the rail before letting go removes it, in px. */
 const AWAY = 40;
 const A_PRESS = 4;
 
@@ -58,6 +58,14 @@ export const ColorRail = ({ gradient, onChange }: IColorRailProps) => {
 	const [leavingId, setLeavingId] = useState<string | null>(null);
 	const opened = gradient.colors.find(({ id }) => id === openId);
 	const anchor = useRef<Element | null>(null);
+	useKeepsFocus(rail, "[data-color]");
+	const isGone = openId !== null && !opened;
+	useEffect(() => {
+		// Gone by an undo, its id may be the next one's, which mustn't open for that.
+		if (isGone) {
+			setOpenId(null);
+		}
+	}, [isGone]);
 	useEffect(() => {
 		anchor.current = rail.current?.querySelector(`[data-color="${openId}"]`) ?? null;
 	}, [openId]);
@@ -74,7 +82,7 @@ export const ColorRail = ({ gradient, onChange }: IColorRailProps) => {
 	};
 	const remove = (id: string) => {
 		if (!canLoseColor(gradient)) {
-			notify("Two colors are the least", "Add one before you take this one away.");
+			notify("Two colors are the least", "Add one before you remove this one.");
 
 			return;
 		}
@@ -181,7 +189,7 @@ export const ColorRail = ({ gradient, onChange }: IColorRailProps) => {
 		(["Delete", "Backspace"] as const).map((hotkey) => ({
 			hotkey,
 			callback: removing.callback,
-			options: { ...removing.options, meta: { name: "Take the color away" } },
+			options: { ...removing.options, meta: { name: "Remove the color" } },
 		})),
 		{ target: rail },
 	);
@@ -217,7 +225,7 @@ export const ColorRail = ({ gradient, onChange }: IColorRailProps) => {
 						data-open={id === openId || undefined}
 						style={{ left: `${at * 100}%`, backgroundColor: color.slice(0, 7) }}
 						aria-label={`Color ${color}, ${Math.round(at * 100)}% along`}
-						aria-description="Enter changes it, the arrow keys move it, Delete takes it away."
+						aria-description="Enter changes it, the arrow keys move it, Delete removes it."
 						onClick={(event) => {
 							// A press with the pointer is the drag's.
 							if (event.detail === 0) {
@@ -255,7 +263,7 @@ export const ColorRail = ({ gradient, onChange }: IColorRailProps) => {
 							disabledReason="Two colors are the least"
 							onClick={() => remove(opened.id)}
 						>
-							Take away
+							Remove color
 						</Button>
 					</div>
 				)}

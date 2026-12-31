@@ -1,0 +1,59 @@
+.line {
+	--played: 0%;
+
+	position: relative;
+	flex: 1;
+	min-width: 0;
+	height: 36px;
+	border-radius: var(--radius-sm);
+	cursor: pointer;
+	touch-action: none;
+}
+
+.line:focus-visible {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 2px;
+}
+
+.wave {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+/* What's still to come is dimmer, up to a line where it is. */
+.line::after {
+	position: absolute;
+	inset: 0 0 0 var(--played);
+	border-left: 2px solid var(--text);
+	background: color-mix(in srgb, var(--surface) 62%, transparent);
+	content: "";
+	pointer-events: none;
+}
+
+.time {
+	flex: none;
+	min-width: 76px;
+	color: var(--text-muted);
+	font-size: var(--text-value);
+	font-variant-numeric: tabular-nums;
+}
+
+.strength {
+	flex: none;
+	width: 236px;
+}
+
+@media (max-width: 539px) {
+	.line {
+		flex: 1 1 100%;
+		margin-right: 6px;
+		height: 30px;
+	}
+
+	.strength {
+		flex: 1;
+		width: auto;
+		min-width: 0;
+	}
+}

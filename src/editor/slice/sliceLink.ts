@@ -10,13 +10,8 @@ import {
 } from "#/doc/slice/sliceSchema";
 
 import { withStoredColors } from "../patterns/heldColors";
-import {
-	heldOfLink,
-	heldToLink,
-	PATTERN_LINK_VERSION,
-	settingsOfHeld,
-	settingsToHeld,
-} from "../patterns/patternLink";
+import { heldOfLink, heldToLink } from "../patterns/heldLink";
+import { PATTERN_LINK_VERSION, settingsOfHeld, settingsToHeld } from "../patterns/patternLink";
 
 /** Which version of slices a link was made for, written into every link as `v`. */
 export const SLICE_LINK_VERSION = 1;

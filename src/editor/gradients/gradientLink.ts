@@ -1,7 +1,9 @@
 import { GradientSchema, type TGradient } from "#/doc/gradients/gradientSchema";
 import { isRecord } from "#/lib/isRecord";
 
-import { heldOfLink, heldToLink } from "../patterns/patternLink";
+import { heldOfLink, heldToLink } from "../patterns/heldLink";
+
+import { mendedGradient } from "./mendedGradient";
 
 /**
  * Which version of gradients a link was made for, written into every link as `v`.
@@ -42,7 +44,7 @@ export const gradientFromLink = (link: string): TGradient | null => {
 		return null;
 	}
 
-	const gradient = GradientSchema.safeParse(held);
+	const gradient = GradientSchema.safeParse(held).data ?? mendedGradient(held);
 
-	return gradient.success ? gradient.data : null;
+	return gradient && { ...gradient, place: Math.min(gradient.place, gradient.others.length) };
 };

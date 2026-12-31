@@ -1,13 +1,9 @@
 import { APP_NAME } from "#/lib/app";
 import { forgetHash } from "#/lib/forgetHash";
 
+import { heldOfLink } from "../patterns/heldLink";
 import { patternBrought } from "../patterns/patternBrought";
-import {
-	heldOfLink,
-	type IPatternPicture,
-	patternToLink,
-	pictureOfHeld,
-} from "../patterns/patternLink";
+import { type IPatternPicture, patternToLink, pictureOfHeld } from "../patterns/patternLink";
 
 import { hereOf, type IExploreStep, type ITrail, wallKeyOf } from "./explore";
 

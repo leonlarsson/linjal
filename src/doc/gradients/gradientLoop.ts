@@ -1,0 +1,185 @@
+import { mixColors } from "#/lib/color";
+import { lerp, turnBetween } from "#/lib/math";
+
+import { bendSteps, rewoundShare, stepsUpTo } from "./gradientBends";
+import type { TGradient, TGradientEffect, TGradientLamp } from "./gradientSchema";
+
+/** The settings halfway between two are halfway themselves. */
+const MIXED = [
+	"shiftX",
+	"shiftY",
+	"softness",
+	"folds",
+	"detail",
+	"light",
+	"film",
+	"grain",
+	"exposure",
+	"contrast",
+	"saturation",
+	"sway",
+] as const;
+
+export const countInLoop = ({ others }: TGradient) => others.length + 1;
+
+/**
+ * How often everything sways there and back while a loop goes round.
+ * One with several is longer, and would hardly move if it swayed only once.
+ */
+export const swaysOf = (gradient: TGradient) =>
+	Math.max(Math.round(countInLoop(gradient) * 0.75), 1);
+
+/** All of a loop, from the one in hand on, each as a gradient of its own. */
+export const allInLoop = (gradient: TGradient): TGradient[] => {
+	const { width, height, loopSeconds, others } = gradient;
+
+	return [
+		gradient,
+		...others.map(({ id: _id, ...look }) => ({
+			...look,
+			width,
+			height,
+			loopSeconds,
+			others: [],
+			place: 0,
+		})),
+	];
+};
+
+/** The same loop with what was done to the one in hand done to all of it. */
+export const bentAlike = (gradient: TGradient): TGradient => ({
+	...gradient,
+	others: gradient.others.map((one) => ({ ...one, bends: gradient.bends })),
+});
+
+/**
+ * Which one of a loop it is at a share of the way round, and how far that has become the next.
+ * It names nothing outside itself: a web page a gradient is saved as holds this function as it is.
+ */
+export const alongLoop = (time: number, count: number) => {
+	// How much of its turn each one stays as it is.
+	const stays = 0.26;
+	const along = (time - Math.floor(time)) * count;
+	const which = Math.min(Math.floor(along), count - 1);
+	const part = (along - which - stays / 2) / (1 - stays);
+
+	if (count === 1 || part <= 0) {
+		return { which, by: 0 };
+	}
+
+	if (part >= 1) {
+		return { which: (which + 1) % count, by: 0 };
+	}
+
+	return { which, by: part * part * part * (part * (part * 6 - 15) + 10) };
+};
+
+/** What a loop is at a share of the way round it: one of its gradients, or on its way to the next. */
+export const momentAt = (gradient: TGradient, time: number) => {
+	const all = allInLoop(gradient);
+	const { which, by } = alongLoop(time, all.length);
+
+	return { from: all[which], to: by > 0 ? all[(which + 1) % all.length] : null, by };
+};
+
+export type TMoment = ReturnType<typeof momentAt>;
+
+/** The short way round from one angle to another, in degrees. */
+const turnedTo = (from: number, to: number, by: number) => from + turnBetween(from, to) * by;
+
+/** Each lamp on its way to where the other has one; what only one has lights up or goes out. */
+const lampsBetween = (from: TGradientLamp[], to: TGradientLamp[], by: number) =>
+	(from.length > to.length ? from : to).map((lamp, i) => {
+		const a = from.at(i) ?? { ...lamp, brightness: 0 };
+		const b = to.at(i) ?? { ...lamp, brightness: 0 };
+		const between = (key: "x" | "y" | "brightness" | "reach" | "swing") => lerp(a[key], b[key], by);
+
+		return {
+			...lamp,
+			x: between("x"),
+			y: between("y"),
+			brightness: between("brightness"),
+			reach: between("reach"),
+			swing: between("swing"),
+			color: mixColors(a.color, b.color, by),
+		};
+	});
+
+/** What only one of them has comes or goes little by little. */
+const effectsBetween = (from: TGradientEffect[], to: TGradientEffect[], by: number) => {
+	const isIn = (effects: TGradientEffect[], { kind }: TGradientEffect) =>
+		effects.find((each) => each.kind === kind);
+
+	return [...from, ...to.filter((effect) => !isIn(from, effect))].map((effect) => {
+		const [a, b] = [isIn(from, effect), isIn(to, effect)];
+
+		// A pattern can't become another little by little: the one goes, and then the other comes.
+		if (a && b && a.kind === "pattern" && (a.pattern !== b.pattern || a.size !== b.size)) {
+			return by < 0.5
+				? { ...a, amount: a.amount * (1 - by * 2) }
+				: { ...b, amount: b.amount * (by * 2 - 1) };
+		}
+
+		return {
+			...effect,
+			amount: lerp(a?.amount ?? 0, b?.amount ?? 0, by),
+			size: lerp((a ?? effect).size, (b ?? effect).size, by),
+			angle: turnedTo((a ?? effect).angle, (b ?? effect).angle, by),
+			lamps: lampsBetween(a?.lamps ?? [], b?.lamps ?? [], by),
+		};
+	});
+};
+
+/** The settings some of the way from one gradient to another; its shape and colors are the first's. */
+export const gradientBetween = (from: TGradient, to: TGradient, by: number): TGradient => ({
+	...from,
+	...Object.fromEntries(MIXED.map((key) => [key, lerp(from[key], to[key], by)])),
+	size: from.size * (to.size / from.size) ** by,
+	turn: turnedTo(from.turn, to.turn, by),
+	hue: turnedTo(from.hue, to.hue, by),
+	effects: effectsBetween(from.effects, to.effects, by),
+});
+
+/**
+ * The two sizes one that zooms is drawn at, and how far the second has opened up inside the first.
+ * While the first goes past, the same comes up from its heart, and at the end that's as the first began.
+ * It names nothing outside itself: a web page a gradient is saved as holds this function as it is.
+ */
+export const zoomedAt = (size: number, zoom: number, time: number) => {
+	const times = 1 + Math.abs(zoom) * 3;
+	const opened = zoom < 0 ? 1 - time : time;
+	const outer = size * times ** opened;
+
+	return { outer, inner: outer / times, opened };
+};
+
+/** Whether it goes into itself as it plays: one by itself, since a loop of several goes on to the next. */
+export const zooms = ({ zoom, others }: Pick<TGradient, "zoom" | "others">) =>
+	zoom !== 0 && others.length === 0;
+
+/** What was done to the picture by hand, as much of it as there is at a moment of the loop. */
+export const stepsAt = (gradient: TGradient, time: number, { from, to, by }: TMoment) => {
+	if (countInLoop(gradient) === 1) {
+		return stepsUpTo(bendSteps(gradient.bends), rewoundShare(gradient.rewind, time));
+	}
+
+	const before = bendSteps(from.bends);
+
+	if (!to) {
+		return before;
+	}
+
+	const after = bendSteps(to.bends);
+
+	// What was done to both of them stays as it is.
+	if (before.length === after.length && before.every((value, i) => value === after[i])) {
+		return before;
+	}
+
+	const [left, come] = [stepsUpTo(before, 1 - by), stepsUpTo(after, by)];
+	const steps = new Float32Array(left.length + come.length);
+	steps.set(left);
+	steps.set(come, left.length);
+
+	return steps;
+};

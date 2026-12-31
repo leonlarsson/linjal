@@ -22,6 +22,18 @@ export const APP_REPO_URL = "https://github.com/leonlarsson/linjal";
 /** Where it lives, without a slash at the end. Links in previews and for search engines start here. */
 export const APP_URL = "https://linjal.app";
 
+/**
+ * Whether the rest of the app, search engines and what language models read lead to the gradients.
+ * Until then they're only for whoever has the address.
+ */
+export const GRADIENTS_ARE_LISTED: boolean = false;
+
+/** Whether the link of a gradient can be copied. One that's opened works either way. */
+export const GRADIENTS_CAN_BE_SHARED: boolean = false;
+
+/** Whether text can be written in a gradient. One that has some is drawn with it either way. */
+export const GRADIENTS_CAN_HAVE_TEXT: boolean = false;
+
 /** The mark's own green. */
 export const APP_BRAND_COLOR = "#2ff0b4";
 

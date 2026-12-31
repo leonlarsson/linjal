@@ -10,7 +10,7 @@ export interface IGradientSize {
 }
 
 const LARGEST = "largest";
-const PNG_SCALES = [1, 2, 3, 4];
+const PICTURE_SCALES = [1, 2, 3, 4];
 const LONG_SIDES = { video: [3840, 2560, 1920, 1280], gif: [1280, 960, 640, 480, 320] };
 
 export type TMovingFormat = keyof typeof LONG_SIDES;
@@ -26,12 +26,12 @@ export const sizeAt = ({ width, height }: ISize, scale: number, isEven = false) 
 };
 
 /** The sizes of a still one: its own and larger, up to the largest a browser makes. */
-export const pngSizes = (size: ISize): IGradientSize[] => {
+export const pictureSizes = (size: ISize): IGradientSize[] => {
 	const largest = largestGradient(size);
 	const { width, height } = sizeAt(size, largest);
 
 	return [
-		...PNG_SCALES.map((scale) => ({
+		...PICTURE_SCALES.map((scale) => ({
 			id: String(scale),
 			scale,
 			label: `${scale}× (${sizeWords(sizeAt(size, scale))} px)`,

@@ -2,7 +2,6 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 	<url><loc>https://linjal.app/</loc></url>
 	<url><loc>https://linjal.app/editor/pixels</loc></url>
-	<url><loc>https://linjal.app/gradients</loc><image:image><image:loc>https://linjal.app/og-gradients.jpg</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns</loc></url>
 	<url><loc>https://linjal.app/patterns/triangles</loc><image:image><image:loc>https://linjal.app/kind-pages/triangles-1920.webp</image:loc></image:image></url>
 	<url><loc>https://linjal.app/patterns/shards</loc><image:image><image:loc>https://linjal.app/kind-pages/shards-1920.webp</image:loc></image:image></url>
