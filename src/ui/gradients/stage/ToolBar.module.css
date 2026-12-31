@@ -68,6 +68,8 @@
 @media (max-width: 539px) {
 	.bar {
 		--bar-control-font: var(--text-value);
+		/* All eight of them, on the narrowest phone too. */
+		--bar-control-side: 5px;
 
 		position: relative;
 		gap: 0;
