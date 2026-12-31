@@ -26,18 +26,19 @@ const MOMENTS = 9;
 
 const shortOf = (value: number, parts: number) => Math.round(value * parts) / parts;
 
-/** What the shaders are told on the way from one to the next, but for what stays as it is. */
+/** What the shaders are told on the way from one to the next, but for what stays as the first has it. */
 const wayTo = (from: TGradient, to: TGradient) => {
 	const moments = Array.from({ length: MOMENTS }, (_, i) => {
 		const one = gradientBetween(from, to, i / (MOMENTS - 1));
 
 		return { shape: shapeUniformsOf(one), finish: finishUniformsOf(one) };
 	});
+	const own = { shape: shapeUniformsOf(from), finish: finishUniformsOf(from) };
 	const changing = (part: "shape" | "finish") => {
 		const listOf = (told: TUniforms, name: string) => told[name].values.join();
 
-		return Object.keys(moments[0][part]).filter((name) =>
-			moments.some((moment) => listOf(moment[part], name) !== listOf(moments[0][part], name)),
+		return Object.keys(own[part]).filter((name) =>
+			moments.some((moment) => listOf(moment[part], name) !== listOf(own[part], name)),
 		);
 	};
 	const names = { shape: changing("shape"), finish: changing("finish") };
@@ -107,7 +108,9 @@ const gazeOf = ${gazeAt.toString()};
 const tiltedTo = ${gazeOfTilt.toString()};
 const zoomOf = ${zoomedAt.toString()};
 const play = ${playPage.toString()};
-play(document.currentScript.previousElementSibling, gradient, latticeOf, stepsOf, alongOf, gazeOf, tiltedTo, zoomOf);
+const canvas = document.currentScript.previousElementSibling;
+const start = () => play(canvas, gradient, latticeOf, stepsOf, alongOf, gazeOf, tiltedTo, zoomOf, start);
+start();
 })();
 </script>`;
 };

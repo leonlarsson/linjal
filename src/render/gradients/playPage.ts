@@ -58,6 +58,7 @@ export const playPage = (
 	gazeOf: typeof gazeAt,
 	tiltedTo: typeof gazeOfTilt,
 	zoomOf: typeof zoomedAt,
+	playAgain: () => void,
 ) => {
 	const gl = canvas.getContext("webgl2", { alpha: false, antialias: false });
 
@@ -65,6 +66,18 @@ export const playPage = (
 		return;
 	}
 
+	// A phone may take the card from a page that isn't looked at: it's then all made anew.
+	const over = new AbortController();
+	const { signal } = over;
+	canvas.addEventListener("webglcontextlost", (event) => event.preventDefault(), { signal });
+	canvas.addEventListener(
+		"webglcontextrestored",
+		() => {
+			over.abort();
+			playAgain();
+		},
+		{ signal },
+	);
 	// Said once under a name that isn't a hook's, which `useProgram` looks like to the linter.
 	const use = (program: WebGLProgram) => gl["useProgram"](program);
 	const canLight = gl.getExtension("EXT_color_buffer_float") !== null;
@@ -201,17 +214,17 @@ export const playPage = (
 	const within = (value: number) => Math.min(Math.max(value, -1), 1);
 
 	if (near) {
-		window.addEventListener("pointermove", ({ clientX, clientY }) => {
+		const lookFrom = ({ clientX, clientY }: PointerEvent) => {
 			const { left, top, width, height } = canvas.getBoundingClientRect();
 			wanted = [
 				within(((clientX - left) / width) * 2 - 1),
 				within(1 - ((clientY - top) / height) * 2),
 			];
-		});
-		document.documentElement.addEventListener("pointerleave", () => {
+		};
+		const lookStraight = () => {
 			wanted = [0, 0];
-		});
-		window.addEventListener("deviceorientation", ({ beta, gamma }) => {
+		};
+		const tilt = ({ beta, gamma }: DeviceOrientationEvent) => {
 			if (beta !== null && gamma !== null) {
 				level ??= [gamma, beta];
 				const [across, along] = level;
@@ -219,7 +232,18 @@ export const playPage = (
 				level = [between(across, gamma, 0.004), between(along, beta, 0.004)];
 				wanted = tiltedTo(gamma - across, beta - along, screen.orientation?.angle ?? 0);
 			}
-		});
+		};
+		// An iPhone gives its tilt only once it's asked for after a press.
+		const askForTilt = () => {
+			const asked = window.DeviceOrientationEvent as
+				| { requestPermission?: () => Promise<string> }
+				| undefined;
+			asked?.requestPermission?.().catch(() => {});
+		};
+		window.addEventListener("pointermove", lookFrom, { signal });
+		document.documentElement.addEventListener("pointerleave", lookStraight, { signal });
+		window.addEventListener("deviceorientation", tilt, { signal });
+		window.addEventListener("click", askForTilt, { signal, once: true });
 	}
 
 	const { all } = played;
@@ -302,10 +326,11 @@ export const playPage = (
 	};
 
 	if (played.stirReach > 0) {
-		window.addEventListener("pointermove", stirBy);
-		document.documentElement.addEventListener("pointerleave", () => {
+		const letGo = () => {
 			cursor = null;
-		});
+		};
+		window.addEventListener("pointermove", stirBy, { signal });
+		document.documentElement.addEventListener("pointerleave", letGo, { signal });
 	}
 
 	const stepsAt = (time: number, which: number, by: number, now: number) => {
@@ -374,6 +399,10 @@ export const playPage = (
 		isSeen = entry.isIntersecting;
 	}).observe(canvas);
 	const draw = (now: number) => {
+		if (signal.aborted) {
+			return;
+		}
+
 		requestAnimationFrame(draw);
 
 		if (!isSeen) {
