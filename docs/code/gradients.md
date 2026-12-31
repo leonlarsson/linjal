@@ -50,7 +50,7 @@ Where: `doc/gradients/gradientBends.ts`, `bendShader.ts`, `liveBends.ts`.
 - **Stretch** (`pull`): one place pulled, turned and sized, and what's round it along with it.
 - **Stir:** the way a hand went through the picture, which flows along with it and back on both sides, as liquid does. No color is ever squeezed out: the flow has no source.
 - **Comb:** all of the picture dragged along by teeth, and back a little between them.
-- **Drop:** a drop of one of its colors, which pushes the rest aside without squeezing any of it out. One in the middle of another makes a ring.
+- **Drop:** a drop of one of its colors, going toward the others at its edge, which pushes the rest aside without squeezing any of it out. One in the middle of another makes a ring.
 
 A shader of its own undoes them, last first: for every place, where it was before all of it.
 A stir is cut into short steps for that (`bendSteps()`).
