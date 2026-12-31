@@ -76,6 +76,21 @@ export const recolored = (gradient: TGradient, seed = newSeed()): TGradient => (
 	colors: spreadOut(colorsFor(gradient.shape, seededRandom(seed), namesOf(gradient))),
 });
 
+/** The same shape and what hands did to it, with everything else thrown anew. */
+export const thrownAgain = (gradient: TGradient, seed = newSeed()): TGradient => {
+	const chance = seededRandom(seed);
+
+	return {
+		...gradient,
+		seed: Math.floor(chance() * 1e6),
+		...settingsFor(gradient.shape, chance),
+		colors: spreadOut(colorsFor(gradient.shape, chance, namesOf(gradient))),
+		shiftX: 0,
+		shiftY: 0,
+		hue: 0,
+	};
+};
+
 /** A whole new one of the same size: its shape, its colors and every setting. */
 export const anotherGradient = (
 	{ width, height, shape: last }: Pick<TGradient, "width" | "height"> & Partial<TGradient>,

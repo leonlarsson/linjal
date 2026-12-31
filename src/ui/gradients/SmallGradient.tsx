@@ -15,10 +15,16 @@ interface ISmallGradientProps {
 	gradient: TGradient;
 	width?: number;
 	height?: number;
+	onDrawn?: () => void;
 }
 
 /** A small picture of a gradient, drawn once it's near what's seen. */
-export const SmallGradient = ({ gradient, width = 296, height = 184 }: ISmallGradientProps) => {
+export const SmallGradient = ({
+	gradient,
+	width = 296,
+	height = 184,
+	onDrawn,
+}: ISmallGradientProps) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const isNear = useIsNear(canvas);
 	const [isDrawn, setIsDrawn] = useState(false);
@@ -37,6 +43,7 @@ export const SmallGradient = ({ gradient, width = 296, height = 184 }: ISmallGra
 				dropDrawing = drawSmall(current, JSON.parse(wanted) as TGradient, () => {
 					drawnOf.current = wanted;
 					setIsDrawn(true);
+					onDrawn?.();
 				});
 			},
 			drawnOf.current ? DRAW_AFTER : 0,

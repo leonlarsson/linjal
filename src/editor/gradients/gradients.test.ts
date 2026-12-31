@@ -46,6 +46,7 @@ import { broughtFrom, patternInColorsOf, patternSettingsOf } from "./patternOfGr
 import { nameOfGradient, READY_GRADIENTS, readyAsItCame, readyIn } from "./readyGradients";
 import { READY_LOOPS } from "./readyLoops";
 import { spotsInHand, withSpotsInHand } from "./spots";
+import { VARIATION_COUNT, variationsFar, variationsNear, variationsOfTwo } from "./variations";
 
 const silk = READY_GRADIENTS[0].gradient;
 
@@ -385,5 +386,40 @@ describe("the colors of a mesh", () => {
 			new Set(["#fa9628"]),
 		);
 		expect(meshOf({ data: data.map(() => 255), width, height }, silk)).toBeNull();
+	});
+});
+
+describe("variations of a gradient", () => {
+	const [one, other] = [READY_GRADIENTS[0], READY_GRADIENTS[6]].map(({ gradient }) => gradient);
+
+	it("are the same for a seed, can all be kept, and none is the one in hand", () => {
+		for (const vary of [
+			variationsNear,
+			variationsFar,
+			(gradient: TGradient, seed: number) => variationsOfTwo(gradient, other, seed),
+		]) {
+			for (let seed = 0; seed < 20; seed++) {
+				const all = vary(one, seed);
+				expect(all).toHaveLength(VARIATION_COUNT);
+				expect(vary(one, seed)).toEqual(all);
+
+				for (const { gradient } of all) {
+					expect(GradientSchema.parse(gradient)).toEqual(gradient);
+					expect(gradient).not.toEqual(one);
+				}
+			}
+		}
+	});
+
+	it("keep the shape or the colors, and between two are the shape of one in the colors of the other", () => {
+		expect(variationsNear(one, 1).every(({ gradient }) => gradient.shape === one.shape)).toBe(true);
+		expect(
+			variationsFar(one, 1).every(
+				({ gradient }) => (gradient.shape === one.shape) !== (gradient.colors === one.colors),
+			),
+		).toBe(true);
+		const [first, second] = variationsOfTwo(one, other, 1);
+		expect(first.gradient).toMatchObject({ shape: one.shape, colors: other.colors });
+		expect(second.gradient).toMatchObject({ shape: other.shape, colors: one.colors });
 	});
 });

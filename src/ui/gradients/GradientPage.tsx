@@ -44,6 +44,7 @@ import { GradientStage } from "./stage/GradientStage";
 import { LoopStrip } from "./stage/LoopStrip";
 import { ToolBar } from "./stage/ToolBar";
 import type { IPictureBox } from "./stage/useHands";
+import { VariationsView } from "./stage/VariationsView";
 import { usePictureDrop } from "./usePictureDrop";
 
 import styles from "./GradientPage.module.css";
@@ -176,6 +177,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	const picked = bends.some(({ id }) => id === pickedNow) ? pickedNow : null;
 	const [isPlaying, setIsPlaying] = useState(false);
 	const [shelf, setShelf] = useState<TGradientShelf | null>(null);
+	const [showsVariations, setShowsVariations] = useState(false);
 	const [isAboutOpen, setIsAboutOpen] = useState(false);
 	const [isRefused, setIsRefused] = useState(false);
 	const [hasPulled, setHasPulled] = useState(gradient.bends.length > 0);
@@ -319,6 +321,14 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 							They're drawn by the graphics card, through WebGL 2, which is off or missing here.
 							Turn on hardware acceleration, or try another browser.
 						</MessageInPlace>
+					) : showsVariations ? (
+						<VariationsView
+							gradient={gradient}
+							onChange={setPicture}
+							room={room}
+							onClose={() => setShowsVariations(false)}
+							hasShelf={shelf !== null}
+						/>
 					) : (
 						<>
 							<GradientStage
@@ -346,6 +356,10 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 								gradient={gradient}
 								onChange={setPicture}
 								onTurn={(picture) => goOnFrom({ ...now, picture })}
+								onVary={() => {
+									setIsPlaying(false);
+									setShowsVariations(true);
+								}}
 							/>
 
 							<ToolBar

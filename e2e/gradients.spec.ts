@@ -128,6 +128,27 @@ test("the colors of a mesh are put where they're wanted, and a picture becomes o
 	await expect.poll(async () => (await kept(page))?.spots?.length).toBe(9);
 });
 
+test("a gradient is chosen from its variations, a step of undo each time", async ({ page }) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	await page.getByRole("button", { name: "Variations" }).click();
+	const other = page.getByRole("button", { name: "Variation 3, other colors" });
+	await expect(other).toBeVisible();
+	await other.click();
+	await expect.poll(async () => (await kept(page))?.colors?.[0].color).toBeTruthy();
+	const taken = await kept(page);
+
+	await page.keyboard.press("2");
+	await expect.poll(async () => (await kept(page))?.softness).not.toBe(taken.softness);
+	await page.getByRole("button", { name: "Undo" }).click();
+	await expect.poll(async () => (await kept(page))?.softness).toBe(taken.softness);
+
+	await other.hover();
+	await page.getByRole("button", { name: "Mix with the one in the middle" }).nth(2).click();
+	await expect(page.getByRole("button", { name: /^Mix$/ })).toHaveAttribute("aria-pressed", "true");
+	await page.keyboard.press("Escape");
+	await expect(page.getByRole("button", { name: "Add to loop" })).toBeVisible();
+});
+
 test("a gradient is seen through a pattern, which goes to Patterns and back", async ({ page }) => {
 	await page.goto("/gradients/editor#lilac-hills");
 	await page.getByRole("button", { name: "Pattern", exact: true }).click();

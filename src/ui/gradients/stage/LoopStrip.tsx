@@ -14,10 +14,12 @@ interface ILoopStripProps {
 	onChange: (gradient: TGradient) => void;
 	/** Another of them taken in hand, which changes nothing in the picture. */
 	onTurn: (gradient: TGradient) => void;
+	/** Shows the variations of the one in hand. */
+	onVary: () => void;
 }
 
 /** The gradients a loop goes through, over the picture: one is in hand, and there's room for more. */
-export const LoopStrip = ({ gradient, onChange, onTurn }: ILoopStripProps) => {
+export const LoopStrip = ({ gradient, onChange, onTurn, onVary }: ILoopStripProps) => {
 	const strip = useRef<HTMLDivElement>(null);
 	const row = rowOf(gradient);
 	useEffect(() => {
@@ -32,6 +34,10 @@ export const LoopStrip = ({ gradient, onChange, onTurn }: ILoopStripProps) => {
 			<div className={styles.strip}>
 				<Button variant="ghost" icon="plus" onClick={add}>
 					Add to loop
+				</Button>
+
+				<Button variant="ghost" icon="shapes" onClick={onVary}>
+					Variations
 				</Button>
 			</div>
 		);
@@ -70,6 +76,8 @@ export const LoopStrip = ({ gradient, onChange, onTurn }: ILoopStripProps) => {
 				label="Remove from loop"
 				onClick={() => onChange(withoutInHand(gradient))}
 			/>
+
+			<IconButton icon="shapes" label="Variations" onClick={onVary} />
 		</div>
 	);
 };
