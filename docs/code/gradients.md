@@ -2,6 +2,10 @@
 
 Pictures of flowing color, drawn by the graphics card, to pull into shape by hand.
 
+**They aren't listed yet.** `GRADIENTS_ARE_LISTED` in `lib/app.ts` says whether menus, search engines and what language models read lead to them.
+Once it's on, the site map and the README need them too, and a test says so (`sitemap.test.ts`).
+Beside it are `GRADIENTS_CAN_BE_SHARED`, for Copy link, and `GRADIENTS_CAN_HAVE_TEXT`, for writing in one. Both are off for now; links that are opened and text that's there work either way.
+
 ## What a gradient is
 
 Where: `doc/gradients/`.
@@ -20,7 +24,7 @@ The colors become a row of 256, mixed evenly to the eye (`gradientRamp.ts`).
 
 Where: `render/gradients/`.
 
-Drawn in WebGL 2, in two goes (`engine.ts`).
+Drawn in WebGL 2, in two goes (`engine.ts`), and some effects have goes of their own in between.
 1. The shape's own shader (`shapes/`) draws it in linear light into a texture of half floats.
 2. The finishing shader (`finishShader.ts`) puts glass over that, and adds glow, tones, grain and a dither that keeps smooth color from showing steps.
 
@@ -64,7 +68,7 @@ While they're shown the loop is at its beginning (`comeBack()`), the one moment 
 
 **From a picture:** its pixels are gathered into patches by color and place, and each patch is a color of the mesh.
 What's colorful counts for more, or a patch of many colors would come out as mud.
-A picture is picked in the Kind shelf or on the start page, dropped on either page or pasted; it never leaves the browser.
+A picture is picked in the Shape shelf or on the start page, dropped on either page or pasted; it never leaves the browser.
 
 ### Smooth edges
 
@@ -76,6 +80,8 @@ A file takes them all at once, and the live one over the frames after it comes t
 Where: `doc/gradients/gradientLoop.ts`, `editor/gradients/loop.ts`.
 
 A loop can go through several gradients, each becoming the next.
+The ready-made ones hold none that was combed or stirred: on the way to the next that comes undone, which looks wild.
+What was done alike to one and the next stays as it is (`stepsAt()`).
 The one in hand is always the gradient itself, and `others` are those that follow it, in turn; `place` is which of the row it is.
 So whatever changes a gradient changes the one in hand, and knows nothing of the rest.
 
@@ -84,6 +90,16 @@ Both shapes are drawn from that, and the lighter of them counts for more in each
 
 Another one taken in hand is no step of undo, and the picture flows there round the loop.
 Whatever changes the one in hand brings a loop that's paused halfway back to it.
+
+### Into itself
+
+Where: `zoomedAt()` in `doc/gradients/gradientLoop.ts`, `openedAt()` in `render/gradients/shapes/common.ts`.
+
+One that zooms grows as it plays while the same comes up inside it, and at the loop's end that's as large as the first was.
+Both are drawn, and the shape writes beside its color how much of the inner one is seen at a place, which `lookedUp()` goes by.
+So it opens from the middle outward, along with whatever was stretched.
+What stays in its place is the shape's `heart()`: a flower's middle, what a shell winds round, or else where the picture was moved to.
+Below nothing it goes the other way. In a loop of several it's left out, since that goes on to the next.
 
 ### Through a pattern
 
@@ -136,19 +152,66 @@ Lamps are in the picture's own units and stay where they are as the gradient und
 As it plays they swing to both sides, every other one the other way, and are back where they began at the loop's start.
 On the way from one gradient of a loop to the next, each goes to where the next one has it, and with a song they flare up on the beat.
 
+### Trails
+
+Where: `doc/gradients/gradientTrails.ts`, `render/gradients/trails.ts`, `render/gradients/trailShader.ts`.
+
+An effect (`trails`) that lets light stay for a while where it was, so what moves leaves a trail behind it.
+The picture itself stays as sharp as it was: the light left behind is only seen where it's lighter than what's there now.
+In that light what's bright weighs more, so something dark that went over it doesn't wipe it out.
+
+One that plays adds each moment to the trail it already has, a few in between when they're far apart.
+One at rest has none to go on from, so its trail is made of many looks at earlier moments (`lookedBack()`), most of them near.
+Both come to the same picture, so a film starts over without a jump and a still looks like the moment it was stopped at.
+
+An edge is smoothed in the picture but not in the light behind it.
+So beside its color is kept how light a place was before that, and an edge gets as much light as it has of its dark side.
+
+### Ribbons
+
+Where: `doc/gradients/gradientRibbons.ts`, `doc/gradients/gradientWeave.ts`, `doc/gradients/gradientCarried.ts`, `render/gradients/ribbonShader.ts`, `render/gradients/layers.ts`.
+
+Shining cloth over the picture along a way a hand drew (`ribbons`), up to eight, in the gradient's own colors.
+`ribbonPlaces()` makes places along them, closer together where a way turns, and rounds each corner by how wide the ribbon is.
+The card draws a piece between each two of them, so a ribbon costs only what it covers.
+
+`wovenOrder()` says which piece lies over which, so ribbons that cross go over and under in turn.
+Where there's no room between two crossings to go from over to under, both are the same way: cloth never cuts through cloth.
+
+They go along with all that hands and beats do to the picture under them, but for drops, which go under (`carriedAlong()`).
+A ribbon is kept as it was before any of that, so its places are worked out anew on each frame that changes it.
+What lies over what is settled once, before it's bent, or ribbons would swap while they're pulled.
+One drawn on a picture that's bent already is taken back by the same way first (`takenBack()`), so it's where the hand drew it.
+
+One that rewinds draws its ribbons and takes them back as it plays, and in a loop each gives way to those of the next (`ribbonsAt()`).
+When another gradient comes in, its ribbons are drawn as those of the last fade.
+
+#### Words
+
+Where: `doc/gradients/gradientLetters.ts`, `doc/gradients/gradientWords.ts`.
+
+A ribbon with a `text` writes it along its way, as large as there's room for.
+A letter is the places a pen goes through, from the one before it to the next, so a word is one stroke, and dots and bars are written after it.
+`strokesOf()` makes the strokes of all ribbons, each with whose it is: from there on they're drawn as plain ribbons are.
+Capitals are written as small letters, accents stand over their letter, and a sign it doesn't know is a space.
+Another letter is another entry of `LETTERS`: look at it between others, thick and thin, before it's kept.
+
 ### Another shape
 
 1. Add its id at the end of `GRADIENT_SHAPES`, and its entry to `GRADIENT_SHAPE_LIST`.
 2. Write its shader in `render/gradients/shapes/`, and list it in `shapes/index.ts`.
 3. Add a few to `readyGradients.json`, and draw their pictures with `node scripts/bake-gradients.mjs <id>`.
-4. Look at two dozen throws of it before it's kept: every one should be worth saving.
+4. Look at a hundred throws of it, wide and tall, and list the best twenty in `PICKED_THROWS`: Randomize gives only those.
+5. Say in `gradientThrows.ts` which of the extras are good on it, and whether one hue or pale colors carry it.
 
 ### The live one
 
 Where: `liveGradient.ts`.
 
 It draws only when something changes or it plays, and never faster than the screen.
-While it moves it's drawn a little coarser if frames take long, and in full once it rests.
+While it moves each pixel is the average of a few looks at it, as many as the machine has time for (`pace.ts`), and it's only drawn coarser where every frame takes long.
+A few long frames, as when a shader is made, change nothing.
+Every shader a loop needs is asked for as it's shown (`prepareFor()`), so nothing waits on the way round.
 Colors glide to the new ones, another gradient comes out of the last.
 
 A graphics card can take its context away at any time.
@@ -159,13 +222,43 @@ The live one draws again when it's back, and files are given up rather than save
 Where: `routes/gradients_.editor.tsx`, `ui/gradients/`.
 
 The picture fills the page, and the page is tinted by it, by very little (`gradientTint.ts`).
-Its tools float over it, its colors lie on a rail under it, and Kind, Colors, Adjust, Effects, Pattern and Size open a shelf over its foot, so what's set is always seen on the picture itself.
+Its tools float over it, its colors lie on a rail under it, and Shape, Colors, Adjust, Effects, Pattern and Size open a shelf over its foot, so what's set is always seen on the picture itself.
+On a phone held upright the shelf takes the place of the throws, which go beside the name as icons; held sideways it lies beside the picture.
+What opens a shelf never moves as one does, and neither does the picture's size.
+A change made while a loop of several plays goes to the one in hand and rests there, or it would be made out of sight.
 
 Hands are in `stage/useHands.ts`: one finger does what the tool does, two pull, turn and size at once (with Stir, Comb and Move the whole picture).
+Draw lays a ribbon (`editor/gradients/ribbons.ts`), joined by itself where its end comes back to its beginning.
+To hands a ribbon is one more thing to take hold of, as a bend is and a color of a mesh (`editor/gradients/holding.ts`).
 A drag is known only to the stage until it's let go, and is then one step of undo; so is a turn of the wheel.
-All that hands do, the keyboard does: Enter takes hold of the middle, the arrow keys pull, `[` and `]` set the reach, `,` and `.` turn, `-` and `=` size, Delete takes a bend away.
+All that hands do, the keyboard does: Enter takes hold of the middle, the arrow keys pull, `[` and `]` set the reach, `,` and `.` turn, `-` and `=` size, Delete takes away what's in hand. With Draw, Enter lays a ribbon across the picture.
 
 Every ready-made gradient (`readyGradients.json`) has an address, `/gradients/editor#<its id>`, and so has every ready-made loop through a few of them (`readyLoops.ts`).
+
+### Finding a ready-made one
+
+Where: `editor/gradients/readyFound.ts`, `ui/gradients/shelves/ReadyShelf.tsx`, `ui/gradients/home/ReadyWall.tsx`.
+
+Flowing color is what the gradients are about, so that's all the start page shows (`SMOOTH_GRADIENTS`, `SMOOTH_LOOPS`).
+Flowers, spirals, bubbles, cut stones and whatever is seen through a pattern, such as the city scenes, are extras (`isExtra`): the editor has them after the others and under a tab of their own.
+
+A gradient is a shape with its colors and everything set on it; the shape is only what it's drawn as.
+The name in the editor opens the gradients, and Shape changes the shape of the one in hand.
+They're found by name, shape, color, what lies over them, and by dark, light or vivid.
+Those three are seen on the baked pictures and written to `readyTones.json` by `scripts/bake-gradients.mjs`, since the colors alone don't say which of them fills the picture.
+
+### Randomize
+
+Where: `editor/gradients/gradientThrows.ts`, `pickedThrows.ts`.
+
+Every one of them should be worth keeping, so little is left to chance alone:
+- **How a shape is arranged** is one of twenty or so picked by eye, each kept as the seed its settings are thrown from. A change to what a shape is thrown with makes others of them, which are then picked anew.
+- **Its colors** run through several hues. A set of one hue (`isPlain`) only comes on shapes with enough to see without, and a pale one only where it's still a picture.
+- **At most one thing lies over it** (`EXTRAS`), each only on the shapes it's good on.
+- **It's always flowing color**: never a shape that's an extra, and never a pattern.
+
+After a change to any of these, look at a few dozen, wide and tall.
+Shuffle is another matter: it keeps every setting, and only the seed is new.
 
 ### Variations
 
@@ -201,6 +294,7 @@ A video of it has the song's sound, in whichever of AAC and Opus the browser can
 Where: `editor/gradients/savedGradients.ts`, `ui/gradients/shelves/ReadyShelf.tsx`.
 
 Kept in `localStorage` as their links, which hold all of a gradient and its loop, so what opens old links opens these.
+A link that asks for more than there is opens as near to that as can be (`editor/gradients/mendedGradient.ts`), so nobody loses one to a number out of range.
 They're beside the ready-made ones under the gradient's name, and on the start page above the loops.
 One a browser can't open is left out of the list but never thrown away.
 
@@ -210,15 +304,22 @@ Where: `routes/gradients.tsx`, `ui/gradients/home/`.
 
 It opens on one of a few (`heroGradients.ts`), picked on the server so its picture is there before any script, and the live one fades in over it.
 It can be stirred right there, by the very stage the editor has (`isBare`).
-Nothing moves until someone stirs it or presses Play, which goes through a few of them in one loop.
+Nothing moves until someone stirs it or presses Play, which goes on through a few that suit it in one loop.
+A hand on it stirs all of those at once (`loopOf` of the stage), so it plays on meanwhile, and what was stirred stays.
+The loop is only how it's played: a step to undo holds the one gradient.
+The examples under it are those of flowing color, and the first of them fill a few rows until all are asked for.
+Some are as large as four (`WALL_GRADIENTS`), and have a larger picture for that.
 
 ## Exports
 
 Where: `ui/gradients/export/`, `render/gradients/gradientFiles.ts`, `render/gradients/gradientPages.ts`.
 - **Picture:** a PNG, JPG or WebP, drawn anew at up to 8K, the most a browser draws in WebGL.
+- **Set:** one picture for each of the sizes picked (`GradientSet.tsx`), all in one ZIP (`lib/zip.ts`).
+  Each is made for its shape (`composedIn()` in `editor/gradients/composed.ts`), not cut out of the one in hand: words and ribbons that are all in the picture stay in it, and what runs off its edge still does.
 - **Video and GIF:** made by what makes a document's (`exportVideo()`, `exportGif()`), which are handed frames from here.
+  Each frame is drawn by `gradientFilm.ts`, for the file and for the preview in the dialog alike (`FilmPreview.tsx`), which plays over and over.
   Highest quality keeps the grain, which the steps under it smooth away.
   A GIF has only 256 colors, and a whisper of grain hides the steps between them.
-- **Web page:** one file with the shaders in it that plays the gradient (`playPage.ts`), or the same as code to paste into a page of one's own (`gradientCode()`).
+- **Web page:** one file with the shaders in it that plays the gradient (`playPage.ts`, with what it needs of the rest in `playPageParts.ts`), or the same as code to paste into a page of one's own (`gradientCode()`).
   Whoever looks at it stirs it with the cursor, if that's chosen, and it settles again.
   It isn't drawn while it's out of sight, and stands still for those who asked for less motion.

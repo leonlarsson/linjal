@@ -52,6 +52,7 @@ const GROUPS: { name: string; sliders: ISlider[] }[] = [
 		name: "Motion",
 		sliders: [
 			{ key: "sway", label: "Sway", min: 0, max: 100 },
+			{ key: "zoom", label: "Zoom", min: -100, max: 100 },
 			{ key: "rewind", label: "Rewind", min: 0, max: 100 },
 			{
 				key: "loopSeconds",
@@ -76,14 +77,13 @@ export const AdjustShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 
 					{sliders.map(({ key, label, min, max, unit }) => {
 						const by = unit ? 1 : 100;
+						const isAlone = key === "rewind" || key === "zoom";
 						const why =
-							key !== "rewind"
-								? undefined
-								: gradient.others.length > 0
-									? "Only with one gradient in the loop"
-									: gradient.bends.length === 0
-										? "No bends yet"
-										: undefined;
+							isAlone && gradient.others.length > 0
+								? "Only with one gradient in the loop"
+								: key === "rewind" && gradient.bends.length + gradient.ribbons.length === 0
+									? "No bends or ribbons yet"
+									: undefined;
 
 						return (
 							<SliderField

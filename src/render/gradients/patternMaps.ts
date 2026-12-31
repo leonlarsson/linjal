@@ -38,8 +38,13 @@ const maps = keepOnHotReload("gradientPatternMaps", () => ({
 	failed: new Set<string>(),
 }));
 
+interface IWantedMap {
+	name: string;
+	work: IPatternMapWork;
+}
+
 /** The pattern over a gradient as the map a picture of a size needs, and what that's known by. */
-const wantedFor = (gradient: TGradient, { width, height }: ISize) => {
+const wantedFor = (gradient: TGradient, { width, height }: ISize): IWantedMap | null => {
 	const effect = gradient.effects.find(
 		({ kind, amount, pattern }) => kind === "pattern" && amount > 0 && pattern !== "",
 	);
@@ -82,7 +87,7 @@ export const packedPatternMap = async (
 ): Promise<IPackedMap | null> => {
 	const by = along / Math.max(gradient.width, gradient.height);
 	const size = { width: Math.round(gradient.width * by), height: Math.round(gradient.height * by) };
-	await bringPatternMaps({ ...gradient, others: [] }, size);
+	await needPatternMaps({ ...gradient, others: [] }, size);
 	const map = patternMapFor(gradient, size)?.map;
 
 	if (!map) {
@@ -112,28 +117,29 @@ export const packedPatternMap = async (
 	};
 };
 
-const makeRoom = () => {
+/** Lets go of the oldest, but for what a gradient needs just now, however much that is. */
+const makeRoom = (needed: Set<string>) => {
 	let pixels = 0;
 
 	// The latest is last, so it's the oldest that go.
 	for (const [name, map] of [...maps.kept].reverse()) {
 		pixels += map.width * map.height;
 
-		if (pixels > MOST_KEPT) {
+		if (pixels > MOST_KEPT && !needed.has(name)) {
 			maps.kept.delete(name);
 			map.close();
 		}
 	}
 };
 
-const bring = ({ name, work }: NonNullable<ReturnType<typeof wantedFor>>) => {
+const bring = ({ name, work }: IWantedMap, needed: Set<string>) => {
 	const coming =
 		maps.coming.get(name) ??
 		(work.map.width > SMALL ? maps.large : maps.small)
 			.ask(work)
 			.then((map) => {
 				maps.kept.set(name, map);
-				makeRoom();
+				makeRoom(needed);
 			})
 			.catch(() => {
 				maps.failed.add(name);
@@ -144,13 +150,25 @@ const bring = ({ name, work }: NonNullable<ReturnType<typeof wantedFor>>) => {
 	return coming;
 };
 
+const neededBy = (gradient: TGradient, size: ISize) =>
+	[gradient, ...gradient.others].flatMap(
+		({ effects }) => wantedFor({ ...gradient, effects }, size) ?? [],
+	);
+
 /** Has the maps drawn that a gradient needs at a size; nothing to wait for where they're all there. */
 export const bringPatternMaps = (gradient: TGradient, size: ISize): Promise<unknown> | null => {
-	const missing = [gradient, ...gradient.others].flatMap((one) => {
-		const wanted = wantedFor({ ...gradient, effects: one.effects }, size);
+	const all = neededBy(gradient, size);
+	const missing = all.filter(({ name }) => !maps.kept.has(name) && !maps.failed.has(name));
+	const needed = new Set(all.map(({ name }) => name));
 
-		return !wanted || maps.kept.has(wanted.name) || maps.failed.has(wanted.name) ? [] : wanted;
-	});
+	return missing.length > 0 ? Promise.all(missing.map((one) => bring(one, needed))) : null;
+};
 
-	return missing.length > 0 ? Promise.all(missing.map(bring)) : null;
+/** The same for a file, which is better not made at all than with another pattern, or none. */
+export const needPatternMaps = async (gradient: TGradient, size: ISize) => {
+	await bringPatternMaps(gradient, size);
+
+	if (neededBy(gradient, size).some(({ name }) => !maps.kept.has(name))) {
+		throw new Error("no pattern");
+	}
 };

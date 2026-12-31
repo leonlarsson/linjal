@@ -135,13 +135,33 @@ export const EXAMPLE_GRADIENT = {
 	light: 0.8,
 };
 
+interface IGradientWords {
+	shapes: readonly string[];
+	effects: readonly string[];
+}
+
+const gradientsPart = (
+	origin: string,
+	gradients: IGradientWords,
+) => `## To make a gradient (flowing color, still or moving)
+
+Link to ${origin}/gradients for one to pull into shape by hand, or put one after \`${origin}/gradients/editor#\`, as JSON in base64url like a pattern's: \`v\` (${EXAMPLE_GRADIENT.v}), \`width\` and \`height\` in px, \`shape\` (${gradients.shapes.join(", ")}), \`seed\`, and \`colors\`, two to eight from dark to light, each with an \`id\`, a \`color\` and \`at\`, its place from 0 to 1. The rest needn't be given: \`size\` (0.25 to 4), \`turn\` in degrees, \`softness\`, \`folds\`, \`detail\`, \`light\`, \`film\` (a rainbow in the highlights) and \`grain\`, each 0 to 1, \`zoom\` (-1 to 1, how far it goes into itself as it plays, or out), \`loopSeconds\` (2 to 60), and \`effects\`, a list such as \`[{ "id": "a", "kind": "flutes", "amount": 0.6, "size": 0.5 }]\`, the kind one of ${gradients.effects.join(", ")}; \`pattern\` also takes a \`pattern\`, a kind of pattern such as "hexagons", "arches" or "isometricCity", or the end of a pattern's link, and \`lamps\` a list of up to four \`lamps\`, each with an \`id\`, \`x\` and \`y\` from the picture's middle and up, a \`color\`, \`brightness\` (0 to 1) and \`reach\` (0.1 to 3). A \`mesh\` can have its colors put where you want them with \`spots\`, a list of up to 40, each with an \`id\`, \`x\` and \`y\` from the picture's middle and up (1 is about a third of its width), \`tone\` (which color, from 0 for the first to 1 for the last) and \`reach\` (how far it goes, 0.6 unless given). Shining cloth is laid over any of them with \`ribbons\`, a list of up to eight, each with an \`id\`, a \`path\` of 2 to 120 places \`[x, y]\` from the picture's middle and up, a \`width\` (0.03 to 1, 0.17 unless given), \`tone\` (which color, as for spots), \`twist\` (0 to 1), \`isClosed\` for one without ends and \`text\`, up to 40 letters it writes along its path in place of lying there plain (joined small letters, figures and ! ? . , - ' & ♥); where they cross they go over and under in turn, and with \`rewind\` at 1 they draw themselves as the loop plays. A loop goes on through more of them with \`others\`, a list of up to five more gradients, each with an \`id\` and settings as above but no size or \`loopSeconds\`. For example:
+
+\`\`\`json
+${JSON.stringify(EXAMPLE_GRADIENT, null, 2)}
+\`\`\`
+
+is ${origin}/gradients/editor#${patternLinkOf(EXAMPLE_GRADIENT)}
+
+`;
+
 /** The short index a language model reads first: what the app is and where the rest is. */
 export const agentIndex = (
 	origin: string,
 	starterIds: string[],
 	kindSlugs: string[],
 	finishSlugs: string[],
-	gradients: { shapes: readonly string[]; effects: readonly string[] },
+	gradients: IGradientWords | null,
 ) =>
 	`# ${APP_NAME}
 
@@ -213,17 +233,7 @@ ${JSON.stringify(EXAMPLE_SLICE, null, 2)}
 
 is ${origin}/patterns/slice#${patternLinkOf(EXAMPLE_SLICE)}
 
-## To make a gradient (flowing color, still or moving)
-
-Link to ${origin}/gradients for one to pull into shape by hand, or put one after \`${origin}/gradients/editor#\`, as JSON in base64url like a pattern's: \`v\` (${EXAMPLE_GRADIENT.v}), \`width\` and \`height\` in px, \`shape\` (${gradients.shapes.join(", ")}), \`seed\`, and \`colors\`, two to eight from dark to light, each with an \`id\`, a \`color\` and \`at\`, its place from 0 to 1. The rest needn't be given: \`size\` (0.25 to 4), \`turn\` in degrees, \`softness\`, \`folds\`, \`detail\`, \`light\`, \`film\` (a rainbow in the highlights) and \`grain\`, each 0 to 1, \`loopSeconds\` (2 to 60), and \`effects\`, a list such as \`[{ "id": "a", "kind": "flutes", "amount": 0.6, "size": 0.5 }]\`, the kind one of ${gradients.effects.join(", ")}; \`pattern\` also takes a \`pattern\`, a kind of pattern such as "hexagons", "arches" or "isometricCity", or the end of a pattern's link, and \`lamps\` a list of up to four \`lamps\`, each with an \`id\`, \`x\` and \`y\` from the picture's middle and up, a \`color\`, \`brightness\` (0 to 1) and \`reach\` (0.1 to 3). A \`mesh\` can have its colors put where you want them with \`spots\`, a list of up to 40, each with an \`id\`, \`x\` and \`y\` from the picture's middle and up (1 is about a third of its width), \`tone\` (which color, from 0 for the first to 1 for the last) and \`reach\` (how far it goes, 0.6 unless given). A loop goes on through more of them with \`others\`, a list of up to five more gradients, each with an \`id\` and settings as above but no size or \`loopSeconds\`. For example:
-
-\`\`\`json
-${JSON.stringify(EXAMPLE_GRADIENT, null, 2)}
-\`\`\`
-
-is ${origin}/gradients/editor#${patternLinkOf(EXAMPLE_GRADIENT)}
-
-## What it can be saved as
+${gradients ? gradientsPart(origin, gradients) : ""}## What it can be saved as
 
 You write the drawing or the link; the person saves the file, from Export in the editor's File menu or on the patterns page. Tell them which fits what it's for:
 

@@ -1,16 +1,19 @@
 import { type CSSProperties, useState } from "react";
 
-import type { TGradient } from "#/doc/gradients/gradientSchema";
+import { changedBetweenGradients } from "#/editor/gradients/gradientInHand";
 import { tintOf } from "#/editor/gradients/gradientTint";
 import { heroOf } from "#/editor/gradients/heroGradients";
+import { startHistory } from "#/editor/patterns/pictureHistory";
 import { APP_NAME } from "#/lib/app";
 
 import { AboutDialog } from "../../dialogs/AboutDialog";
-import { Button, IconButton, TooltipProvider } from "../../kit";
+import { Button, IconButton, Toaster, TooltipProvider } from "../../kit";
+import { useHistoryOf } from "../../patterns/usePictureHistory";
 import { ByWidth } from "../../shell/ByWidth";
 import { PageMenu } from "../../shell/PageMenu";
 import { SupportLink } from "../../shell/SupportLink";
 import { TopBar } from "../../shell/TopBar";
+import { useUndoKeys } from "../../shell/useUndoKeys";
 
 import { Hero } from "./Hero";
 import { LoopWall, ReadyWall, SavedWall } from "./ReadyWall";
@@ -24,8 +27,16 @@ interface IGradientsHomeProps {
 
 /** The gradients' start page (`/gradients`): one to take hold of, and under it every ready-made one. */
 export const GradientsHome = ({ hero }: IGradientsHomeProps) => {
-	const [gradient, setGradient] = useState<TGradient>(() => heroOf(hero).gradient);
+	const [opening] = useState(() => startHistory(heroOf(hero).gradient));
+	const {
+		picture: gradient,
+		setPicture,
+		undoneTo,
+		undo,
+		redo,
+	} = useHistoryOf(opening, changedBetweenGradients);
 	const [isAboutOpen, setAboutOpen] = useState(false);
+	useUndoKeys(undo, redo, !isAboutOpen);
 
 	return (
 		<TooltipProvider>
@@ -65,7 +76,13 @@ export const GradientsHome = ({ hero }: IGradientsHomeProps) => {
 				</div>
 
 				<main>
-					<Hero sent={hero} gradient={gradient} onChange={setGradient} />
+					<Hero
+						sent={hero}
+						gradient={gradient}
+						onChange={setPicture}
+						canUndo={undoneTo !== undefined}
+						onUndo={undo}
+					/>
 
 					<SavedWall />
 
@@ -76,6 +93,8 @@ export const GradientsHome = ({ hero }: IGradientsHomeProps) => {
 			</div>
 
 			<AboutDialog open={isAboutOpen} onOpenChange={setAboutOpen} />
+
+			<Toaster />
 		</TooltipProvider>
 	);
 };

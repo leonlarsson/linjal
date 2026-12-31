@@ -1,26 +1,25 @@
 import { spreadOut } from "#/doc/gradients/gradientColors";
 import { colorAt } from "#/doc/gradients/gradientRamp";
 import { MOST_COLORS, type TGradient, type TGradientColor } from "#/doc/gradients/gradientSchema";
+import { freeIdIn } from "#/doc/patterns/settings/items";
 import { clamp, thousandths } from "#/lib/math";
-
-const freeId = (colors: TGradientColor[]) => {
-	let count = colors.length + 1;
-
-	while (colors.some(({ id }) => id === `c${count}`)) {
-		count++;
-	}
-
-	return `c${count}`;
-};
 
 export const hasAllColors = ({ colors }: TGradient) => colors.length >= MOST_COLORS;
 
 /** Two are the least there can be a way between. */
 export const canLoseColor = ({ colors }: TGradient) => colors.length > 2;
 
+/** The middle of the widest way from one color to the next, where there's most room for another. */
+export const widestGapIn = (gradient: TGradient) => {
+	const places = inOrder(gradient).map(({ at }) => at);
+	const gaps = places.slice(1).map((at, i) => ({ at: (places[i] + at) / 2, wide: at - places[i] }));
+
+	return gaps.reduce((widest, gap) => (gap.wide > widest.wide ? gap : widest)).at;
+};
+
 /** One more color, the one there was at its place: nothing looks another until that's changed. */
 export const withColorAt = (gradient: TGradient, at: number) => {
-	const id = freeId(gradient.colors);
+	const id = freeIdIn(gradient.colors, "c");
 	const color = { id, color: colorAt(gradient, at), at: thousandths(clamp(at, 0, 1)) };
 
 	return { id, gradient: { ...gradient, colors: [...gradient.colors, color] } };

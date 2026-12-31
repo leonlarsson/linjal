@@ -1,7 +1,7 @@
 import { useMatches } from "@tanstack/react-router";
 
 import { KIND_PAGE_LINKS } from "#/doc/patterns/pages";
-import { APP_NAME, APP_REPO_URL } from "#/lib/app";
+import { APP_NAME, APP_REPO_URL, GRADIENTS_ARE_LISTED } from "#/lib/app";
 
 import styles from "./WithoutScripts.module.css";
 
@@ -14,7 +14,7 @@ const PLACES = [
 	{ href: "/patterns/overprint", name: "Overprint" },
 	{ href: "/patterns/explore", name: "Explore" },
 	{ href: "/patterns/slice", name: "Slice" },
-	{ href: "/gradients", name: "Gradient generator" },
+	...(GRADIENTS_ARE_LISTED ? [{ href: "/gradients", name: "Gradient generator" }] : []),
 	{ href: "/editor/pixels", name: "Pixel art editor" },
 ];
 
