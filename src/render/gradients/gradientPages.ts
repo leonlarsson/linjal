@@ -1,6 +1,5 @@
 import { bendSteps } from "#/doc/gradients/gradientBends";
-import { spreadOut } from "#/doc/gradients/gradientColors";
-import { DAY } from "#/doc/gradients/gradientDay";
+import { DAY, skyFor } from "#/doc/gradients/gradientDay";
 import { isLit } from "#/doc/gradients/gradientGaze";
 import { allInLoop, gradientBetween, swaysOf, zooms } from "#/doc/gradients/gradientLoop";
 import { rampOf } from "#/doc/gradients/gradientRamp";
@@ -132,9 +131,9 @@ export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptio
 	const maps = await Promise.all(all.map((one) => packedPatternMap(one, MAP_ALONG)));
 	const played: IPlayedGradient = {
 		day: gradient.followsDay
-			? DAY.map(({ hour, colors }) => ({
+			? DAY.map(({ hour }) => ({
 					hour,
-					ramp: writtenRamp({ colors: spreadOut(colors), blend: gradient.blend }),
+					ramp: writtenRamp({ colors: skyFor(gradient, hour), blend: gradient.blend }),
 				}))
 			: null,
 		isVivid: all.some(({ vividness }) => vividness > 0),

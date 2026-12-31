@@ -2,6 +2,7 @@ import { gradientEffectOf } from "#/doc/gradients/gradientEffects";
 import { colorAt } from "#/doc/gradients/gradientRamp";
 import type { TGradient, TGradientEffect } from "#/doc/gradients/gradientSchema";
 import { gradientShapeOf, SMOOTH_SHAPES } from "#/doc/gradients/gradientShapes";
+import { keptIn } from "#/doc/gradients/keptColors";
 import { freeIdIn } from "#/doc/patterns/settings/items";
 import { mixColors } from "#/lib/color";
 import {
@@ -15,6 +16,7 @@ import {
 } from "#/lib/math";
 
 import { effectIn, withEffect } from "./effects";
+import { turnedRound } from "./gradientStops";
 import { recolored, thrownAgain, withShape } from "./gradientThrows";
 import { MEETING_LIST, reseeded, secondOf, withSecondAs } from "./secondShape";
 
@@ -75,13 +77,14 @@ const STEPS: ((gradient: TGradient, chance: TChance) => IVariation)[] = [
 			turn: Math.round(mod(gradient.turn + chanceBetween(chance, 50, 130) + 180, 360) - 180),
 		},
 	}),
-	(gradient, chance) => ({
-		change: "Another hue",
-		gradient: {
-			...gradient,
-			hue: Math.round(mod(gradient.hue + chanceBetween(chance, 40, 320) + 180, 360) - 180),
-		},
-	}),
+	(gradient, chance) => {
+		const hue = Math.round(mod(gradient.hue + chanceBetween(chance, 40, 320) + 180, 360) - 180);
+
+		// Another hue would be another for those that are kept too.
+		return keptIn(gradient).length > 0
+			? { change: "Reversed", gradient: turnedRound(gradient) }
+			: { change: "Another hue", gradient: { ...gradient, hue } };
+	},
 	(gradient, chance) => {
 		const second = secondOf(gradient);
 		const others = MEETING_LIST.filter(({ id }) => id !== second?.meets);
@@ -148,7 +151,7 @@ const LOOK = ["softness", "folds", "detail", "light", "film", "grain", "sway"] a
 const colorsBetween = (one: TGradient, other: TGradient): TGradient["colors"] =>
 	one.colors.map((color) => ({
 		...color,
-		color: mixColors(color.color, colorAt(other, color.at), 0.5),
+		color: color.isKept ? color.color : mixColors(color.color, colorAt(other, color.at), 0.5),
 	}));
 
 const effectsOfBoth = (one: TGradientEffect[], other: TGradientEffect[]) =>

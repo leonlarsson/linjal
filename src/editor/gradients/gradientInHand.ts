@@ -64,6 +64,11 @@ export const changedBetweenGradients = (from: TGradient, to: TGradient) => {
 				return [];
 			}
 
+			// Keeping a color changes nothing of it, so what's done to it before or after is another step.
+			if ("isKept" in was !== "isKept" in is) {
+				return changedIn(name, was, is);
+			}
+
 			// Writing one and then setting it is done in fields next to each other, and still two steps.
 			return list === "ribbons" || list === "moreShapes" ? changedIn(name, was, is) : name;
 		});

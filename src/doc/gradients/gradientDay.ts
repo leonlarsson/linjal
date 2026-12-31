@@ -3,6 +3,7 @@ import { mod } from "#/lib/math";
 
 import { spreadOut } from "./gradientColors";
 import type { TGradient } from "./gradientSchema";
+import { keptIn, roundKept } from "./keptColors";
 
 /** The colors of a clear sky at some hours of the day, each from the darkest to the lightest. */
 export const DAY = [
@@ -29,6 +30,10 @@ export const skyAt = (hour: number) => {
 	return spreadOut(from.colors.map((color, i) => mixColors(color, to.colors[i], by)));
 };
 
+/** The same for a gradient that keeps some colors of its own. */
+export const skyFor = (gradient: Pick<TGradient, "colors">, hour: number) =>
+	roundKept(skyAt(hour), keptIn(gradient));
+
 /** The time on whoever's clock it is, in hours. */
 export const hourOf = (moment: Date) => moment.getHours() + moment.getMinutes() / 60;
 
@@ -38,7 +43,7 @@ export const atHour = (gradient: TGradient, hour: number): TGradient => {
 		return gradient;
 	}
 
-	const colors = skyAt(hour);
+	const colors = skyFor(gradient, hour);
 
 	return { ...gradient, colors, others: gradient.others.map((one) => ({ ...one, colors })) };
 };

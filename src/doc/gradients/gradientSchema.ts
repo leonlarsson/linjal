@@ -67,6 +67,8 @@ const GradientColorSchema = z.object({
 	color: ColorSchema,
 	/** Where on the way from dark to light it is, 0 to 1. */
 	at: z.number().min(0).max(1),
+	/** Whether it stays when the gradient gets other colors; unsaid it doesn't, so links needn't say it of each. */
+	isKept: z.boolean().optional(),
 });
 
 export type TGradientColor = z.output<typeof GradientColorSchema>;

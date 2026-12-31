@@ -143,6 +143,16 @@ Any other color given to it ends that (`keptToDay()`).
 A page it's exported as has the colors of every hour in it, and goes by the clock of whoever visits.
 Loop the day is a loop of six in the one shape.
 
+### Someone's own colors
+
+Where: `doc/gradients/keptColors.ts`, `ownPalettes.ts`, `paletteStops.ts`, `paletteTaste.ts`.
+
+A color can be kept (`isKept`), by the lock on the strip or K. It's the color that stays, not its place: whatever gives a gradient other colors puts them round it (`roundKept()`), at the place where they're most like it.
+So anything new that sets colors goes through `roundKept()` or `palettesRound()`.
+
+`palettesRound()` makes palettes that hold the kept ones exactly. It tries a few hundred ways through them in OKLCH, scores each (`tasteOf()`: mud, gray, red beside green and hard edges cost), and picks the best that are unlike each other.
+It takes 5 to 80 ms and is only done when what's kept has changed. After a change to any of it, look at what it makes of a few dozen colors, olive, beige, gray and black among them.
+
 ### Into itself
 
 Where: `zoomedAt()` in `doc/gradients/gradientLoop.ts`, `openedAt()` in `render/gradients/shapes/common.ts`.

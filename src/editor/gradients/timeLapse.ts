@@ -20,6 +20,8 @@ const atRest = (gradient: TGradient): TGradient => ({
 	sway: 0,
 	others: [],
 	place: 0,
+	// That one was kept is nothing to see.
+	colors: gradient.colors.map(({ isKept: _isKept, ...color }) => color),
 	effects: gradient.effects
 		.filter(({ kind }) => kind !== "trails")
 		.map((effect) => ({

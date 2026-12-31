@@ -11,11 +11,14 @@ import {
 	hasAllColors,
 	withColor,
 	withColorAt,
+	withKept,
 	withoutColor,
 } from "#/editor/gradients/gradientStops";
+import { singleKeysWork } from "#/editor/keeping/preferences";
+import { contrastOn } from "#/lib/color";
 import { clamp } from "#/lib/math";
 
-import { Button, ColorPicker, Popover, useArrows, useKeepsFocus } from "../kit";
+import { Button, ColorPicker, Icon, Popover, useArrows, useKeepsFocus } from "../kit";
 
 import styles from "./ColorRail.module.css";
 
@@ -194,6 +197,25 @@ export const ColorRail = ({ gradient, onChange }: IColorRailProps) => {
 		{ target: rail },
 	);
 
+	const [usesKeys] = useState(singleKeysWork);
+	const keeping = hotkeyWhen(isColor, () => {
+		const color = colorInFocus();
+
+		if (color) {
+			onChange(withKept(gradient, color.id, !color.isKept));
+		}
+	});
+	useHotkeys(
+		[
+			{
+				hotkey: "K",
+				callback: keeping.callback,
+				options: { ...keeping.options, enabled: usesKeys, meta: { name: "Keep the color" } },
+			},
+		],
+		{ target: rail },
+	);
+
 	const [darkest, lightest] = [colorAt(gradient, 0), colorAt(gradient, 1)];
 
 	return (
@@ -215,7 +237,7 @@ export const ColorRail = ({ gradient, onChange }: IColorRailProps) => {
 			>
 				<Ramp gradient={gradient} />
 
-				{gradient.colors.map(({ id, color, at }) => (
+				{gradient.colors.map(({ id, color, at, isKept }) => (
 					<button
 						key={id}
 						type="button"
@@ -223,16 +245,22 @@ export const ColorRail = ({ gradient, onChange }: IColorRailProps) => {
 						data-color={id}
 						data-leaving={id === leavingId || undefined}
 						data-open={id === openId || undefined}
-						style={{ left: `${at * 100}%`, backgroundColor: color.slice(0, 7) }}
-						aria-label={`Color ${color}, ${Math.round(at * 100)}% along`}
-						aria-description="Enter changes it, the arrow keys move it, Delete removes it."
+						style={{
+							left: `${at * 100}%`,
+							backgroundColor: color.slice(0, 7),
+							color: contrastOn(color),
+						}}
+						aria-label={`Color ${color}, ${Math.round(at * 100)}% along${isKept ? ", kept" : ""}`}
+						aria-description={`Enter changes it, the arrow keys move it, Delete removes it${usesKeys ? `, K ${isKept ? "lets go of" : "keeps"} it` : ""}.`}
 						onClick={(event) => {
 							// A press with the pointer is the drag's.
 							if (event.detail === 0) {
 								open(id);
 							}
 						}}
-					/>
+					>
+						{isKept && <Icon name="lock" size={10} />}
+					</button>
 				))}
 			</div>
 
@@ -255,16 +283,29 @@ export const ColorRail = ({ gradient, onChange }: IColorRailProps) => {
 							}
 						/>
 
-						<Button
-							block
-							size="sm"
-							icon="trash"
-							disabled={!canLoseColor(gradient)}
-							disabledReason="Two colors are the least"
-							onClick={() => remove(opened.id)}
-						>
-							Remove color
-						</Button>
+						<div className={styles.actions}>
+							<Button
+								block
+								size="sm"
+								icon={opened.isKept ? "lock" : "unlock"}
+								isActive={Boolean(opened.isKept)}
+								hint="Stays when the others change"
+								onClick={() => onChange(withKept(gradient, opened.id, !opened.isKept))}
+							>
+								Keep
+							</Button>
+
+							<Button
+								block
+								size="sm"
+								icon="trash"
+								disabled={!canLoseColor(gradient)}
+								disabledReason="Two colors are the least"
+								onClick={() => remove(opened.id)}
+							>
+								Remove
+							</Button>
+						</div>
 					</div>
 				)}
 			</Popover>

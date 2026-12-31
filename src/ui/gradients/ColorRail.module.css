@@ -25,6 +25,8 @@
 
 .color {
 	all: unset;
+	display: grid;
+	place-items: center;
 	position: absolute;
 	top: 50%;
 	box-sizing: border-box;
@@ -62,9 +64,20 @@
 	transform: scale(0.6);
 }
 
+/* The lock in it is no place of its own to press. */
+.color > * {
+	pointer-events: none;
+}
+
 .picker {
 	display: grid;
 	gap: 10px;
+}
+
+.actions {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 6px;
 }
 
 @media (prefers-reduced-motion: reduce) {

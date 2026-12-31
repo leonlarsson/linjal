@@ -97,6 +97,22 @@
 	overscroll-behavior: contain;
 }
 
+/* Someone's own colors and the sets there are, which scroll as one. */
+.sets {
+	flex: 1;
+	min-height: 0;
+	overflow: hidden auto;
+	overscroll-behavior: contain;
+}
+
+.sets > .tiles {
+	overflow: visible;
+}
+
+.sets > .tiles + .tiles {
+	padding-top: 0;
+}
+
 .picture {
 	display: block;
 	width: 100%;

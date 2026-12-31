@@ -1,4 +1,4 @@
-import { spreadOut } from "#/doc/gradients/gradientColors";
+import { shareAlong } from "#/doc/gradients/gradientColors";
 import { colorAt } from "#/doc/gradients/gradientRamp";
 import { MOST_COLORS, type TGradient, type TGradientColor } from "#/doc/gradients/gradientSchema";
 import { freeIdIn } from "#/doc/patterns/settings/items";
@@ -41,6 +41,14 @@ export const withoutColor = (gradient: TGradient, id: string): TGradient =>
 		? { ...gradient, colors: gradient.colors.filter((one) => one.id !== id) }
 		: gradient;
 
+/** One color kept when the gradient gets others, or no longer. */
+export const withKept = (gradient: TGradient, id: string, isKept: boolean): TGradient => ({
+	...gradient,
+	colors: gradient.colors.map(({ isKept: was, ...one }) =>
+		(one.id === id ? isKept : was) ? { ...one, isKept: true } : one,
+	),
+});
+
 /** What was dark light, and the other way round. */
 export const turnedRound = (gradient: TGradient): TGradient => ({
 	...gradient,
@@ -53,7 +61,7 @@ const inOrder = ({ colors }: Pick<TGradient, "colors">) =>
 /** The same colors, each as far from the next. */
 export const evenlySpread = (gradient: TGradient): TGradient => ({
 	...gradient,
-	colors: spreadOut(inOrder(gradient).map(({ color }) => color)),
+	colors: inOrder(gradient).map((one, i, all) => ({ ...one, at: shareAlong(i, all.length) })),
 });
 
 export const colorsInOrder = (gradient: Pick<TGradient, "colors">) =>
