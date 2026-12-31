@@ -1,7 +1,14 @@
 import { GRADIENT_PALETTES, spreadOut } from "#/doc/gradients/gradientColors";
-import type { TGradient } from "#/doc/gradients/gradientSchema";
+import { MOST_COLORS, type TGradient } from "#/doc/gradients/gradientSchema";
 import { colorsOfPicture } from "#/editor/gradients/fromPicture";
-import { colorsInOrder, evenlySpread, turnedRound } from "#/editor/gradients/gradientStops";
+import {
+	colorsInOrder,
+	evenlySpread,
+	hasAllColors,
+	turnedRound,
+	widestGapIn,
+	withColorAt,
+} from "#/editor/gradients/gradientStops";
 
 import { Button, PictureTile, Segmented } from "../../kit";
 import { FromPicture } from "../FromPicture";
@@ -42,6 +49,17 @@ export const ColorShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 						onChange={(blend) => onChange({ ...gradient, blend })}
 					/>
 				</div>
+
+				<Button
+					size="sm"
+					variant="ghost"
+					icon="plus"
+					disabled={hasAllColors(gradient)}
+					disabledReason={`${MOST_COLORS} colors are the most`}
+					onClick={() => onChange(withColorAt(gradient, widestGapIn(gradient)).gradient)}
+				>
+					Add color
+				</Button>
 
 				<Button
 					size="sm"

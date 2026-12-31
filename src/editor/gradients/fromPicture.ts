@@ -59,6 +59,7 @@ export const gradientOfPicture = async (
 			light: 0.1,
 			film: 0,
 			bends: [],
+			ribbons: [],
 			effects: [],
 			exposure: 0,
 			contrast: 0,

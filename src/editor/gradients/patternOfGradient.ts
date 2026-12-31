@@ -1,8 +1,9 @@
 import { colorAt } from "#/doc/gradients/gradientRamp";
-import type { TGradient } from "#/doc/gradients/gradientSchema";
+import { LONGEST_PATTERN, type TGradient } from "#/doc/gradients/gradientSchema";
 import { colorSetPatch } from "#/doc/patterns/colors";
 import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { withKind } from "#/doc/patterns/kinds/changeKind";
+import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { lightnessOf } from "#/lib/color";
 import { clamp } from "#/lib/math";
@@ -10,6 +11,7 @@ import type { ISize } from "#/lib/size";
 
 import { lastPatternLink } from "../patterns/lastPattern";
 import {
+	DEFAULT_GRID,
 	type IPatternPicture,
 	patternFromLink,
 	patternToLink,
@@ -25,12 +27,12 @@ const USUAL_SIDE = 1300;
 /** The grays the patterns to choose from are made in, which come out as how light each cell is. */
 const GRAYS = ["#6f6f6f", "#9a9a9a", "#c4c4c4", "#f0f0f0"];
 
-/** The settings of a pattern a gradient is seen through: one of those to choose from, or a link's. */
+/** The settings of a pattern a gradient is seen through: one kind of them as it is, or a link's. */
 export const patternSettingsOf = (pattern: string, size: ISize): TPatternSettings | null => {
-	const ready = GRADIENT_PATTERNS.find(({ id }) => id === pattern);
+	const kind = PATTERN_KINDS.find(({ id }) => id === pattern);
 
-	return ready
-		? withKind({ ...DEFAULT_PATTERN, seed: 7, colors: GRAYS }, ready.id)
+	return kind
+		? withKind({ ...DEFAULT_PATTERN, seed: 7, colors: GRAYS }, kind.id)
 		: (patternFromLink(pattern, pictureAcross(DEFAULT_PATTERN, size))?.settings ?? null);
 };
 
@@ -68,13 +70,26 @@ export const patternInColorsOf = (gradient: TGradient): IPatternPicture => {
 	);
 };
 
+/** The link of a pattern to be seen through, without what only a picture of its own has. */
+const linkToSeeThrough = (picture: IPatternPicture) =>
+	patternToLink({ ...picture, grid: DEFAULT_GRID, motion: undefined });
+
+/** The pattern last worked on, to be seen through, or nothing where there's none, or one too large to hold. */
+export const lastToSeeThrough = (gradient: TGradient) => {
+	const last = lastPatternLink();
+	const picture = last ? patternFromLink(last, pictureAcross(DEFAULT_PATTERN, gradient)) : null;
+	const link = picture ? linkToSeeThrough(picture) : "";
+
+	return link.length <= LONGEST_PATTERN ? link : "";
+};
+
 /** What a gradient takes over from a pattern: its colors, and the pattern to be seen through. */
 export const broughtFrom = (picture: IPatternPicture): IBroughtPattern => {
 	const { settings, width, height } = picture;
 	const scale = USUAL_SIDE / Math.sqrt(width * height);
 
 	return {
-		link: patternToLink({ ...picture, motion: undefined }),
+		link: linkToSeeThrough(picture),
 		colors: settings.colors,
 		width,
 		height,

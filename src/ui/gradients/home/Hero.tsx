@@ -1,18 +1,20 @@
+import { formatForDisplay } from "@tanstack/react-hotkeys";
 import { useHydrated, useNavigate } from "@tanstack/react-router";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { rampStops } from "#/doc/gradients/gradientRamp";
 import { MOST_BENDS, type TGradient } from "#/doc/gradients/gradientSchema";
 import { gradientToLink } from "#/editor/gradients/gradientLink";
 import { anotherGradient } from "#/editor/gradients/gradientThrows";
-import { loopOfHeroes } from "#/editor/gradients/heroGradients";
+import { heroOf, loopOfHeroes } from "#/editor/gradients/heroGradients";
 import type { TLiveGradient } from "#/render/gradients/liveGradient";
 
-import { Button } from "../../kit";
+import { Button, IconButton } from "../../kit";
 import { FromPicture } from "../FromPicture";
 import { heroPictureOf } from "../readyPicture";
 import { GradientStage } from "../stage/GradientStage";
 import { takePicture, usePictureDrop } from "../usePictureDrop";
+import { useRoomSize } from "../useRoomSize";
 
 import styles from "./Hero.module.css";
 
@@ -21,54 +23,41 @@ interface IHeroProps {
 	sent: string;
 	gradient: TGradient;
 	onChange: (gradient: TGradient) => void;
+	canUndo: boolean;
+	onUndo: () => void;
 }
 
 /** One gradient as wide as the window, to pull right there, and what the page is. */
-export const Hero = ({ sent, gradient, onChange }: IHeroProps) => {
+export const Hero = ({ sent, gradient, onChange, canUndo, onUndo }: IHeroProps) => {
 	const navigate = useNavigate();
 	const isInBrowser = useHydrated();
 	const room = useRef<HTMLDivElement>(null);
 	const stage = useRef<HTMLDivElement>(null);
 	const live = useRef<TLiveGradient | null>(null);
-	const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+	const size = useRoomSize(room, null);
 	const [isShown, setIsShown] = useState(false);
 	const [isRefused, setIsRefused] = useState(false);
 	const [isPlaying, setIsPlaying] = useState(false);
-	const [hasThrown, setHasThrown] = useState(false);
-	useLayoutEffect(() => {
-		const { current } = room;
-
-		if (!current) {
-			return;
-		}
-
-		const measure = () => setSize({ width: current.clientWidth, height: current.clientHeight });
-		measure();
-		const observer = new ResizeObserver(measure);
-		observer.observe(current);
-
-		return () => observer.disconnect();
-	}, []);
+	const [hasPlayed, setHasPlayed] = useState(false);
+	const { shape, seed } = heroOf(sent).gradient;
+	// Another one that was thrown since, or made from a picture, plays by itself.
+	const goesOn = hasPlayed && gradient.shape === shape && gradient.seed === seed;
+	const loopOf = (one: TGradient) => loopOfHeroes(one, sent);
 	const play = () => {
-		// The first press sets off through several of them, unless it's been thrown anew since.
-		if (!isPlaying && !hasThrown && gradient.others.length === 0) {
-			onChange(loopOfHeroes(gradient, sent));
-		}
-
+		setHasPlayed(true);
 		setIsPlaying(!isPlaying);
 	};
-	const taken = (made: TGradient) => {
-		setHasThrown(true);
-		onChange({ ...made, others: [], place: 0 });
-	};
+	const taken = (made: TGradient) => onChange({ ...made, others: [], place: 0 });
 	const { isDropping, dropHandlers } = usePictureDrop(gradient, taken);
-	const open = () =>
+	const open = () => {
+		const whole = goesOn ? loopOf(gradient) : gradient;
 		void navigate({
 			to: "/gradients/editor",
 			hash: gradientToLink(
-				size ? { ...gradient, width: size.width * 2, height: size.height * 2 } : gradient,
+				size ? { ...whole, width: size.width * 2, height: size.height * 2 } : whole,
 			),
 		});
+	};
 
 	return (
 		<section className={styles.hero} aria-labelledby="gradients">
@@ -105,8 +94,12 @@ export const Hero = ({ sent, gradient, onChange }: IHeroProps) => {
 							picked={null}
 							onPick={() => {}}
 							isPlaying={isPlaying}
-							onHeld={() => gradient.others.length > 0 && setIsPlaying(false)}
-							onShown={() => setIsShown(true)}
+							loopOf={goesOn ? loopOf : null}
+							onShown={() => {
+								setIsShown(true);
+								// So that Play sets off at once.
+								live.current?.prepareFor(loopOf(gradient));
+							}}
 							onRefused={() => setIsRefused(true)}
 						/>
 					</div>
@@ -123,8 +116,6 @@ export const Hero = ({ sent, gradient, onChange }: IHeroProps) => {
 					Gradients
 				</h1>
 
-				<p className={styles.about}>Drag it into shape. Export as PNG, video, GIF or a web page.</p>
-
 				<div className={styles.actions}>
 					<Button size="xl" variant="soft" icon={isPlaying ? "pause" : "play"} onClick={play}>
 						{isPlaying ? "Pause" : "Play"}
@@ -134,13 +125,19 @@ export const Hero = ({ sent, gradient, onChange }: IHeroProps) => {
 						size="xl"
 						variant="soft"
 						icon="wand"
-						onClick={() => {
-							setHasThrown(true);
-							onChange(anotherGradient(gradient));
-						}}
+						onClick={() => onChange(anotherGradient(gradient))}
 					>
 						Randomize
 					</Button>
+
+					<IconButton
+						icon="undo"
+						label="Undo"
+						shortcut={formatForDisplay("Mod+Z")}
+						size="xl"
+						disabled={!canUndo}
+						onClick={onUndo}
+					/>
 
 					<FromPicture
 						size="xl"

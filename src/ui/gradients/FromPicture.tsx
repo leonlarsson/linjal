@@ -2,6 +2,8 @@ import { type ComponentProps, useRef } from "react";
 
 import { Button } from "../kit";
 
+import { FileInput } from "./FileInput";
+
 interface IFromPictureProps extends Pick<ComponentProps<typeof Button>, "size" | "variant"> {
 	onPicture: (picture: File) => void;
 }
@@ -16,20 +18,7 @@ export const FromPicture = ({ onPicture, ...button }: IFromPictureProps) => {
 				From a picture…
 			</Button>
 
-			<input
-				ref={input}
-				type="file"
-				accept="image/*"
-				hidden
-				onChange={(event) => {
-					const [picture] = event.target.files ?? [];
-					event.target.value = "";
-
-					if (picture) {
-						onPicture(picture);
-					}
-				}}
-			/>
+			<FileInput ref={input} accept="image/*" onFile={onPicture} />
 		</>
 	);
 };

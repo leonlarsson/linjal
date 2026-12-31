@@ -1,0 +1,18 @@
+.bar {
+	--bar-control-height: 38px;
+
+	position: absolute;
+	top: max(16px, env(safe-area-inset-top));
+	right: 16px;
+	display: flex;
+	gap: 2px;
+	padding: 5px;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-lg);
+	background: var(--surface);
+}
+
+.bar:not([data-awake], :focus-within) {
+	opacity: 0;
+	pointer-events: none;
+}

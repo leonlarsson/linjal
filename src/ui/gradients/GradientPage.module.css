@@ -1,5 +1,6 @@
 .page {
 	--rail-height: 32px;
+	--foot-height: calc(76px + var(--rail-height));
 	/* Low, to leave the gradient in sight while things are tried on it. */
 	--shelf-height: min(36dvh, 236px);
 
@@ -42,33 +43,59 @@
 	bottom: calc(var(--shelf-height) + 12px);
 }
 
+/* The picture alone. */
+.page[data-full] :is(.top, .foot) {
+	display: none;
+}
+
+.page[data-full="asleep"] * {
+	cursor: none;
+}
+
+.loop {
+	display: contents;
+}
+
 .foot {
 	position: relative;
 	flex: none;
-	min-height: calc(76px + var(--rail-height));
+	min-height: var(--foot-height);
 	background: var(--panel-header);
 }
 
 @media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
 	.page {
 		--rail-height: 38px;
-		--shelf-height: 44dvh;
+		--throws-height: 48px;
+		--foot-height: calc(162px + env(safe-area-inset-bottom) + var(--rail-height));
+		--shelf-height: min(38dvh, 400px);
 	}
 
-	/* What's left of the picture there is for looking at, and it can still be pulled. */
-	.page[data-shelf] .main > :last-child:not(:first-child) {
-		display: none;
+	/* What's out takes the place of the throws, and the name and the colors go up over the picture with it. */
+	.page[data-shelf] .foot {
+		margin-top: calc(var(--throws-height) - var(--shelf-height));
 	}
 }
 
 @media (min-width: 540px) and (max-height: 500px) {
 	.page {
 		--rail-height: 26px;
-		--shelf-height: 46dvh;
+		--foot-height: calc(54px + var(--rail-height));
+		/* All the height there is, beside the picture: over it, next to none would be left. */
+		--shelf-height: calc(100dvh - var(--roomy-row-height) - var(--foot-height));
 	}
 
-	.foot {
-		min-height: calc(54px + var(--rail-height));
+	.page[data-shelf] {
+		--strip-middle: 25%;
+		--strip-width: 50%;
+	}
+}
+
+/* What's left of the picture there is for looking at, and it can still be pulled. */
+@media (max-width: 539px), (max-width: 900px) and (min-height: 501px), (max-height: 500px) {
+	.page[data-shelf] .main > :last-child:not(:first-child),
+	.page[data-shelf] .loop[data-single] {
+		display: none;
 	}
 }
 
