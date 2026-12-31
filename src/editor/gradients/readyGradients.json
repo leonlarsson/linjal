@@ -23373,6 +23373,656 @@
 		"colors": ["#1a1464 0", "#3d2ee0 0.2", "#ff2f7e 0.4", "#ff8b3d 0.6", "#ffe14d 0.8", "#f2ffd6 1"]
 	},
 	{
+		"id": "night-mane",
+		"name": "Night mane",
+		"shape": "orbit",
+		"seed": 376421,
+		"size": 1.27,
+		"turn": -21,
+		"softness": 0.73,
+		"folds": 0.46,
+		"detail": 0.6,
+		"light": 0.78,
+		"grain": 0.09,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "plume",
+				"seed": 441733,
+				"size": 1.03,
+				"turn": -50,
+				"meets": "light",
+				"amount": 0.8
+			}
+		],
+		"colors": ["#050403 0", "#1c2420 0.2", "#3d5c50 0.4", "#86a88c 0.6", "#e8c98c 0.8", "#fff4dc 1"]
+	},
+	{
+		"id": "silk-and-surf",
+		"name": "Silk and surf",
+		"shape": "haze",
+		"seed": 91382,
+		"size": 1.05,
+		"turn": -25,
+		"softness": 0.87,
+		"folds": 0.52,
+		"detail": 0.47,
+		"light": 0.76,
+		"grain": 0.1,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "drape",
+				"seed": 50211,
+				"size": 1.24,
+				"turn": 60,
+				"meets": "melt",
+				"amount": 0.5
+			}
+		],
+		"colors": ["#0a3a4a 0", "#107a9a 0.2", "#40b8d8 0.4", "#a8e8f0 0.6", "#ffe8d0 0.8", "#ffb8a0 1"]
+	},
+	{
+		"id": "copper-grain",
+		"name": "Copper grain",
+		"shape": "strands",
+		"seed": 680486,
+		"size": 0.63,
+		"turn": -165,
+		"softness": 0.61,
+		"folds": 0.87,
+		"detail": 0.7,
+		"light": 0.49,
+		"grain": 0.1,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "orbit",
+				"seed": 518233,
+				"size": 1.72,
+				"turn": 108,
+				"meets": "light",
+				"amount": 0.8
+			}
+		],
+		"colors": ["#0a0402 0", "#4a1b05 0.2", "#b5530c 0.4", "#f39a1f 0.6", "#ffd873 0.8", "#fff8e2 1"]
+	},
+	{
+		"id": "pearl-scales",
+		"name": "Pearl scales",
+		"shape": "dunes",
+		"seed": 176891,
+		"size": 0.65,
+		"turn": -32,
+		"softness": 0.25,
+		"folds": 0.69,
+		"detail": 0.43,
+		"light": 0.49,
+		"grain": 0.07,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "pool",
+				"seed": 337449,
+				"size": 1.69,
+				"turn": 57,
+				"meets": "light",
+				"amount": 0.7
+			}
+		],
+		"colors": ["#103050 0", "#4070c0 0.2", "#a090f0 0.4", "#f0b0e0 0.6", "#ffd8c0 0.8", "#fff8e8 1"]
+	},
+	{
+		"id": "purple-quill",
+		"name": "Purple quill",
+		"shape": "orbit",
+		"seed": 523010,
+		"size": 1.45,
+		"turn": -19,
+		"softness": 0.71,
+		"folds": 0.4,
+		"detail": 0.34,
+		"light": 0.54,
+		"grain": 0.06,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "plume",
+				"seed": 295981,
+				"size": 0.74,
+				"turn": -170,
+				"meets": "light",
+				"amount": 0.8
+			}
+		],
+		"colors": ["#2a0f6b 0", "#6a22d0 0.2", "#e02fa0 0.4", "#ff6a3d 0.6", "#ffc52e 0.8", "#fff3c0 1"]
+	},
+	{
+		"id": "lilac-drift",
+		"name": "Lilac drift",
+		"shape": "haze",
+		"seed": 989689,
+		"size": 1.14,
+		"turn": -34,
+		"softness": 0.38,
+		"folds": 0.62,
+		"detail": 0.2,
+		"light": 0.67,
+		"grain": 0.05,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "clouds",
+				"seed": 962073,
+				"size": 1.04,
+				"turn": 30,
+				"meets": "melt",
+				"amount": 0.5
+			}
+		],
+		"colors": ["#8a6fd8 0", "#b9a0f0 0.2", "#e6c4f4 0.4", "#ffd9e2 0.6", "#ffeede 0.8", "#fffaf4 1"]
+	},
+	{
+		"id": "bright-reed",
+		"name": "Bright reed",
+		"shape": "drape",
+		"seed": 995707,
+		"size": 1.24,
+		"turn": -30,
+		"softness": 0.59,
+		"folds": 0.53,
+		"detail": 0.2,
+		"light": 0.79,
+		"grain": 0.07,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "strands",
+				"seed": 974729,
+				"size": 1.44,
+				"turn": 87,
+				"meets": "melt",
+				"amount": 0.5
+			}
+		],
+		"colors": ["#02070a 0", "#073b4c 0.2", "#0a7f8c 0.4", "#24c6b0 0.6", "#f0d67a 0.8", "#fffbe4 1"]
+	},
+	{
+		"id": "red-crescent",
+		"name": "Red crescent",
+		"shape": "orbit",
+		"seed": 553771,
+		"size": 1.1,
+		"turn": -161,
+		"softness": 0.74,
+		"folds": 0.15,
+		"detail": 0.33,
+		"light": 0.71,
+		"grain": 0.07,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "gleam",
+				"seed": 563627,
+				"size": 0.92,
+				"turn": -137,
+				"meets": "light",
+				"amount": 0.7
+			}
+		],
+		"colors": ["#040203 0", "#2e0a19 0.2", "#9b1430 0.4", "#f2512b 0.6", "#ffb347 0.8", "#fff2c9 1"]
+	},
+	{
+		"id": "sand-and-sky",
+		"name": "Sand and sky",
+		"shape": "strands",
+		"seed": 504397,
+		"size": 1.46,
+		"turn": 4,
+		"softness": 0.12,
+		"folds": 0.94,
+		"detail": 0.42,
+		"light": 0.63,
+		"grain": 0.09,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "bloom",
+				"seed": 171787,
+				"size": 1.09,
+				"turn": -16,
+				"meets": "melt",
+				"amount": 0.5
+			}
+		],
+		"colors": ["#13243a 0", "#35608a 0.2", "#9cc7dd 0.4", "#f7dcb4 0.6", "#f7a97c 0.8", "#e0715c 1"]
+	},
+	{
+		"id": "rust-hills",
+		"name": "Rust hills",
+		"shape": "dunes",
+		"seed": 49279,
+		"size": 1.24,
+		"turn": -3,
+		"softness": 0.13,
+		"folds": 0.51,
+		"detail": 0.57,
+		"light": 0.75,
+		"grain": 0.11,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "orbit",
+				"seed": 869479,
+				"size": 1.37,
+				"turn": 53,
+				"meets": "light",
+				"amount": 0.8
+			}
+		],
+		"colors": ["#040203 0", "#2e0a19 0.2", "#9b1430 0.4", "#f2512b 0.6", "#ffb347 0.8", "#fff2c9 1"]
+	},
+	{
+		"id": "cloud-portal",
+		"name": "Cloud portal",
+		"shape": "clouds",
+		"seed": 687354,
+		"size": 0.81,
+		"turn": -5,
+		"softness": 0.45,
+		"folds": 0.61,
+		"detail": 0.58,
+		"light": 0.68,
+		"grain": 0.01,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "ring",
+				"seed": 563627,
+				"size": 1.43,
+				"turn": 67,
+				"meets": "light",
+				"amount": 0.8
+			}
+		],
+		"colors": ["#13243a 0", "#35608a 0.2", "#9cc7dd 0.4", "#f7dcb4 0.6", "#f7a97c 0.8", "#e0715c 1"]
+	},
+	{
+		"id": "lava-ribbon",
+		"name": "Lava ribbon",
+		"shape": "haze",
+		"seed": 989689,
+		"size": 1.12,
+		"turn": -34,
+		"softness": 0.38,
+		"folds": 0.62,
+		"detail": 0.2,
+		"light": 0.67,
+		"grain": 0.05,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "ember",
+				"seed": 460573,
+				"size": 1.46,
+				"turn": -74,
+				"meets": "light",
+				"amount": 0.8
+			}
+		],
+		"colors": ["#030309 0", "#0c2a8a 0.2", "#2f6bff 0.4", "#ff4f6d 0.6", "#ffb14f 0.8", "#fff2d0 1"]
+	},
+	{
+		"id": "lavender-fall",
+		"name": "Lavender fall",
+		"shape": "strands",
+		"seed": 978905,
+		"size": 0.66,
+		"turn": -78,
+		"softness": 0.61,
+		"folds": 0.36,
+		"detail": 0.45,
+		"light": 0.66,
+		"grain": 0.05,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "fade",
+				"seed": 956992,
+				"size": 1.27,
+				"turn": 87,
+				"meets": "melt",
+				"amount": 0.5
+			}
+		],
+		"colors": ["#8a6fd8 0", "#b9a0f0 0.2", "#e6c4f4 0.4", "#ffd9e2 0.6", "#ffeede 0.8", "#fffaf4 1"]
+	},
+	{
+		"id": "gold-lining",
+		"name": "Gold lining",
+		"shape": "drape",
+		"seed": 995707,
+		"size": 1.08,
+		"turn": -30,
+		"softness": 0.59,
+		"folds": 0.53,
+		"detail": 0.2,
+		"light": 0.79,
+		"grain": 0.07,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "strands",
+				"seed": 978905,
+				"size": 1.07,
+				"turn": -48,
+				"meets": "melt",
+				"amount": 0.5
+			}
+		],
+		"colors": ["#02030a 0", "#10204a 0.2", "#2c4f94 0.4", "#7f8fd0 0.6", "#e8b48c 0.8", "#fff0d8 1"]
+	},
+	{
+		"id": "melon-slope",
+		"name": "Melon slope",
+		"shape": "dunes",
+		"seed": 83324,
+		"size": 0.91,
+		"turn": -27,
+		"softness": 0.27,
+		"folds": 0.52,
+		"detail": 0.2,
+		"light": 0.44,
+		"grain": 0.08,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "fade",
+				"seed": 291204,
+				"size": 1.11,
+				"turn": 79,
+				"meets": "melt",
+				"amount": 0.5
+			}
+		],
+		"colors": ["#0f3b57 0", "#2a83a0 0.2", "#7fd0c0 0.4", "#e6edc0 0.6", "#ffd0a8 0.8", "#ff9f95 1"]
+	},
+	{
+		"id": "sail-edge",
+		"name": "Sail edge",
+		"shape": "orbit",
+		"seed": 645877,
+		"size": 1.26,
+		"turn": -98,
+		"softness": 0.65,
+		"folds": 0.11,
+		"detail": 0.19,
+		"light": 0.58,
+		"grain": 0.09,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "drape",
+				"seed": 403026,
+				"size": 1.13,
+				"turn": 143,
+				"meets": "melt",
+				"amount": 0.5
+			}
+		],
+		"colors": ["#01050c 0", "#042a4a 0.2", "#0b6f8f 0.4", "#37c6c0 0.6", "#ffc9a3 0.8", "#fff4ea 1"]
+	},
+	{
+		"id": "comet-trail",
+		"name": "Comet trail",
+		"shape": "strands",
+		"seed": 974729,
+		"size": 1.87,
+		"turn": 57,
+		"softness": 0.17,
+		"folds": 0.9,
+		"detail": 0.25,
+		"light": 0.67,
+		"grain": 0.05,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "ember",
+				"seed": 869479,
+				"size": 1.04,
+				"turn": -7,
+				"meets": "light",
+				"amount": 0.7
+			}
+		],
+		"colors": ["#1a1464 0", "#3d2ee0 0.2", "#ff2f7e 0.4", "#ff8b3d 0.6", "#ffe14d 0.8", "#f2ffd6 1"]
+	},
+	{
+		"id": "peach-fog",
+		"name": "Peach fog",
+		"shape": "haze",
+		"seed": 709941,
+		"size": 0.64,
+		"turn": -20,
+		"softness": 0.74,
+		"folds": 0.38,
+		"detail": 0.18,
+		"light": 0.72,
+		"grain": 0.09,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "fade",
+				"seed": 422621,
+				"size": 1.08,
+				"turn": -32,
+				"meets": "melt",
+				"amount": 0.5
+			}
+		],
+		"colors": ["#5f9fc8 0", "#94c8e0 0.2", "#c6e6ea 0.4", "#eef3e2 0.6", "#ffe6cc 0.8", "#ffd0be 1"]
+	},
+	{
+		"id": "kingfisher-fold",
+		"name": "Kingfisher fold",
+		"shape": "dunes",
+		"seed": 557492,
+		"size": 0.98,
+		"turn": -17,
+		"softness": 0.43,
+		"folds": 0.83,
+		"detail": 0.04,
+		"light": 0.7,
+		"grain": 0.08,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "orbit",
+				"seed": 548290,
+				"size": 1.89,
+				"turn": -6,
+				"meets": "light",
+				"amount": 0.8
+			}
+		],
+		"colors": ["#03030c 0", "#14205c 0.2", "#1f6fb8 0.4", "#2fd0b8 0.6", "#c79bff 0.8", "#fdf0ff 1"]
+	},
+	{
+		"id": "violet-shallows",
+		"name": "Violet shallows",
+		"shape": "drape",
+		"seed": 310940,
+		"size": 0.82,
+		"turn": -46,
+		"softness": 0.23,
+		"folds": 0.37,
+		"detail": 0.35,
+		"light": 0.51,
+		"grain": 0.08,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "pool",
+				"seed": 337449,
+				"size": 1.11,
+				"turn": 71,
+				"meets": "light",
+				"amount": 0.6
+			}
+		],
+		"colors": ["#5a2bd1 0", "#a24ff0 0.2", "#f06bd0 0.4", "#ff9ec0 0.6", "#ffd0c2 0.8", "#fff2dc 1"]
+	},
+	{
+		"id": "honeyed-light",
+		"name": "Honeyed light",
+		"shape": "haze",
+		"seed": 34505,
+		"size": 1.25,
+		"turn": 13,
+		"softness": 0.79,
+		"folds": 0.71,
+		"detail": 0.29,
+		"light": 0.74,
+		"grain": 0.05,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "aurora",
+				"seed": 811532,
+				"size": 0.97,
+				"turn": -31,
+				"meets": "light",
+				"amount": 0.8
+			}
+		],
+		"colors": ["#0a0402 0", "#4a1b05 0.2", "#b5530c 0.4", "#f39a1f 0.6", "#ffd873 0.8", "#fff8e2 1"]
+	},
+	{
+		"id": "candy-current",
+		"name": "Candy current",
+		"shape": "strands",
+		"seed": 790514,
+		"size": 1.21,
+		"turn": 111,
+		"softness": 0.58,
+		"folds": 0.71,
+		"detail": 0.55,
+		"light": 0.76,
+		"grain": 0.06,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "bloom",
+				"seed": 308115,
+				"size": 1.26,
+				"turn": -154,
+				"meets": "melt",
+				"amount": 0.5
+			}
+		],
+		"colors": ["#03030a 0", "#14194d 0.2", "#3f37c9 0.4", "#e0479e 0.6", "#ff9e7a 0.8", "#fff0dc 1"]
+	},
+	{
+		"id": "lagoon-sky",
+		"name": "Lagoon sky",
+		"shape": "clouds",
+		"seed": 407755,
+		"size": 0.66,
+		"turn": 4,
+		"softness": 0.24,
+		"folds": 0.78,
+		"detail": 0.58,
+		"light": 0.82,
+		"grain": 0.05,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "fade",
+				"seed": 24351,
+				"size": 1.84,
+				"turn": -3,
+				"meets": "melt",
+				"amount": 0.5
+			}
+		],
+		"colors": ["#0f3b57 0", "#2a83a0 0.2", "#7fd0c0 0.4", "#e6edc0 0.6", "#ffd0a8 0.8", "#ff9f95 1"]
+	},
+	{
+		"id": "ruby-slope",
+		"name": "Ruby slope",
+		"shape": "dunes",
+		"seed": 809931,
+		"size": 1.22,
+		"turn": -26,
+		"softness": 0.61,
+		"folds": 0.8,
+		"detail": 0.27,
+		"light": 0.66,
+		"grain": 0.07,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "drape",
+				"seed": 995707,
+				"size": 0.63,
+				"turn": -4,
+				"meets": "melt",
+				"amount": 0.5
+			}
+		],
+		"colors": ["#070203 0", "#3a0a16 0.2", "#7d1230 0.4", "#c92a5a 0.6", "#ff6f8f 0.8", "#ffd3d0 1"]
+	},
+	{
+		"id": "warm-shallows",
+		"name": "Warm shallows",
+		"shape": "pool",
+		"seed": 938410,
+		"size": 1.07,
+		"turn": 170,
+		"softness": 0.38,
+		"folds": 0.46,
+		"detail": 0.68,
+		"light": 0.65,
+		"grain": 0.06,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "bloom",
+				"seed": 878783,
+				"size": 1.77,
+				"turn": 53,
+				"meets": "melt",
+				"amount": 0.5
+			}
+		],
+		"colors": ["#0f3b57 0", "#2a83a0 0.2", "#7fd0c0 0.4", "#e6edc0 0.6", "#ffd0a8 0.8", "#ff9f95 1"]
+	},
+	{
+		"id": "moonlit-shawl",
+		"name": "Moonlit shawl",
+		"shape": "ember",
+		"seed": 869479,
+		"size": 1.34,
+		"turn": 50,
+		"softness": 0.75,
+		"folds": 0.82,
+		"detail": 0.57,
+		"light": 0.43,
+		"grain": 0.11,
+		"moreShapes": [
+			{
+				"id": "s1",
+				"shape": "drape",
+				"seed": 927948,
+				"size": 1.46,
+				"turn": -21,
+				"meets": "melt",
+				"amount": 0.5
+			}
+		],
+		"colors": ["#02030a 0", "#10204a 0.2", "#2c4f94 0.4", "#7f8fd0 0.6", "#e8b48c 0.8", "#fff0d8 1"]
+	},
+	{
 		"id": "plum-yarn",
 		"name": "Plum yarn",
 		"shape": "filament",
