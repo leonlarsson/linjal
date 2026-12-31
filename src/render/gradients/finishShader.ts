@@ -27,6 +27,11 @@ uniform vec4 bands;
 uniform vec4 dots;
 uniform vec4 edges;
 uniform vec4 pattern;
+uniform vec4 depth;
+/** How near each part of it is, and beside that how near it is on the whole. */
+uniform sampler2D near;
+/** Where it's looked at from, against straight on: 1 is as far to the right, or up, as one goes. */
+uniform vec2 gaze;
 /** A pattern's cells, and under them its lines (\`drawPatternMap()\`). */
 uniform sampler2D cells;
 uniform vec2 cellsSize;
@@ -186,10 +191,66 @@ vec3 held(vec3 c) {
 	return mix(c, 0.75 + 0.25 * (1.0 - exp((0.75 - c) / 0.25)), vec3(greaterThan(c, vec3(0.75))));
 }
 
+/** How near the picture is at a place, 0 to 1: a smooth curve through 16 pixels of the map, which is small. */
+float nearnessAt(vec2 q) {
+	vec2 size = vec2(textureSize(near, 0));
+	vec2 p = (q * unit / whole + 0.5) * size - 0.5;
+	vec2 f = fract(p);
+	vec2 i = p - f;
+	vec2 first = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0;
+	vec2 second = (4.0 + f * f * (3.0 * f - 6.0)) / 6.0;
+	vec2 last = f * f * f / 6.0;
+	vec2 low = first + second;
+	vec2 a = (i - 0.5 + second / low) / size;
+	vec2 b = (i + 1.5 + last / (1.0 - low)) / size;
+	return mix(
+		mix(textureLod(near, b, 0.0).r, textureLod(near, vec2(a.x, b.y), 0.0).r, low.x),
+		mix(textureLod(near, vec2(b.x, a.y), 0.0).r, textureLod(near, a, 0.0).r, low.x),
+		low.y
+	);
+}
+
+const int DEPTH_STEPS = 16;
+
+/** What's behind a place on the picture, looked at from the side: the first of it the look runs into. */
+vec2 behind(vec2 q) {
+	// Its edges stay where they are, as a window's do, since there's nothing past them to see.
+	vec2 inward = clamp((0.5 * whole / unit - abs(q)) / 0.5, 0.0, 1.0);
+	inward *= 2.0 - inward;
+	vec2 way = gaze * abs(depth.x) * 0.36 * inward.x * inward.y;
+
+	if (dot(way, way) < 0.0000001) {
+		return q;
+	}
+
+	// What's as near as most of it stays where it is.
+	float middle = textureLod(near, vec2(0.5), 0.0).g;
+	float above = 0.0;
+
+	for (int i = 0; i <= DEPTH_STEPS; i++) {
+		float t = 1.0 - float(i) / float(DEPTH_STEPS);
+		float over = t - nearnessAt(q + way * (t - middle));
+
+		if (over <= 0.0) {
+			float back = i == 0 ? 0.0 : -over / (above - over) / float(DEPTH_STEPS);
+			return q + way * (t + back - middle);
+		}
+
+		above = over;
+	}
+
+	return q - way * middle;
+}
+
 /** What's seen at a place through the glass over it, but for a pattern's. */
 vec3 lit(vec2 q) {
 	float shade;
 	q = through(q, shade);
+
+	if (depth.x != 0.0) {
+		q = behind(q);
+	}
+
 	vec3 c = vec3(0.0);
 
 	if (frost.x > 0.0) {

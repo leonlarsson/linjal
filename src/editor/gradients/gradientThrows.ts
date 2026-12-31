@@ -18,6 +18,8 @@ type TChance = () => number;
 const MARBLED = 0.3;
 /** How often one that wasn't is seen through a pattern. */
 const PATTERNED = 0.2;
+/** How often one that isn't has depth. */
+const DEEP = 0.4;
 
 const oneOf = <T>(all: readonly T[], chance: TChance) =>
 	all[Math.min(Math.floor(chance() * all.length), all.length - 1)];
@@ -124,12 +126,16 @@ export const anotherGradient = (
 		rewind: bends.length > 0 ? 1 : 0,
 	});
 
-	return bends.length === 0 && chance() < PATTERNED
-		? withEffect(made, "pattern", {
-				pattern: oneOf(GRADIENT_PATTERNS, chance).id,
-				amount: round(lerp(0.25, 0.9, chance()), 2),
-				size: round(lerp(0.4, 0.8, chance()), 2),
-			})
+	if (bends.length === 0 && chance() < PATTERNED) {
+		return withEffect(made, "pattern", {
+			pattern: oneOf(GRADIENT_PATTERNS, chance).id,
+			amount: round(lerp(0.25, 0.9, chance()), 2),
+			size: round(lerp(0.4, 0.8, chance()), 2),
+		});
+	}
+
+	return chance() < DEEP
+		? withEffect(made, "depth", { amount: round(lerp(0.35, 0.7, chance()), 2) })
 		: made;
 };
 

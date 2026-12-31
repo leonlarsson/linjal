@@ -1,3 +1,4 @@
+import { gazeAt, looksDeep, type TGaze } from "#/doc/gradients/gradientGaze";
 import { countInLoop } from "#/doc/gradients/gradientLoop";
 import { MOST_SPOTS, type TGradient, type TGradientSpot } from "#/doc/gradients/gradientSchema";
 import { spotsOf } from "#/doc/gradients/gradientSpots";
@@ -35,6 +36,7 @@ const GLIDE_MS = 80;
 const COLORS_MS = 110;
 const BECOMES_MS = 420;
 const COMES_BACK_MS = 150;
+const LOOKS_ROUND_MS = 130;
 
 /** Least fine a shape is drawn while it moves, as a share of the picture's pixels each way. */
 const LEAST_FINE = 0.34;
@@ -96,6 +98,9 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 	let time = 0;
 	let isPlaying = false;
 	let isHeld = false;
+	/** Where whoever moves the pointer wants to look from, and where they do so far. */
+	let wantedGaze: TGaze = [0, 0];
+	let gaze: TGaze = [0, 0];
 	/** Whether a loop of several is on its way back to the one in hand, which is what hands change. */
 	let comesBack = false;
 	let arrived = 1;
@@ -141,6 +146,16 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		}
 
 		shown = next;
+
+		return isThere;
+	};
+	/** Goes to where it's looked from, and says whether it's there. */
+	const lookRound = (ms: number) => {
+		const by = 1 - Math.exp(-ms / LOOKS_ROUND_MS);
+		const isThere = gaze.every((value, i) => Math.abs(wantedGaze[i] - value) < 0.002);
+		gaze = isThere
+			? wantedGaze
+			: [lerp(gaze[0], wantedGaze[0], by), lerp(gaze[1], wantedGaze[1], by)];
 
 		return isThere;
 	};
@@ -193,6 +208,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		const by = prefersCalm() ? 1 : 1 - Math.exp(-ms / GLIDE_MS);
 		const isThere = [glide(by), bends.goOn(ms, isHeld, by), arrived === 1].every(Boolean);
 		const isMoving = !isThere || isPlaying || isHeld || comesBack;
+		const isLooking = !lookRound(ms);
 		const pixels = Math.min(
 			Math.min(window.devicePixelRatio || 1, 2),
 			Math.sqrt(mostPixels / (size.width * size.height)),
@@ -214,6 +230,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			});
 		}
 
+		const [x, y] = gazeAt(time);
 		const isDrawn = engine.draw(
 			{ ...(shown ?? target), bends: bends.now() },
 			{
@@ -221,7 +238,10 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 				height,
 				time,
 				fineness: isMoving ? fineness : 1,
+				// Looked at from elsewhere the picture itself is the same: once it's smooth it's not drawn again.
+				looks: looked < LOOKS ? 1 : 0,
 				hasLooked: looked,
+				gaze: [clamp(x + gaze[0], -1, 1), clamp(y + gaze[1], -1, 1)],
 				arrived: arrived * arrived * (3 - 2 * arrived),
 				colorsBy: prefersCalm() ? 1 : 1 - Math.exp(-ms / COLORS_MS),
 			},
@@ -233,9 +253,9 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			}
 		}
 
-		looked = isDrawn ? looked + 1 : 0;
+		looked = isDrawn ? Math.min(looked + 1, LOOKS) : 0;
 
-		if (isMoving || engine.isBlending() || looked < LOOKS) {
+		if (isMoving || isLooking || engine.isBlending() || looked < LOOKS) {
 			wake();
 		}
 
@@ -307,6 +327,16 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			isHeld = held;
 			comesBack ||= held && target !== null && countInLoop(target) > 1;
 			start();
+		},
+		/** Where one with depth is looked at from; not for whoever asked for less motion. */
+		lookFrom: (from: TGaze) => {
+			if (!prefersCalm() && target && looksDeep(target)) {
+				wantedGaze = from;
+				start();
+			} else {
+				wantedGaze = [0, 0];
+				gaze = [0, 0];
+			}
 		},
 		play: (plays: boolean) => {
 			isPlaying = plays;

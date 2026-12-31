@@ -8,6 +8,7 @@ import {
 	STEP_NUMBERS,
 	stepsUpTo,
 } from "#/doc/gradients/gradientBends";
+import { gazeAt, gazeOfTilt, looksDeep } from "#/doc/gradients/gradientGaze";
 import { gradientBetween, momentAt, stepsAt } from "#/doc/gradients/gradientLoop";
 import { meshOf } from "#/doc/gradients/gradientOfPicture";
 import { colorAt, rampPixels } from "#/doc/gradients/gradientRamp";
@@ -421,5 +422,37 @@ describe("variations of a gradient", () => {
 		const [first, second] = variationsOfTwo(one, other, 1);
 		expect(first.gradient).toMatchObject({ shape: one.shape, colors: other.colors });
 		expect(second.gradient).toMatchObject({ shape: other.shape, colors: one.colors });
+	});
+});
+
+describe("a gradient with depth", () => {
+	it("is looked at from straight on where its loop begins and ends", () => {
+		for (const time of [0, 0.5, 1]) {
+			expect(gazeAt(time)[0]).toBeCloseTo(0);
+			expect(gazeAt(time)[1]).toBeCloseTo(0);
+		}
+
+		expect(gazeAt(0.25)[0]).toBeGreaterThan(0.5);
+		expect(gazeAt(0.75)[0]).toBeLessThan(-0.5);
+	});
+
+	it("is looked at from the side that's nearest on a tilted phone, whichever way up it is", () => {
+		// Its right side away: from the left.
+		expect(gazeOfTilt(25, 0, 0)[0]).toBe(-1);
+		// Its top toward whoever holds it: from above.
+		expect(gazeOfTilt(0, 50, 0)[1]).toBe(1);
+		// Turned a quarter to the left, its right side is up.
+		expect(gazeOfTilt(25, 0, 90)[1]).toBe(-1);
+		expect(gazeOfTilt(25, 0, 270)[1]).toBe(1);
+	});
+
+	it("has it in any of its loop", () => {
+		const [flat, deep] = [READY_GRADIENTS[0].gradient, READY_GRADIENTS[1].gradient].map(
+			(gradient, i) =>
+				i === 0 ? withoutEffect(gradient, "depth") : withEffect(gradient, "depth", { amount: 0.4 }),
+		);
+		expect(looksDeep(flat)).toBe(false);
+		expect(looksDeep(loopThrough([flat, deep]))).toBe(true);
+		expect(looksDeep(withEffect(deep, "depth", { amount: 0 }))).toBe(false);
 	});
 });

@@ -1,3 +1,4 @@
+import { hasDepth } from "#/doc/gradients/gradientGaze";
 import { GRADIENT_EFFECTS, MOST_COLORS, type TGradient } from "#/doc/gradients/gradientSchema";
 import { spotsOf } from "#/doc/gradients/gradientSpots";
 import { degToRad, hashToUnit } from "#/lib/math";
@@ -61,5 +62,5 @@ export const finishUniformsOf = (gradient: TGradient): TUniforms => {
 };
 
 /** Whether it needs the picture blurred, which takes a few smaller copies of it. */
-export const isGlowing = ({ effects }: TGradient) =>
-	effects.some(({ kind, amount }) => kind === "halo" && amount > 0);
+export const needsBlur = (gradient: TGradient) =>
+	hasDepth(gradient) || gradient.effects.some(({ kind, amount }) => kind === "halo" && amount > 0);

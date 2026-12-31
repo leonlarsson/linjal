@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { GRADIENT_EFFECT_LIST } from "#/doc/gradients/gradientEffects";
+import type { TGaze } from "#/doc/gradients/gradientGaze";
 import type { TGradientEffectKind } from "#/doc/gradients/gradientSchema";
 import { withEffect, withoutEffect } from "#/editor/gradients/effects";
 
@@ -11,6 +12,9 @@ import { EffectSettings } from "./EffectSettings";
 import type { IGradientShelfProps } from "./shelves";
 
 import styles from "./Shelves.module.css";
+
+/** Looked at from straight on, one with depth is as it was. */
+const FROM_ASIDE: TGaze = [0.9, 0.3];
 
 /** What can lie over a gradient, each as it would look, with the settings of the one last picked. */
 export const EffectShelf = ({ gradient, onChange }: IGradientShelfProps) => {
@@ -41,7 +45,10 @@ export const EffectShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 								setLast(id);
 							}}
 						>
-							<SmallGradient gradient={isOn ? gradient : withEffect(gradient, id)} />
+							<SmallGradient
+								gradient={isOn ? gradient : withEffect(gradient, id)}
+								gaze={id === "depth" ? FROM_ASIDE : undefined}
+							/>
 						</PictureTile>
 					);
 				})}

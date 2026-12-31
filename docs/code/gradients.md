@@ -99,6 +99,22 @@ Maps are drawn in the patterns' worker and kept (`patternMaps.ts`): the picture 
 Open in Patterns takes the pattern along in the gradient's colors, and Open in Gradients brings one back in its own.
 What makes patterns is large, so the gradient editor loads it only then.
 
+### Depth
+
+Where: `render/gradients/nearShader.ts`, `doc/gradients/gradientGaze.ts`, `behind()` in `render/gradients/finishShader.ts`.
+
+An effect (`depth`) that has the light parts of a gradient lie nearer than its dark ones, or the other way round.
+From straight on nothing is different; looked at from aside, what's near slides over what's behind it.
+
+How near each part is is a small map of its own, blurred evenly from the picture's light.
+The finishing shader follows the look into that until it runs into something, so what's in front hides what's behind.
+The picture's edges stay where they are, since there's nothing past them to see.
+
+Where it's looked at from is a gaze (`TGaze`), and never part of the gradient: the pointer's place on the picture, how a phone is tilted, and as it plays a way round that begins and ends straight on (`gazeAt()`).
+Files have that way round in them, and a web page follows the cursor or the tilt of whoever looks at it as well.
+While only the gaze moves, the picture itself isn't drawn again.
+Whoever asked for less motion sees it from straight on.
+
 ### Another shape
 
 1. Add its id at the end of `GRADIENT_SHAPES`, and its entry to `GRADIENT_SHAPE_LIST`.

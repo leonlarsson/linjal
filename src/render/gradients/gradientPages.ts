@@ -1,4 +1,5 @@
 import { bendSteps, stepsUpTo } from "#/doc/gradients/gradientBends";
+import { gazeAt, gazeOfTilt, hasDepth } from "#/doc/gradients/gradientGaze";
 import { allInLoop, alongLoop, gradientBetween } from "#/doc/gradients/gradientLoop";
 import { rampOf } from "#/doc/gradients/gradientRamp";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
@@ -6,11 +7,12 @@ import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { BEND } from "./bendShader";
 import { FINISH } from "./finishShader";
 import { createLattice, LATTICE_SIDE } from "./lattice";
+import { NEAR } from "./nearShader";
 import { packedPatternMap } from "./patternMaps";
 import { type IPlayedGradient, playPage } from "./playPage";
 import { shaderOf } from "./shapes";
 import { COVER } from "./shapes/common";
-import { finishUniformsOf, isGlowing, shapeUniformsOf, type TUniforms } from "./uniforms";
+import { finishUniformsOf, needsBlur, shapeUniformsOf, type TUniforms } from "./uniforms";
 
 /** How many moments of the way from one gradient to the next are written down. */
 const MOMENTS = 9;
@@ -68,7 +70,8 @@ export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptio
 		finish: FINISH,
 		side: LATTICE_SIDE,
 		loopSeconds: gradient.loopSeconds,
-		glows: all.some(isGlowing),
+		blurs: all.some(needsBlur),
+		near: all.some(hasDepth) ? NEAR : null,
 		all: all.map((one, i) => ({
 			shape: shapes.indexOf(one.shape),
 			seed: one.seed,
@@ -90,8 +93,10 @@ const gradient = ${JSON.stringify(played).replace(/</g, "\\u003c")};
 const latticeOf = ${createLattice.toString()};
 const stepsOf = ${stepsUpTo.toString()};
 const alongOf = ${alongLoop.toString()};
+const gazeOf = ${gazeAt.toString()};
+const tiltedTo = ${gazeOfTilt.toString()};
 const play = ${playPage.toString()};
-play(document.currentScript.previousElementSibling, gradient, latticeOf, stepsOf, alongOf);
+play(document.currentScript.previousElementSibling, gradient, latticeOf, stepsOf, alongOf, gazeOf, tiltedTo);
 })();
 </script>`;
 };

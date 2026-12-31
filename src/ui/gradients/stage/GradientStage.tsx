@@ -1,6 +1,7 @@
 import { type RegisterableHotkey, useHotkeys } from "@tanstack/react-hotkeys";
 import { type PointerEvent, type RefObject, useEffect, useRef, useState } from "react";
 
+import { looksDeep } from "#/doc/gradients/gradientGaze";
 import type { TBendKind, TGradient } from "#/doc/gradients/gradientSchema";
 import { placeIn, unitsOf } from "#/doc/gradients/gradientUnits";
 import { notify } from "#/editor/asking/toasts";
@@ -20,13 +21,14 @@ import {
 	withoutBend,
 } from "#/editor/gradients/bends";
 import { spotsInHand, withSpotsInHand } from "#/editor/gradients/spots";
-import { type TVec } from "#/lib/math";
+import { clamp, type TVec } from "#/lib/math";
 import { createLiveGradient, type TLiveGradient } from "#/render/gradients/liveGradient";
 
 import { useArrows } from "../../kit";
 
 import { BendMarks } from "./BendMarks";
 import { type IPictureBox, type TBendPart, useHands } from "./useHands";
+import { useTilt } from "./useTilt";
 
 import styles from "./GradientStage.module.css";
 
@@ -130,6 +132,19 @@ export const GradientStage = ({
 			live.current?.comeBack();
 		}
 	}, [isPlacing, isPlaying]);
+
+	useTilt(live, !isBare && looksDeep(whole));
+	/** One with depth is looked at from where the pointer is, but not while that pulls at it. */
+	const lookFrom = ({ clientX, clientY, pointerType }: PointerEvent) => {
+		const rect = room.current?.getBoundingClientRect();
+
+		if (rect && pointerType !== "touch" && !isHeld) {
+			live.current?.lookFrom([
+				clamp(((clientX - rect.left - box.left) / box.width) * 2 - 1, -1, 1),
+				clamp(1 - ((clientY - rect.top - box.top) / box.height) * 2, -1, 1),
+			]);
+		}
+	};
 
 	const away = useRef(0);
 	const seen = () => {
@@ -341,11 +356,15 @@ export const GradientStage = ({
 			}}
 			onPointerMove={(event) => {
 				seen();
+				lookFrom(event);
 				hands.onPointerMove(event);
 			}}
 			onPointerUp={hands.onPointerUp}
 			onPointerCancel={hands.onPointerUp}
-			onPointerLeave={hands.onPointerLeave}
+			onPointerLeave={() => {
+				live.current?.lookFrom([0, 0]);
+				hands.onPointerLeave();
+			}}
 		>
 			<div
 				ref={sheet}

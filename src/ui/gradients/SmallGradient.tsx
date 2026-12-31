@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import type { TGaze } from "#/doc/gradients/gradientGaze";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { drawSmall } from "#/render/gradients/gradientStudio";
 
@@ -15,6 +16,8 @@ interface ISmallGradientProps {
 	gradient: TGradient;
 	width?: number;
 	height?: number;
+	/** Where one with depth is looked at from. */
+	gaze?: TGaze;
 	onDrawn?: () => void;
 }
 
@@ -23,6 +26,7 @@ export const SmallGradient = ({
 	gradient,
 	width = 296,
 	height = 184,
+	gaze,
 	onDrawn,
 }: ISmallGradientProps) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
@@ -40,10 +44,13 @@ export const SmallGradient = ({
 		let dropDrawing = () => {};
 		const dropWait = atRest(
 			() => {
-				dropDrawing = drawSmall(current, JSON.parse(wanted) as TGradient, () => {
-					drawnOf.current = wanted;
-					setIsDrawn(true);
-					onDrawn?.();
+				dropDrawing = drawSmall(current, JSON.parse(wanted) as TGradient, {
+					gaze,
+					onDrawn: () => {
+						drawnOf.current = wanted;
+						setIsDrawn(true);
+						onDrawn?.();
+					},
 				});
 			},
 			drawnOf.current ? DRAW_AFTER : 0,

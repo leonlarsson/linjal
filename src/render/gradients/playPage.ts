@@ -1,4 +1,5 @@
 import type { stepsUpTo } from "#/doc/gradients/gradientBends";
+import type { gazeAt, gazeOfTilt } from "#/doc/gradients/gradientGaze";
 import type { alongLoop } from "#/doc/gradients/gradientLoop";
 
 import type { createLattice } from "./lattice";
@@ -32,7 +33,10 @@ export interface IPlayedGradient {
 	finish: string;
 	side: number;
 	loopSeconds: number;
-	glows: boolean;
+	/** Whether the picture is needed blurred. */
+	blurs: boolean;
+	/** What works out how near each part is, for one with depth. */
+	near: string | null;
 	/** All the loop goes through, in turn. */
 	all: IPlayedOne[];
 }
@@ -47,6 +51,8 @@ export const playPage = (
 	latticeOf: typeof createLattice,
 	stepsOf: typeof stepsUpTo,
 	alongOf: typeof alongLoop,
+	gazeOf: typeof gazeAt,
+	tiltedTo: typeof gazeOfTilt,
 ) => {
 	const gl = canvas.getContext("webgl2", { alpha: false, antialias: false });
 
@@ -58,7 +64,12 @@ export const playPage = (
 	const use = (program: WebGLProgram) => gl["useProgram"](program);
 	const canLight = gl.getExtension("EXT_color_buffer_float") !== null;
 	const lattice = latticeOf(played.side);
-	const programs = [played.finish, played.bend, ...played.shapes].map((source) => {
+	const programs = [
+		played.finish,
+		played.bend,
+		...played.shapes,
+		...(played.near ? [played.near] : []),
+	].map((source) => {
 		const program = gl.createProgram();
 
 		for (const [kind, text] of [
@@ -78,19 +89,20 @@ export const playPage = (
 
 		return program;
 	});
-	// The colors, the noise, the picture, the bends, what they come to, and the picture that's leaving.
-	const textures = [0, 1, 2, 3, 4, 5].map((unit) => {
+	// The colors, the noise, the picture, the bends, what they come to, the picture that's leaving, and what's near.
+	const textures = [0, 1, 2, 3, 4, 5, 6].map((unit) => {
 		const texture = gl.createTexture();
 		const isPicture = unit === 2 || unit === 5;
-		const filter = unit === 0 || isPicture ? gl.LINEAR : gl.NEAREST;
-		const wrap = unit === 1 ? gl.REPEAT : isPicture ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE;
+		const filter = unit === 0 || unit === 6 || isPicture ? gl.LINEAR : gl.NEAREST;
+		const wrap =
+			unit === 1 ? gl.REPEAT : isPicture || unit === 6 ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE;
 		gl.activeTexture(gl.TEXTURE0 + unit);
 		gl.bindTexture(gl.TEXTURE_2D, texture);
 		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
 		gl.texParameteri(
 			gl.TEXTURE_2D,
 			gl.TEXTURE_MIN_FILTER,
-			isPicture && played.glows ? gl.LINEAR_MIPMAP_LINEAR : filter,
+			isPicture && played.blurs ? gl.LINEAR_MIPMAP_LINEAR : filter,
 		);
 		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
 		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
@@ -112,11 +124,16 @@ export const playPage = (
 			}
 		}
 	};
-	const [finish, bend, ...shapes] = programs;
+	const [finish, bend] = programs;
+	const shapes = programs.slice(2, 2 + played.shapes.length);
+	const near = played.near ? programs[programs.length - 1] : null;
 	/** The size of each one's pattern, once it's there. */
 	const mapSizes = played.all.map(() => [0, 0]);
 	/** From which texture on the patterns are. */
-	const firstMap = 6;
+	const firstMap = 7;
+	/** The texture of how near each part is, and that map's size. */
+	const nearMap = 6;
+	let nearSize = [2, 2];
 
 	played.all.forEach(async ({ map }, i) => {
 		if (!map) {
@@ -151,7 +168,43 @@ export const playPage = (
 		ramp: { by: "whole", values: [0] },
 		scene: { by: "whole", values: [2] },
 		before: { by: "whole", values: [5] },
+		near: { by: "whole", values: [nearMap] },
 	});
+
+	if (near) {
+		use(near);
+		tell(near, { scene: { by: "whole", values: [2] }, before: { by: "whole", values: [5] } });
+	}
+
+	/** Where it's to be looked at from, by the cursor or how a phone is tilted, and where it is so far. */
+	let wanted = [0, 0];
+	let gaze = [0, 0];
+	/** How a phone was held first, which is straight on. */
+	let level: number[] | null = null;
+	const within = (value: number) => Math.min(Math.max(value, -1), 1);
+
+	if (near) {
+		window.addEventListener("pointermove", ({ clientX, clientY }) => {
+			const { left, top, width, height } = canvas.getBoundingClientRect();
+			wanted = [
+				within(((clientX - left) / width) * 2 - 1),
+				within(1 - ((clientY - top) / height) * 2),
+			];
+		});
+		document.documentElement.addEventListener("pointerleave", () => {
+			wanted = [0, 0];
+		});
+		window.addEventListener("deviceorientation", ({ beta, gamma }) => {
+			if (beta !== null && gamma !== null) {
+				level ??= [gamma, beta];
+				const [across, along] = level;
+				// Slowly "straight on" becomes how it's held now.
+				level = [between(across, gamma, 0.004), between(along, beta, 0.004)];
+				wanted = tiltedTo(gamma - across, beta - along, screen.orientation?.angle ?? 0);
+			}
+		});
+	}
+
 	const { all } = played;
 	const between = (from: number, to: number, by: number) => from + (to - from) * by;
 	/** What the shaders are told some of the way from one to the next. */
@@ -311,6 +364,9 @@ export const playPage = (
 		}
 
 		pace += (Math.min(now - last, 60) - pace) * 0.1;
+		gaze = gaze.map((value, i) =>
+			between(value, calm.matches ? 0 : wanted[i], 1 - Math.exp((last - now) / 130)),
+		);
 		last = now;
 
 		if (pace > 21 && fineness > 0.4) {
@@ -346,6 +402,16 @@ export const playPage = (
 			}
 
 			bentFor = null;
+
+			if (near) {
+				const most = Math.max(width, height);
+				nearSize = [width, height].map((side) => Math.max(Math.round((side * 320) / most), 2));
+				gl.activeTexture(gl.TEXTURE0 + nearMap);
+				const [format, kind] = canLight
+					? ([gl.RGBA16F, gl.HALF_FLOAT] as const)
+					: ([gl.RGBA8, gl.UNSIGNED_BYTE] as const);
+				gl.texImage2D(gl.TEXTURE_2D, 0, format, nearSize[0], nearSize[1], 0, gl.RGBA, kind, null);
+			}
 		}
 
 		const time = calm.matches ? 0 : (now / 1000 / played.loopSeconds) % 1;
@@ -392,10 +458,22 @@ export const playPage = (
 			});
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-			if (played.glows) {
+			if (played.blurs) {
 				gl.activeTexture(gl.TEXTURE0 + unit);
 				gl.generateMipmap(gl.TEXTURE_2D);
 			}
+		}
+
+		const finishTold = toldOf(which, far, "finish");
+		const arrived = { by: 1 as const, values: [far > 0 ? far : 1] };
+
+		if (near) {
+			const map = textures[nearMap];
+			gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, map, 0);
+			gl.viewport(0, 0, nearSize[0], nearSize[1]);
+			use(near);
+			tell(near, { depth: finishTold.depth, arrived, ...sizeOf(nearSize[0], nearSize[1]) });
+			gl.drawArrays(gl.TRIANGLES, 0, 3);
 		}
 
 		gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -405,12 +483,13 @@ export const playPage = (
 		const mapOf = !all[next].map || (far < 0.5 && all[which].map) ? which : next;
 		const isThere = mapSizes[mapOf][0] > 0;
 		tell(finish, {
-			...toldOf(which, far, "finish"),
+			...finishTold,
 			...(isThere ? {} : { pattern: { by: 4 as const, values: [0, 0, 1, 0] } }),
 			cells: { by: "whole", values: [firstMap + mapOf] },
 			cellsSize: { by: 2, values: mapSizes[mapOf] },
 			...sizeOf(width, height),
-			arrived: { by: 1, values: [far > 0 ? far : 1] },
+			arrived,
+			gaze: { by: 2, values: gazeOf(time).map((value, i) => within(value + gaze[i])) },
 		});
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 	};

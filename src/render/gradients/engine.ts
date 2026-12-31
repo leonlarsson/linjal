@@ -1,4 +1,5 @@
 import { STEP_NUMBERS } from "#/doc/gradients/gradientBends";
+import { gazeAt, hasDepth, nearSizeOf, type TGaze } from "#/doc/gradients/gradientGaze";
 import { gradientBetween, momentAt, stepsAt, type TMoment } from "#/doc/gradients/gradientLoop";
 import { RAMP_LENGTH, rampOf } from "#/doc/gradients/gradientRamp";
 import type { TGradient, TGradientShape } from "#/doc/gradients/gradientSchema";
@@ -9,10 +10,11 @@ import type { ISize } from "#/lib/size";
 import { BEND } from "./bendShader";
 import { FINISH } from "./finishShader";
 import { createLattice, LATTICE_SIDE } from "./lattice";
+import { NEAR } from "./nearShader";
 import { createPatternCells } from "./patternCells";
 import { shaderOf } from "./shapes";
 import { COVER } from "./shapes/common";
-import { finishUniformsOf, isGlowing, shapeUniformsOf, type TUniforms } from "./uniforms";
+import { finishUniformsOf, needsBlur, shapeUniformsOf, type TUniforms } from "./uniforms";
 
 interface IProgram {
 	program: WebGLProgram;
@@ -39,6 +41,8 @@ export interface IGradientView {
 	waits?: boolean;
 	/** How far it has gone from the picture `holdBefore()` kept to this one, 0 to 1. */
 	arrived?: number;
+	/** Where one with depth is looked at from; without it, from where its loop has gone round to. */
+	gaze?: TGaze;
 	/** How much of the way from the colors last drawn to these it goes, 0 to 1. */
 	colorsBy?: number;
 }
@@ -60,7 +64,7 @@ const nudgeOf = (look: number): [x: number, y: number] => [
 type TGl = WebGL2RenderingContext;
 
 /** Whatever has a shader of its own: each shape, what bends it, and what finishes it. */
-type TPart = TGradientShape | "bend" | "finish";
+type TPart = TGradientShape | "bend" | "near" | "finish";
 
 /** A shape drawn as light, and how large. */
 interface IPicture {
@@ -68,8 +72,10 @@ interface IPicture {
 	size: string;
 }
 
+const SOURCES = { bend: BEND, near: NEAR, finish: FINISH };
+
 const sourceOf = (part: TPart) =>
-	part === "finish" ? FINISH : part === "bend" ? BEND : shaderOf(part);
+	part === "bend" || part === "near" || part === "finish" ? SOURCES[part] : shaderOf(part);
 
 /** Under another name, or the linter takes it for a hook. */
 const use = (gl: TGl, program: WebGLProgram) => gl["useProgram"](program);
@@ -183,6 +189,8 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			scene: { texture: textureOf(gl.LINEAR, gl.MIRRORED_REPEAT), size: "" },
 			/** The one a loop is leaving, while it goes from one gradient to the next. */
 			leaving: { texture: textureOf(gl.LINEAR, gl.MIRRORED_REPEAT), size: "" },
+			/** How near each part is, for one with depth. */
+			near: { texture: textureOf(gl.LINEAR, gl.MIRRORED_REPEAT), size: "" },
 			steps: textureOf(gl.NEAREST, gl.CLAMP_TO_EDGE),
 			bent: textureOf(gl.NEAREST, gl.CLAMP_TO_EDGE),
 			/** What the bends were last worked out for. */
@@ -414,14 +422,47 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 		gl.disable(gl.BLEND);
 	};
+	/** Works out how near each part of the picture is. */
+	const drawNear = (
+		gradient: TGradient,
+		width: number,
+		height: number,
+		{ program, places }: { program: WebGLProgram; places: Map<string, WebGLUniformLocation> },
+		arrived: number,
+	) => {
+		const { near, buffer, format, kind } = partsNow();
+		const [wide, high] = nearSizeOf(width, height);
+		gl.activeTexture(gl.TEXTURE7);
+		gl.bindTexture(gl.TEXTURE_2D, near.texture);
+
+		if (near.size !== `${wide}x${high}`) {
+			gl.texImage2D(gl.TEXTURE_2D, 0, format, wide, high, 0, gl.RGBA, kind, null);
+			near.size = `${wide}x${high}`;
+		}
+
+		gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
+		gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, near.texture, 0);
+		gl.viewport(0, 0, wide, high);
+		use(gl, program);
+		tell(places, {
+			depth: finishUniformsOf(gradient).depth,
+			scene: { by: "whole", values: [2] },
+			before: { by: "whole", values: [3] },
+			arrived: { by: 1, values: [arrived] },
+			whole: { by: 2, values: [wide, high] },
+			unit: { by: 1, values: [unitsOf(wide, high)] },
+		});
+		gl.drawArrays(gl.TRIANGLES, 0, 3);
+	};
 	const drawFinish = (
 		gradient: TGradient,
-		{ width, height }: IGradientView,
+		{ width, height, time = 0, gaze = gazeAt(time) }: IGradientView,
 		{ program, places }: { program: WebGLProgram; places: Map<string, WebGLUniformLocation> },
+		near: { program: WebGLProgram; places: Map<string, WebGLUniformLocation> } | null,
 		before: IPicture | null,
 		arrived: number,
 	) => {
-		const glows = isGlowing(gradient);
+		const blurs = needsBlur(gradient);
 		const { scene } = partsNow();
 
 		for (const [unit, picture] of [
@@ -435,13 +476,17 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				gl.texParameteri(
 					gl.TEXTURE_2D,
 					gl.TEXTURE_MIN_FILTER,
-					glows ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR,
+					blurs ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR,
 				);
 			}
 
-			if (picture && glows) {
+			if (picture && blurs) {
 				gl.generateMipmap(gl.TEXTURE_2D);
 			}
+		}
+
+		if (near) {
+			drawNear(gradient, width, height, near, arrived);
 		}
 
 		gl.activeTexture(gl.TEXTURE6);
@@ -455,10 +500,12 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				? { cellsSize: { by: 2, values: [cellsSize.width, cellsSize.height] } }
 				: { pattern: { by: 4, values: [0, 0, 1, 0] } }),
 			cells: { by: "whole", values: [6] },
+			near: { by: "whole", values: [7] },
 			scene: { by: "whole", values: [2] },
 			ramp: { by: "whole", values: [0] },
 			before: { by: "whole", values: [3] },
 			arrived: { by: 1, values: [arrived] },
+			gaze: { by: 2, values: gaze },
 			whole: { by: 2, values: [width, height] },
 			unit: { by: 1, values: [unitsOf(width, height)] },
 		});
@@ -497,8 +544,9 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				program: programOf(shape, !!view.waits),
 			}));
 			const finish = programOf("finish", !!view.waits);
+			const near = hasDepth(now) ? programOf("near", !!view.waits) : null;
 
-			if (!finish || pictures.some(({ program }) => !program)) {
+			if (!finish || (hasDepth(now) && !near) || pictures.some(({ program }) => !program)) {
 				return false;
 			}
 
@@ -543,6 +591,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 				now,
 				{ ...view, width, height },
 				finish,
+				near,
 				isLeaving ? (isOneShape ? before : leaving) : null,
 				isLeaving ? (isOneShape ? arrived : by) : 1,
 			);

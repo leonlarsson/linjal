@@ -23,6 +23,15 @@ export const GRADIENT_EFFECT_LIST: IGradientEffectKind[] = [
 		starts: { amount: 0.7, size: 0.5 },
 	},
 	{
+		id: "depth",
+		name: "Depth",
+		line: "Its light parts are nearer, and it's looked at from where the pointer is",
+		amount: "Depth",
+		goesBothWays: true,
+		size: "Sharpness",
+		starts: { amount: 0.5, size: 0.5 },
+	},
+	{
 		id: "flutes",
 		name: "Fluted glass",
 		line: "Seen through ribs of glass",

@@ -1,3 +1,4 @@
+import type { TGaze } from "#/doc/gradients/gradientGaze";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { keepOnHotReload } from "#/lib/hot";
 
@@ -30,8 +31,18 @@ const work = () => {
 	}
 };
 
+interface ISmallDrawing {
+	/** Where one with depth is looked at from. */
+	gaze?: TGaze;
+	onDrawn?: () => void;
+}
+
 /** Draws a small picture of a gradient on a canvas when there's time; hands back what calls it off. */
-export const drawSmall = (canvas: HTMLCanvasElement, gradient: TGradient, onDrawn?: () => void) => {
+export const drawSmall = (
+	canvas: HTMLCanvasElement,
+	gradient: TGradient,
+	{ gaze, onDrawn }: ISmallDrawing = {},
+) => {
 	const draw = () => {
 		const context = canvas.getContext("2d");
 		const { width, height } = canvas;
@@ -44,6 +55,7 @@ export const drawSmall = (canvas: HTMLCanvasElement, gradient: TGradient, onDraw
 				height,
 				looks: gradient.bends.length > 0 ? 6 : 3,
 				waits: true,
+				gaze,
 			})
 		) {
 			context?.drawImage(engine.canvas, 0, 0);

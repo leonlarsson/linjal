@@ -149,6 +149,34 @@ test("a gradient is chosen from its variations, a step of undo each time", async
 	await expect(page.getByRole("button", { name: "Add to loop" })).toBeVisible();
 });
 
+test("one with depth is looked at from where the pointer is", async ({ page }) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	const effects = page.getByRole("button", { name: "Effects" });
+	await expect(effects).toBeVisible();
+
+	/** A piece of the picture once it's drawn as smooth as it gets, with the pointer elsewhere. */
+	const seenFrom = async (x: number) => {
+		await page.mouse.move(x, 300);
+		let last = Buffer.alloc(0);
+
+		await expect(async () => {
+			const before = last;
+			await page.waitForTimeout(400);
+			last = await page.screenshot({ clip: { x: 500, y: 260, width: 120, height: 90 } });
+			expect(last.equals(before)).toBe(true);
+		}).toPass();
+
+		return last;
+	};
+	expect((await seenFrom(40)).equals(await seenFrom(1200))).toBe(true);
+
+	await effects.click();
+	await page.getByRole("button", { name: "Depth" }).click();
+	await expect.poll(async () => (await kept(page))?.effects?.[0]?.kind).toBe("depth");
+	await effects.click();
+	expect((await seenFrom(40)).equals(await seenFrom(1200))).toBe(false);
+});
+
 test("a gradient is seen through a pattern, which goes to Patterns and back", async ({ page }) => {
 	await page.goto("/gradients/editor#lilac-hills");
 	await page.getByRole("button", { name: "Pattern", exact: true }).click();
