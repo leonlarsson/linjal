@@ -8,12 +8,12 @@ import {
 	zoomedAt,
 	zooms,
 } from "#/doc/gradients/gradientLoop";
-import { RAMP_LENGTH, rampOf } from "#/doc/gradients/gradientRamp";
 import type { TGradient, TGradientShape } from "#/doc/gradients/gradientSchema";
 import { unitsOf } from "#/doc/gradients/gradientUnits";
-import { lerp, TAU } from "#/lib/math";
+import { TAU } from "#/lib/math";
 import type { ISize } from "#/lib/size";
 
+import { createColorRamp } from "./colorRamp";
 import { createLattice, LATTICE_SIDE } from "./lattice";
 import { createPatternCells } from "./patternCells";
 import { createPrograms, finishFor, type IReadyProgram, type TPart } from "./programs";
@@ -25,7 +25,7 @@ export interface IGradientView {
 	height: number;
 	/** How far round its loop it is, 0 to 1. */
 	time?: number;
-	/** How large the shape itself is drawn against the picture: less while it moves, more for a file. */
+	/** How large the shape itself is drawn against the picture: less while it moves. */
 	fineness?: number;
 	/**
 	 * How many looks are taken at it, each a part of a pixel off, and averaged: more are smoother.
@@ -103,8 +103,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 
 	const lattice = createLattice(LATTICE_SIDE);
 	let parts: ReturnType<typeof makeParts> | null = null;
-	let rampMade = "";
-	const rampNow = new Float32Array(RAMP_LENGTH * 4);
+	const ramp = createColorRamp(gl);
 
 	const textureOf = (filter: number, wrap: number) => {
 		const texture = gl.createTexture();
@@ -157,7 +156,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 	const onLost = (event: Event) => {
 		event.preventDefault();
 		parts = null;
-		rampMade = "";
+		ramp.forget();
 	};
 	canvas.addEventListener("webglcontextlost", onLost);
 
@@ -245,31 +244,6 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 
 		return [wide, high];
 	};
-	/** The colors from dark to light, as light: what's drawn with goes there over a few frames. */
-	const setRamp = ({ from, to, by }: TMoment, colorsBy: number) => {
-		const nameOf = ({ colors, blend }: TGradient) =>
-			colors.map(({ color, at }) => `${color}${at}`).join() + blend;
-		const wanted = nameOf(from) + (to ? `${nameOf(to)}${by}` : "");
-
-		if (wanted === rampMade) {
-			return;
-		}
-
-		const ramp = rampOf(from);
-		const next = to && rampOf(to);
-		// A loop's own colors are on their way as it is.
-		const share = rampMade === "" || to ? 1 : colorsBy;
-		let farthest = 0;
-
-		for (let i = 0; i < ramp.length; i++) {
-			const goal = next ? lerp(ramp[i], next[i], by) : ramp[i];
-			rampNow[i] += (goal - rampNow[i]) * share;
-			farthest = Math.max(farthest, Math.abs(goal - rampNow[i]));
-		}
-
-		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, RAMP_LENGTH, 1, 0, gl.RGBA, gl.FLOAT, rampNow);
-		rampMade = farthest < 0.002 ? wanted : "on its way";
-	};
 	/** Draws one shape as light into a picture of its own. */
 	const drawShape = (
 		into: IPicture,
@@ -290,7 +264,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 
 		gl.activeTexture(gl.TEXTURE0);
 		gl.bindTexture(gl.TEXTURE_2D, held.ramp);
-		setRamp(moment, colorsBy);
+		ramp.set(moment, colorsBy);
 		gl.activeTexture(gl.TEXTURE1);
 		gl.bindTexture(gl.TEXTURE_2D, held.lattice);
 
@@ -602,7 +576,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			parts.before = scene;
 		},
 		/** Whether the colors last drawn are still on their way to the ones asked for. */
-		isBlending: () => rampMade === "on its way",
+		isBlending: ramp.isBlending,
 		/** Has a shader made while nothing waits for it. */
 		prepare: (part: TGradientShape | "bend") => {
 			if (!gl.isContextLost()) {

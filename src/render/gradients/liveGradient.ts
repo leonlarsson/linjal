@@ -302,6 +302,8 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 
 	return {
 		show: (gradient: TGradient) => {
+			// Its colors may be all that changed, and nothing moves for those.
+			looked = 0;
 			const count = countInLoop(gradient);
 			const isOfLoop = !!target && count === countInLoop(target) && count > 1;
 

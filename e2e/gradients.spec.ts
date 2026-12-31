@@ -198,12 +198,15 @@ test("one with depth is looked at from where the pointer is", async ({ page }) =
 	expect((await seenFrom(40)).equals(await seenFrom(1200))).toBe(false);
 });
 
-test("a still one is drawn anew when the window changes, not stretched from what it was", async ({
-	page,
-}) => {
+test("a still one is drawn anew when its colors or the window change", async ({ page }) => {
 	await page.goto("/gradients/editor#lilac-hills");
 	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
-	await settled(page, 300, 200);
+	const first = await settled(page, 300, 200);
+	await page.getByRole("button", { name: "Recolor" }).click();
+	const recolored = await settled(page, 300, 200);
+	expect(recolored.equals(first)).toBe(false);
+	await page.getByRole("button", { name: "Undo" }).click();
+	expect((await settled(page, 300, 200)).equals(recolored)).toBe(false);
 	await page.setViewportSize({ width: 1000, height: 640 });
 	const resized = await settled(page, 300, 200);
 	await page.reload();
