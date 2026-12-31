@@ -15,6 +15,9 @@ import styles from "./DayField.module.css";
 const MOMENTS = 192;
 const TONES = 24;
 
+/** How many steps an hour has: one every five minutes, which is about a pixel of the slider. */
+const STEPS = 12;
+
 const inWords = (hour: number) => {
 	const minutes = Math.round(hour * 60) % 1440;
 
@@ -58,7 +61,7 @@ const DayPicture = () => {
 /** The sky's colors at an hour of the day, or at the one it is, or all day long as a loop. */
 export const DayField = ({ gradient, onChange }: IGradientShelfProps) => {
 	const now = useHour(gradient.followsDay);
-	const [picked, setPicked] = useState(() => Math.round(hourOf(new Date()) * 4) / 4);
+	const [picked, setPicked] = useState(() => Math.round(hourOf(new Date()) * STEPS) / STEPS);
 	const hour = gradient.followsDay ? now : picked;
 
 	return (
@@ -72,7 +75,7 @@ export const DayField = ({ gradient, onChange }: IGradientShelfProps) => {
 					valueText={inWords(hour)}
 					min={0}
 					max={24}
-					step={0.25}
+					step={1 / STEPS}
 					largeStep={1}
 					track={<DayPicture />}
 					onChange={(next) => {
