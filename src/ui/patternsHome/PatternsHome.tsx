@@ -12,12 +12,12 @@ import { AboutDialog } from "../dialogs/AboutDialog";
 import { Button, IconButton, TooltipColors, TooltipProvider } from "../kit";
 import { usePatternInAddress } from "../patterns/usePatternInAddress";
 import { ByWidth } from "../shell/ByWidth";
+import { ComeToExamples } from "../shell/ComeToExamples";
 import { PageMenu } from "../shell/PageMenu";
 import { SupportLink } from "../shell/SupportLink";
 import { TopBar } from "../shell/TopBar";
 
 import { stripOf } from "./ColorStrip";
-import { ComeToExamples } from "./ComeToExamples";
 import { ExampleTiles } from "./ExampleTiles";
 import { FinishShelf } from "./FinishShelf";
 import { KindTiles } from "./KindTiles";

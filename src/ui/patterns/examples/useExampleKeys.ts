@@ -13,6 +13,9 @@ interface IExampleKeys {
 	enabled?: boolean;
 }
 
+/** How much nearer a row counts than a column, so a step up or down never skips a row. */
+const ROW_WEIGHT = 20;
+
 /** A wall of examples by the keyboard. */
 export const useExampleKeys = ({ wall, search, shown, first, enabled = true }: IExampleKeys) => {
 	const [held, setHeld] = useState(first);
@@ -26,19 +29,33 @@ export const useExampleKeys = ({ wall, search, shown, first, enabled = true }: I
 		const at = all.indexOf(document.activeElement as HTMLElement);
 		hold(all[at + by]);
 	};
-	const across = () => {
-		const all = tiles();
-		const topOf = (tile: HTMLElement) => tile.getBoundingClientRect().top;
-		const below = all.findIndex((tile) => topOf(tile) > topOf(all[0]));
+	// Some may be larger than others, so the one in the next row is looked for where it lies.
+	const stepRow = (by: 1 | -1) => {
+		const from = document.activeElement?.getBoundingClientRect();
 
-		return below === -1 ? all.length : below;
+		if (!from) {
+			return;
+		}
+
+		const middle = from.left + from.width / 2;
+		const near = tiles()
+			.map((tile) => {
+				const { top, bottom, left, right } = tile.getBoundingClientRect();
+				const away = by === 1 ? top - from.bottom : from.top - bottom;
+				const aside = Math.max(0, left - middle, middle - right);
+
+				return { tile, away, far: away * ROW_WEIGHT + aside };
+			})
+			.filter(({ away }) => away >= 0)
+			.sort((a, b) => a.far - b.far);
+		hold(near[0]?.tile);
 	};
 	useHotkeys(
 		[
 			{ hotkey: "ArrowLeft", callback: () => step(-1), options: { meta: { name: "Previous" } } },
 			{ hotkey: "ArrowRight", callback: () => step(1), options: { meta: { name: "Next" } } },
-			{ hotkey: "ArrowUp", callback: () => step(-across()), options: { meta: { name: "Up" } } },
-			{ hotkey: "ArrowDown", callback: () => step(across()), options: { meta: { name: "Down" } } },
+			{ hotkey: "ArrowUp", callback: () => stepRow(-1), options: { meta: { name: "Up" } } },
+			{ hotkey: "ArrowDown", callback: () => stepRow(1), options: { meta: { name: "Down" } } },
 			{ hotkey: "Home", callback: () => hold(tiles()[0]), options: { meta: { name: "First" } } },
 			{ hotkey: "End", callback: () => hold(tiles().at(-1)), options: { meta: { name: "Last" } } },
 		],

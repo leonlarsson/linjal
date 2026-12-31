@@ -155,10 +155,15 @@ interface IPageButtonProps {
 	params?: LinkProps["params"];
 	hash?: string;
 	state?: LinkProps["state"];
-	variant?: "primary" | "secondary" | "ghost";
-	/** `lg` for the one main action of a page to read, `sm` in a line of small text, `md` elsewhere. */
-	size?: "sm" | "md" | "lg";
+	variant?: "primary" | "secondary" | "ghost" | "soft";
+	/**
+	 * `lg` for the one main action of a page to read, `xl` for one that stands alone under a wall.
+	 * `sm` in a line of small text, `md` elsewhere.
+	 */
+	size?: "sm" | "md" | "lg" | "xl";
 	icon?: TIconName;
+	/** The page stays scrolled as it is: where it goes is the same one, with more or less on it. */
+	keepsPlace?: boolean;
 	/** What a click does before it goes there. */
 	onClick?: (event: MouseEvent) => void;
 }
@@ -173,6 +178,7 @@ export const PageButton = ({
 	variant = "secondary",
 	size = "md",
 	icon,
+	keepsPlace = false,
 	onClick,
 }: IPageButtonProps) => (
 	<Link
@@ -183,6 +189,7 @@ export const PageButton = ({
 		params={params}
 		hash={hash}
 		state={state}
+		resetScroll={!keepsPlace}
 		activeOptions={{ exact: true }}
 		onClick={onClick}
 	>

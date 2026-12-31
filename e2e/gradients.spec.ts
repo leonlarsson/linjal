@@ -65,11 +65,65 @@ test("the start page is there without scripts, and each gradient on it opens in 
 	});
 });
 
+test("all the gradients open where the few are, are found there, and Back finds them as they were", async ({
+	page,
+	request,
+}) => {
+	const examples = page.getByRole("region", { name: "Examples" });
+	const tiles = examples.locator("[data-example]");
+	const search = examples.getByRole("textbox", { name: "Search the gradients" });
+	await page.goto("/gradients");
+	const few = await tiles.count();
+	await examples.getByRole("link", { name: /^Show all \d+$/ }).click();
+	await expect(page).toHaveURL(/\/gradients\/examples$/);
+	await expect.poll(() => tiles.count()).toBeGreaterThan(few * 10);
+
+	// A row up or down goes by where they lie, since the first is as large as four.
+	await expect(async () => {
+		// The page is there before it hears a key.
+		await search.press("ArrowDown");
+		await expect(tiles.first()).toBeFocused({ timeout: 500 });
+	}).toPass();
+	await page.keyboard.press("ArrowRight");
+	const { y: from } = (await page.locator(":focus").boundingBox()) ?? { y: 0 };
+	await page.keyboard.press("ArrowDown");
+	const { y: to } = (await page.locator(":focus").boundingBox()) ?? { y: 0 };
+	expect(to).toBeGreaterThan(from);
+
+	// The few again, and a word typed there opens the wall by itself.
+	await examples.getByRole("link", { name: "Show fewer" }).click();
+	await expect(page).toHaveURL(/\/gradients$/);
+	await expect(tiles).toHaveCount(few);
+	await search.pressSequentially("orange");
+	await examples.getByRole("button", { name: "Glass", exact: true }).click();
+	await expect(page).toHaveURL(/\/gradients\/examples\?look=glass&q=orange$/);
+	const found = await tiles.allTextContents();
+	expect(found.length).toBeGreaterThan(8);
+	await tiles.nth(8).click();
+	await expect(page).toHaveURL(/\/gradients\/editor/);
+	await page.goBack();
+	await expect(tiles).toHaveText(found);
+	await expect(search).toHaveValue("orange");
+	await expect(tiles.nth(8)).toBeInViewport();
+	await page.goBack();
+	await expect(page).toHaveURL(/\/gradients$/);
+	await expect(tiles).toHaveCount(few);
+
+	// Its address is sent whole and with what's looked for, and opens at them.
+	const html = await (await request.get("/gradients/examples?look=sky")).text();
+	expect(html).toContain("#low-orbit");
+	expect(html).not.toContain("#opera-curtain");
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/gradients/examples?look=glass");
+	await expect(examples.getByRole("heading", { name: "Examples" })).toBeInViewport();
+	await expect(examples.getByRole("button", { name: "Glass", exact: true })).toBeInViewport();
+});
+
 test("the gradients are left out of menus and search until they're listed", async ({
 	page,
 	request,
 }) => {
-	for (const address of ["/gradients", "/gradients/editor"]) {
+	for (const address of ["/gradients", "/gradients/examples", "/gradients/editor"]) {
 		const html = await (await request.get(address)).text();
 		expect(html.includes('content="noindex, nofollow"'), address).toBe(!GRADIENTS_ARE_LISTED);
 	}

@@ -314,7 +314,7 @@ One a browser can't open is left out of the list but never thrown away.
 
 ## The start page
 
-Where: `routes/gradients.tsx`, `ui/gradients/home/`.
+Where: `routes/_gradients.tsx`, `ui/gradients/home/`.
 
 It opens on one of a few (`heroes.ts`, which holds only their names, since it comes with every page of the app), picked on the server so its picture is there before any script, and the live one fades in over it.
 It can be stirred right there, by the very stage the editor has (`isBare`).
@@ -322,6 +322,8 @@ Nothing moves until someone stirs it or presses Play, which goes on through a fe
 A hand on it stirs all of those at once (`loopOf` of the stage), so it plays on meanwhile, and what was stirred stays.
 The loop is only how it's played: a step to undo holds the one gradient.
 The examples under it are those of flowing color, and the first of them fill a few rows until all are asked for.
+All of them have an address, `/gradients/examples`, with what's looked for on it (`?look=glass&q=red`, `useGradientsWall.ts`): Show all goes there, and so does choosing a look or searching.
+It works as the patterns' wall does and shares its parts: the address (`ui/shell/useWallAddress.ts`), the arrow keys (`useExampleKeys.ts`) and coming to the examples (`ui/shell/ComeToExamples.tsx`).
 Some are as large as four (`WALL_GRADIENTS`), and have a larger picture for that.
 
 ## Exports
