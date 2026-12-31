@@ -95,14 +95,20 @@ export const anotherGradient = (
 		chance,
 	).id;
 
+	const settings = {
+		seed: Math.floor(chance() * 1e6),
+		...settingsFor(shape, chance),
+		colors: spreadOut(colorsFor(shape, chance, "")),
+	};
+	const bends = chance() < MARBLED ? marbledBy(chance) : [];
+
 	return GradientSchema.parse({
 		width,
 		height,
 		shape,
-		seed: Math.floor(chance() * 1e6),
-		...settingsFor(shape, chance),
-		colors: spreadOut(colorsFor(shape, chance, "")),
-		bends: chance() < MARBLED ? marbledBy(chance) : [],
+		...settings,
+		bends,
+		rewind: bends.length > 0 ? 1 : 0,
 	});
 };
 

@@ -1,4 +1,4 @@
-import { bendSteps, STEP_NUMBERS } from "#/doc/gradients/gradientBends";
+import { bendSteps, rewound, STEP_NUMBERS } from "#/doc/gradients/gradientBends";
 import { RAMP_LENGTH, rampOf } from "#/doc/gradients/gradientRamp";
 import type { TGradient, TGradientShape } from "#/doc/gradients/gradientSchema";
 import { unitsOf } from "#/doc/gradients/gradientUnits";
@@ -227,7 +227,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 	/** Works out where all of the picture was before it was bent; false while its shader is still being made. */
 	const drawBent = (
 		gradient: TGradient,
-		{ width, height, fineness = 1, waits }: IGradientView,
+		{ width, height, time = 0, fineness = 1, waits }: IGradientView,
 	): [wide: number, high: number] | null => {
 		if (gradient.bends.length === 0) {
 			return [0, 0];
@@ -240,7 +240,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		}
 
 		const held = partsNow();
-		const steps = bendSteps(gradient.bends);
+		const steps = rewound(bendSteps(gradient.bends), gradient.rewind, time);
 		const by = Math.min(
 			fineness,
 			Math.sqrt((waits ? MOST_FILE_BENT : MOST_BENT * fineness) / (width * height)),

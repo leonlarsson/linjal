@@ -52,6 +52,7 @@ const GROUPS: { name: string; sliders: ISlider[] }[] = [
 		name: "Motion",
 		sliders: [
 			{ key: "sway", label: "Sway", min: 0, max: 100 },
+			{ key: "rewind", label: "Rewind", min: 0, max: 100 },
 			{
 				key: "loopSeconds",
 				label: "Loop length",
@@ -75,6 +76,7 @@ export const LookShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 
 					{sliders.map(({ key, label, min, max, unit }) => {
 						const by = unit ? 1 : 100;
+						const isIdle = key === "rewind" && gradient.bends.length === 0;
 
 						return (
 							<SliderField
@@ -84,6 +86,8 @@ export const LookShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 								min={min}
 								max={max}
 								step={1}
+								disabled={isIdle}
+								hint={isIdle ? "No bends yet" : undefined}
 								suffix={unit ?? (key === "size" ? "%" : undefined)}
 								onChange={(value) => onChange({ ...gradient, [key]: value / by })}
 							/>

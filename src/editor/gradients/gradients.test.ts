@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { bendSteps, MOST_STEPS, STEP_NUMBERS } from "#/doc/gradients/gradientBends";
+import { bendSteps, MOST_STEPS, rewound, STEP_NUMBERS } from "#/doc/gradients/gradientBends";
 import { rampPixels } from "#/doc/gradients/gradientRamp";
 import { GRADIENT_SHAPES, GradientSchema, MOST_BENDS } from "#/doc/gradients/gradientSchema";
 import { GRADIENT_SHAPE_LIST } from "#/doc/gradients/gradientShapes";
@@ -160,6 +160,17 @@ describe("stirring a gradient", () => {
 		}
 
 		expect(bendSteps(gradient.bends).length / STEP_NUMBERS).toBeLessThanOrEqual(MOST_STEPS);
+	});
+
+	it("is taken back halfway through its loop, and done again by the end", () => {
+		const steps = bendSteps(stirred(20).gradient.bends);
+		expect(rewound(steps, 1, 0)).toBe(steps);
+		expect(rewound(steps, 0, 0.5)).toBe(steps);
+		const [x, y, toX, toY] = rewound(steps, 1, 0.5);
+		expect([toX, toY]).toEqual([x, y]);
+		const half = rewound(steps, 0.5, 0.5).length / steps.length;
+		expect(half).toBeGreaterThan(0.45);
+		expect(half).toBeLessThan(0.6);
 	});
 
 	it("flows on where the hand let go of it at speed, and turns with its end", () => {

@@ -24,6 +24,7 @@ const GLIDING = [
 	"saturation",
 	"hue",
 	"sway",
+	"rewind",
 ] as const;
 
 /** How long most of the way takes, in ms. */

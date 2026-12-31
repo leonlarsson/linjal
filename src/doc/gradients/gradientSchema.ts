@@ -145,8 +145,11 @@ export const GradientSchema = z.object({
 	saturation: z.number().min(-1).max(1).default(0),
 	/** In degrees. */
 	hue: z.number().min(-180).max(180).default(0),
-	/** How far it sways as it plays, and how many seconds until it's back where it began. */
+	/** How far it sways as it plays. */
 	sway: share(0.5),
+	/** How much of what hands did is taken back halfway through the loop, and done again by its end. */
+	rewind: share(0),
+	/** How many seconds until it's back where it began. */
 	loopSeconds: z.number().min(2).max(60).default(12),
 });
 

@@ -44,6 +44,8 @@ It holds whole numbers, bit for bit the real ones, since every card can draw tho
 Where threads get thinner than a pixel, the shape is looked at several times for that one.
 
 Live, a pull springs and a stir flows on for a moment where it was let go of; taken away, it flows back the way it came.
+As it plays, all of that can be taken back and done again (`rewind`, `rewound()`): halfway through the loop the picture is as it was before any hand.
+
 Moving the whole (`movedWhole()`) moves the bends too, so what was done stays as it was.
 
 ### Another shape
@@ -92,4 +94,6 @@ Where: `ui/gradients/export/`, `render/gradients/gradientFiles.ts`.
 - **Video and GIF:** made by what makes a document's (`exportVideo()`, `exportGif()`), which are handed frames from here.
   Highest quality keeps the grain, which the steps under it smooth away.
   A GIF has only 256 colors, and a whisper of grain hides the steps between them.
-- **Web page:** one file with the shaders in it that plays the gradient (`playPage.ts`).
+- **Web page:** one file with the shaders in it that plays the gradient (`playPage.ts`), or the same as code to paste into a page of one's own (`gradientCode()`).
+  Whoever looks at it stirs it with the cursor, if that's chosen, and it settles again.
+  It isn't drawn while it's out of sight, and stands still for those who asked for less motion.
