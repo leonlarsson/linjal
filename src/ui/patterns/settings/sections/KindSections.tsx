@@ -297,6 +297,13 @@ const SECTIONS: (IPlacedSection | IListSection)[] = [
 		inSimple: "section",
 	},
 	{
+		list: "blooms",
+		foldId: "petals-blooms-list",
+		keywords: "flower head middle place add move",
+		summary: inPicture,
+		inSimple: "section",
+	},
+	{
 		list: "turingPlaces",
 		foldId: "turing-places-list",
 		keywords: "more less ink coarse fine whorl place add move",

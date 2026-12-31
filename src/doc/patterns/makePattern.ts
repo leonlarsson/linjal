@@ -37,6 +37,7 @@ import { nuIndustrialIn } from "./nuIndustrial/nuIndustrial";
 import { oneLineIn } from "./oneLine/oneLine";
 import { opArtIn } from "./opArt/opArt";
 import type { TPattern } from "./patternSchema";
+import { petals } from "./petals/petals";
 import { pixelLandIn } from "./pixelLand/pixelLand";
 import { readouts as readoutsDrawn } from "./readouts/readouts";
 import { ridgelinesIn } from "./ridgelines/ridgelines";
@@ -148,6 +149,7 @@ const OTHERS: Partial<Record<TPatternKind, (options: TPattern, wrap?: IWrap) => 
 	midCentury,
 	marbling,
 	map,
+	petals,
 };
 
 /**

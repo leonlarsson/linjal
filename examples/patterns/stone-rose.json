@@ -1,0 +1,27 @@
+{
+	"name": "Stone Rose",
+	"note": "Broad pointed leaves with a crease down each, closed in the middle: a succulent seen from right above.",
+	"v": 37,
+	"pattern": {
+		"kind": "petals",
+		"variant": "lotus",
+		"size": 74,
+		"seed": 5,
+		"colors": [
+			"#0c2420",
+			"#dff0c9",
+			"#7cc0a0",
+			"#2f7f78",
+			"#123f4a"
+		],
+		"petals": {
+			"growth": 0.5,
+			"bud": 0.7,
+			"crease": 0.45,
+			"depth": 0.75,
+			"width": 1.1
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

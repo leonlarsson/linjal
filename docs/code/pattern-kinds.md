@@ -583,6 +583,19 @@ A style (`MARBLING_STYLES`) says how drops fall and which combs, swirls and stro
 `progress` shows it being made: `upTo()` cuts the list by the work in it, not by its length, so three combs take as long to watch as two hundred drops.
 Flow gives each step a little sway of a whole number of turns, so a loop closes exactly; nothing is carried from frame to frame.
 
+## Petals
+
+Where: `doc/patterns/petals/petals.ts`.
+
+Petals round one middle or several (`petals.blooms`, placed on the picture), each turned by `turnBetween` from the one before, the golden angle at first, so the spirals show up by themselves; a tenth of a degree off makes others.
+Petal number `n` is `spread * n ** power` from the middle: a power of 0.5 has them all alike, and Growth raises it, so they get larger further out by the same rule that spaces them (`apart`).
+They're drawn from the outermost in, each over the foot of the next, with a gradient along it that's dark at the foot (Depth), one half darker (Crease, a shape of its own over the petal), and all of it lit from one side (Light).
+A style is a petal's shape (`PETAL_LOOKS`); Length and Width go by it. Sunflower has seeds out to `seeds` and long petals round them.
+
+Flow moves every petal on by as many places as there are arms and turns the whole by what's left of that many turns, so after a loop each petal is where another was, in that one's color: anything that tells petals apart has to go by their arm or their place, never by their number alone.
+A bloom that ends inside the picture shrinks its last petals, or they'd pop in and out there.
+`MOST_PETALS` holds the count, by making them larger (`finestPetals()`).
+
 ## Mid-century
 
 Where: `doc/patterns/midCentury/midCentury.ts`, `doc/patterns/midCentury/cutCells.ts`, `doc/patterns/midCentury/midCenturyLayout.ts`.

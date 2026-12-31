@@ -1,0 +1,33 @@
+{
+	"name": "High Summer",
+	"note": "Seeds in their two sets of spirals, and only then the petals: half the picture is the dark middle.",
+	"v": 37,
+	"pattern": {
+		"kind": "petals",
+		"variant": "sunflower",
+		"size": 40,
+		"seed": 1,
+		"colors": [
+			"#1c130c",
+			"#3b2412",
+			"#a4601b",
+			"#f0a92b",
+			"#ffe08a"
+		],
+		"petals": {
+			"blooms": [
+				{
+					"id": "b1",
+					"x": 0.5,
+					"y": 0.62,
+					"size": 5,
+					"colorShift": 0
+				}
+			],
+			"growth": 0.12,
+			"crease": 0.25
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

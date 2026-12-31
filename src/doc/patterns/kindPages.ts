@@ -810,6 +810,28 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(34, [102, 106, 111, 115, 120, 124]),
 		related: ["figures", "ridgelines", "readouts", "opArt"],
 	},
+	petals: {
+		slug: "petals",
+		word: "Petals",
+		paragraphs: [
+			"Petals, seeds and scales round a middle, each turned by the golden angle from the last, so spirals show up that nobody drew.",
+		],
+		examples: [
+			{ id: "ball-gown" },
+			{ id: "stone-rose" },
+			{ id: "kindling" },
+			{ id: "high-summer" },
+			{ id: "night-burst" },
+			{ id: "blue-plate" },
+			{ id: "three-friends" },
+			{ id: "turnstile" },
+			{ id: "abacus" },
+			{ id: "slow-opening" },
+			{ id: "catherine-wheel" },
+		],
+		throws: thrownAsOf(37, [1, 4, 7, 11]),
+		related: ["guilloche", "botanical", "penrose", "midCentury"],
+	},
 	marbling: {
 		slug: "marbling",
 		word: "Marbling",

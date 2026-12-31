@@ -5,6 +5,7 @@ import { holesIn } from "../blackHole/holes";
 import { screensAsShown } from "../folded/foldedSettings";
 import { whyNoPull } from "../marbling/marblingSettings";
 import { piecesIn } from "../midCentury/midCenturyLayout";
+import { whyPetalsAreStill } from "../petals/petalsSettings";
 import { whyNoFaces } from "../wireframe/wireframeSettings";
 
 export const GROWTH = "botanical.growth";
@@ -116,6 +117,15 @@ export const BREATHS: Partial<Record<TPatternSettings["kind"], IBreath>> = {
 		amount: 35,
 		step: 0.01,
 		most: 2,
+	},
+	petals: {
+		path: "petals.length",
+		hint: "Petals reach out, and draw back.",
+		seconds: 10,
+		amount: 14,
+		step: 0.01,
+		most: 4,
+		whyOff: whyPetalsAreStill,
 	},
 	midCentury: {
 		path: "midCentury.scale",

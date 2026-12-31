@@ -92,6 +92,7 @@ import {
 import type { TWarp } from "../opArt/opArt";
 import { newTunnel, type TTunnel, warpNameOf } from "../opArt/opArtLook";
 import { placedWarpsOf, TUNNEL_SETTINGS, WARP_SETTINGS } from "../opArt/opArtSettings";
+import { BLOOM_SETTINGS, placedBloomsOf } from "../petals/petalsSettings";
 import { PIXEL_THING_SETTINGS, placedPixelThingsOf } from "../pixelLand/pixelLandSettings";
 import { pixelThingNameOf, type TPixelThing } from "../pixelLand/pixelThings";
 import { placedReadoutCardsOf, READOUT_CARD_SETTINGS } from "../readouts/readoutSettings";
@@ -222,6 +223,8 @@ export const placedListsOf = (settings: TPatternSettings, picture = FULL_HD): IP
 			return [placedVoicesOf(settings, insideMargin(settings, picture))];
 		case "scanlines":
 			return [placedPicturesOf(settings), placedBandsOf(settings), placedFaultsOf(settings)];
+		case "petals":
+			return [placedBloomsOf(settings)];
 		case "turing":
 			return [placedTuringOf(settings)];
 		case "circuitBoard":
@@ -401,6 +404,7 @@ const ITEM_LISTS: Record<
 		itemOf: (item) => PIECE_SHAPE_NAMES[(item as TMidCenturyPiece).shape],
 		settings: MID_CENTURY_PIECE_SETTINGS,
 	},
+	"petals.blooms": { item: "Bloom", settings: BLOOM_SETTINGS },
 	"midCentury.cuts": { item: "Cut", settings: MID_CENTURY_CUT_SETTINGS },
 	"wireframe.things": {
 		item: "Shape",

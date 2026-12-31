@@ -11,6 +11,7 @@ import { LineShapes } from "./OneLineLists";
 import { Tunnels, Warps } from "./OpArtLists";
 import {
 	AsciiScenes,
+	Blooms,
 	CircuitParts,
 	CoralPieces,
 	FigureCards,
@@ -69,4 +70,5 @@ export const PLACED_LISTS = {
 	mapPieces: MapPieces,
 	circuitParts: CircuitParts,
 	turingPlaces: TuringPlaces,
+	blooms: Blooms,
 };

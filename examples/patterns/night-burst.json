@@ -1,0 +1,26 @@
+{
+	"name": "Night Burst",
+	"note": "Petals five times as long as they're apart, pale at the heart and gone into the night at the corners.",
+	"v": 37,
+	"pattern": {
+		"kind": "petals",
+		"variant": "quills",
+		"size": 50,
+		"seed": 4,
+		"colors": [
+			"#0b1030",
+			"#fff6dc",
+			"#b9c4f5",
+			"#5a62c8",
+			"#1f2470"
+		],
+		"petals": {
+			"length": 1.25,
+			"growth": 0.4,
+			"depth": 0.8,
+			"crease": 0.2
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

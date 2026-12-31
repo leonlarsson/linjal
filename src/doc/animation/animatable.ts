@@ -47,6 +47,7 @@ const LEFT_OUT = [
 	"finish",
 	"pattern.folded.middleCount",
 	"pattern.midCentury.bandCount",
+	"pattern.petals.armCount",
 	"pattern.midCentury.stripCount",
 	"pattern.midCentury.pieces.*.bandCount",
 	"pattern.midCentury.pieces.*.colorNumber",

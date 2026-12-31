@@ -26,6 +26,7 @@ import { midCenturyLook } from "./midCentury/midCenturyLook";
 import { withOneLineLook } from "./oneLine/oneLineLooks";
 import { opArtLook } from "./opArt/opArtLook";
 import type { TPattern } from "./patternSchema";
+import { petalsLook } from "./petals/petalsLook";
 import { pixelLandLook } from "./pixelLand/pixelLook";
 import { readoutsLook } from "./readouts/readouts";
 import { ridgelinesLook } from "./ridgelines/ridgelineThrows";
@@ -153,6 +154,10 @@ const withOwnLook = (
 
 	if (thrown.kind === "midCentury") {
 		return midCenturyLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+
+	if (thrown.kind === "petals") {
+		return petalsLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 
 	if (thrown.kind === "marbling") {

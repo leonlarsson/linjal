@@ -41,6 +41,7 @@ import { nuIndustrialKind } from "../nuIndustrial/nuIndustrialKind";
 import { oneLineKind } from "../oneLine/oneLineKind";
 import { opArtKind } from "../opArt/opArtKind";
 import type { TPattern } from "../patternSchema";
+import { petalsKind } from "../petals/petalsKind";
 import { pixelLandKind } from "../pixelLand/pixelLandKind";
 import { readoutsKind } from "../readouts/readoutsKind";
 import { ridgelinesKind } from "../ridgelines/ridgelinesKind";
@@ -121,6 +122,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 	lightBarsKind,
 	foldedKind,
 	midCenturyKind,
+	petalsKind,
 	glassLightsKind,
 	asciiKind,
 	readoutsKind,

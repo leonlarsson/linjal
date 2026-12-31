@@ -1,0 +1,48 @@
+{
+	"name": "Slow Opening",
+	"note": "Petals born in the heart of it push the others outward, and the whole bloom never gets any larger (`flowShift` 0 to 1).",
+	"v": 37,
+	"pattern": {
+		"kind": "petals",
+		"variant": "dahlia",
+		"size": 66,
+		"seed": 9,
+		"colors": [
+			"#fbeee6",
+			"#ffd23f",
+			"#ff8fa3",
+			"#e8406f",
+			"#8c1d5a"
+		],
+		"petals": {
+			"growth": 0.35,
+			"crease": 0.12,
+			"depth": 0.6,
+			"bud": 0.6
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

@@ -1,0 +1,49 @@
+{
+	"name": "Abacus",
+	"note": "Beads set out from the middle, one after another, each at the same turn from the last (`flowShift` 0 to 1 moves all of them on by an arm).",
+	"v": 37,
+	"pattern": {
+		"kind": "petals",
+		"variant": "beads",
+		"size": 52,
+		"seed": 8,
+		"colors": [
+			"#06202b",
+			"#ff9b54",
+			"#ffe0b0",
+			"#2fb3b8",
+			"#0b5a7a"
+		],
+		"petals": {
+			"growth": 0.45,
+			"crease": 0,
+			"depth": 0.75,
+			"light": 0.7,
+			"colorRounds": 1.2
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

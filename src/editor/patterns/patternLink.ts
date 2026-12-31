@@ -35,7 +35,7 @@ export const MOST_GRID_SIDE = 12;
  * Which version of the generator a link was made for, written into every link as `v`.
  * A link from before links said so is this first version.
  */
-export const PATTERN_LINK_VERSION = 36;
+export const PATTERN_LINK_VERSION = 37;
 
 /** A picture of many patterns. */
 export const GridSchema = z.object({
