@@ -17,6 +17,7 @@ Lengths are in the picture's own units (`unitsOf()`), from its middle and up, so
 
 Every shape is listed with its name, what it's thrown with and which colors suit it (`gradientShapes.ts`), every effect likewise (`gradientEffects.ts`).
 The colors become a row of 256, mixed evenly to the eye (`gradientRamp.ts`).
+The Rich blend goes round the wheel of hues instead of straight across it, so far ones never meet in gray (`richBlend.ts`).
 
 **Links are versioned** as patterns' are (`editor/gradients/gradientLink.ts`): a change that makes the same settings draw something else raises the version.
 

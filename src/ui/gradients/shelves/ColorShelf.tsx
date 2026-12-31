@@ -24,6 +24,7 @@ const BLENDS: { value: TGradient["blend"]; label: string }[] = [
 	{ value: "even", label: "Even" },
 	{ value: "light", label: "Light" },
 	{ value: "crisp", label: "Crisp" },
+	{ value: "rich", label: "Rich" },
 ];
 
 /** Sets of colors, each as this gradient in them, and what else there is to do with those in hand. */
@@ -67,6 +68,7 @@ export const ColorShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 						size="sm"
 						variant="ghost"
 						icon="flipH"
+						isCompact
 						onClick={() => onChange(turnedRound(gradient))}
 					>
 						Reverse
@@ -76,6 +78,7 @@ export const ColorShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 						size="sm"
 						variant="ghost"
 						icon="distributeH"
+						isCompact
 						onClick={() => onChange(evenlySpread(gradient))}
 					>
 						Space evenly

@@ -244,8 +244,11 @@ const LOOK = {
 		.default([]),
 	/** Where the colors of a mesh are; with none they're laid out by the seed. */
 	spots: z.array(GradientSpotSchema).max(MOST_SPOTS).refine(hasOwnIds, OWN_IDS).default([]),
-	/** How one color becomes the next: evenly to the eye, as light does, or with hardly a blend. */
-	blend: z.enum(["even", "light", "crisp"]).default("even"),
+	/**
+	 * How one color becomes the next: evenly to the eye, as light does, or with hardly a blend.
+	 * Or by the hues between them, so far ones never go gray in the middle.
+	 */
+	blend: z.enum(["even", "light", "crisp", "rich"]).default("even"),
 	/** The view of it: how large, which way up, and how far it was moved. */
 	size: z.number().min(0.25).max(4).default(1),
 	turn: z.number().min(-180).max(180).default(0),
