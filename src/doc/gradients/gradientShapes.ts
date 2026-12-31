@@ -74,7 +74,7 @@ export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
 		line: "Colors where you put them",
 		throws: {
 			size: [0.8, 1.2],
-			softness: [0.2, 0.9],
+			softness: [0.7, 1],
 			folds: [0.1, 0.8],
 			detail: [0.1, 0.7],
 			light: [0.1, 0.6],
@@ -170,7 +170,7 @@ export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
 		throws: {
 			size: [0.7, 1.4],
 			turn: [-180, 180],
-			softness: [0.3, 0.9],
+			softness: [0.7, 1],
 			folds: [0.2, 1],
 			detail: [0.1, 0.8],
 			light: [0.1, 0.7],

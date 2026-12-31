@@ -12,13 +12,11 @@ type TPair = [first: TGradientShape, second: TGradientShape, meets: TMeeting, am
 const PICKED_PAIRS: TPair[] = [
 	["fade", "drape", "light", 0.8],
 	["fade", "sheets", "over", 0.7],
-	["fade", "orbit", "light", 0.8],
 	["bloom", "drape", "light", 0.8],
 	["bloom", "sheets", "light", 0.8],
 	["drape", "haze", "melt", 0.5],
 	["sheets", "gleam", "light", 0.8],
 	["sheets", "ember", "light", 0.8],
-	["gleam", "haze", "over", 0.7],
 	["gleam", "plume", "light", 0.7],
 	["orbit", "plume", "light", 0.7],
 	["plume", "orbit", "over", 0.7],
@@ -42,6 +40,8 @@ const PICKED_PAIRS: TPair[] = [
 	["fade", "lens", "light", 0.8],
 	["gleam", "lens", "light", 0.7],
 	["lens", "gleam", "light", 0.7],
+	["mesh", "drape", "light", 0.8],
+	["mesh", "sheets", "light", 0.8],
 ];
 
 export const SHAPES_IN_PAIRS = [...new Set(PICKED_PAIRS.map(([first]) => first))];
