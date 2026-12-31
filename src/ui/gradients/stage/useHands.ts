@@ -3,6 +3,7 @@ import { type PointerEvent, type RefObject, useEffect, useRef } from "react";
 import type { TBendKind, TGradient } from "#/doc/gradients/gradientSchema";
 import { placeIn, unitsOf } from "#/doc/gradients/gradientUnits";
 import {
+	bendNear,
 	bendOf,
 	endedAt,
 	flowedOn,
@@ -42,6 +43,8 @@ export type TBendPart = "place" | "reach" | "knob";
 
 /** How far a hand moves, in px, before it's more than a press. */
 const A_PRESS = 4;
+/** How near what was placed, in px, a press picks it: a finger covers more than a pointer. */
+const ON_ONE = 26;
 /** How near the middle of a drop, in px, a press is one on it. */
 const ON_A_DROP = 12;
 /** How many px across make a whole turn, and how many up make it twice as large. */
@@ -317,7 +320,13 @@ export const useHands = (hands: IHands) => {
 		) {
 			dropAt(held);
 		} else if (held?.isPress && held.part === "whole") {
-			onPick(null);
+			const { box, picked } = now.current;
+			const under = bendNear(
+				held.from,
+				placeOf(held.start),
+				ON_ONE / unitsOf(box.width, box.height),
+			);
+			onPick(under && under.id !== picked ? under.id : null);
 		}
 
 		press.current = null;

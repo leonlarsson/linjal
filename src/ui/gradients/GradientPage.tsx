@@ -168,6 +168,8 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	const [isAboutOpen, setIsAboutOpen] = useState(false);
 	const [isRefused, setIsRefused] = useState(false);
 	const [hasPulled, setHasPulled] = useState(gradient.bends.length > 0);
+	/** Whether one that was placed has been picked again, which someone who did once knows how to. */
+	const [hasPicked, setHasPicked] = useState(false);
 	const live = useRef<TLiveGradient | null>(null);
 	const main = useRef<HTMLElement>(null);
 	const stage = useRef<HTMLDivElement>(null);
@@ -180,7 +182,20 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	const pick = (id: string | null) => {
 		setPicked(id);
 		setHasPulled((has) => has || id !== null);
+		setHasPicked((has) => has || bends.some((bend) => bend.id === id));
 	};
+	const hintNow = () => {
+		if (picked === null && bends.length > 0 && !hasPicked && tool !== "drop" && tool !== "move") {
+			return isTouch ? "Tap one to change it" : "Click one to change it";
+		}
+
+		if (hasPulled || tool !== "pull") {
+			return null;
+		}
+
+		return isTouch ? "Drag to stretch, two fingers to turn" : "Drag to stretch";
+	};
+	const hint = hintNow();
 
 	const change = (next: TGradient) => {
 		// It would be changed out of sight, while the loop is at another.
@@ -271,7 +286,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	const redoKey = unlessTyping(redo);
 	const saveKey = () => {
 		if (saveGradient(gradient)) {
-			notify("Gradient saved", "It's under Saved, beside the ready-made ones.", "success");
+			notify("Gradient saved", "It's under Saved, beside the examples.", "success");
 		}
 	};
 	const hasDialog = useDialogInFront() !== null;
@@ -364,7 +379,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 					{isRefused ? (
 						<MessageInPlace
 							title="This browser can't draw gradients"
-							actions={<PageButton to="/gradients">Look at the ready-made ones</PageButton>}
+							actions={<PageButton to="/gradients">Look at the examples</PageButton>}
 						>
 							They're drawn by the graphics card, through WebGL 2, which is off or missing here.
 							Turn on hardware acceleration, or try another browser.
@@ -486,13 +501,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 												/>
 											</>
 										}
-										hint={
-											hasPulled || tool !== "pull"
-												? null
-												: isTouch
-													? "Drag to stretch, two fingers to turn"
-													: "Drag to stretch"
-										}
+										hint={hint}
 									/>
 								</>
 							)}
