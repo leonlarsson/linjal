@@ -1,13 +1,7 @@
+import { LIGHTNESS, SQUARED } from "./shaderParts";
+
 /** What two of the shaders look the drawn shape up with: how light a color is, and the shape at a place. */
-export const LOOKED_UP = `
-float sq(float x) {
-	return x * x;
-}
-
-float lightness(vec3 c) {
-	return dot(c, vec3(0.2126, 0.7152, 0.0722));
-}
-
+export const LOOKED_UP = `${SQUARED}${LIGHTNESS}
 /**
  * A place of the shape, or of the one it comes out of.
  * Its own share of it is beside its color, for one that opens up inside another.

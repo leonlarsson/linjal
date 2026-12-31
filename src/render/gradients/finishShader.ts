@@ -3,6 +3,7 @@ import { allInLoop } from "#/doc/gradients/gradientLoop";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 
 import { LOOKED_UP } from "./lookedUp";
+import { MIXED } from "./shaderParts";
 
 /** What a finish has in it that takes long, whether a gradient uses it or not. */
 export interface IFinishParts {
@@ -69,16 +70,7 @@ uniform float contrast;
 uniform float saturation;
 uniform vec2 hue;
 out vec4 color;
-${LOOKED_UP}
-uint mixed(uint x) {
-	x ^= x >> 16;
-	x *= 0x7feb352du;
-	x ^= x >> 15;
-	x *= 0x846ca68bu;
-	x ^= x >> 16;
-	return x;
-}
-
+${LOOKED_UP}${MIXED}
 float chance(ivec2 i, int layer) {
 	return float(mixed(uint(i.x) + mixed(uint(i.y) + mixed(uint(layer)))) >> 8) / 16777216.0;
 }
@@ -133,7 +125,7 @@ vec2 through(vec2 q, out float shade) {
 		float f = (fract(w.x / wide) - 0.5) * 2.0;
 		float bent = ribbed(f, flutes.x);
 		w.x += bent * wide * 1.9;
-		shade += flutes.x * (0.2 * f * abs(f) + 0.32 * exp(-pow((f + 0.62) / 0.14, 2.0)) - 0.22 * pow(abs(f), 9.0));
+		shade += flutes.x * (0.2 * f * abs(f) + 0.32 * exp(-sq((f + 0.62) / 0.14)) - 0.22 * pow(abs(f), 9.0));
 		q = turnedBack(w, flutes.zw);
 	}
 
@@ -144,7 +136,7 @@ vec2 through(vec2 q, out float shade) {
 		q *= (r + ribbed(f, rings.x) * wide * 1.9) / max(r, 0.0001);
 		vec2 way = q / max(length(q), 0.0001);
 		float side = dot(way, normalize(vec2(-0.5, 0.8)));
-		shade += rings.x * side * (0.22 * f + 0.3 * exp(-pow((f - 0.6) / 0.16, 2.0)));
+		shade += rings.x * side * (0.22 * f + 0.3 * exp(-sq((f - 0.6) / 0.16)));
 	}
 
 	return q;
