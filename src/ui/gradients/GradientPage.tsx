@@ -420,18 +420,20 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 								/>
 							) : (
 								<>
-									<LoopStrip
-										gradient={gradient}
-										onChange={change}
-										onTurn={(picture) => {
-											setIsPlaying(false);
-											goOnFrom({ ...now, picture });
-										}}
-										onVary={() => {
-											setIsPlaying(false);
-											setShowsVariations(true);
-										}}
-									/>
+									<div className={styles.loop} data-single={isAlone || undefined}>
+										<LoopStrip
+											gradient={gradient}
+											onChange={change}
+											onTurn={(picture) => {
+												setIsPlaying(false);
+												goOnFrom({ ...now, picture });
+											}}
+											onVary={() => {
+												setIsPlaying(false);
+												setShowsVariations(true);
+											}}
+										/>
+									</div>
 
 									<ToolBar
 										tool={tool}

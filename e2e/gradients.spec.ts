@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "./editor";
 
@@ -148,6 +148,46 @@ test("changing one of a loop while it plays goes to that one, to see what's chan
 	await page.getByRole("textbox", { name: "Contrast" }).fill("20");
 	await page.keyboard.press("Enter");
 	await expect(pause).toHaveCount(0);
+});
+
+test("what's open on a phone covers nothing else, and leaves the picture in sight", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 667 });
+	await page.goto("/gradients/editor#dahlia");
+	const boxOf = async (locator: Locator) => {
+		const box = await locator.boundingBox();
+
+		return { top: box?.y ?? 0, bottom: (box?.y ?? 0) + (box?.height ?? 0) };
+	};
+	const bar = page.getByRole("region", { name: "Gradient" });
+	const tab = (name: string) => bar.getByRole("button", { name, exact: true });
+	const { top } = await boxOf(tab("Pattern"));
+
+	for (const [name, tiles, settings] of [
+		["Effects", "Effects", "Lamp"],
+		["Pattern", "Patterns", "Pattern"],
+	]) {
+		await tab(name).click();
+		const tile = page.getByRole("group", { name: tiles }).getByRole("button").nth(1);
+		await tile.click();
+		await expect(tile).toBeInViewport({ ratio: 0.9 });
+		const [shelf, set, title, tabs] = await Promise.all(
+			[
+				page.locator("#gradient-shelf"),
+				page.getByRole("group", { name: settings, exact: true }).locator(".."),
+				bar.getByRole("button", { name: "Dahlia" }),
+				tab(name),
+			].map(boxOf),
+		);
+		expect(title.bottom).toBeLessThanOrEqual(shelf.top);
+		expect(set.top).toBeGreaterThan(shelf.top);
+		expect(set.bottom).toBeLessThanOrEqual(shelf.bottom);
+		expect(shelf.bottom).toBeLessThanOrEqual(tabs.top);
+		// What was pressed is still under the finger, and a third of the screen is the picture's.
+		expect(tabs.top).toBe(top);
+		expect(title.top).toBeGreaterThan(667 / 3);
+	}
 });
 
 test("the colors of a mesh are put where they're wanted, and a picture becomes one", async ({
