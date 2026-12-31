@@ -101,6 +101,31 @@ test("a loop goes through several gradients, and any of them can be taken in han
 	await expect.poll(async () => (await kept(page))?.others ?? []).toHaveLength(0);
 });
 
+test("a gradient is seen through a pattern, which goes to Patterns and back", async ({ page }) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	await page.getByRole("button", { name: "Pattern", exact: true }).click();
+	await page.getByRole("button", { name: "Hexagons" }).click();
+	await expect.poll(async () => (await kept(page))?.effects?.[0]?.pattern).toBe("hexagons");
+
+	await page.getByRole("button", { name: "Open in Patterns" }).click();
+	await expect(page).toHaveURL(/patterns\/generator/);
+	await expect(page.getByRole("button", { name: "Remix" })).toBeVisible();
+	await expect(page.getByRole("button", { name: /Hexagons/ }).first()).toBeVisible();
+
+	await page.getByRole("button", { name: "More", exact: true }).click();
+	await page.getByRole("menuitem", { name: /Open in Gradients/ }).click();
+	await expect(page).toHaveURL(/gradients\/editor/);
+	// Its own pattern now, as a link, and the first of those to choose from.
+	await expect
+		.poll(async () => (await kept(page))?.effects?.[0]?.pattern.length ?? 0)
+		.toBeGreaterThan(100);
+	await page.getByRole("button", { name: "Pattern", exact: true }).click();
+	await expect(page.getByRole("button", { name: "Your pattern" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+});
+
 test("a gradient is exported at the size and quality that's chosen", async ({ page }) => {
 	await page.goto("/gradients/editor#lilac-hills");
 	await page.getByRole("button", { name: "Export", exact: true }).click();

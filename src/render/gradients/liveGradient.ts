@@ -7,6 +7,7 @@ import { isSmallDevice } from "../workers/smallDevice";
 
 import { createGradientEngine } from "./engine";
 import { createLiveBends } from "./liveBends";
+import { bringPatternMaps } from "./patternMaps";
 
 /** The settings that glide to where they're set. */
 const GLIDING = [
@@ -74,6 +75,8 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 	let wasMoving = true;
 	/** How many looks were taken at the picture as it is, since it came to rest. */
 	let looked = 0;
+	/** Whether the map of its pattern is on its way; one at a time, so a drag asks only for the latest. */
+	let isWaiting = false;
 	const onDrawn = new Set<() => void>();
 
 	const glide = (by: number) => {
@@ -160,11 +163,22 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			looked = 0;
 		}
 
+		const [width, height] = [size.width * pixels, size.height * pixels].map(Math.round);
+		const coming = isWaiting ? null : bringPatternMaps(target, { width, height });
+
+		if (coming) {
+			isWaiting = true;
+			void coming.then(() => {
+				isWaiting = false;
+				start();
+			});
+		}
+
 		const isDrawn = engine.draw(
 			{ ...(shown ?? target), bends: bends.now() },
 			{
-				width: size.width * pixels,
-				height: size.height * pixels,
+				width,
+				height,
 				time,
 				fineness: isMoving ? fineness : 1,
 				hasLooked: looked,

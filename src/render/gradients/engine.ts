@@ -4,10 +4,12 @@ import { RAMP_LENGTH, rampOf } from "#/doc/gradients/gradientRamp";
 import type { TGradient, TGradientShape } from "#/doc/gradients/gradientSchema";
 import { unitsOf } from "#/doc/gradients/gradientUnits";
 import { lerp, TAU } from "#/lib/math";
+import type { ISize } from "#/lib/size";
 
 import { BEND } from "./bendShader";
 import { FINISH } from "./finishShader";
 import { createLattice, LATTICE_SIDE } from "./lattice";
+import { createPatternCells } from "./patternCells";
 import { shaderOf } from "./shapes";
 import { COVER } from "./shapes/common";
 import { finishUniformsOf, isGlowing, shapeUniformsOf, type TUniforms } from "./uniforms";
@@ -176,6 +178,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			kind,
 			programs: new Map<TPart, IProgram>(),
 			ramp: textureOf(gl.LINEAR, gl.CLAMP_TO_EDGE),
+			cells: createPatternCells(gl, () => textureOf(gl.LINEAR, gl.CLAMP_TO_EDGE)),
 			lattice: textureOf(gl.NEAREST, gl.REPEAT),
 			scene: { texture: textureOf(gl.LINEAR, gl.MIRRORED_REPEAT), size: "" },
 			/** The one a loop is leaving, while it goes from one gradient to the next. */
@@ -441,11 +444,17 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			}
 		}
 
+		gl.activeTexture(gl.TEXTURE6);
+		const cellsSize = partsNow().cells.bind(gradient, { width, height });
 		gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 		gl.viewport(0, 0, width, height);
 		use(gl, program);
 		tell(places, {
 			...finishUniformsOf(gradient),
+			...(cellsSize
+				? { cellsSize: { by: 2, values: [cellsSize.width, cellsSize.height] } }
+				: { pattern: { by: 4, values: [0, 0, 1, 0] } }),
+			cells: { by: "whole", values: [6] },
 			scene: { by: "whole", values: [2] },
 			ramp: { by: "whole", values: [0] },
 			before: { by: "whole", values: [3] },
@@ -555,6 +564,12 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			}
 		},
 		isLost: () => gl.isContextLost(),
+		/** Puts the map of the pattern over a gradient on the card, so a film never waits for one. */
+		holdPattern: (gradient: TGradient, size: ISize) => {
+			if (!gl.isContextLost()) {
+				partsNow().cells.bind(gradient, size);
+			}
+		},
 		/** Gives back what the card holds for it. */
 		close: () => {
 			canvas.removeEventListener("webglcontextlost", onLost);

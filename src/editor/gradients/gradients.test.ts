@@ -8,10 +8,11 @@ import {
 	STEP_NUMBERS,
 	stepsUpTo,
 } from "#/doc/gradients/gradientBends";
-import { momentAt, stepsAt } from "#/doc/gradients/gradientLoop";
+import { gradientBetween, momentAt, stepsAt } from "#/doc/gradients/gradientLoop";
 import { rampPixels } from "#/doc/gradients/gradientRamp";
 import { GRADIENT_SHAPES, GradientSchema, MOST_BENDS } from "#/doc/gradients/gradientSchema";
 import { GRADIENT_SHAPE_LIST } from "#/doc/gradients/gradientShapes";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { EXAMPLE_GRADIENT } from "#/lib/agentGuide";
 
 import {
@@ -25,11 +26,15 @@ import {
 	withBend,
 	withoutBend,
 } from "./bends";
+import { effectIn, withEffect, withoutEffect } from "./effects";
+import { seenThrough } from "./gradientBrought";
 import { GRADIENT_LINK_VERSION, gradientFromLink, gradientToLink } from "./gradientLink";
+import { GRADIENT_PATTERNS } from "./gradientPatterns";
 import { canLoseColor, turnedRound, withColorAt, withoutColor } from "./gradientStops";
 import { anotherGradient, rearranged, recolored } from "./gradientThrows";
 import { HERO_GRADIENTS } from "./heroGradients";
 import { inPlaceOf, loopThrough, rowOf, withAnother, withInHand, withoutInHand } from "./loop";
+import { broughtFrom, patternInColorsOf, patternSettingsOf } from "./patternOfGradient";
 import { nameOfGradient, READY_GRADIENTS, readyAsItCame, readyIn } from "./readyGradients";
 import { READY_LOOPS } from "./readyLoops";
 
@@ -285,5 +290,39 @@ describe("a loop through several gradients", () => {
 
 		const ids = [...READY_GRADIENTS, ...READY_LOOPS].map(({ id }) => id);
 		expect(new Set(ids).size).toBe(ids.length);
+	});
+});
+
+describe("a gradient through a pattern", () => {
+	const honeycomb = withEffect(silk, "pattern", { pattern: "hexagons" });
+
+	it("offers patterns by the names they have in Patterns", () => {
+		for (const { id, name } of GRADIENT_PATTERNS) {
+			expect(patternKindOf(id).name).toBe(name);
+			expect(patternSettingsOf(id, silk)?.kind).toBe(id);
+		}
+	});
+
+	it("goes to Patterns in its colors and comes back in them, as large as it was", () => {
+		const picture = patternInColorsOf(honeycomb);
+		expect(picture.settings.kind).toBe("hexagons");
+		expect(picture.settings.colors[0]).toBe(silk.colors[0].color);
+		const back = seenThrough(silk, broughtFrom(picture));
+		const effect = effectIn(back, "pattern");
+		expect(patternSettingsOf(effect?.pattern ?? "", back)).toEqual(picture.settings);
+		expect(back).toMatchObject({ width: picture.width, height: picture.height });
+		expect(gradientFromLink(gradientToLink(back))).toEqual(back);
+		const again = patternInColorsOf(back);
+		expect([again.width, again.height]).toEqual([picture.width, picture.height]);
+	});
+
+	it("lets one pattern go before another comes, on the way round a loop", () => {
+		const other = withEffect(silk, "pattern", { pattern: "arches" });
+		const seen = [0.25, 0.5, 0.75].map((by) =>
+			effectIn(gradientBetween(honeycomb, other, by), "pattern"),
+		);
+		expect(seen.map((effect) => effect?.pattern)).toEqual(["hexagons", "arches", "arches"]);
+		expect(seen[1]?.amount).toBe(0);
+		expect(withoutEffect(honeycomb, "pattern")).toEqual(silk);
 	});
 });

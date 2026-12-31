@@ -95,10 +95,14 @@ export const useMakingGradient = (gradient: TGradient, time: number, onClose: ()
 			);
 		},
 		savePage: (options: IWebOptions) =>
-			save(async () => gradientWebPage(gradient, name, options), "html"),
+			save(() => gradientWebPage(gradient, name, options), "html"),
 		copyCode: async (options: IWebOptions) => {
 			try {
-				await navigator.clipboard.writeText(gradientCode(gradient, options));
+				// Given as a promise, or Safari takes the click for spent by the time it's made.
+				const code = gradientCode(gradient, options).then(
+					(text) => new Blob([text], { type: "text/plain" }),
+				);
+				await navigator.clipboard.write([new ClipboardItem({ "text/plain": code })]);
 				markDone();
 			} catch {
 				notify("Couldn't copy the code", "Export the web page instead.", "error");

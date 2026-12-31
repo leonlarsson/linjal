@@ -8,6 +8,8 @@ import { GRADIENT_SHAPE_LIST, gradientShapeOf } from "#/doc/gradients/gradientSh
 import { clamp, lerp, round } from "#/lib/math";
 import { newSeed } from "#/lib/newSeed";
 
+import { withEffect } from "./effects";
+import { GRADIENT_PATTERNS } from "./gradientPatterns";
 import { marbledBy } from "./marbling";
 
 type TChance = () => number;
@@ -27,6 +29,8 @@ const chanceOf = (seed: number): TChance => {
 
 /** How often a new one was stirred or combed. */
 const MARBLED = 0.3;
+/** How often one that wasn't is seen through a pattern. */
+const PATTERNED = 0.2;
 
 const oneOf = <T>(all: readonly T[], chance: TChance) =>
 	all[Math.min(Math.floor(chance() * all.length), all.length - 1)];
@@ -108,7 +112,7 @@ export const anotherGradient = (
 				)
 			: [];
 
-	return GradientSchema.parse({
+	const made = GradientSchema.parse({
 		width,
 		height,
 		shape,
@@ -116,6 +120,14 @@ export const anotherGradient = (
 		bends,
 		rewind: bends.length > 0 ? 1 : 0,
 	});
+
+	return bends.length === 0 && chance() < PATTERNED
+		? withEffect(made, "pattern", {
+				pattern: oneOf(GRADIENT_PATTERNS, chance).id,
+				amount: round(lerp(0.25, 0.9, chance()), 2),
+				size: round(lerp(0.4, 0.8, chance()), 2),
+			})
+		: made;
 };
 
 /** The same colors in another shape, with what looks good on that. */

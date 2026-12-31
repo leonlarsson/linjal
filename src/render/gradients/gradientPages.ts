@@ -6,6 +6,7 @@ import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { BEND } from "./bendShader";
 import { FINISH } from "./finishShader";
 import { createLattice, LATTICE_SIDE } from "./lattice";
+import { packedPatternMap } from "./patternMaps";
 import { type IPlayedGradient, playPage } from "./playPage";
 import { shaderOf } from "./shapes";
 import { COVER } from "./shapes/common";
@@ -42,6 +43,9 @@ const wayTo = (from: TGradient, to: TGradient) => {
 	}));
 };
 
+/** How wide a picture a pattern on a web page is drawn finely enough for, in pixels. */
+const MAP_ALONG = 960;
+
 /** How far a visitor's cursor stirs a gradient on a web page, in the picture's own units. */
 const VISITOR_REACH = 0.36;
 
@@ -51,9 +55,10 @@ export interface IWebOptions {
 }
 
 /** A gradient as a canvas and a script that plays it there, to paste into any page. */
-export const gradientCode = (gradient: TGradient, { isStirred }: IWebOptions) => {
+export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptions) => {
 	const all = allInLoop(gradient);
 	const shapes = [...new Set(all.map(({ shape }) => shape))];
+	const maps = await Promise.all(all.map((one) => packedPatternMap(one, MAP_ALONG)));
 	const played: IPlayedGradient = {
 		cover: COVER,
 		bend: BEND,
@@ -67,6 +72,7 @@ export const gradientCode = (gradient: TGradient, { isStirred }: IWebOptions) =>
 		all: all.map((one, i) => ({
 			shape: shapes.indexOf(one.shape),
 			seed: one.seed,
+			map: maps[i],
 			ramp: Array.from(rampOf(one))
 				.filter((_, at) => at % 4 !== 3)
 				.map((value) => shortOf(value, 1e4)),
@@ -91,7 +97,7 @@ play(document.currentScript.previousElementSibling, gradient, latticeOf, stepsOf
 };
 
 /** A gradient as a web page of its own that plays it, with all it takes in the one file. */
-export const gradientWebPage = (gradient: TGradient, name: string, options: IWebOptions) => {
+export const gradientWebPage = async (gradient: TGradient, name: string, options: IWebOptions) => {
 	const page = `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
@@ -100,7 +106,7 @@ export const gradientWebPage = (gradient: TGradient, name: string, options: IWeb
 <style>
 	html, body { height: 100%; margin: 0; background: ${gradient.colors[0].color.slice(0, 7)}; }
 </style>
-${gradientCode(gradient, options)}
+${await gradientCode(gradient, options)}
 </html>
 `;
 

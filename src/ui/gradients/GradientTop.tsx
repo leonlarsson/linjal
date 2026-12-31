@@ -1,3 +1,5 @@
+import { useNavigate } from "@tanstack/react-router";
+
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { gradientToLink } from "#/editor/gradients/gradientLink";
 
@@ -27,6 +29,15 @@ export const GradientTop = ({
 	isEarly,
 }: IGradientTopProps) => {
 	const { copyAddress, isCopied } = useCopiedAddress();
+	const navigate = useNavigate();
+	const openInPatterns = async () => {
+		// All that makes patterns comes along with it, which gradients do without.
+		const [{ patternInColorsOf }, { generatorLinkTo }] = await Promise.all([
+			import("#/editor/gradients/patternOfGradient"),
+			import("../patterns/generatorLink"),
+		]);
+		void navigate(generatorLinkTo(patternInColorsOf(gradient)));
+	};
 
 	return (
 		<PatternBar
@@ -42,6 +53,11 @@ export const GradientTop = ({
 					),
 			}}
 			back={back && { ...back, about: "Puts the gradient back as the link you opened had it." }}
+			openIn={{
+				label: "Open in Patterns",
+				icon: "grid",
+				onClick: () => void openInPatterns(),
+			}}
 			exportMenu={(look) => <GradientExport gradient={gradient} timeNow={timeNow} {...look} />}
 			onAbout={onAbout}
 		/>

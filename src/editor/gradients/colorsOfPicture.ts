@@ -1,7 +1,7 @@
-import { spreadOut } from "#/doc/gradients/gradientColors";
+import { fromDarkToLight } from "#/doc/gradients/gradientColors";
 import type { TGradientColor } from "#/doc/gradients/gradientSchema";
 import { countColors, mainColors } from "#/doc/pixels/paint/fromPicture";
-import { hexOfRgb, lightnessOf } from "#/lib/color";
+import { hexOfRgb } from "#/lib/color";
 
 /** Enough of a picture to tell its colors by, in pixels each way. */
 const LOOKED_AT = 96;
@@ -27,10 +27,10 @@ export const colorsOfPicture = async (file: Blob): Promise<TGradientColor[] | nu
 	picture.close();
 	const pixels = context?.getImageData(0, 0, LOOKED_AT, LOOKED_AT).data;
 	const colors = pixels
-		? mainColors(countColors([pixels]), COLOR_COUNT)
-				.map(([red, green, blue]) => hexOfRgb([red, green, blue]))
-				.sort((one, other) => lightnessOf(one) - lightnessOf(other))
+		? mainColors(countColors([pixels]), COLOR_COUNT).map(([red, green, blue]) =>
+				hexOfRgb([red, green, blue]),
+			)
 		: [];
 
-	return colors.length >= 2 ? spreadOut(colors) : null;
+	return colors.length >= 2 ? fromDarkToLight(colors) : null;
 };

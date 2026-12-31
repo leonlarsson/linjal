@@ -12,6 +12,7 @@ import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { notifyUnreadableLink } from "#/editor/asking/toasts";
 import { onSlider, unlessTyping } from "#/editor/asking/typing";
 import { kindOf, type TGradientTool, withoutBend } from "#/editor/gradients/bends";
+import { gradientBrought, seenThrough } from "#/editor/gradients/gradientBrought";
 import {
 	changedBetweenGradients,
 	gradientPage,
@@ -79,6 +80,14 @@ const openingIn = (room: { width: number; height: number }) => {
 	const ready = readyInHash(window.location.hash);
 	const { inHand, isUnreadable } = openingGradient(ready ? "" : window.location.hash);
 	const first = readyIn(ready ?? READY_GRADIENTS[0], size);
+	const { pattern } = gradientBrought;
+
+	if (pattern) {
+		const gradient = seenThrough(inHand?.history.picture ?? first, pattern);
+		const history = inHand ? arrivedAt(inHand.history, gradient) : startHistory(gradient);
+
+		return { history, linked: null, isUnreadable, room };
+	}
 
 	if (inHand && ready) {
 		return { history: arrivedAt(inHand.history, first), linked: null, isUnreadable, room };
@@ -186,7 +195,10 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 		}
 	}, [windowSize.width, windowSize.height]);
 
-	useLayoutEffect(forgetHash, []);
+	useLayoutEffect(() => {
+		forgetHash();
+		gradientBrought.pattern = null;
+	}, []);
 	useEffect(() => {
 		gradientPage.linked = linked;
 		const keep = () =>

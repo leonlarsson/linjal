@@ -2,6 +2,7 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 
 import { gradientEffectOf } from "#/doc/gradients/gradientEffects";
 import { gradientShapeOf } from "#/doc/gradients/gradientShapes";
+import { effectIn } from "#/editor/gradients/effects";
 import { anotherGradient, rearranged, recolored } from "#/editor/gradients/gradientThrows";
 import { inPlaceOf } from "#/editor/gradients/loop";
 import { nameOfGradient } from "#/editor/gradients/readyGradients";
@@ -13,6 +14,7 @@ import { GradientSize } from "./GradientSize";
 import { ColorShelf } from "./shelves/ColorShelf";
 import { EffectShelf } from "./shelves/EffectShelf";
 import { LookShelf } from "./shelves/LookShelf";
+import { PatternShelf } from "./shelves/PatternShelf";
 import { ReadyShelf } from "./shelves/ReadyShelf";
 import { ShapeShelf } from "./shelves/ShapeShelf";
 import {
@@ -31,6 +33,7 @@ const SHELF_PARTS = {
 	colors: ColorShelf,
 	look: LookShelf,
 	effects: EffectShelf,
+	pattern: PatternShelf,
 };
 
 interface IGradientBarProps extends IGradientShelfProps {
@@ -60,7 +63,14 @@ export const GradientBar = ({
 	const Shelf = shelf && SHELF_PARTS[shelf];
 	const { name } = gradientShapeOf(gradient.shape);
 	const title = nameOfGradient(gradient);
-	const effects = gradient.effects.map(({ kind }) => gradientEffectOf(kind).name).join(", ");
+	const effects = gradient.effects
+		.filter(({ kind }) => kind !== "pattern")
+		.map(({ kind }) => gradientEffectOf(kind).name)
+		.join(", ");
+	const marks: Partial<Record<TGradientShelf, string>> = {
+		effects,
+		pattern: effectIn(gradient, "pattern") ? "On" : "",
+	};
 	const size = isStacked ? "xl" : "lg";
 	const iconOf = <T,>(icon: T) => (isTiny ? undefined : icon);
 
@@ -89,7 +99,7 @@ export const GradientBar = ({
 						variant={shelf === id ? "soft" : "ghost"}
 						icon={isStacked ? undefined : icon}
 						isCompact={!isStacked && isShort}
-						mark={id === "effects" && effects ? effects : null}
+						mark={marks[id] || null}
 						aria-expanded={shelf === id}
 						aria-controls={shelf === id ? GRADIENT_SHELF_ID : undefined}
 						onClick={() => toggle(id)}

@@ -98,6 +98,7 @@ export const GRADIENT_EFFECTS = [
 	"bands",
 	"dots",
 	"edges",
+	"pattern",
 ] as const;
 
 export type TGradientEffectKind = (typeof GRADIENT_EFFECTS)[number];
@@ -111,6 +112,12 @@ const GradientEffectSchema = z.object({
 	size: share(0.5),
 	/** In degrees. */
 	angle: z.number().min(-180).max(180).default(0),
+	/** The pattern whose cells it's seen through, as a pattern's link holds it. */
+	pattern: z
+		.string()
+		.regex(/^[\w-]*$/)
+		.max(20_000)
+		.default(""),
 });
 
 export type TGradientEffect = z.output<typeof GradientEffectSchema>;

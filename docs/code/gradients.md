@@ -69,6 +69,20 @@ Both shapes are drawn from that, and the lighter of them counts for more in each
 Another one taken in hand is no step of undo, and the picture flows there round the loop.
 Whatever changes the one in hand brings a loop that's paused halfway back to it.
 
+### Through a pattern
+
+Where: `render/gradients/patternMap.ts`, `editor/gradients/patternOfGradient.ts`.
+
+A gradient can be seen through any pattern, each cell of it a piece of cut glass.
+It's an effect (`pattern`), which holds one of `GRADIENT_PATTERNS` by its kind, or someone's own as its whole link.
+
+The pattern's display list is drawn as a map for the finishing shader: every cell in the color that says where its middle is and how light it is, and its lines under that.
+A pixel halfway between two cells would say a place that's neither's, so the map's edges are hard (`sharpen()`), and the shader looks at an edge four times instead.
+Maps are drawn in the patterns' worker and kept (`patternMaps.ts`): the picture goes on with the one it has until the next is there, so nothing waits as its size is dragged.
+
+Open in Patterns takes the pattern along in the gradient's colors, and Open in Gradients brings one back in its own.
+What makes patterns is large, so the gradient editor loads it only then.
+
 ### Another shape
 
 1. Add its id at the end of `GRADIENT_SHAPES`, and its entry to `GRADIENT_SHAPE_LIST`.

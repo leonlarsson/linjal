@@ -1,4 +1,6 @@
-import type { TGradientColor } from "./gradientSchema";
+import { lightnessOf } from "#/lib/color";
+
+import { MOST_COLORS, type TGradientColor } from "./gradientSchema";
 
 interface IGradientPalette {
 	id: string;
@@ -66,3 +68,12 @@ export const spreadOut = (colors: string[]): TGradientColor[] =>
 		color,
 		at: Math.round((i / Math.max(colors.length - 1, 1)) * 1000) / 1000,
 	}));
+
+/** Colors in no order as a gradient's: from the darkest to the lightest, and at least two. */
+export const fromDarkToLight = (colors: string[]): TGradientColor[] => {
+	const all = [...new Set(colors)]
+		.sort((one, other) => lightnessOf(one) - lightnessOf(other))
+		.slice(0, MOST_COLORS);
+
+	return spreadOut(all.length > 1 ? all : ["#0b0b10", ...all]);
+};

@@ -1,3 +1,4 @@
+import { allInLoop } from "#/doc/gradients/gradientLoop";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { newDoc } from "#/doc/makers";
 import type { ISize } from "#/lib/size";
@@ -17,6 +18,7 @@ import type { TVideoQuality } from "../exports/formats";
 
 import { createGradientEngine } from "./engine";
 import { gradientStudio } from "./gradientStudio";
+import { bringPatternMaps } from "./patternMaps";
 
 /** The most pixels a browser draws in WebGL, which is 8K: 7680 × 4320. */
 const MOST_PIXELS = 7680 * 4320;
@@ -47,6 +49,8 @@ export const gradientPng = async (gradient: TGradient, scale: number, time = 0) 
 	const kept = document.createElement("canvas");
 	kept.width = width;
 	kept.height = height;
+
+	await bringPatternMaps(gradient, { width, height });
 
 	// A card that gives up on the finest gets another go, with less to do.
 	for (const looks of [PICTURE_LOOKS, 1]) {
@@ -147,6 +151,17 @@ export const gradientLoop = async (
 		},
 		close: () => engine.close(),
 	};
+
+	// One after another: all of a large loop's at once would be a lot to keep.
+	for (const one of allInLoop(gradient)) {
+		const size = {
+			width: Math.round(width * wanted.scale),
+			height: Math.round(height * wanted.scale),
+		};
+		await bringPatternMaps(one.others.length > 0 ? { ...one, others: [] } : one, size);
+		engine.holdPattern(one, size);
+	}
+
 	const options = { format, time: 0, signal, ...wanted };
 	const span = { start: 0, end: loopSeconds };
 

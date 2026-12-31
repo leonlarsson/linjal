@@ -2,6 +2,7 @@ import type { stepsUpTo } from "#/doc/gradients/gradientBends";
 import type { alongLoop } from "#/doc/gradients/gradientLoop";
 
 import type { createLattice } from "./lattice";
+import type { IPackedMap } from "./patternMaps";
 import type { TUniforms } from "./uniforms";
 
 /** One gradient of those a page plays. */
@@ -9,6 +10,8 @@ interface IPlayedOne {
 	/** Which of the shapes' shaders it's drawn by. */
 	shape: number;
 	seed: number;
+	/** The map of the pattern it's seen through. */
+	map: IPackedMap | null;
 	/** Its colors from dark to light, three numbers each. */
 	ramp: number[];
 	/** All that was done to it, by `bendSteps()`; none where nothing was. */
@@ -110,6 +113,29 @@ export const playPage = (
 		}
 	};
 	const [finish, bend, ...shapes] = programs;
+	/** The size of each one's pattern, once it's there. */
+	const mapSizes = played.all.map(() => [0, 0]);
+	/** From which texture on the patterns are. */
+	const firstMap = 6;
+
+	played.all.forEach(async ({ map }, i) => {
+		if (!map) {
+			return;
+		}
+
+		const { packed, width, height } = map;
+		const small = new Blob([Uint8Array.from(atob(packed), (letter) => letter.charCodeAt(0))]);
+		const whole = small.stream().pipeThrough(new DecompressionStream("deflate"));
+		const colors = new Uint8Array(await new Response(whole).arrayBuffer());
+		gl.activeTexture(gl.TEXTURE0 + firstMap + i);
+		gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+		gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, width, height, 0, gl.RGB, gl.UNSIGNED_BYTE, colors);
+		mapSizes[i] = [width, height / 2];
+	});
 
 	for (const shape of shapes) {
 		use(shape);
@@ -372,8 +398,14 @@ export const playPage = (
 		gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 		gl.viewport(0, 0, width, height);
 		use(finish);
+		// The one that's leaving has its own till halfway, where the next one's comes.
+		const mapOf = !all[next].map || (far < 0.5 && all[which].map) ? which : next;
+		const isThere = mapSizes[mapOf][0] > 0;
 		tell(finish, {
 			...toldOf(which, far, "finish"),
+			...(isThere ? {} : { pattern: { by: 4 as const, values: [0, 0, 1, 0] } }),
+			cells: { by: "whole", values: [firstMap + mapOf] },
+			cellsSize: { by: 2, values: mapSizes[mapOf] },
 			...sizeOf(width, height),
 			arrived: { by: 1, values: [far > 0 ? far : 1] },
 		});

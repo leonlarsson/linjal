@@ -82,6 +82,13 @@ const effectsBetween = (from: TGradientEffect[], to: TGradientEffect[], by: numb
 	return [...from, ...to.filter((effect) => !isIn(from, effect))].map((effect) => {
 		const [a, b] = [isIn(from, effect), isIn(to, effect)];
 
+		// A pattern can't become another little by little: the one goes, and then the other comes.
+		if (a && b && a.kind === "pattern" && (a.pattern !== b.pattern || a.size !== b.size)) {
+			return by < 0.5
+				? { ...a, amount: a.amount * (1 - by * 2) }
+				: { ...b, amount: b.amount * (by * 2 - 1) };
+		}
+
 		return {
 			...effect,
 			amount: lerp(a?.amount ?? 0, b?.amount ?? 0, by),

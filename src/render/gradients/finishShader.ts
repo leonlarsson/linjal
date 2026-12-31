@@ -26,6 +26,10 @@ uniform vec4 prism;
 uniform vec4 bands;
 uniform vec4 dots;
 uniform vec4 edges;
+uniform vec4 pattern;
+/** A pattern's cells, and under them its lines (\`drawPatternMap()\`). */
+uniform sampler2D cells;
+uniform vec2 cellsSize;
 uniform float grain;
 uniform float exposure;
 uniform float contrast;
@@ -182,20 +186,9 @@ vec3 held(vec3 c) {
 	return mix(c, 0.75 + 0.25 * (1.0 - exp((0.75 - c) / 0.25)), vec3(greaterThan(c, vec3(0.75))));
 }
 
-void main() {
-	vec2 q = (gl_FragCoord.xy - 0.5 * whole) / unit;
-	vec2 place = q;
+/** What's seen at a place through the glass over it, but for a pattern's. */
+vec3 lit(vec2 q) {
 	float shade;
-	vec2 cell = vec2(0.0);
-	float wide = 1.0;
-
-	if (dots.x > 0.0) {
-		wide = mix(0.016, 0.1, dots.y * dots.y);
-		vec2 w = turned(q, dots.zw) / wide;
-		cell = fract(w) - 0.5;
-		q = turnedBack((floor(w) + 0.5) * wide, dots.zw);
-	}
-
 	q = through(q, shade);
 	vec3 c = vec3(0.0);
 
@@ -215,8 +208,71 @@ void main() {
 		c = seen(q);
 	}
 
-	c *= 1.0 + shade * 0.9;
-	c += max(shade, 0.0) * 0.05 * texture(ramp, vec2(0.998, 0.5)).rgb;
+	return c * (1.0 + shade * 0.9) + max(shade, 0.0) * 0.05 * texture(ramp, vec2(0.998, 0.5)).rgb;
+}
+
+/** Where a place on the picture is on the map of the pattern, which covers it whatever its shape. */
+vec2 onCells(vec2 q) {
+	return 0.5 + q * unit * vec2(1.0, -1.0) / (cellsSize * max(whole.x / cellsSize.x, whole.y / cellsSize.y));
+}
+
+/** The cell of the pattern at a place: where its middle is, and how light it is. */
+vec3 cellAt(vec2 q) {
+	return texelFetch(cells, ivec2(clamp(onCells(q), 0.0, 0.9999) * cellsSize), 0).rgb;
+}
+
+/** What's seen at a place through one cell of the pattern. */
+vec3 throughCell(vec2 q, vec3 one) {
+	if (one.b == 0.0) {
+		return lit(q);
+	}
+
+	vec2 middle = vec2(one.x - 0.5, 0.5 - one.y) * cellsSize * max(whole.x / cellsSize.x, whole.y / cellsSize.y) / unit;
+	// Half is one color a cell, and past that each turns what's behind it round, as cut glass does.
+	return lit(middle + (q - middle) * (1.0 - 2.0 * pattern.x)) * (1.0 + (one.b - 0.75) * smoothstep(0.0, 0.3, pattern.x));
+}
+
+/** What's seen through a pattern, its lines over it. An edge is looked at four times, so it's smooth. */
+vec3 throughPattern(vec2 q) {
+	vec2 offs[4] = vec2[4](vec2(-0.125, -0.375), vec2(0.375, -0.125), vec2(-0.375, 0.125), vec2(0.125, 0.375));
+	vec3 all[4];
+	vec2 line = vec2(0.0);
+	bool isEdge = false;
+
+	for (int i = 0; i < 4; i++) {
+		vec2 at = q + offs[i] / unit;
+		all[i] = cellAt(at);
+		isEdge = isEdge || all[i] != all[0];
+		vec2 there = clamp(onCells(at), 0.0, 1.0);
+		line += textureLod(cells, vec2(there.x, 0.5 + 0.5 * there.y), 0.0).rg * 0.25;
+	}
+
+	vec3 c = isEdge ? vec3(0.0) : throughCell(q, all[0]);
+
+	if (isEdge) {
+		for (int i = 0; i < 4; i++) {
+			c += throughCell(q + offs[i] / unit, all[i]) * 0.25;
+		}
+	}
+
+	vec3 inked = texture(ramp, vec2(mix(0.002, 0.998, line.y / max(line.x, 0.01)), 0.5)).rgb;
+	return mix(c, inked, line.x * smoothstep(0.0, 0.3, pattern.x));
+}
+
+void main() {
+	vec2 q = (gl_FragCoord.xy - 0.5 * whole) / unit;
+	vec2 place = q;
+	vec2 cell = vec2(0.0);
+	float wide = 1.0;
+
+	if (dots.x > 0.0) {
+		wide = mix(0.016, 0.1, dots.y * dots.y);
+		vec2 w = turned(q, dots.zw) / wide;
+		cell = fract(w) - 0.5;
+		q = turnedBack((floor(w) + 0.5) * wide, dots.zw);
+	}
+
+	vec3 c = pattern.x > 0.0 ? throughPattern(q) : lit(q);
 
 	if (halo.x > 0.0) {
 		float top = log2(max(whole.x, whole.y) * float(textureSize(scene, 0).x) / whole.x);

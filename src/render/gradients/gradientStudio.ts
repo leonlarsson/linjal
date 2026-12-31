@@ -2,6 +2,7 @@ import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { keepOnHotReload } from "#/lib/hot";
 
 import { createGradientEngine, type TGradientEngine } from "./engine";
+import { bringPatternMaps } from "./patternMaps";
 
 const studio = keepOnHotReload("gradientStudio", () => ({
 	engine: null as TGradientEngine | null,
@@ -49,14 +50,30 @@ export const drawSmall = (canvas: HTMLCanvasElement, gradient: TGradient, onDraw
 			onDrawn?.();
 		}
 	};
-	studio.waiting.push(draw);
+	let isOff = false;
+	const wait = () => {
+		if (isOff) {
+			return;
+		}
 
-	if (!studio.isBusy) {
-		studio.isBusy = true;
-		requestAnimationFrame(work);
+		studio.waiting.push(draw);
+
+		if (!studio.isBusy) {
+			studio.isBusy = true;
+			requestAnimationFrame(work);
+		}
+	};
+
+	const coming = bringPatternMaps(gradient, canvas);
+
+	if (coming) {
+		void coming.then(wait);
+	} else {
+		wait();
 	}
 
 	return () => {
+		isOff = true;
 		studio.waiting = studio.waiting.filter((one) => one !== draw);
 	};
 };

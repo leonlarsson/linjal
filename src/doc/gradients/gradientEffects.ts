@@ -15,6 +15,14 @@ interface IGradientEffectKind {
 
 export const GRADIENT_EFFECT_LIST: IGradientEffectKind[] = [
 	{
+		id: "pattern",
+		name: "Pattern",
+		line: "Seen through a pattern, each cell of it a piece of cut glass",
+		amount: "Strength",
+		size: "Size",
+		starts: { amount: 0.7, size: 0.5 },
+	},
+	{
 		id: "flutes",
 		name: "Fluted glass",
 		line: "Seen through ribs of glass",

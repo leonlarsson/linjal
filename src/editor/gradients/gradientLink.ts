@@ -1,7 +1,7 @@
 import { GradientSchema, type TGradient } from "#/doc/gradients/gradientSchema";
 import { isRecord } from "#/lib/isRecord";
 
-import { heldOfLink, heldToLink } from "../patterns/patternLink";
+import { heldOfLink, heldToLink } from "../patterns/heldLink";
 
 /**
  * Which version of gradients a link was made for, written into every link as `v`.

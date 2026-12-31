@@ -51,8 +51,40 @@
 				"toY": -0.12,
 				"reach": 0.51
 			},
-			{ "id": "b3", "kind": "comb", "x": 0.32, "y": 0.27, "toX": 0.23, "toY": -0.02, "reach": 0.51 }
+			{
+				"id": "b3",
+				"kind": "comb",
+				"x": 0.32,
+				"y": 0.27,
+				"toX": 0.23,
+				"toY": -0.02,
+				"reach": 0.51
+			}
 		]
+	},
+	{
+		"id": "model-village",
+		"name": "Model village",
+		"shape": "bubbles",
+		"seed": 657914,
+		"size": 0.91,
+		"turn": 5,
+		"softness": 0.12,
+		"folds": 0.16,
+		"detail": 0.71,
+		"light": 0.8,
+		"film": 0.92,
+		"grain": 0.01,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.7,
+				"size": 0.6,
+				"pattern": "isometricCity"
+			}
+		],
+		"colors": ["#13243a 0", "#35608a 0.2", "#9cc7dd 0.4", "#f7dcb4 0.6", "#f7a97c 0.8", "#e0715c 1"]
 	},
 	{
 		"id": "low-orbit",
@@ -354,6 +386,29 @@
 		]
 	},
 	{
+		"id": "brain-coral",
+		"name": "Brain coral",
+		"shape": "pool",
+		"seed": 424250,
+		"size": 1.44,
+		"turn": 69,
+		"softness": 0.22,
+		"folds": 0.55,
+		"detail": 0.81,
+		"light": 0.78,
+		"grain": 0.18,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.85,
+				"size": 0.4,
+				"pattern": "coral"
+			}
+		],
+		"colors": ["#03030a 0", "#14194d 0.2", "#3f37c9 0.4", "#e0479e 0.6", "#ff9e7a 0.8", "#fff0dc 1"]
+	},
+	{
 		"id": "dahlia",
 		"name": "Dahlia",
 		"shape": "petals",
@@ -380,6 +435,29 @@
 		"light": 0.61,
 		"grain": 0.15,
 		"colors": ["#0a3d52 0", "#0f8a8d 0.2", "#4cc9a4 0.4", "#f9d56e 0.6", "#ff9a5c 0.8", "#ff5d73 1"]
+	},
+	{
+		"id": "artichoke",
+		"name": "Artichoke",
+		"shape": "petals",
+		"seed": 235994,
+		"size": 1.52,
+		"turn": 75,
+		"softness": 0.46,
+		"folds": 0.85,
+		"detail": 0.45,
+		"light": 0.66,
+		"grain": 0.1,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.45,
+				"size": 0.5,
+				"pattern": "scales"
+			}
+		],
+		"colors": ["#10303a 0", "#1f5f63 0.2", "#4b9b8a 0.4", "#9fcfa9 0.6", "#e3e8bd 0.8", "#fffbe6 1"]
 	},
 	{
 		"id": "peacock",
@@ -684,6 +762,29 @@
 		]
 	},
 	{
+		"id": "night-train",
+		"name": "Night train",
+		"shape": "ember",
+		"seed": 568491,
+		"size": 0.97,
+		"turn": 145,
+		"softness": 0.33,
+		"folds": 0.53,
+		"detail": 0.57,
+		"light": 0.46,
+		"grain": 0.19,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.85,
+				"size": 0.75,
+				"pattern": "stripes"
+			}
+		],
+		"colors": ["#03030a 0", "#14194d 0.2", "#3f37c9 0.4", "#e0479e 0.6", "#ff9e7a 0.8", "#fff0dc 1"]
+	},
+	{
 		"id": "lilac-hills",
 		"name": "Lilac hills",
 		"shape": "haze",
@@ -705,6 +806,29 @@
 		"softness": 0.25,
 		"grain": 0.08,
 		"colors": ["#07080c 0", "#2a2f3d 0.25", "#7d879c 0.5", "#c9d2e2 0.75", "#ffffff 1"]
+	},
+	{
+		"id": "anemone",
+		"name": "Anemone",
+		"shape": "petals",
+		"seed": 440264,
+		"size": 1.14,
+		"turn": 134,
+		"softness": 0.19,
+		"folds": 0.59,
+		"detail": 0.8,
+		"light": 0.4,
+		"grain": 0.12,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.5,
+				"size": 0.7,
+				"pattern": "coral"
+			}
+		],
+		"colors": ["#08020a 0", "#3d0a45 0.2", "#9c1d7d 0.4", "#ec4a9b 0.6", "#ffa3c7 0.8", "#fff0f6 1"]
 	},
 	{
 		"id": "postcard",
@@ -1020,6 +1144,29 @@
 		]
 	},
 	{
+		"id": "trampoline",
+		"name": "Trampoline",
+		"shape": "beams",
+		"seed": 271570,
+		"size": 1.32,
+		"turn": -179,
+		"softness": 0.5,
+		"folds": 0.16,
+		"detail": 0.64,
+		"light": 0.43,
+		"grain": 0.08,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.8,
+				"size": 0.5,
+				"pattern": "opArt"
+			}
+		],
+		"colors": ["#03020c 0", "#1b0f7a 0.2", "#4326ff 0.4", "#0fb5ff 0.6", "#7dffe0 0.8", "#f7fffd 1"]
+	},
+	{
 		"id": "pinwheel",
 		"name": "Pinwheel",
 		"shape": "petals",
@@ -1081,6 +1228,29 @@
 		"colors": ["#02060d 0", "#0a2947 0.2", "#11676b 0.4", "#29cf8f 0.6", "#b9ffbd 0.8", "#f6fff2 1"]
 	},
 	{
+		"id": "night-shift",
+		"name": "Night shift",
+		"shape": "ink",
+		"seed": 968180,
+		"size": 0.94,
+		"turn": 82,
+		"softness": 0.87,
+		"folds": 0.72,
+		"detail": 0.25,
+		"light": 0.32,
+		"grain": 0.17,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.4,
+				"size": 0.5,
+				"pattern": "isometricCity"
+			}
+		],
+		"colors": ["#03030a 0", "#3f37c9 0.333", "#ff9e7a 0.667", "#fff0dc 1"]
+	},
+	{
 		"id": "fiber-optic",
 		"name": "Fiber optic",
 		"shape": "strands",
@@ -1106,6 +1276,29 @@
 		"light": 0.54,
 		"grain": 0.16,
 		"colors": ["#03030a 0", "#3f37c9 0.333", "#ff9e7a 0.667", "#fff0dc 1"]
+	},
+	{
+		"id": "picnic",
+		"name": "Picnic",
+		"shape": "shore",
+		"seed": 134327,
+		"size": 1.04,
+		"turn": 5,
+		"softness": 0.57,
+		"folds": 0.56,
+		"detail": 0.57,
+		"light": 0.34,
+		"grain": 0.13,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.7,
+				"size": 0.7,
+				"pattern": "arches"
+			}
+		],
+		"colors": ["#1c3b2f 0", "#3f7d5a 0.2", "#8fbf83 0.4", "#dfe3a4 0.6", "#f6c9a0 0.8", "#e98a7d 1"]
 	},
 	{
 		"id": "endpaper",
@@ -1215,7 +1408,15 @@
 				"reach": 0.3,
 				"tone": 0.667
 			},
-			{ "id": "b7", "kind": "drop", "x": 1.54, "y": 0.29, "toX": 1.54, "toY": 0.29, "reach": 0.18 },
+			{
+				"id": "b7",
+				"kind": "drop",
+				"x": 1.54,
+				"y": 0.29,
+				"toX": 1.54,
+				"toY": 0.29,
+				"reach": 0.18
+			},
 			{
 				"id": "b8",
 				"kind": "drop",
@@ -1367,13 +1568,44 @@
 		]
 	},
 	{
+		"id": "mermaid",
+		"name": "Mermaid",
+		"shape": "ember",
+		"seed": 897009,
+		"size": 0.92,
+		"turn": -70,
+		"softness": 0.79,
+		"folds": 0.38,
+		"detail": 0.15,
+		"light": 0.5,
+		"grain": 0.21,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.9,
+				"size": 0.45,
+				"pattern": "scales"
+			}
+		],
+		"colors": ["#03020c 0", "#1b0f7a 0.2", "#4326ff 0.4", "#0fb5ff 0.6", "#7dffe0 0.8", "#f7fffd 1"]
+	},
+	{
 		"id": "fluted-dusk",
 		"name": "Fluted dusk",
 		"shape": "fade",
 		"seed": 9,
 		"turn": 28,
 		"folds": 0.8,
-		"effects": [{ "id": "e1", "kind": "flutes", "amount": 0.7, "size": 0.45, "angle": 0 }],
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "flutes",
+				"amount": 0.7,
+				"size": 0.45,
+				"angle": 0
+			}
+		],
 		"grain": 0.12,
 		"colors": ["#2a1240 0", "#7d2468 0.2", "#d5476f 0.4", "#ff7f5c 0.6", "#ffc48a 0.8", "#ffe9d2 1"]
 	},
@@ -1391,6 +1623,28 @@
 		"film": 0.6,
 		"grain": 0.1,
 		"colors": ["#02060d 0", "#0a2947 0.2", "#11676b 0.4", "#29cf8f 0.6", "#b9ffbd 0.8", "#f6fff2 1"]
+	},
+	{
+		"id": "barley-sugar",
+		"name": "Barley sugar",
+		"shape": "beams",
+		"seed": 491457,
+		"size": 0.97,
+		"turn": 97,
+		"softness": 0.26,
+		"folds": 0.34,
+		"detail": 0.86,
+		"light": 0.82,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.4,
+				"size": 0.8,
+				"pattern": "penrose"
+			}
+		],
+		"colors": ["#040203 0", "#9b1430 0.333", "#ffb347 0.667", "#fff2c9 1"]
 	},
 	{
 		"id": "nautilus",
@@ -1483,6 +1737,29 @@
 		]
 	},
 	{
+		"id": "zebra-fish",
+		"name": "Zebra fish",
+		"shape": "pleats",
+		"seed": 427822,
+		"size": 1.3,
+		"turn": -36,
+		"softness": 0.7,
+		"folds": 0.86,
+		"detail": 0.22,
+		"light": 0.72,
+		"grain": 0.12,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.55,
+				"size": 0.6,
+				"pattern": "turing"
+			}
+		],
+		"colors": ["#13243a 0", "#9cc7dd 0.333", "#f7a97c 0.667", "#e0715c 1"]
+	},
+	{
 		"id": "cherry-pie",
 		"name": "Cherry pie",
 		"shape": "pleats",
@@ -1513,7 +1790,15 @@
 				"toY": -0.19,
 				"reach": 0.36
 			},
-			{ "id": "b2", "kind": "drop", "x": 1.21, "y": 0.9, "toX": 1.21, "toY": 0.9, "reach": 0.35 },
+			{
+				"id": "b2",
+				"kind": "drop",
+				"x": 1.21,
+				"y": 0.9,
+				"toX": 1.21,
+				"toY": 0.9,
+				"reach": 0.35
+			},
 			{
 				"id": "b3",
 				"kind": "drop",
@@ -1544,7 +1829,15 @@
 				"reach": 0.38,
 				"tone": 0.8
 			},
-			{ "id": "b6", "kind": "drop", "x": 1.55, "y": 0.84, "toX": 1.55, "toY": 0.84, "reach": 0.33 },
+			{
+				"id": "b6",
+				"kind": "drop",
+				"x": 1.55,
+				"y": 0.84,
+				"toX": 1.55,
+				"toY": 0.84,
+				"reach": 0.33
+			},
 			{
 				"id": "b7",
 				"kind": "drop",
@@ -1791,6 +2084,29 @@
 		"colors": ["#5a2bd1 0", "#f06bd0 0.333", "#ffd0c2 0.667", "#fff2dc 1"]
 	},
 	{
+		"id": "canyon-road",
+		"name": "Canyon road",
+		"shape": "shell",
+		"seed": 473487,
+		"size": 1.26,
+		"turn": -42,
+		"softness": 0.23,
+		"folds": 0.37,
+		"detail": 0.68,
+		"light": 0.82,
+		"film": 0.6,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.4,
+				"size": 0.65,
+				"pattern": "peaks"
+			}
+		],
+		"colors": ["#0a0402 0", "#4a1b05 0.2", "#b5530c 0.4", "#f39a1f 0.6", "#ffd873 0.8", "#fff8e2 1"]
+	},
+	{
 		"id": "blue-flame",
 		"name": "Blue flame",
 		"shape": "ember",
@@ -1819,6 +2135,29 @@
 		"colors": ["#2a1240 0", "#d5476f 0.333", "#ffc48a 0.667", "#ffe9d2 1"]
 	},
 	{
+		"id": "broken-mirror",
+		"name": "Broken mirror",
+		"shape": "mercury",
+		"seed": 964867,
+		"size": 1.32,
+		"turn": 54,
+		"softness": 0.35,
+		"folds": 0.57,
+		"detail": 0.44,
+		"light": 0.84,
+		"grain": 0.04,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.85,
+				"size": 0.75,
+				"pattern": "cells"
+			}
+		],
+		"colors": ["#050608 0", "#22262e 0.2", "#5b6472 0.4", "#a3adbb 0.6", "#dde3ea 0.8", "#ffffff 1"]
+	},
+	{
 		"id": "tiger-lily",
 		"name": "Tiger lily",
 		"shape": "haze",
@@ -1841,8 +2180,24 @@
 			"#f2ffd6 1"
 		],
 		"bends": [
-			{ "id": "b1", "kind": "comb", "x": -0.5, "y": 0.13, "toX": 0.12, "toY": 0.07, "reach": 0.29 },
-			{ "id": "b2", "kind": "comb", "x": 0.03, "y": -0.1, "toX": 0.08, "toY": 0.42, "reach": 0.35 }
+			{
+				"id": "b1",
+				"kind": "comb",
+				"x": -0.5,
+				"y": 0.13,
+				"toX": 0.12,
+				"toY": 0.07,
+				"reach": 0.29
+			},
+			{
+				"id": "b2",
+				"kind": "comb",
+				"x": 0.03,
+				"y": -0.1,
+				"toX": 0.08,
+				"toY": 0.42,
+				"reach": 0.35
+			}
 		]
 	},
 	{
@@ -1859,6 +2214,29 @@
 		"film": 0.6,
 		"grain": 0.1,
 		"colors": ["#1a1464 0", "#3d2ee0 0.2", "#ff2f7e 0.4", "#ff8b3d 0.6", "#ffe14d 0.8", "#f2ffd6 1"]
+	},
+	{
+		"id": "herbarium",
+		"name": "Herbarium",
+		"shape": "shell",
+		"seed": 33042,
+		"size": 1.08,
+		"turn": 128,
+		"softness": 0.23,
+		"folds": 0.39,
+		"detail": 0.43,
+		"light": 0.84,
+		"grain": 0.21,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.75,
+				"size": 0.5,
+				"pattern": "botanical"
+			}
+		],
+		"colors": ["#070606 0", "#2b2422 0.2", "#6e534a 0.4", "#c98f73 0.6", "#f2cdb4 0.8", "#fff6ee 1"]
 	},
 	{
 		"id": "green-viper",
@@ -2155,6 +2533,27 @@
 		"colors": ["#03030a 0", "#14194d 0.2", "#3f37c9 0.4", "#e0479e 0.6", "#ff9e7a 0.8", "#fff0dc 1"]
 	},
 	{
+		"id": "far-side",
+		"name": "Far side",
+		"shape": "silk",
+		"seed": 295129,
+		"size": 1.12,
+		"turn": -24,
+		"softness": 0.5,
+		"light": 0.56,
+		"grain": 0.22,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.55,
+				"size": 0.75,
+				"pattern": "ridgelines"
+			}
+		],
+		"colors": ["#03020c 0", "#1b0f7a 0.2", "#4326ff 0.4", "#0fb5ff 0.6", "#7dffe0 0.8", "#f7fffd 1"]
+	},
+	{
 		"id": "flamenco",
 		"name": "Flamenco",
 		"shape": "silk",
@@ -2181,6 +2580,29 @@
 		"light": 0.88,
 		"grain": 0.09,
 		"colors": ["#14213d 0", "#e63946 0.333", "#ffd23f 0.667", "#fff7e0 1"]
+	},
+	{
+		"id": "snake-charmer",
+		"name": "Snake charmer",
+		"shape": "shell",
+		"seed": 216486,
+		"size": 1.22,
+		"turn": -150,
+		"softness": 0.27,
+		"folds": 0.42,
+		"detail": 0.59,
+		"light": 0.63,
+		"grain": 0.13,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.25,
+				"size": 0.4,
+				"pattern": "squares"
+			}
+		],
+		"colors": ["#030704 0", "#12301c 0.2", "#2f6b35 0.4", "#7fae4a 0.6", "#d5e08d 0.8", "#fbfbe6 1"]
 	},
 	{
 		"id": "hot-wire",
@@ -2359,6 +2781,29 @@
 		]
 	},
 	{
+		"id": "gift-wrap",
+		"name": "Gift wrap",
+		"shape": "crystal",
+		"seed": 83451,
+		"size": 1.32,
+		"turn": 50,
+		"softness": 0.16,
+		"folds": 0.33,
+		"detail": 0.79,
+		"light": 0.83,
+		"grain": 0.07,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.8,
+				"size": 0.65,
+				"pattern": "quilt"
+			}
+		],
+		"colors": ["#0a0502 0", "#3d2010 0.2", "#8d5427 0.4", "#cf9150 0.6", "#f0cd9c 0.8", "#fff8ea 1"]
+	},
+	{
 		"id": "whirlpool",
 		"name": "Whirlpool",
 		"shape": "strands",
@@ -2402,6 +2847,28 @@
 		"colors": ["#5a2bd1 0", "#a24ff0 0.2", "#f06bd0 0.4", "#ff9ec0 0.6", "#ffd0c2 0.8", "#fff2dc 1"]
 	},
 	{
+		"id": "pomegranate",
+		"name": "Pomegranate",
+		"shape": "pleats",
+		"seed": 663376,
+		"size": 1.04,
+		"turn": -22,
+		"softness": 0.22,
+		"folds": 0.64,
+		"detail": 0.48,
+		"light": 0.67,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.6,
+				"size": 0.5,
+				"pattern": "hexagons"
+			}
+		],
+		"colors": ["#2b1030 0", "#6b2350 0.2", "#b33c62 0.4", "#e8776f 0.6", "#f6b795 0.8", "#fce8cf 1"]
+	},
+	{
 		"id": "purple-planet",
 		"name": "Purple planet",
 		"shape": "orbit",
@@ -2427,6 +2894,29 @@
 		"light": 0.62,
 		"grain": 0.17,
 		"colors": ["#0a3d52 0", "#0f8a8d 0.2", "#4cc9a4 0.4", "#f9d56e 0.6", "#ff9a5c 0.8", "#ff5d73 1"]
+	},
+	{
+		"id": "paper-lotus",
+		"name": "Paper lotus",
+		"shape": "petals",
+		"seed": 154466,
+		"size": 0.81,
+		"turn": -45,
+		"softness": 0.32,
+		"folds": 0.61,
+		"detail": 0.59,
+		"light": 0.75,
+		"grain": 0.14,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.65,
+				"size": 0.55,
+				"pattern": "steps"
+			}
+		],
+		"colors": ["#10303a 0", "#4b9b8a 0.333", "#e3e8bd 0.667", "#fffbe6 1"]
 	},
 	{
 		"id": "parade",
@@ -2528,7 +3018,15 @@
 				"toY": 0.31,
 				"reach": 0.18
 			},
-			{ "id": "b9", "kind": "drop", "x": 0.3, "y": -0.4, "toX": 0.3, "toY": -0.4, "reach": 0.45 },
+			{
+				"id": "b9",
+				"kind": "drop",
+				"x": 0.3,
+				"y": -0.4,
+				"toX": 0.3,
+				"toY": -0.4,
+				"reach": 0.45
+			},
 			{
 				"id": "b10",
 				"kind": "drop",
@@ -2648,8 +3146,39 @@
 				"toY": 0.42,
 				"reach": 0.41
 			},
-			{ "id": "b2", "kind": "comb", "x": 0.28, "y": 0.12, "toX": -0.12, "toY": 0.2, "reach": 0.49 }
+			{
+				"id": "b2",
+				"kind": "comb",
+				"x": 0.28,
+				"y": 0.12,
+				"toX": -0.12,
+				"toY": 0.2,
+				"reach": 0.49
+			}
 		]
+	},
+	{
+		"id": "disco-hills",
+		"name": "Disco hills",
+		"shape": "mercury",
+		"seed": 173901,
+		"size": 1.35,
+		"turn": -9,
+		"softness": 0.15,
+		"folds": 0.53,
+		"detail": 0.54,
+		"light": 0.46,
+		"grain": 0.15,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.75,
+				"size": 0.55,
+				"pattern": "peaks"
+			}
+		],
+		"colors": ["#04010f 0", "#2a0a8f 0.2", "#7b1cff 0.4", "#ff3df0 0.6", "#ffb0f2 0.8", "#fff6ff 1"]
 	},
 	{
 		"id": "agate",
@@ -2681,6 +3210,29 @@
 		"colors": ["#b39b84 0", "#e3d4c1 0.333", "#f7f1e8 0.667", "#fffdf9 1"]
 	},
 	{
+		"id": "tea-party",
+		"name": "Tea party",
+		"shape": "bubbles",
+		"seed": 159384,
+		"size": 1.29,
+		"turn": -8,
+		"folds": 0.54,
+		"detail": 0.57,
+		"light": 0.99,
+		"film": 0.96,
+		"grain": 0.06,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.3,
+				"size": 0.6,
+				"pattern": "botanical"
+			}
+		],
+		"colors": ["#13224b 0", "#2b4f9e 0.2", "#5a8de0 0.4", "#9dc3f5 0.6", "#dcebfb 0.8", "#ffffff 1"]
+	},
+	{
 		"id": "green-tea",
 		"name": "Green tea",
 		"shape": "pearls",
@@ -2709,6 +3261,29 @@
 		"colors": ["#03020c 0", "#1b0f7a 0.2", "#4326ff 0.4", "#0fb5ff 0.6", "#7dffe0 0.8", "#f7fffd 1"]
 	},
 	{
+		"id": "arrowheads",
+		"name": "Arrowheads",
+		"shape": "pool",
+		"seed": 802329,
+		"size": 1.57,
+		"turn": 166,
+		"softness": 0.64,
+		"folds": 0.61,
+		"detail": 0.23,
+		"light": 0.64,
+		"grain": 0.07,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.8,
+				"size": 0.5,
+				"pattern": "chevrons"
+			}
+		],
+		"colors": ["#040203 0", "#2e0a19 0.2", "#9b1430 0.4", "#f2512b 0.6", "#ffb347 0.8", "#fff2c9 1"]
+	},
+	{
 		"id": "tiger-eye",
 		"name": "Tiger eye",
 		"shape": "ember",
@@ -2730,7 +3305,15 @@
 			"#fff8e2 1"
 		],
 		"bends": [
-			{ "id": "b1", "kind": "drop", "x": 0.2, "y": 0.03, "toX": 0.2, "toY": 0.03, "reach": 0.28 },
+			{
+				"id": "b1",
+				"kind": "drop",
+				"x": 0.2,
+				"y": 0.03,
+				"toX": 0.2,
+				"toY": 0.03,
+				"reach": 0.28
+			},
 			{
 				"id": "b2",
 				"kind": "drop",
@@ -2781,7 +3364,15 @@
 				"reach": 0.28,
 				"tone": 1
 			},
-			{ "id": "b7", "kind": "drop", "x": 0.2, "y": 0.03, "toX": 0.2, "toY": 0.03, "reach": 0.21 },
+			{
+				"id": "b7",
+				"kind": "drop",
+				"x": 0.2,
+				"y": 0.03,
+				"toX": 0.2,
+				"toY": 0.03,
+				"reach": 0.21
+			},
 			{
 				"id": "b8",
 				"kind": "drop",
@@ -2881,7 +3472,15 @@
 				"reach": 0.19,
 				"tone": 1
 			},
-			{ "id": "b18", "kind": "drop", "x": 1.06, "y": 0.1, "toX": 1.06, "toY": 0.1, "reach": 0.19 },
+			{
+				"id": "b18",
+				"kind": "drop",
+				"x": 1.06,
+				"y": 0.1,
+				"toX": 1.06,
+				"toY": 0.1,
+				"reach": 0.19
+			},
 			{
 				"id": "b19",
 				"kind": "drop",
@@ -2932,7 +3531,15 @@
 				"reach": 0.21,
 				"tone": 1
 			},
-			{ "id": "b24", "kind": "drop", "x": 1.06, "y": 0.1, "toX": 1.06, "toY": 0.1, "reach": 0.23 },
+			{
+				"id": "b24",
+				"kind": "drop",
+				"x": 1.06,
+				"y": 0.1,
+				"toX": 1.06,
+				"toY": 0.1,
+				"reach": 0.23
+			},
 			{
 				"id": "b25",
 				"kind": "drop",
@@ -3134,6 +3741,27 @@
 		]
 	},
 	{
+		"id": "gilded-leaves",
+		"name": "Gilded leaves",
+		"shape": "strands",
+		"seed": 534159,
+		"size": 1.43,
+		"turn": 87,
+		"folds": 0.85,
+		"detail": 0.87,
+		"grain": 0.08,
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "pattern",
+				"amount": 0.4,
+				"size": 0.8,
+				"pattern": "botanical"
+			}
+		],
+		"colors": ["#0a0502 0", "#8d5427 0.333", "#f0cd9c 0.667", "#fff8ea 1"]
+	},
+	{
 		"id": "red-velvet",
 		"name": "Red velvet",
 		"shape": "pleats",
@@ -3209,7 +3837,15 @@
 			"#fbfff7 1"
 		],
 		"bends": [
-			{ "id": "b1", "kind": "drop", "x": 1.55, "y": 0.7, "toX": 1.55, "toY": 0.7, "reach": 0.18 },
+			{
+				"id": "b1",
+				"kind": "drop",
+				"x": 1.55,
+				"y": 0.7,
+				"toX": 1.55,
+				"toY": 0.7,
+				"reach": 0.18
+			},
 			{
 				"id": "b2",
 				"kind": "drop",
@@ -3464,7 +4100,15 @@
 				"toY": -0.35,
 				"reach": 0.57
 			},
-			{ "id": "b3", "kind": "comb", "x": 0.1, "y": 0.24, "toX": -0.16, "toY": 0.13, "reach": 0.57 }
+			{
+				"id": "b3",
+				"kind": "comb",
+				"x": 0.1,
+				"y": 0.24,
+				"toX": -0.16,
+				"toY": 0.13,
+				"reach": 0.57
+			}
 		]
 	},
 	{
@@ -3603,7 +4247,15 @@
 				"reach": 0.3,
 				"tone": 1
 			},
-			{ "id": "b7", "kind": "drop", "x": 0.73, "y": 0.21, "toX": 0.73, "toY": 0.21, "reach": 0.23 },
+			{
+				"id": "b7",
+				"kind": "drop",
+				"x": 0.73,
+				"y": 0.21,
+				"toX": 0.73,
+				"toY": 0.21,
+				"reach": 0.23
+			},
 			{
 				"id": "b8",
 				"kind": "drop",
@@ -3654,7 +4306,15 @@
 				"reach": 0.24,
 				"tone": 1
 			},
-			{ "id": "b13", "kind": "drop", "x": 0.73, "y": 0.21, "toX": 0.73, "toY": 0.21, "reach": 0.25 }
+			{
+				"id": "b13",
+				"kind": "drop",
+				"x": 0.73,
+				"y": 0.21,
+				"toX": 0.73,
+				"toY": 0.21,
+				"reach": 0.25
+			}
 		]
 	},
 	{
@@ -3811,7 +4471,15 @@
 			"#fff6ee 1"
 		],
 		"bends": [
-			{ "id": "b1", "kind": "drop", "x": 0.25, "y": -0.4, "toX": 0.25, "toY": -0.4, "reach": 0.26 },
+			{
+				"id": "b1",
+				"kind": "drop",
+				"x": 0.25,
+				"y": -0.4,
+				"toX": 0.25,
+				"toY": -0.4,
+				"reach": 0.26
+			},
 			{
 				"id": "b2",
 				"kind": "drop",
@@ -3862,7 +4530,15 @@
 				"reach": 0.24,
 				"tone": 1
 			},
-			{ "id": "b7", "kind": "drop", "x": 0.25, "y": -0.4, "toX": 0.25, "toY": -0.4, "reach": 0.22 },
+			{
+				"id": "b7",
+				"kind": "drop",
+				"x": 0.25,
+				"y": -0.4,
+				"toX": 0.25,
+				"toY": -0.4,
+				"reach": 0.22
+			},
 			{
 				"id": "b8",
 				"kind": "drop",
@@ -4077,7 +4753,15 @@
 		"shape": "ink",
 		"seed": 21,
 		"folds": 0.6,
-		"effects": [{ "id": "e1", "kind": "mirrors", "amount": 1, "size": 0.6, "angle": 15 }],
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "mirrors",
+				"amount": 1,
+				"size": 0.6,
+				"angle": 15
+			}
+		],
 		"grain": 0.12,
 		"colors": ["#0a3d52 0", "#0f8a8d 0.2", "#4cc9a4 0.4", "#f9d56e 0.6", "#ff9a5c 0.8", "#ff5d73 1"]
 	},
@@ -4121,7 +4805,15 @@
 				"toY": -0.25,
 				"reach": 0.64
 			},
-			{ "id": "b3", "kind": "comb", "x": 0.35, "y": -0.09, "toX": 0.22, "toY": 0.12, "reach": 0.64 }
+			{
+				"id": "b3",
+				"kind": "comb",
+				"x": 0.35,
+				"y": -0.09,
+				"toX": 0.22,
+				"toY": 0.12,
+				"reach": 0.64
+			}
 		]
 	},
 	{
@@ -5022,7 +5714,15 @@
 		"shape": "haze",
 		"seed": 3,
 		"softness": 0.6,
-		"effects": [{ "id": "e1", "kind": "dots", "amount": 1, "size": 0.5, "angle": 45 }],
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "dots",
+				"amount": 1,
+				"size": 0.5,
+				"angle": 45
+			}
+		],
 		"grain": 0.03,
 		"colors": ["#1d1238 0", "#5a2d82 0.2", "#d94f8c 0.4", "#ff9a7a 0.6", "#ffd2a8 0.8", "#fff0e2 1"]
 	},
@@ -5055,7 +5755,15 @@
 		"rewind": 1,
 		"colors": ["#04010f 0", "#7b1cff 0.333", "#ffb0f2 0.667", "#fff6ff 1"],
 		"bends": [
-			{ "id": "b1", "kind": "drop", "x": 0.05, "y": 0.25, "toX": 0.05, "toY": 0.25, "reach": 0.2 },
+			{
+				"id": "b1",
+				"kind": "drop",
+				"x": 0.05,
+				"y": 0.25,
+				"toX": 0.05,
+				"toY": 0.25,
+				"reach": 0.2
+			},
 			{
 				"id": "b2",
 				"kind": "drop",
@@ -5066,7 +5774,15 @@
 				"reach": 0.29,
 				"tone": 1
 			},
-			{ "id": "b3", "kind": "drop", "x": 0.05, "y": 0.25, "toX": 0.05, "toY": 0.25, "reach": 0.24 },
+			{
+				"id": "b3",
+				"kind": "drop",
+				"x": 0.05,
+				"y": 0.25,
+				"toX": 0.05,
+				"toY": 0.25,
+				"reach": 0.24
+			},
 			{
 				"id": "b4",
 				"kind": "drop",
@@ -5077,7 +5793,15 @@
 				"reach": 0.29,
 				"tone": 1
 			},
-			{ "id": "b5", "kind": "drop", "x": 0.05, "y": 0.25, "toX": 0.05, "toY": 0.25, "reach": 0.28 },
+			{
+				"id": "b5",
+				"kind": "drop",
+				"x": 0.05,
+				"y": 0.25,
+				"toX": 0.05,
+				"toY": 0.25,
+				"reach": 0.28
+			},
 			{
 				"id": "b6",
 				"kind": "drop",
@@ -5088,7 +5812,15 @@
 				"reach": 0.26,
 				"tone": 1
 			},
-			{ "id": "b7", "kind": "drop", "x": -0.1, "y": -0.1, "toX": -0.1, "toY": -0.1, "reach": 0.19 },
+			{
+				"id": "b7",
+				"kind": "drop",
+				"x": -0.1,
+				"y": -0.1,
+				"toX": -0.1,
+				"toY": -0.1,
+				"reach": 0.19
+			},
 			{
 				"id": "b8",
 				"kind": "drop",
@@ -5099,7 +5831,15 @@
 				"reach": 0.3,
 				"tone": 1
 			},
-			{ "id": "b9", "kind": "drop", "x": -0.1, "y": -0.1, "toX": -0.1, "toY": -0.1, "reach": 0.28 },
+			{
+				"id": "b9",
+				"kind": "drop",
+				"x": -0.1,
+				"y": -0.1,
+				"toX": -0.1,
+				"toY": -0.1,
+				"reach": 0.28
+			},
 			{
 				"id": "b10",
 				"kind": "drop",
@@ -5110,7 +5850,15 @@
 				"reach": 0.29,
 				"tone": 1
 			},
-			{ "id": "b11", "kind": "drop", "x": -0.1, "y": -0.1, "toX": -0.1, "toY": -0.1, "reach": 0.2 },
+			{
+				"id": "b11",
+				"kind": "drop",
+				"x": -0.1,
+				"y": -0.1,
+				"toX": -0.1,
+				"toY": -0.1,
+				"reach": 0.2
+			},
 			{
 				"id": "b12",
 				"kind": "drop",
@@ -5206,7 +5954,15 @@
 			"#fffaf2 1"
 		],
 		"bends": [
-			{ "id": "b1", "kind": "comb", "x": 0.1, "y": -0.22, "toX": 0.32, "toY": 0.34, "reach": 0.53 },
+			{
+				"id": "b1",
+				"kind": "comb",
+				"x": 0.1,
+				"y": -0.22,
+				"toX": 0.32,
+				"toY": 0.34,
+				"reach": 0.53
+			},
 			{
 				"id": "b2",
 				"kind": "comb",
@@ -5216,7 +5972,15 @@
 				"toY": -0.28,
 				"reach": 0.53
 			},
-			{ "id": "b3", "kind": "comb", "x": 0.36, "y": -0.03, "toX": 0.1, "toY": 0.07, "reach": 0.53 }
+			{
+				"id": "b3",
+				"kind": "comb",
+				"x": 0.36,
+				"y": -0.03,
+				"toX": 0.1,
+				"toY": 0.07,
+				"reach": 0.53
+			}
 		]
 	},
 	{
@@ -5528,7 +6292,15 @@
 				"toY": 0.29,
 				"reach": 0.43
 			},
-			{ "id": "b26", "kind": "comb", "x": 0.22, "y": 0.07, "toX": -0.25, "toY": 0.1, "reach": 0.52 }
+			{
+				"id": "b26",
+				"kind": "comb",
+				"x": 0.22,
+				"y": 0.07,
+				"toX": -0.25,
+				"toY": 0.1,
+				"reach": 0.52
+			}
 		]
 	},
 	{
@@ -5970,7 +6742,15 @@
 		"shape": "shore",
 		"seed": 14,
 		"softness": 0.3,
-		"effects": [{ "id": "e1", "kind": "rings", "amount": 0.7, "size": 0.55, "angle": 0 }],
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "rings",
+				"amount": 0.7,
+				"size": 0.55,
+				"angle": 0
+			}
+		],
 		"grain": 0.12,
 		"colors": ["#13224b 0", "#2b4f9e 0.2", "#5a8de0 0.4", "#9dc3f5 0.6", "#dcebfb 0.8", "#ffffff 1"]
 	},
@@ -6024,9 +6804,33 @@
 			"#ffe9d2 1"
 		],
 		"bends": [
-			{ "id": "b1", "kind": "comb", "x": 0, "y": -0.22, "toX": 0.07, "toY": 0.28, "reach": 0.67 },
-			{ "id": "b2", "kind": "comb", "x": -0.23, "y": 0.2, "toX": -0.3, "toY": -0.3, "reach": 0.67 },
-			{ "id": "b3", "kind": "comb", "x": 0, "y": -0.01, "toX": -0.22, "toY": 0.02, "reach": 0.67 }
+			{
+				"id": "b1",
+				"kind": "comb",
+				"x": 0,
+				"y": -0.22,
+				"toX": 0.07,
+				"toY": 0.28,
+				"reach": 0.67
+			},
+			{
+				"id": "b2",
+				"kind": "comb",
+				"x": -0.23,
+				"y": 0.2,
+				"toX": -0.3,
+				"toY": -0.3,
+				"reach": 0.67
+			},
+			{
+				"id": "b3",
+				"kind": "comb",
+				"x": 0,
+				"y": -0.01,
+				"toX": -0.22,
+				"toY": 0.02,
+				"reach": 0.67
+			}
 		]
 	},
 	{
@@ -6550,7 +7354,15 @@
 				"reach": 0.28,
 				"tone": 0.6
 			},
-			{ "id": "b5", "kind": "drop", "x": -0.78, "y": 0.7, "toX": -0.78, "toY": 0.7, "reach": 0.42 },
+			{
+				"id": "b5",
+				"kind": "drop",
+				"x": -0.78,
+				"y": 0.7,
+				"toX": -0.78,
+				"toY": 0.7,
+				"reach": 0.42
+			},
 			{
 				"id": "b6",
 				"kind": "drop",
@@ -6764,7 +7576,15 @@
 		"shape": "dunes",
 		"seed": 7,
 		"folds": 0.6,
-		"effects": [{ "id": "e1", "kind": "bands", "amount": 0.55, "size": 0.9, "angle": 0 }],
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "bands",
+				"amount": 0.55,
+				"size": 0.9,
+				"angle": 0
+			}
+		],
 		"grain": 0.04,
 		"colors": ["#14213d 0", "#2456e8 0.2", "#e63946 0.4", "#ff8c42 0.6", "#ffd23f 0.8", "#fff7e0 1"]
 	},
@@ -6808,7 +7628,15 @@
 				"toY": -0.25,
 				"reach": 0.69
 			},
-			{ "id": "b3", "kind": "comb", "x": 0.27, "y": 0.26, "toX": 0.09, "toY": 0.13, "reach": 0.69 }
+			{
+				"id": "b3",
+				"kind": "comb",
+				"x": 0.27,
+				"y": 0.26,
+				"toX": 0.09,
+				"toY": 0.13,
+				"reach": 0.69
+			}
 		]
 	},
 	{
@@ -6999,7 +7827,15 @@
 				"reach": 0.14,
 				"tone": 0.2
 			},
-			{ "id": "b9", "kind": "drop", "x": 0.18, "y": 0.48, "toX": 0.18, "toY": 0.48, "reach": 0.35 },
+			{
+				"id": "b9",
+				"kind": "drop",
+				"x": 0.18,
+				"y": 0.48,
+				"toX": 0.18,
+				"toY": 0.48,
+				"reach": 0.35
+			},
 			{
 				"id": "b10",
 				"kind": "drop",
@@ -7098,7 +7934,15 @@
 				"toY": -0.39,
 				"reach": 0.16
 			},
-			{ "id": "b20", "kind": "comb", "x": 0.2, "y": -0.46, "toX": 0.2, "toY": 0.1, "reach": 0.45 },
+			{
+				"id": "b20",
+				"kind": "comb",
+				"x": 0.2,
+				"y": -0.46,
+				"toX": 0.2,
+				"toY": 0.1,
+				"reach": 0.45
+			},
 			{
 				"id": "b21",
 				"kind": "comb",
@@ -7219,8 +8063,20 @@
 		"shape": "ink",
 		"seed": 33,
 		"effects": [
-			{ "id": "e1", "kind": "fisheye", "amount": 0.95, "size": 0.35, "angle": 0 },
-			{ "id": "e2", "kind": "edges", "amount": 0.75, "size": 0.45, "angle": 0 }
+			{
+				"id": "e1",
+				"kind": "fisheye",
+				"amount": 0.95,
+				"size": 0.35,
+				"angle": 0
+			},
+			{
+				"id": "e2",
+				"kind": "edges",
+				"amount": 0.75,
+				"size": 0.45,
+				"angle": 0
+			}
 		],
 		"grain": 0.12,
 		"colors": ["#03020c 0", "#1b0f7a 0.2", "#4326ff 0.4", "#0fb5ff 0.6", "#7dffe0 0.8", "#f7fffd 1"]
@@ -7274,7 +8130,15 @@
 				"toY": -0.37,
 				"reach": 0.58
 			},
-			{ "id": "b3", "kind": "comb", "x": 0.33, "y": -0.09, "toX": 0.05, "toY": -0.1, "reach": 0.58 }
+			{
+				"id": "b3",
+				"kind": "comb",
+				"x": 0.33,
+				"y": -0.09,
+				"toX": 0.05,
+				"toY": -0.1,
+				"reach": 0.58
+			}
 		]
 	},
 	{
@@ -7314,7 +8178,15 @@
 			"#fffaf2 1"
 		],
 		"bends": [
-			{ "id": "b1", "kind": "drop", "x": 0.13, "y": 0.45, "toX": 0.13, "toY": 0.45, "reach": 0.21 },
+			{
+				"id": "b1",
+				"kind": "drop",
+				"x": 0.13,
+				"y": 0.45,
+				"toX": 0.13,
+				"toY": 0.45,
+				"reach": 0.21
+			},
 			{
 				"id": "b2",
 				"kind": "drop",
@@ -7365,7 +8237,15 @@
 				"reach": 0.19,
 				"tone": 1
 			},
-			{ "id": "b7", "kind": "drop", "x": 0.13, "y": 0.45, "toX": 0.13, "toY": 0.45, "reach": 0.25 },
+			{
+				"id": "b7",
+				"kind": "drop",
+				"x": 0.13,
+				"y": 0.45,
+				"toX": 0.13,
+				"toY": 0.45,
+				"reach": 0.25
+			},
 			{
 				"id": "b8",
 				"kind": "drop",
@@ -7654,7 +8534,15 @@
 		"shape": "bloom",
 		"seed": 4,
 		"softness": 0.5,
-		"effects": [{ "id": "e1", "kind": "frost", "amount": 0.45, "size": 0.35, "angle": 0 }],
+		"effects": [
+			{
+				"id": "e1",
+				"kind": "frost",
+				"amount": 0.45,
+				"size": 0.35,
+				"angle": 0
+			}
+		],
 		"grain": 0.05,
 		"colors": ["#5c1234 0", "#c22f56 0.2", "#fb6b5b 0.4", "#ffa877 0.6", "#ffdcab 0.8", "#fff5e4 1"]
 	},
@@ -7832,8 +8720,20 @@
 		"seed": 12,
 		"detail": 0.5,
 		"effects": [
-			{ "id": "e1", "kind": "prism", "amount": 0.75, "size": 0.7, "angle": 0 },
-			{ "id": "e2", "kind": "halo", "amount": 0.5, "size": 0.6, "angle": 0 }
+			{
+				"id": "e1",
+				"kind": "prism",
+				"amount": 0.75,
+				"size": 0.7,
+				"angle": 0
+			},
+			{
+				"id": "e2",
+				"kind": "halo",
+				"amount": 0.5,
+				"size": 0.6,
+				"angle": 0
+			}
 		],
 		"grain": 0.12,
 		"colors": ["#03030a 0", "#14194d 0.2", "#3f37c9 0.4", "#e0479e 0.6", "#ff9e7a 0.8", "#fff0dc 1"]
@@ -7934,7 +8834,15 @@
 				"toY": -0.07,
 				"reach": 0.59
 			},
-			{ "id": "b3", "kind": "comb", "x": 0.19, "y": 0.01, "toX": 0.02, "toY": -0.14, "reach": 0.59 }
+			{
+				"id": "b3",
+				"kind": "comb",
+				"x": 0.19,
+				"y": 0.01,
+				"toX": 0.02,
+				"toY": -0.14,
+				"reach": 0.59
+			}
 		]
 	},
 	{
