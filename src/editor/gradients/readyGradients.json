@@ -3122,8 +3122,8 @@
 			{
 				"id": "e1",
 				"kind": "pattern",
-				"amount": 0.4,
-				"size": 0.5,
+				"amount": 0.7,
+				"size": 0.6,
 				"pattern": "isometricCity"
 			}
 		],
@@ -5239,15 +5239,6 @@
 		"detail": 0.59,
 		"light": 0.75,
 		"grain": 0.14,
-		"effects": [
-			{
-				"id": "e1",
-				"kind": "pattern",
-				"amount": 0.65,
-				"size": 0.55,
-				"pattern": "steps"
-			}
-		],
 		"colors": ["#10303a 0", "#4b9b8a 0.333", "#e3e8bd 0.667", "#fffbe6 1"]
 	},
 	{
