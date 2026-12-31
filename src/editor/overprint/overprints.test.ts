@@ -23,7 +23,8 @@ import { DocSchema } from "#/doc/schema";
 import { agentIndex, EXAMPLE_OVERPRINT } from "#/lib/agentGuide";
 import { lightnessOf } from "#/lib/color";
 
-import { DEFAULT_GRID, heldToLink } from "../patterns/patternLink";
+import { heldToLink } from "../patterns/heldLink";
+import { DEFAULT_GRID } from "../patterns/patternLink";
 
 import { INK_SETS, inColorsOf, inksSaidOf, inkToAdd, namesOfInks } from "./inks";
 import { nameOfOverprint, OFFERED_PRINTS } from "./offeredPrints";

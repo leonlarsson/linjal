@@ -1,11 +1,17 @@
-import { degToRad, distance, lerpVec, type TVec } from "#/lib/math";
+import { degToRad, distance, lerpVec, TAU, type TVec } from "#/lib/math";
 
 import { BEND_KINDS, type TGradientBend } from "./gradientSchema";
 
-/** How many numbers a step is: from, to, reach, turn in radians, growth as a logarithm, and its kind. */
+/**
+ * How many numbers a step is: from, to, reach, turn in radians, growth as a logarithm, and its kind.
+ * A drop's third is its tone.
+ */
 export const STEP_NUMBERS = 8;
 /** The most steps all the bends of a gradient are drawn in. */
 export const MOST_STEPS = 1024;
+
+/** The kind of a step no hand makes: a wave that goes out from a place, as a beat of a song sends one. */
+export const RIPPLE = BEND_KINDS.length;
 
 /** How long a step of a stir is against its reach: longer, and what's stirred would tear. */
 const STEP_LENGTH = 0.3;
@@ -40,49 +46,51 @@ export const stirredUpTo = (bend: TGradientBend, length: number): TGradientBend 
 	return bend;
 };
 
-/** A stir as short steps, each no longer than `most`. */
+/** A stir as short steps from place to place on its way, each no longer than `most`. */
 const stepsOf = (bend: TGradientBend, most: number) => {
 	const way = wayOf(bend);
-	const steps: [TVec, TVec][] = [];
-	let from = way[0];
+	const ends: TVec[] = [way[0]];
 	let left = most;
 
-	for (const place of way.slice(1)) {
-		let start = from;
-		let far = distance(start, place);
+	for (let i = 1; i < way.length; i++) {
+		const far = distance(way[i - 1], way[i]);
+		let gone = left;
 
-		while (far >= left) {
-			const to = lerpVec(start, place, left / far);
-			steps.push([from, to]);
-			from = to;
-			start = to;
-			far = distance(start, place);
-			left = most;
+		while (gone <= far) {
+			ends.push(lerpVec(way[i - 1], way[i], gone / far));
+			gone += most;
 		}
 
-		// What's left of this piece is the start of the next step, straight across the corner.
-		left -= far;
-
-		if (place === way[way.length - 1] && far > 0) {
-			steps.push([from, place]);
-		}
+		left = gone - far;
 	}
 
-	return steps;
+	const last = way[way.length - 1];
+
+	if (distance(ends[ends.length - 1], last) > 1e-6) {
+		ends.push(last);
+	}
+
+	return ends.slice(1).map((end, i): [TVec, TVec] => [ends[i], end]);
 };
 
 /** All that was done to a gradient as the graphics card undoes it, step by step, the last one last. */
 export const bendSteps = (bends: TGradientBend[]) => {
 	const stirs = bends.filter(({ kind }) => kind === "stir");
 	const wanted = stirs.reduce(
-		(sum, bend) => sum + lengthOf(wayOf(bend)) / (bend.reach * STEP_LENGTH) + 2,
+		(sum, bend) => sum + lengthOf(wayOf(bend)) / (bend.reach * STEP_LENGTH),
 		0,
 	);
-	const room = MOST_STEPS - (bends.length - stirs.length);
+	// Each stir ends in a step of its own, however long the others are.
+	const room = MOST_STEPS - bends.length - stirs.length;
 	const longer = Math.max(wanted / room, 1);
 	const rows = bends.flatMap((bend) => {
 		const { reach, turn, growth, kind } = bend;
 		const rest = [reach, degToRad(turn), Math.log(growth), BEND_KINDS.indexOf(kind)];
+
+		if (kind === "drop") {
+			return [[bend.x, bend.y, bend.tone, 0, ...rest]];
+		}
+
 		const steps: [TVec, TVec][] =
 			kind === "stir"
 				? stepsOf(bend, reach * STEP_LENGTH * longer)
@@ -96,15 +104,18 @@ export const bendSteps = (bends: TGradientBend[]) => {
 		return steps.map(([from, to]) => [...from, ...to, ...rest]);
 	});
 
-	return new Float32Array(rows.slice(-MOST_STEPS).flat());
+	return new Float32Array(rows.flat());
 };
 
+/** How much of what was done is there at a share of the way round a loop: all of it at both ends. */
+export const rewoundShare = (rewind: number, time: number) =>
+	1 - rewind * (0.5 - 0.5 * Math.cos(time * TAU));
+
 /**
- * The steps as far as they're done at a share of the way round a loop, the last one of them in part.
- * All of them are at its start and its end, and halfway `rewind` of them are taken back, last first.
+ * The steps as far as they're done when only a share of them is, the last one of those in part.
  * It names nothing outside itself: a web page a gradient is saved as holds this function as it is.
  */
-export const rewound = (steps: Float32Array<ArrayBuffer>, rewind: number, time: number) => {
+export const stepsUpTo = (steps: Float32Array<ArrayBuffer>, share: number) => {
 	const size = 8;
 	const count = steps.length / size;
 	// What's done in one go takes as long as a few steps of a stir.
@@ -115,18 +126,30 @@ export const rewound = (steps: Float32Array<ArrayBuffer>, rewind: number, time: 
 		left += lengthAt(i);
 	}
 
-	left *= 1 - rewind * (0.5 - 0.5 * Math.cos(time * Math.PI * 2));
+	left *= share;
 
 	for (let i = 0; i < count; i++) {
-		const share = left / lengthAt(i);
+		const part = left / lengthAt(i);
 
-		if (share < 1) {
+		if (part <= 0) {
+			return steps.slice(0, i * size);
+		}
+
+		if (part < 1) {
 			const done = steps.slice(0, (i + 1) * size);
 			const at = i * size;
-			done[at + 2] = done[at] + (done[at + 2] - done[at]) * share;
-			done[at + 3] = done[at + 1] + (done[at + 3] - done[at + 1]) * share;
-			done[at + 5] *= share;
-			done[at + 6] *= share;
+
+			// A drop grows by its area.
+			if (done[at + 7] === 3) {
+				done[at + 4] *= Math.sqrt(part);
+
+				return done;
+			}
+
+			done[at + 2] = done[at] + (done[at + 2] - done[at]) * part;
+			done[at + 3] = done[at + 1] + (done[at + 3] - done[at + 1]) * part;
+			done[at + 5] *= part;
+			done[at + 6] *= part;
 
 			return done;
 		}

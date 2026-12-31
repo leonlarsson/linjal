@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import { tabStepsKeeper } from "#/editor/keeping/tabSteps";
-import { rememberPattern } from "#/editor/patterns/patternInHand";
+import { rememberPattern } from "#/editor/patterns/lastPattern";
 import { type IPatternPicture, patternToLink } from "#/editor/patterns/patternLink";
 import { type IPictureHistory, pageHistory } from "#/editor/patterns/pictureHistory";
 

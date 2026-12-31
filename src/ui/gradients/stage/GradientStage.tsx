@@ -1,7 +1,9 @@
 import { type RegisterableHotkey, useHotkeys } from "@tanstack/react-hotkeys";
 import { type PointerEvent, type RefObject, useEffect, useRef, useState } from "react";
 
+import { looksDeep } from "#/doc/gradients/gradientGaze";
 import type { TBendKind, TGradient } from "#/doc/gradients/gradientSchema";
+import type { IHeard } from "#/doc/gradients/gradientSound";
 import { placeIn, unitsOf } from "#/doc/gradients/gradientUnits";
 import { notify } from "#/editor/asking/toasts";
 import { hotkeyWhen } from "#/editor/asking/typing";
@@ -15,16 +17,21 @@ import {
 	stirredOn,
 	type TGradientTool,
 	takenHold,
+	turnedBy,
 	withBend,
 	withoutBend,
 } from "#/editor/gradients/bends";
-import { type TVec } from "#/lib/math";
+import { holdingOf } from "#/editor/gradients/holding";
+import { carriedBy, FIRST_CLOTH, laidAcross, type TCloth } from "#/editor/gradients/ribbons";
+import { clamp, type TVec } from "#/lib/math";
 import { createLiveGradient, type TLiveGradient } from "#/render/gradients/liveGradient";
 
 import { useArrows } from "../../kit";
 
 import { BendMarks } from "./BendMarks";
+import { LampMarks } from "./LampMarks";
 import { type IPictureBox, type TBendPart, useHands } from "./useHands";
+import { useTilt } from "./useTilt";
 
 import styles from "./GradientStage.module.css";
 
@@ -43,13 +50,28 @@ interface IGradientStageProps {
 	/** The gradient as it's drawn, for the page to play. */
 	live: RefObject<TLiveGradient | null>;
 	tool: TGradientTool;
+	/** What the next ribbon is made of. */
+	cloth?: TCloth;
 	reach: number;
 	onReach: (reach: number, kind: TBendKind) => void;
 	picked: string | null;
 	onPick: (id: string | null) => void;
+	/** The lamp in hand, of those that light it. */
+	lamp?: string | null;
+	onLamp?: (id: string) => void;
+	/** Whether the lamps are marked also while no hand is about. */
+	showsLamps?: boolean;
 	isPlaying: boolean;
+	/** What a song makes of it just now, for one that moves to a song. */
+	hear?: ((gradient: TGradient) => IHeard) | null;
+	/** The loop it goes on through as it plays, which hands change all of at once. */
+	loopOf?: ((gradient: TGradient) => TGradient) | null;
+	/** A hand is on it. */
+	onHeld?: () => void;
 	/** On a page that scrolls: only to be pulled, with no marks, and the wheel is the page's. */
 	isBare?: boolean;
+	/** Whether what was done to it is marked on it, and where the hand would reach. */
+	hasMarks?: boolean;
 	/** The first of it is on the page. */
 	onShown?: () => void;
 	/** This browser can't draw one. */
@@ -58,18 +80,26 @@ interface IGradientStageProps {
 
 /** The gradient itself, to be taken hold of. */
 export const GradientStage = ({
-	gradient,
-	onChange,
+	gradient: whole,
+	onChange: onWhole,
 	box,
 	room,
 	live,
 	tool,
+	cloth = FIRST_CLOTH,
 	reach,
 	onReach,
 	picked: pickedNow,
 	onPick,
+	lamp = null,
+	onLamp,
+	showsLamps = false,
 	isPlaying,
+	hear = null,
+	loopOf = null,
+	onHeld,
 	isBare = false,
+	hasMarks = !isBare,
 	onShown,
 	onRefused,
 }: IGradientStageProps) => {
@@ -79,6 +109,12 @@ export const GradientStage = ({
 	const [isHeld, setIsHeld] = useState(false);
 	const [at, setAt] = useState<TVec | null>(null);
 	const [isNear, setIsNear] = useState(false);
+	const isPlacing = tool === "place";
+	const isDrawing = tool === "draw";
+	const holding = holdingOf(tool);
+	const gradient = holding.inHand(whole);
+	const wholeOf = (held: TGradient) => holding.put(whole, held, cloth);
+	const onChange = (held: TGradient) => onWhole(wholeOf(held));
 	const shown = draft ?? gradient;
 	// What was picked may be gone since, by an undo.
 	const picked = shown.bends.some(({ id }) => id === pickedNow) ? pickedNow : null;
@@ -112,9 +148,31 @@ export const GradientStage = ({
 		};
 	}, []);
 	useEffect(() => live.current?.resize(box.width, box.height), [box.width, box.height]);
-	useEffect(() => live.current?.show(shown), [shown]);
+	useEffect(() => {
+		const now = draft ? wholeOf(draft) : whole;
+		live.current?.show(loopOf?.(now) ?? now, loopOf !== null);
+	}, [draft, whole, loopOf]);
 	useEffect(() => live.current?.hold(isHeld), [isHeld]);
 	useEffect(() => live.current?.play(isPlaying), [isPlaying]);
+	useEffect(() => live.current?.hear(isPlacing ? null : hear), [hear, isPlacing]);
+	useEffect(() => {
+		if (isPlacing && !isPlaying) {
+			live.current?.comeBack();
+		}
+	}, [isPlacing, isPlaying]);
+
+	useTilt(live, !isBare && looksDeep(whole));
+	/** One with depth is looked at from where the pointer is, but not while that pulls at it. */
+	const lookFrom = ({ clientX, clientY, pointerType }: PointerEvent) => {
+		const rect = room.current?.getBoundingClientRect();
+
+		if (rect && pointerType !== "touch" && !isHeld) {
+			live.current?.lookFrom([
+				clamp(((clientX - rect.left - box.left) / box.width) * 2 - 1, -1, 1),
+				clamp(1 - ((clientY - rect.top - box.top) / box.height) * 2, -1, 1),
+			]);
+		}
+	};
 
 	const away = useRef(0);
 	const seen = () => {
@@ -123,8 +181,7 @@ export const GradientStage = ({
 		away.current = window.setTimeout(() => setIsNear(false), MARKS_STAY);
 	};
 	useEffect(() => () => window.clearTimeout(away.current), []);
-	const sayFull = () =>
-		notify("That's all the bends one can have", "Take one away to make another.", "info");
+	const sayFull = () => notify(holding.full, "Remove one to make another.", "info");
 	const hands = useHands({
 		room,
 		box,
@@ -139,7 +196,12 @@ export const GradientStage = ({
 		onHeld: (held) => {
 			setIsHeld(held);
 			seen();
+
+			if (held) {
+				onHeld?.();
+			}
 		},
+		most: holding.most,
 		onFull: sayFull,
 		onAt: setAt,
 	});
@@ -164,7 +226,7 @@ export const GradientStage = ({
 		return { hotkey, callback, options: { ...options, meta: { name } } };
 	};
 	const remove = () => {
-		if (picked) {
+		if (picked && !(isPlacing && gradient.bends.length < 2)) {
 			onChange(withoutBend(gradient, picked));
 			onPick(null);
 			sheet.current?.focus();
@@ -172,12 +234,12 @@ export const GradientStage = ({
 	};
 	useHotkeys(
 		[
-			keyOf("Delete", "Take the bend away", remove),
-			keyOf("Backspace", "Take the bend away", remove),
+			keyOf("Delete", "Remove it", remove),
+			keyOf("Backspace", "Remove it", remove),
 			keyOf("[", "Reach less far", () => change(({ reach: far }) => ({ reach: far * 0.92 }))),
 			keyOf("]", "Reach farther", () => change(({ reach: far }) => ({ reach: far * 1.08 }))),
-			keyOf(",", "Turn it left", () => change(({ turn }) => ({ turn: turn + 6 }))),
-			keyOf(".", "Turn it right", () => change(({ turn }) => ({ turn: turn - 6 }))),
+			keyOf(",", "Turn it left", () => change((bend) => turnedBy(bend, 6))),
+			keyOf(".", "Turn it right", () => change((bend) => turnedBy(bend, -6))),
 			keyOf("-", "Make it smaller", () => change(({ growth }) => ({ growth: growth / 1.08 }))),
 			keyOf("=", "Make it larger", () => change(({ growth }) => ({ growth: growth * 1.08 }))),
 		],
@@ -185,7 +247,8 @@ export const GradientStage = ({
 	);
 	// A bend, or with the picture itself in hand the whole of it.
 	useArrows(room, {
-		name: "Pull",
+		name: "Stretch",
+		isMeant: ({ dataset }) => dataset.lamp === undefined,
 		onMove: (dx, dy, { target }) => {
 			const by: TVec = [dx * A_STEP, -dy * A_STEP];
 
@@ -193,7 +256,9 @@ export const GradientStage = ({
 				const bend = bendOf(gradient, picked);
 				const to: TVec = [(bend?.toX ?? 0) + by[0], (bend?.toY ?? 0) + by[1]];
 
-				if (bend?.kind === "stir") {
+				if (bend && isDrawing) {
+					change((held) => carriedBy(held, by));
+				} else if (bend?.kind === "stir") {
 					seen();
 					onChange(stirredOn(gradient, bend.id, to));
 				} else {
@@ -207,14 +272,14 @@ export const GradientStage = ({
 	const enter = hotkeyWhen(
 		(target) => target === sheet.current,
 		() => {
-			if (isFull(gradient)) {
+			if (isFull(gradient, holding.most)) {
 				sayFull();
 
 				return;
 			}
 
 			const taken = takenHold(gradient, [0, 0], reach, kindOf(tool));
-			onChange(taken.gradient);
+			onChange(isDrawing ? laidAcross(taken.gradient, taken.id) : taken.gradient);
 			onPick(taken.id);
 			requestAnimationFrame(() =>
 				room.current?.querySelector<HTMLElement>(`[data-bend="${taken.id}"]`)?.focus(),
@@ -256,6 +321,15 @@ export const GradientStage = ({
 		};
 		setDraft(made);
 	};
+	useEffect(() => {
+		// Changed some other way meanwhile, by an undo say: that's what counts.
+		window.clearTimeout(turning.current?.rest);
+
+		if (turning.current) {
+			turning.current = null;
+			setDraft(null);
+		}
+	}, [whole]);
 	const wheel = (event: WheelEvent) => {
 		const from = turning.current?.made ?? gradient;
 
@@ -301,7 +375,7 @@ export const GradientStage = ({
 	}, []);
 
 	const unit = unitsOf(box.width, box.height);
-	const showsRing = at && !isHeld && isNear && tool !== "move" && !picked;
+	const showsRing = (hasMarks || isBare) && at && !isHeld && isNear && tool !== "move" && !picked;
 
 	return (
 		<div
@@ -318,11 +392,15 @@ export const GradientStage = ({
 			}}
 			onPointerMove={(event) => {
 				seen();
+				lookFrom(event);
 				hands.onPointerMove(event);
 			}}
 			onPointerUp={hands.onPointerUp}
 			onPointerCancel={hands.onPointerUp}
-			onPointerLeave={hands.onPointerLeave}
+			onPointerLeave={() => {
+				live.current?.lookFrom([0, 0]);
+				hands.onPointerLeave();
+			}}
 		>
 			<div
 				ref={sheet}
@@ -335,14 +413,38 @@ export const GradientStage = ({
 				aria-description="Arrow keys move it. Enter takes hold of its middle."
 			/>
 
-			{!isBare && (
+			{hasMarks && (
 				<BendMarks
 					gradient={shown}
+					name={holding.name}
 					box={box}
 					picked={picked}
-					isShown={isNear || isHeld}
+					// A ribbon shows where the hand goes by itself.
+					isShown={
+						isHeld
+							? !isDrawing
+							: isPlacing
+								? !isPlaying
+								: isNear && !(isPlaying && gradient.others.length > 0)
+					}
 					onTake={take}
 					onPick={onPick}
+				/>
+			)}
+
+			{hasMarks && onLamp && (
+				<LampMarks
+					gradient={draft ? wholeOf(draft) : whole}
+					box={box}
+					picked={lamp}
+					// As it plays they swing, away from where they're put.
+					isShown={(isNear || showsLamps) && !isPlaying && !isPlacing && !isDrawing}
+					onPick={onLamp}
+					onDraft={(made) => {
+						seen();
+						setDraft(made);
+					}}
+					onChange={onWhole}
 				/>
 			)}
 

@@ -1,0 +1,22 @@
+/* Shown once the pointer or the keyboard is on the preview it's in, and for as long as that's paused. */
+.pause {
+	position: absolute;
+	right: 8px;
+	bottom: 8px;
+	display: flex;
+	border-radius: var(--radius-sm);
+	background: var(--surface);
+	opacity: 0;
+}
+
+.pause[data-paused],
+.pause:focus-within,
+:hover > .pause {
+	opacity: 1;
+}
+
+@media (hover: none) {
+	.pause {
+		opacity: 1;
+	}
+}

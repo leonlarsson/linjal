@@ -38,8 +38,9 @@ const partsOf = (bend: TGradientBend) =>
 const stillPart = () => Object.fromEntries(BEND_PARTS.map((part) => [part, 0])) as TParts;
 
 /** The same place taken hold of, with nothing done to it. */
-const undoneOf = (parts: TParts): TParts => ({
+const undoneOf = (parts: TParts, { kind }: TGradientBend): TParts => ({
 	...parts,
+	reach: kind === "drop" ? 0 : parts.reach,
 	toX: parts.x,
 	toY: parts.y,
 	turn: 0,
@@ -99,14 +100,16 @@ export const createLiveBends = () => {
 				const known = isOther ? undefined : bends.get(id);
 
 				if (!bend) {
-					return known ? [[id, { ...known, to: undoneOf(known.to), isGoing: true }]] : [];
+					return known
+						? [[id, { ...known, to: undoneOf(known.to, known.bend), isGoing: true }]]
+						: [];
 				}
 
 				const to = partsOf(bend);
 				const way = wayOf(bend);
 
 				if (!known) {
-					const now = isOther ? to : undoneOf(to);
+					const now = isOther ? to : undoneOf(to, bend);
 					const stirred = isOther ? lengthOf(way) : 0;
 
 					return [[id, { bend, now, speed: stillPart(), to, way, stirred, isGoing: false }]];
