@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
-import type { TGradientShape } from "#/doc/gradients/gradientSchema";
+import type { TGradient, TGradientEffectKind } from "#/doc/gradients/gradientSchema";
 import { GRADIENT_SHAPE_LIST, gradientShapeOf } from "#/doc/gradients/gradientShapes";
 import { nameOfGradient, READY_GRADIENTS } from "#/editor/gradients/readyGradients";
 import { READY_LOOPS } from "#/editor/gradients/readyLoops";
@@ -77,10 +77,26 @@ export const LoopWall = () => (
 	</section>
 );
 
-/** Every ready-made one, each a way into the editor with it, all of them or those of one shape. */
+const hasEffect = ({ effects }: TGradient, kind: TGradientEffectKind) =>
+	effects.some((effect) => effect.kind === kind);
+
+/** Which of them can be shown: all, those with something over them, or those of one shape. */
+const CHOICES: { id: string; name: string; has: (gradient: TGradient) => boolean }[] = [
+	{ id: "all", name: "All", has: () => true },
+	{ id: "ribbons", name: "Ribbons", has: ({ ribbons }) => ribbons.length > 0 },
+	{ id: "trails", name: "Trails", has: (gradient) => hasEffect(gradient, "trails") },
+	{ id: "patterns", name: "Patterns", has: (gradient) => hasEffect(gradient, "pattern") },
+	...GRADIENT_SHAPE_LIST.map(({ id, name }) => ({
+		id,
+		name,
+		has: ({ shape }: TGradient) => shape === id,
+	})),
+];
+
+/** Every ready-made one, each a way into the editor with it. */
 export const ReadyWall = () => {
-	const [shape, setShape] = useState<TGradientShape | null>(null);
-	const shown = READY_GRADIENTS.filter(({ gradient }) => !shape || gradient.shape === shape);
+	const [choice, setChoice] = useState(CHOICES[0]);
+	const shown = READY_GRADIENTS.filter(({ gradient }) => choice.has(gradient));
 
 	return (
 		<section className={styles.wall} aria-labelledby="ready">
@@ -94,22 +110,14 @@ export const ReadyWall = () => {
 
 			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for a form's fields. */}
 			<div className={styles.shapes} role="group" aria-label="Kind">
-				<Button
-					variant={shape === null ? "solid" : "ghost"}
-					isActive={shape === null}
-					onClick={() => setShape(null)}
-				>
-					All
-				</Button>
-
-				{GRADIENT_SHAPE_LIST.map(({ id, name }) => (
+				{CHOICES.map((one) => (
 					<Button
-						key={id}
-						variant={shape === id ? "solid" : "ghost"}
-						isActive={shape === id}
-						onClick={() => setShape(id)}
+						key={one.id}
+						variant={one === choice ? "solid" : "ghost"}
+						isActive={one === choice}
+						onClick={() => setChoice(one)}
 					>
-						{name}
+						{one.name}
 					</Button>
 				))}
 			</div>

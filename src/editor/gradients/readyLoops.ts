@@ -7,15 +7,20 @@ interface IReadyLoop extends IReadyGradient {
 }
 
 const LOOPS = [
+	["gymnastics", "Gymnastics", "curtain-call maypole kite-tail garden-hose"],
+	["light-show", "Light show", "fun-fair electric-eel fire-eater gentian"],
 	["day-at-sea", "Day at sea", "open-water hot-sand last-ferry violet-sky"],
 	["flower-shop", "Flower shop", "pom-pom pinwheel succulent dahlia"],
 	["night-drive", "Night drive", "neon-sign searchlights hot-wire fiber-optic"],
+	["after-dark", "After dark", "squid blue-jay tree-frog hellebore"],
 	["fairground", "Fairground", "carousel circus-tent gumball jester"],
 	["deep-sea", "Deep sea", "rock-pool kelp-forest spiral-stairs glowworm"],
 	["dressing-up", "Dressing up", "opera-curtain feather-boa champagne-foil swirling-skirt"],
 	["northern-sky", "Northern sky", "green-lights golden-sky violet-sky night-wind"],
 	["four-seasons", "Four seasons", "spring dahlia hot-toffee ice-river"],
+	["city-break", "City break", "model-village canyon-road night-train picnic"],
 	["slow-fire", "Slow fire", "lit-fuse camping-stove foundry sliver-of-sun"],
+	["sweet-shop", "Sweet shop", "pavlova barley-sugar gumball candy-wrapper"],
 	["tea-time", "Tea time", "green-tea tea-cup mocha cream-soda"],
 ];
 
