@@ -21,7 +21,7 @@ export interface IPlacedMark {
 	label: string;
 	at: TVec;
 	color?: string;
-	glyph: "light" | "ring" | "frame";
+	glyph: "light" | "frame";
 	moved: (to: TVec, corner: TVec) => TGradient;
 	removed: () => TGradient;
 	/** What it's sharp within, for the one in hand, and what a second hold on it changes. */
@@ -35,11 +35,6 @@ export interface IPlacedMark {
 		turned: (degrees: number) => TGradient;
 	};
 }
-
-const GLYPHS: Partial<Record<TGradientEffect["kind"], IPlacedMark["glyph"]>> = {
-	focus: "frame",
-	ripples: "ring",
-};
 
 /** What one in focus is sharp within, round its place or along a line through it. */
 const areaOf = (
@@ -89,7 +84,7 @@ export const placedMarksOf = (gradient: TGradient): IPlacedMark[] => {
 					id: placeName(effect, place),
 					label: `${name} ${i + 1} of ${effect.places.length}`,
 					at: [place.x, place.y],
-					glyph: GLYPHS[effect.kind] ?? "light",
+					glyph: effect.kind === "focus" ? "frame" : "light",
 					moved: (to, corner) => placeMovedTo(gradient, effect, place.id, to, corner),
 					removed: () => withoutPlace(gradient, effect, place.id),
 					area: effect.kind === "focus" ? areaOf(gradient, effect, [place.x, place.y]) : undefined,

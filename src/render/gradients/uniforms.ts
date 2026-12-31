@@ -4,7 +4,6 @@ import {
 	GRADIENT_EFFECTS,
 	MEETINGS,
 	MOST_COLORS,
-	MOST_EFFECT_PLACES,
 	MOST_LAMPS,
 	type TGradient,
 	type TGradientRibbon,
@@ -105,21 +104,11 @@ const ownUniformsOf = ({ effects }: TGradient): TUniforms =>
 		OVER_KINDS.flatMap((kind) => {
 			const effect = effects.find((each) => each.kind === kind);
 			const { places = [], trait = 0, isLine = false } = effect ?? {};
-			// Those that aren't there are where the first is, so one that comes goes out from it.
-			const all = Array.from(
-				{ length: MOST_EFFECT_PLACES },
-				(_, i) => places.at(i) ?? places.at(0),
-			);
+			const { x = 0, y = 0 } = places.at(0) ?? {};
 
 			return [
 				[`${kind}Trait`, { by: 2 as const, values: [trait, isLine ? 1 : 0] }],
-				[
-					`${kind}Places`,
-					{
-						by: 3 as const,
-						values: all.flatMap((at, i) => [at?.x ?? 0, at?.y ?? 0, places.at(i)?.strength ?? 0]),
-					},
-				],
+				[`${kind}Place`, { by: 2 as const, values: [x, y] }],
 			];
 		}),
 	);

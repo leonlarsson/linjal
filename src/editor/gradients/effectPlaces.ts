@@ -1,6 +1,5 @@
-import { gradientEffectOf, SHARP_REACH } from "#/doc/gradients/gradientEffects";
+import { SHARP_REACH } from "#/doc/gradients/gradientEffects";
 import type { TGradient, TGradientEffect } from "#/doc/gradients/gradientSchema";
-import { freeIdIn } from "#/doc/patterns/settings/items";
 import { angleOf, clamp, distance, length, radToDeg, round, sub, type TVec } from "#/lib/math";
 
 import { withEffect, withoutEffect } from "./effects";
@@ -38,21 +37,6 @@ export const withoutPlace = (gradient: TGradient, effect: TGradientEffect, id: s
 	return places.length > 0
 		? withPlaces(gradient, effect, places)
 		: withoutEffect(gradient, effect.kind);
-};
-
-/** An effect at so many places: more go to the first of its own that are free, and the last ones go. */
-export const withPlaceCount = (gradient: TGradient, effect: TGradientEffect, count: number) => {
-	const { most = 0, starts = [] } = gradientEffectOf(effect.kind).places ?? {};
-	const places = effect.places.slice(0, count);
-
-	while (places.length < Math.min(count, most)) {
-		const [x, y] =
-			starts.find((start) => places.every((place) => distance([place.x, place.y], start) > 0.2)) ??
-			starts[0];
-		places.push({ id: freeIdIn(places, "p"), x, y, strength: 1 });
-	}
-
-	return withPlaces(gradient, effect, places);
 };
 
 /** One that's sharp along a line, with that line going through a place. */

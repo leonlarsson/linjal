@@ -1,30 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import { firstPlacesOf, GRADIENT_EFFECT_LIST } from "#/doc/gradients/gradientEffects";
+import { firstPlacesOf } from "#/doc/gradients/gradientEffects";
 import { gradientBetween } from "#/doc/gradients/gradientLoop";
-import {
-	GradientSchema,
-	MOST_EFFECT_PLACES,
-	type TGradientEffectKind,
-} from "#/doc/gradients/gradientSchema";
+import { GradientSchema, type TGradientEffectKind } from "#/doc/gradients/gradientSchema";
 
 import { heldToLink } from "../patterns/heldLink";
 
-import {
-	lineThrough,
-	placeMovedTo,
-	placeName,
-	sharpTo,
-	withoutPlace,
-	withPlaceCount,
-} from "./effectPlaces";
+import { lineThrough, placeMovedTo, placeName, sharpTo, withoutPlace } from "./effectPlaces";
 import { effectIn, withEffect, withoutEffect } from "./effects";
 import { changedBetweenGradients } from "./gradientInHand";
 import { gradientFromLink } from "./gradientLink";
 import { READY_GRADIENTS } from "./readyGradients";
 
 const [{ gradient: plain }] = READY_GRADIENTS;
-const rippled = withEffect(plain, "ripples");
 const inFocus = withEffect(plain, "focus");
 
 const the = (gradient: typeof plain, kind: TGradientEffectKind) => {
@@ -37,44 +25,32 @@ const the = (gradient: typeof plain, kind: TGradientEffectKind) => {
 	return effect;
 };
 
-describe("the places of an effect", () => {
-	it("are as many as wanted, each of its own, and the ones there are stay", () => {
-		const { places } = the(rippled, "ripples");
-		const all = withPlaceCount(rippled, the(rippled, "ripples"), 99);
-		const { places: most } = the(all, "ripples");
-		expect(most).toHaveLength(MOST_EFFECT_PLACES);
-		expect(most.slice(0, places.length)).toEqual(places);
-		expect(new Set(most.map(({ x, y }) => `${x} ${y}`)).size).toBe(MOST_EFFECT_PLACES);
-		expect(GradientSchema.parse(all)).toEqual(all);
-		expect(the(withPlaceCount(all, the(all, "ripples"), 1), "ripples").places).toEqual([places[0]]);
+describe("the place of an effect", () => {
+	it("goes, and the effect with it", () => {
+		const effect = the(inFocus, "focus");
+		expect(withoutPlace(inFocus, effect, effect.places[0].id)).toEqual(plain);
 	});
 
-	it("go one at a time, and the effect with the last", () => {
-		const [first, second] = the(rippled, "ripples").places;
-		const one = withoutPlace(rippled, the(rippled, "ripples"), first.id);
-		expect(the(one, "ripples").places).toEqual([second]);
-		expect(withoutPlace(one, the(one, "ripples"), second.id)).toEqual(plain);
+	it("is moved as a step of its own, and never out of reach", () => {
+		const effect = the(inFocus, "focus");
+		const [place] = effect.places;
+		const moved = placeMovedTo(inFocus, effect, place.id, [9, 0.1], [1.6, 1]);
+		expect(GradientSchema.parse(moved)).toEqual(moved);
+		expect(the(moved, "focus").places).toEqual([{ ...place, x: 1.6, y: 0.1 }]);
+		expect(changedBetweenGradients(inFocus, moved)).toEqual([`places.${placeName(effect, place)}`]);
 	});
 
-	it("are each moved as a step of their own, and never out of reach", () => {
-		const effect = the(rippled, "ripples");
-		const [, second] = effect.places;
-		const moved = placeMovedTo(rippled, effect, second.id, [9, 0.1], [1.6, 1]);
-		expect(the(moved, "ripples").places[1]).toMatchObject({ x: 1.6, y: 0.1 });
-		expect(changedBetweenGradients(rippled, moved)).toEqual([
-			`places.${placeName(effect, second)}`,
-		]);
-	});
-
-	it("are where it starts out, where a link doesn't say", () => {
-		const effects = [{ id: "a", kind: "ripples" }];
+	it("is where it starts out, where a link doesn't say", () => {
+		const effects = [{ id: "a", kind: "rays" }];
 		const opened = gradientFromLink(heldToLink({ ...plain, effects, others: [] }));
-		expect(opened && the(opened, "ripples").places).toEqual(firstPlacesOf("ripples"));
-		expect(
-			GRADIENT_EFFECT_LIST.filter(({ places }) => places).every(
-				({ places }) => (places?.starts.length ?? 0) >= (places?.most ?? 0),
-			),
-		).toBe(true);
+		expect(opened && the(opened, "rays").places).toEqual(firstPlacesOf("rays"));
+	});
+
+	it("goes over to where the next one of a loop has it", () => {
+		const effect = the(inFocus, "focus");
+		const moved = placeMovedTo(inFocus, effect, effect.places[0].id, [0.8, -0.4], [1.6, 1]);
+		const [{ x, y }] = the(gradientBetween(inFocus, moved, 0.25), "focus").places;
+		expect([x, y]).toEqual([expect.closeTo(0.2), expect.closeTo(-0.1)]);
 	});
 });
 
@@ -100,10 +76,4 @@ describe("what's in focus", () => {
 		expect([before.isLine, after.isLine]).toEqual([false, true]);
 		expect(Math.max(before.amount, after.amount)).toBeLessThan(0.2);
 	});
-});
-
-it("rings come and go one by one between two of a loop", () => {
-	const one = withPlaceCount(rippled, the(rippled, "ripples"), 1);
-	const { places } = the(gradientBetween(one, rippled, 0.25), "ripples");
-	expect(places.map(({ strength }) => strength)).toEqual([1, 0.25]);
 });

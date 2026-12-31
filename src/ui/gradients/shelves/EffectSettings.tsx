@@ -1,6 +1,5 @@
 import { gradientEffectOf } from "#/doc/gradients/gradientEffects";
 import type { TGradientEffect } from "#/doc/gradients/gradientSchema";
-import { withPlaceCount } from "#/editor/gradients/effectPlaces";
 import { withEffect, withoutEffect } from "#/editor/gradients/effects";
 
 import { Button, SegmentedField, SliderField } from "../../kit";
@@ -16,7 +15,6 @@ interface IEffectSettingsProps extends IGradientShelfProps {
 /** All there is to set on one of a gradient's effects, beside the ones to choose from. */
 export const EffectSettings = ({ gradient, effect, onChange }: IEffectSettingsProps) => {
 	const about = gradientEffectOf(effect.kind);
-	const { places } = about;
 	const change = (patch: Partial<TGradientEffect>) =>
 		onChange(withEffect(gradient, effect.kind, patch));
 
@@ -89,17 +87,6 @@ export const EffectSettings = ({ gradient, effect, onChange }: IEffectSettingsPr
 					max={100}
 					step={1}
 					onChange={(trait) => change({ trait: trait / 100 })}
-				/>
-			)}
-
-			{places && places.most > 1 && (
-				<SliderField
-					label="Places"
-					value={effect.places.length}
-					min={1}
-					max={places.most}
-					step={1}
-					onChange={(count) => onChange(withPlaceCount(gradient, effect, count))}
 				/>
 			)}
 		</fieldset>

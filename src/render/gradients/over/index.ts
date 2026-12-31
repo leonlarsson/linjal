@@ -3,7 +3,6 @@ import type { TGradient, TGradientEffectKind } from "#/doc/gradients/gradientSch
 import { FOCUS, FOCUS_SMALL } from "./focusShader";
 import { RAIN } from "./rainShader";
 import { RAYS, RAYS_SMALL } from "./raysShader";
-import { RIPPLES } from "./ripplesShader";
 import { STRAY_LIGHT } from "./strayLightShader";
 
 interface IOver {
@@ -19,7 +18,6 @@ interface IOver {
  */
 export const OVERS = {
 	rays: { whole: RAYS, small: RAYS_SMALL },
-	ripples: { whole: RIPPLES },
 	focus: { whole: FOCUS, small: FOCUS_SMALL },
 	rain: { whole: RAIN },
 	strayLight: { whole: STRAY_LIGHT },

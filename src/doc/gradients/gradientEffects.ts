@@ -1,6 +1,6 @@
 import type { TVec } from "#/lib/math";
 
-import { MOST_EFFECT_PLACES, type TEffectPlace, type TGradientEffectKind } from "./gradientSchema";
+import type { TEffectPlace, TGradientEffectKind } from "./gradientSchema";
 
 interface IGradientEffectKind {
 	id: TGradientEffectKind;
@@ -16,8 +16,8 @@ interface IGradientEffectKind {
 	trait?: string;
 	/** Whether it's sharp around a place or all along a line. */
 	canBeLine?: boolean;
-	/** What each place it's at is called, how many there can be, and where the first ones are. */
-	places?: { name: string; most: number; starts: TVec[] };
+	/** What each place it's at is called, and where a new one has them. */
+	places?: { name: string; starts: TVec[] };
 	starts: { amount: number; size: number; angle?: number; trait?: number };
 }
 
@@ -184,7 +184,7 @@ export const GRADIENT_EFFECT_LIST: IGradientEffectKind[] = [
 		size: "Area",
 		trait: "Discs",
 		canBeLine: true,
-		places: { name: "Focus", most: 1, starts: [[0, 0]] },
+		places: { name: "Focus", starts: [[0, 0]] },
 		starts: { amount: 0.6, size: 0.35, trait: 0.4 },
 	},
 	{
@@ -195,26 +195,6 @@ export const GRADIENT_EFFECT_LIST: IGradientEffectKind[] = [
 		size: "Size",
 		trait: "Blur",
 		starts: { amount: 0.6, size: 0.45, trait: 0.5 },
-	},
-	{
-		id: "ripples",
-		name: "Ripples",
-		line: "Rings going out over still water",
-		amount: "Strength",
-		size: "Width",
-		trait: "Slant",
-		places: {
-			name: "Ripple",
-			most: MOST_EFFECT_PLACES,
-			starts: [
-				[-0.62, 0.22],
-				[0.74, -0.34],
-				[0.3, 0.62],
-				[-0.9, -0.6],
-				[1.2, 0.5],
-			],
-		},
-		starts: { amount: 0.6, size: 0.5, trait: 0.4 },
 	},
 	{
 		id: "strayLight",
@@ -232,7 +212,7 @@ export const GRADIENT_EFFECT_LIST: IGradientEffectKind[] = [
 		line: "Whatever is bright throws its light outward",
 		amount: "Strength",
 		size: "Length",
-		places: { name: "Rays", most: 1, starts: [[-0.5, 0.75]] },
+		places: { name: "Rays", starts: [[-0.5, 0.75]] },
 		starts: { amount: 0.6, size: 0.6 },
 	},
 ];
@@ -240,14 +220,9 @@ export const GRADIENT_EFFECT_LIST: IGradientEffectKind[] = [
 export const gradientEffectOf = (id: TGradientEffectKind) =>
 	GRADIENT_EFFECT_LIST.find((effect) => effect.id === id) ?? GRADIENT_EFFECT_LIST[0];
 
-/** How many of its places an effect that can be at several starts out at. */
-const FIRST_PLACES = 2;
-
 /** Where a new effect is, for one that's somewhere. */
 export const firstPlacesOf = (id: TGradientEffectKind): TEffectPlace[] =>
-	(gradientEffectOf(id).places?.starts ?? [])
-		.slice(0, FIRST_PLACES)
-		.map(([x, y], i) => ({ id: `p${i + 1}`, x, y, strength: 1 }));
+	(gradientEffectOf(id).places?.starts ?? []).map(([x, y], i) => ({ id: `p${i + 1}`, x, y }));
 
 /** How far from its place one in focus is sharp, in the picture's own units, by its size from 0 to 1. */
 export const SHARP_REACH = { least: 0.03, most: 0.75 };

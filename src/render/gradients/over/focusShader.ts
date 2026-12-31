@@ -1,5 +1,4 @@
 import { SHARP_REACH } from "#/doc/gradients/gradientEffects";
-import { MOST_EFFECT_PLACES } from "#/doc/gradients/gradientSchema";
 
 import { OVER_PARTS, SMALL_SEEN } from "./overParts";
 
@@ -10,11 +9,11 @@ const FOCUS_PARTS = `
 uniform vec4 focus;
 /** How many discs there are, and how much of a line what's sharp is. */
 uniform vec2 focusTrait;
-uniform vec3 focusPlaces[${MOST_EFFECT_PLACES}];
+uniform vec2 focusPlace;
 
 /** How wide a point at a place opens. */
 float openedAt(vec2 q) {
-	vec2 off = q - focusPlaces[0].xy;
+	vec2 off = q - focusPlace;
 	float beside = dot(off, vec2(-focus.w, focus.z));
 	float far = mix(length(off), abs(beside), focusTrait.y);
 	float sharp = mix(${SHARP_REACH.least}, ${SHARP_REACH.most}, focus.y);

@@ -217,7 +217,7 @@ Lamps are in the picture's own units and stay where they are as the gradient und
 As it plays they swing to both sides, every other one the other way, and are back where they began at the loop's start.
 On the way from one gradient of a loop to the next, each goes to where the next one has it, and with a song they flare up on the beat.
 
-### Focus, Rain, Ripples, Stray light and Rays
+### Focus, Rain, Stray light and Rays
 
 Where: `render/gradients/over/`, `render/gradients/playPageOvers.ts`, `editor/gradients/effectPlaces.ts`, `ui/gradients/stage/PlacedMarks.tsx`.
 
@@ -231,7 +231,7 @@ What's smooth but takes many looks is drawn into a small picture first (`small`)
 Light that's added takes its color from the gradient's own (`toneAt()`), so it's never gray where it fades.
 
 Places are in the picture's own units, and are moved over it by hand and by the keyboard, as lamps are.
-In a loop they go to where the next gradient has them, and each that only one of them has comes or goes by its `strength`.
+In a loop they go to where the next gradient has them.
 
 Randomize and Variations bring them now and then, only on the shapes each is good on and within settings picked by eye (`editor/gradients/effectThrows.ts`).
 

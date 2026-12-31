@@ -42,7 +42,7 @@ const Line = ({ d, isDashed }: { d: string; isDashed?: boolean }) => (
 const circleOf = (radius: number, [x, y]: TVec = [0, 0]) =>
 	`M${x - radius} ${y}a${radius} ${radius} 0 1 1 ${radius * 2} 0a${radius} ${radius} 0 1 1 ${-radius * 2} 0`;
 
-/** What tells a lamp, a ripple and what's in focus from each other. */
+/** What tells what gives light and what's in focus from each other. */
 const Glyph = ({ kind }: { kind: IPlacedMark["glyph"] }) => (
 	<svg viewBox="-14 -14 28 28" aria-hidden="true">
 		{kind === "light" ? (
@@ -52,9 +52,7 @@ const Glyph = ({ kind }: { kind: IPlacedMark["glyph"] }) => (
 				</g>
 			))
 		) : (
-			<Line
-				d={kind === "ring" ? circleOf(13.5) : "M-13-7V-13H-7M7-13H13V-7M13 7V13H7M-7 13H-13V7"}
-			/>
+			<Line d="M-13-7V-13H-7M7-13H13V-7M13 7V13H7M-7 13H-13V7" />
 		)}
 	</svg>
 );

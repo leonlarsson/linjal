@@ -1,5 +1,3 @@
-import { MOST_EFFECT_PLACES } from "#/doc/gradients/gradientSchema";
-
 import { OVER_PARTS, SMALL_SEEN } from "./overParts";
 
 /** How many places are looked at on the way back to where the light comes from. */
@@ -8,11 +6,11 @@ const LOOKS = 56;
 /** The light a place gets from whatever is bright between it and where the rays come from. */
 export const RAYS_SMALL = `${OVER_PARTS}
 uniform vec4 rays;
-uniform vec3 raysPlaces[${MOST_EFFECT_PLACES}];
+uniform vec2 raysPlace;
 
 void main() {
 	vec2 q = (gl_FragCoord.xy - 0.5 * whole) / unit;
-	vec2 back = raysPlaces[0].xy - q;
+	vec2 back = raysPlace - q;
 	float far = mix(0.35, 1.0, rays.y);
 	vec3 sum = vec3(0.0);
 	float all = 0.0;
@@ -34,7 +32,7 @@ void main() {
 /** Whatever is bright throws its light outward, away from one place, in shafts that slowly come and go. */
 export const RAYS = `${OVER_PARTS}${SMALL_SEEN}
 uniform vec4 rays;
-uniform vec3 raysPlaces[${MOST_EFFECT_PLACES}];
+uniform vec2 raysPlace;
 
 /** How much light goes each way, round and round without a seam. */
 float shaftsAt(float angle) {
@@ -50,7 +48,7 @@ void main() {
 	vec2 q = (gl_FragCoord.xy - 0.5 * whole) / unit;
 	vec3 c = seen(q, 0.0);
 	vec3 light = smallAt(gl_FragCoord.xy / whole).rgb;
-	vec2 off = q - raysPlaces[0].xy;
+	vec2 off = q - raysPlace;
 	float shaft = mix(0.6, shaftsAt(atan(off.y, off.x)), smoothstep(0.0, 0.5, length(off)));
 	light *= 0.3 + 1.2 * shaft;
 	// A pale picture has no room for more light, so there the shafts are what's left between deeper colors.

@@ -128,15 +128,9 @@ const lampsBetween = (from: TGradientLamp[], to: TGradientLamp[], by: number) =>
 /** The same of an effect's places. */
 const placesBetween = (from: TEffectPlace[], to: TEffectPlace[], by: number) =>
 	(from.length > to.length ? from : to).map((place, i) => {
-		const a = from.at(i) ?? { ...place, strength: 0 };
-		const b = to.at(i) ?? { ...place, strength: 0 };
+		const [a, b] = [from.at(i) ?? place, to.at(i) ?? place];
 
-		return {
-			...place,
-			x: lerp(a.x, b.x, by),
-			y: lerp(a.y, b.y, by),
-			strength: lerp(a.strength, b.strength, by),
-		};
+		return { ...place, x: lerp(a.x, b.x, by), y: lerp(a.y, b.y, by) };
 	});
 
 /** What only one of them has comes or goes little by little. */

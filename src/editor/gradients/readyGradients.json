@@ -599,41 +599,6 @@
 		]
 	},
 	{
-		"id": "skipping-stone",
-		"name": "Skipping stone",
-		"shape": "orbit",
-		"seed": 553771,
-		"size": 1.21,
-		"turn": -161,
-		"softness": 0.74,
-		"folds": 0.15,
-		"detail": 0.33,
-		"light": 0.71,
-		"grain": 0.19,
-		"effects": [
-			{
-				"id": "e1",
-				"kind": "ripples",
-				"amount": 0.79,
-				"size": 0.63,
-				"trait": 0.3,
-				"places": [
-					{
-						"id": "p1",
-						"x": -1,
-						"y": 0.55
-					},
-					{
-						"id": "p2",
-						"x": 0.58,
-						"y": -0.24
-					}
-				]
-			}
-		],
-		"colors": ["#01050c 0", "#042a4a 0.2", "#0b6f8f 0.4", "#37c6c0 0.6", "#ffc9a3 0.8", "#fff4ea 1"]
-	},
-	{
 		"id": "soap-dish",
 		"name": "Soap dish",
 		"shape": "mesh",
@@ -2511,41 +2476,6 @@
 				"growth": 1
 			}
 		]
-	},
-	{
-		"id": "first-drop",
-		"name": "First drop",
-		"shape": "orbit",
-		"seed": 518233,
-		"size": 1.46,
-		"turn": -57,
-		"softness": 0.63,
-		"folds": 0.03,
-		"detail": 0.26,
-		"light": 0.86,
-		"grain": 0.15,
-		"effects": [
-			{
-				"id": "e1",
-				"kind": "ripples",
-				"amount": 0.76,
-				"size": 0.52,
-				"trait": 0.54,
-				"places": [
-					{
-						"id": "p1",
-						"x": -0.87,
-						"y": 0.43
-					},
-					{
-						"id": "p2",
-						"x": 0.57,
-						"y": -0.24
-					}
-				]
-			}
-		],
-		"colors": ["#02070a 0", "#073b4c 0.2", "#0a7f8c 0.4", "#24c6b0 0.6", "#f0d67a 0.8", "#fffbe4 1"]
 	},
 	{
 		"id": "coral-reef",
@@ -5519,41 +5449,6 @@
 			"#d5dff2 0.789",
 			"#ffffff 1"
 		]
-	},
-	{
-		"id": "summer-puddle",
-		"name": "Summer puddle",
-		"shape": "fade",
-		"seed": 337449,
-		"size": 0.85,
-		"turn": 25,
-		"softness": 0.66,
-		"folds": 0.45,
-		"detail": 0.48,
-		"light": 0.69,
-		"grain": 0.19,
-		"effects": [
-			{
-				"id": "e1",
-				"kind": "ripples",
-				"amount": 0.6,
-				"size": 0.46,
-				"trait": 0.74,
-				"places": [
-					{
-						"id": "p1",
-						"x": -0.49,
-						"y": 0.43
-					},
-					{
-						"id": "p2",
-						"x": 0.77,
-						"y": -0.33
-					}
-				]
-			}
-		],
-		"colors": ["#0a3d52 0", "#0f8a8d 0.2", "#4cc9a4 0.4", "#f9d56e 0.6", "#ff9a5c 0.8", "#ff5d73 1"]
 	},
 	{
 		"id": "delft-tiles",
@@ -8577,42 +8472,6 @@
 		]
 	},
 	{
-		"id": "red-pond",
-		"name": "Red pond",
-		"shape": "orbit",
-		"seed": 869479,
-		"size": 1.26,
-		"turn": 50,
-		"softness": 0.7,
-		"folds": 0.52,
-		"detail": 0.47,
-		"light": 0.53,
-		"grain": 0.12,
-		"zoom": 0.45,
-		"effects": [
-			{
-				"id": "e1",
-				"kind": "ripples",
-				"amount": 0.82,
-				"size": 0.49,
-				"trait": 0.75,
-				"places": [
-					{
-						"id": "p1",
-						"x": -0.98,
-						"y": 0.4
-					},
-					{
-						"id": "p2",
-						"x": 0.37,
-						"y": -0.16
-					}
-				]
-			}
-		],
-		"colors": ["#060207 0", "#3d0a3a 0.2", "#b0123f 0.4", "#ff5420 0.6", "#ffbe3c 0.8", "#fff8d0 1"]
-	},
-	{
 		"id": "flash-flood",
 		"name": "Flash flood",
 		"shape": "strata",
@@ -11541,41 +11400,6 @@
 			"#ffd36b 0.8",
 			"#fffbe2 1.0"
 		]
-	},
-	{
-		"id": "two-drops",
-		"name": "Two drops",
-		"shape": "fade",
-		"seed": 907946,
-		"size": 1.04,
-		"turn": -142,
-		"softness": 0.55,
-		"folds": 0.7,
-		"detail": 0.26,
-		"light": 0.31,
-		"grain": 0.38,
-		"effects": [
-			{
-				"id": "e1",
-				"kind": "ripples",
-				"amount": 0.82,
-				"size": 0.49,
-				"trait": 0.55,
-				"places": [
-					{
-						"id": "p1",
-						"x": -0.57,
-						"y": 0.18
-					},
-					{
-						"id": "p2",
-						"x": 0.35,
-						"y": -0.14
-					}
-				]
-			}
-		],
-		"colors": ["#03030a 0", "#14194d 0.2", "#3f37c9 0.4", "#e0479e 0.6", "#ff9e7a 0.8", "#fff0dc 1"]
 	},
 	{
 		"id": "green-flame",

@@ -167,7 +167,6 @@ export const GRADIENT_EFFECTS = [
 	"dither",
 	"focus",
 	"rain",
-	"ripples",
 	"strayLight",
 	"rays",
 ] as const;
@@ -191,16 +190,14 @@ const GradientLampSchema = z.object({
 
 export type TGradientLamp = z.output<typeof GradientLampSchema>;
 
-/** The most places one effect is at. */
-export const MOST_EFFECT_PLACES = 5;
+/** The most places one effect is at: a list all the same, for one that's at several some day. */
+export const MOST_EFFECT_PLACES = 1;
 
-/** Where on the picture an effect is, for one that's somewhere: what's sharp, or where rings go out from. */
+/** Where on the picture an effect is, for one that's somewhere: what's sharp, or where rays come from. */
 const EffectPlaceSchema = z.object({
 	id: ItemIdSchema,
 	x: place.default(0),
 	y: place.default(0),
-	/** How much of it there is here: less on the way to a gradient of the loop that has it elsewhere. */
-	strength: share(1),
 });
 
 export type TEffectPlace = z.output<typeof EffectPlaceSchema>;
