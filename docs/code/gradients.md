@@ -161,6 +161,14 @@ All come from a seed, so the same one gives the same eight.
 What hands did to it, its effects and the loop it's in are kept.
 The keys are those of the patterns' variations: 1 to 8, and M for eight more.
 
+### Saved ones
+
+Where: `editor/gradients/savedGradients.ts`, `ui/gradients/shelves/ReadyShelf.tsx`.
+
+Kept in `localStorage` as their links, which hold all of a gradient and its loop, so what opens old links opens these.
+They're beside the ready-made ones under the gradient's name, and on the start page above the loops.
+One a browser can't open is left out of the list but never thrown away.
+
 ## The start page
 
 Where: `routes/gradients.tsx`, `ui/gradients/home/`.

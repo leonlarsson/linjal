@@ -3,17 +3,52 @@ import { useState } from "react";
 
 import type { TGradientShape } from "#/doc/gradients/gradientSchema";
 import { GRADIENT_SHAPE_LIST, gradientShapeOf } from "#/doc/gradients/gradientShapes";
-import { READY_GRADIENTS } from "#/editor/gradients/readyGradients";
+import { nameOfGradient, READY_GRADIENTS } from "#/editor/gradients/readyGradients";
 import { READY_LOOPS } from "#/editor/gradients/readyLoops";
+import { useSavedGradients } from "#/editor/gradients/savedGradients";
 
 import { Button } from "../../kit";
 import { LoopPicture } from "../LoopPicture";
 import { pictureOfReady } from "../readyPicture";
+import { SmallGradient } from "../SmallGradient";
 
 import styles from "./ReadyWall.module.css";
 
 /** How many are in sight soon after the page is there, so they're fetched at once. */
 const FIRST = 8;
+
+/** Those saved in this browser, for whoever has some. */
+export const SavedWall = () => {
+	const saved = useSavedGradients((s) => s.saved);
+
+	return (
+		saved.length > 0 && (
+			<section className={styles.wall} aria-labelledby="saved">
+				<div className={styles.head}>
+					<h2 id="saved" className={styles.title}>
+						Saved
+					</h2>
+
+					<span className={styles.about}>{saved.length}</span>
+				</div>
+
+				<ul className={styles.tiles} data-loops="">
+					{saved.map(({ id, link, gradient }) => (
+						<li key={id}>
+							<Link to="/gradients/editor" hash={link} className={styles.tile} draggable={false}>
+								<span className={styles.picture}>
+									<SmallGradient gradient={gradient} width={400} height={250} />
+								</span>
+
+								<span className={styles.name}>{nameOfGradient(gradient)}</span>
+							</Link>
+						</li>
+					))}
+				</ul>
+			</section>
+		)
+	);
+};
 
 /** Every ready-made loop, each a way into the editor with it. */
 export const LoopWall = () => (

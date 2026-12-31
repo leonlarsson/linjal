@@ -9,7 +9,7 @@ import {
 } from "react";
 
 import type { TGradient } from "#/doc/gradients/gradientSchema";
-import { notifyUnreadableLink } from "#/editor/asking/toasts";
+import { notify, notifyUnreadableLink } from "#/editor/asking/toasts";
 import { onSlider, unlessTyping } from "#/editor/asking/typing";
 import { kindOf, type TGradientTool, withoutBend } from "#/editor/gradients/bends";
 import { gradientBrought, seenThrough } from "#/editor/gradients/gradientBrought";
@@ -23,6 +23,7 @@ import { gradientFromLink, gradientToLink } from "#/editor/gradients/gradientLin
 import { tintOf } from "#/editor/gradients/gradientTint";
 import { READY_GRADIENTS, readyIn } from "#/editor/gradients/readyGradients";
 import { readyInHash } from "#/editor/gradients/readyLoops";
+import { saveGradient } from "#/editor/gradients/savedGradients";
 import { spotsInHand, withSpotsInHand } from "#/editor/gradients/spots";
 import { sizeOfWindow } from "#/editor/gradients/windowSize";
 import { arrivedAt, startHistory } from "#/editor/patterns/pictureHistory";
@@ -261,6 +262,11 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 
 	const undoKey = unlessTyping(undo);
 	const redoKey = unlessTyping(redo);
+	const saveKey = () => {
+		if (saveGradient(gradient)) {
+			notify("Gradient saved", "It's under Saved, beside the ready-made ones.", "success");
+		}
+	};
 	const hasDialog = useDialogInFront() !== null;
 	useHotkeys(
 		[
@@ -271,6 +277,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 				options: { ...redoKey.options, meta: { name: "Redo" } },
 			},
 			{ hotkey: "Mod+Y", ...redoKey, options: { ...redoKey.options, meta: { name: "Redo" } } },
+			{ hotkey: "Mod+S", callback: saveKey, options: { meta: { name: "Save the gradient" } } },
 		],
 		{ enabled: !hasDialog },
 	);

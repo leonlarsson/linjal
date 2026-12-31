@@ -57,6 +57,31 @@
 	background: var(--surface-sunken);
 }
 
+.saved {
+	position: relative;
+	display: grid;
+}
+
+.remove {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	border-radius: var(--radius-sm);
+	background: var(--surface);
+}
+
+/* A finger can't point at one to find it. */
+@media (hover: hover) {
+	.remove {
+		opacity: 0;
+	}
+
+	.saved:hover .remove,
+	.remove:focus-within {
+		opacity: 1;
+	}
+}
+
 .groups {
 	display: grid;
 	flex: 1;
