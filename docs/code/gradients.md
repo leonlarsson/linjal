@@ -359,11 +359,34 @@ The keys are those of the patterns' variations: 1 to 8, and M for eight more.
 
 ### Full screen
 
-Where: `ui/gradients/stage/useFullScreen.ts`, `FullScreenBar.tsx`.
+Where: `ui/gradients/stage/useFullScreen.ts`, `useAwake.ts`, `FullScreenBar.tsx`.
 
 The picture alone, still in hand and still played, filling whatever shape the screen has.
 The gradient keeps its own size meanwhile, so nothing of it is a step to undo.
 An iPhone gives no page the whole screen, so there it fills the window.
+
+### Roam
+
+Where: `ui/gradients/roam/`, `editor/gradients/roaming.ts`, `render/gradients/roamPlayer.ts`.
+
+From the gradient in hand it goes slowly on into another, and another, over the whole screen, until someone ends it.
+The editor's tools and the start page each have a button for it, and what's in hand stays as it was until one that's shown is opened.
+It's no part of a gradient, so links, exports and the web page know nothing of it. What's chosen on its bar is kept in the browser.
+
+`createRoam()` chooses what comes next, from the ready-made ones and from those Randomize throws, a few thrown between frames.
+- **It follows from the last:** near it in color, or of what moves alike, about as light, and turned by little, since the whole picture turns on its way there.
+- **Calm and strong ones take turns** (`RHYTHM`), by what each shape is like (`CHARACTERS`), which was measured. A new shape needs a line there, or it's taken for one in the middle.
+- **Nothing comes twice,** and no shape comes again within the last six.
+- **Only what stays whole on the way, and smooth:** `belongs` and `isSoft` leave out bends, ribbons, most effects and hard dark edges.
+- With Similar colors all are near those of the first, or have the first one's own.
+
+After a change to any of that, look at a sheet of a hundred in turn, and at some halfway from one to the next.
+
+`createRoamPlayer()` plays them, as loops of two (`others`), which is how one gradient becomes the next.
+How far they sway is told apart from how far on the way they are (`swayed`), so each can stay for ten minutes and still move.
+The next one is chosen, and drawn once as small as can be, right after the last has come: a card may take a tenth of a second for a shader's first drawing.
+On the way only one of the two is drawn in each frame (`anew`), so that costs hardly more than one by itself.
+It's never drawn better than with two looks, and a fast screen shows each frame twice, to be left on for an evening.
 
 ### To a song
 

@@ -5,6 +5,7 @@ import type { TGradientTool } from "#/editor/gradients/bends";
 
 import { Button, IconButton } from "../../kit";
 import { FileInput } from "../FileInput";
+import { ROAM_ABOUT } from "../roam/useRoam";
 
 import styles from "./ToolBar.module.css";
 
@@ -33,6 +34,8 @@ interface IToolBarProps {
 	isPlaying: boolean;
 	onPlay: () => void;
 	onFullScreen: () => void;
+	/** Has it go on into others over the whole screen. */
+	onRoam: () => void;
 	/** Takes a song for the picture to move to. */
 	onSong: (file: File) => void;
 	isOpeningSong: boolean;
@@ -56,6 +59,7 @@ export const ToolBar = ({
 	isPlaying,
 	onPlay,
 	onFullScreen,
+	onRoam,
 	onSong,
 	isOpeningSong,
 	room,
@@ -147,6 +151,8 @@ export const ToolBar = ({
 						shortcut={formatForDisplay("F")}
 						onClick={onFullScreen}
 					/>
+
+					<IconButton icon="endless" label="Roam" about={ROAM_ABOUT} onClick={onRoam} />
 				</span>
 			</div>
 		</div>

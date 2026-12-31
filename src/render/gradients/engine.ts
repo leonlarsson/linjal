@@ -28,6 +28,16 @@ export interface IGradientView {
 	height: number;
 	/** How far round its loop it is, 0 to 1. */
 	time?: number;
+	/**
+	 * How far round everything sways, 0 to 1, for one that goes on for longer than its loop.
+	 * The time then only says which of the loop it is at.
+	 */
+	swayed?: number;
+	/**
+	 * Which of two that become each other is drawn anew, the other staying as it was the last time.
+	 * In turn, a frame between two then costs no more than any other.
+	 */
+	anew?: "leaving" | "scene";
 	/** How large the shape itself is drawn against the picture: less while it moves. */
 	fineness?: number;
 	/** Whether it moves, and what's slow to work out needn't be as exact. */
@@ -431,10 +441,14 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 
 			const looks = canAverage ? (view.looks ?? 1) : 1;
 			const sways = swaysOf(gradient);
+			const turnAt = (at: number) => (view.swayed ?? at * sways) * TAU;
 			const span = since === undefined ? 0 : mod(time - since, 1);
 			const stepsOf = (at: number, moment: TMoment) =>
 				withSwells(stepsAt(gradient, at, moment, view.buildsUp), view.swells ?? []);
 			const size = { ...view, width, height };
+			/** Whether one of two that become each other stays as it was the last time. */
+			const rests = (one: typeof shown, into: IDrawn["into"]) =>
+				one.isBetween && view.anew !== undefined && view.anew !== into;
 			/** Draws the shape as it is at a moment, and says how far it's come out of the one before. */
 			const drawMoment = (at: number, nudge: TVec, share: number, isFirst: boolean) => {
 				const one = at === time ? shown : drawingsAt(gradient, at);
@@ -446,6 +460,11 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 
 				for (const drawing of one.drawings) {
 					const { into, part, gradient: each } = drawing;
+
+					if (rests(one, into)) {
+						continue;
+					}
+
 					const program = programOf(each.shape, waits);
 
 					if (!program) {
@@ -456,7 +475,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 					const isColored = part !== "second" && (isFirst || one.moment.to);
 					const asked = {
 						...size,
-						turn: at * TAU * sways,
+						turn: turnAt(at),
 						colorsBy: isColored ? size.colorsBy : 0,
 					};
 					const whole = into === "scene" ? scene : leaving;
@@ -475,12 +494,12 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 					return;
 				}
 
-				for (const { into, second } of one.meetings) {
+				for (const { into, second } of one.meetings.filter((each) => !rests(one, each.into))) {
 					meetings.meet(meet, into, second, into === "scene" ? scene : leaving, drawInto);
 				}
 
 				// What lies over it is made from the noise of its own shape.
-				goTo(shown.moment, time * TAU * sways, now.sway, 1);
+				goTo(shown.moment, turnAt(time), now.sway, 1);
 			};
 			/** The same, added to what a trail is made of. */
 			const addMoment = (at: number, nudge: TVec, isFirst: boolean, to: IAdded[]) => {
@@ -554,7 +573,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			if (trailed && looks > 0) {
 				trails.putInto(trailed, scene.texture, finishUniformsOf(now));
 				// The last look was at an earlier moment.
-				goTo(shown.moment, time * TAU * sways, now.sway, 1);
+				goTo(shown.moment, turnAt(time), now.sway, 1);
 			}
 
 			// A trail has both of them in it already.
@@ -562,7 +581,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			const isLeaving = isBetween || (before !== null && arrived < 1);
 			drawFinish(
 				now,
-				{ ...view, width, height },
+				{ ...view, width, height, time: view.swayed ?? time },
 				finish,
 				{ ribbons, near, lamps, overs },
 				laid,
@@ -593,14 +612,12 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 		},
 		/** Whether the colors last drawn are still on their way to the ones asked for. */
 		isBlending: ramp.isBlending,
-		/** Has the shaders all of a loop needs made while nothing waits for them. */
-		prepareFor: (gradient: TGradient) => {
-			if (!gl.isContextLost()) {
-				for (const part of partsFor(gradient)) {
-					programOf(part, false);
-				}
-			}
-		},
+		/** Has the shaders all of a loop needs made while nothing waits for them, and says whether they're there. */
+		prepareFor: (gradient: TGradient) =>
+			!gl.isContextLost() &&
+			partsFor(gradient)
+				.map((part) => programOf(part, false))
+				.every(Boolean),
 		isLost: () => gl.isContextLost(),
 		/** Puts the map of the pattern over a gradient on the card, so a film never waits for one. */
 		holdPattern: (gradient: TGradient, size: ISize) => {

@@ -15,6 +15,7 @@ import { clamp, lerp, mod, turnBetween } from "#/lib/math";
 
 import { isSmallDevice } from "../workers/smallDevice";
 
+import { drawnPixels } from "./drawnPixels";
 import { createGradientEngine } from "./engine";
 import { createLiveBends } from "./liveBends";
 import { createPace } from "./pace";
@@ -141,7 +142,6 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 	}
 
 	const isSmall = isSmallDevice();
-	const mostPixels = isSmall ? 2_600_000 : 8_300_000;
 	let target: TGradient | null = null;
 	let shown: TGradient | null = null;
 	const bends = createLiveBends();
@@ -277,10 +277,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		const most = hasTrail ? TRAIL_LOOKS : LOOKS;
 		drawnTime = time;
 		const isLooking = !lookRound(ms);
-		const pixels = Math.min(
-			Math.min(window.devicePixelRatio || 1, 2),
-			Math.sqrt(mostPixels / (size.width * size.height)),
-		);
+		const pixels = drawnPixels(size, isSmall);
 		const isBlending = engine.isBlending();
 
 		if (!isTrailing && (isMoving || isBlending || wasMoving)) {

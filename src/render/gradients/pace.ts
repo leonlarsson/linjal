@@ -31,8 +31,9 @@ const FIRST_REST = 8000;
 /**
  * How well a gradient is drawn while it moves: as well as this machine keeps up with.
  * It goes by the middle one of the last frames, so a few long ones change nothing.
+ * `best` is the best way it's drawn, for one that shouldn't take all the machine has.
  */
-export const createPace = (isSmall: boolean) => {
+export const createPace = (isSmall: boolean, best = WAYS.length - 1) => {
 	let way = isSmall ? 2 : 3;
 	let frames: number[] = [];
 	let sinceChange = 0;
@@ -87,7 +88,7 @@ export const createPace = (isSmall: boolean) => {
 				resting = rest;
 				rest *= 2;
 				goTo(way - 1);
-			} else if (middle < SHORT && sinceChange > GOOD_FRAMES && way + 1 < tooMuch) {
+			} else if (middle < SHORT && sinceChange > GOOD_FRAMES && way + 1 < tooMuch && way < best) {
 				goTo(way + 1);
 			}
 		},

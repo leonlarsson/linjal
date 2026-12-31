@@ -794,6 +794,61 @@ test("a gradient is saved and found again, and has the whole screen to itself", 
 	await expect(page.getByRole("button", { name: "Lilac hills", exact: true })).toBeAttached();
 });
 
+test("a gradient roams into another over the whole screen, which is kept and opened in the editor", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	const name = page.getByRole("button", { name: /Lilac hills/ });
+	await expect(name).toBeVisible();
+	const button = (label: string) => page.getByRole("button", { name: label, exact: true });
+	await button("Roam").click();
+	const bar = page.getByRole("toolbar", { name: "Roam" });
+	await expect(button("Pause")).toBeVisible();
+	await button("30 s").click();
+	await bar.getByText("Similar colors").click();
+	await page.keyboard.press("ControlOrMeta+s");
+	await expect(button("Saved")).toBeAttached();
+
+	// The one that was saved isn't the one that's there anymore.
+	await page.keyboard.press("ArrowRight");
+	await expect(button("Save this one")).toBeAttached({ timeout: 15_000 });
+	await expect(bar).toHaveCSS("opacity", "0");
+	await page.keyboard.press("Space");
+	await expect(bar).toHaveCSS("opacity", "1");
+	await expect(button("Play")).toBeVisible();
+
+	await page.keyboard.press("Enter");
+	await expect(bar).toBeHidden();
+	await expect(name).toBeHidden();
+	await button("Undo").click();
+	await expect(name).toBeVisible();
+
+	// What was chosen is there the next time, and Escape goes back to the one in hand.
+	await button("Roam").click();
+	await expect(button("30 s")).toHaveAttribute("aria-pressed", "true");
+	await expect(page.getByRole("switch", { name: "Similar colors" })).toBeChecked();
+	await page.keyboard.press("Escape");
+	await expect(bar).toBeHidden();
+	await expect(name).toBeVisible();
+});
+
+test("the start page's gradient roams from one button, and opens in the editor from there", async ({
+	page,
+}) => {
+	await page.goto("/gradients");
+	const roam = page.getByRole("button", { name: "Roam", exact: true });
+	const bar = page.getByRole("toolbar", { name: "Roam" });
+	// A page the server sends is there before a press on it is heard.
+	await expect(async () => {
+		await roam.click();
+		await expect(bar).toBeVisible({ timeout: 500 });
+	}).toPass();
+	await bar.getByRole("button", { name: "Open in editor" }).click();
+	await expect(page).toHaveURL(/\/gradients\/editor/);
+	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
+	await expect(bar).toBeHidden();
+});
+
 /** A song of a few seconds with a beat twice a second, as a file. */
 const songFile = (seconds: number) => {
 	const rate = 8000;

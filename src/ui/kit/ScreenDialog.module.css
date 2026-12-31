@@ -1,0 +1,14 @@
+.screen {
+	position: fixed;
+	inset: 0;
+	z-index: var(--z-dialog);
+	overflow: clip;
+	color: var(--text);
+	outline: 0;
+}
+
+/* The room the page keeps for its scrollbar is covered as well: there's nothing to scroll meanwhile. */
+:global(html):has(.screen) {
+	overflow: hidden;
+	scrollbar-gutter: auto !important;
+}

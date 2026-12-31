@@ -12,6 +12,7 @@ import { gradientShapeOf, SMOOTH_SHAPES } from "#/doc/gradients/gradientShapes";
 import { placeIn } from "#/doc/gradients/gradientUnits";
 import { keptIn, roundKept, tasteOfColors } from "#/doc/gradients/keptColors";
 import { palettesRound } from "#/doc/gradients/ownPalettes";
+import { lightnessOf } from "#/lib/color";
 import { clamp, lerp, round, seededRandom, type TChance } from "#/lib/math";
 import { newSeed } from "#/lib/newSeed";
 
@@ -143,6 +144,24 @@ const settingsFor = (shape: TGradientShape, chance: TChance) => {
 				? 0.5
 				: 0,
 	} satisfies Partial<TGradient>;
+};
+
+/** How dark colors begin, as the sets of colors say it. */
+const rangeOf = ({ colors }: Pick<TGradient, "colors">) => {
+	const darkest = Math.min(...colors.map(({ color }) => lightnessOf(color)));
+
+	return darkest < 0.22 ? "deep" : darkest < 0.6 ? "full" : "pale";
+};
+
+/** One in the colors of another, or null where those do its shape no good. */
+export const inColorsOf = (gradient: TGradient, { colors, blend }: TGradient): TGradient | null => {
+	const { shape } = gradient;
+	const range = rangeOf({ colors });
+	const isGood =
+		gradientShapeOf(shape).suits.includes(range) &&
+		(range !== "pale" || CARRIES_PALE.includes(shape));
+
+	return isGood ? { ...gradient, colors, blend } : null;
 };
 
 /** Another of the same, each of its shapes arranged anew, and as it was otherwise. */

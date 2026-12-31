@@ -19,6 +19,7 @@ import {
 import { gradientFromLink, gradientToLink } from "#/editor/gradients/gradientLink";
 import { tintOf } from "#/editor/gradients/gradientTint";
 import { holdingOf, removalOf } from "#/editor/gradients/holding";
+import { inPlaceOf } from "#/editor/gradients/loop";
 import { READY_GRADIENTS, readyIn } from "#/editor/gradients/readyGradients";
 import { readyInHash } from "#/editor/gradients/readyLoops";
 import { FIRST_CLOTH } from "#/editor/gradients/ribbons";
@@ -42,6 +43,7 @@ import { ColorRail } from "./ColorRail";
 import { CANNOT_DRAW } from "./cannotDraw";
 import { GradientBar } from "./GradientBar";
 import { GradientTop } from "./GradientTop";
+import { useRoam } from "./roam/useRoam";
 import type { TGradientShelf } from "./shelves/shelves";
 import { SoundBar, SoundInFull } from "./song/SoundBar";
 import { useSound } from "./song/useSound";
@@ -189,6 +191,12 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	const isTouch = useMediaQuery("(hover: none)");
 	const { isFull, isAwake, enter, leave } = useFullScreen();
 	const ownSize = { width: gradient.width, height: gradient.height };
+	const { isRoaming, start, roam } = useRoam((shown) => setPicture(inPlaceOf(gradient, shown)));
+	const startRoaming = () => {
+		// One by itself goes on from where it is on its way round.
+		start({ gradient, swayed: isAlone ? live.current?.seenNow().time : 0 });
+		setIsPlaying(false);
+	};
 
 	const pick = (id: string | null) => {
 		setPicked(id);
@@ -221,7 +229,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	const filled = useRef(windowSize);
 	useEffect(() => {
 		// In full screen it keeps the size it goes back to.
-		if (isFull) {
+		if (isFull || isRoaming) {
 			return;
 		}
 
@@ -240,7 +248,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 			picture: refilled(gradient),
 			future: now.future.map(refilled),
 		});
-	}, [windowSize.width, windowSize.height, isFull]);
+	}, [windowSize.width, windowSize.height, isFull, isRoaming]);
 
 	useLayoutEffect(() => {
 		forgetHash();
@@ -486,6 +494,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 										isPlaying={isPlaying}
 										onPlay={togglePlaying}
 										onFullScreen={enter}
+										onRoam={startRoaming}
 										onSong={(file) => void sound.takeSong(file)}
 										isOpeningSong={song.isOpening}
 										room={{
@@ -540,6 +549,8 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 					/>
 				</div>
 			</div>
+
+			{roam}
 
 			<AboutDialog open={isAboutOpen} onOpenChange={setIsAboutOpen} />
 
