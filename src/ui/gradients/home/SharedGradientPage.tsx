@@ -45,8 +45,14 @@ const SharedGradient = ({ gradient, expiresAt }: IArrived) => {
 				canUndo={undoneTo !== undefined}
 				onUndo={undo}
 				addressOf={gradientToLink}
-				beside={(seenNow) => (
-					<GradientExport size="xl" variant="soft" gradient={now} seenNow={seenNow} />
+				beside={(seenNow, disabledReason) => (
+					<GradientExport
+						size="xl"
+						variant="soft"
+						gradient={now}
+						seenNow={seenNow}
+						disabledReason={disabledReason}
+					/>
 				)}
 			/>
 

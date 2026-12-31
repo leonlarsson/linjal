@@ -5,7 +5,7 @@ import { Button } from "../kit";
 import { FileInput } from "./FileInput";
 
 interface IFromPictureProps
-	extends Pick<ComponentProps<typeof Button>, "size" | "variant" | "isCompact"> {
+	extends Pick<ComponentProps<typeof Button>, "size" | "variant" | "isCompact" | "disabledReason"> {
 	/** What the button says. */
 	label?: string;
 	onPicture: (picture: File) => void;
@@ -21,7 +21,12 @@ export const FromPicture = ({
 
 	return (
 		<>
-			<Button {...button} icon="image" onClick={() => input.current?.click()}>
+			<Button
+				{...button}
+				disabled={Boolean(button.disabledReason)}
+				icon="image"
+				onClick={() => input.current?.click()}
+			>
 				{label}
 			</Button>
 

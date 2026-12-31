@@ -208,6 +208,7 @@
 }
 
 .whyDisabled .button {
+	flex: 1;
 	pointer-events: none;
 }
 

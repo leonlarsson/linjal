@@ -20,6 +20,8 @@ import type { TSongInHand } from "./song/useSong";
 interface IGradientTopProps {
 	gradient: TGradient;
 	seenNow: () => ISeenNow;
+	/** Why there's nothing to export. */
+	disabledReason?: string;
 	song?: TSongInHand;
 	/** What it was before. */
 	past: TGradient[];
@@ -32,6 +34,7 @@ interface IGradientTopProps {
 export const GradientTop = ({
 	gradient,
 	seenNow,
+	disabledReason,
 	song,
 	past,
 	steps,
@@ -82,7 +85,14 @@ export const GradientTop = ({
 					onClick: () => void openInPatterns(),
 				}}
 				exportMenu={(look) => (
-					<GradientExport gradient={gradient} seenNow={seenNow} song={song} past={past} {...look} />
+					<GradientExport
+						gradient={gradient}
+						seenNow={seenNow}
+						disabledReason={disabledReason}
+						song={song}
+						past={past}
+						{...look}
+					/>
 				)}
 				more={
 					GRADIENTS_CAN_BE_SHARED && (

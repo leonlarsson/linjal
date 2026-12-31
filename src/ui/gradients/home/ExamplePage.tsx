@@ -108,8 +108,14 @@ const ExampleInHand = ({ ready }: { ready: IReadyGradient }) => {
 				canUndo={undoneTo !== undefined}
 				onUndo={undo}
 				addressOf={(one) => readyAsItCame(one)?.id}
-				beside={(seenNow) => (
-					<GradientExport size="xl" variant="soft" gradient={picture} seenNow={seenNow} />
+				beside={(seenNow, disabledReason) => (
+					<GradientExport
+						size="xl"
+						variant="soft"
+						gradient={picture}
+						seenNow={seenNow}
+						disabledReason={disabledReason}
+					/>
 				)}
 			>
 				<div className={`${styles.onPicture} ${styles.back}`}>

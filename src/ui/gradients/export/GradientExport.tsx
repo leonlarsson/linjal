@@ -17,6 +17,8 @@ interface IGradientExportProps {
 	isCompact?: boolean;
 	variant?: "secondary" | "soft";
 	size?: "md" | "xl";
+	/** Why there's nothing to export. */
+	disabledReason?: string;
 }
 
 /** The button that opens the export dialog, which finds what was last chosen in it. */
@@ -28,6 +30,7 @@ export const GradientExport = ({
 	isCompact,
 	variant,
 	size,
+	disabledReason,
 }: IGradientExportProps) => {
 	const [choices, setChoices] = useState(FIRST_CHOICES);
 	const [seen, setSeen] = useState<ISeenNow | null>(null);
@@ -35,7 +38,15 @@ export const GradientExport = ({
 
 	return (
 		<>
-			<Button icon="download" isCompact={isCompact} variant={variant} size={size} onClick={open}>
+			<Button
+				icon="download"
+				isCompact={isCompact}
+				variant={variant}
+				size={size}
+				disabled={Boolean(disabledReason)}
+				disabledReason={disabledReason}
+				onClick={open}
+			>
 				Export
 			</Button>
 

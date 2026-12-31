@@ -8,6 +8,7 @@ import { gradientToLink } from "#/editor/gradients/gradientLink";
 import type { ISeenNow, TLiveGradient } from "#/render/gradients/liveGradient";
 
 import { Button, IconButton } from "../../kit";
+import { CANNOT_DRAW } from "../cannotDraw";
 import { GradientStage } from "../stage/GradientStage";
 import { useRoomSize } from "../useRoomSize";
 
@@ -25,9 +26,10 @@ interface IHeroProps {
 	loopOf?: ((gradient: TGradient) => TGradient) | null;
 	/** What comes in the editor's address for it, where it's not the whole of it. */
 	addressOf?: (gradient: TGradient) => string | undefined;
-	/** After Play, and before Open in editor. */
-	beside?: (seenNow: () => ISeenNow) => ReactNode;
-	more?: ReactNode;
+	/** After Play. `disabledReason` says why nothing can be drawn, if that's so. */
+	beside?: (seenNow: () => ISeenNow, disabledReason?: string) => ReactNode;
+	/** Before Open in editor. */
+	more?: (disabledReason?: string) => ReactNode;
 	/** Over the picture. */
 	children?: ReactNode;
 	drop?: { isDropping: boolean; dropHandlers: HTMLAttributes<HTMLDivElement> };
@@ -59,6 +61,7 @@ export const Hero = ({
 	const [isPlaying, setIsPlaying] = useState(false);
 	const [hasPlayed, setHasPlayed] = useState(false);
 	const goesOn = hasPlayed && loopOf !== null;
+	const disabledReason = isRefused ? CANNOT_DRAW : undefined;
 	const play = () => {
 		setHasPlayed(true);
 		setIsPlaying(!isPlaying);
@@ -135,11 +138,18 @@ export const Hero = ({
 				</h1>
 
 				<div className={styles.actions}>
-					<Button size="xl" variant="soft" icon={isPlaying ? "pause" : "play"} onClick={play}>
+					<Button
+						size="xl"
+						variant="soft"
+						icon={isPlaying ? "pause" : "play"}
+						disabled={isRefused}
+						disabledReason={disabledReason}
+						onClick={play}
+					>
 						{isPlaying ? "Pause" : "Play"}
 					</Button>
 
-					{beside?.(() => live.current?.seenNow() ?? { time: 0, heard: null })}
+					{beside?.(() => live.current?.seenNow() ?? { time: 0, heard: null }, disabledReason)}
 
 					<IconButton
 						icon="undo"
@@ -150,7 +160,7 @@ export const Hero = ({
 						onClick={onUndo}
 					/>
 
-					{more}
+					{more?.(disabledReason)}
 
 					<Button size="xl" variant="solid" icon="sliders" onClick={open}>
 						Open in editor

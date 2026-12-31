@@ -38,6 +38,7 @@ import { useMediaQuery } from "../shell/useMediaQuery";
 import { useUndoKeys } from "../shell/useUndoKeys";
 
 import { ColorRail } from "./ColorRail";
+import { CANNOT_DRAW } from "./cannotDraw";
 import { GradientBar } from "./GradientBar";
 import { GradientTop } from "./GradientTop";
 import type { TGradientShelf } from "./shelves/shelves";
@@ -361,6 +362,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 					<GradientTop
 						gradient={gradient}
 						seenNow={() => live.current?.seenNow() ?? { time: 0, heard: null }}
+						disabledReason={isRefused ? CANNOT_DRAW : undefined}
 						song={song}
 						past={past}
 						steps={{ canUndo: !!undoneTo, canRedo: !!redoneTo, onUndo: undo, onRedo: redo }}
@@ -377,7 +379,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 				>
 					{isRefused ? (
 						<MessageInPlace
-							title="This browser can't draw gradients"
+							title={CANNOT_DRAW}
 							actions={<PageButton to="/gradients">Look at the examples</PageButton>}
 						>
 							They're drawn by the graphics card, through WebGL 2, which is off or missing here.

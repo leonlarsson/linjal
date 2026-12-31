@@ -57,23 +57,26 @@ export const GradientsHome = ({ hero, lookedFor }: IGradientsHomeProps) => {
 				onUndo={undo}
 				loopOf={isHero ? (one) => loopOfHeroes(one, hero) : null}
 				drop={drop}
-				beside={() => (
+				beside={(_, disabledReason) => (
 					<Button
 						size="xl"
 						variant="soft"
 						icon="wand"
+						disabled={Boolean(disabledReason)}
+						disabledReason={disabledReason}
 						onClick={() => setPicture(anotherGradient(gradient))}
 					>
 						Randomize
 					</Button>
 				)}
-				more={
+				more={(disabledReason) => (
 					<FromPicture
 						size="xl"
 						variant="soft"
+						disabledReason={disabledReason}
 						onPicture={(picture) => void takePicture(picture, gradient, taken)}
 					/>
-				}
+				)}
 			/>
 
 			<SavedWall />

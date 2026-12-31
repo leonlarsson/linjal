@@ -191,6 +191,28 @@ test("a gradient is shared by a short link, which opens it to be looked at", asy
 	await expect(page).toHaveURL(/\/gradients\/editor/);
 });
 
+test("a browser that can't draw gradients says so, and why what needs them is off", async ({
+	page,
+}) => {
+	await page.addInitScript(() => {
+		const { getContext } = HTMLCanvasElement.prototype;
+		HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string) {
+			return kind === "webgl2" ? null : getContext.call(this, kind as "2d");
+		} as typeof getContext;
+	});
+	await page.goto("/gradients");
+
+	for (const name of ["Play", "Randomize", "From a picture…"]) {
+		await expect(page.getByRole("button", { name })).toHaveAccessibleDescription(/can't draw/);
+	}
+
+	await page.getByRole("button", { name: "Open in editor" }).click();
+	await expect(page.getByText("This browser can't draw gradients")).toBeVisible();
+	await expect(page.getByRole("button", { name: "Export" })).toHaveAccessibleDescription(
+		/can't draw/,
+	);
+});
+
 test("a gradient has the sky's colors at an hour, or goes on with the clock", async ({ page }) => {
 	await page.clock.install({ time: new Date("2026-06-01T12:00:00") });
 	await page.goto("/gradients/editor#koi-pond");
