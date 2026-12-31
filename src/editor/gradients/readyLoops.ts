@@ -8,6 +8,7 @@ interface IReadyLoop extends IReadyGradient {
 
 const LOOPS = [
 	["gymnastics", "Gymnastics", "curtain-call maypole kite-tail garden-hose"],
+	["good-manners", "Good manners", "hello thank-you love-letter good-night"],
 	["light-show", "Light show", "fun-fair electric-eel fire-eater gentian"],
 	["day-at-sea", "Day at sea", "open-water hot-sand last-ferry violet-sky"],
 	["flower-shop", "Flower shop", "pom-pom pinwheel succulent dahlia"],
@@ -20,7 +21,6 @@ const LOOPS = [
 	["four-seasons", "Four seasons", "spring dahlia hot-toffee ice-river"],
 	["city-break", "City break", "model-village canyon-road night-train picnic"],
 	["slow-fire", "Slow fire", "lit-fuse camping-stove foundry sliver-of-sun"],
-	["sweet-shop", "Sweet shop", "pavlova barley-sugar gumball candy-wrapper"],
 	["tea-time", "Tea time", "green-tea tea-cup mocha cream-soda"],
 ];
 
