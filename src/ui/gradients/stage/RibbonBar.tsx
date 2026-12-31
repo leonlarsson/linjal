@@ -1,8 +1,8 @@
 import { rampStops } from "#/doc/gradients/gradientRamp";
-import type { TGradient } from "#/doc/gradients/gradientSchema";
-import { RIBBON_WIDTH, type TCloth, withRibbon } from "#/editor/gradients/ribbons";
+import { MOST_LETTERS, MOST_RIBBONS, type TGradient } from "#/doc/gradients/gradientSchema";
+import { RIBBON_WIDTH, type TCloth, withRibbon, written } from "#/editor/gradients/ribbons";
 
-import { SliderField } from "../../kit";
+import { SliderField, TextField } from "../../kit";
 
 import { OverTools } from "./OverTools";
 
@@ -13,6 +13,7 @@ interface IRibbonBarProps {
 	onChange: (gradient: TGradient) => void;
 	/** The ribbon in hand, if there is one: else it's all about the next. */
 	picked: string | null;
+	onPick: (id: string) => void;
 	width: number;
 	onWidth: (width: number) => void;
 	cloth: TCloth;
@@ -24,6 +25,7 @@ export const RibbonBar = ({
 	gradient,
 	onChange,
 	picked,
+	onPick,
 	width,
 	onWidth,
 	cloth,
@@ -39,9 +41,29 @@ export const RibbonBar = ({
 		}
 	};
 
+	const write = (text: string) => {
+		if (text === (ribbon?.text ?? "")) {
+			return;
+		}
+
+		const made = written(gradient, ribbon?.id ?? null, text, { ...cloth, width });
+		onChange(made.gradient);
+		onPick(made.id);
+	};
+	const isFull = !ribbon && gradient.ribbons.length >= MOST_RIBBONS;
+
 	return (
 		<OverTools label="Ribbon">
-			<div className={styles.sliders}>
+			<div className={styles.fields}>
+				<TextField
+					label="Text"
+					value={ribbon?.text ?? ""}
+					maxLength={MOST_LETTERS}
+					disabled={isFull}
+					onType={write}
+					onChange={write}
+				/>
+
 				<SliderField
 					label="Width"
 					value={Math.round((ribbon?.width ?? width) * 100)}

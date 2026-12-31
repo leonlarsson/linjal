@@ -7,8 +7,10 @@ import { COMMON } from "./shapes/common";
 const ENDS = (way: "in" | "out") => `
 flat ${way} vec4 startAt;
 flat ${way} vec4 endAt;
-flat ${way} vec3 startLies;
-flat ${way} vec3 endLies;
+flat ${way} vec4 startLies;
+flat ${way} vec4 endLies;
+/** How far along its ribbon its stroke begins and ends. */
+flat ${way} vec2 stroke;
 /** Whether it's no piece of one, but the picture under them all. */
 flat ${way} int isUnder;`;
 
@@ -52,16 +54,19 @@ void main() {
 
 	if (gl_InstanceID == 0) {
 		startAt = endAt = vec4(0.0);
-		startLies = endLies = vec3(0.0);
+		startLies = endLies = vec4(0.0);
+		stroke = vec2(0.0);
 		gl_Position = vec4(vec2(isEnd, left) * 2.0 - 1.0, 0.0, 1.0);
 		return;
 	}
 
-	int i = int(texelFetch(places, ivec2(gl_InstanceID - 1, 2), 0).x);
+	vec3 piece = texelFetch(places, ivec2(gl_InstanceID - 1, 2), 0).xyz;
+	int i = int(piece.x);
+	stroke = piece.yz;
 	startAt = swayed(texelFetch(places, ivec2(i, 0), 0));
 	endAt = swayed(texelFetch(places, ivec2(i + 1, 0), 0));
-	startLies = texelFetch(places, ivec2(i, 1), 0).xyz;
-	endLies = texelFetch(places, ivec2(i + 1, 1), 0).xyz;
+	startLies = texelFetch(places, ivec2(i, 1), 0);
+	endLies = texelFetch(places, ivec2(i + 1, 1), 0);
 	vec4 at = isEnd == 1 ? endAt : startAt;
 	// By nothing of the piece itself, or the next one wouldn't end where this one does.
 	float wide = isEnd == 1 ? endLies.x : startLies.x;
@@ -70,9 +75,9 @@ void main() {
 
 	for (int beside = -1; beside < 2; beside += 2) {
 		int other = clamp(i + isEnd + beside, 0, textureSize(places, 0).x - 1);
-		vec3 lies = texelFetch(places, ivec2(other, 1), 0).xyz;
+		vec4 lies = texelFetch(places, ivec2(other, 1), 0);
 
-		if (lies.x > 0.0 && lies.z == startLies.z) {
+		if (lies.x > 0.0 && lies.w == startLies.w) {
 			float room = side * meets(at, swayed(texelFetch(places, ivec2(other, 0), 0)));
 			far = room > 0.0 ? min(far, room) : far;
 		}
@@ -90,8 +95,8 @@ uniform sampler2D before;
 uniform float arrived;
 /** The color of each, how much it turns over, how much of it is there yet, and how long all of it is. */
 uniform vec4 ribbonLooks[${MOST_RIBBONS}];
-/** Where the cloth of each is cut from, and whether its end goes on into its beginning. */
-uniform vec3 ribbonCuts[${MOST_RIBBONS}];
+/** Where the cloth of each is cut from, whether its end goes on into its beginning, and how fine it is where it writes. */
+uniform vec4 ribbonCuts[${MOST_RIBBONS}];
 ${ENDS("in")}
 ${LOOKING_UP}
 void main() {
@@ -118,14 +123,14 @@ void main() {
 
 	int whose = int(startLies.z);
 	vec4 looks = ribbonLooks[whose];
-	vec3 cut = ribbonCuts[whose];
+	vec4 cut = ribbonCuts[whose];
 	float along = mix(startLies.y, endLies.y, t);
-	float ends = looks.z * looks.w;
+	float ends = min(looks.z * looks.w, stroke.y);
 	float wide = mix(startLies.x, endLies.x, t);
 	float shaded = 0.6;
 
 	if (cut.z < 0.5 || looks.z < 1.0) {
-		float left = min(along, ends - along) / min(wide * 5.0, max(ends, 0.001) * 0.5);
+		float left = min(along - stroke.x, ends - along) / min(wide * 5.0, max(ends - stroke.x, 0.001) * 0.5);
 
 		if (left <= 0.0) {
 			discard;
@@ -134,13 +139,17 @@ void main() {
 		wide *= pow(sin(min(left, 1.0) * 1.5708), 0.7);
 		// Past its end nothing is drawn, so its shadow is gone by then.
 		shaded *= smoothstep(0.0, 0.4, left);
+		// Of a dot it would be a line across.
+		shaded *= smoothstep(1.5, 4.0, (stroke.y - stroke.x) / startLies.x);
 	}
 
-	vec2 own = on * 0.5 + cut.xy;
+	vec2 own = on * 0.5 * max(cut.w, 1.0) + cut.xy;
 	// It turns over now and then, and lies broad in between.
 	float phase = 0.35 + looks.y * 6.8 * (noise(own * 0.9, 211) + 0.22 * noise(own * 2.1, 213));
 	float flat_ = cos(phase);
-	float across = wide * sqrt(0.035 + 0.965 * flat_ * flat_);
+	// What's written is never too thin to be read.
+	float least = cut.w > 0.0 ? 0.36 : 0.035;
+	float across = wide * sqrt(mix(flat_ * flat_, 1.0, least));
 	float pixel = 1.0 / unit;
 	float inside = clamp((across - abs(d)) / pixel + 0.5, 0.0, 1.0);
 	float over = abs(d) - across;
@@ -159,7 +168,7 @@ void main() {
 	float glint = pow(abs(cos(lean * 0.5 + 0.9)), 60.0);
 	float tone = looks.x + 0.34 * (facing - 0.5) + 0.24 * noise(own * 0.8, 223) + 0.13 * s;
 	tone -= 0.08 - 0.08 * side;
-	vec3 cloth = at(clamp(tone, 0.02, 1.0)) * (0.2 + 1.0 * facing * facing);
+	vec3 cloth = at(clamp(tone, 0.02, 1.0)) * (cut.w > 0.0 ? 0.45 + 0.75 * facing * facing : 0.2 + facing * facing);
 	// Threads, as long as they're wide enough to be seen.
 	float threads = 0.6 * noise(vec2(s * 46.0, 2.0 * drift), 225) + 0.4 * noise(vec2(s * 90.0, 3.0 * drift), 227);
 	threads *= 0.8 * detail * smoothstep(20.0, 60.0, across * unit);

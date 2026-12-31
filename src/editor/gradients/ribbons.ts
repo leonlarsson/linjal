@@ -7,6 +7,8 @@ import {
 	type TGradientBend,
 	type TGradientRibbon,
 } from "#/doc/gradients/gradientSchema";
+import { unitsOf } from "#/doc/gradients/gradientUnits";
+import { freeIdIn } from "#/doc/patterns/settings/items";
 import {
 	add,
 	clamp,
@@ -133,7 +135,7 @@ export const withRibbonsInHand = (
 			// It's kept as it was before hands bent the picture, and goes along with that.
 			const own = back ? path.map((place) => back(place).map(thousandths) as TVec) : path;
 
-			return { ...cloth, ...before, id: bend.id, path: own, width, isClosed };
+			return { ...cloth, text: "", ...before, id: bend.id, path: own, width, isClosed };
 		}),
 	};
 };
@@ -180,6 +182,39 @@ export const withRibbon = (
 	...gradient,
 	ribbons: gradient.ribbons.map((ribbon) => (ribbon.id === id ? { ...ribbon, ...patch } : ribbon)),
 });
+
+/** What a ribbon writes, or a new one across the middle where none is in hand. */
+export const written = (
+	gradient: TGradient,
+	id: string | null,
+	text: string,
+	made: TCloth & { width: number },
+) => {
+	const ribbon = gradient.ribbons.find((one) => one.id === id);
+
+	if (ribbon) {
+		return { gradient: withRibbon(gradient, ribbon.id, { text }), id: ribbon.id };
+	}
+
+	const { width, height } = gradient;
+	const across = (width / unitsOf(width, height)) * 0.42;
+	const added: TGradientRibbon = {
+		...made,
+		id: freeIdIn(gradient.ribbons, "b"),
+		text,
+		isClosed: false,
+		path: Array.from({ length: 13 }, (_, i): TVec => {
+			const share = i / 6 - 1;
+
+			return [
+				thousandths(across * share),
+				thousandths(across * (0.05 * Math.sin(share * 3) - 0.16)),
+			];
+		}),
+	};
+
+	return { gradient: { ...gradient, ribbons: [...gradient.ribbons, added] }, id: added.id };
+};
 
 /** A ribbon laid across the middle, for a hand on the keyboard, to be moved, turned and sized. */
 export const laidAcross = (gradient: TGradient, id: string): TGradient =>

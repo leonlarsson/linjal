@@ -49,8 +49,13 @@ export const changedBetweenGradients = (from: TGradient, to: TGradient) => {
 			const [was, is] = [before[list], after[list]].map((all) => all.find((one) => one.id === id));
 			const name = `${list}.${id}`;
 
-			if (!was || !is) {
-				return `${name} ${is ? "comes" : "goes"}`;
+			if (is && !was) {
+				// A ribbon comes with the first letter typed, and the rest of the word is the same step.
+				return "text" in is && is.text ? [`${name} comes`, name] : `${name} comes`;
+			}
+
+			if (!is) {
+				return `${name} goes`;
 			}
 
 			return JSON.stringify(was) === JSON.stringify(is) ? [] : name;

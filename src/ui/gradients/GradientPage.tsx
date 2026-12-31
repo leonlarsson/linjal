@@ -2,6 +2,7 @@ import { useHotkeys } from "@tanstack/react-hotkeys";
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { TGradient } from "#/doc/gradients/gradientSchema";
+import { writes } from "#/doc/gradients/gradientWords";
 import { notify, notifyUnreadableLink } from "#/editor/asking/toasts";
 import { hotkeyWhen, onSlider, unlessTyping } from "#/editor/asking/typing";
 import { kindOf, type TGradientTool, withoutBend } from "#/editor/gradients/bends";
@@ -424,7 +425,9 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 										tool={tool}
 										onTool={(next) => {
 											setTool(next);
-											setPicked(null);
+											// What's written is there to be written over.
+											const written = gradient.ribbons.filter(writes).at(-1);
+											setPicked(next === "draw" && written ? written.id : null);
 										}}
 										canPlace={canPlace}
 										removing={removalOf(tool, bends.length, picked !== null)}
@@ -453,6 +456,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 														gradient={gradient}
 														onChange={setPicture}
 														picked={picked}
+														onPick={setPicked}
 														width={reaches.draw}
 														onWidth={(draw) => setReaches({ ...reaches, draw })}
 														cloth={cloth}

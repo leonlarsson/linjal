@@ -9,6 +9,7 @@ import {
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { unitsOf } from "#/doc/gradients/gradientUnits";
 import { wovenOrder } from "#/doc/gradients/gradientWeave";
+import { strokesOf } from "#/doc/gradients/gradientWords";
 import { TAU } from "#/lib/math";
 import type { ISize } from "#/lib/size";
 
@@ -114,10 +115,12 @@ export const createLayers = (
 
 		if (!known || !isSame) {
 			const drawn =
-				known?.ribbons === ribbons ? known.drawn : ribbonPlaces(ribbons, MOST_PLACES, wovenOrder);
+				known?.ribbons === ribbons
+					? known.drawn
+					: ribbonPlaces(strokesOf(ribbons), MOST_PLACES, wovenOrder);
 			const { rows, count, lengths } =
 				steps.length > 0
-					? ribbonPlaces(ribbons, MOST_PLACES, wovenOrder, {
+					? ribbonPlaces(strokesOf(ribbons), MOST_PLACES, wovenOrder, {
 							steps,
 							along: carriedAlong,
 							laid: drawn.laid,

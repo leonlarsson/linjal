@@ -180,6 +180,16 @@ One drawn on a picture that's bent already is taken back by the same way first (
 One that rewinds draws its ribbons and takes them back as it plays, and in a loop each gives way to those of the next (`ribbonsAt()`).
 When another gradient comes in, its ribbons are drawn as those of the last fade.
 
+#### Words
+
+Where: `doc/gradients/gradientLetters.ts`, `doc/gradients/gradientWords.ts`.
+
+A ribbon with a `text` writes it along its way, as large as there's room for.
+A letter is the places a pen goes through, from the one before it to the next, so a word is one stroke, and dots and bars are written after it.
+`strokesOf()` makes the strokes of all ribbons, each with whose it is: from there on they're drawn as plain ribbons are.
+Capitals are written as small letters, accents stand over their letter, and a sign it doesn't know is a space.
+Another letter is another entry of `LETTERS`: look at it between others, thick and thin, before it's kept.
+
 ### Another shape
 
 1. Add its id at the end of `GRADIENT_SHAPES`, and its entry to `GRADIENT_SHAPE_LIST`.

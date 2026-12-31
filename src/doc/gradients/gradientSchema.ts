@@ -108,6 +108,7 @@ const GradientBendSchema = z.object({
 export type TGradientBend = z.output<typeof GradientBendSchema>;
 
 export const MOST_RIBBONS = 8;
+export const MOST_LETTERS = 40;
 
 /** A ribbon of silk over the picture, along a way a hand drew. */
 const GradientRibbonSchema = z.object({
@@ -118,6 +119,8 @@ const GradientRibbonSchema = z.object({
 		.max(MOST_PATH),
 	/** Whether its end goes on into its beginning. */
 	isClosed: z.boolean().default(false),
+	/** What it writes along its way; without, it's a plain ribbon. */
+	text: z.string().max(MOST_LETTERS).default(""),
 	/** Half of how wide it is where it lies flat. */
 	width: z.number().min(0.02).max(1).default(0.17),
 	/** Which color it mostly is: where on the way from dark to light. */

@@ -371,6 +371,29 @@ test("a ribbon is drawn by hand and by the keyboard, and joined where it comes b
 	await expect.poll(async () => (await ribbonsNow()).length).toBe(0);
 });
 
+test("a word is written as it's typed, and over one that's there", async ({ page }) => {
+	await page.goto("/gradients/editor#incense");
+	const textsNow = async () =>
+		((await kept(page))?.ribbons ?? []).map(({ text }: { text?: string }) => text);
+	await page.getByRole("button", { name: "Draw", exact: true }).click();
+	const field = page.getByRole("textbox", { name: "Text" });
+	await field.pressSequentially("dream");
+	await field.press("Enter");
+	await expect.poll(textsNow).toEqual(["dream"]);
+	await page.keyboard.press("Control+z");
+	await expect.poll(textsNow).toEqual([]);
+	await page.keyboard.press("Control+Shift+z");
+	await expect.poll(textsNow).toEqual(["dream"]);
+
+	// With another tool and back, what's written is in hand again.
+	await page.getByRole("button", { name: "Stretch", exact: true }).click();
+	await page.getByRole("button", { name: "Draw", exact: true }).click();
+	await expect(field).toHaveValue("dream");
+	await field.fill("morning");
+	await field.press("Enter");
+	await expect.poll(textsNow).toEqual(["morning"]);
+});
+
 test("a lamp is moved over the picture by hand and by the keyboard, and lights it from there", async ({
 	page,
 }) => {

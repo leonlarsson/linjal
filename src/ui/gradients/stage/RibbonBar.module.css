@@ -1,13 +1,13 @@
-.sliders {
+.fields {
 	display: grid;
 	flex: 1;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
+	grid-template-columns: minmax(0, 1.1fr) repeat(3, minmax(0, 1fr));
 	gap: 20px;
 	min-width: 0;
 }
 
 /* Three short words, and as much of the track as there's room for. */
-.sliders [data-slider-field] {
+.fields > div {
 	--label-width: 38px;
 }
 
@@ -20,7 +20,7 @@
 }
 
 @media (max-width: 539px) {
-	.sliders {
+	.fields {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 4px;
 	}
