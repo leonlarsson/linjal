@@ -26,8 +26,9 @@ import styles from "./PatternBar.module.css";
 interface IPatternBarProps extends Pick<ComponentProps<typeof PageMenu>, "at" | "onPlay"> {
 	/** Undo and Redo, unless the page has them nearer the hand. */
 	undo?: IUndoButtonsProps;
-	copyLink: { isDone: boolean; onClick: () => void };
+	copyLink: { isDone: boolean; onClick: () => void; disabledReason?: string };
 	back?: { about: string; isThere: boolean; onBack: () => void } | null;
+	/** Where else what's in hand can be opened. */
 	openIn: { label: string; icon: TIconName; onClick: () => void };
 	exportMenu: (look: { variant: "soft"; isCompact: boolean }) => ReactNode;
 	/** What else the page can do, as items of the menu at the end. */
@@ -89,6 +90,8 @@ export const PatternBar = ({
 								icon="link"
 								isDone={copyLink.isDone}
 								isCompact={isCompact}
+								disabled={copyLink.disabledReason !== undefined}
+								disabledReason={copyLink.disabledReason}
 								onClick={copyLink.onClick}
 							>
 								Copy link
@@ -126,9 +129,17 @@ export const PatternBar = ({
 								</>
 							)}
 
-							{folds >= 3 && <MenuItem label="Copy link" icon="link" onClick={copyLink.onClick} />}
+							{folds >= 3 && (
+								<MenuItem
+									label="Copy link"
+									icon="link"
+									description={copyLink.disabledReason}
+									disabled={copyLink.disabledReason !== undefined}
+									onClick={copyLink.onClick}
+								/>
+							)}
 
-							{folds >= 4 && (
+							{openIn && folds >= 4 && (
 								<MenuItem label={openIn.label} icon={openIn.icon} onClick={openIn.onClick} />
 							)}
 

@@ -1,0 +1,22 @@
+.page {
+	/* The page's margins: past a width they grow, so the wall never gets too wide to take in. */
+	--edge: max(40px, (100% - 2240px) / 2);
+
+	min-height: 100svh;
+	background: var(--bg);
+	color: var(--text);
+	transition: background-color 300ms;
+}
+
+/* The page scrolls as one (`data-scrolls`, `styles.css`), the bar staying where it is. */
+.top {
+	position: sticky;
+	top: 0;
+	z-index: 5;
+}
+
+@media (max-width: 760px) {
+	.page {
+		--edge: 16px;
+	}
+}

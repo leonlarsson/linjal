@@ -54,4 +54,8 @@ export const LENGTH_HINTS: Partial<Record<TExportFormat, string>> = {
 	spriteSheet: "A sprite sheet holds each frame once, and the game engine repeats them.",
 };
 
+/** What the Quality field of a video says. */
+export const QUALITY_HINT =
+	"Each step down makes the file about half as large. Fine lines, grain and soft glows lose detail first.";
+
 export const SPEEDS = ["0.25", "0.5", "0.75", "1", "1.5", "2", "4"];

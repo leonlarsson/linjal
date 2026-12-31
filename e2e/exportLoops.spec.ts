@@ -263,7 +263,7 @@ test("a video is smaller at a lower quality, and as long", async ({ page }) => {
 	await dialog.getByRole("tab", { name: "GIF" }).click();
 	await expect(quality).toHaveCount(0);
 	await dialog.getByRole("tab", { name: "Video" }).click();
-	await expect(quality).toHaveText("Best");
+	await expect(quality).toHaveText("Very high");
 	await dialog.getByRole("textbox", { name: "To", exact: true }).fill("0.5");
 	const sizeAt = async (name: string) => {
 		if ((await dialog.count()) === 0) {
@@ -282,7 +282,7 @@ test("a video is smaller at a lower quality, and as long", async ({ page }) => {
 
 		return size;
 	};
-	const best = await sizeAt("Best");
+	const best = await sizeAt("Highest");
 	const low = await sizeAt("Low");
 	expect(low).toBeGreaterThan(0);
 	expect(low).toBeLessThan(best * 0.6);

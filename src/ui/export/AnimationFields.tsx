@@ -10,6 +10,7 @@ import {
 	PLAYBACK_ABOUT,
 	PLAYBACK_ABOUT_IN,
 	PLAYBACKS,
+	QUALITY_HINT,
 	rateLabel,
 	SPEEDS,
 } from "./exportWords";
@@ -60,7 +61,7 @@ export const AnimationFields = ({ choices }: { choices: TExportChoices }) => {
 					value={quality}
 					options={VIDEO_QUALITIES.map(({ id, label }) => ({ value: id, label }))}
 					onChange={setQuality}
-					hint="Each step down makes the file about half as large. Fine lines, grain and soft glows lose detail first."
+					hint={QUALITY_HINT}
 				/>
 			)}
 

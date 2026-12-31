@@ -3,6 +3,7 @@ import { useEffect } from "react";
 
 import { editorAddress } from "#/editor/keeping/docInHand";
 import { rememberPatternsPlace, type TPatternsAddress } from "#/editor/patterns/patternsPlace";
+import { GRADIENTS_ARE_LISTED } from "#/lib/app";
 
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../kit";
 import { MAKING_PAGES, PLAY_PAGES, type TPlayAddress } from "../patterns/playPages";
@@ -13,8 +14,10 @@ const WORK_PAGES = [...MAKING_PAGES, ...PLAY_PAGES];
 
 type TWorkAddress = (typeof WORK_PAGES)[number]["address"];
 
+type TGradientsAddress = "/gradients" | "/gradients/editor";
+
 interface IPageMenuProps {
-	at: "/" | "document" | "/patterns" | "kind" | TWorkAddress;
+	at: "/" | "document" | "/patterns" | "kind" | TWorkAddress | TGradientsAddress;
 	/** With `at="kind"`: the kind's name. */
 	kindName?: string;
 	/**
@@ -92,6 +95,11 @@ export const PageMenu = ({
 			void navigate({ to: address });
 		}
 	};
+	const goToGradients = (address: TGradientsAddress) => {
+		if (at !== address) {
+			void navigate({ to: address });
+		}
+	};
 	const goToEditor = () => {
 		const address = editorAddress();
 
@@ -101,7 +109,14 @@ export const PageMenu = ({
 			void navigate({ to: address });
 		}
 	};
-	const names = { "/": "Start page", document: "Editor", "/patterns": "Patterns", kind: kindName };
+	const names = {
+		"/": "Start page",
+		document: "Editor",
+		"/patterns": "Patterns",
+		"/gradients": "Gradients",
+		"/gradients/editor": "Gradient editor",
+		kind: kindName,
+	};
 
 	return (
 		<nav className={styles.menu} aria-label="Pages" data-gives-way={at === "kind" || undefined}>
@@ -125,6 +140,25 @@ export const PageMenu = ({
 					<MenuSeparator />
 
 					<PatternPageItems at={at} onGoTo={goTo} />
+
+					{(GRADIENTS_ARE_LISTED || at === "/gradients" || at === "/gradients/editor") && (
+						<>
+							<MenuSeparator />
+
+							<MenuItem
+								label="Gradient editor"
+								icon={at === "/gradients/editor" ? "check" : "waves"}
+								description="Make your own"
+								onClick={() => goToGradients("/gradients/editor")}
+							/>
+
+							<MenuItem
+								label="Gradients start page"
+								icon={at === "/gradients" ? "check" : "grid"}
+								onClick={() => goToGradients("/gradients")}
+							/>
+						</>
+					)}
 				</MenuPopup>
 			</Menu>
 		</nav>

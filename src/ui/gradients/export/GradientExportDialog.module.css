@@ -1,0 +1,48 @@
+.panel {
+	display: grid;
+	grid-template-columns: 340px minmax(0, 1fr);
+	gap: 20px;
+	min-height: 240px;
+	margin-top: 16px;
+}
+
+/* All the shapes of a set take the whole width, with what they're kept as under them. */
+.panel[data-set] {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+/* The settings no wider than they are beside a picture. */
+.panel[data-set] > :last-child {
+	width: min(100%, 360px);
+}
+
+.preview {
+	position: relative;
+	display: grid;
+	place-items: center;
+	height: 240px;
+	overflow: hidden;
+	border-radius: var(--radius-sm);
+	background: var(--bg);
+}
+
+.preview canvas {
+	display: block;
+	width: auto;
+	max-width: 100%;
+	height: auto;
+	max-height: 240px;
+}
+
+/* A narrow window: the settings under the picture. */
+@media (max-width: 900px) {
+	.panel {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.preview,
+	.preview canvas {
+		height: auto;
+		max-height: 30dvh;
+	}
+}

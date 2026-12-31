@@ -1,0 +1,122 @@
+.tools {
+	position: absolute;
+	right: 0;
+	bottom: 16px;
+	left: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	pointer-events: none;
+}
+
+.over {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+}
+
+.over:empty {
+	display: none;
+}
+
+.bar {
+	--bar-control-height: 32px;
+	--bar-control-font: var(--text-bar);
+
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	padding: 5px;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-lg);
+	background: var(--surface);
+	pointer-events: auto;
+}
+
+.kinds,
+.side {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+}
+
+.side::before {
+	width: 1px;
+	height: 20px;
+	margin: 0 4px;
+	background: var(--border-strong);
+	content: "";
+}
+
+.seam {
+	width: 1px;
+	height: 20px;
+	margin: 0 4px;
+	background: var(--border-strong);
+}
+
+.hint {
+	margin: 0;
+	padding: 7px 12px;
+	border-radius: var(--radius-pill);
+	background: var(--surface);
+	color: var(--text);
+	font-size: var(--text-bar);
+}
+
+@media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
+	.tools {
+		bottom: 12px;
+	}
+
+	.bar {
+		--bar-control-height: 38px;
+	}
+}
+
+/* The tools fill the width of a phone, so what else there is lies over them. */
+@media (max-width: 700px) {
+	.bar {
+		--bar-control-font: var(--text-value);
+		/* All nine of them, on most phones. */
+		--bar-control-side: 4px;
+
+		position: relative;
+		gap: 0;
+		box-sizing: border-box;
+		max-width: 100%;
+	}
+
+	/* On the narrowest the last ones are a swipe away. */
+	.kinds {
+		gap: 0;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.kinds > * {
+		flex: none;
+	}
+
+	.side {
+		position: absolute;
+		right: -1px;
+		bottom: calc(100% + 8px);
+		padding: 5px;
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-lg);
+		background: var(--surface);
+	}
+
+	.side::before {
+		content: none;
+	}
+
+	/* Over those too. */
+	.over {
+		margin-bottom: 54px;
+	}
+}

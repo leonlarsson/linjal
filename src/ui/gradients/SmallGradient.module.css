@@ -1,0 +1,11 @@
+.picture {
+	display: block;
+	width: 100%;
+	height: auto;
+	border-radius: inherit;
+	background: var(--surface-sunken);
+}
+
+.picture:not([data-drawn]) {
+	opacity: 0.5;
+}

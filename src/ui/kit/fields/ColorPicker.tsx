@@ -43,6 +43,8 @@ interface IColorPickerProps {
 	value: string;
 	onChange: (color: string) => void;
 	swatches?: string[];
+	/** For what can't be see-through: no opacity to set. */
+	isOpaque?: boolean;
 }
 
 /**
@@ -50,7 +52,7 @@ interface IColorPickerProps {
  * About 220px wide.
  * Put it in a Popover (ColorField does).
  */
-export const ColorPicker = ({ value, onChange, swatches }: IColorPickerProps) => {
+export const ColorPicker = ({ value, onChange, swatches, isOpaque = false }: IColorPickerProps) => {
 	/* The picker keeps the colour as hue, saturation and value itself. */
 	const [model, setModel] = useState(() => ({ hsva: toHsva(value), seen: value, sent: value }));
 	let current = model;
@@ -154,25 +156,27 @@ export const ColorPicker = ({ value, onChange, swatches }: IColorPickerProps) =>
 				</Slider.Control>
 			</Slider.Root>
 
-			<Slider.Root
-				className={styles.pickerStrip}
-				value={Math.round(hsva.a * 100)}
-				min={0}
-				max={100}
-				step={1}
-				onValueChange={(next) => change({ ...hsva, a: next / 100 })}
-			>
-				<Slider.Control className={styles.pickerStripControl}>
-					<Slider.Track className={styles.pickerStripTrack} data-checker="">
-						<span
-							className={styles.pickerStripFill}
-							style={{ background: `linear-gradient(to right, transparent, ${opaque})` }}
-						/>
+			{!isOpaque && (
+				<Slider.Root
+					className={styles.pickerStrip}
+					value={Math.round(hsva.a * 100)}
+					min={0}
+					max={100}
+					step={1}
+					onValueChange={(next) => change({ ...hsva, a: next / 100 })}
+				>
+					<Slider.Control className={styles.pickerStripControl}>
+						<Slider.Track className={styles.pickerStripTrack} data-checker="">
+							<span
+								className={styles.pickerStripFill}
+								style={{ background: `linear-gradient(to right, transparent, ${opaque})` }}
+							/>
 
-						<Slider.Thumb className={styles.pickerStripThumb} aria-label="Opacity" />
-					</Slider.Track>
-				</Slider.Control>
-			</Slider.Root>
+							<Slider.Thumb className={styles.pickerStripThumb} aria-label="Opacity" />
+						</Slider.Track>
+					</Slider.Control>
+				</Slider.Root>
+			)}
 
 			<div className={styles.pickerHexRow}>
 				<span className={styles.pickerPreview} style={{ "--swatch-color": hex } as CSSProperties} />
@@ -188,7 +192,7 @@ export const ColorPicker = ({ value, onChange, swatches }: IColorPickerProps) =>
 					/>
 				</div>
 
-				<span className={styles.pickerOpacity}>{Math.round(hsva.a * 100)}%</span>
+				{!isOpaque && <span className={styles.pickerOpacity}>{Math.round(hsva.a * 100)}%</span>}
 			</div>
 
 			{swatches && swatches.length > 0 && (

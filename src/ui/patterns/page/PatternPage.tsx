@@ -1,4 +1,3 @@
-import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 
@@ -9,9 +8,10 @@ import { motionAfterThrow, withMovingSkyKept } from "#/doc/patterns/motion/using
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import { isRepeating } from "#/doc/patterns/shared/repeats/whyNoRepeat";
 import { notify, notifyUnreadableLink } from "#/editor/asking/toasts";
-import { unlessTyping } from "#/editor/asking/typing";
 import { readSettingsMode, rememberSettingsMode } from "#/editor/commands/patterns";
 import { exampleInHand, PATTERN_EXAMPLES } from "#/editor/examples/patternExamples";
+import { gradientBrought } from "#/editor/gradients/gradientBrought";
+import { broughtFrom } from "#/editor/gradients/patternOfGradient";
 import { openOnArrival, readKeptSoon } from "#/editor/keeping/persistence";
 import { startWithNewPattern } from "#/editor/keeping/startAnew";
 import { sizeOfThrow } from "#/editor/patterns/firstPatterns";
@@ -36,6 +36,7 @@ import {
 import { nearStepsOf, pageHistory } from "#/editor/patterns/pictureHistory";
 import { thrownApart } from "#/editor/patterns/randomize";
 import { patternShare, patternSourceOf } from "#/editor/sharing/shares";
+import { GRADIENTS_ARE_LISTED } from "#/lib/app";
 import { forgetHash } from "#/lib/forgetHash";
 import { newSeed } from "#/lib/newSeed";
 import { AboutDialog } from "#/ui/dialogs/AboutDialog";
@@ -54,6 +55,7 @@ import type { IUndoButtonsProps } from "#/ui/shell/UndoButtons";
 import { useCopiedAddress } from "#/ui/shell/useCopiedAddress";
 import { useStackedLayout } from "#/ui/shell/useMediaQuery";
 
+import { useUndoKeys } from "../../shell/useUndoKeys";
 import { PatternBar } from "../PatternBar";
 import { nameOfPicture, PatternExportMenu } from "../PatternExportMenu";
 import { PatternVariations } from "../PatternVariations";
@@ -224,20 +226,7 @@ const OwnPatternPage = ({
 	};
 	const undoInColumn = isNarrow ? undoButtons : undefined;
 	const hasDialog = useDialogInFront() !== null;
-	const undoKey = unlessTyping(undoButtons.onUndo);
-	const redoKey = unlessTyping(undoButtons.onRedo);
-	useHotkeys(
-		[
-			{ hotkey: "Mod+Z", ...undoKey, options: { ...undoKey.options, meta: { name: "Undo" } } },
-			{
-				hotkey: "Mod+Shift+Z",
-				...redoKey,
-				options: { ...redoKey.options, meta: { name: "Redo" } },
-			},
-			{ hotkey: "Mod+Y", ...redoKey, options: { ...redoKey.options, meta: { name: "Redo" } } },
-		],
-		{ enabled: !hasDialog },
-	);
+	useUndoKeys(undoButtons.onUndo, undoButtons.onRedo, !hasDialog);
 	const changeSettings = (next: TPatternSettings) =>
 		setPicture({
 			...picture,
@@ -334,6 +323,10 @@ const OwnPatternPage = ({
 		patternBrought.picture = picture;
 		void navigate({ to });
 	};
+	const openInGradients = () => {
+		gradientBrought.pattern = broughtFrom(picture);
+		void navigate({ to: "/gradients/editor" });
+	};
 	/** By its name in the top bar, which works for a grid too: there's no one pattern to bring then. */
 	const goToPlayPage = (to: TPlayAddress) =>
 		grid.enabled ? void navigate({ to }) : openInPlayPage(to);
@@ -399,14 +392,30 @@ const OwnPatternPage = ({
 			isMoving={!!player}
 		/>
 	);
-	const openItems = PLAY_PAGES.map(({ id, name, icon, takesIn, address }) => (
+	const openItems = [
+		...PLAY_PAGES.map(({ address, ...page }) => ({
+			...page,
+			onOpen: () => openInPlayPage(address),
+		})),
+		...(GRADIENTS_ARE_LISTED
+			? [
+					{
+						id: "gradients",
+						name: "Gradients",
+						icon: "waves" as const,
+						takesIn: "Over a gradient in its colors",
+						onOpen: openInGradients,
+					},
+				]
+			: []),
+	].map(({ id, name, icon, takesIn, onOpen }) => (
 		<MenuItem
 			key={id}
 			label={`Open in ${name}`}
 			icon={icon}
 			description={grid.enabled ? "For one pattern, not a grid" : takesIn}
 			disabled={grid.enabled}
-			onClick={() => openInPlayPage(address)}
+			onClick={onOpen}
 		/>
 	));
 

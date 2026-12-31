@@ -9,6 +9,7 @@ import { SupportLink } from "../shell/SupportLink";
 import { usePrintKey } from "../shell/usePrintKey";
 
 import { AnimationFields } from "./AnimationFields";
+import { ExportFields } from "./ExportFields";
 import { ExportNotes } from "./ExportNotes";
 import { Preview } from "./ExportPreview";
 import { exportFactsOf } from "./exportFacts";
@@ -129,78 +130,65 @@ export const ExportDocDialog = ({
 							/>
 						)}
 
-						<div className={styles.fields}>
-							<div ref={settings} className={styles.settings} inert={isBusy}>
-								{isPrint ? (
-									<PrintFields doc={whole} settings={print} onChange={choices.setPrint} />
-								) : (
-									<>
-										{(format.id === "png" || format.id === "svg") && (
-											<RealSizeFields
-												size={choices.realSize}
-												drawing={whole}
-												hasPixels={format.hasScale}
-												onChange={choices.setRealSize}
-											/>
-										)}
+						<ExportFields
+							progress={progress}
+							settings={settings}
+							facts={
+								<>
+									{exportFactsOf(choices).map((fact) => (
+										<li key={fact}>{fact}</li>
+									))}
 
-										{format.id !== "svg" && !isRealPng && (
-											<SelectField
-												label="Scale"
-												value={choices.scaleText}
-												disabled={!format.hasScale}
-												options={choices.scales}
-												onChange={choices.setScaleText}
-												hint={format.hasScale ? undefined : "Vector formats scale to any size."}
-											/>
-										)}
-									</>
-								)}
+									{isPrint && printable && <PrintFacts printable={printable} settings={print} />}
+								</>
+							}
+						>
+							{isPrint ? (
+								<PrintFields doc={whole} settings={print} onChange={choices.setPrint} />
+							) : (
+								<>
+									{(format.id === "png" || format.id === "svg") && (
+										<RealSizeFields
+											size={choices.realSize}
+											drawing={whole}
+											hasPixels={format.hasScale}
+											onChange={choices.setRealSize}
+										/>
+									)}
 
-								{!format.isAnimated && (
-									<SliderField
-										label="Frame"
-										value={frame}
-										min={0}
-										max={lastFrame}
-										step={1}
-										disabled={lastFrame === 0}
-										onChange={(value) => choices.setFrame(Math.round(value))}
-									/>
-								)}
+									{format.id !== "svg" && !isRealPng && (
+										<SelectField
+											label="Scale"
+											value={choices.scaleText}
+											disabled={!format.hasScale}
+											options={choices.scales}
+											onChange={choices.setScaleText}
+											hint={format.hasScale ? undefined : "Vector formats scale to any size."}
+										/>
+									)}
+								</>
+							)}
 
-								{format.isAnimated && <AnimationFields choices={choices} />}
-
-								<PlaybackNote choices={choices} settings={settings} />
-
-								{isPrint && printable && <PrintNotes printable={printable} settings={print} />}
-
-								<ExportNotes choices={choices} />
-							</div>
-
-							<div
-								className={styles.progress}
-								role="progressbar"
-								aria-label="Export progress"
-								aria-valuemin={0}
-								aria-valuemax={100}
-								aria-valuenow={Math.round((progress ?? 0) * 100)}
-								data-busy={isBusy || undefined}
-							>
-								<div
-									className={styles.progressBar}
-									style={{ width: `${(progress ?? 0) * 100}%` }}
+							{!format.isAnimated && (
+								<SliderField
+									label="Frame"
+									value={frame}
+									min={0}
+									max={lastFrame}
+									step={1}
+									disabled={lastFrame === 0}
+									onChange={(value) => choices.setFrame(Math.round(value))}
 								/>
-							</div>
+							)}
 
-							<ul className={styles.facts}>
-								{exportFactsOf(choices).map((fact) => (
-									<li key={fact}>{fact}</li>
-								))}
+							{format.isAnimated && <AnimationFields choices={choices} />}
 
-								{isPrint && printable && <PrintFacts printable={printable} settings={print} />}
-							</ul>
-						</div>
+							<PlaybackNote choices={choices} settings={settings} />
+
+							{isPrint && printable && <PrintNotes printable={printable} settings={print} />}
+
+							<ExportNotes choices={choices} />
+						</ExportFields>
 					</div>
 				</TabPanel>
 			</Tabs>

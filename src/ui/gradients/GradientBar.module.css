@@ -1,0 +1,96 @@
+.bar {
+	display: grid;
+	/* The name gives way first: the throws are never cut short. */
+	grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+	align-items: center;
+	gap: 0 16px;
+	box-sizing: border-box;
+	min-height: 76px;
+	padding: 0 16px 0 14px;
+	background: var(--panel-header);
+}
+
+.name {
+	min-width: 0;
+}
+
+.shelves {
+	--bar-control-height: 36px;
+	--bar-control-font: var(--text-bar);
+
+	display: flex;
+	gap: 2px;
+}
+
+.throws {
+	display: grid;
+	grid-template-columns: repeat(3, auto);
+	justify-content: end;
+	gap: 6px;
+}
+
+/*
+ * Held upright (`useStackedLayout()`): what opens a shelf lowest, where it stays as one comes out.
+ * The shelf takes the place of the throws, which go beside the name as icons.
+ */
+@media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
+	.bar {
+		--title-size: 22px;
+
+		grid-template-columns: minmax(0, 1fr);
+		gap: 4px 8px;
+		padding: 6px 16px calc(10px + env(safe-area-inset-bottom));
+	}
+
+	.bar[data-open] {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+
+	.name {
+		margin-left: -8px;
+	}
+
+	.shelves {
+		--bar-control-height: 38px;
+
+		grid-row: 3;
+		grid-column: 1 / -1;
+		margin: 4px -10px 0;
+		justify-content: space-between;
+	}
+
+	.throws {
+		grid-template-columns: 1fr 1fr 1.24fr;
+		justify-content: stretch;
+		gap: 8px;
+		height: var(--throws-height);
+	}
+
+	/* In the row of the name. */
+	.bar[data-open] .throws {
+		--bar-control-height: 40px;
+
+		grid-template-columns: repeat(3, 44px);
+		align-items: center;
+		gap: 6px;
+	}
+}
+
+/* All six of them, on the narrowest phone too. */
+@media (max-width: 389px) {
+	.shelves {
+		--bar-control-side: 5px;
+
+		gap: 0;
+	}
+}
+
+/* A phone held sideways: one low row. */
+@media (min-width: 540px) and (max-height: 500px) {
+	.bar {
+		--title-size: 17px;
+
+		min-height: 54px;
+		padding: 0 max(10px, env(safe-area-inset-right)) 0 max(6px, env(safe-area-inset-left));
+	}
+}

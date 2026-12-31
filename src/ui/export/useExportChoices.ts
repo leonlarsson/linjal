@@ -55,7 +55,7 @@ export const useExportChoices = (whole: TDoc, playhead: number, wants?: TWantedE
 	const [scaleText, setScaleText] = useState(whole.width <= 128 ? "8" : "1");
 	// The rate picked for each format; a format not picked for yet starts on its own best.
 	const [pickedRates, setPickedRates] = useState<Partial<Record<TExportFormat, number>>>({});
-	const [quality, setQuality] = useState<TVideoQuality>("best");
+	const [quality, setQuality] = useState<TVideoQuality>("veryHigh");
 	const [speedText, setSpeedText] = useState("1");
 	// The part of the loop an animated export holds, in the document's own seconds.
 	const { duration } = whole.animation;

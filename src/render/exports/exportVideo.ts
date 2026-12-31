@@ -1,4 +1,4 @@
-import { type EncodedPacket } from "mediabunny";
+import type { EncodedPacket } from "mediabunny";
 
 import { type TDoc } from "#/doc/schema";
 
@@ -25,7 +25,15 @@ interface IPacket {
 export const exportVideo = async (
 	doc: TDoc,
 	span: ISpan,
-	{ scale, onProgress, framesPerSecond, loops = 1, quality = "best", signal }: IExportOptions,
+	{
+		scale,
+		onProgress,
+		framesPerSecond,
+		loops = 1,
+		quality = "veryHigh",
+		sound,
+		signal,
+	}: IExportOptions,
 	frames: IFrameMaker,
 ) => {
 	if (!canExportVideo()) {
@@ -33,9 +41,11 @@ export const exportVideo = async (
 	}
 
 	const {
+		AudioBufferSource,
 		BufferTarget,
 		CanvasSource,
 		EncodedVideoPacketSource,
+		getFirstEncodableAudioCodec,
 		getFirstEncodableVideoCodec,
 		Mp4OutputFormat,
 		Output,
@@ -43,6 +53,7 @@ export const exportVideo = async (
 		WebMOutputFormat,
 	} = await import("mediabunny");
 	const { level } = VIDEO_QUALITIES.find((each) => each.id === quality) ?? VIDEO_QUALITIES[0];
+	const kept = new Quality(level);
 	const rate = framesPerSecond ?? defaultFrameRateOf("video", doc);
 	const count = frameCountOf(doc, rate, span);
 	// Encoders want even sizes.
@@ -58,14 +69,31 @@ export const exportVideo = async (
 	}
 
 	const choices = [
-		{ format: new Mp4OutputFormat(), codecs: ["avc"] as const },
-		{ format: new WebMOutputFormat(), codecs: ["vp9", "vp8", "av1"] as const },
+		{ format: new Mp4OutputFormat(), codecs: ["avc"] as const, voices: ["aac", "opus"] as const },
+		{
+			format: new WebMOutputFormat(),
+			codecs: ["vp9", "vp8", "av1"] as const,
+			voices: ["opus"] as const,
+		},
 	];
 
-	for (const { format, codecs } of choices) {
-		const codec = await getFirstEncodableVideoCodec([...codecs], { width, height });
+	for (const { format, codecs, voices } of choices) {
+		const codec = await getFirstEncodableVideoCodec([...codecs], {
+			width,
+			height,
+			quality: kept,
+			frameRate: rate,
+		});
 
-		if (!codec) {
+		const voice =
+			sound &&
+			(await getFirstEncodableAudioCodec([...voices], {
+				numberOfChannels: sound.numberOfChannels,
+				sampleRate: sound.sampleRate,
+				quality: kept,
+			}));
+
+		if (!codec || (sound && !voice)) {
 			continue;
 		}
 
@@ -75,7 +103,7 @@ export const exportVideo = async (
 		const packets: IPacket[] = [];
 		const source = new CanvasSource(canvas, {
 			codec,
-			quality: new Quality(level),
+			quality: kept,
 			onEncodedPacket: (packet, meta) => {
 				if (loops > 1) {
 					packets.push({ packet, meta });
@@ -83,7 +111,15 @@ export const exportVideo = async (
 			},
 		});
 		output.addVideoTrack(source, { frameRate: rate });
+		const heard = voice && new AudioBufferSource({ codec: voice, quality: kept });
+
+		if (heard) {
+			output.addAudioTrack(heard);
+		}
+
 		await output.start();
+		// Beside the frames, since a film has both side by side.
+		const hearing = heard && sound && heard.add(sound).then(() => heard.close());
 		const frameLength = secondsOf(span) / lastingFramesOf(count, span.playback);
 
 		try {
@@ -105,6 +141,7 @@ export const exportVideo = async (
 			throw error;
 		}
 
+		await hearing;
 		await output.finalize();
 		const whole = loops > 1 ? new BufferTarget() : target;
 
