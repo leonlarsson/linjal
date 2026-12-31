@@ -535,12 +535,13 @@ export const playPage = (
 					[2, to, inner, played.zoom === 0 ? -1 : opened],
 				] as const)
 			: ([[2, from, own, -1]] as const)) {
-			const { seed, stops, stopCount, spots, spotWays, spotCount } = one.shapeUniforms;
+			const { seed, known, stops, stopCount, spots, spotWays, spotCount } = one.shapeUniforms;
 			const shape = shapes[one.shape];
 			const into = meetings && one.second ? meetings.own : textures[unit];
 			const toldNow: TUniforms = {
 				...told,
 				seed,
+				known,
 				stops,
 				stopCount,
 				spots,

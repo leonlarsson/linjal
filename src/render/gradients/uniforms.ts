@@ -16,6 +16,8 @@ import { degToRad, hashToUnit, TAU } from "#/lib/math";
 
 import { OVER_KINDS, oversOf } from "./over";
 
+import { knownBy } from "./shapes";
+
 /** What a shader is told, by name: how many numbers go together, and all of them. */
 export type TUniforms = Record<string, { by: 1 | 2 | 3 | 4 | "whole"; values: number[] }>;
 
@@ -31,6 +33,7 @@ export const shapeUniformsOf = (gradient: TGradient): TUniforms => {
 		size: one(gradient.size),
 		heading: { by: 2, values: [Math.cos(heading), Math.sin(heading)] },
 		seed: one(gradient.seed),
+		known: knownBy(gradient.shape, gradient.seed),
 		sway: one(gradient.sway),
 		softness: one(gradient.softness),
 		folds: one(gradient.folds),
