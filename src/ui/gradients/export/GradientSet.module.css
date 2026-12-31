@@ -1,0 +1,36 @@
+/* Each as large as the next, standing on one line. */
+.set {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 16px;
+	margin: 0;
+	padding: 2px;
+	border: 0;
+}
+
+.one {
+	width: var(--wide);
+	min-width: 0;
+}
+
+@media (max-width: 540px) {
+	.set {
+		gap: 12px;
+	}
+
+	.one {
+		width: calc(var(--wide) * 0.72);
+	}
+}
+
+.one > button {
+	display: flex;
+}
+
+.one canvas {
+	display: block;
+	width: 100%;
+	height: auto;
+	border-radius: var(--radius-sm);
+}

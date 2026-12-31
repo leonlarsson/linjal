@@ -16,6 +16,7 @@ interface ITextFieldProps {
 	onType?: (text: string) => void;
 	placeholder?: string;
 	disabled?: boolean;
+	maxLength?: number;
 	action?: ReactNode;
 	hint?: ReactNode;
 }
@@ -29,6 +30,7 @@ export const TextField = ({
 	onType,
 	placeholder,
 	disabled,
+	maxLength,
 	action,
 	hint,
 }: ITextFieldProps) => {
@@ -45,6 +47,7 @@ export const TextField = ({
 					onType={onType}
 					placeholder={placeholder}
 					disabled={disabled}
+					maxLength={maxLength}
 				/>
 			</div>
 		</Field>

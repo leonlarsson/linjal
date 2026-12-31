@@ -13,6 +13,7 @@ export const SIZES = [
 	{ value: "square", name: "Square", width: 1080, height: 1080 },
 	{ value: "post", name: "Portrait post", width: 1080, height: 1350 },
 	{ value: "banner", name: "Banner", width: 1500, height: 500 },
+	{ value: "linkPreview", name: "Link preview", width: 1200, height: 630 },
 	{ value: "tileSmall", name: "Small tile", width: 256, height: 256 },
 	{ value: "tile", name: "Tile", width: 512, height: 512 },
 	{ value: "tileLarge", name: "Large tile", width: 1024, height: 1024 },

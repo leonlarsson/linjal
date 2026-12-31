@@ -12,6 +12,10 @@ export const gazeAt = (time: number): TGaze => [
 export const hasDepth = ({ effects }: Pick<TGradient, "effects">) =>
 	effects.some(({ kind, amount }) => kind === "depth" && amount !== 0);
 
+/** Whether it's lit by lamps. */
+export const isLit = ({ effects }: Pick<TGradient, "effects">) =>
+	effects.some(({ kind, amount, lamps }) => kind === "lamps" && (amount > 0 || lamps.length > 0));
+
 /** Whether any gradient of a loop has depth. */
 export const looksDeep = (gradient: TGradient) => [gradient, ...gradient.others].some(hasDepth);
 

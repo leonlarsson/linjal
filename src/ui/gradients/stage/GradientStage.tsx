@@ -3,6 +3,7 @@ import { type PointerEvent, type RefObject, useEffect, useRef, useState } from "
 
 import { looksDeep } from "#/doc/gradients/gradientGaze";
 import type { TBendKind, TGradient } from "#/doc/gradients/gradientSchema";
+import type { IHeard } from "#/doc/gradients/gradientSound";
 import { placeIn, unitsOf } from "#/doc/gradients/gradientUnits";
 import { notify } from "#/editor/asking/toasts";
 import { hotkeyWhen } from "#/editor/asking/typing";
@@ -20,13 +21,15 @@ import {
 	withBend,
 	withoutBend,
 } from "#/editor/gradients/bends";
-import { spotsInHand, withSpotsInHand } from "#/editor/gradients/spots";
+import { holdingOf } from "#/editor/gradients/holding";
+import { carriedBy, FIRST_CLOTH, laidAcross, type TCloth } from "#/editor/gradients/ribbons";
 import { clamp, type TVec } from "#/lib/math";
 import { createLiveGradient, type TLiveGradient } from "#/render/gradients/liveGradient";
 
 import { useArrows } from "../../kit";
 
 import { BendMarks } from "./BendMarks";
+import { LampMarks } from "./LampMarks";
 import { type IPictureBox, type TBendPart, useHands } from "./useHands";
 import { useTilt } from "./useTilt";
 
@@ -47,15 +50,28 @@ interface IGradientStageProps {
 	/** The gradient as it's drawn, for the page to play. */
 	live: RefObject<TLiveGradient | null>;
 	tool: TGradientTool;
+	/** What the next ribbon is made of. */
+	cloth?: TCloth;
 	reach: number;
 	onReach: (reach: number, kind: TBendKind) => void;
 	picked: string | null;
 	onPick: (id: string | null) => void;
+	/** The lamp in hand, of those that light it. */
+	lamp?: string | null;
+	onLamp?: (id: string) => void;
+	/** Whether the lamps are marked also while no hand is about. */
+	showsLamps?: boolean;
 	isPlaying: boolean;
+	/** What a song makes of it just now, for one that moves to a song. */
+	hear?: ((gradient: TGradient) => IHeard) | null;
+	/** The loop it goes on through as it plays, which hands change all of at once. */
+	loopOf?: ((gradient: TGradient) => TGradient) | null;
 	/** A hand is on it. */
 	onHeld?: () => void;
 	/** On a page that scrolls: only to be pulled, with no marks, and the wheel is the page's. */
 	isBare?: boolean;
+	/** Whether what was done to it is marked on it, and where the hand would reach. */
+	hasMarks?: boolean;
 	/** The first of it is on the page. */
 	onShown?: () => void;
 	/** This browser can't draw one. */
@@ -70,13 +86,20 @@ export const GradientStage = ({
 	room,
 	live,
 	tool,
+	cloth = FIRST_CLOTH,
 	reach,
 	onReach,
 	picked: pickedNow,
 	onPick,
+	lamp = null,
+	onLamp,
+	showsLamps = false,
 	isPlaying,
+	hear = null,
+	loopOf = null,
 	onHeld,
 	isBare = false,
+	hasMarks = !isBare,
 	onShown,
 	onRefused,
 }: IGradientStageProps) => {
@@ -86,10 +109,11 @@ export const GradientStage = ({
 	const [isHeld, setIsHeld] = useState(false);
 	const [at, setAt] = useState<TVec | null>(null);
 	const [isNear, setIsNear] = useState(false);
-	// The colors of a mesh are taken hold of as drops are, in place of its bends.
-	const isPlacing = tool === "place" && whole.shape === "mesh";
-	const gradient = isPlacing ? spotsInHand(whole) : whole;
-	const wholeOf = (held: TGradient) => (isPlacing ? withSpotsInHand(whole, held) : held);
+	const isPlacing = tool === "place";
+	const isDrawing = tool === "draw";
+	const holding = holdingOf(tool);
+	const gradient = holding.inHand(whole);
+	const wholeOf = (held: TGradient) => holding.put(whole, held, cloth);
 	const onChange = (held: TGradient) => onWhole(wholeOf(held));
 	const shown = draft ?? gradient;
 	// What was picked may be gone since, by an undo.
@@ -124,9 +148,13 @@ export const GradientStage = ({
 		};
 	}, []);
 	useEffect(() => live.current?.resize(box.width, box.height), [box.width, box.height]);
-	useEffect(() => live.current?.show(draft ? wholeOf(draft) : whole), [draft, whole]);
+	useEffect(() => {
+		const now = draft ? wholeOf(draft) : whole;
+		live.current?.show(loopOf?.(now) ?? now, loopOf !== null);
+	}, [draft, whole, loopOf]);
 	useEffect(() => live.current?.hold(isHeld), [isHeld]);
 	useEffect(() => live.current?.play(isPlaying), [isPlaying]);
+	useEffect(() => live.current?.hear(isPlacing ? null : hear), [hear, isPlacing]);
 	useEffect(() => {
 		if (isPlacing && !isPlaying) {
 			live.current?.comeBack();
@@ -153,12 +181,7 @@ export const GradientStage = ({
 		away.current = window.setTimeout(() => setIsNear(false), MARKS_STAY);
 	};
 	useEffect(() => () => window.clearTimeout(away.current), []);
-	const sayFull = () =>
-		notify(
-			isPlacing ? "That's all the colors a mesh can have" : "That's all the bends one can have",
-			"Take one away to make another.",
-			"info",
-		);
+	const sayFull = () => notify(holding.full, "Remove one to make another.", "info");
 	const hands = useHands({
 		room,
 		box,
@@ -178,6 +201,7 @@ export const GradientStage = ({
 				onHeld?.();
 			}
 		},
+		most: holding.most,
 		onFull: sayFull,
 		onAt: setAt,
 	});
@@ -210,8 +234,8 @@ export const GradientStage = ({
 	};
 	useHotkeys(
 		[
-			keyOf("Delete", "Take it away", remove),
-			keyOf("Backspace", "Take it away", remove),
+			keyOf("Delete", "Remove it", remove),
+			keyOf("Backspace", "Remove it", remove),
 			keyOf("[", "Reach less far", () => change(({ reach: far }) => ({ reach: far * 0.92 }))),
 			keyOf("]", "Reach farther", () => change(({ reach: far }) => ({ reach: far * 1.08 }))),
 			keyOf(",", "Turn it left", () => change((bend) => turnedBy(bend, 6))),
@@ -224,6 +248,7 @@ export const GradientStage = ({
 	// A bend, or with the picture itself in hand the whole of it.
 	useArrows(room, {
 		name: "Stretch",
+		isMeant: ({ dataset }) => dataset.lamp === undefined,
 		onMove: (dx, dy, { target }) => {
 			const by: TVec = [dx * A_STEP, -dy * A_STEP];
 
@@ -231,7 +256,9 @@ export const GradientStage = ({
 				const bend = bendOf(gradient, picked);
 				const to: TVec = [(bend?.toX ?? 0) + by[0], (bend?.toY ?? 0) + by[1]];
 
-				if (bend?.kind === "stir") {
+				if (bend && isDrawing) {
+					change((held) => carriedBy(held, by));
+				} else if (bend?.kind === "stir") {
 					seen();
 					onChange(stirredOn(gradient, bend.id, to));
 				} else {
@@ -245,14 +272,14 @@ export const GradientStage = ({
 	const enter = hotkeyWhen(
 		(target) => target === sheet.current,
 		() => {
-			if (isFull(gradient)) {
+			if (isFull(gradient, holding.most)) {
 				sayFull();
 
 				return;
 			}
 
 			const taken = takenHold(gradient, [0, 0], reach, kindOf(tool));
-			onChange(taken.gradient);
+			onChange(isDrawing ? laidAcross(taken.gradient, taken.id) : taken.gradient);
 			onPick(taken.id);
 			requestAnimationFrame(() =>
 				room.current?.querySelector<HTMLElement>(`[data-bend="${taken.id}"]`)?.focus(),
@@ -294,6 +321,15 @@ export const GradientStage = ({
 		};
 		setDraft(made);
 	};
+	useEffect(() => {
+		// Changed some other way meanwhile, by an undo say: that's what counts.
+		window.clearTimeout(turning.current?.rest);
+
+		if (turning.current) {
+			turning.current = null;
+			setDraft(null);
+		}
+	}, [whole]);
 	const wheel = (event: WheelEvent) => {
 		const from = turning.current?.made ?? gradient;
 
@@ -339,7 +375,7 @@ export const GradientStage = ({
 	}, []);
 
 	const unit = unitsOf(box.width, box.height);
-	const showsRing = at && !isHeld && isNear && tool !== "move" && !picked;
+	const showsRing = (hasMarks || isBare) && at && !isHeld && isNear && tool !== "move" && !picked;
 
 	return (
 		<div
@@ -377,18 +413,38 @@ export const GradientStage = ({
 				aria-description="Arrow keys move it. Enter takes hold of its middle."
 			/>
 
-			{!isBare && (
+			{hasMarks && (
 				<BendMarks
 					gradient={shown}
-					name={isPlacing ? "Color" : "Bend"}
+					name={holding.name}
 					box={box}
 					picked={picked}
+					// A ribbon shows where the hand goes by itself.
 					isShown={
-						isHeld ||
-						(isPlacing ? !isPlaying : isNear && !(isPlaying && gradient.others.length > 0))
+						isHeld
+							? !isDrawing
+							: isPlacing
+								? !isPlaying
+								: isNear && !(isPlaying && gradient.others.length > 0)
 					}
 					onTake={take}
 					onPick={onPick}
+				/>
+			)}
+
+			{hasMarks && onLamp && (
+				<LampMarks
+					gradient={draft ? wholeOf(draft) : whole}
+					box={box}
+					picked={lamp}
+					// As it plays they swing, away from where they're put.
+					isShown={(isNear || showsLamps) && !isPlaying && !isPlacing && !isDrawing}
+					onPick={onLamp}
+					onDraft={(made) => {
+						seen();
+						setDraft(made);
+					}}
+					onChange={onWhole}
 				/>
 			)}
 

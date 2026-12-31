@@ -25,7 +25,15 @@ interface IPacket {
 export const exportVideo = async (
 	doc: TDoc,
 	span: ISpan,
-	{ scale, onProgress, framesPerSecond, loops = 1, quality = "veryHigh", signal }: IExportOptions,
+	{
+		scale,
+		onProgress,
+		framesPerSecond,
+		loops = 1,
+		quality = "veryHigh",
+		sound,
+		signal,
+	}: IExportOptions,
 	frames: IFrameMaker,
 ) => {
 	if (!canExportVideo()) {
@@ -33,9 +41,11 @@ export const exportVideo = async (
 	}
 
 	const {
+		AudioBufferSource,
 		BufferTarget,
 		CanvasSource,
 		EncodedVideoPacketSource,
+		getFirstEncodableAudioCodec,
 		getFirstEncodableVideoCodec,
 		Mp4OutputFormat,
 		Output,
@@ -59,11 +69,15 @@ export const exportVideo = async (
 	}
 
 	const choices = [
-		{ format: new Mp4OutputFormat(), codecs: ["avc"] as const },
-		{ format: new WebMOutputFormat(), codecs: ["vp9", "vp8", "av1"] as const },
+		{ format: new Mp4OutputFormat(), codecs: ["avc"] as const, voices: ["aac", "opus"] as const },
+		{
+			format: new WebMOutputFormat(),
+			codecs: ["vp9", "vp8", "av1"] as const,
+			voices: ["opus"] as const,
+		},
 	];
 
-	for (const { format, codecs } of choices) {
+	for (const { format, codecs, voices } of choices) {
 		const codec = await getFirstEncodableVideoCodec([...codecs], {
 			width,
 			height,
@@ -71,7 +85,15 @@ export const exportVideo = async (
 			frameRate: rate,
 		});
 
-		if (!codec) {
+		const voice =
+			sound &&
+			(await getFirstEncodableAudioCodec([...voices], {
+				numberOfChannels: sound.numberOfChannels,
+				sampleRate: sound.sampleRate,
+				quality: kept,
+			}));
+
+		if (!codec || (sound && !voice)) {
 			continue;
 		}
 
@@ -89,7 +111,15 @@ export const exportVideo = async (
 			},
 		});
 		output.addVideoTrack(source, { frameRate: rate });
+		const heard = voice && new AudioBufferSource({ codec: voice, quality: kept });
+
+		if (heard) {
+			output.addAudioTrack(heard);
+		}
+
 		await output.start();
+		// Beside the frames, since a film has both side by side.
+		const hearing = heard && sound && heard.add(sound).then(() => heard.close());
 		const frameLength = secondsOf(span) / lastingFramesOf(count, span.playback);
 
 		try {
@@ -111,6 +141,7 @@ export const exportVideo = async (
 			throw error;
 		}
 
+		await hearing;
 		await output.finalize();
 		const whole = loops > 1 ? new BufferTarget() : target;
 

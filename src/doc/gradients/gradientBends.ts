@@ -10,6 +10,9 @@ export const STEP_NUMBERS = 8;
 /** The most steps all the bends of a gradient are drawn in. */
 export const MOST_STEPS = 1024;
 
+/** The kind of a step no hand makes: a wave that goes out from a place, as a beat of a song sends one. */
+export const RIPPLE = BEND_KINDS.length;
+
 /** How long a step of a stir is against its reach: longer, and what's stirred would tear. */
 const STEP_LENGTH = 0.3;
 
@@ -43,45 +46,42 @@ export const stirredUpTo = (bend: TGradientBend, length: number): TGradientBend 
 	return bend;
 };
 
-/** A stir as short steps, each no longer than `most`. */
+/** A stir as short steps from place to place on its way, each no longer than `most`. */
 const stepsOf = (bend: TGradientBend, most: number) => {
 	const way = wayOf(bend);
-	const steps: [TVec, TVec][] = [];
-	let from = way[0];
+	const ends: TVec[] = [way[0]];
 	let left = most;
 
-	for (const place of way.slice(1)) {
-		let start = from;
-		let far = distance(start, place);
+	for (let i = 1; i < way.length; i++) {
+		const far = distance(way[i - 1], way[i]);
+		let gone = left;
 
-		while (far >= left) {
-			const to = lerpVec(start, place, left / far);
-			steps.push([from, to]);
-			from = to;
-			start = to;
-			far = distance(start, place);
-			left = most;
+		while (gone <= far) {
+			ends.push(lerpVec(way[i - 1], way[i], gone / far));
+			gone += most;
 		}
 
-		// What's left of this piece is the start of the next step, straight across the corner.
-		left -= far;
-
-		if (place === way[way.length - 1] && far > 0) {
-			steps.push([from, place]);
-		}
+		left = gone - far;
 	}
 
-	return steps;
+	const last = way[way.length - 1];
+
+	if (distance(ends[ends.length - 1], last) > 1e-6) {
+		ends.push(last);
+	}
+
+	return ends.slice(1).map((end, i): [TVec, TVec] => [ends[i], end]);
 };
 
 /** All that was done to a gradient as the graphics card undoes it, step by step, the last one last. */
 export const bendSteps = (bends: TGradientBend[]) => {
 	const stirs = bends.filter(({ kind }) => kind === "stir");
 	const wanted = stirs.reduce(
-		(sum, bend) => sum + lengthOf(wayOf(bend)) / (bend.reach * STEP_LENGTH) + 2,
+		(sum, bend) => sum + lengthOf(wayOf(bend)) / (bend.reach * STEP_LENGTH),
 		0,
 	);
-	const room = MOST_STEPS - (bends.length - stirs.length);
+	// Each stir ends in a step of its own, however long the others are.
+	const room = MOST_STEPS - bends.length - stirs.length;
 	const longer = Math.max(wanted / room, 1);
 	const rows = bends.flatMap((bend) => {
 		const { reach, turn, growth, kind } = bend;
@@ -104,7 +104,7 @@ export const bendSteps = (bends: TGradientBend[]) => {
 		return steps.map(([from, to]) => [...from, ...to, ...rest]);
 	});
 
-	return new Float32Array(rows.slice(-MOST_STEPS).flat());
+	return new Float32Array(rows.flat());
 };
 
 /** How much of what was done is there at a share of the way round a loop: all of it at both ends. */

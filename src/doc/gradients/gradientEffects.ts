@@ -32,6 +32,22 @@ export const GRADIENT_EFFECT_LIST: IGradientEffectKind[] = [
 		starts: { amount: 0.5, size: 0.5 },
 	},
 	{
+		id: "lamps",
+		name: "Lamps",
+		line: "Lit by lamps in the dark, with its light parts raised",
+		amount: "Darkness",
+		size: "Relief",
+		starts: { amount: 0.85, size: 0.55 },
+	},
+	{
+		id: "trails",
+		name: "Trails",
+		line: "What moves leaves its light behind",
+		amount: "Length",
+		size: "Light",
+		starts: { amount: 0.6, size: 0.4 },
+	},
+	{
 		id: "flutes",
 		name: "Fluted glass",
 		line: "Seen through ribs of glass",

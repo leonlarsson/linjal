@@ -10,6 +10,18 @@
 	pointer-events: none;
 }
 
+.over {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+}
+
+.over:empty {
+	display: none;
+}
+
 .bar {
 	--bar-control-height: 32px;
 	--bar-control-font: var(--text-bar);
@@ -24,6 +36,7 @@
 	pointer-events: auto;
 }
 
+.kinds,
 .side {
 	display: flex;
 	align-items: center;
@@ -65,14 +78,27 @@
 }
 
 /* The tools fill the width of a phone, so what else there is lies over them. */
-@media (max-width: 539px) {
+@media (max-width: 700px) {
 	.bar {
 		--bar-control-font: var(--text-value);
-		/* All eight of them, on the narrowest phone too. */
-		--bar-control-side: 5px;
+		/* All nine of them, on most phones. */
+		--bar-control-side: 4px;
 
 		position: relative;
 		gap: 0;
+		box-sizing: border-box;
+		max-width: 100%;
+	}
+
+	/* On the narrowest the last ones are a swipe away. */
+	.kinds {
+		gap: 0;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.kinds > * {
+		flex: none;
 	}
 
 	.side {
@@ -90,7 +116,7 @@
 	}
 
 	/* Over those too. */
-	.hint {
+	.over {
 		margin-bottom: 54px;
 	}
 }

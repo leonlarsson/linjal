@@ -135,8 +135,10 @@ export interface IExportOptions {
 	range?: ISpan;
 	/** How many times over the file holds its loop, for the formats that can repeat; once if left out. */
 	loops?: number;
-	/** How closely a video keeps to what's drawn; the best if left out. */
+	/** How closely a video keeps to what's drawn; `veryHigh` if left out. */
 	quality?: TVideoQuality;
+	/** What's heard in a video, as long as the video is. */
+	sound?: AudioBuffer;
 	onProgress?: (share: number) => void;
 	/** Stops the export where it is: `exportDoc()` then throws, and nothing is made. */
 	signal?: AbortSignal;
@@ -199,6 +201,19 @@ export const defaultFrameRateOf = (format: TExportFormat, doc: TDoc) => {
 
 /** Whether this browser can make video at all. */
 export const canExportVideo = () => typeof VideoEncoder !== "undefined";
+
+let makesWebp: boolean | undefined;
+
+/** Whether this browser can make WebP: Safari only shows them. */
+export const canMakeWebp = () => {
+	if (makesWebp === undefined) {
+		const canvas = document.createElement("canvas");
+		[canvas.width, canvas.height] = [1, 1];
+		makesWebp = canvas.toDataURL("image/webp").startsWith("data:image/webp");
+	}
+
+	return makesWebp;
+};
 
 /** What to end the file's name with: video comes out as MP4 or WebM, whichever the browser makes. */
 export const fileExtensionOf = (format: IExportFormat, blob: Blob) =>
