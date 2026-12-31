@@ -252,3 +252,30 @@ test("a gradient is exported at the size and quality that's chosen", async ({ pa
 	expect((await download).suggestedFilename()).toBe("Lilac-hills.webp");
 	await expect(dialog).toHaveCount(0);
 });
+
+test("a gradient is saved and found again, and has the whole screen to itself", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	const picture = page.getByRole("application", { name: "Gradient" });
+	await expect(picture).toBeVisible();
+	await page.keyboard.press("ControlOrMeta+s");
+	await expect(page.getByText("Gradient saved")).toBeVisible();
+
+	await page.keyboard.press("f");
+	await expect(page.getByRole("button", { name: "Randomize" })).toBeHidden();
+	await expect(page.getByRole("button", { name: "Leave full screen" })).toBeAttached();
+	await page.keyboard.press("f");
+	await page.getByRole("button", { name: "Randomize" }).click();
+
+	await page.goto("/gradients");
+	const saved = page.getByRole("region", { name: "Saved" });
+	await saved.getByRole("link", { name: "Lilac hills" }).click();
+	await expect(picture).toBeVisible();
+	await page.getByRole("button", { name: /Lilac hills/ }).click();
+	await page.getByRole("button", { name: "Saved 1" }).click();
+	await page.getByRole("button", { name: "Remove Lilac hills" }).click();
+	await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeDisabled();
+	await page.getByRole("button", { name: "Undo" }).last().click();
+	await expect(page.getByRole("button", { name: "Saved 1" })).toBeEnabled();
+});
