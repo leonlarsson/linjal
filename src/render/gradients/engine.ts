@@ -73,6 +73,14 @@ interface IPicture {
 	size: string;
 }
 
+/** Whether two are of one shape and seed, and differ in nothing that isn't halfway already between them. */
+const isDrawnAlike = (one: TGradient, other: TGradient) => {
+	const ownOf = ({ shape, spots, colors }: TGradient) =>
+		JSON.stringify(shape === "mesh" ? spots : shape === "bloom" ? colors.map(({ at }) => at) : 0);
+
+	return one.shape === other.shape && one.seed === other.seed && ownOf(one) === ownOf(other);
+};
+
 /** One shape to draw: into which picture, how large, and how far it's opened inside another. */
 interface IDrawing {
 	into: IPicture;
@@ -471,12 +479,7 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			const { from, to, by } = moment;
 			const now = to ? gradientBetween(from, to, by) : from;
 			const { scene, leaving, before, format } = partsNow();
-			// Two of one shape and seed differ in nothing that isn't halfway already.
-			const isOneShape =
-				!to ||
-				(to.shape === from.shape &&
-					to.seed === from.seed &&
-					(to.shape !== "mesh" || JSON.stringify(to.spots) === JSON.stringify(from.spots)));
+			const isOneShape = !to || isDrawnAlike(from, to);
 			// Where its loop begins it's only itself.
 			const zoomed =
 				zooms(gradient) && time % 1 !== 0 ? zoomedAt(gradient.size, gradient.zoom, time) : null;
