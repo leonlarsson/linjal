@@ -302,7 +302,7 @@ Shuffle is another matter: it keeps every setting, and only the seed is new.
 Where: `editor/gradients/variations.ts`, `ui/gradients/stage/VariationsView.tsx`.
 
 The gradient in hand in the middle and eight others round it, to choose instead of setting.
-Close ones are one step away each, Far ones keep its shape or its colors, and Mix is what it has with another one of the eight.
+Close ones are one step away each, one of them an effect laid over it. Far ones keep its shape or its colors, and Mix is what it has with another one of the eight.
 All come from a seed, so the same one gives the same eight.
 What hands did to it, its effects and the loop it's in are kept.
 The keys are those of the patterns' variations: 1 to 8, and M for eight more.

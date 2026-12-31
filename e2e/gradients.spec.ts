@@ -452,12 +452,13 @@ test("a gradient is chosen from its variations, a step of undo each time", async
 	await expect(other).toBeVisible();
 	await other.click();
 	await expect.poll(async () => (await kept(page))?.colors?.[0].color).toBeTruthy();
-	const taken = await kept(page);
+	const effectCount = async () => (await kept(page))?.effects?.length ?? 0;
+	expect(await effectCount()).toBe(0);
 
 	await page.keyboard.press("2");
-	await expect.poll(async () => (await kept(page))?.softness).not.toBe(taken.softness);
+	await expect.poll(effectCount).toBe(1);
 	await page.getByRole("button", { name: "Undo" }).click();
-	await expect.poll(async () => (await kept(page))?.softness).toBe(taken.softness);
+	await expect.poll(effectCount).toBe(0);
 
 	await other.hover();
 	await page.getByRole("button", { name: "Mix with the one in the middle" }).nth(2).click();
