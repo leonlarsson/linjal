@@ -1,4 +1,3 @@
-import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -7,7 +6,6 @@ import { type TSliceSize } from "#/doc/slice/pieceOutlines";
 import { placedOnce } from "#/doc/slice/placedSlice";
 import { type TSlice } from "#/doc/slice/sliceSchema";
 import { notifyUnreadableLink } from "#/editor/asking/toasts";
-import { unlessTyping } from "#/editor/asking/typing";
 import { openOnArrival, readKeptSoon } from "#/editor/keeping/persistence";
 import { patternBrought } from "#/editor/patterns/patternBrought";
 import { DEFAULT_GRID } from "#/editor/patterns/patternLink";
@@ -39,6 +37,7 @@ import { useHistoryOf } from "../patterns/usePictureHistory";
 import { type IPicturePlace, usePictureView } from "../patterns/usePictureView";
 import { atRest } from "../shell/atRest";
 import { useMediaQuery, useTinyLayout } from "../shell/useMediaQuery";
+import { useUndoKeys } from "../shell/useUndoKeys";
 
 import { isShapedAs, SliceBar } from "./SliceBar";
 import { SliceStage } from "./SliceStage";
@@ -326,20 +325,7 @@ const SliceInHand = ({
 		return () => window.removeEventListener("hashchange", arrive);
 	}, [setPicture]);
 
-	const undoKey = unlessTyping(undo);
-	const redoKey = unlessTyping(redo);
-	useHotkeys(
-		[
-			{ hotkey: "Mod+Z", ...undoKey, options: { ...undoKey.options, meta: { name: "Undo" } } },
-			{
-				hotkey: "Mod+Shift+Z",
-				...redoKey,
-				options: { ...redoKey.options, meta: { name: "Redo" } },
-			},
-			{ hotkey: "Mod+Y", ...redoKey, options: { ...redoKey.options, meta: { name: "Redo" } } },
-		],
-		{ enabled: useDialogInFront() === null },
-	);
+	useUndoKeys(undo, redo, useDialogInFront() === null);
 
 	const isTouch = useMediaQuery("(hover: none)");
 	const isTiny = useTinyLayout();

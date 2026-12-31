@@ -1,5 +1,3 @@
-import type { ReactNode } from "react";
-
 import { gradientEffectOf } from "#/doc/gradients/gradientEffects";
 import type { TGradientEffect } from "#/doc/gradients/gradientSchema";
 import { withEffect, withoutEffect } from "#/editor/gradients/effects";
@@ -12,11 +10,10 @@ import styles from "./Shelves.module.css";
 
 interface IEffectSettingsProps extends IGradientShelfProps {
 	effect: TGradientEffect;
-	children?: ReactNode;
 }
 
 /** All there is to set on one of a gradient's effects, beside the ones to choose from. */
-export const EffectSettings = ({ gradient, effect, onChange, children }: IEffectSettingsProps) => {
+export const EffectSettings = ({ gradient, effect, onChange }: IEffectSettingsProps) => {
 	const about = gradientEffectOf(effect.kind);
 	const change = (patch: Partial<TGradientEffect>) =>
 		onChange(withEffect(gradient, effect.kind, patch));
@@ -69,8 +66,6 @@ export const EffectSettings = ({ gradient, effect, onChange, children }: IEffect
 					onChange={(angle) => change({ angle })}
 				/>
 			)}
-
-			{children}
 		</fieldset>
 	);
 };

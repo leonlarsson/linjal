@@ -1,8 +1,10 @@
 import { gazeAt, looksDeep, type TGaze } from "#/doc/gradients/gradientGaze";
-import { countInLoop } from "#/doc/gradients/gradientLoop";
+import { bentAlike, countInLoop } from "#/doc/gradients/gradientLoop";
+import { areSameRibbons } from "#/doc/gradients/gradientRibbons";
 import { MOST_SPOTS, type TGradient, type TGradientSpot } from "#/doc/gradients/gradientSchema";
 import type { IHeard } from "#/doc/gradients/gradientSound";
 import { spotsOf } from "#/doc/gradients/gradientSpots";
+import { trailOf } from "#/doc/gradients/gradientTrails";
 import { prefersCalm } from "#/lib/calm";
 import { clamp, lerp, mod, turnBetween } from "#/lib/math";
 
@@ -10,6 +12,7 @@ import { isSmallDevice } from "../workers/smallDevice";
 
 import { createGradientEngine } from "./engine";
 import { createLiveBends } from "./liveBends";
+import { createPace } from "./pace";
 import { bringPatternMaps } from "./patternMaps";
 
 /** The settings that glide to where they're set. */
@@ -40,12 +43,13 @@ const BECOMES_MS = 420;
 const COMES_BACK_MS = 150;
 const LOOKS_ROUND_MS = 130;
 
-/** Least fine a shape is drawn while it moves, as a share of the picture's pixels each way. */
-const LEAST_FINE = 0.34;
-/** A frame that takes longer than this, in ms, is too long. */
-const LONG_FRAME = 21;
 /** How many frames a picture at rest goes on getting smoother. */
 const LOOKS = 24;
+/** The same for one with trails, which are made of all of them; and in each frame while a hand is on it. */
+const TRAIL_LOOKS = 256;
+const ROUGH_LOOKS = 6;
+/** How many of those the trail it left while it played counts for, once it's still. */
+const TRAIL_KEPT = 24;
 
 /** A color of a mesh that comes or goes grows from this or shrinks to it, before it's all gone. */
 const LEAST_REACH = 0.02;
@@ -119,15 +123,17 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 	let gaze: TGaze = [0, 0];
 	/** Whether a loop of several is on its way back to the one in hand, which is what hands change. */
 	let comesBack = false;
+	/** Whether hands change all of a loop at once: there's then no one of it to go back to. */
+	let isBentAsOne = false;
 	let arrived = 1;
 	let frame = 0;
 	let last = 0;
-	let fineness = isSmall ? 0.6 : 0.85;
-	let pace = 16;
-	/** The least fine that turned out too much for this machine. */
-	let ceiling = 1;
-	let sinceChange = 0;
+	const pace = createPace(isSmall);
+	/** Whether the last frame was drawn at all, or its shaders were still being made. */
+	let wasDrawn = false;
 	let wasMoving = true;
+	/** Whether it was last drawn on from the trail it had. */
+	let wasTrailing = false;
 	/** How many looks were taken at the picture as it is, since it came to rest. */
 	let looked = 0;
 	/** The size it was last drawn at, in pixels. */
@@ -174,25 +180,6 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 
 		return isThere;
 	};
-	/** Finer or coarser, by how the frames keep up. */
-	const pacedBy = (ms: number) => {
-		if (ms > 120) {
-			return;
-		}
-
-		pace += (ms - pace) * 0.12;
-		sinceChange++;
-
-		if (sinceChange > 12 && pace > LONG_FRAME && fineness > LEAST_FINE) {
-			ceiling = fineness;
-			fineness = Math.max(fineness * 0.82, LEAST_FINE);
-			sinceChange = 0;
-			pace = 16;
-		} else if (sinceChange > 50 && pace < 18 && fineness < ceiling * 0.95) {
-			fineness = Math.min(fineness * 1.08, ceiling * 0.95);
-			sinceChange = 0;
-		}
-	};
 	const draw = (now: number) => {
 		frame = 0;
 
@@ -202,8 +189,8 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 
 		const ms = clamp(now - last, 1, 60);
 
-		if (wasMoving) {
-			pacedBy(now - last);
+		if (wasMoving && wasDrawn) {
+			pace.took(now - last);
 		}
 
 		last = now;
@@ -223,7 +210,8 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		arrived = prefersCalm() ? 1 : Math.min(arrived + ms / BECOMES_MS, 1);
 		const by = prefersCalm() ? 1 : 1 - Math.exp(-ms / GLIDE_MS);
 		const isThere = [glide(by), bends.goOn(ms, isHeld, by), arrived === 1].every(Boolean);
-		const seen = { ...(shown ?? target), bends: bends.now() };
+		const bent = { ...(shown ?? target), bends: bends.now() };
+		const seen = isBentAsOne ? bentAlike(bent) : bent;
 		const heard = isBesideSong ? null : hear?.(seen);
 		heardLast = heard ?? null;
 
@@ -232,6 +220,11 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		}
 
 		const isMoving = !isThere || isPlaying || isHeld || comesBack || time !== drawnTime;
+		const hasTrail = trailOf(seen) > 0;
+		// Playing, it goes on from the trail it has, which is only made anew once it's still.
+		const isTrailing = hasTrail && isPlaying && drawnTime >= 0 && looked > 0;
+		const since = isTrailing ? drawnTime : undefined;
+		const most = hasTrail ? TRAIL_LOOKS : LOOKS;
 		drawnTime = time;
 		const isLooking = !lookRound(ms);
 		const pixels = Math.min(
@@ -240,8 +233,9 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		);
 		const isBlending = engine.isBlending();
 
-		if (isMoving || isBlending || wasMoving) {
-			looked = 0;
+		if (!isTrailing && (isMoving || isBlending || wasMoving)) {
+			// What it left behind while it played is much like what it leaves at rest.
+			looked = wasTrailing && !isMoving ? Math.min(looked, TRAIL_KEPT) : 0;
 		}
 
 		const [width, height] = [size.width * pixels, size.height * pixels].map(Math.round);
@@ -249,7 +243,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		// In another size it's another picture, and looks at the one before don't count.
 		if (drawnAt !== `${width}x${height}`) {
 			drawnAt = `${width}x${height}`;
-			looked = 0;
+			looked = isTrailing ? looked : 0;
 		}
 
 		const coming = isWaiting ? null : bringPatternMaps(target, { width, height });
@@ -263,15 +257,23 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		}
 
 		const [x, y] = gazeAt(time);
+		// In a hand its trail is made of only a few looks, all of them each time.
+		const isRough = hasTrail && !isTrailing && (isMoving || isBlending);
+		const drawnAs = pace.now();
+		// One that leaves a trail is drawn twice for each look.
+		const each = isTrailing ? Math.ceil(drawnAs.looks / 2) : drawnAs.looks;
+		const looks = isRough ? ROUGH_LOOKS : isTrailing ? each : Math.min(each, most - looked);
 		const isDrawn = engine.draw(heard?.gradient ?? seen, {
 			width,
 			height,
 			time,
 			swells: heard?.swells,
-			fineness: isMoving ? fineness : 1,
+			fineness: isMoving ? drawnAs.fineness : 1,
+			isQuick: isMoving,
 			// Looked at from elsewhere the picture itself is the same: once it's smooth it's not drawn again.
-			looks: looked < LOOKS ? 1 : 0,
+			looks,
 			hasLooked: looked,
+			since,
 			gaze: [clamp(x + gaze[0], -1, 1), clamp(y + gaze[1], -1, 1)],
 			arrived: arrived * arrived * (3 - 2 * arrived),
 			colorsBy: prefersCalm() ? 1 : 1 - Math.exp(-ms / COLORS_MS),
@@ -283,13 +285,16 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			}
 		}
 
-		looked = isDrawn ? Math.min(looked + 1, LOOKS) : 0;
+		// Playing, all it had counts, or a long trail would be cut short.
+		looked = isDrawn ? (isTrailing ? looked + 1 : Math.min(looked + looks, most)) : 0;
 
-		if (isMoving || isLooking || engine.isBlending() || looked < LOOKS) {
+		if (isMoving || isLooking || engine.isBlending() || looked < most) {
 			wake();
 		}
 
 		wasMoving = isMoving;
+		wasDrawn = isDrawn;
+		wasTrailing = isTrailing;
 	};
 	const wake = () => {
 		if (!frame) {
@@ -310,17 +315,16 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 	canvas.addEventListener("webglcontextrestored", onBack);
 
 	return {
-		show: (gradient: TGradient) => {
+		/** Goes to a gradient; one that's bent as one has the same done to all of its loop. */
+		show: (gradient: TGradient, bentAsOne = false) => {
+			isBentAsOne = bentAsOne;
 			// Its colors may be all that changed, and nothing moves for those.
-			looked = 0;
+			looked = isPlaying ? Math.min(looked, 1) : 0;
 			const count = countInLoop(gradient);
 			const isOfLoop = !!target && count === countInLoop(target) && count > 1;
 
-			for (const { shape } of gradient.others) {
-				engine.prepare(shape);
-			}
-
-			comesBack = (count > 1 || comesBack) && !isPlaying;
+			engine.prepareFor(gradient);
+			comesBack = (count > 1 || comesBack) && !isPlaying && !isBentAsOne;
 
 			if (target && isOfLoop && gradient.place !== target.place) {
 				// Another of the same loop is in hand: it's gone round to from where it was.
@@ -340,7 +344,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			const isOther = !target || gradient.shape !== target.shape || gradient.seed !== target.seed;
 
 			if (isOther && target) {
-				engine.holdBefore();
+				engine.holdBefore(!areSameRibbons(target.ribbons, gradient.ribbons));
 				arrived = 0;
 			}
 
@@ -361,7 +365,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		/** Whether a hand is on it, which it then follows closely. */
 		hold: (held: boolean) => {
 			isHeld = held;
-			comesBack ||= held && target !== null && countInLoop(target) > 1;
+			comesBack ||= held && !isBentAsOne && target !== null && countInLoop(target) > 1;
 			start();
 		},
 		/** Where one with depth is looked at from; not for whoever asked for less motion. */
@@ -404,7 +408,8 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		},
 		/** What there is to see just now: how far round its loop, and what a song makes of it. */
 		seenNow: (): ISeenNow => ({ time, heard: heardLast }),
-		prepare: engine.prepare,
+		/** Has the shaders for one it may go on to made ahead. */
+		prepareFor: engine.prepareFor,
 		/** Is told after each drawing; hands back what stops that. */
 		onDrawn: (told: () => void) => {
 			onDrawn.add(told);
