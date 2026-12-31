@@ -567,6 +567,63 @@ test("a gradient gets a second shape, which meets the first in several ways, a s
 	expect((await settled(page, 300, 200)).equals(first)).toBe(true);
 });
 
+test("a color that's kept stays through other colors, and palettes are made round it", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
+	await page.getByRole("button", { name: "Colors", exact: true }).click();
+	const own = page.getByRole("textbox", { name: "Your colors" });
+	const inHand = page.getByRole("button", { name: /^Color #0a9396.*kept$/ });
+	await own.fill("rgb(10 147 150)");
+	await own.press("Enter");
+	await expect(own).toHaveValue("#0a9396");
+	await expect(inHand).toBeVisible();
+
+	const sets = page.getByRole("group", { name: "Own color sets" }).getByRole("button");
+	expect(await sets.count()).toBeGreaterThanOrEqual(12);
+	await sets.nth(3).click();
+	await expect(sets.nth(3)).toHaveAttribute("aria-pressed", "true");
+	await expect(inHand).toBeVisible();
+
+	for (const name of ["Recolor", "Randomize"]) {
+		await page.getByRole("button", { name }).click();
+		await expect(inHand).toBeVisible();
+	}
+
+	await inHand.press("k");
+	await expect(inHand).toHaveCount(0);
+	await expect(own).toHaveValue("");
+	await expect(sets).toHaveCount(0);
+	await page.getByRole("button", { name: "Undo", exact: true }).click();
+	await expect(inHand).toBeVisible();
+});
+
+test("colors pasted on the page become the gradient's, and are copied as CSS", async ({
+	page,
+	context,
+	browserName,
+}) => {
+	test.skip(browserName !== "chromium", "Only Chromium lets a test read the clipboard.");
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	await page.goto("/gradients/editor#lilac-hills");
+	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
+	await page.evaluate(() => navigator.clipboard.writeText("12224f, #a8e6cf hsl(0 100% 50%)"));
+	await page.keyboard.press("ControlOrMeta+v");
+	const colors = page.getByRole("group", { name: "Colors", exact: true }).getByRole("button");
+	await expect(colors).toHaveCount(3);
+	await expect(colors.nth(0)).toHaveAccessibleName(/#12224f, 0%/);
+	await expect(colors.nth(1)).toHaveAccessibleName(/#a8e6cf, 50%/);
+	await expect(colors.nth(2)).toHaveAccessibleName(/#ff0000, 100%/);
+
+	await page.getByRole("button", { name: "Colors", exact: true }).click();
+	await page.getByRole("button", { name: "Copy colors" }).click();
+	await page.getByRole("menuitem", { name: "CSS variables" }).click();
+	await expect
+		.poll(() => page.evaluate(() => navigator.clipboard.readText()))
+		.toBe("--color-1: #12224f;\n--color-2: #a8e6cf;\n--color-3: #ff0000;");
+});
+
 test("a gradient is seen through a pattern, which goes to Patterns and back", async ({ page }) => {
 	await page.goto("/gradients/editor#lilac-hills");
 	await page.getByRole("button", { name: "Pattern", exact: true }).click();

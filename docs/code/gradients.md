@@ -145,13 +145,16 @@ Loop the day is a loop of six in the one shape.
 
 ### Someone's own colors
 
-Where: `doc/gradients/keptColors.ts`, `ownPalettes.ts`, `paletteStops.ts`, `paletteTaste.ts`.
+Where: `doc/gradients/keptColors.ts`, `ownPalettes.ts`, `paletteStops.ts`, `paletteTaste.ts`, `editor/gradients/givenColors.ts`, `ui/gradients/shelves/OwnColors.tsx`.
 
 A color can be kept (`isKept`), by the lock on the strip or K. It's the color that stays, not its place: whatever gives a gradient other colors puts them round it (`roundKept()`), at the place where they're most like it.
 So anything new that sets colors goes through `roundKept()` or `palettesRound()`.
 
 `palettesRound()` makes palettes that hold the kept ones exactly. It tries a few hundred ways through them in OKLCH, scores each (`tasteOf()`: mud, gray, red beside green and hard edges cost), and picks the best that are unlike each other.
 It takes 5 to 80 ms and is only done when what's kept has changed. After a change to any of it, look at what it makes of a few dozen colors, olive, beige, gray and black among them.
+
+Colors in any writing are read by `lib/colorsInText.ts`, pasted on the page or written under Your colors. Up to five given at once are kept, and one alone gets the best palette round it.
+Copy colors writes them as a list, as variables or as a gradient (`writtenColors.ts`).
 
 ### Into itself
 

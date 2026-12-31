@@ -21,6 +21,7 @@ import { SmallGradient } from "../SmallGradient";
 import { notifyNoColors } from "../usePictureDrop";
 
 import { DayField } from "./DayField";
+import { OwnColors } from "./OwnColors";
 import type { IGradientShelfProps } from "./shelves";
 
 import styles from "./Shelves.module.css";
@@ -132,6 +133,8 @@ export const ColorShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 			</div>
 
 			<div className={styles.sets}>
+				<OwnColors gradient={gradient} onChange={onChange} />
+
 				{sets.map(
 					({ label, palettes }) =>
 						palettes.length > 0 && (

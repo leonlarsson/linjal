@@ -54,6 +54,7 @@ import { useFullScreen } from "./stage/useFullScreen";
 import type { IPictureBox } from "./stage/useHands";
 import { VariationsView } from "./stage/VariationsView";
 import { useHour } from "./useGradientNow";
+import { usePastedColors } from "./usePastedColors";
 import { usePictureDrop } from "./usePictureDrop";
 import { useRoomSize } from "./useRoomSize";
 
@@ -348,6 +349,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	const { isDropping, dropHandlers } = usePictureDrop(gradient, setPicture, (file) => {
 		void sound.takeSong(file);
 	});
+	usePastedColors(gradient, change, hasDialog || showsVariations);
 	const isAsLinked =
 		linked !== null && gradientToLink(atHour(linked, hour)) === gradientToLink(gradient);
 	const tint = tintOf(gradient);
