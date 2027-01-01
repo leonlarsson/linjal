@@ -137,6 +137,7 @@ export const finishUniformsOf = (gradient: TGradient): TUniforms => {
 		),
 		...lampUniformsOf(gradient),
 		...ownUniformsOf(gradient),
+		lasts: one(gradient.loopSeconds),
 		grain: one(gradient.grain),
 		exposure: one(gradient.exposure),
 		contrast: one(gradient.contrast),
