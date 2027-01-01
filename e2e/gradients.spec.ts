@@ -893,7 +893,8 @@ test("the start page's gradient roams from one button, and opens in the editor f
 		await roam.click();
 		await expect(bar).toBeVisible({ timeout: 500 });
 	}).toPass();
-	await bar.getByRole("button", { name: "Open in editor" }).click();
+	// By its key, since without a graphics card the bar hides before it can be pressed.
+	await page.keyboard.press("Enter");
 	await expect(page).toHaveURL(/\/gradients\/editor/);
 	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
 	await expect(bar).toBeHidden();
