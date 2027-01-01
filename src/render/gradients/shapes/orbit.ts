@@ -7,7 +7,10 @@ vec3 shape(vec2 p) {
 	w += detail * 0.05 * noise2(p * vec2(1.6, 0.9), 58);
 	float d = length(w - middle) - r;
 	float way = chance(1, 57) > 0.5 ? 1.0 : -1.0;
-	float side = smoothstep(-1.7, 0.9, way * p.x + 0.45 * noise(p * 0.4, 52));
+	// The light goes along the edge and back.
+	float start = 6.28318 * chance(2, 57);
+	float lit = 0.9 * sway * (sin(turn + start) - sin(start));
+	float side = smoothstep(-1.7, 0.9, way * p.x + lit + 0.45 * noise(p * 0.4, 52));
 	float air = d > 0.0 ? exp(-d * mix(5.2, 1.5, softness)) : exp(d * mix(34.0, 8.0, softness));
 	float far = exp(-abs(d) * 0.9);
 	float t = 0.03 + 0.8 * air * mix(0.1, 1.0, side) + 0.12 * far * side;
