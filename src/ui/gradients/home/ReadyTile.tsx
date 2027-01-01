@@ -37,7 +37,7 @@ export const ReadyTile = ({
 	<li data-large={isLarge || undefined}>
 		<Link
 			{...ofLink}
-			to="/gradients/examples/$id"
+			to="/gradients/$id"
 			params={{ id }}
 			state={{ gradientsFrom: from }}
 			className={styles.tile}

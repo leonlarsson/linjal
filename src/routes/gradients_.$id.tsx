@@ -3,8 +3,8 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { gradientExampleHead } from "#/lib/head";
 import { ExamplePage } from "#/ui/gradients/home/ExamplePage";
 
-// A ready-made gradient by itself.
-export const Route = createFileRoute("/gradients_/examples_/$id")({
+// A ready-made gradient or loop by itself.
+export const Route = createFileRoute("/gradients_/$id")({
 	beforeLoad: async ({ params }) => {
 		// Asked for here, or every page of the site would fetch all of them.
 		const { readyOf } = await import("#/editor/gradients/readyPages");
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/gradients_/examples_/$id")({
 
 		if (ready.id !== params.id) {
 			throw redirect({
-				to: "/gradients/examples/$id",
+				to: "/gradients/$id",
 				params: { id: ready.id },
 				replace: true,
 				statusCode: 301,

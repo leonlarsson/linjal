@@ -482,9 +482,10 @@ Some are as large as four (`WALL_GRADIENTS`), and have a larger picture for that
 
 ### Each has a page
 
-Where: `routes/gradients_.examples_.$id.tsx`, `ui/gradients/home/ExamplePage.tsx`, `editor/gradients/readyPages.ts`.
+Where: `routes/gradients_.$id.tsx`, `ui/gradients/home/ExamplePage.tsx`, `editor/gradients/readyPages.ts`.
 
-`/gradients/examples/curtain-call` is one ready-made gradient, large and live as on the start page (`Hero.tsx` is both), with its colors to copy and others of its look under it, those nearest in color first (`readyLike()`).
+`/gradients/curtain-call` is one ready-made gradient, large and live as on the start page (`Hero.tsx` is both), with its colors to copy and others of its look under it, those nearest in color first (`readyLike()`).
+A loop has one too (`/gradients/day-at-sea`), so no two of either share an id, and the gradients it goes through are under it.
 What's done to it there comes along to the editor, and as it came it opens there by its id.
 The arrows and the arrow keys go on to the next of those it was found among: what was looked for is in the history's state (`gradientsFrom`).
 Each takes the last one's place in the history, and the page stays, so the first goes over into the next (`ExampleInHand`).

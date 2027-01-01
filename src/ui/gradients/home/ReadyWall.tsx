@@ -56,7 +56,7 @@ export const SavedWall = () => {
 	);
 };
 
-/** Every ready-made loop of those, each a way into the editor with it. */
+/** Every ready-made loop of those, each a way to its page. */
 export const LoopWall = () => (
 	<section className={styles.wall} aria-labelledby="loops">
 		<div className={styles.head}>
@@ -70,7 +70,7 @@ export const LoopWall = () => (
 		<ul className={styles.tiles} data-apart="" data-loops="">
 			{SMOOTH_LOOPS.map(({ id, name, through }) => (
 				<li key={id}>
-					<Link to="/gradients/editor" hash={id} className={styles.tile} draggable={false}>
+					<Link to="/gradients/$id" params={{ id }} className={styles.tile} draggable={false}>
 						<span className={styles.picture}>
 							<LoopPicture through={through} />
 						</span>

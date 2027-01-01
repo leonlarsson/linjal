@@ -57,7 +57,7 @@ test("the start page is there without scripts, and each gradient on it has a pag
 		});
 	}).toPass();
 	await page.getByRole("link", { name: /Low orbit/ }).click();
-	await expect(page).toHaveURL(/\/gradients\/examples\/low-orbit$/);
+	await expect(page).toHaveURL(/\/gradients\/low-orbit$/);
 	await expect(page.getByRole("heading", { name: "Low orbit", level: 1 })).toBeVisible();
 	await page.getByRole("button", { name: "Open in editor" }).click();
 	await expect(page).toHaveURL(/\/gradients\/editor/);
@@ -127,8 +127,8 @@ test("all the gradients open where the few are, are found there, and Back finds 
 
 	// Its address is sent whole and with what's looked for, and opens at them.
 	const html = await (await request.get("/gradients/examples?look=sky")).text();
-	expect(html).toContain("/gradients/examples/low-orbit");
-	expect(html).not.toContain("/gradients/examples/opera-curtain");
+	expect(html).toContain('href="/gradients/low-orbit"');
+	expect(html).not.toContain('href="/gradients/opera-curtain"');
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto("/gradients/examples?look=glass");
 	await expect(examples.getByRole("heading", { name: "Examples" })).toBeInViewport();
@@ -139,14 +139,14 @@ test("a gradient's page says what it is, and what's done to it there comes along
 	page,
 	request,
 }) => {
-	const html = await (await request.get("/gradients/examples/pink-lemonade")).text();
+	const html = await (await request.get("/gradients/pink-lemonade")).text();
 	expect(html).toContain("<title>Pink lemonade, a free gradient");
 	expect(html).toContain("https://linjal.app/gradients/pink-lemonade.webp");
 	expect((await request.get("/gradients/pink-lemonade.webp")).ok()).toBe(true);
-	await page.goto("/gradients/examples/nope");
+	await page.goto("/gradients/nope");
 	await expect(page).toHaveURL(/\/gradients\/examples$/);
 
-	await page.goto("/gradients/examples/pink-lemonade");
+	await page.goto("/gradients/pink-lemonade");
 	const undo = page.getByRole("button", { name: "Undo" });
 	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
 	await expect(undo).toBeDisabled();
@@ -158,6 +158,23 @@ test("a gradient's page says what it is, and what's done to it there comes along
 	await page.getByRole("button", { name: "Open in editor" }).click();
 	await expect(page).toHaveURL(/\/gradients\/editor/);
 	await expect.poll(async () => (await kept(page))?.bends?.length).toBe(1);
+});
+
+test("a loop has a page too, with the gradients it goes through, and opens in the editor whole", async ({
+	page,
+}) => {
+	await page.goto("/gradients");
+	await page.getByRole("link", { name: "Day at sea" }).click();
+	await expect(page).toHaveURL(/\/gradients\/day-at-sea$/);
+	await expect(page.getByRole("application", { name: "Gradient" })).toBeVisible();
+	await expect(page.getByRole("region", { name: "In this loop" }).getByRole("link")).toHaveCount(4);
+	await page.keyboard.press("ArrowRight");
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Slow fire");
+	await page.getByRole("button", { name: "Open in editor" }).click();
+	await expect(page).toHaveURL(/\/gradients\/editor/);
+	await expect(page.getByRole("toolbar", { name: "Loop" }).locator("[aria-pressed]")).toHaveCount(
+		4,
+	);
 });
 
 test("a gradient is shared by a short link, which opens it to be looked at", async ({
@@ -252,7 +269,7 @@ test("the gradients are left out of menus and search until they're listed", asyn
 	for (const address of [
 		"/gradients",
 		"/gradients/examples",
-		"/gradients/examples/low-orbit",
+		"/gradients/low-orbit",
 		"/gradients/editor",
 	]) {
 		const html = await (await request.get(address)).text();

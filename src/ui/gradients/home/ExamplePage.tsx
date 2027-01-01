@@ -2,15 +2,19 @@ import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useHydrated, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { type MouseEvent, useMemo, useState } from "react";
 
+import { bentAlike } from "#/doc/gradients/gradientLoop";
+import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { changedBetweenGradients } from "#/editor/gradients/gradientInHand";
 import { HERO_GRADIENTS, WALL_GRADIENTS } from "#/editor/gradients/heroes";
 import { foundBy, wordsOfReady } from "#/editor/gradients/readyFound";
+import { readyAsItCame, SMOOTH_GRADIENTS } from "#/editor/gradients/readyGradients";
 import {
-	type IReadyGradient,
-	readyAsItCame,
-	SMOOTH_GRADIENTS,
-} from "#/editor/gradients/readyGradients";
-import { readyBeside, readyLike, readyOf } from "#/editor/gradients/readyPages";
+	gradientsIn,
+	readyBeside,
+	readyLike,
+	readyOf,
+	type TReady,
+} from "#/editor/gradients/readyPages";
 import { startHistory } from "#/editor/patterns/pictureHistory";
 
 import { IconPageButton, PageButton, useDialogInFront } from "../../kit";
@@ -42,7 +46,17 @@ const stillOf = (id: string) => {
 const isPlainClick = (event: MouseEvent) =>
 	!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
 
-const ExampleInHand = ({ ready }: { ready: IReadyGradient }) => {
+/** The id of one nothing was done to. */
+const idAsItCame = (ready: TReady, gradient: TGradient) => {
+	if (ready.through) {
+		return JSON.stringify(gradient) === JSON.stringify(ready.gradient) ? ready.id : undefined;
+	}
+
+	return readyAsItCame(gradient)?.id;
+};
+
+const ExampleInHand = ({ ready }: { ready: TReady }) => {
+	const isLoop = ready.through !== undefined;
 	const navigate = useNavigate();
 	const router = useRouter();
 	const [opening] = useState(() => startHistory(ready.gradient));
@@ -66,15 +80,18 @@ const ExampleInHand = ({ ready }: { ready: IReadyGradient }) => {
 
 		return readyBeside(ready, foundBy(SMOOTH_GRADIENTS.filter(look.has), wordsOfReady, query));
 	}, [ready, from]);
-	const others = useMemo(() => readyLike(ready, OTHERS), [ready]);
-	const linkTo = ({ id }: IReadyGradient) =>
+	const others = useMemo(
+		() => (isLoop ? gradientsIn(ready) : readyLike(ready, OTHERS)),
+		[ready, isLoop],
+	);
+	const linkTo = ({ id }: TReady) =>
 		({
-			to: "/gradients/examples/$id",
+			to: "/gradients/$id",
 			params: { id },
 			state: { gradientsFrom: from },
 			replace: true,
 		}) as const;
-	const stepByKey = (one: IReadyGradient) => () => {
+	const stepByKey = (one: TReady) => () => {
 		// On the picture itself the arrows move what's under the hand.
 		if (!document.activeElement?.closest("[role=application]")) {
 			void navigate(linkTo(one));
@@ -86,12 +103,12 @@ const ExampleInHand = ({ ready }: { ready: IReadyGradient }) => {
 			{
 				hotkey: "ArrowLeft",
 				callback: stepByKey(previous),
-				options: { meta: { name: "Previous gradient" } },
+				options: { meta: { name: isLoop ? "Previous loop" : "Previous gradient" } },
 			},
 			{
 				hotkey: "ArrowRight",
 				callback: stepByKey(next),
-				options: { meta: { name: "Next gradient" } },
+				options: { meta: { name: isLoop ? "Next loop" : "Next gradient" } },
 			},
 		],
 		{ enabled: isFree, conflictBehavior: "allow" },
@@ -102,12 +119,14 @@ const ExampleInHand = ({ ready }: { ready: IReadyGradient }) => {
 		<GradientsShell gradient={picture}>
 			<Hero
 				title={ready.name}
-				still={stillOf(ready.id)}
+				still={stillOf(ready.through?.[0] ?? ready.id)}
 				gradient={picture}
-				onChange={setPicture}
+				// What's done to a loop is done to all of it, so it plays on meanwhile.
+				onChange={(next) => setPicture(bentAlike(next))}
+				loopOf={isLoop ? bentAlike : null}
 				canUndo={undoneTo !== undefined}
 				onUndo={undo}
-				addressOf={(one) => readyAsItCame(one)?.id}
+				addressOf={(one) => idAsItCame(ready, one)}
 				beside={(seenNow, disabledReason) => (
 					<GradientExport
 						size="xl"
@@ -122,7 +141,8 @@ const ExampleInHand = ({ ready }: { ready: IReadyGradient }) => {
 					<PageButton
 						variant="ghost"
 						icon="chevronLeft"
-						to="/gradients/examples"
+						to={isLoop ? "/gradients" : "/gradients/examples"}
+						hash={isLoop ? "loops" : undefined}
 						onClick={(event) => {
 							if (from && isPlainClick(event) && router.history.canGoBack()) {
 								event.preventDefault();
@@ -130,11 +150,11 @@ const ExampleInHand = ({ ready }: { ready: IReadyGradient }) => {
 							}
 						}}
 					>
-						All examples
+						{isLoop ? "All loops" : "All examples"}
 					</PageButton>
 				</div>
 
-				<nav aria-label="Other gradients">
+				<nav aria-label={isLoop ? "Other loops" : "Other gradients"}>
 					<span className={`${styles.onPicture} ${styles.previous}`}>
 						<IconPageButton
 							size="xl"
@@ -157,12 +177,12 @@ const ExampleInHand = ({ ready }: { ready: IReadyGradient }) => {
 				</nav>
 			</Hero>
 
-			<ExampleColors gradient={picture} />
+			{!isLoop && <ExampleColors gradient={picture} />}
 
 			<section className={wall.wall} aria-labelledby="others">
 				<div className={wall.head}>
 					<h2 id="others" className={wall.title}>
-						More like it
+						{isLoop ? "In this loop" : "More like it"}
 					</h2>
 				</div>
 
@@ -176,7 +196,7 @@ const ExampleInHand = ({ ready }: { ready: IReadyGradient }) => {
 	);
 };
 
-/** The page of one ready-made gradient (`/gradients/examples/<id>`). */
+/** The page of one ready-made gradient or loop (`/gradients/<id>`). */
 export const ExamplePage = ({ id }: { id: string }) => {
 	const ready = readyOf(id);
 
