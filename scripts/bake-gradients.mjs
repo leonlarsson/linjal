@@ -1,56 +1,58 @@
 #!/usr/bin/env node
 /**
- * Writes the pictures of the ready-made gradients, the link preview of their pages, and what each looks like.
- * Name some by their ids to bake only those, or `preview` for only that.
+ * Writes the pictures of the ready-made gradients, the link previews of their pages, and what each looks like.
+ * Name some by their ids to bake only those, `preview` for the one of the gradients' own pages,
+ * `loops` for the loops', or `cards` for one of every gradient.
  * It needs the dev server.
+ * `CHROMIUM_ARGS` opens a window with those, where that's what it takes to draw on the graphics card.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
+import { CARD_SIZE, exampleCard, fitCard, previewCard } from "./previewTemplate.mjs";
+
 const ROOT = new URL("../", import.meta.url).pathname;
 const PICTURES = `${ROOT}public/gradients`;
+const CARDS = `${ROOT}public/og-gradients/`;
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 const wanted = process.argv.slice(2);
 
-/** Which are in the link preview, from its top left. */
-const IN_PREVIEW = [
-	"rose-quartz",
-	"curtain-call",
-	"cold-tap",
-	"tin-foil",
-	"lilac-hills",
-	"green-lights",
-	"koi-pond",
-	"hot-wire",
-	"low-orbit",
-	"evening-dress",
-	"night-market",
-	"hot-sand",
-];
+/** Which is on the link preview of the gradients' own pages: dark where the words are. */
+const ON_PREVIEW = "opera-curtain";
 
 const TONES = `${ROOT}src/editor/gradients/readyTones.json`;
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({
+	headless: !process.env.CHROMIUM_ARGS,
+	args: process.env.CHROMIUM_ARGS?.split(" "),
+});
 const page = await browser.newPage();
 await page.goto(`${baseURL}/robots.txt`);
 
 const bytesOf = (address) => Buffer.from(address.split(",")[1], "base64");
 
-const { ids, heroes, wall, start, startPicture } = await page.evaluate(async () => {
-	const { READY_GRADIENTS } = await import("/src/editor/gradients/readyGradients.ts");
-	const { HERO_GRADIENTS, WALL_GRADIENTS } = await import("/src/editor/gradients/heroes.ts");
-	const { START_GRADIENTS, START_PICTURE } = await import(
-		"/src/editor/gradients/startGradients.ts"
-	);
+const { app, ids, gradients, loops, heroes, wall, start, startPicture } = await page.evaluate(
+	async () => {
+		const { READY_GRADIENTS } = await import("/src/editor/gradients/readyGradients.ts");
+		const { APP_NAME } = await import("/src/lib/app.ts");
+		const { READY_LOOPS } = await import("/src/editor/gradients/readyLoops.ts");
+		const { HERO_GRADIENTS, WALL_GRADIENTS } = await import("/src/editor/gradients/heroes.ts");
+		const { START_GRADIENTS, START_PICTURE } = await import(
+			"/src/editor/gradients/startGradients.ts"
+		);
 
-	return {
-		ids: READY_GRADIENTS.map(({ id }) => id),
-		heroes: HERO_GRADIENTS,
-		wall: WALL_GRADIENTS,
-		start: START_GRADIENTS.map(({ id }) => id),
-		startPicture: START_PICTURE,
-	};
-});
+		return {
+			app: APP_NAME,
+			ids: READY_GRADIENTS.map(({ id }) => id),
+			gradients: READY_GRADIENTS.map(({ id, name }) => ({ id, name, through: [id] })),
+			loops: READY_LOOPS.map(({ id, name, through }) => ({ id, name, through })),
+			heroes: HERO_GRADIENTS,
+			wall: WALL_GRADIENTS,
+			start: START_GRADIENTS.map(({ id }) => id),
+			startPicture: START_PICTURE,
+		};
+	},
+);
 mkdirSync(`${PICTURES}/hero`, { recursive: true });
 mkdirSync(`${PICTURES}/wall`, { recursive: true });
 mkdirSync(`${PICTURES}/start`, { recursive: true });
@@ -84,29 +86,54 @@ for (const { to, ...one } of work) {
 	writeFileSync(`${PICTURES}/${to}`, bytesOf(picture));
 }
 
+/** Gradients side by side, each as much of it as there's room for, so many times a card's size. */
+const sideBySide = (through, scale = 1) =>
+	page.evaluate(
+		async ({ through, size }) => {
+			const { READY_GRADIENTS } = await import("/src/editor/gradients/readyGradients.ts");
+			const { gradientStudio } = await import("/src/render/gradients/gradientStudio.ts");
+			const { bringPatternMaps } = await import("/src/render/gradients/patternMaps.ts");
+			const engine = gradientStudio();
+			const canvas = Object.assign(document.createElement("canvas"), size);
+			const context = canvas.getContext("2d");
+			const wide = size.width / through.length;
+
+			for (const [at, id] of through.entries()) {
+				const { gradient } = READY_GRADIENTS.find((one) => one.id === id);
+				await bringPatternMaps(gradient, size);
+				const looks = gradient.effects.some(({ kind }) => kind === "trails") ? 160 : 16;
+				engine.draw(gradient, { ...size, looks, waits: true });
+				const from = [(size.width - wide) / 2, 0, wide, size.height];
+				context.drawImage(engine.canvas, ...from, at * wide, 0, wide, size.height);
+			}
+
+			return canvas.toDataURL("image/webp", 0.95);
+		},
+		{ through, size: { width: CARD_SIZE.width * scale, height: CARD_SIZE.height * scale } },
+	);
+
 if (wanted.length === 0 || wanted.includes("preview")) {
-	const preview = await page.evaluate(async (inPreview) => {
-		const { READY_GRADIENTS } = await import("/src/editor/gradients/readyGradients.ts");
-		const { gradientStudio } = await import("/src/render/gradients/gradientStudio.ts");
-		const { bringPatternMaps } = await import("/src/render/gradients/patternMaps.ts");
-		const engine = gradientStudio();
-		const canvas = document.createElement("canvas");
-		const [across, down] = [4, 3];
-		canvas.width = 2400;
-		canvas.height = 1260;
-		const context = canvas.getContext("2d");
-		const [width, height] = [canvas.width / across, canvas.height / down];
+	const card = await browser.newPage({ viewport: CARD_SIZE, deviceScaleFactor: 2 });
+	const art = await sideBySide([ON_PREVIEW], 2);
+	const line = "Free gradient<br>generator";
+	const colors = { ground: "#050608", ink: "#ffffff" };
+	await card.setContent(previewCard({ app, art, word: "Gradients", line, ...colors }));
+	await fitCard(card);
+	await card.screenshot({ path: `${ROOT}public/og-gradients.jpg`, type: "jpeg", quality: 88 });
+}
 
-		for (const [at, id] of inPreview.entries()) {
-			const { gradient } = READY_GRADIENTS.find((one) => one.id === id);
-			await bringPatternMaps(gradient, { width, height });
-			engine.draw(gradient, { width, height, looks: 16, waits: true });
-			context.drawImage(engine.canvas, (at % across) * width, Math.floor(at / across) * height);
-		}
+const card = await browser.newPage({ viewport: CARD_SIZE });
+mkdirSync(CARDS, { recursive: true });
 
-		return canvas.toDataURL("image/jpeg", 0.86);
-	}, IN_PREVIEW);
-	writeFileSync(`${ROOT}public/og-gradients.jpg`, bytesOf(preview));
+// A gradient's own is made only when it's asked for: there are many.
+for (const { id, name, through } of [
+	...loops.filter(({ id }) => isWanted(id) || wanted.includes("loops")),
+	...(wanted.includes("cards") ? gradients : []),
+]) {
+	const picture = await sideBySide(through);
+	await card.setContent(exampleCard({ app, within: "Gradients", name, picture }));
+	await card.evaluate(() => document.fonts.ready);
+	await card.screenshot({ path: `${CARDS}${id}.jpg`, type: "jpeg", quality: 70 });
 }
 
 // Which are dark, light and vivid is written down anew each time, whichever were baked.

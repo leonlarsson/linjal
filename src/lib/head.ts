@@ -213,7 +213,7 @@ export const exploreHead = () =>
 export const GRADIENTS_PREVIEW_IMAGE: IPreviewImage = {
 	path: "/og-gradients.jpg",
 	isLarge: true,
-	alt: "Twelve gradients: a flower, shining ribbons, soap bubbles, liquid metal, a spiral shell, northern lights, ink, glowing wire, a planet's edge, silk, beams of light and a sunset over water",
+	alt: `${APP_NAME} Gradients, a free gradient generator: red silk in folds, lit from above`,
 };
 
 const GRADIENTS_CRUMB: ICrumb = { name: "Gradients", path: "/gradients" };

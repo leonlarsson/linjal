@@ -44,7 +44,10 @@ export const wordsOfReadyPage = (ready: TReady): IWordsOfPage => {
 		return {
 			title: `${name}, a free gradient loop`,
 			description: `A loop through ${listed(within.map((one) => one.name))}. Save it in any size as video or GIF for a wallpaper or a background, or make your own from it.`,
-			image: wordsOfReadyPage(within[0]).image,
+			image: {
+				path: `/og-gradients/${ready.id}.jpg`,
+				alt: `${listed(within.map((one) => one.name))}, side by side`,
+			},
 		};
 	}
 

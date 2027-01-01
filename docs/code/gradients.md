@@ -490,7 +490,8 @@ What's done to it there comes along to the editor, and as it came it opens there
 The arrows and the arrow keys go on to the next of those it was found among: what was looked for is in the history's state (`gradientsFrom`).
 Each takes the last one's place in the history, and the page stays, so the first goes over into the next (`ExampleInHand`).
 A tile of one leads there wherever it's shown, but for those in the editor's shelf.
-Its link is previewed with the picture its tiles have, so there's none to make for it.
+A gradient's link is previewed with the picture its tiles have, so there's none to make for it.
+A loop's has a card of its own, `public/og-gradients/<id>.jpg`, with its gradients side by side (`node scripts/bake-gradients.mjs loops`).
 An id is public once gradients are listed, so from then on it's for good.
 
 ## Exports

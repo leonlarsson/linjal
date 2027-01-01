@@ -17,8 +17,8 @@ import { noteLooks } from "./bakedLooks.mjs";
 import {
 	ART_LEFT,
 	cardColorsOf,
+	exampleCard,
 	fitCard,
-	font,
 	previewCard,
 	CARD_SIZE as SIZE,
 } from "./previewTemplate.mjs";
@@ -145,8 +145,6 @@ const PAGE_CARDS = [
 ];
 
 const asked = process.argv.slice(2);
-/** The mark without the dark tile it stands on as an icon, which would show over a picture. */
-const mark = readFileSync(`${ROOT}public/favicon.svg`, "utf8").replace(/<rect[^>]*\/>/, "");
 
 const sliceIn = (app, { which = 0, width, height, across, type = "image/png", quality = 0.72 }) =>
 	app.evaluate(
@@ -199,20 +197,6 @@ const printIn = (app, id, width, type) =>
 		},
 		{ id, width, type },
 	);
-
-const exampleCardOf = ({ app, name, picture, top }) => `<!doctype html>
-<style>
-	@font-face { font-family: Inter; font-weight: 100 900; src: url(data:font/woff2;base64,${font}); }
-	* { margin: 0; box-sizing: border-box; }
-	body { position: relative; width: 1200px; height: 630px; overflow: hidden; background: #050608; color: #fff; font-family: Inter; }
-	img { position: absolute; left: 0; top: ${top}px; width: 1200px; }
-	.label { position: absolute; left: 0; bottom: 0; display: flex; align-items: center; padding: 17px 28px 18px 22px; background: #050608; white-space: nowrap; }
-	.label svg { width: 48px; height: 48px; margin-right: 12px; }
-	h1 { font-size: 42px; line-height: 1; font-weight: 700; letter-spacing: -0.03em; }
-	p { margin: 5px 0 0 16px; color: #a9adb5; font-size: 28px; line-height: 1; font-weight: 500; letter-spacing: -0.015em; }
-</style>
-<img src="${picture}">
-<div class="label">${mark}<h1>${name}</h1><p>${app} Patterns</p></div>`;
 
 /**
  * The site map with every page about patterns in it: the kinds', the finishes' and the examples'.
@@ -546,7 +530,9 @@ try {
 		const height = (SIZE.width * EXAMPLE.height) / EXAMPLE.width;
 		const picture = await drawnIn(app, id, { height: height * 2, at });
 		const top = Math.min(Math.max(SIZE.height / 2 - focus[1] * height, SIZE.height - height), 0);
-		await card.setContent(exampleCardOf({ app: name, name: title, picture, top }));
+		await card.setContent(
+			exampleCard({ app: name, within: "Patterns", name: title, picture, top }),
+		);
 		await card.evaluate(() => document.fonts.ready);
 		sizes.push(await savedAt(card, TRIES_OF_EXAMPLE, file));
 		await saveTile(card, id);

@@ -22,14 +22,14 @@ export const CARD_COLORS = { ground: "#1a2660", ink: "#ffe9c7" };
 const LEAST_CONTRAST = 6;
 
 /** The interface's font, as CSS takes it. */
-export const font = readFileSync(
+const font = readFileSync(
 	`${ROOT}node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2`,
 ).toString("base64");
 
-/** The mark without the dark tile it stands on as an icon, in the color of the words beside it. */
-const mark = readFileSync(`${ROOT}public/favicon.svg`, "utf8")
-	.replace(/<rect[^>]*\/>/, "")
-	.replace(/(stroke|fill)="#[0-9a-fA-F]{3,6}"/g, '$1="currentColor"');
+/** The mark without the dark tile it stands on as an icon, which would show over a picture. */
+const coloredMark = readFileSync(`${ROOT}public/favicon.svg`, "utf8").replace(/<rect[^>]*\/>/, "");
+/** The same in the color of the words beside it. */
+const mark = coloredMark.replace(/(stroke|fill)="#[0-9a-fA-F]{3,6}"/g, '$1="currentColor"');
 
 const lightnessOf = (hex) => {
 	const [red, green, blue] = [1, 3, 5].map((at) => {
@@ -91,6 +91,21 @@ ${art ? `<img class="art" src="${art}">` : ""}
 ${picture ? `<div class="beside"><img src="${picture}" style="${style}"></div>` : ""}
 <div class="app">${mark}${word ? app : ""}${within ? `<span>${within}</span>` : ""}</div>
 <div class="words"><h1>${word ?? app}</h1><p>${line}</p></div>`;
+
+/** An example as a card: its picture all over it, with its name and whose it is at the foot. */
+export const exampleCard = ({ app, within, name, picture, top = 0 }) => `<!doctype html>
+<style>
+	@font-face { font-family: Inter; font-weight: 100 900; src: url(data:font/woff2;base64,${font}); }
+	* { margin: 0; box-sizing: border-box; }
+	body { position: relative; width: 1200px; height: 630px; overflow: hidden; background: #050608; color: #fff; font-family: Inter; }
+	img { position: absolute; left: 0; top: ${top}px; width: 1200px; }
+	.label { position: absolute; left: 0; bottom: 0; display: flex; align-items: center; padding: 17px 28px 18px 22px; background: #050608; white-space: nowrap; }
+	.label svg { width: 48px; height: 48px; margin-right: 12px; }
+	h1 { font-size: 42px; line-height: 1; font-weight: 700; letter-spacing: -0.03em; }
+	p { margin: 5px 0 0 16px; color: #a9adb5; font-size: 28px; line-height: 1; font-weight: 500; letter-spacing: -0.015em; }
+</style>
+<img src="${picture}">
+<div class="label">${coloredMark}<h1>${name}</h1><p>${app} ${within}</p></div>`;
 
 /** Once it's shown: a name stays on one line where that fits left of the art. */
 export const fitCard = (card) =>
