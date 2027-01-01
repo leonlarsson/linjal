@@ -1,12 +1,10 @@
+import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 
 import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
+import { linkToExample } from "#/doc/patterns/pages";
 import { altOfExample } from "#/editor/examples/exampleWords";
-import {
-	type IPatternExample,
-	PATTERN_EXAMPLES,
-	pictureOfExample,
-} from "#/editor/examples/patternExamples";
+import { type IPatternExample, PATTERN_EXAMPLES } from "#/editor/examples/patternExamples";
 import { tileOfExample } from "#/editor/patterns/pageFiles";
 import { nextToShow, showThese } from "#/editor/patterns/startPatterns";
 
@@ -40,10 +38,11 @@ const fetched = (examples: IPatternExample[]) =>
 	);
 
 const PatternPicture = ({ example }: { example: IPatternExample }) => (
-	<PatternLink
+	<Link
+		{...linkToExample(example)}
 		className={styles.picture}
-		label={`Open ${example.kindName} in pattern generator`}
-		picture={() => pictureOfExample(example)}
+		aria-label={`${example.name}, ${example.kindName}`}
+		draggable={false}
 	>
 		{/* Drawn with the rest of the page: it's at hand by then, and one after another would flicker. */}
 		<img
@@ -54,10 +53,10 @@ const PatternPicture = ({ example }: { example: IPatternExample }) => (
 		/>
 
 		<span className={styles.tag}>{example.kindName}</span>
-	</PatternLink>
+	</Link>
 );
 
-/** What the generator makes: four patterns, each opening as the very one it is, and four others at a press. */
+/** What the generator makes: four patterns, each the way to its own page, and four others at a press. */
 export const PatternsHalf = ({ examples }: { examples: IPatternExample[] }) => {
 	const [shown, setShown] = useState(examples);
 	const next = useRef<{ examples: IPatternExample[]; isFetched: Promise<unknown> } | null>(null);

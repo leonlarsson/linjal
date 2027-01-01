@@ -2,10 +2,9 @@ import { patternsAddress, type TPatternsAddress } from "../patterns/patternsPlac
 
 import { saveNow } from "./saving";
 
-/** One of the patterns pages; the generator may be given a pattern by its link. */
+/** One of the patterns pages. */
 export interface IPatternsPlace {
 	to: TPatternsAddress;
-	link?: string;
 }
 
 /**
@@ -14,7 +13,7 @@ export interface IPatternsPlace {
  * Before that, the browser's.
  */
 const patternPage: { go: (place: IPatternsPlace) => void } = {
-	go: ({ to, link }) => window.location.assign(link ? `${to}#${link}` : to),
+	go: ({ to }) => window.location.assign(to),
 };
 
 export const setPatternPageGoer = (go: (place: IPatternsPlace) => void) => {

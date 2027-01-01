@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { act, expect, goToPage, kindInHand, openEditor, read, test } from "./editor";
+import { act, expect, goToPage, openEditor, read, test } from "./editor";
 
 /** Keeps a document under each of these names, the last one latest, and shows the start page. */
 const keepDocs = async (page: Page, names: string[]) => {
@@ -28,31 +28,26 @@ const keepDocs = async (page: Page, names: string[]) => {
 const seeThemAll = (page: Page, of: string) =>
 	page.getByRole("region", { name: of }).getByRole("link", { name: "See them all" });
 
-test("the start page's patterns open in the generator, and Patterns their own start page", async ({
+test("the start page's pictures lead to their own pages, by the addresses they show", async ({
 	page,
 }) => {
 	await openEditor(page, "/", true);
+	const patterns = page.getByRole("region", { name: "Patterns" }).locator("a:has(img)");
 	// Four of as many kinds, others at each visit.
-	const kinds = await page
-		.getByRole("region", { name: "Patterns" })
-		.locator("a img + span")
-		.allTextContents();
-	expect(new Set(kinds).size).toBe(4);
-	const open = (kind: string) =>
-		page.getByRole("link", { name: `Open ${kind} in pattern generator` }).click();
-	await open(kinds[0]);
-	await expect(page).toHaveURL(/\/patterns\/generator$/);
-	await expect(kindInHand(page)).toHaveText(kinds[0]);
-	// It's one the site offered, not a link to go back to. Another from there is a step of its own.
-	await goToPage(page, "Editor");
+	expect(new Set(await patterns.locator("span").allTextContents()).size).toBe(4);
+	const address = await patterns.first().getAttribute("href");
+	expect(address).toMatch(/^\/patterns\/[a-z-]+\/[a-z-]+$/);
+	await patterns.first().click();
+	await expect(page).toHaveURL(new RegExp(`${address}$`));
+	await page.goBack();
+	const gradient = page.getByRole("region", { name: "Gradients" }).locator("a:has(img)");
+	await expect(gradient).toHaveAttribute("href", /^\/gradients\/[a-z-]+$/);
+	const itsAddress = await gradient.getAttribute("href");
+	await gradient.click();
+	await expect(page).toHaveURL(new RegExp(`${itsAddress}$`));
+	await page.goBack();
 	await seeThemAll(page, "Patterns").click();
-	await expect(page.getByRole("link", { name: `Open this pattern: ${kinds[0]}` })).toBeVisible();
-	await goToPage(page, "Editor");
-	await open(kinds[1]);
-	await expect(kindInHand(page)).toHaveText(kinds[1]);
-	await expect(page.getByRole("button", { name: "Back to link" })).toHaveCount(0);
-	await page.getByRole("button", { name: "Undo", exact: true }).click();
-	await expect(kindInHand(page)).toHaveText(kinds[0]);
+	await expect(page).toHaveURL(/\/patterns$/);
 });
 
 test("the start page leads to the gradients, and to the editor to make one", async ({ page }) => {

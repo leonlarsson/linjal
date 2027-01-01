@@ -74,5 +74,5 @@ Only the kept documents' pictures are, by one worker, one after another and as e
 Where no worker may start the page does it itself.
 The page draws nothing else but a gradient that's pointed at, which is what keeps it light on a phone: a picture costs the memory of what's seen of it, a pattern drawn there hundreds of megabytes.
 
-Every pattern on it is a real link to the generator, with that very pattern after the `#` once it's pressed (`PatternLink.tsx`).
-As on a kind's page, the site offered it, so there's no Back to link for it there and what was in hand is an undo back.
+Every pattern and gradient on it is a real link to its own page (`/patterns/<kind>/<id>`, `/gradients/<id>`), as every tile on their own start pages is.
+From there it opens in the generator or the editor.

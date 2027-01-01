@@ -18,7 +18,7 @@ const fetched = (gradient: IStartGradient) =>
 		.decode()
 		.catch(() => {});
 
-/** One gradient, opening as the very one it is, and another at a press. */
+/** One gradient, the way to its own page, and another at a press. */
 export const GradientsHalf = () => {
 	const [shown, setShown] = useState(gradientThisVisit);
 	const [isPointedAt, setPointedAt] = useState(false);
@@ -53,10 +53,10 @@ export const GradientsHalf = () => {
 		<section className={styles.half} data-half="gradients" aria-label="Gradients">
 			<div className={styles.last}>
 				<Link
-					to="/gradients/editor"
-					hash={shown.id}
+					to="/gradients/$id"
+					params={{ id: shown.id }}
 					className={styles.picture}
-					aria-label={`Open ${shown.name} in gradient editor`}
+					aria-label={shown.name}
 					draggable={false}
 					onPointerEnter={({ pointerType }) => setPointedAt(pointerType !== "touch")}
 					onPointerLeave={() => setPointedAt(false)}

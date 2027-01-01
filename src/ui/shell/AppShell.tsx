@@ -91,11 +91,7 @@ export const AppShell = () => {
 	const navigate = useNavigate();
 	// Going to the patterns page is the router's to do, so nothing is loaded again.
 	useEffect(() => {
-		// A pattern handed over from here is one the site offered: there's no link to go back to.
-		setPatternPageGoer(
-			({ to, link }) =>
-				void navigate({ to, ...(link && { hash: link, state: { isOfferedPattern: true } }) }),
-		);
+		setPatternPageGoer(({ to }) => void navigate({ to }));
 	}, [navigate]);
 
 	useEffect(() => {
