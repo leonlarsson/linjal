@@ -71,12 +71,19 @@ vec3 shape(vec2 p) {
 			vec3 b = billows(w * vec2(4.3, 4.8) + f * 3.0, 387, 6.0);
 			vec3 e = f > 5.0 ? vec3(0.0) : billows(w * 11.0 + f * 2.0, 388, 5.0);
 			float wool = f > 4.0 ? 0.0 : noise(w * 25.0, 396);
-			float small = (0.32 + 0.05 * far) * b.z + 0.17 * e.z + 0.03 * wool;
+			// Finer ones the larger the picture is, each only once it has the pixels to be seen.
+			float room = 2.9 * pow(0.6, f) * unit / (1.0 + 0.5 * max(1.0 - 0.5 * f, 0.0));
+			float finer = smoothstep(7.0, 22.0, room / 27.0);
+			float finest = smoothstep(5.0, 16.0, room / 64.0) * smoothstep(620.0, 900.0, unit);
+			vec2 curled = w + 0.012 * vec2(wool, b.z * 3.0);
+			vec3 g = finer > 0.0 ? finer * billows(curled * 27.0 + f * 5.0, 397, 5.0) : vec3(0.0);
+			vec3 h = finest > 0.0 ? finest * billows(curled * 64.0 + f * 6.0, 398, 4.5) : vec3(0.0);
+			float small = (0.32 + 0.05 * far) * b.z + 0.17 * e.z + 0.03 * wool + 0.1 * g.z + 0.05 * h.z;
 			// Held back past the edge of the large one they sit on, so none of them floats.
 			float d = body + fine * (small - 0.35 * min(small, 0.0)) * (1.0 - 0.6 * smoothstep(0.05, 0.13, -body));
 			float covers = smoothstep(-0.5 * edge, 1.5 * edge, d);
 			float deep = exp(-max(d, 0.0) * 1.3);
-			vec2 n = 1.5 * a.xy + fine * mix(0.3, 1.0, deep) * (0.95 * b.xy + 0.7 * e.xy);
+			vec2 n = 1.5 * a.xy + fine * mix(0.3, 1.0, deep) * (0.95 * b.xy + 0.7 * e.xy + 0.42 * g.xy + 0.28 * h.xy);
 			vec2 toSun = sun - p;
 			float near = exp(-dot(toSun, toSun) * 0.8);
 			vec2 l = toSun + vec2(0.0, 0.6);
