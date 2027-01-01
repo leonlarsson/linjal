@@ -9,6 +9,8 @@
 	align-items: center;
 	gap: 2px;
 	box-sizing: border-box;
+	/* Against its middle it would have only half the room. */
+	width: max-content;
 	max-width: calc(var(--strip-width, 100%) - 24px);
 	padding: 5px;
 	border: 1px solid var(--border-strong);
@@ -23,7 +25,9 @@
 	display: flex;
 	gap: 6px;
 	min-width: 0;
-	padding: 3px 6px 3px 3px;
+	/* Room for the outline of the one in hand, also where the row is scrolled to. */
+	padding: 4px 6px 4px 4px;
+	scroll-padding: 6px;
 	overflow-x: auto;
 	scrollbar-width: none;
 }
@@ -48,7 +52,7 @@
 	position: absolute;
 	z-index: 1;
 	top: 29px;
-	left: 4px;
+	left: calc(50% - 24px);
 	width: 48px;
 	height: 3px;
 	border-radius: var(--radius-pill);
