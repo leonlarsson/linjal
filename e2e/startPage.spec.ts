@@ -25,6 +25,9 @@ const keepDocs = async (page: Page, names: string[]) => {
 	await expect(page.locator("[data-home]")).toBeVisible();
 };
 
+const seeThemAll = (page: Page, of: string) =>
+	page.getByRole("region", { name: of }).getByRole("link", { name: "See them all" });
+
 test("the start page's patterns open in the generator, and Patterns their own start page", async ({
 	page,
 }) => {
@@ -42,7 +45,7 @@ test("the start page's patterns open in the generator, and Patterns their own st
 	await expect(kindInHand(page)).toHaveText(kinds[0]);
 	// It's one the site offered, not a link to go back to. Another from there is a step of its own.
 	await goToPage(page, "Editor");
-	await page.getByRole("link", { name: "See them all" }).click();
+	await seeThemAll(page, "Patterns").click();
 	await expect(page.getByRole("link", { name: `Open this pattern: ${kinds[0]}` })).toBeVisible();
 	await goToPage(page, "Editor");
 	await open(kinds[1]);
@@ -50,6 +53,15 @@ test("the start page's patterns open in the generator, and Patterns their own st
 	await expect(page.getByRole("button", { name: "Back to link" })).toHaveCount(0);
 	await page.getByRole("button", { name: "Undo", exact: true }).click();
 	await expect(kindInHand(page)).toHaveText(kinds[0]);
+});
+
+test("the start page leads to the gradients, and to the editor to make one", async ({ page }) => {
+	await page.goto("/");
+	await seeThemAll(page, "Gradients").click();
+	await expect(page).toHaveURL(/\/gradients$/);
+	await page.goBack();
+	await page.getByRole("link", { name: "Make a gradient" }).click();
+	await expect(page).toHaveURL(/\/gradients\/editor/);
 });
 
 test("Randomize shows four others, which are still there on coming back", async ({ page }) => {

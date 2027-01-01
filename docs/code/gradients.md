@@ -3,6 +3,7 @@
 Pictures of flowing color, drawn by the graphics card, to pull into shape by hand.
 
 **They aren't listed yet.** `GRADIENTS_ARE_LISTED` in `lib/app.ts` says whether menus, search engines and what language models read lead to them.
+The app's start page does already (`GRADIENTS_ARE_ON_START_PAGE`).
 Once it's on, the site map and the README need them too, and a test says so (`sitemap.test.ts`).
 Beside it are `GRADIENTS_CAN_BE_SHARED`, for Copy link and short links (`docs/code/sharing.md`), and `GRADIENTS_CAN_HAVE_TEXT`, for writing in one. Both are off for now; links that are opened and text that's there work either way.
 
@@ -492,7 +493,7 @@ Each takes the last one's place in the history, and the page stays, so the first
 A tile of one leads there wherever it's shown, but for those in the editor's shelf.
 A gradient's link is previewed with the picture its tiles have, so there's none to make for it.
 A loop's has a card of its own, `public/og-gradients/<id>.jpg`, with its gradients side by side (`node scripts/bake-gradients.mjs loops`).
-An id is public once gradients are listed, so from then on it's for good.
+An id is public, since the start page leads to them, so it's for good.
 
 ## Exports
 

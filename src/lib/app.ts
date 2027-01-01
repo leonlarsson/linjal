@@ -23,10 +23,13 @@ export const APP_REPO_URL = "https://github.com/leonlarsson/linjal";
 export const APP_URL = "https://linjal.app";
 
 /**
- * Whether the rest of the app, search engines and what language models read lead to the gradients.
- * Until then they're only for whoever has the address.
+ * Whether menus, search engines and what language models read lead to the gradients.
+ * Until then only the start page does.
  */
 export const GRADIENTS_ARE_LISTED: boolean = false;
+
+/** Whether the start page has them between the patterns and the editor, which it can before the rest does. */
+export const GRADIENTS_ARE_ON_START_PAGE: boolean = true;
 
 /** Whether the link of a gradient can be copied. One that's opened works either way. */
 export const GRADIENTS_CAN_BE_SHARED: boolean = false;
