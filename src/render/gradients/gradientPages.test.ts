@@ -10,7 +10,7 @@ import { labOf, lightOfLab } from "#/lib/color";
 import { gradientCode } from "./gradientPages";
 import type { IPlayedGradient } from "./playPage";
 
-const STILL = { isStirred: false, scrolls: null };
+const STILL = { stirs: null, scrolls: null };
 
 const readyOne = (id: string) => {
 	const ready = READY_GRADIENTS.find((one) => one.id === id);

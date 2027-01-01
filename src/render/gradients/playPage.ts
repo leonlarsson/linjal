@@ -38,6 +38,8 @@ export interface IPlayedGradient {
 	zoom: number;
 	/** How far a visitor's cursor stirs it, in the picture's own units; 0 for not at all. */
 	stirReach: number;
+	/** Whether it does so only while it's pressed. */
+	needsPress: boolean;
 	/** What a visitor's scrolling makes larger or smaller. */
 	scrolls: "picture" | "stir" | null;
 	shapes: string[];
@@ -262,7 +264,12 @@ export const playPage = (
 
 	const hands = handsOf(
 		canvas,
-		{ looks: near !== null, reach: played.stirReach, scrolls: played.scrolls },
+		{
+			looks: near !== null,
+			reach: played.stirReach,
+			needsPress: played.needsPress,
+			scrolls: played.scrolls,
+		},
 		tiltedTo,
 		signal,
 	);

@@ -68,7 +68,8 @@ const FILE_QUALITIES = [
 type TFileQuality = (typeof FILE_QUALITIES)[number]["value"];
 
 const CURSORS = [
-	{ value: "stirs", label: "Stirs it" },
+	{ value: "over", label: "Stirs it" },
+	{ value: "pressed", label: "Stirs it while pressed" },
 	{ value: "nothing", label: "Does nothing" },
 ] as const;
 
@@ -110,7 +111,7 @@ export const FIRST_CHOICES: IGradientExportChoices = {
 	set: { sizes: SET_SIZES.map(({ value }) => value) },
 	video: { size: "1920", quality: "highest", rate: 60, loops: 1, songPart: "whole" },
 	gif: { size: "480", quality: "highest", rate: 20 },
-	page: { cursor: "stirs", scroll: "nothing" },
+	page: { cursor: "over", scroll: "nothing" },
 	film: { shows: "loop", seconds: 12 },
 };
 
@@ -175,10 +176,10 @@ export const GradientExportDialog = ({
 	onClose,
 }: IGradientExportDialogProps) => {
 	const { format, picture, set, video, gif, page, film } = choices;
-	const isStirred = page.cursor === "stirs";
+	const stirs = page.cursor === "nothing" ? null : page.cursor;
 	// What sizes the stir has nothing to size without one.
-	const scroll = page.scroll === "stir" && !isStirred ? "nothing" : page.scroll;
-	const webOptions = { isStirred, scrolls: scroll === "nothing" ? null : scroll };
+	const scroll = page.scroll === "stir" && !stirs ? "nothing" : page.scroll;
+	const webOptions = { stirs, scrolls: scroll === "nothing" ? null : scroll };
 	const loopSeconds = playedSecondsOf(gradient);
 	const pictures = pictureSizes(gradient);
 	const videos = movingSizes("video", gradient);
@@ -488,7 +489,7 @@ export const GradientExportDialog = ({
 										label="Scrolling"
 										value={scroll}
 										options={SCROLLS.map(({ value, label }) => {
-											const isMissing = value === "stir" && !isStirred;
+											const isMissing = value === "stir" && !stirs;
 
 											return {
 												value,

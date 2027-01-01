@@ -19,7 +19,7 @@ const handsOver = (scrolls: "picture" | "stir" | null) => {
 	vi.spyOn(performance, "now").mockReturnValue(0);
 	const box = { left: 0, top: 0, width: 1000, height: 1000 };
 	const canvas = { ...target, getBoundingClientRect: () => box } as unknown as HTMLCanvasElement;
-	const what = { looks: false, reach: 0.36, scrolls };
+	const what = { looks: false, reach: 0.36, needsPress: false, scrolls };
 	const hands = visitorHands(canvas, what, gazeOfTilt, new AbortController().signal);
 	const moveTo = (clientX: number) => heard.pointermove({ clientX, clientY: 500 });
 	const scrollBy = (deltaY: number) =>

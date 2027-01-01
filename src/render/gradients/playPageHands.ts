@@ -5,6 +5,8 @@ interface IWhatHandsDo {
 	looks: boolean;
 	/** How far the cursor stirs it, in the picture's own units; 0 for not at all. */
 	reach: number;
+	/** Whether the cursor stirs it only while it's pressed. */
+	needsPress: boolean;
 	/** What scrolling over it makes larger or smaller. */
 	scrolls: "picture" | "stir" | null;
 }
@@ -15,7 +17,7 @@ interface IWhatHandsDo {
  */
 export const visitorHands = (
 	canvas: HTMLCanvasElement,
-	{ looks, reach, scrolls }: IWhatHandsDo,
+	{ looks, reach, needsPress, scrolls }: IWhatHandsDo,
 	tiltedTo: typeof gazeOfTilt,
 	signal: AbortSignal,
 ) => {
@@ -136,8 +138,34 @@ export const visitorHands = (
 
 			hand = null;
 		};
-		window.addEventListener("pointermove", stirBy, { signal });
-		document.documentElement.addEventListener("pointerleave", letGo, { signal });
+
+		if (needsPress) {
+			const press = (event: PointerEvent) => {
+				if (event.button === 0) {
+					canvas.setPointerCapture(event.pointerId);
+					canvas.style.cursor = "grabbing";
+					stirBy(event);
+				}
+			};
+			const stirHeld = (event: PointerEvent) => {
+				if (canvas.hasPointerCapture(event.pointerId)) {
+					stirBy(event);
+				}
+			};
+			const release = () => {
+				canvas.style.cursor = "grab";
+				letGo();
+			};
+			canvas.style.cursor = "grab";
+			canvas.addEventListener("pointerdown", press, { signal });
+			canvas.addEventListener("pointermove", stirHeld, { signal });
+			canvas.addEventListener("lostpointercapture", release, { signal });
+			// Or a drag would select the words of the page around it.
+			canvas.addEventListener("mousedown", (event) => event.preventDefault(), { signal });
+		} else {
+			window.addEventListener("pointermove", stirBy, { signal });
+			document.documentElement.addEventListener("pointerleave", letGo, { signal });
+		}
 	}
 
 	/** How large the picture is to be, on its way there, and when that was. */
