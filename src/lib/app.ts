@@ -23,13 +23,10 @@ export const APP_REPO_URL = "https://github.com/leonlarsson/linjal";
 export const APP_URL = "https://linjal.app";
 
 /**
- * Whether menus, search engines and what language models read lead to the gradients.
- * Until then only the start page does.
+ * Whether the rest of the app, search engines and what language models read lead to the gradients.
+ * Without it they're only for whoever has the address.
  */
-export const GRADIENTS_ARE_LISTED: boolean = false;
-
-/** Whether the start page has them between the patterns and the editor, which it can before the rest does. */
-export const GRADIENTS_ARE_ON_START_PAGE: boolean = true;
+export const GRADIENTS_ARE_LISTED: boolean = true;
 
 /** Whether the link of a gradient can be copied. One that's opened works either way. */
 export const GRADIENTS_CAN_BE_SHARED: boolean = false;
@@ -45,11 +42,12 @@ export const APP_CHROME_COLOR = "#050608";
 
 /** What it is, all of it, for search results and link previews. */
 export const APP_DESCRIPTION =
-	"A free pattern generator, SVG editor and pixel art editor in your browser. Make wallpapers and art, set them moving, and save as SVG, PNG, GIF or video.";
+	"A free pattern generator, gradient generator, SVG editor and pixel art editor in your browser. Make wallpapers and art, set them moving, and save as SVG, PNG, GIF or video.";
 
 /** What it does, a line each, for what reads a page as data. */
 export const APP_FEATURES = [
 	"Pattern generator",
+	"Gradient generator",
 	"Animated wallpapers and backgrounds",
 	"SVG editor",
 	"Keyframe animation",
@@ -63,6 +61,8 @@ export const APP_FEATURES = [
 /** What someone might search for to find it. */
 export const APP_KEYWORDS = [
 	"pattern generator",
+	"gradient generator",
+	"animated gradient",
 	"wallpaper generator",
 	"background generator",
 	"generative art",

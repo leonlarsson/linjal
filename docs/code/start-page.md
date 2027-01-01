@@ -11,7 +11,7 @@ The first screen is two halves (`Halves.module.css`).
 - **Editor** (`EditorHalf.tsx`): for someone new, a vector picture and a pixel one that open as documents, with New drawing and New pixel art.
   For someone with kept documents it's their last one with Continue, and up to three before it over the picture's corner; where there are more, See all goes to the whole list further down.
 
-With `GRADIENTS_ARE_ON_START_PAGE` there's a third between them, and the three are as wide as each other.
+With `GRADIENTS_ARE_LISTED` there's a third between them, and the three are as wide as each other.
 - **Gradients** (`GradientsHalf.tsx`): one gradient, opening in the gradient editor as the very one it is, with Make a gradient and See them all (the gradients' start page).
 
 Too narrow for three, the editor's goes under the other two.

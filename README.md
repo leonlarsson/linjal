@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  A pattern generator, and an editor for drawing and animating vector and pixel art, in the browser.<br>
+  A pattern generator, a gradient generator, and an editor for drawing and animating vector and pixel art, in the browser.<br>
   It's free, needs no account, and keeps your documents on your own machine.
 </p>
 
@@ -11,6 +11,8 @@
   <a href="https://linjal.app"><b>Open the editor</b></a>
   &nbsp;·&nbsp;
   <a href="https://linjal.app/patterns"><b>Pattern generator</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://linjal.app/gradients"><b>Gradient generator</b></a>
   &nbsp;·&nbsp;
   <a href="docs/drawing-documents.md">Drawing guide</a>
 </p>
@@ -88,6 +90,14 @@ The interface has a menu bar, a tool rail, layers with groups, an inspector, a t
 
 <p align="center">
   <a href="https://linjal.app/patterns"><img src="docs/readme/grid.png" alt="Eighteen patterns in a grid: topographic maps, Truchet tiles, cubes, flow lines, scales, rings, a Penrose tiling, plaid, bricks and others" width="920"></a>
+</p>
+
+## The gradient generator
+
+[linjal.app/gradients](https://linjal.app/gradients) makes gradients of flowing color: silk, clouds, liquid metal, bubbles, northern lights, petals and more. They're drawn by the graphics card and pulled into shape by hand: stretched, twirled, stirred or combed. Effects such as glass, rain and glow go over them, and several gradients can follow each other in a loop that moves, to a song if you like. Each ready-made one has a page of its own, such as [linjal.app/gradients/taxi-home](https://linjal.app/gradients/taxi-home). They're saved as PNG, JPG, WebP, video, GIF or a web page that plays them.
+
+<p align="center">
+  <a href="https://linjal.app/gradients"><img src="public/og-gradients.jpg" alt="Gradients: red silk in folds, lit from above" width="920"></a>
 </p>
 
 ## Where documents are kept

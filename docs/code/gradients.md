@@ -2,9 +2,8 @@
 
 Pictures of flowing color, drawn by the graphics card, to pull into shape by hand.
 
-**They aren't listed yet.** `GRADIENTS_ARE_LISTED` in `lib/app.ts` says whether menus, search engines and what language models read lead to them.
-The app's start page does already (`GRADIENTS_ARE_ON_START_PAGE`).
-Once it's on, the site map and the README need them too, and a test says so (`sitemap.test.ts`).
+`GRADIENTS_ARE_LISTED` in `lib/app.ts` says whether the start page, menus, search engines and what language models read lead to them.
+The site map and the README do too while it's on, and a test says so (`sitemap.test.ts`).
 Beside it are `GRADIENTS_CAN_BE_SHARED`, for Copy link and short links (`docs/code/sharing.md`), and `GRADIENTS_CAN_HAVE_TEXT`, for writing in one. Both are off for now; links that are opened and text that's there work either way.
 
 ## What a gradient is
@@ -491,9 +490,9 @@ What's done to it there comes along to the editor, and as it came it opens there
 The arrows and the arrow keys go on to the next of those it was found among: what was looked for is in the history's state (`gradientsFrom`).
 Each takes the last one's place in the history, and the page stays, so the first goes over into the next (`ExampleInHand`).
 A tile of one leads there wherever it's shown, but for those in the editor's shelf.
-A gradient's link is previewed with the picture its tiles have, so there's none to make for it.
-A loop's has a card of its own, `public/og-gradients/<id>.jpg`, with its gradients side by side (`node scripts/bake-gradients.mjs loops`).
-An id is public, since the start page leads to them, so it's for good.
+Its link is previewed with a card of its own, `public/og-gradients/<id>.jpg`, a loop's with its gradients side by side.
+`node scripts/bake-gradients.mjs <id>` makes it along with its pictures and adds its page to the site map; `cards` and `loops` make all of them anew.
+An id is public, so it's for good.
 
 ## Exports
 

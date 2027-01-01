@@ -3,7 +3,7 @@ import { type CSSProperties, useRef, useState } from "react";
 import { PATTERN_EXAMPLES } from "#/editor/examples/patternExamples";
 import { startFromFiles } from "#/editor/importing";
 import { shownThisVisit } from "#/editor/patterns/startPatterns";
-import { GRADIENTS_ARE_ON_START_PAGE } from "#/lib/app";
+import { GRADIENTS_ARE_LISTED } from "#/lib/app";
 
 import { useKeptDocs } from "../dialogs/useKeptDocs";
 import { useFileDrop } from "../shell/useFileDrop";
@@ -77,11 +77,11 @@ export const HomeScreen = () => {
 						<div
 							className={halves.halves}
 							data-returning={kept.length > 0 || undefined}
-							data-three={GRADIENTS_ARE_ON_START_PAGE || undefined}
+							data-three={GRADIENTS_ARE_LISTED || undefined}
 						>
 							<PatternsHalf examples={examples} />
 
-							{GRADIENTS_ARE_ON_START_PAGE && <GradientsHalf />}
+							{GRADIENTS_ARE_LISTED && <GradientsHalf />}
 
 							<EditorHalf kept={kept} onSeeAll={seeAll} onChange={() => void readAgain()} />
 						</div>
