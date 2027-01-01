@@ -3,10 +3,13 @@ import { useEffect, useRef } from "react";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import {
 	isLoopFull,
+	mostSecondsAt,
 	rowOf,
+	secondsIn,
 	withAnother,
 	withInHand,
 	withoutInHand,
+	withSecondsAt,
 	withSpeedAt,
 } from "#/editor/gradients/loop";
 import { nameOfGradient } from "#/editor/gradients/readyGradients";
@@ -15,6 +18,7 @@ import { Button, IconButton, PictureTile, useKeepsFocus } from "../../kit";
 import { SpeedMenu } from "../../timeline/SpeedMenu";
 import { SmallGradient } from "../SmallGradient";
 
+import { TimeInLoop } from "./TimeInLoop";
 import { useShownInLoop } from "./useShownInLoop";
 
 import styles from "./LoopStrip.module.css";
@@ -24,8 +28,8 @@ interface ILoopStripProps {
 	onChange: (gradient: TGradient) => void;
 	/** Another of them taken in hand, which changes nothing in the picture. */
 	onTurn: (gradient: TGradient) => void;
-	/** The same loop with one of it faster or slower, which there's only to see as it plays. */
-	onSpeed: (gradient: TGradient) => void;
+	/** The same loop with one of it faster or there for longer, which there's only to see as it plays. */
+	onMotion: (gradient: TGradient) => void;
 	isPlaying: boolean;
 	/** How far round the loop it is. */
 	timeNow: () => number | undefined;
@@ -38,7 +42,7 @@ export const LoopStrip = ({
 	gradient,
 	onChange,
 	onTurn,
-	onSpeed,
+	onMotion,
 	isPlaying,
 	timeNow,
 	onVary,
@@ -48,6 +52,7 @@ export const LoopStrip = ({
 	const bar = useRef<HTMLDivElement>(null);
 	useKeepsFocus(bar, "button");
 	const row = rowOf(gradient);
+	const seconds = secondsIn(gradient);
 	useEffect(() => {
 		// On a phone there's no room for all of them.
 		strip.current?.children[gradient.place]?.scrollIntoView({ block: "nearest" });
@@ -91,12 +96,21 @@ export const LoopStrip = ({
 							</span>
 						</PictureTile>
 
-						<SpeedMenu
-							speed={one.speed}
-							label={`Speed of ${place + 1}: ${nameOfGradient(one)}`}
-							side="bottom"
-							onChange={(speed) => onSpeed(withSpeedAt(gradient, place, speed))}
-						/>
+						<div className={styles.motion}>
+							<TimeInLoop
+								seconds={seconds[place]}
+								most={mostSecondsAt(gradient, place)}
+								label={`Time of ${place + 1}: ${nameOfGradient(one)}`}
+								onChange={(wanted) => onMotion(withSecondsAt(gradient, place, wanted))}
+							/>
+
+							<SpeedMenu
+								speed={one.speed}
+								label={`Speed of ${place + 1}: ${nameOfGradient(one)}`}
+								side="bottom"
+								onChange={(speed) => onMotion(withSpeedAt(gradient, place, speed))}
+							/>
+						</div>
 					</div>
 				))}
 			</div>

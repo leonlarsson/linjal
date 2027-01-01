@@ -7,6 +7,7 @@ import {
 	gradientBetween,
 	playedSecondsOf,
 	speedsOf,
+	staysOf,
 	swaysOf,
 	zooms,
 } from "#/doc/gradients/gradientLoop";
@@ -158,6 +159,7 @@ export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptio
 		loopSeconds: playedSecondsOf(gradient),
 		sways: swaysOf(gradient),
 		speeds: speedsOf(gradient),
+		stays: staysOf(gradient),
 		blurs: all.some(needsBlur),
 		near: parts.hasDepth ? NEAR : null,
 		lamps: all.some(isLit) ? LAMPS : null,

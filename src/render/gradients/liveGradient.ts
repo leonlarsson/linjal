@@ -1,5 +1,13 @@
 import { gazeAt, looksDeep, type TGaze } from "#/doc/gradients/gradientGaze";
-import { bentAlike, countInLoop, meetAlike, playedSecondsOf } from "#/doc/gradients/gradientLoop";
+import {
+	bentAlike,
+	countInLoop,
+	meetAlike,
+	middleOf,
+	playedSecondsOf,
+	sameMomentIn,
+	staysOf,
+} from "#/doc/gradients/gradientLoop";
 import { areSameRibbons } from "#/doc/gradients/gradientRibbons";
 import {
 	MOST_SPOTS,
@@ -380,7 +388,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 
 			if (target && isOfLoop && gradient.place !== target.place) {
 				// Another of the same loop is in hand: it's gone round to from where it was.
-				time = mod(time - (gradient.place - target.place) / count, 1);
+				time = mod(time - middleOf(staysOf(target), mod(gradient.place - target.place, count)), 1);
 				target = gradient;
 				shown = gradient;
 				bends.show(gradient.bends, true);
@@ -389,7 +397,9 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 				return;
 			}
 
-			if (target && !isOfLoop && count !== countInLoop(target)) {
+			if (target && isOfLoop) {
+				time = sameMomentIn(time, staysOf(target), staysOf(gradient));
+			} else if (target && count !== countInLoop(target)) {
 				time = 0;
 			}
 

@@ -15,7 +15,9 @@ import {
 	gradientBetween,
 	momentAt,
 	playedSecondsOf,
+	sameMomentIn,
 	speedsOf,
+	staysOf,
 	stepsAt,
 	swayedAt,
 	swaysOf,
@@ -64,9 +66,11 @@ import {
 	inPlaceOf,
 	loopThrough,
 	rowOf,
+	secondsIn,
 	withAnother,
 	withInHand,
 	withoutInHand,
+	withSecondsAt,
 	withSpeedAt,
 } from "./loop";
 import { broughtFrom, patternInColorsOf, patternSettingsOf } from "./patternOfGradient";
@@ -420,19 +424,56 @@ describe("a loop through several gradients", () => {
 
 	it("moves each at its own speed, and ends where it began", () => {
 		const loop = { ...loopThrough([first, second, third]), speed: 4 };
-		const [speeds, sways] = [speedsOf(loop), swaysOf(loop)];
+		const [speeds, sways, stays] = [speedsOf(loop), swaysOf(loop), staysOf(loop)];
 		const rateAt = (time: number) =>
-			(swayedAt(time + 0.0001, speeds, sways) - swayedAt(time, speeds, sways)) / 0.0001;
+			(swayedAt(time + 0.0001, speeds, sways, stays) - swayedAt(time, speeds, sways, stays)) /
+			0.0001;
 		expect(speeds).toEqual([4, 1, 1]);
 		expect(playedSecondsOf(loop)).toBe(loop.loopSeconds);
 		expect(rateAt(0.01) / rateAt(1 / 3)).toBeCloseTo(4, 1);
-		expect(swayedAt(0, speeds, sways)).toBe(0);
-		expect(swayedAt(0.9999999, speeds, sways)).toBeCloseTo(sways, 4);
+		expect(swayedAt(0, speeds, sways, stays)).toBe(0);
+		expect(swayedAt(0.9999999, speeds, sways, stays)).toBeCloseTo(sways, 4);
 
 		for (let time = 0.005; time < 1; time += 0.01) {
-			const { which, by } = alongLoop(time, 3);
+			const { which, by } = alongLoop(time, stays);
 			const wanted = speeds[which] * (1 - by) + speeds[(which + 1) % 3] * by;
 			expect(rateAt(time) / sways / 3).toBeCloseTo(wanted / 6, 2);
+		}
+	});
+
+	it("has each for its own time, and the others keep theirs", () => {
+		const even = loopThrough([first, second, third]);
+		const each = even.loopSeconds / 3;
+		const longer = withSecondsAt(withInHand(even, 1), 2, 30);
+		expect(secondsIn(longer)).toEqual([each, each, 30]);
+		expect(longer.loopSeconds).toBe(each * 2 + 30);
+		expect(secondsIn(withSecondsAt(longer, 0, 999))[0]).toBe(240 - each - 30);
+		expect(secondsIn(withSecondsAt(longer, 0, 0))[0]).toBe(1);
+		expect(secondsIn(withAnother(longer, first))).toEqual([each, each, each, 30]);
+		expect(withoutInHand(withInHand(longer, 2)).loopSeconds).toBe(each * 2);
+		expect(withoutInHand(withoutInHand(longer)).stay).toBe(1);
+
+		const stays = staysOf(longer);
+		const shown = [0, 0, 0];
+
+		for (let i = 0; i < 9000; i++) {
+			const { which, by } = alongLoop((i + 0.5) / 9000, stays);
+			shown[(which + Math.round(by)) % 3] += longer.loopSeconds / 9000;
+		}
+
+		expect(shown.map((seconds) => Math.round(seconds * 10) / 10)).toEqual([each, 30, each]);
+		const speeds = [4, 1, 0.5];
+		expect(swayedAt(0.9999999, speeds, 3, stays)).toBeCloseTo(3, 4);
+
+		for (let time = 0.005; time < 1; time += 0.01) {
+			const moved = sameMomentIn(time, staysOf(withInHand(even, 1)), stays);
+			expect(sameMomentIn(moved, stays, [1, 1, 1])).toBeCloseTo(time, 9);
+			const rate =
+				(swayedAt(time + 1e-5, speeds, 3, stays) - swayedAt(time, speeds, 3, stays)) / 1e-5;
+			const { which, by } = alongLoop(time, stays);
+			const all = speeds.reduce((sum, speed, i) => sum + speed * stays[i], 0);
+			const wanted = speeds[which] * (1 - by) + speeds[(which + 1) % 3] * by;
+			expect(rate).toBeCloseTo((wanted * 3 * (stays[0] + stays[1] + stays[2])) / all, 1);
 		}
 	});
 

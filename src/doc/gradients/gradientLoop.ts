@@ -42,15 +42,40 @@ export const playedSecondsOf = ({
 export const speedsOf = ({ speed, others }: TGradient) =>
 	others.length > 0 ? [speed, ...others.map((one) => one.speed)] : [1];
 
+/** How long each one of a loop has beside the others, from the one in hand on. */
+export const staysOf = ({ stay, others }: TGradient) =>
+	others.length > 0 ? [stay, ...others.map((one) => one.stay)] : [1];
+
+/** How long it is from the middle of each one's time to the middle of the next one's. */
+const stretchesOf = (stays: number[]) =>
+	stays.map((stay, i) => (stay + stays[(i + 1) % stays.length]) / 2);
+
+const sumOf = (numbers: number[]) => numbers.reduce((sum, each) => sum + each, 0);
+
+/** What share of the way round a loop one of it is in the middle of its time. */
+export const middleOf = (stays: number[], which: number) =>
+	sumOf(stretchesOf(stays).slice(0, which)) / sumOf(stays);
+
+/** Where in a loop it's the same to see as it was before its gradients got other times. */
+export const sameMomentIn = (time: number, before: number[], after: number[]) => {
+	const [was, is] = [stretchesOf(before), stretchesOf(after)];
+	const at = time * sumOf(before);
+	const starts = was.map((_, i) => sumOf(was.slice(0, i)));
+	const which = Math.max(starts.filter((start) => start <= at).length - 1, 0);
+	const along = (at - starts[which]) / was[which];
+
+	return (sumOf(is.slice(0, which)) + along * is[which]) / sumOf(after);
+};
+
 /**
  * How often everything sways there and back while a loop goes round.
  * One with several is longer, and would hardly move if it swayed only once.
  */
 export const swaysOf = (gradient: TGradient) => {
-	const speeds = speedsOf(gradient);
-	const mean = speeds.reduce((sum, speed) => sum + speed, 0) / speeds.length;
+	const stays = staysOf(gradient);
+	const moved = sumOf(speedsOf(gradient).map((speed, i) => speed * stays[i]));
 
-	return Math.max(Math.round(countInLoop(gradient) * 0.75 * mean), 1);
+	return Math.max(Math.round(moved * 0.75), 1);
 };
 
 /**
@@ -58,22 +83,34 @@ export const swaysOf = (gradient: TGradient) => {
  * It goes faster while a faster one is there, and changes little by little on the way to the next.
  * It names nothing outside itself: a web page a gradient is saved as holds this function as it is.
  */
-export const swayedAt = (time: number, speeds: number[], sways: number) => {
-	// As in alongLoop(): how much of its turn each one stays as it is.
-	const stays = 0.26;
-	const along = (time - Math.floor(time)) * speeds.length;
-	const which = Math.min(Math.floor(along), speeds.length - 1);
-	const at = along - which;
-	const part = Math.min(Math.max((at - stays / 2) / (1 - stays), 0), 1);
+export const swayedAt = (time: number, speeds: number[], sways: number, stays: number[]) => {
+	const count = stays.length;
+	let along = (time - Math.floor(time)) * stays.reduce((sum, stay) => sum + stay, 0);
+	let before = 0;
+	let which = 0;
+
+	// Half of its own time and half of the next one's, each at its own speed.
+	for (; which < count - 1; which++) {
+		const stretch = (stays[which] + stays[which + 1]) / 2;
+
+		if (along < stretch) {
+			break;
+		}
+
+		along -= stretch;
+		before += (speeds[which] * stays[which] + speeds[which + 1] * stays[which + 1]) / 2;
+	}
+
+	const after = (which + 1) % count;
+	// As in alongLoop(): how long it takes to become the next one.
+	const change = 0.74 * Math.min(stays[which], stays[after]);
+	const starts = (stays[which] - change) / 2;
+	const part = Math.min(Math.max((along - starts) / change, 0), 1);
 	// How much of the next one's speed there was so far: what alongLoop() says, added up.
 	const next =
-		(1 - stays) * part ** 4 * (part * (part - 3) + 2.5) + Math.max(at - 1 + stays / 2, 0);
-	const speedOf = (i: number) => speeds[i % speeds.length];
-	const all = speeds.reduce((sum, speed) => sum + speed, 0);
-	const before = speeds
-		.slice(0, which)
-		.reduce((sum, speed, i) => sum + (speed + speedOf(i + 1)) / 2, 0);
-	const now = speedOf(which) * (at - next) + speedOf(which + 1) * next;
+		change * part ** 4 * (part * (part - 3) + 2.5) + Math.max(along - starts - change, 0);
+	const now = speeds[which] * (along - next) + speeds[after] * next;
+	const all = speeds.reduce((sum, speed, i) => sum + speed * stays[i], 0);
 
 	return (Math.floor(time) + (before + now) / all) * sways;
 };
@@ -115,21 +152,35 @@ export const bentAlike = (gradient: TGradient): TGradient => ({
 
 /**
  * Which one of a loop it is at a share of the way round, and how far that has become the next.
+ * Each is halfway to the next when its time is up, however long the next one has.
  * It names nothing outside itself: a web page a gradient is saved as holds this function as it is.
  */
-export const alongLoop = (time: number, count: number) => {
-	// How much of its turn each one stays as it is.
-	const stays = 0.26;
-	const along = (time - Math.floor(time)) * count;
-	const which = Math.min(Math.floor(along), count - 1);
-	const part = (along - which - stays / 2) / (1 - stays);
+export const alongLoop = (time: number, stays: number[]) => {
+	const count = stays.length;
+	let along = (time - Math.floor(time)) * stays.reduce((sum, stay) => sum + stay, 0);
+	let which = 0;
+
+	for (; which < count - 1; which++) {
+		const stretch = (stays[which] + stays[which + 1]) / 2;
+
+		if (along < stretch) {
+			break;
+		}
+
+		along -= stretch;
+	}
+
+	const next = (which + 1) % count;
+	// The rest of its time it stays as it is.
+	const change = 0.74 * Math.min(stays[which], stays[next]);
+	const part = (along - (stays[which] - change) / 2) / change;
 
 	if (count === 1 || part <= 0) {
 		return { which, by: 0 };
 	}
 
 	if (part >= 1) {
-		return { which: (which + 1) % count, by: 0 };
+		return { which: next, by: 0 };
 	}
 
 	return { which, by: part * part * part * (part * (part * 6 - 15) + 10) };
@@ -159,7 +210,7 @@ export const atOneSpeed = (all: TGradient[]): TGradient[] => {
 /** What a loop is at a share of the way round it: one of its gradients, or on its way to the next. */
 export const momentAt = (gradient: TGradient, time: number) => {
 	const all = atOneSpeed(allInLoop(gradient));
-	const { which, by } = alongLoop(time, all.length);
+	const { which, by } = alongLoop(time, staysOf(gradient));
 
 	return { from: all[which], to: by > 0 ? all[(which + 1) % all.length] : null, by };
 };

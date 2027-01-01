@@ -374,7 +374,7 @@ test("a loop goes through several gradients, and any of them can be taken in han
 	await page.getByRole("button", { name: "Add to loop" }).click();
 	const strip = page.getByRole("toolbar", { name: "Loop" });
 	await expect(strip.getByRole("button", { pressed: true })).toHaveAccessibleName(/^2: /);
-	await strip.getByRole("button", { name: "1: Lilac hills" }).click();
+	await strip.getByRole("button", { name: "1: Lilac hills", exact: true }).click();
 	await expect.poll(async () => (await kept(page))?.others?.length).toBe(1);
 	const { seed } = await kept(page);
 
@@ -406,6 +406,12 @@ test("changing one of a loop while it plays goes to that one, to see what's chan
 	await expect.poll(async () => (await kept(page))?.others?.[0].speed).toBe(0.5);
 	expect((await kept(page))?.speed ?? 1).toBe(1);
 	await expect(page.getByRole("button", { name: /^Speed of 2: .*, 1×$/ })).toBeVisible();
+	await page.getByRole("button", { name: /^Time of 2: .*, 10 s$/ }).click();
+	await page.getByRole("textbox", { name: "Time" }).fill("4");
+	await page.keyboard.press("Enter");
+	await expect.poll(async () => (await kept(page))?.loopSeconds).toBe(14);
+	await page.keyboard.press("Escape");
+	await expect(page.getByRole("button", { name: /^Time of 1: .*, 10 s$/ })).toBeVisible();
 	await expect(pause).toBeVisible();
 	await page.getByRole("textbox", { name: "Contrast" }).fill("20");
 	await page.keyboard.press("Enter");

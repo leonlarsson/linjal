@@ -1,6 +1,13 @@
 import { MOST_STEPS, STEP_NUMBERS } from "#/doc/gradients/gradientBends";
 import { gazeAt, hasDepth, isLit, type TGaze } from "#/doc/gradients/gradientGaze";
-import { speedsOf, stepsAt, swayedAt, swaysOf, type TMoment } from "#/doc/gradients/gradientLoop";
+import {
+	speedsOf,
+	staysOf,
+	stepsAt,
+	swayedAt,
+	swaysOf,
+	type TMoment,
+} from "#/doc/gradients/gradientLoop";
 import { type IRibbonsNow, ribbonsAt } from "#/doc/gradients/gradientRibbons";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { lookedBack, trailOf } from "#/doc/gradients/gradientTrails";
@@ -460,7 +467,8 @@ export const createGradientEngine = (canvas: HTMLCanvasElement | OffscreenCanvas
 			const looks = canAverage ? (view.looks ?? 1) : 1;
 			const sways = swaysOf(gradient);
 			const speeds = speedsOf(gradient);
-			const turnAt = (at: number) => (view.swayed ?? swayedAt(at, speeds, sways)) * TAU;
+			const stays = staysOf(gradient);
+			const turnAt = (at: number) => (view.swayed ?? swayedAt(at, speeds, sways, stays)) * TAU;
 			const span = since === undefined ? 0 : mod(time - since, 1);
 			const stepsOf = (at: number, moment: TMoment) =>
 				withSwells(stepsAt(gradient, at, moment, view.buildsUp), view.swells ?? []);

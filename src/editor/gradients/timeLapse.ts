@@ -18,6 +18,7 @@ export interface ITimeLapse {
 const atRest = (gradient: TGradient): TGradient => ({
 	...gradient,
 	sway: 0,
+	stay: 1,
 	others: [],
 	place: 0,
 	// That one was kept is nothing to see.

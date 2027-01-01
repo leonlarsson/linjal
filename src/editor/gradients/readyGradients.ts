@@ -60,6 +60,7 @@ const settingsOf = (gradient: TGradient) => {
 		place: _p,
 		loopSeconds: _s,
 		speed: _v,
+		stay: _l,
 		...settings
 	} = gradient;
 
