@@ -105,11 +105,12 @@ const ownUniformsOf = ({ effects }: TGradient): TUniforms =>
 	Object.fromEntries(
 		OVER_KINDS.flatMap((kind) => {
 			const effect = effects.find((each) => each.kind === kind);
-			const { places = [], trait = 0, isLine = false } = effect ?? {};
+			const { places = [], trait = 0, speed = 1, isLine = false } = effect ?? {};
 			const { x = 0, y = 0 } = places.at(0) ?? {};
 
 			return [
 				[`${kind}Trait`, { by: 2 as const, values: [trait, isLine ? 1 : 0] }],
+				[`${kind}Speed`, { by: 1 as const, values: [speed] }],
 				[`${kind}Place`, { by: 2 as const, values: [x, y] }],
 			];
 		}),
@@ -137,6 +138,7 @@ export const finishUniformsOf = (gradient: TGradient): TUniforms => {
 		),
 		...lampUniformsOf(gradient),
 		...ownUniformsOf(gradient),
+		lasts: one(gradient.loopSeconds),
 		grain: one(gradient.grain),
 		exposure: one(gradient.exposure),
 		contrast: one(gradient.contrast),

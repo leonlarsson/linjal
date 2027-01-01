@@ -65,7 +65,8 @@ const LOOKS: {
 		shapes: ["carafe", "veil", "cellophane", "lens"],
 		effects: ["flutes", "frost", "rain"],
 	},
-	{ id: "water", name: "Water", word: "Water", shapes: ["pool"] },
+	{ id: "water", name: "Water", word: "Water", shapes: ["pool"], effects: ["puddle"] },
+	{ id: "rain", name: "Rain", word: "Rainy", effects: ["rain", "downpour", "puddle"] },
 	{
 		id: "print",
 		name: "Print",

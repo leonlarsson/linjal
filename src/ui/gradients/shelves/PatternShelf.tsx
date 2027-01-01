@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { effectIn, withEffect, withoutEffect } from "#/editor/gradients/effects";
+import { effectIn, withEffect } from "#/editor/gradients/effects";
 import { GRADIENT_PATTERNS } from "#/editor/gradients/gradientPatterns";
 import { lastToSeeThrough } from "#/editor/gradients/patternOfGradient";
 
@@ -38,13 +38,11 @@ export const PatternShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 						key={id}
 						name={name}
 						isPicked={isOn}
-						onPick={() =>
-							onChange(
-								isOn
-									? withoutEffect(gradient, "pattern")
-									: withEffect(gradient, "pattern", { pattern: id }),
-							)
-						}
+						onPick={() => {
+							if (!isOn) {
+								onChange(withEffect(gradient, "pattern", { pattern: id }));
+							}
+						}}
 					>
 						<SmallGradient gradient={withEffect(gradient, "pattern", { pattern: id })} />
 					</PictureTile>
