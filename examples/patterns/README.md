@@ -148,6 +148,17 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Ribbon Candy](https://linjal.app/patterns/mid-century/ribbon-candy)** (Mid-century, Ribbons, 16 s): Four striped ribbons that wave through each other, with a new color at every crossing.
 - **[Rumpus Room](https://linjal.app/patterns/mid-century/rumpus-room)** (Mid-century, Atomic, 12 s): Boomerangs, stars and a target that hang in the air and sway.
 - **[Stacking Toys](https://linjal.app/patterns/mid-century/stacking-toys)** (Mid-century, Totem): Half circles, eyes and rings in two tall stacks, one by day and one by night.
+- **[Abacus](https://linjal.app/patterns/petals/abacus)** (Petals, Beads, 14 s): Beads set out from the middle, one after another, each at the same turn from the last (`flowShift` 0 to 1 moves all of them on by an arm).
+- **[Ball Gown](https://linjal.app/patterns/petals/ball-gown)** (Petals, Dahlia): One bloom far off to a side, growing as it goes, so the last petals are ten times the first.
+- **[Blue Plate](https://linjal.app/patterns/petals/blue-plate)** (Petals, Mosaic): Tiles that never touch, dark in the middle and white at the rim, on white: it empties towards its edges.
+- **[Catherine Wheel](https://linjal.app/patterns/petals/catherine-wheel)** (Petals, Quills): A hair less than the golden angle, and the arms run off into long curves that never meet.
+- **[High Summer](https://linjal.app/patterns/petals/high-summer)** (Petals, Sunflower): Seeds in their two sets of spirals, and only then the petals: half the picture is the dark middle.
+- **[Kindling](https://linjal.app/patterns/petals/kindling)** (Petals, Pinecone): Scales with no roundness at all, one half of each in shadow, so the spirals come forward like carved wood.
+- **[Night Burst](https://linjal.app/patterns/petals/night-burst)** (Petals, Quills): Petals five times as long as they're apart, pale at the heart and gone into the night at the corners.
+- **[Slow Opening](https://linjal.app/patterns/petals/slow-opening)** (Petals, Dahlia, 16 s): Petals born in the heart of it push the others outward, and the whole bloom never gets any larger (`flowShift` 0 to 1).
+- **[Stone Rose](https://linjal.app/patterns/petals/stone-rose)** (Petals, Lotus): Broad pointed leaves with a crease down each, closed in the middle: a succulent seen from right above.
+- **[Three Friends](https://linjal.app/patterns/petals/three-friends)** (Petals, Dahlia): Three heads on night blue, each starting further along the same colors.
+- **[Turnstile](https://linjal.app/patterns/petals/turnstile)** (Petals, Mosaic): Twenty-one arms take the colors in turn (`armCount`), so one of the spirals hidden in every bloom is all that's seen.
 - **[Deep water](https://linjal.app/patterns/glass-lights/deep-water)** (Glass lights, Planet, 18 s): Film lets a bubble glow right through, and the whole of it becomes a world.
 - **[Double moon](https://linjal.app/patterns/glass-lights/double-moon)** (Glass lights, Loose, 18 s): Two bubbles placed by hand, each running its light the other way.
 - **[Edge of day](https://linjal.app/patterns/glass-lights/edge-of-day)** (Glass lights, Horizon, 20 s): A bubble so large that only its edge is in the picture, like a sunrise seen from far up.

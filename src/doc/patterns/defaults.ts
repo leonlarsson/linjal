@@ -23,6 +23,7 @@ import { NuIndustrialSchema } from "./nuIndustrial/nuIndustrialSchema";
 import { OneLineSchema } from "./oneLine/oneLineSchema";
 import { OpArtSchema } from "./opArt/opArtSchema";
 import type { TPattern } from "./patternSchema";
+import { PetalsSchema } from "./petals/petalsSchema";
 import { PixelLandSchema } from "./pixelLand/pixelLandSchema";
 import { ReadoutsSchema } from "./readouts/readoutSchema";
 import { RidgelinesSchema } from "./ridgelines/ridgelineSchema";
@@ -107,6 +108,7 @@ export const DEFAULT_PATTERN: Omit<TPattern, "box"> = {
 	midCentury: MidCenturySchema.parse({}),
 	marbling: MarblingSchema.parse({}),
 	map: MapSchema.parse({}),
+	petals: PetalsSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
 	finishes: [],

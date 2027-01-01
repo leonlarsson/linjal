@@ -17,7 +17,7 @@ const patternLinkOf = (picture: object) => {
 /** The pattern the index shows as its example: one large V in three colours. */
 export const EXAMPLE_PATTERN = {
 	// The generator's version, `PATTERN_LINK_VERSION` (a test keeps them the same).
-	v: 36,
+	v: 37,
 	pattern: {
 		kind: "chevrons",
 		variant: "down",

@@ -1,0 +1,47 @@
+{
+	"name": "Three Friends",
+	"note": "Three heads on night blue, each starting further along the same colors.",
+	"v": 37,
+	"pattern": {
+		"kind": "petals",
+		"variant": "dahlia",
+		"size": 42,
+		"seed": 3,
+		"colors": [
+			"#0b1030",
+			"#fff6dc",
+			"#b9c4f5",
+			"#5a62c8",
+			"#1f2470"
+		],
+		"petals": {
+			"blooms": [
+				{
+					"id": "b1",
+					"x": 0.2,
+					"y": 0.36,
+					"size": 1.0,
+					"colorShift": 0
+				},
+				{
+					"id": "b2",
+					"x": 0.79,
+					"y": 0.58,
+					"size": 1.25,
+					"colorShift": 0.3
+				},
+				{
+					"id": "b3",
+					"x": 0.48,
+					"y": 0.86,
+					"size": 0.62,
+					"colorShift": 0.62
+				}
+			],
+			"crease": 0.2,
+			"depth": 0.7
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

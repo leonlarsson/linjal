@@ -17,6 +17,8 @@ interface IExtraThrow {
 const EXTRA_OFTEN = 0.25;
 
 export const EXTRA_THROWS: Record<string, IExtraThrow> = {
+	"petals.openMiddle": { between: [0.08, 0.3] },
+	"petals.tide": { between: [0.2, 0.5] },
 	"opArt.overallStrength": { between: [0.6, 1.5] },
 	"opArt.inkShare": { between: [0.35, 0.65] },
 	"opArt.lights.*.angle": { between: [-150, 150] },
@@ -110,6 +112,7 @@ export const NEVER_THROWN: Record<string, string> = {
 	"botanical.breeze": MOVES,
 	"folded.openReach": MOVES,
 	"midCentury.drift": MOVES,
+	"petals.tideCount": "It shows only with a Tide, which is itself seldom thrown.",
 	"midCentury.sway": MOVES,
 	"wireframe.zoom": "Every style throws its things at sizes that suit it already.",
 	"wireframe.tilt": PICKED,

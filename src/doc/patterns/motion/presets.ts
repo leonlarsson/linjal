@@ -279,27 +279,29 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 																									? "Combs pass on through the ink, swirls ease and pull, and the water moves it all about."
 																									: kind === "wireframe"
 																										? "Solids turn, the land comes towards you, and rings run out over the water."
-																										: kind === "midCentury"
-																											? "Shapes float and sway, ribbons travel, and new colors come and go where they cross."
-																											: kind === "folded"
-																												? "Strips open and close like a screen, and rings of panels go round."
-																												: kind === "blackHole"
-																													? "The disk goes round, its inner rings the fastest, and the stars go by."
-																													: kind === "flux"
-																														? "Light runs outward and round, strings swing, and the wear drifts along the lines."
-																														: kind === "carved"
-																															? "The land moves under its steps, and every wall goes along."
-																															: kind === "coral"
-																																? "Waves go through its folds, and the water moves it about."
-																																: kind === "figures"
-																																	? "The figure turns, folds or rises and falls, and comes back to where it was."
-																																	: kind === "readouts"
-																																		? "Every instrument runs: sweeps go round, pendulums swing, and what's written follows."
-																																		: kind === "ascii"
-																																			? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
-																																			: kind === "glassLights"
-																																				? "Light runs round every rim, and the pieces of glass float about."
-																																				: "Its ripples, stripes or light travel on.",
+																										: kind === "petals"
+																											? "Petals are born in the middle and move out, one after another."
+																											: kind === "midCentury"
+																												? "Shapes float and sway, ribbons travel, and new colors come and go where they cross."
+																												: kind === "folded"
+																													? "Strips open and close like a screen, and rings of panels go round."
+																													: kind === "blackHole"
+																														? "The disk goes round, its inner rings the fastest, and the stars go by."
+																														: kind === "flux"
+																															? "Light runs outward and round, strings swing, and the wear drifts along the lines."
+																															: kind === "carved"
+																																? "The land moves under its steps, and every wall goes along."
+																																: kind === "coral"
+																																	? "Waves go through its folds, and the water moves it about."
+																																	: kind === "figures"
+																																		? "The figure turns, folds or rises and falls, and comes back to where it was."
+																																		: kind === "readouts"
+																																			? "Every instrument runs: sweeps go round, pendulums swing, and what's written follows."
+																																			: kind === "ascii"
+																																				? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
+																																				: kind === "glassLights"
+																																					? "Light runs round every rim, and the pieces of glass float about."
+																																					: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			lengthFor: (settings) =>
 				settings.kind === "nuIndustrial"
@@ -336,6 +338,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 																			"lightBars",
 																			"glassLights",
 																			"midCentury",
+																			"petals",
 																			"flux",
 																			"marbling",
 																		].includes(settings.kind)

@@ -1,0 +1,35 @@
+{
+	"name": "Kindling",
+	"note": "Scales with no roundness at all, one half of each in shadow, so the spirals come forward like carved wood.",
+	"v": 37,
+	"pattern": {
+		"kind": "petals",
+		"variant": "pinecone",
+		"size": 78,
+		"seed": 3,
+		"colors": [
+			"#17110e",
+			"#e9c79a",
+			"#a96f43",
+			"#6a3f28",
+			"#35201a"
+		],
+		"petals": {
+			"blooms": [
+				{
+					"id": "b1",
+					"x": 0.62,
+					"y": 0.42,
+					"size": 5,
+					"colorShift": 0
+				}
+			],
+			"crease": 0.8,
+			"depth": 0.8,
+			"growth": 0.3,
+			"light": 0.6
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

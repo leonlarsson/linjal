@@ -1,0 +1,25 @@
+{
+	"name": "Blue Plate",
+	"note": "Tiles that never touch, dark in the middle and white at the rim, on white: it empties towards its edges.",
+	"v": 37,
+	"pattern": {
+		"kind": "petals",
+		"variant": "mosaic",
+		"size": 46,
+		"seed": 7,
+		"colors": [
+			"#f4f1ea",
+			"#24418f",
+			"#6f93d6",
+			"#cfdcf2",
+			"#fdfcf8"
+		],
+		"petals": {
+			"growth": 0.35,
+			"crease": 0.2,
+			"depth": 0.35
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

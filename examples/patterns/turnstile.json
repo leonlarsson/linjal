@@ -1,0 +1,27 @@
+{
+	"name": "Turnstile",
+	"note": "Twenty-one arms take the colors in turn (`armCount`), so one of the spirals hidden in every bloom is all that's seen.",
+	"v": 37,
+	"pattern": {
+		"kind": "petals",
+		"variant": "mosaic",
+		"size": 44,
+		"seed": 6,
+		"colors": [
+			"#06202b",
+			"#ff9b54",
+			"#ffe0b0",
+			"#2fb3b8",
+			"#0b5a7a"
+		],
+		"petals": {
+			"colorsBy": "spirals",
+			"armCount": 21,
+			"width": 1.15,
+			"growth": 0.3,
+			"crease": 0.25
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

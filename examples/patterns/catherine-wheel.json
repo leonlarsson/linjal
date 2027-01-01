@@ -1,0 +1,28 @@
+{
+	"name": "Catherine Wheel",
+	"note": "A hair less than the golden angle, and the arms run off into long curves that never meet.",
+	"v": 37,
+	"pattern": {
+		"kind": "petals",
+		"variant": "quills",
+		"size": 44,
+		"seed": 2,
+		"colors": [
+			"#06202b",
+			"#ff9b54",
+			"#ffe0b0",
+			"#2fb3b8",
+			"#0b5a7a"
+		],
+		"petals": {
+			"turnBetween": 137.2,
+			"curl": 0.6,
+			"growth": 0.25,
+			"colorRounds": 1,
+			"depth": 0.7,
+			"crease": 0.3
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

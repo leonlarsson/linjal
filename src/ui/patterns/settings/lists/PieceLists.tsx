@@ -21,6 +21,7 @@ import {
 import { MAP_PIECE_NAMES } from "#/doc/patterns/map/map";
 import { MAP_PIECE_SETTINGS } from "#/doc/patterns/map/mapSettings";
 import { INK_TOUCH_NAMES, INK_TOUCH_SETTINGS } from "#/doc/patterns/marbling/marblingSettings";
+import { BLOOM_SETTINGS } from "#/doc/patterns/petals/petalsSettings";
 import { READOUT_CARD_SETTINGS } from "#/doc/patterns/readouts/readoutSettings";
 import {
 	READOUT_NAMES,
@@ -44,6 +45,7 @@ import { percentOf } from "#/lib/words";
 import { BackToAuto } from "../BackToAuto";
 import { PlacedRows } from "../Placing";
 import { AsciiSceneSample } from "../samples/AsciiSceneSample";
+import { BloomSample } from "../samples/BloomSample";
 import { CircuitPartSample } from "../samples/CircuitPartSample";
 import { CoralPieceSample } from "../samples/CoralPieceSample";
 import { FigureCardSample } from "../samples/FigureCardSample";
@@ -119,6 +121,25 @@ export const FluxParts = ({ settings, picture: _picture, ...rest }: IOrbsProps) 
 				/>
 			)}
 		</>
+	);
+};
+
+/** The blooms of Petals, and the settings of the one picked. */
+export const Blooms = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
+	const { petals, colors } = settings;
+
+	return (
+		<PlacedRows
+			{...rest}
+			items={petals.blooms}
+			path="petals.blooms"
+			itemSettings={BLOOM_SETTINGS}
+			hint="Puts one more bloom in the picture."
+			nameOf={() => "Bloom"}
+			sampleOf={({ colorShift }) => <BloomSample colorShift={colorShift} colors={colors} />}
+			textOf={({ size }) => `${Math.round(size * 100)}%`}
+			onItemsChange={(blooms) => rest.onChange({ petals: { ...petals, blooms } })}
+		/>
 	);
 };
 

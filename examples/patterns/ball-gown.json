@@ -1,0 +1,35 @@
+{
+	"name": "Ball Gown",
+	"note": "One bloom far off to a side, growing as it goes, so the last petals are ten times the first.",
+	"v": 37,
+	"pattern": {
+		"kind": "petals",
+		"variant": "dahlia",
+		"size": 62,
+		"seed": 2,
+		"colors": [
+			"#2a0f1c",
+			"#fbe3cf",
+			"#f2a48f",
+			"#c8455d",
+			"#6b1536"
+		],
+		"petals": {
+			"blooms": [
+				{
+					"id": "b1",
+					"x": 0.27,
+					"y": 0.6,
+					"size": 5,
+					"colorShift": 0
+				}
+			],
+			"growth": 0.55,
+			"crease": 0.15,
+			"light": 0.5,
+			"depth": 0.7
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

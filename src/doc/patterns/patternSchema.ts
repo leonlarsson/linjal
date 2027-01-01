@@ -27,6 +27,7 @@ import { MidCenturySchema } from "./midCentury/midCenturySchema";
 import { NuIndustrialSchema } from "./nuIndustrial/nuIndustrialSchema";
 import { OneLineSchema } from "./oneLine/oneLineSchema";
 import { OpArtSchema } from "./opArt/opArtSchema";
+import { PetalsSchema } from "./petals/petalsSchema";
 import { PixelLandSchema } from "./pixelLand/pixelLandSchema";
 import { ReadoutsSchema } from "./readouts/readoutSchema";
 import { RidgelinesSchema } from "./ridgelines/ridgelineSchema";
@@ -103,6 +104,7 @@ export const PATTERN_KIND_IDS = [
 	"marbling",
 	"map",
 	"wireframe",
+	"petals",
 ] as const;
 
 /**
@@ -312,6 +314,7 @@ export const PatternSchema = z.object({
 	midCentury: MidCenturySchema.prefault({}),
 	marbling: MarblingSchema.prefault({}),
 	map: MapSchema.prefault({}),
+	petals: PetalsSchema.prefault({}),
 	/**
 	 * The box is one tile.
 	 * A kind that can't repeat draws as it is.

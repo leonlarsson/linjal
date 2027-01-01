@@ -120,7 +120,7 @@ import {
 	patternToLink,
 } from "./patternLink";
 
-const FINGERPRINTS_VERSION = 36;
+const FINGERPRINTS_VERSION = 37;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -582,6 +582,16 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 			sliced: 0.2,
 			grainStrength: 0.2,
 			touches: [InkTouchSchema.parse({ id: "t1" })],
+		},
+	}),
+	...(kind === "petals" && {
+		size: 50,
+		petals: {
+			...DEFAULT_PATTERN.petals,
+			curl: 0.1,
+			tide: 0.2,
+			openMiddle: 0.1,
+			colorsBy: "spirals",
 		},
 	}),
 	...(kind === "midCentury" && {
@@ -2103,14 +2113,20 @@ const PICTURES: [string, IPatternPicture][] = [
 		`grid seed ${seed}`,
 		{
 			settings: DEFAULT_PATTERN,
-			grid: { ...DEFAULT_GRID, enabled: true, seed },
+			// The kinds there were before Petals, so these hold what older grids throw.
+			grid: { ...DEFAULT_GRID, enabled: true, seed, kindsAsOf: 36 },
 			width: 800,
 			height: 600,
 		},
 	]),
 	...[3, 1234, 777, 31337].map((seed): [string, IPatternPicture] => [
 		`random seed ${seed}`,
-		{ settings: randomPattern(seed), grid: DEFAULT_GRID, width: 640, height: 480 },
+		{
+			settings: randomPattern(seed, undefined, 36),
+			grid: DEFAULT_GRID,
+			width: 640,
+			height: 480,
+		},
 	]),
 ];
 
@@ -6029,6 +6045,51 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting midCentury.pieces y at 0.15": "b5f22006fc24fff1",
 	"setting midCentury.pieces y at 0.4": "e7dc83edb7a7f040",
 	"setting midCentury.pieces y at 0.85": "b5f22006fc24fff1",
+	"setting petals.depth at 0.15": "cce8e9bee8223d8b",
+	"setting petals.depth at 0.4": "0f500a0118a46374",
+	"setting petals.depth at 0.85": "cce8e9bee8223d8b",
+	"setting petals.crease at 0.15": "a7fe3d9535d38505",
+	"setting petals.crease at 0.4": "df2ec3ab19b244b8",
+	"setting petals.crease at 0.85": "a7fe3d9535d38505",
+	"setting petals.light at 0.15": "919b5d4f32720054",
+	"setting petals.light at 0.4": "8543702847ed681d",
+	"setting petals.light at 0.85": "919b5d4f32720054",
+	"setting petals.tideCount at 0.15": "bb17cf2764db62b7",
+	"setting petals.tideCount at 0.4": "93980a523678f52b",
+	"setting petals.tideCount at 0.85": "bb17cf2764db62b7",
+	"setting petals.curl at 0.15": "7a9909b5b471d276",
+	"setting petals.curl at 0.4": "dc0ec536fb0f75d6",
+	"setting petals.curl at 0.85": "7a9909b5b471d276",
+	"setting petals.bud at 0.15": "13d6a6b8fa48b21c",
+	"setting petals.bud at 0.4": "36113694df893d2b",
+	"setting petals.bud at 0.85": "13d6a6b8fa48b21c",
+	"setting petals.width at 0.15": "9657aa99cbb2842d",
+	"setting petals.width at 0.4": "26bb4bf9e26d25e6",
+	"setting petals.width at 0.85": "9657aa99cbb2842d",
+	"setting petals.growth at 0.15": "7b15e67d17f72c84",
+	"setting petals.growth at 0.4": "b9dd239f03c495ab",
+	"setting petals.growth at 0.85": "7b15e67d17f72c84",
+	"setting petals.colorRounds at 0.15": "973c3be31c131df2",
+	"setting petals.colorRounds at 0.4": "94b965124751b093",
+	"setting petals.colorRounds at 0.85": "973c3be31c131df2",
+	"setting petals.openMiddle at 0.15": "605e65257b87befe",
+	"setting petals.openMiddle at 0.4": "bcadc37edf67ab30",
+	"setting petals.openMiddle at 0.85": "605e65257b87befe",
+	"setting petals.tide at 0.15": "fbd82fcef6a9717b",
+	"setting petals.tide at 0.4": "3c08134a152d427e",
+	"setting petals.tide at 0.85": "fbd82fcef6a9717b",
+	"setting petals.length at 0.15": "5272315d3cddc5a1",
+	"setting petals.length at 0.4": "d44948dd460f416e",
+	"setting petals.length at 0.85": "5272315d3cddc5a1",
+	"kind petals at 0.15": "a85b38d367f8b977",
+	"kind petals at 0.4": "52b24f487502c8e7",
+	"kind petals at 0.85": "a85b38d367f8b977",
+	"setting petals.turnBetween at 0.15": "6fc939b9b5efbd04",
+	"setting petals.turnBetween at 0.4": "eeef478167298bec",
+	"setting petals.turnBetween at 0.85": "6fc939b9b5efbd04",
+	"setting petals.lightAngle at 0.15": "a1305803c4c5e4ea",
+	"setting petals.lightAngle at 0.4": "24d181d509af81c1",
+	"setting petals.lightAngle at 0.85": "a1305803c4c5e4ea",
 };
 
 /** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */

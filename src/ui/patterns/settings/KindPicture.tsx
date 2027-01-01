@@ -112,6 +112,7 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				map: DEFAULT_PATTERN.map,
 				circuitBoard: DEFAULT_PATTERN.circuitBoard,
 				turing: DEFAULT_PATTERN.turing,
+				petals: DEFAULT_PATTERN.petals,
 				figures: {
 					...DEFAULT_PATTERN.figures,
 					captions: 0,

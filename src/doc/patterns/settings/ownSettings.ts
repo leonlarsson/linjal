@@ -57,6 +57,7 @@ import { MID_CENTURY_GROUPS } from "../midCentury/midCenturySettings";
 import { NU_INDUSTRIAL_GROUPS } from "../nuIndustrial/nuIndustrialSettings";
 import { ONE_LINE_GROUPS } from "../oneLine/oneLineSettings";
 import { OP_ART_GROUPS } from "../opArt/opArtSettings";
+import { PETALS_GROUPS } from "../petals/petalsSettings";
 import { PIXEL_LAND_GROUPS } from "../pixelLand/pixelLandSettings";
 import { READOUTS_GROUPS } from "../readouts/readoutSettings";
 import { RIDGELINES_GROUPS } from "../ridgelines/ridgelineSettings";
@@ -102,6 +103,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	blackHole: BLACK_HOLE_GROUPS,
 	folded: FOLDED_GROUPS,
 	midCentury: MID_CENTURY_GROUPS,
+	petals: PETALS_GROUPS,
 	wireframe: WIREFRAME_GROUPS,
 	marbling: MARBLING_GROUPS,
 	map: MAP_GROUPS,
@@ -160,6 +162,7 @@ export const OWN_KEYS = [
 	"figures",
 	"folded",
 	"midCentury",
+	"petals",
 	"wireframe",
 	"coral",
 	"flux",
