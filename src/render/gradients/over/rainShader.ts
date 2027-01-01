@@ -55,22 +55,19 @@ Drop runningAt(vec2 q, float side, int layer, float share, inout float wet) {
 		return one;
 	}
 
-	float x = (q.x / side + float(layer) * 0.37 - float(column) - 0.5) * side;
+	// It runs straight down, from a place of its own across.
+	float aside = 0.5 * (chance(o, layer + 4) - 0.5);
+	float x = (q.x / side + float(layer) * 0.37 - float(column) - 0.5 - aside) * side;
 	// From the top of its cell down, in the drop's own lengths.
 	float y = (1.0 - (down - float(o.y))) * high;
 	float along = fract(turn / TAU + chance(o, layer + 2));
 	float most = side * mix(0.13, 0.22, chance(o, layer + 3)) * grown;
-	float phase = TAU * chance(o, layer + 4);
 	// It gathers, lets go, and slides by fits and starts, less of it all the time.
 	float gone = clamp((along - 0.3) / 0.66, 0.0, 1.0);
 	float slid = gone - 0.75 * sin(gone * TAU * 3.0) / (TAU * 3.0);
 	float from = most * 2.0;
 	float to = from + slid * (high - most * 4.0);
 	float wide = most * smoothstep(0.0, 0.28, along) * (1.0 - 0.55 * gone) * smoothstep(1.0, 0.94, along);
-	float swing = side * 0.16;
-	float bend = sin(y / side * 1.7 + phase) + 0.5 * sin(y / side * 3.1 + phase * 2.0);
-	float beside = x - swing * bend;
-	float drop = x - swing * (sin(to / side * 1.7 + phase) + 0.5 * sin(to / side * 3.1 + phase * 2.0));
 
 	if (wide <= 0.0) {
 		return one;
@@ -80,10 +77,10 @@ Drop runningAt(vec2 q, float side, int layer, float share, inout float wet) {
 	float behind = (to - y) / high;
 	float since = 1.0 - smoothstep(0.0, 0.75, behind);
 	float dries = smoothstep(1.0, 0.8, along);
-	float way = smoothstep(most * 0.95, most * 0.55, abs(beside));
+	float way = smoothstep(most * 0.95, most * 0.55, abs(x));
 	wet = max(wet, way * step(0.0, behind) * smoothstep(from - most, from + most, y) * since * dries);
 
-	vec2 off = vec2(drop, to - y);
+	vec2 off = vec2(x, to - y);
 	// Its tail draws out above it as it goes.
 	float tail = off.y > 0.0 ? 1.0 / (1.0 + 0.9 * smoothstep(0.0, 0.1, gone)) : 1.0;
 	off.y *= tail;
@@ -102,7 +99,7 @@ Drop runningAt(vec2 q, float side, int layer, float share, inout float wet) {
 	float own = chance(ivec2(int(bead), o.x + o.y * 31), layer + 5);
 	float at = (bead + 0.5 + 0.3 * (own - 0.5)) * apart;
 	float small = most * mix(0.16, 0.46, own * own) * smoothstep(0.75, 0.2, behind) * dries;
-	float across = x - swing * (sin(at / side * 1.7 + phase) + 0.5 * sin(at / side * 3.1 + phase * 2.0)) - most * 0.3 * (chance(ivec2(int(bead), o.x), layer + 6) - 0.5);
+	float across = x - most * 0.3 * (chance(ivec2(int(bead), o.x), layer + 6) - 0.5);
 	one.off = vec2(across, at - y) / max(small, 0.0001);
 	one.wide = small;
 	return one;
