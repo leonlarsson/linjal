@@ -230,6 +230,8 @@ const GradientEffectSchema = z.object({
 	lamps: z.array(GradientLampSchema).max(MOST_LAMPS).refine(hasOwnIds, OWN_IDS).default([]),
 	/** What else there is to set on it: each effect says what that is (`gradientEffects.ts`). */
 	trait: share(0.5),
+	/** How fast it goes beside the gradient, for one that keeps time of its own. */
+	speed: z.number().min(0.25).max(4).default(1),
 	places: z.array(EffectPlaceSchema).max(MOST_EFFECT_PLACES).refine(hasOwnIds, OWN_IDS).default([]),
 	/** Whether what's sharp is all along a line through its place. */
 	isLine: z.boolean().default(false),

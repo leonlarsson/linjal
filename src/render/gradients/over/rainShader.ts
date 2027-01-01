@@ -9,6 +9,7 @@ export const RAIN = `${OVER_PARTS}
 uniform vec4 rain;
 /** How fogged the window is, and how far out of focus what's behind it. */
 uniform vec2 rainTrait;
+uniform float rainSpeed;
 
 /** How firmly drops hold on to their own shape where they touch. */
 const float FIRM = 9.0;
@@ -63,7 +64,7 @@ Runner runnerAt(vec2 q, float side, int layer, float share) {
 	// It runs straight down, from a place of its own across.
 	one.at.x = (across - float(column) - 0.5 - 0.5 * (own.y - 0.5)) * side;
 	one.at.y = (1.0 - (down - float(one.cell.y))) * one.high;
-	float times = max(floor(lasts / 12.0 + 0.5), 1.0);
+	float times = max(floor(lasts * rainSpeed / 12.0 + 0.5), 1.0);
 	one.along = fract(times * turn / TAU + own.z);
 	one.most = side * mix(0.13, 0.23, own.w) * grown;
 	// It gathers, lets go, and slides by fits and starts, less of it all the time.
@@ -116,7 +117,7 @@ void addStill(vec2 q, float side, int layer, float share) {
 	}
 
 	vec4 more = chances(o, layer + 1);
-	float times = max(floor(lasts / mix(8.0, 19.0, more.x) + 0.5), 1.0);
+	float times = max(floor(lasts * rainSpeed / mix(8.0, 19.0, more.x) + 0.5), 1.0);
 	float age = fract(times * turn / TAU + more.y);
 	// It lands all at once, a little too wide, and dries slowly.
 	grown *= smoothstep(0.0, 0.012, age) * (1.0 - smoothstep(0.72, 1.0, age)) * (1.0 + 0.3 * exp(-age * 90.0));

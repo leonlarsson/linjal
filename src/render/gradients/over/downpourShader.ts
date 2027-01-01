@@ -11,6 +11,7 @@ export const DOWNPOUR = `${OVER_PARTS}
 uniform vec4 downpour;
 /** How much mist there is. */
 uniform vec2 downpourTrait;
+uniform float downpourSpeed;
 
 /** Smooth noise that comes round again after so many rows. */
 float roundNoise(vec2 p, float rows, int layer) {
@@ -38,7 +39,7 @@ vec2 streaksAt(vec2 p, int depth, float scale, float share) {
 	float high = length_ * 1.9;
 	// A whole number of them goes by in a loop.
 	float fast = mix(2.2, 4.6, near) * mix(0.88, 1.12, own.y);
-	float rows = max(floor(fast * lasts / high + 0.5), 1.0);
+	float rows = max(floor(fast * lasts * downpourSpeed / high + 0.5), 1.0);
 	float down = p.y / high + rows * turn / TAU + 7.0 * own.z;
 	float row = floor(down);
 	vec4 its = chances(ivec2(int(column), oneOf(row, rows)), depth + 100);
@@ -71,7 +72,7 @@ void main() {
 	float heavy = clamp(0.5 + 0.25 * gust, 0.0, 1.0);
 
 	// What's far off is a curtain, too fine to tell its drops apart.
-	float rows = max(floor(lasts * 5.0 + 0.5), 1.0);
+	float rows = max(floor(lasts * downpourSpeed * 5.0 + 0.5), 1.0);
 	float curtain = roundNoise(vec2(p.x * 46.0, p.y * 2.2 + rows * turn / TAU), rows, 160);
 	curtain = mix(curtain, roundNoise(vec2(p.x * 97.0 + 5.0, p.y * 3.4 + rows * 2.0 * turn / TAU), rows * 2.0, 161), 0.45);
 	float veil = downpourTrait.x * min(many * 2.5, 1.0);

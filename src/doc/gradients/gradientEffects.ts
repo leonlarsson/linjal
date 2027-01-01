@@ -14,6 +14,8 @@ interface IGradientEffectKind {
 	hasAngle?: boolean;
 	/** What else there is to set on it, for one that has something. */
 	trait?: string;
+	/** Whether it moves in its own time, so it can go faster or slower than the gradient. */
+	hasSpeed?: boolean;
 	/** Whether it's sharp around a place or all along a line. */
 	canBeLine?: boolean;
 	/** What each place it's at is called, and where a new one has them. */
@@ -194,6 +196,7 @@ export const GRADIENT_EFFECT_LIST: IGradientEffectKind[] = [
 		amount: "Drops",
 		size: "Size",
 		trait: "Blur",
+		hasSpeed: true,
 		starts: { amount: 0.6, size: 0.45, trait: 0.5 },
 	},
 	{
@@ -204,6 +207,7 @@ export const GRADIENT_EFFECT_LIST: IGradientEffectKind[] = [
 		size: "Size",
 		hasAngle: true,
 		trait: "Mist",
+		hasSpeed: true,
 		starts: { amount: 0.6, size: 0.5, angle: 0, trait: 0.4 },
 	},
 	{
@@ -213,6 +217,7 @@ export const GRADIENT_EFFECT_LIST: IGradientEffectKind[] = [
 		amount: "Drops",
 		size: "Size",
 		trait: "Tilt",
+		hasSpeed: true,
 		starts: { amount: 0.6, size: 0.5, trait: 0.5 },
 	},
 	{

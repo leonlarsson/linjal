@@ -8,6 +8,7 @@ export const PUDDLE = `${OVER_PARTS}
 uniform vec4 puddle;
 /** From right above it, or from beside it. */
 uniform vec2 puddleTrait;
+uniform float puddleSpeed;
 
 /** How steep the rings of one size make the water, and how much of a splash there is. */
 vec3 ringsAt(vec2 p, float side, int layer, float share, float fine) {
@@ -19,7 +20,7 @@ vec3 ringsAt(vec2 p, float side, int layer, float share, float fine) {
 		ivec2 o = first + ivec2(i & 1, i >> 1);
 		// Another one falls each time the last has died away, and a whole number of them in a loop.
 		vec4 own = chances(o, layer);
-		float times = max(floor(lasts / mix(1.3, 2.5, own.x) + 0.5), 1.0);
+		float times = max(floor(lasts * puddleSpeed / mix(0.65, 1.25, own.x) + 0.5), 1.0);
 		float round_ = times * turn / TAU + own.y;
 		float age = fract(round_);
 		vec4 its = chances(ivec2(o.x, o.y * 64 + oneOf(floor(round_), times)), layer + 1);

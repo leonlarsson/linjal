@@ -240,6 +240,7 @@ Whatever moves goes by `turn`, which is 0 at both ends of the loop, and at an am
 What's smooth but takes many looks is drawn into a small picture first (`small`): what melts away in Focus, and all of Rays.
 Light that's added takes its color from the gradient's own (`toneAt()`), so it's never gray where it fades.
 What falls does so as fast in a long loop as in a short one: a shader has how long the loop is (`lasts`), and fits a whole number of falls into it.
+Each kind of rain has a `speed` of its own on top of that, the same one all round a loop of several (`atOneSpeed()`), so it can go faster than the gradient behind it.
 
 The three kinds of rain: Rain is on a fogged window, Downpour is in the air before the picture, and Puddle is the picture seen in water.
 In Rain all drops at a place are added up by how far inside each it is, so those that touch run into one.

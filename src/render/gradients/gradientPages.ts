@@ -1,7 +1,13 @@
 import { bendSteps } from "#/doc/gradients/gradientBends";
 import { DAY, skyFor } from "#/doc/gradients/gradientDay";
 import { isLit } from "#/doc/gradients/gradientGaze";
-import { allInLoop, gradientBetween, swaysOf, zooms } from "#/doc/gradients/gradientLoop";
+import {
+	allInLoop,
+	atOneSpeed,
+	gradientBetween,
+	swaysOf,
+	zooms,
+} from "#/doc/gradients/gradientLoop";
 import { rampOf } from "#/doc/gradients/gradientRamp";
 import { areSameRibbons, MOST_PLACES, ribbonPlaces } from "#/doc/gradients/gradientRibbons";
 import type {
@@ -120,7 +126,7 @@ export interface IWebOptions {
 
 /** A gradient as a canvas and a script that plays it there, to paste into any page. */
 export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptions) => {
-	const all = allInLoop(gradient);
+	const all = atOneSpeed(allInLoop(gradient));
 	const shapes = [
 		...new Set(
 			all.flatMap(({ shape, moreShapes }) => [shape, ...moreShapes.map((one) => one.shape)]),

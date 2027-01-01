@@ -1,12 +1,15 @@
 import { gradientEffectOf } from "#/doc/gradients/gradientEffects";
 import type { TGradientEffect } from "#/doc/gradients/gradientSchema";
-import { withEffect, withoutEffect } from "#/editor/gradients/effects";
+import { withEffect, withEffectSpeed, withoutEffect } from "#/editor/gradients/effects";
 
 import { Button, SegmentedField, SliderField } from "../../kit";
 
 import type { IGradientShelfProps } from "./shelves";
 
 import styles from "./Shelves.module.css";
+
+/** What the speed of an effect can be, beside the gradient's. */
+const SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4];
 
 interface IEffectSettingsProps extends IGradientShelfProps {
 	effect: TGradientEffect;
@@ -87,6 +90,19 @@ export const EffectSettings = ({ gradient, effect, onChange }: IEffectSettingsPr
 					max={100}
 					step={1}
 					onChange={(trait) => change({ trait: trait / 100 })}
+				/>
+			)}
+
+			{about.hasSpeed && (
+				<SliderField
+					label="Speed"
+					value={effect.speed}
+					min={SPEEDS[0]}
+					max={SPEEDS[SPEEDS.length - 1]}
+					step={0.25}
+					stops={SPEEDS}
+					suffix="×"
+					onChange={(speed) => onChange(withEffectSpeed(gradient, effect.kind, speed))}
 				/>
 			)}
 		</fieldset>
