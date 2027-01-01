@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { contrastOf, lightnessOf } from "#/lib/color";
 
+import { PatternSettingsSchema } from "../patternSchema";
+
 import { metroDrawn } from "./metro";
 import { metroInks, metroLineColors } from "./metroColors";
 import { metroLayoutFor } from "./metroLayout";
@@ -206,4 +208,33 @@ describe("a Metro drawn", () => {
 		expect(names.slice(firstGap).some((name) => name.startsWith("Over"))).toBe(true);
 		expect(names.slice(firstGap).some((name) => name.startsWith("Line"))).toBe(false);
 	});
+});
+
+it.each(["red", "#f00", "no color", ""])(
+	"draws a line of one's own in the color %j of a link",
+	(color) => {
+		const { metro } = PatternSettingsSchema.parse({
+			kind: "metro",
+			metro: {
+				dealsHubs: false,
+				hubs: [
+					{ id: "a", x: 0.2, y: 0.5 },
+					{ id: "b", x: 0.8, y: 0.5 },
+				],
+				lines: [{ id: "own", hubIds: ["a", "b"], color, style: "striped" }],
+			},
+		});
+		expect(metro.lines[0].color).toMatch(/^#[0-9a-f]{6}$/);
+		expect(() => metroDrawn(optionsOf(metro))).not.toThrow();
+	},
+);
+
+it("takes no list with two of one id, or an id that no keyframe could name", () => {
+	const isTaken = (own: object) => MetroSchema.safeParse(own).success;
+
+	for (const list of ["hubs", "lines", "rivers"]) {
+		expect(isTaken({ [list]: [{ id: "a" }, { id: "b" }] }), list).toBe(true);
+		expect(isTaken({ [list]: [{ id: "a" }, { id: "a" }] }), list).toBe(false);
+		expect(isTaken({ [list]: [{ id: "a.b" }] }), list).toBe(false);
+	}
 });

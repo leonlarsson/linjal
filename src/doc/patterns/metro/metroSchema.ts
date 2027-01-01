@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { hasOwnIds, ItemIdSchema, OWN_IDS, PatternColorSchema } from "#/doc/schema/values";
+
 import type { TBox } from "../kinds/kindTypes";
 
 export const METRO_STYLES = [
@@ -36,7 +38,7 @@ export const MOST_ACROSS = 1.4;
 
 /** A place on a Metro where lines meet. */
 export const MetroHubSchema = z.object({
-	id: z.string(),
+	id: ItemIdSchema,
 	/** Where it is, as shares of the picture. */
 	x: z.number().min(-1).max(2).default(0.5),
 	y: z.number().min(-1).max(2).default(0.5),
@@ -46,11 +48,11 @@ export const MetroHubSchema = z.object({
 
 /** A line someone made, through the hubs it names. */
 export const MetroLineSchema = z.object({
-	id: z.string(),
+	id: ItemIdSchema,
 	hubIds: z.array(z.string()).max(MOST_METRO_HUBS).default([]),
 	isLoop: z.boolean().default(false),
 	/** What it's drawn in and how; null and auto for what its place gives it. */
-	color: z.string().nullable().default(null),
+	color: PatternColorSchema.nullable().default(null),
 	style: z
 		.enum(["auto", ...METRO_LINE_STYLES])
 		.default("auto")
@@ -60,7 +62,7 @@ export const MetroLineSchema = z.object({
 
 /** A river under the lines of a Metro. */
 export const MetroRiverSchema = z.object({
-	id: z.string(),
+	id: ItemIdSchema,
 	/** A place it goes through, as shares of the picture, and which way it runs there. */
 	x: z.number().min(-1).max(2).default(0.5),
 	y: z.number().min(-1).max(2).default(0.5),
@@ -114,7 +116,7 @@ export const MetroSchema = z.object({
 	/** How far lines side by side fan open between interchanges. */
 	unravel: z.number().min(0).max(1).default(0),
 	relief: z.number().min(0).max(1).default(0),
-	rivers: z.array(MetroRiverSchema).max(MOST_METRO_RIVERS).default([]),
+	rivers: z.array(MetroRiverSchema).max(MOST_METRO_RIVERS).refine(hasOwnIds, OWN_IDS).default([]),
 	riverStrength: z.number().min(0).max(1).default(0.24),
 	zoneCount: z.number().int().min(0).max(8).default(0),
 	/** How many stops wide a zone is round the one inside it, on the whole. */
@@ -126,8 +128,8 @@ export const MetroSchema = z.object({
 	zoneStrength: z.number().min(0).max(1).default(0.04),
 	/** Whether the hubs are laid out by the style, until one is moved by hand. */
 	dealsHubs: z.boolean().default(true),
-	hubs: z.array(MetroHubSchema).max(MOST_METRO_HUBS).default([]),
-	lines: z.array(MetroLineSchema).max(MOST_METRO_LINES).default([]),
+	hubs: z.array(MetroHubSchema).max(MOST_METRO_HUBS).refine(hasOwnIds, OWN_IDS).default([]),
+	lines: z.array(MetroLineSchema).max(MOST_METRO_LINES).refine(hasOwnIds, OWN_IDS).default([]),
 });
 
 export type TMetroHub = z.output<typeof MetroHubSchema>;
