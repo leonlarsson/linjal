@@ -1066,3 +1066,34 @@ test("a trail is the same at rest as when it was played up to that moment", asyn
 	expect(apart.without).toBeGreaterThan(3);
 	expect(apart.played).toBeLessThan(1);
 });
+
+test("whatever falls or runs over a gradient is back where it was as its loop ends", async ({
+	page,
+}) => {
+	await page.goto("/robots.txt");
+	const apart = await page.evaluate(async () => {
+		const { createGradientEngine } = await import("/src/render/gradients/engine.ts" as string);
+		const { OVER_KINDS } = await import("/src/render/gradients/over/index.ts" as string);
+		const { READY_GRADIENTS } = await import("/src/editor/gradients/readyGradients.ts" as string);
+		const { withEffect } = await import("/src/editor/gradients/effects.ts" as string);
+		const [width, height] = [160, 100];
+		const ready = { ...READY_GRADIENTS[0].gradient, ribbons: [], grain: 0, loopSeconds: 7 };
+		const engine = createGradientEngine(document.createElement("canvas"));
+		const canvas = Object.assign(document.createElement("canvas"), { width, height });
+		const context = canvas.getContext("2d", { willReadFrequently: true });
+
+		return (OVER_KINDS as string[]).map((kind) => {
+			const gradient = withEffect(ready, kind, { amount: 0.7 });
+			const [start, end] = [0.00001, 0.99999].map((time) => {
+				engine.draw(gradient, { width, height, time, looks: 1, waits: true });
+				context?.drawImage(engine.canvas, 0, 0);
+
+				return Array.from(context?.getImageData(0, 0, width, height).data ?? []);
+			});
+			const sum = start.reduce((all, value, i) => all + Math.abs(value - end[i]), 0);
+
+			return { kind, by: sum / start.length };
+		});
+	});
+	expect(apart.filter(({ by }) => by > 0.2)).toEqual([]);
+});

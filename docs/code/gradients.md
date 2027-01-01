@@ -227,7 +227,7 @@ Lamps are in the picture's own units and stay where they are as the gradient und
 As it plays they swing to both sides, every other one the other way, and are back where they began at the loop's start.
 On the way from one gradient of a loop to the next, each goes to where the next one has it, and with a song they flare up on the beat.
 
-### Focus, Rain, Stray light and Rays
+### Focus, Rain, Downpour, Puddle, Stray light and Rays
 
 Where: `render/gradients/over/`, `render/gradients/playPageOvers.ts`, `editor/gradients/effectPlaces.ts`, `ui/gradients/stage/PlacedMarks.tsx`.
 
@@ -239,6 +239,10 @@ A shader gets its amount, size and angle as every effect does, and besides that 
 Whatever moves goes by `turn`, which is 0 at both ends of the loop, and at an amount of 0 it must leave the picture as it was.
 What's smooth but takes many looks is drawn into a small picture first (`small`): what melts away in Focus, and all of Rays.
 Light that's added takes its color from the gradient's own (`toneAt()`), so it's never gray where it fades.
+What falls does so as fast in a long loop as in a short one: a shader has how long the loop is (`lasts`), and fits a whole number of falls into it.
+
+The three kinds of rain: Rain is on a fogged window, Downpour is in the air before the picture, and Puddle is the picture seen in water.
+In Rain all drops at a place are added up by how far inside each it is, so those that touch run into one.
 
 Places are in the picture's own units, and are moved over it by hand and by the keyboard, as lamps are.
 In a loop they go to where the next gradient has them.

@@ -176,6 +176,8 @@ export const GRADIENT_EFFECTS = [
 	"rain",
 	"strayLight",
 	"rays",
+	"downpour",
+	"puddle",
 ] as const;
 
 export type TGradientEffectKind = (typeof GRADIENT_EFFECTS)[number];

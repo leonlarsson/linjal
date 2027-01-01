@@ -1,6 +1,8 @@
 import type { TGradient, TGradientEffectKind } from "#/doc/gradients/gradientSchema";
 
+import { DOWNPOUR } from "./downpourShader";
 import { FOCUS, FOCUS_SMALL } from "./focusShader";
+import { PUDDLE } from "./puddleShader";
 import { RAIN } from "./rainShader";
 import { RAYS, RAYS_SMALL } from "./raysShader";
 import { STRAY_LIGHT } from "./strayLightShader";
@@ -18,7 +20,9 @@ interface IOver {
  */
 export const OVERS = {
 	rays: { whole: RAYS, small: RAYS_SMALL },
+	puddle: { whole: PUDDLE },
 	focus: { whole: FOCUS, small: FOCUS_SMALL },
+	downpour: { whole: DOWNPOUR },
 	rain: { whole: RAIN },
 	strayLight: { whole: STRAY_LIGHT },
 } satisfies Partial<Record<TGradientEffectKind, IOver>>;
