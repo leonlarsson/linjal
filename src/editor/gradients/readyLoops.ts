@@ -1,7 +1,7 @@
 import { loopThrough } from "./loop";
 import { type IReadyGradient, READY_GRADIENTS } from "./readyGradients";
 
-interface IReadyLoop extends IReadyGradient {
+export interface IReadyLoop extends IReadyGradient {
 	/** The ready-made gradients it goes through, by their ids. */
 	through: string[];
 }

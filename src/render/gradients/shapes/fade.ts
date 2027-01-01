@@ -2,6 +2,9 @@
 export const FADE = `
 vec3 shape(vec2 p) {
 	vec2 w = p + folds * 0.7 * noise2(p * vec2(0.42, 0.36), 71);
+	// A swell goes through it also where it has no folds to move.
+	float along = w.x * 1.5 + 6.28318 * chance(1, 75);
+	w.y += sway * (0.55 - 0.25 * folds) * (sin(turn + along) - sin(along));
 	float y = 0.5 + 0.4 * w.y + folds * 0.16 * noise(w * vec2(0.6, 0.4), 73);
 	y += 0.09 * detail * noise(w * vec2(0.9, 2.2), 74);
 	y = mix(smoothstep(0.02, 0.98, y), y, softness);

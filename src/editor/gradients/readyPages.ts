@@ -1,22 +1,53 @@
 import { gradientShapeOf } from "#/doc/gradients/gradientShapes";
 import { labOf } from "#/lib/color";
 import { colorWordsOf } from "#/lib/colorWords";
+import type { IPreviewImage } from "#/lib/head";
 import { listed } from "#/lib/words";
 
 import { lookOf } from "./readyFound";
-import { type IReadyGradient, READY_GRADIENTS, SMOOTH_GRADIENTS } from "./readyGradients";
+import { type IReadyGradient, READY_GRADIENTS } from "./readyGradients";
+import { type IReadyLoop, READY_LOOPS } from "./readyLoops";
 
-/* Every ready-made gradient has an address, `/gradients/examples/<id>`, which shows it to be looked at. */
+/* Every ready-made gradient and loop has an address, `/gradients/<id>`, which shows it to be looked at. */
 
 const MOST_COLORS_SAID = 4;
 
-export const readyOf = (id: string) => READY_GRADIENTS.find((one) => one.id === id.toLowerCase());
+/** One of either: a loop says which gradients it goes through. */
+export type TReady = IReadyGradient & Partial<Pick<IReadyLoop, "through">>;
 
-export const addressOfReady = ({ id }: Pick<IReadyGradient, "id">) => `/gradients/examples/${id}`;
+const gradientOf = (id: string) => READY_GRADIENTS.find((one) => one.id === id);
+
+export const readyOf = (id: string): TReady | undefined => {
+	const wanted = id.toLowerCase();
+
+	return gradientOf(wanted) ?? READY_LOOPS.find((one) => one.id === wanted);
+};
+
+/** The gradients a loop goes through. */
+export const gradientsIn = ({ through = [] }: TReady) =>
+	through.flatMap((id) => gradientOf(id) ?? []);
+
+export const addressOfReady = ({ id }: Pick<IReadyGradient, "id">) => `/gradients/${id}`;
+
+interface IWordsOfPage {
+	title: string;
+	description: string;
+	image: IPreviewImage;
+}
 
 /** What a page of one says of itself where a link to it is shown. */
-export const wordsOfReadyPage = (ready: IReadyGradient) => {
+export const wordsOfReadyPage = (ready: TReady): IWordsOfPage => {
 	const { name, gradient } = ready;
+	const within = gradientsIn(ready);
+
+	if (within.length > 0) {
+		return {
+			title: `${name}, a free gradient loop`,
+			description: `A loop through ${listed(within.map((one) => one.name))}. Save it in any size as video or GIF for a wallpaper or a background, or make your own from it.`,
+			image: wordsOfReadyPage(within[0]).image,
+		};
+	}
+
 	const colors = listed(
 		colorWordsOf(gradient.colors.map(({ color }) => color)).slice(0, MOST_COLORS_SAID),
 	);
@@ -34,13 +65,12 @@ export const wordsOfReadyPage = (ready: IReadyGradient) => {
 	};
 };
 
-/** The ones before and after one, going round: of those it was found among, or else of all. */
-export const readyBeside = (ready: IReadyGradient, among: IReadyGradient[]) => {
+/** The ones before and after one, going round: of those it was found among, or else of its kind. */
+export const readyBeside = (ready: TReady, among: TReady[]) => {
+	const ofItsKind: TReady[] = ready.through ? READY_LOOPS : READY_GRADIENTS;
 	const all = among.includes(ready)
 		? among
-		: ready.isExtra
-			? READY_GRADIENTS.filter(({ isExtra }) => isExtra)
-			: SMOOTH_GRADIENTS;
+		: ofItsKind.filter(({ isExtra }) => isExtra === ready.isExtra);
 	const at = all.indexOf(ready);
 
 	return { previous: all[(at + all.length - 1) % all.length], next: all[(at + 1) % all.length] };

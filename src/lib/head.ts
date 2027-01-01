@@ -218,8 +218,6 @@ export const GRADIENTS_PREVIEW_IMAGE: IPreviewImage = {
 
 const GRADIENTS_CRUMB: ICrumb = { name: "Gradients", path: "/gradients" };
 
-const GRADIENT_EXAMPLES_CRUMB: ICrumb = { name: "Examples", path: "/gradients/examples" };
-
 /** What the gradients' start page says of itself, given how many shapes there are. */
 export const gradientsHead = (shapeCount: number) =>
 	gradientPageHead({
@@ -236,15 +234,15 @@ export const gradientExamplesHead = () =>
 		description:
 			"Gradients to start from, by look and color: cloth, liquid metal, glass, northern lights and more. Pick one, pull it into shape and save it as PNG, video or GIF. Free, in the browser.",
 		path: "/gradients/examples",
-		crumbs: [GRADIENTS_CRUMB, GRADIENT_EXAMPLES_CRUMB],
+		crumbs: [GRADIENTS_CRUMB, { name: "Examples", path: "/gradients/examples" }],
 		image: GRADIENTS_PREVIEW_IMAGE,
 	});
 
-/** What the page of one ready-made gradient says of itself. */
+/** What the page of one ready-made gradient or loop says of itself. */
 export const gradientExampleHead = ({ name, ...said }: IPageHead & { name: string }) =>
 	gradientPageHead({
 		...said,
-		crumbs: [GRADIENTS_CRUMB, GRADIENT_EXAMPLES_CRUMB, { name, path: said.path }],
+		crumbs: [GRADIENTS_CRUMB, { name, path: said.path }],
 	});
 
 export const gradientEditorHead = () =>
