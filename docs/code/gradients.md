@@ -508,4 +508,5 @@ Where: `ui/gradients/export/`, `render/gradients/gradientFiles.ts`, `render/grad
   The last of them gives way to the gradient itself, which plays for the end of the film.
 - **Web page:** one file with the shaders in it that plays the gradient (`playPage.ts`, with what it needs of the rest in `playPageParts.ts`), or the same as code to paste into a page of one's own (`gradientCode()`).
   Whoever looks at it stirs it with the cursor, if that's chosen, and it settles again.
+  Scrolling over it can size all of it or the stir; it does nothing unless chosen, since a page around it may scroll.
   It isn't drawn while it's out of sight, and stands still for those who asked for less motion.

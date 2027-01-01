@@ -38,6 +38,8 @@ export interface IPlayedGradient {
 	zoom: number;
 	/** How far a visitor's cursor stirs it, in the picture's own units; 0 for not at all. */
 	stirReach: number;
+	/** What a visitor's scrolling makes larger or smaller. */
+	scrolls: "picture" | "stir" | null;
 	shapes: string[];
 	finish: string;
 	side: number;
@@ -260,7 +262,7 @@ export const playPage = (
 
 	const hands = handsOf(
 		canvas,
-		{ looks: near !== null, reach: played.stirReach },
+		{ looks: near !== null, reach: played.stirReach, scrolls: played.scrolls },
 		tiltedTo,
 		signal,
 	);
@@ -348,6 +350,12 @@ export const playPage = (
 		whole: { by: 2, values: [w, h] },
 		unit: { by: 1, values: [Math.sqrt(w * h) / 2.6] },
 	});
+	/** How many times as large as it was made a visitor has it, and that as the shaders are told. */
+	let sized = 1;
+	const sizedOf = (w: number, h: number): TUniforms => ({
+		whole: { by: 2, values: [w, h] },
+		unit: { by: 1, values: [(Math.sqrt(w * h) / 2.6) * sized] },
+	});
 	const ownSteps = all.map(({ steps }) => new Float32Array(steps));
 	/** Whether the same was done to one and the next, which then stays as it is. */
 	const goesOnAlike = ownSteps.map(
@@ -405,7 +413,7 @@ export const playPage = (
 		gl.viewport(0, 0, wide, high);
 		use(bend);
 		tell(bend, {
-			...sizeOf(wide, high),
+			...sizedOf(wide, high),
 			steps: { by: "whole", values: [3] },
 			stepCount: { by: "whole", values: [count] },
 		});
@@ -436,6 +444,13 @@ export const playPage = (
 			between(value, calm.matches ? 0 : hands.gaze()[i], 1 - Math.exp((last - now) / 130)),
 		);
 		const passed = now - last;
+		const before = sized;
+		sized = hands.sizeAt(now);
+
+		if (sized !== before) {
+			bentFor = null;
+		}
+
 		last = now;
 
 		if (pace > 21 && fineness > 0.4) {
@@ -569,11 +584,11 @@ export const playPage = (
 			};
 			gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, into, 0);
 			use(shape);
-			tell(shape, { ...toldNow, ...sizeOf(wide, high) });
+			tell(shape, { ...toldNow, ...sizedOf(wide, high) });
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 
 			if (one.second) {
-				meetings?.meet(one.second, toldNow, sizeOf(wide, high), textures[unit]);
+				meetings?.meet(one.second, toldNow, sizedOf(wide, high), textures[unit]);
 			}
 
 			if (played.blurs) {
@@ -637,7 +652,12 @@ export const playPage = (
 		const isLaid = ribbons?.lay(
 			{ all, shown, time: present, steps: stepsAt(present, which, far, now) },
 			{ scene: textures[2], under: textures[3], size: [wide, high] },
-			{ ...told, arrived, turn: { by: 1, values: [present * Math.PI * 2] }, ...sizeOf(wide, high) },
+			{
+				...told,
+				arrived,
+				turn: { by: 1, values: [present * Math.PI * 2] },
+				...sizedOf(wide, high),
+			},
 		);
 
 		if (isLaid) {

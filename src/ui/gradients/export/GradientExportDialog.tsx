@@ -72,6 +72,12 @@ const CURSORS = [
 	{ value: "nothing", label: "Does nothing" },
 ] as const;
 
+const SCROLLS = [
+	{ value: "nothing", label: "Does nothing" },
+	{ value: "picture", label: "Sizes the gradient" },
+	{ value: "stir", label: "Sizes the stir" },
+] as const;
+
 /** What was last chosen for each format. */
 interface IGradientExportChoices {
 	format: TGradientFormat;
@@ -90,7 +96,10 @@ interface IGradientExportChoices {
 		songPart: TSongPart;
 	};
 	gif: { size: string; quality: TFileQuality; rate: number };
-	page: { cursor: (typeof CURSORS)[number]["value"] };
+	page: {
+		cursor: (typeof CURSORS)[number]["value"];
+		scroll: (typeof SCROLLS)[number]["value"];
+	};
 	/** What a video or a GIF shows, and how long a time lapse is, in seconds. */
 	film: { shows: "loop" | "lapse"; seconds: number };
 }
@@ -101,7 +110,7 @@ export const FIRST_CHOICES: IGradientExportChoices = {
 	set: { sizes: SET_SIZES.map(({ value }) => value) },
 	video: { size: "1920", quality: "highest", rate: 60, loops: 1, songPart: "whole" },
 	gif: { size: "480", quality: "highest", rate: 20 },
-	page: { cursor: "stirs" },
+	page: { cursor: "stirs", scroll: "nothing" },
 	film: { shows: "loop", seconds: 12 },
 };
 
@@ -166,7 +175,10 @@ export const GradientExportDialog = ({
 	onClose,
 }: IGradientExportDialogProps) => {
 	const { format, picture, set, video, gif, page, film } = choices;
-	const webOptions = { isStirred: page.cursor === "stirs" };
+	const isStirred = page.cursor === "stirs";
+	// What sizes the stir has nothing to size without one.
+	const scroll = page.scroll === "stir" && !isStirred ? "nothing" : page.scroll;
+	const webOptions = { isStirred, scrolls: scroll === "nothing" ? null : scroll };
 	const loopSeconds = playedSecondsOf(gradient);
 	const pictures = pictureSizes(gradient);
 	const videos = movingSizes("video", gradient);
@@ -464,12 +476,29 @@ export const GradientExportDialog = ({
 							)}
 
 							{format === "page" && (
-								<SelectField
-									label="Cursor"
-									value={page.cursor}
-									options={[...CURSORS]}
-									onChange={(cursor) => onChoose({ ...choices, page: { cursor } })}
-								/>
+								<>
+									<SelectField
+										label="Cursor"
+										value={page.cursor}
+										options={[...CURSORS]}
+										onChange={(cursor) => onChoose({ ...choices, page: { ...page, cursor } })}
+									/>
+
+									<SelectField
+										label="Scrolling"
+										value={scroll}
+										options={SCROLLS.map(({ value, label }) => {
+											const isMissing = value === "stir" && !isStirred;
+
+											return {
+												value,
+												label: isMissing ? `${label}, if the cursor stirs` : label,
+												disabled: isMissing,
+											};
+										})}
+										onChange={(next) => onChoose({ ...choices, page: { ...page, scroll: next } })}
+									/>
+								</>
 							)}
 						</ExportFields>
 					</div>

@@ -125,10 +125,12 @@ const VISITOR_REACH = 0.36;
 export interface IWebOptions {
 	/** Whether the cursor of whoever looks at it stirs it. */
 	isStirred: boolean;
+	/** What scrolling over it makes larger or smaller: all of it, or how far the cursor stirs. */
+	scrolls: "picture" | "stir" | null;
 }
 
 /** A gradient as a canvas and a script that plays it there, to paste into any page. */
-export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptions) => {
+export const gradientCode = async (gradient: TGradient, { isStirred, scrolls }: IWebOptions) => {
 	const all = atOneSpeed(allInLoop(gradient));
 	const shapes = [
 		...new Set(
@@ -153,6 +155,7 @@ export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptio
 		rewind: gradient.rewind,
 		zoom: zooms(gradient) ? gradient.zoom : 0,
 		stirReach: isStirred ? VISITOR_REACH : 0,
+		scrolls: scrolls === "stir" && !isStirred ? null : scrolls,
 		shapes: shapes.map(shaderOf),
 		finish: finishOf(parts),
 		side: LATTICE_SIDE,
