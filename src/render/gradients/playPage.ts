@@ -46,6 +46,8 @@ export interface IPlayedGradient {
 	sways: number;
 	/** How fast each one of it moves. */
 	speeds: number[];
+	/** How long each one of it has, beside the others. */
+	stays: number[];
 	/** Whether the picture is needed blurred. */
 	blurs: boolean;
 	/** What works out how near each part is, for one with depth. */
@@ -489,7 +491,7 @@ export const playPage = (
 		}
 
 		const present = calm.matches ? 0 : (now / 1000 / played.loopSeconds) % 1;
-		const shown = alongOf(present, all.length);
+		const shown = alongOf(present, played.stays);
 		const finishTold = toldOf(shown.which, shown.by, "finish");
 		const trail = gather ? trailOf(finishTold.trails.values[0]) : 0;
 
@@ -500,8 +502,8 @@ export const playPage = (
 		// A still one has its trail made of earlier moments, one after another.
 		const isPast = trail > 0 && calm.matches && gathered > 0;
 		const time = isPast ? (((present - backOf(gathered, trail)) % 1) + 1) % 1 : present;
-		const turn = swayedOf(time, played.speeds, played.sways) * Math.PI * 2;
-		const { which, by: far } = alongOf(time, all.length);
+		const turn = swayedOf(time, played.speeds, played.sways, played.stays) * Math.PI * 2;
+		const { which, by: far } = alongOf(time, played.stays);
 		const next = (which + 1) % all.length;
 		drawBent(stepsAt(time, which, far, now), width, height);
 		setRamp(which, far);

@@ -480,7 +480,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 												setIsPlaying(false);
 												goOnFrom({ ...now, picture });
 											}}
-											onSpeed={setPicture}
+											onMotion={setPicture}
 											isPlaying={isPlaying}
 											timeNow={timeNow}
 											onVary={() => {

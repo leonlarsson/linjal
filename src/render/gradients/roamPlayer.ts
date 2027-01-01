@@ -154,7 +154,8 @@ export const createRoamPlayer = (
 	/** Both as a loop of two, which is how one becomes the other. */
 	const both = (to: IShown): TGradient => ({
 		...lookedAt(now),
-		others: [{ id: "next", ...ownLookOf(lookedAt(to)) }],
+		stay: 1,
+		others: [{ id: "next", ...ownLookOf(lookedAt(to)), stay: 1 }],
 	});
 	const isReady = () => tried === 2;
 	const isHearing = () => heard?.beat !== undefined;

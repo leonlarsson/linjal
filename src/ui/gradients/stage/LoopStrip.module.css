@@ -36,35 +36,61 @@
 	flex: none;
 }
 
-/* One of them, with how fast it moves under it. */
-.one {
+/* One of them: its picture, and under it its time and how fast it moves. */
+.card {
 	--bar-control-height: 22px;
 	--bar-control-font: var(--text-label);
+	--bar-control-side: 2px;
 
 	position: relative;
-	display: grid;
-	justify-items: center;
-	gap: 4px;
+	box-sizing: border-box;
+	width: 80px;
+	padding: 4px 4px 2px;
+	border-radius: var(--radius-sm);
+	background: var(--surface-raised);
+	font-variant-numeric: tabular-nums;
+}
+
+.row[data-moving] {
+	cursor: grabbing;
+}
+
+.row[data-moving] .card {
+	transition: transform 120ms ease-out;
+}
+
+.row[data-moving] .card[data-dragged] {
+	z-index: 2;
+	outline: 1px solid var(--text-muted);
+	transition: none;
 }
 
 /* The one there is to see as it plays, which needn't be the one in hand. */
-.one[data-shown]::before {
+.card[data-shown]::before {
 	position: absolute;
 	z-index: 1;
-	top: 29px;
-	left: calc(50% - 24px);
-	width: 48px;
+	top: 39px;
+	left: calc(50% - 28px);
+	width: 56px;
 	height: 3px;
 	border-radius: var(--radius-pill);
 	outline: 1px solid rgb(0 0 0 / 0.5);
 	background: #fff;
 	content: "";
+	pointer-events: none;
+}
+
+.tile {
+	display: grid;
+	margin-bottom: 2px;
+	user-select: none;
+	-webkit-touch-callout: none;
 }
 
 .picture {
 	display: block;
-	width: 56px;
-	height: 36px;
+	width: 72px;
+	height: 42px;
 	border-radius: inherit;
 	overflow: hidden;
 }
@@ -76,7 +102,7 @@
 		top: 12px;
 	}
 
-	.one {
+	.card {
 		--bar-control-height: 30px;
 	}
 }

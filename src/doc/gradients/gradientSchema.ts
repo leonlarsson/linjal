@@ -270,6 +270,8 @@ export type TSecondShape = z.output<typeof SecondShapeSchema>;
 const LOOK = {
 	/** How fast it moves. One by itself plays that much sooner; in a loop each has its own, and as long as before. */
 	speed: SpeedSchema.default(1),
+	/** How long it has in a loop, beside the others there: at 2 twice as long as one at 1. */
+	stay: z.number().min(0.001).max(1000).default(1),
 	shape: z.enum(GRADIENT_SHAPES).default("drape"),
 	seed: z.number().int().min(0).max(1e9).default(1),
 	colors: z.array(GradientColorSchema).min(2).max(MOST_COLORS).refine(hasOwnIds, OWN_IDS),

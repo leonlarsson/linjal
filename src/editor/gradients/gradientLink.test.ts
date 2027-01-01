@@ -219,7 +219,7 @@ describe("links to gradients", () => {
 		expect(moreShapes).toEqual([]);
 		expect([GRADIENT_LINK_VERSION, hashOf(unsaid), hashOf(patterns)]).toEqual([
 			1,
-			"91282664ade6",
+			"bb1a601d16e7",
 			"94153419af2c",
 		]);
 	});

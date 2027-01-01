@@ -86,5 +86,5 @@ export const changedBetweenGradients = (from: TGradient, to: TGradient) => {
 /** Whether all that differs is how it moves, which there's only to see as it plays. */
 export const isOnlyMotion = (from: TGradient, to: TGradient) =>
 	changedBetweenGradients(from, to).every((name) =>
-		["gradient.loopSeconds", "gradient.speed", "gradient.sway"].includes(name),
+		["gradient.loopSeconds", "gradient.speed", "gradient.stay", "gradient.sway"].includes(name),
 	);

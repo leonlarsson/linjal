@@ -1,20 +1,27 @@
 import { useEffect, useRef } from "react";
 
 import type { TGradient } from "#/doc/gradients/gradientSchema";
+import { announce } from "#/editor/asking/announce";
 import {
 	isLoopFull,
+	mostSecondsAt,
 	rowOf,
+	secondsIn,
 	withAnother,
 	withInHand,
+	withMovedTo,
 	withoutInHand,
+	withSecondsAt,
 	withSpeedAt,
 } from "#/editor/gradients/loop";
 import { nameOfGradient } from "#/editor/gradients/readyGradients";
+import { clamp } from "#/lib/math";
 
-import { Button, IconButton, PictureTile, useKeepsFocus } from "../../kit";
-import { SpeedMenu } from "../../timeline/SpeedMenu";
+import { Button, IconButton, PictureTile, useArrows, useKeepsFocus } from "../../kit";
 import { SmallGradient } from "../SmallGradient";
 
+import { MotionInLoop } from "./MotionInLoop";
+import { useCardDrag } from "./useCardDrag";
 import { useShownInLoop } from "./useShownInLoop";
 
 import styles from "./LoopStrip.module.css";
@@ -24,8 +31,8 @@ interface ILoopStripProps {
 	onChange: (gradient: TGradient) => void;
 	/** Another of them taken in hand, which changes nothing in the picture. */
 	onTurn: (gradient: TGradient) => void;
-	/** The same loop with one of it faster or slower, which there's only to see as it plays. */
-	onSpeed: (gradient: TGradient) => void;
+	/** The same loop with one of it faster, there for longer or at another place, only to see as it plays. */
+	onMotion: (gradient: TGradient) => void;
 	isPlaying: boolean;
 	/** How far round the loop it is. */
 	timeNow: () => number | undefined;
@@ -38,7 +45,7 @@ export const LoopStrip = ({
 	gradient,
 	onChange,
 	onTurn,
-	onSpeed,
+	onMotion,
 	isPlaying,
 	timeNow,
 	onVary,
@@ -48,10 +55,28 @@ export const LoopStrip = ({
 	const bar = useRef<HTMLDivElement>(null);
 	useKeepsFocus(bar, "button");
 	const row = rowOf(gradient);
+	const seconds = secondsIn(gradient);
 	useEffect(() => {
 		// On a phone there's no room for all of them.
 		strip.current?.children[gradient.place]?.scrollIntoView({ block: "nearest" });
 	}, [gradient.place, row.length]);
+	const move = (from: number, to: number) => onMotion(withMovedTo(gradient, from, to));
+	const { dragged, styleOf, onPointerDown, onClickCapture } = useCardDrag(strip, move);
+	const tiles = () => [...(strip.current?.querySelectorAll("[data-tile] button") ?? [])];
+	useArrows(strip, {
+		name: "Move in the loop",
+		isMeant: (focused) => tiles().includes(focused),
+		onMove: (dx) => {
+			const from = tiles().indexOf(document.activeElement as Element);
+			const to = clamp(from + dx, 0, row.length - 1);
+
+			if (to !== from) {
+				move(from, to);
+				announce(`Moved to ${to + 1} of ${row.length}`);
+				requestAnimationFrame(() => (tiles()[to] as HTMLElement).focus());
+			}
+		},
+	});
 	const isFull = isLoopFull(gradient);
 	const add = () => onChange(withAnother(gradient));
 
@@ -71,34 +96,54 @@ export const LoopStrip = ({
 
 	return (
 		<div ref={bar} className={styles.strip} role="toolbar" aria-label="Loop">
-			<div ref={strip} className={styles.row}>
-				{row.map((one, place) => (
-					<div
-						// biome-ignore lint/suspicious/noArrayIndexKey: its place is all that's its own.
-						key={place}
-						className={styles.one}
-						data-shown={place === shown || undefined}
-					>
-						<PictureTile
-							hidesName
-							name={nameOfGradient(one)}
-							label={`${place + 1}: ${nameOfGradient(one)}`}
-							isPicked={place === gradient.place}
-							onPick={() => onTurn(withInHand(gradient, place))}
-						>
-							<span className={styles.picture}>
-								<SmallGradient gradient={one} width={112} height={72} />
-							</span>
-						</PictureTile>
+			<div
+				ref={strip}
+				className={styles.row}
+				data-moving={dragged !== null || undefined}
+				onClickCapture={onClickCapture}
+			>
+				{row.map((one, place) => {
+					const name = `${place + 1}: ${nameOfGradient(one)}`;
 
-						<SpeedMenu
-							speed={one.speed}
-							label={`Speed of ${place + 1}: ${nameOfGradient(one)}`}
-							side="bottom"
-							onChange={(speed) => onSpeed(withSpeedAt(gradient, place, speed))}
-						/>
-					</div>
-				))}
+					return (
+						<div
+							// biome-ignore lint/suspicious/noArrayIndexKey: its place is all that's its own.
+							key={place}
+							className={styles.card}
+							data-shown={place === shown || undefined}
+							data-dragged={place === dragged || undefined}
+							style={styleOf(place)}
+						>
+							<div
+								className={styles.tile}
+								data-tile=""
+								onPointerDown={(event) => onPointerDown(event, place)}
+							>
+								<PictureTile
+									hidesName
+									name={nameOfGradient(one)}
+									about="Drag to reorder"
+									label={name}
+									isPicked={place === gradient.place}
+									onPick={() => onTurn(withInHand(gradient, place))}
+								>
+									<span className={styles.picture}>
+										<SmallGradient gradient={one} width={144} height={84} />
+									</span>
+								</PictureTile>
+							</div>
+
+							<MotionInLoop
+								seconds={seconds[place]}
+								most={mostSecondsAt(gradient, place)}
+								speed={one.speed}
+								name={name}
+								onSeconds={(wanted) => onMotion(withSecondsAt(gradient, place, wanted))}
+								onSpeed={(speed) => onMotion(withSpeedAt(gradient, place, speed))}
+							/>
+						</div>
+					);
+				})}
 			</div>
 
 			<IconButton

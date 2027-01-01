@@ -374,7 +374,7 @@ test("a loop goes through several gradients, and any of them can be taken in han
 	await page.getByRole("button", { name: "Add to loop" }).click();
 	const strip = page.getByRole("toolbar", { name: "Loop" });
 	await expect(strip.getByRole("button", { pressed: true })).toHaveAccessibleName(/^2: /);
-	await strip.getByRole("button", { name: "1: Lilac hills" }).click();
+	await strip.getByRole("button", { name: "1: Lilac hills", exact: true }).click();
 	await expect.poll(async () => (await kept(page))?.others?.length).toBe(1);
 	const { seed } = await kept(page);
 
@@ -401,15 +401,43 @@ test("changing one of a loop while it plays goes to that one, to see what's chan
 	await page.getByRole("textbox", { name: "Loop length" }).fill("20");
 	await page.keyboard.press("Enter");
 	await expect.poll(async () => (await kept(page))?.loopSeconds).toBe(20);
-	await page.getByRole("button", { name: /^Speed of 1: .*, 1×$/ }).click();
-	await page.getByRole("menuitemradio", { name: "0.5×" }).click();
+	await page.getByRole("button", { name: /^Time and speed of 1: .*, 10 s, 1×$/ }).click();
+	await page.getByRole("combobox", { name: "Speed" }).click();
+	await page.getByRole("option", { name: "0.5×" }).click();
 	await expect.poll(async () => (await kept(page))?.others?.[0].speed).toBe(0.5);
 	expect((await kept(page))?.speed ?? 1).toBe(1);
-	await expect(page.getByRole("button", { name: /^Speed of 2: .*, 1×$/ })).toBeVisible();
+	await page.getByRole("textbox", { name: "Time", exact: true }).fill("4");
+	await page.keyboard.press("Enter");
+	await expect.poll(async () => (await kept(page))?.loopSeconds).toBe(14);
+	await page.keyboard.press("Escape");
+	await expect(
+		page.getByRole("button", { name: /^Time and speed of 1: .*, 4 s, 0.5×$/ }),
+	).toBeVisible();
+	await expect(
+		page.getByRole("button", { name: /^Time and speed of 2: .*, 10 s, 1×$/ }),
+	).toBeVisible();
 	await expect(pause).toBeVisible();
 	await page.getByRole("textbox", { name: "Contrast" }).fill("20");
 	await page.keyboard.press("Enter");
 	await expect(pause).toHaveCount(0);
+});
+
+test("one of a loop is dragged to another place, or moved there with the arrow keys", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	await page.getByRole("button", { name: "Add to loop" }).click();
+	const strip = page.getByRole("toolbar", { name: "Loop" });
+	const box = await strip.getByRole("button", { name: /^1: / }).boundingBox();
+	const at = [(box?.x ?? 0) + 30, (box?.y ?? 0) + 20] as const;
+	await page.mouse.move(...at);
+	await page.mouse.down();
+	await page.mouse.move(at[0] + 90, at[1], { steps: 6 });
+	await page.mouse.up();
+	await expect(strip.getByRole("button", { name: /^2: Lilac hills$/ })).toBeVisible();
+	await strip.getByRole("button", { name: /^2: Lilac hills$/ }).focus();
+	await page.keyboard.press("ArrowLeft");
+	await expect(strip.getByRole("button", { name: /^1: Lilac hills$/ })).toBeFocused();
 });
 
 test("what's open on a phone covers nothing else, and leaves the picture in sight", async ({
