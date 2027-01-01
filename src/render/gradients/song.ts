@@ -87,10 +87,14 @@ export const openSong = async (file: File): Promise<ISong | TNoSong> => {
 	}
 };
 
+/** How long a song takes to come and go where it's cut, in seconds: at once it would click. */
+const FADE = 0.015;
+
 /** Plays a song, and says how far it has come. */
 export const createSongPlayer = ({ audio }: ISong, onEnd: () => void) => {
 	const context = new AudioContext();
 	let source: AudioBufferSourceNode | null = null;
+	let volume: GainNode | null = null;
 	/** Where in the song it was last put, and when that was by the context's clock. */
 	let from = 0;
 	let since = 0;
@@ -108,7 +112,10 @@ export const createSongPlayer = ({ audio }: ISong, onEnd: () => void) => {
 		if (source) {
 			from = secondsNow();
 			source.onended = null;
-			source.stop();
+			const now = context.currentTime;
+			volume?.gain.cancelScheduledValues(now);
+			volume?.gain.setTargetAtTime(0, now, FADE / 4);
+			source.stop(now + FADE * 2);
 			source = null;
 		}
 	};
@@ -117,7 +124,14 @@ export const createSongPlayer = ({ audio }: ISong, onEnd: () => void) => {
 		void context.resume();
 		source = context.createBufferSource();
 		source.buffer = audio;
-		source.connect(context.destination);
+		volume = context.createGain();
+		source.connect(volume).connect(context.destination);
+
+		if (from > 0) {
+			volume.gain.setValueAtTime(0, context.currentTime);
+			volume.gain.linearRampToValueAtTime(1, context.currentTime + FADE);
+		}
+
 		source.onended = () => {
 			source = null;
 			from = 0;
@@ -142,7 +156,7 @@ export const createSongPlayer = ({ audio }: ISong, onEnd: () => void) => {
 		},
 		close: () => {
 			stop();
-			void context.close();
+			setTimeout(() => void context.close(), FADE * 4000);
 		},
 	};
 };
@@ -160,7 +174,15 @@ export const partOfSong = (audio: AudioBuffer, start: number, seconds: number) =
 	});
 
 	for (let channel = 0; channel < numberOfChannels; channel++) {
-		part.copyToChannel(audio.getChannelData(channel).subarray(first, first + part.length), channel);
+		const samples = audio.getChannelData(channel).slice(first, first + part.length);
+		const faded = Math.min(Math.round(FADE * sampleRate), samples.length);
+
+		for (let i = 0; i < faded; i++) {
+			samples[i] *= first > 0 ? i / faded : 1;
+			samples[samples.length - 1 - i] *= first + part.length < audio.length ? i / faded : 1;
+		}
+
+		part.copyToChannel(samples, channel);
 	}
 
 	return part;
