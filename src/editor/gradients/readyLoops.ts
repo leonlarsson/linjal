@@ -8,6 +8,7 @@ interface IReadyLoop extends IReadyGradient {
 
 const LOOPS = [
 	["northern-sky", "Northern sky", "green-lights golden-sky violet-sky red-sky"],
+	["long-haul", "Long haul", "oyster-morning coral-fleece mango-fog window-seat evening-flight"],
 	["after-dark", "After dark", "violet-thread club-night incense purple-planet"],
 	["dressing-up", "Dressing up", "opera-curtain evening-dress champagne-foil swirling-skirt"],
 	["day-at-sea", "Day at sea", "open-water hot-sand last-ferry violet-sky"],
