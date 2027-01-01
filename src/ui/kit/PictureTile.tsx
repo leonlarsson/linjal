@@ -3,6 +3,7 @@ import type { ReactNode, Ref } from "react";
 
 import { AddressButton } from "./AddressButton";
 import { releaseFocusAfterPointerClick } from "./focus";
+import { Icon } from "./Icon";
 import { Tooltip } from "./Tooltip";
 
 import styles from "./PictureTile.module.css";
@@ -17,6 +18,9 @@ interface IPictureTileProps {
 	/** What a screen reader says, when that's more than the name. */
 	label?: string;
 	isPicked: boolean;
+	/** Whether it's in use, for one with a checkbox on its corner: several can be, and only one is picked. */
+	isOn?: boolean;
+	onToggle?: () => void;
 	tabIndex?: number;
 	href?: string;
 	onPick: () => void;
@@ -31,6 +35,8 @@ export const PictureTile = ({
 	about,
 	label,
 	isPicked,
+	isOn = false,
+	onToggle,
 	href,
 	tabIndex,
 	onPick,
@@ -60,6 +66,27 @@ export const PictureTile = ({
 			}}
 		/>
 	);
+
+	if (onToggle) {
+		return (
+			<div className={styles.withToggle}>
+				{button}
+
+				<BaseButton
+					className={styles.toggle}
+					role="checkbox"
+					aria-checked={isOn}
+					aria-label={`${label ?? name} on`}
+					onClick={(event) => {
+						onToggle();
+						releaseFocusAfterPointerClick(event);
+					}}
+				>
+					<span className={styles.box}>{isOn && <Icon name="check" size={14} />}</span>
+				</BaseButton>
+			</div>
+		);
+	}
 
 	return hidesName || about ? (
 		<Tooltip label={name} about={about}>

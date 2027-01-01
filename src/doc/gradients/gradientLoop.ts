@@ -135,9 +135,30 @@ export const alongLoop = (time: number, count: number) => {
 	return { which, by: part * part * part * (part * (part * 6 - 15) + 10) };
 };
 
+/** The gradients of a loop with each effect at one speed all the way round: what falls would jump if it changed. */
+export const atOneSpeed = (all: TGradient[]): TGradient[] => {
+	const first = new Map<string, number>();
+
+	for (const { kind, speed } of all.flatMap(({ effects }) => effects)) {
+		first.set(kind, first.get(kind) ?? speed);
+	}
+
+	return all.map((one) =>
+		one.effects.every(({ kind, speed }) => first.get(kind) === speed)
+			? one
+			: {
+					...one,
+					effects: one.effects.map((effect) => ({
+						...effect,
+						speed: first.get(effect.kind) ?? effect.speed,
+					})),
+				},
+	);
+};
+
 /** What a loop is at a share of the way round it: one of its gradients, or on its way to the next. */
 export const momentAt = (gradient: TGradient, time: number) => {
-	const all = allInLoop(gradient);
+	const all = atOneSpeed(allInLoop(gradient));
 	const { which, by } = alongLoop(time, all.length);
 
 	return { from: all[which], to: by > 0 ? all[(which + 1) % all.length] : null, by };

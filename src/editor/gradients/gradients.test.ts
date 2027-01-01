@@ -50,7 +50,7 @@ import {
 	withBend,
 	withoutBend,
 } from "./bends";
-import { effectIn, withEffect, withoutEffect } from "./effects";
+import { effectIn, withEffect, withEffectSpeed, withoutEffect } from "./effects";
 import { seenThrough } from "./gradientBrought";
 import { changedBetweenGradients } from "./gradientInHand";
 import { GRADIENT_LINK_VERSION, gradientFromLink, gradientToLink } from "./gradientLink";
@@ -771,4 +771,14 @@ describe("a ribbon drawn by hand", () => {
 		const held = movedWhole(ribbonsInHand(words), { about: [0, 0], times: 0.5 });
 		expect(withRibbonsInHand(words, held, FIRST_CLOTH).ribbons[0].width).toBe(0.05);
 	});
+});
+
+it("an effect goes at one speed all round a loop, and changing it changes all of them", () => {
+	const rainy = (speed: number) => withEffect(READY_GRADIENTS[0].gradient, "puddle", { speed });
+	const { others: _others, ...other } = rainy(2);
+	const loop: TGradient = { ...rainy(1), others: [{ ...other, id: "o1" }] };
+	const speedsIn = (one: TGradient) =>
+		[0, 0.25, 0.5, 0.75].map((time) => momentAt(one, time).from.effects.at(-1)?.speed);
+	expect(new Set(speedsIn(loop))).toEqual(new Set([1]));
+	expect(new Set(speedsIn(withEffectSpeed(loop, "puddle", 3)))).toEqual(new Set([3]));
 });

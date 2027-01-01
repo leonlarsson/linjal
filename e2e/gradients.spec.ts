@@ -966,6 +966,43 @@ test("a word is written as it's typed, and over one that's there", async ({ page
 	await expect.poll(textsNow).toEqual(["morning"]);
 });
 
+test("an effect's tile shows its settings, and the checkbox on it turns it on and off", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	await page.getByRole("button", { name: "Effects" }).click();
+	const tile = (name: string) => page.getByRole("button", { name, exact: true });
+	const box = (name: string) => page.getByRole("checkbox", { name: `${name} on` });
+	const settings = (name: string) => page.getByRole("group", { name, exact: true });
+	const effects = async () =>
+		(await kept(page))?.effects?.map(({ kind, size }: { kind: string; size: number }) => [
+			kind,
+			size,
+		]) ?? [];
+	await tile("Downpour").click();
+	await settings("Downpour").getByRole("slider", { name: "Size" }).press("End");
+	await box("Puddle").click();
+	await expect.poll(effects).toEqual([
+		["downpour", 1],
+		["puddle", 0.5],
+	]);
+	await expect(settings("Puddle")).toBeVisible();
+
+	await tile("Downpour").click();
+	await tile("Downpour").click();
+	await expect(settings("Downpour")).toBeVisible();
+	await expect(box("Downpour")).toBeChecked();
+
+	await box("Downpour").click();
+	await expect.poll(effects).toEqual([["puddle", 0.5]]);
+	await expect(box("Downpour")).not.toBeChecked();
+	await box("Downpour").press("Space");
+	await expect.poll(effects).toEqual([
+		["puddle", 0.5],
+		["downpour", 1],
+	]);
+});
+
 test("a lamp is moved over the picture by hand and by the keyboard, and lights it from there", async ({
 	page,
 }) => {
@@ -1070,4 +1107,35 @@ test("a trail is the same at rest as when it was played up to that moment", asyn
 	});
 	expect(apart.without).toBeGreaterThan(3);
 	expect(apart.played).toBeLessThan(1);
+});
+
+test("whatever falls or runs over a gradient is back where it was as its loop ends", async ({
+	page,
+}) => {
+	await page.goto("/robots.txt");
+	const apart = await page.evaluate(async () => {
+		const { createGradientEngine } = await import("/src/render/gradients/engine.ts" as string);
+		const { OVER_KINDS } = await import("/src/render/gradients/over/index.ts" as string);
+		const { READY_GRADIENTS } = await import("/src/editor/gradients/readyGradients.ts" as string);
+		const { withEffect } = await import("/src/editor/gradients/effects.ts" as string);
+		const [width, height] = [160, 100];
+		const ready = { ...READY_GRADIENTS[0].gradient, ribbons: [], grain: 0, loopSeconds: 7 };
+		const engine = createGradientEngine(document.createElement("canvas"));
+		const canvas = Object.assign(document.createElement("canvas"), { width, height });
+		const context = canvas.getContext("2d", { willReadFrequently: true });
+
+		return (OVER_KINDS as string[]).map((kind) => {
+			const gradient = withEffect(ready, kind, { amount: 0.7 });
+			const [start, end] = [0.00001, 0.99999].map((time) => {
+				engine.draw(gradient, { width, height, time, looks: 1, waits: true });
+				context?.drawImage(engine.canvas, 0, 0);
+
+				return Array.from(context?.getImageData(0, 0, width, height).data ?? []);
+			});
+			const sum = start.reduce((all, value, i) => all + Math.abs(value - end[i]), 0);
+
+			return { kind, by: sum / start.length };
+		});
+	});
+	expect(apart.filter(({ by }) => by > 0.2)).toEqual([]);
 });

@@ -61,6 +61,28 @@ export const THROWN_EFFECTS: IThrownEffect[] = [
 		}),
 	},
 	{
+		// It has to be dark somewhere for rain to be seen falling.
+		kind: "downpour",
+		on: ["clouds", "orbit", "beams", "ring", "gleam", "ember", "cords", "drape"],
+		often: 0.5,
+		thrown: (chance) => ({
+			amount: between(chance, 0.5, 0.85),
+			size: between(chance, 0.35, 0.75),
+			trait: between(chance, 0.25, 0.6),
+			angle: chance() < 0.6 ? 0 : Math.round(lerp(-12, 12, chance())),
+		}),
+	},
+	{
+		kind: "puddle",
+		on: ["clouds", "orbit", "gleam", "ring", "ember", "haze", "beams", "cocoon"],
+		often: 0.5,
+		thrown: (chance) => ({
+			amount: between(chance, 0.5, 0.85),
+			size: between(chance, 0.35, 0.8),
+			trait: between(chance, 0.3, 0.75),
+		}),
+	},
+	{
 		kind: "strayLight",
 		on: [
 			"orbit",

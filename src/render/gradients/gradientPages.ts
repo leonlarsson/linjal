@@ -3,6 +3,7 @@ import { DAY, skyFor } from "#/doc/gradients/gradientDay";
 import { isLit } from "#/doc/gradients/gradientGaze";
 import {
 	allInLoop,
+	atOneSpeed,
 	gradientBetween,
 	playedSecondsOf,
 	speedsOf,
@@ -127,7 +128,7 @@ export interface IWebOptions {
 
 /** A gradient as a canvas and a script that plays it there, to paste into any page. */
 export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptions) => {
-	const all = allInLoop(gradient);
+	const all = atOneSpeed(allInLoop(gradient));
 	const shapes = [
 		...new Set(
 			all.flatMap(({ shape, moreShapes }) => [shape, ...moreShapes.map((one) => one.shape)]),

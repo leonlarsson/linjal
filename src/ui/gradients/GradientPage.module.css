@@ -2,7 +2,7 @@
 	--rail-height: 32px;
 	--foot-height: calc(76px + var(--rail-height));
 	/* Low, to leave the gradient in sight while things are tried on it. */
-	--shelf-height: min(36dvh, 236px);
+	--shelf-height: min(36dvh, 252px);
 
 	display: flex;
 	flex-direction: column;
