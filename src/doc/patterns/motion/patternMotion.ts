@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { readPath, settingOfProperty } from "#/doc/animation/animatable";
 import { poseGroup } from "#/doc/animation/pose";
+import { SpeedSchema } from "#/doc/animation/speed";
 import { withRestKept } from "#/doc/finishes/finishInk";
 import { newId } from "#/doc/ids";
 import type { TDoc, TGroup } from "#/doc/schema";
@@ -19,6 +20,8 @@ import { inSteps, isPatternTrack, PATTERN_PATH } from "./patternsAt";
 export const PatternMotionSchema = z.object({
 	/** One loop, in seconds. */
 	duration: z.number().min(0.5).max(60).default(4),
+	/** How fast it plays: 1 when there's none. */
+	speed: SpeedSchema.optional(),
 	tracks: z
 		.array(z.object({ property: z.string(), keys: z.array(KeyframeSchema).min(1) }))
 		.default([]),
@@ -49,6 +52,7 @@ export const keyTimesOf = (motion: TPatternMotion): number[] =>
 /** A pattern group's keyframed settings in a document, as a picture's motion over its loop. */
 export const motionOfGroup = (doc: Pick<TDoc, "animation">, groupId: string): TPatternMotion => ({
 	duration: doc.animation.duration,
+	speed: doc.animation.speed,
 	tracks: doc.animation.tracks
 		.filter(
 			(track) =>

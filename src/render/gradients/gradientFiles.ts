@@ -1,4 +1,4 @@
-import { allInLoop } from "#/doc/gradients/gradientLoop";
+import { allInLoop, playedSecondsOf } from "#/doc/gradients/gradientLoop";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { trailOf } from "#/doc/gradients/gradientTrails";
 import { newDoc } from "#/doc/makers";
@@ -125,7 +125,7 @@ export const gradientLoop = async (
 		throw new Error("no gradient");
 	}
 
-	const { width, height, loopSeconds } = gradient;
+	const { width, height } = gradient;
 	const doc = newDoc({ name: "Gradient", width, height });
 	const kept = document.createElement("canvas");
 	const film = createFilm(gradient, part, lapse);
@@ -198,7 +198,7 @@ export const gradientLoop = async (
 
 	const sound = part && partOfSong(part.song.audio, part.start, part.seconds);
 	const options = { format, time: 0, signal, sound, ...wanted };
-	const span = { start: 0, end: lapse?.seconds ?? part?.seconds ?? loopSeconds };
+	const span = { start: 0, end: lapse?.seconds ?? part?.seconds ?? playedSecondsOf(gradient) };
 
 	try {
 		return await (format === "gif" ? exportGif : exportVideo)(doc, span, options, frames);

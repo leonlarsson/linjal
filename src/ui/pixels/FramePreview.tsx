@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { framesOfClip } from "#/doc/pixels/picture/clips";
 import { pictureOf } from "#/doc/pixels/picture/draw";
 import type { TPixelFrame, TPixels } from "#/doc/pixels/schema";
+import { useEditor } from "#/editor/store/store";
 import { pixelCanvasOf } from "#/render/canvas/pixelPictures";
 
 import { IconButton } from "../kit";
@@ -42,6 +43,7 @@ interface IFramePreviewProps {
 export const FramePreview = ({ pixels, shown, clipId }: IFramePreviewProps) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const [isPlaying, setPlaying] = useState(false);
+	const speed = useEditor((s) => s.doc.animation.speed ?? 1);
 	const { width, height } = pixels;
 	const fits = Math.min(ROOM.width / width, ROOM.height / height);
 	const wide = Math.max(Math.round(width * fits), 1);
@@ -82,7 +84,7 @@ export const FramePreview = ({ pixels, shown, clipId }: IFramePreviewProps) => {
 			const { clips, frames } = latest.current;
 			const clip = clips.find((one) => one.id === clipId);
 			const played = clip ? framesOfClip(latest.current, clip) : frames;
-			const id = frameAfter(played, (performance.now() - began) / 1000);
+			const id = frameAfter(played, ((performance.now() - began) / 1000) * speed);
 
 			if (id !== last || lastOf !== latest.current) {
 				draw(latest.current, id);
@@ -95,7 +97,7 @@ export const FramePreview = ({ pixels, shown, clipId }: IFramePreviewProps) => {
 		step();
 
 		return () => cancelAnimationFrame(request);
-	}, [isPlaying, still, shownStill, clipId, width, wide, tall]);
+	}, [isPlaying, still, shownStill, clipId, width, wide, tall, speed]);
 
 	return (
 		<div className={styles.preview}>

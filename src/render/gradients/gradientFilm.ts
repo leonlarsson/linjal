@@ -1,4 +1,4 @@
-import { allInLoop } from "#/doc/gradients/gradientLoop";
+import { allInLoop, playedSecondsOf } from "#/doc/gradients/gradientLoop";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { heardBy, type IFollowed } from "#/doc/gradients/gradientSound";
 import { trailOf } from "#/doc/gradients/gradientTrails";
@@ -77,7 +77,7 @@ export const createFilm = (gradient: TGradient, part?: ISongPart, lapse?: ITimeL
 			}
 
 			const heard = part && heardBy(gradient, part.song.sound, part.start + time, part);
-			const at = heard?.time ?? (time / gradient.loopSeconds) % 1;
+			const at = heard?.time ?? (time / playedSecondsOf(gradient)) % 1;
 			const isNext = last !== null && time > last.time && time - last.time < MOST_BETWEEN;
 			const goesOn = hasTrails && isNext;
 			const isDrawn = engine.draw(heard?.gradient ?? gradient, {

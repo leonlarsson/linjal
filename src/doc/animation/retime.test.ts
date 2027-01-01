@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { sceneOf } from "../display/scene";
 import { createPrismDoc } from "../starters/prism";
 
-import { retimeDoc } from "./retime";
+import { atOwnSpeed, retimeDoc } from "./retime";
 
 describe("retiming", () => {
 	it("slows keyframes and effects alike, so the loop looks the same at the same share of it", () => {
@@ -18,5 +18,13 @@ describe("retiming", () => {
 			});
 			expect(after.shapes[i].shape.stroke.trimEnd).toBeCloseTo(posed.shape.stroke.trimEnd, 5);
 		});
+	});
+
+	it("makes a loop with a speed as long as it takes to play, for a file that has none", () => {
+		const doc = createPrismDoc();
+		const slowed = { ...doc, animation: { ...doc.animation, speed: 0.5 } };
+		expect(atOwnSpeed(slowed)).toEqual(retimeDoc(doc, 2));
+		expect(atOwnSpeed(slowed, 2)).toEqual(doc);
+		expect(atOwnSpeed(doc)).toBe(doc);
 	});
 });

@@ -321,6 +321,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 		{ enabled: !hasDialog },
 	);
 	const togglePlaying = () => setIsPlaying((plays) => !plays);
+	const setSpeed = (speed: number) => change({ ...gradient, speed });
 	const canPlay = !hasDialog && !showsVariations;
 	useHotkeys([
 		{
@@ -454,6 +455,8 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 										isAwake={isAwake}
 										isPlaying={isPlaying}
 										onPlay={togglePlaying}
+										speed={gradient.speed}
+										onSpeed={setSpeed}
 										onLeave={leave}
 									/>
 
@@ -501,6 +504,8 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 										onClear={() => setPicture({ ...gradient, [cleared]: [] })}
 										isPlaying={isPlaying}
 										onPlay={togglePlaying}
+										speed={gradient.speed}
+										onSpeed={setSpeed}
 										onFullScreen={enter}
 										onRoam={startRoaming}
 										onSong={(file) => void sound.takeSong(file)}

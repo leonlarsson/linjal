@@ -397,6 +397,9 @@ describe("a moving pattern's link", () => {
 		};
 		const picture = { ...FALLBACK, settings, motion };
 		expect(patternFromLink(patternToLink(picture), FALLBACK)?.motion).toEqual(motion);
+		const slowed = { ...picture, motion: { ...motion, speed: 0.5 } };
+		expect(patternFromLink(patternToLink(slowed), FALLBACK)?.motion?.speed).toBe(0.5);
+		expect(docOfPicture(slowed).animation.speed).toBe(0.5);
 		const still = { ...FALLBACK, settings };
 		expect(patternToLink({ ...still, motion: { duration: 4, tracks: [] } })).toBe(
 			patternToLink(still),

@@ -184,6 +184,7 @@ export const withDuration = (motion: TPatternMotion, duration: number): TPattern
 	const by = duration / motion.duration;
 
 	return {
+		...motion,
 		duration,
 		tracks: motion.tracks.map((track) => ({
 			...track,

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 
+import { playedSecondsOf } from "#/doc/gradients/gradientLoop";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import { stagesOf, timeLapseOf } from "#/editor/gradients/timeLapse";
 import { hundredths } from "#/lib/math";
@@ -166,7 +167,7 @@ export const GradientExportDialog = ({
 }: IGradientExportDialogProps) => {
 	const { format, picture, set, video, gif, page, film } = choices;
 	const webOptions = { isStirred: page.cursor === "stirs" };
-	const { loopSeconds } = gradient;
+	const loopSeconds = playedSecondsOf(gradient);
 	const pictures = pictureSizes(gradient);
 	const videos = movingSizes("video", gradient);
 	const gifs = movingSizes("gif", gradient);

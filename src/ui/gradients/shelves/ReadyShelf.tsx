@@ -163,7 +163,7 @@ export const ReadyShelf = ({ gradient, onChange }: IGradientShelfProps) => {
 							name={ready.name}
 							label={`${ready.name}, a loop`}
 							isPicked={false}
-							onPick={() => onChange(readyIn(ready, gradient))}
+							onPick={() => onChange(inPlaceOf(gradient, readyIn(ready, gradient)))}
 						>
 							<LoopPicture through={ready.through} />
 						</PictureTile>

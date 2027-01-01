@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 
+import { keptSpeed } from "#/doc/animation/speed";
 import { shuffled, thrownFrom } from "#/doc/patterns/holds";
 import { withSettingsEdit } from "#/doc/patterns/motion/keys";
 import type { TPatternMotion } from "#/doc/patterns/motion/patternMotion";
@@ -171,7 +172,9 @@ const OwnPatternPage = ({
 		player,
 		loop,
 		isPlaying,
-	} = usePatternPlayback(picture, opening.startsAt);
+	} = usePatternPlayback(picture, opening.startsAt, (speed) =>
+		setPicture({ ...picture, motion: { ...motion, speed: keptSpeed(speed) } }),
+	);
 	// The generator and the pattern editor are one page, kept from one to the other.
 	useEffect(() => {
 		setPlaying(false);
@@ -207,7 +210,13 @@ const OwnPatternPage = ({
 		base: settings,
 		time: playhead,
 		onChange: (next, base, startsOver) => {
-			setPicture({ ...picture, motion: next, settings: base ?? picture.settings });
+			// An example in its place plays as fast as this one did.
+			const { speed } = startsOver ? motion : next;
+			setPicture({
+				...picture,
+				motion: { ...next, speed },
+				settings: base ?? picture.settings,
+			});
 			followMotion(next, startsOver);
 		},
 		onHold: setHeld,

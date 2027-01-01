@@ -1,7 +1,13 @@
 import { bendSteps } from "#/doc/gradients/gradientBends";
 import { DAY, skyFor } from "#/doc/gradients/gradientDay";
 import { isLit } from "#/doc/gradients/gradientGaze";
-import { allInLoop, gradientBetween, swaysOf, zooms } from "#/doc/gradients/gradientLoop";
+import {
+	allInLoop,
+	gradientBetween,
+	playedSecondsOf,
+	swaysOf,
+	zooms,
+} from "#/doc/gradients/gradientLoop";
 import { rampOf } from "#/doc/gradients/gradientRamp";
 import { areSameRibbons, MOST_PLACES, ribbonPlaces } from "#/doc/gradients/gradientRibbons";
 import type {
@@ -147,7 +153,7 @@ export const gradientCode = async (gradient: TGradient, { isStirred }: IWebOptio
 		shapes: shapes.map(shaderOf),
 		finish: finishOf(parts),
 		side: LATTICE_SIDE,
-		loopSeconds: gradient.loopSeconds,
+		loopSeconds: playedSecondsOf(gradient),
 		sways: swaysOf(gradient),
 		blurs: all.some(needsBlur),
 		near: parts.hasDepth ? NEAR : null,

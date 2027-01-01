@@ -4,6 +4,7 @@ import { type ReactNode, useRef } from "react";
 import type { TGradientTool } from "#/editor/gradients/bends";
 
 import { Button, IconButton } from "../../kit";
+import { SpeedMenu } from "../../timeline/SpeedMenu";
 import { FileInput } from "../FileInput";
 import { ROAM_ABOUT } from "../roam/useRoam";
 import { RoomButton } from "../song/RoomButton";
@@ -35,6 +36,8 @@ interface IToolBarProps {
 	onClear: () => void;
 	isPlaying: boolean;
 	onPlay: () => void;
+	speed: number;
+	onSpeed: (speed: number) => void;
 	onFullScreen: () => void;
 	/** Has it go on into others over the whole screen. */
 	onRoam: () => void;
@@ -59,6 +62,8 @@ export const ToolBar = ({
 	onClear,
 	isPlaying,
 	onPlay,
+	speed,
+	onSpeed,
 	onFullScreen,
 	onRoam,
 	onSong,
@@ -126,6 +131,8 @@ export const ToolBar = ({
 						shortcut={formatForDisplay("Space")}
 						onClick={onPlay}
 					/>
+
+					<SpeedMenu speed={speed} onChange={onSpeed} />
 
 					<IconButton
 						icon="music"

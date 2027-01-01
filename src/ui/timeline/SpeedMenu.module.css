@@ -1,0 +1,7 @@
+/* As wide at any speed, so what's beside it holds still. */
+.speed {
+	display: inline-block;
+	min-width: 5ch;
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+}

@@ -401,6 +401,9 @@ test("changing one of a loop while it plays goes to that one, to see what's chan
 	await page.getByRole("textbox", { name: "Loop length" }).fill("20");
 	await page.keyboard.press("Enter");
 	await expect.poll(async () => (await kept(page))?.loopSeconds).toBe(20);
+	await page.getByRole("button", { name: "Speed, 1×" }).click();
+	await page.getByRole("menuitemradio", { name: "0.5×" }).click();
+	await expect.poll(async () => (await kept(page))?.speed).toBe(0.5);
 	await expect(pause).toBeVisible();
 	await page.getByRole("textbox", { name: "Contrast" }).fill("20");
 	await page.keyboard.press("Enter");

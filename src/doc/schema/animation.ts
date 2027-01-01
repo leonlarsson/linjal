@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { SpeedSchema } from "../animation/speed";
+
 import { PaintSchema } from "./paint";
 import { ColorSchema, VecSchema } from "./values";
 
@@ -172,6 +174,8 @@ export const AnimationSchema = z.object({
 	/** Length of one loop, in seconds. */
 	duration: z.number().min(0.1).max(120).default(2),
 	framesPerSecond: z.number().int().min(1).max(60).default(24),
+	/** How fast it plays, with every time in it as it is: 1 when there's none. */
+	speed: SpeedSchema.optional(),
 	tracks: z.array(TrackSchema).default([]),
 	clips: z.array(AnimationClipSchema).max(256).optional(),
 	/** The ready-made motions in it, the first put on first. */

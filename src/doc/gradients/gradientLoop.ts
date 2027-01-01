@@ -30,6 +30,10 @@ const MIXED = [
 
 export const countInLoop = ({ others }: TGradient) => others.length + 1;
 
+/** How long a loop takes to play, in seconds. */
+export const playedSecondsOf = ({ loopSeconds, speed }: Pick<TGradient, "loopSeconds" | "speed">) =>
+	loopSeconds / speed;
+
 /**
  * How often everything sways there and back while a loop goes round.
  * One with several is longer, and would hardly move if it swayed only once.
@@ -39,7 +43,7 @@ export const swaysOf = (gradient: TGradient) =>
 
 /** All of a loop, from the one in hand on, each as a gradient of its own. */
 export const allInLoop = (gradient: TGradient): TGradient[] => {
-	const { width, height, loopSeconds, followsDay, others } = gradient;
+	const { width, height, loopSeconds, speed, followsDay, others } = gradient;
 
 	return [
 		gradient,
@@ -48,6 +52,7 @@ export const allInLoop = (gradient: TGradient): TGradient[] => {
 			width,
 			height,
 			loopSeconds,
+			speed,
 			followsDay,
 			others: [],
 			place: 0,
@@ -60,6 +65,7 @@ export const ownLookOf = ({
 	width: _w,
 	height: _h,
 	loopSeconds: _s,
+	speed: _v,
 	followsDay: _f,
 	others: _o,
 	place: _p,

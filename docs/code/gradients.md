@@ -139,6 +139,7 @@ So whatever changes a gradient changes the one in hand, and knows nothing of the
 On the way from one to the next (`momentAt()`) everything they share is halfway too: the noise, the colors, the settings, and what hands did, which is taken back on one as it's done on the other (`stepsAt()`).
 Both shapes are drawn from that, and the lighter of them counts for more in each place, so it looks like one picture changing and not like two on top of each other.
 
+How long a loop takes is `loopSeconds` over `speed` (`playedSecondsOf()`), which is what anything that plays or saves it goes by.
 A shape that's too quick in the usual twelve seconds says how long it takes as it comes (`seconds` in `gradientShapes.ts`, as Clouds do).
 
 Another one taken in hand is no step of undo, and the picture flows there round the loop.

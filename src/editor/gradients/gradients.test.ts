@@ -388,6 +388,11 @@ describe("a loop through several gradients", () => {
 		]);
 		expect(more.place).toBe(1);
 		expect(more.loopSeconds).toBe(36);
+		const slow = { ...loop, speed: 0.5 };
+		expect(rowOf(withAnother(slow, second)).map(({ speed }) => speed)).toEqual([
+			0.5, 0.5, 0.5, 0.5,
+		]);
+		expect(inPlaceOf(slow, second).speed).toBe(0.5);
 		expect(withoutInHand(more)).toEqual(loop);
 		expect(seeds(withoutInHand(withInHand(loop, 0)))).toEqual([second.seed, third.seed]);
 	});

@@ -57,7 +57,7 @@ export const withAnother = (gradient: TGradient, added = anotherGradient(gradien
 	return loopOf(
 		[
 			...row.slice(0, place),
-			{ ...added, others: [], place: 0 },
+			{ ...added, speed: gradient.speed, others: [], place: 0 },
 			...row.slice(place),
 		],
 		place,
@@ -77,12 +77,13 @@ export const withoutInHand = (gradient: TGradient) => {
 	);
 };
 
-/** One gradient put in the place of the one in hand, in the loop that one was in. */
+/** One gradient put in the place of the one in hand, in the loop that one was in and as fast. */
 export const inPlaceOf = (gradient: TGradient, next: TGradient): TGradient =>
 	next.others.length > 0
-		? next
+		? { ...next, speed: gradient.speed }
 		: {
 				...next,
+				speed: gradient.speed,
 				others: gradient.others,
 				place: gradient.place,
 				loopSeconds: gradient.others.length > 0 ? gradient.loopSeconds : next.loopSeconds,

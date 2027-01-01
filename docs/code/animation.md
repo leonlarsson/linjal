@@ -13,6 +13,8 @@ Panels show a shape as `poseShape(doc, shape, time, false)` has it: its keyframe
 ## Playback
 
 In the editor the playhead runs between frames (`setTimeBetweenFrames`), so motion is as smooth as the screen; pausing, scrubbing and exports are on whole frames (`setTime`).
+How fast it plays is the document's own (`animation.speed`, `doc/animation/speed.ts`; not there at 1×), with every time in it as it is: what plays goes by it, and a file is made of the loop as long as it takes to play (`atOwnSpeed()`).
+`SpeedMenu` (`ui/timeline/`), beside Play, sets it in the timeline, on the patterns page (`motion.speed`) and for a gradient (`speed`), and is the one way to.
 The `playsInFrames` preference plays frame by frame instead, to preview what a GIF or sprite sheet will look like.
 
 ## Nothing plays by itself (owner's rule)

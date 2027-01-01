@@ -53,7 +53,15 @@ export const SMOOTH_GRADIENTS = READY_GRADIENTS.filter(({ isExtra }) => !isExtra
 
 /** The same settings, whatever size they're drawn at and whatever loop they're in. */
 const settingsOf = (gradient: TGradient) => {
-	const { width: _w, height: _h, others: _o, place: _p, loopSeconds: _s, ...settings } = gradient;
+	const {
+		width: _w,
+		height: _h,
+		others: _o,
+		place: _p,
+		loopSeconds: _s,
+		speed: _v,
+		...settings
+	} = gradient;
 
 	return JSON.stringify(settings);
 };

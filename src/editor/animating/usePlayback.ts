@@ -12,6 +12,7 @@ import { clipTimesInHand } from "./clips";
 export const usePlayback = () => {
 	const isPlaying = useEditor((state) => state.isPlaying);
 	const preview = useEditor((state) => state.preview);
+	const speed = useEditor((state) => state.doc.animation.speed ?? 1);
 	useEffect(() => {
 		if (!isPlaying) {
 			return;
@@ -29,7 +30,8 @@ export const usePlayback = () => {
 			const state = useEditor.getState();
 			const { start, end } = partOf(state);
 			const into = from >= start && from < end ? from - start : 0;
-			const time = start + ((into + (performance.now() - started) / 1000) % (end - start));
+			const time =
+				start + ((into + ((performance.now() - started) / 1000) * speed) % (end - start));
 
 			if (state.preferences.playsInFrames) {
 				state.setTime(time);
@@ -42,5 +44,5 @@ export const usePlayback = () => {
 		frame = requestAnimationFrame(tick);
 
 		return () => cancelAnimationFrame(frame);
-	}, [isPlaying, preview]);
+	}, [isPlaying, preview, speed]);
 };

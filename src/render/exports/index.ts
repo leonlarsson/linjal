@@ -1,4 +1,4 @@
-import { retimeDoc } from "#/doc/animation/retime";
+import { atOwnSpeed } from "#/doc/animation/retime";
 import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { blocksFor } from "#/doc/pixels/block/blockLoader";
 import { PrintSettingsSchema } from "#/doc/print/paper";
@@ -55,8 +55,8 @@ const exportMoving = async (
 export const exportDoc = async (whole: TDoc, options: IExportOptions): Promise<Blob> => {
 	await blocksFor(whole);
 	const isAnimated = EXPORT_FORMATS.some((each) => each.id === options.format && each.isAnimated);
-	const speed = options.speed ?? 1;
-	const doc = isAnimated ? retimeDoc(whole, 1 / speed) : whole;
+	const speed = (options.speed ?? 1) * (whole.animation.speed ?? 1);
+	const doc = isAnimated ? atOwnSpeed(whole, options.speed) : whole;
 	// The part to export is picked in the document's own seconds: slowed down, it's that much later.
 	const span = spanOf(
 		doc,

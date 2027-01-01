@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { SpeedSchema } from "#/doc/animation/speed";
 import { ColorSchema, hasOwnIds, ItemIdSchema, OWN_IDS } from "#/doc/schema/values";
 
 /** What a gradient can be shaped as. */
@@ -330,6 +331,8 @@ export const GradientSchema = z.object({
 	followsDay: z.boolean().default(false),
 	/** How many seconds until it's back where it began. */
 	loopSeconds: z.number().min(2).max(LONGEST_LOOP).default(USUAL_LOOP),
+	/** How fast all of it plays, what falls over it as well. */
+	speed: SpeedSchema.default(1),
 	/** Those the loop goes on through, in turn, before it's back at this one. */
 	others: z
 		.array(z.object({ id: ItemIdSchema, ...LOOK }))

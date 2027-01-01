@@ -233,6 +233,7 @@ export const docOfPicture = (picture: IPatternPicture) => {
 		? {
 				...AnimationSchema.parse({}),
 				duration: motion.duration,
+				...(motion.speed && { speed: motion.speed }),
 				tracks: tracksOfMotion(motion, groups[0].id),
 			}
 		: undefined;

@@ -118,6 +118,7 @@ const ViewFoot = ({ moves }: { moves: boolean }) => {
 	const time = useEditor((s) => s.time);
 	const setTime = useEditor((s) => s.setTime);
 	const duration = useEditor((s) => s.doc.animation.duration);
+	const speed = useEditor((s) => s.doc.animation.speed ?? 1);
 	const frameRate = useEditor((s) => s.doc.animation.framesPerSecond);
 	const zoom = useEditor((s) => s.view.zoom);
 	const zoomTo = (level: number) => {
@@ -138,9 +139,9 @@ const ViewFoot = ({ moves }: { moves: boolean }) => {
 					<PlayBar
 						isPlaying={isPlaying}
 						onPlayingChange={setPlaying}
-						time={time}
-						duration={duration}
-						onScrub={setTime}
+						time={time / speed}
+						duration={duration / speed}
+						onScrub={(next) => setTime(next * speed)}
 						frameRate={frameRate}
 					/>
 				)

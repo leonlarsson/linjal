@@ -172,7 +172,8 @@ export const createTilePlayer = (
 			}
 
 			drawnStill.add(id);
-			const time = ((began - started) / 1000) % tile.doc.animation.duration;
+			const { duration, speed = 1 } = tile.doc.animation;
+			const time = (((began - started) / 1000) * speed) % duration;
 			const frame = drawFrame(id, isStill || unknown ? tile.tellingTime : time);
 
 			if (frame) {
