@@ -367,7 +367,7 @@ describe("a link to a picture", () => {
 	});
 
 	it("written by a program is read, as the guide for programs has it", () => {
-		const index = agentIndex("https://example.com", [], [], [], { shapes: [], effects: [] });
+		const index = agentIndex("https://example.com", [], [], [], null);
 		const [, link] = index.match(/\/patterns\/slice#([\w-]+)/) ?? [];
 		const slice = sliceFromLink(link) as TSlice;
 		expect(areasOf(slice).every((area) => area > 1e5)).toBe(true);

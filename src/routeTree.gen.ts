@@ -13,6 +13,7 @@ import { Route as EditorRouteImport } from './routes/_editor'
 import { Route as GradientsRouteImport } from './routes/_gradients'
 import { Route as MakingRouteImport } from './routes/_making'
 import { Route as PatternsRouteImport } from './routes/_patterns'
+import { Route as GradientsDottxtRouteImport } from './routes/gradients[.]txt'
 import { Route as GuideDotmdRouteImport } from './routes/guide[.]md'
 import { Route as KitRouteImport } from './routes/kit'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
@@ -76,6 +77,11 @@ const MakingRoute = MakingRouteImport.update({
 } as any)
 const PatternsRoute = PatternsRouteImport.update({
   id: '/_patterns',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GradientsDottxtRoute = GradientsDottxtRouteImport.update({
+  id: '/gradients.txt',
+  path: '/gradients.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GuideDotmdRoute = GuideDotmdRouteImport.update({
@@ -323,6 +329,7 @@ const PatternsPatternsExamplesIndexRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof EditorIndexRoute
+  '/gradients.txt': typeof GradientsDottxtRoute
   '/guide.md': typeof GuideDotmdRoute
   '/kit': typeof KitRoute
   '/llms.txt': typeof LlmsDottxtRoute
@@ -373,6 +380,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof EditorIndexRoute
+  '/gradients.txt': typeof GradientsDottxtRoute
   '/guide.md': typeof GuideDotmdRoute
   '/kit': typeof KitRoute
   '/llms.txt': typeof LlmsDottxtRoute
@@ -427,6 +435,7 @@ export interface FileRoutesById {
   '/_gradients': typeof GradientsRouteWithChildren
   '/_making': typeof MakingRouteWithChildren
   '/_patterns': typeof PatternsRouteWithChildren
+  '/gradients.txt': typeof GradientsDottxtRoute
   '/guide.md': typeof GuideDotmdRoute
   '/kit': typeof KitRoute
   '/llms.txt': typeof LlmsDottxtRoute
@@ -480,6 +489,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/gradients.txt'
     | '/guide.md'
     | '/kit'
     | '/llms.txt'
@@ -530,6 +540,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/gradients.txt'
     | '/guide.md'
     | '/kit'
     | '/llms.txt'
@@ -583,6 +594,7 @@ export interface FileRouteTypes {
     | '/_gradients'
     | '/_making'
     | '/_patterns'
+    | '/gradients.txt'
     | '/guide.md'
     | '/kit'
     | '/llms.txt'
@@ -638,6 +650,7 @@ export interface RootRouteChildren {
   GradientsRoute: typeof GradientsRouteWithChildren
   MakingRoute: typeof MakingRouteWithChildren
   PatternsRoute: typeof PatternsRouteWithChildren
+  GradientsDottxtRoute: typeof GradientsDottxtRoute
   GuideDotmdRoute: typeof GuideDotmdRoute
   KitRoute: typeof KitRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
@@ -704,6 +717,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof PatternsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gradients.txt': {
+      id: '/gradients.txt'
+      path: '/gradients.txt'
+      fullPath: '/gradients.txt'
+      preLoaderRoute: typeof GradientsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/guide.md': {
@@ -1122,6 +1142,7 @@ const rootRouteChildren: RootRouteChildren = {
   GradientsRoute: GradientsRouteWithChildren,
   MakingRoute: MakingRouteWithChildren,
   PatternsRoute: PatternsRouteWithChildren,
+  GradientsDottxtRoute: GradientsDottxtRoute,
   GuideDotmdRoute: GuideDotmdRoute,
   KitRoute: KitRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,

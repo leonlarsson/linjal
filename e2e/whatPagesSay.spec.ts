@@ -77,7 +77,9 @@ test("a page whose scripts don't run says what it is and where else to go", asyn
 		"Linjal: pattern generator, SVG and pixel art editor",
 	);
 	await expect(
-		page.getByText(/^A free pattern generator, SVG editor and pixel art editor/),
+		page.getByText(
+			/^A free pattern generator, gradient generator, SVG editor and pixel art editor/,
+		),
 	).toBeVisible();
 	await context.close();
 });
@@ -121,6 +123,20 @@ test("the site tells a program how to link to a pattern, and its example opens t
 	await expect
 		.poll(async () => (await keptPattern(page)).pattern)
 		.toMatchObject({ kind: "chevrons", variant: "down", colorShares: [1.35, 0.45, 1.2] });
+});
+
+test("the site tells a program how to link to a gradient, and lists every ready-made one", async ({
+	page,
+	request,
+}) => {
+	const index = await (await request.get("/llms.txt")).text();
+	const link = index.match(/https?:\/\/\S+\/gradients\/editor#ey[\w-]+/)?.[0] ?? "";
+	expect(link).not.toBe("");
+	expect(index).toContain("/gradients.txt");
+	expect(await (await request.get("/gradients.txt")).text()).toMatch(/\ntaxi-home: .+ with rain\n/);
+	await page.goto(new URL(link).pathname + new URL(link).hash);
+	await expect.poll(() => new URL(page.url()).pathname).toBe("/gradients/editor");
+	await expect(page.locator("canvas").first()).toBeVisible();
 });
 
 test("the site tells a program how to draw: an index, the guide, the format, a checker and the templates", async ({

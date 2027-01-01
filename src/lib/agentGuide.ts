@@ -3,6 +3,7 @@ import pixelGuide from "../../docs/pixel-art.md?raw";
 
 import { AGENT_PATHS } from "./agentAnswers";
 import { APP_NAME, APP_TAGLINE_OUTSIDE } from "./app";
+import { EXAMPLE_GRADIENT, gradientsPart, type IGradientWords } from "./gradientGuide";
 
 /** What follows `/patterns#` in a link to the patterns page: the JSON, in base64url. */
 const patternLinkOf = (picture: object) => {
@@ -118,43 +119,6 @@ export const EXAMPLE_SLICE = {
 	],
 };
 
-/** A gradient as a link holds it. */
-export const EXAMPLE_GRADIENT = {
-	v: 1,
-	width: 1920,
-	height: 1200,
-	shape: "drape",
-	seed: 7,
-	colors: [
-		{ id: "a", color: "#07060f", at: 0 },
-		{ id: "b", color: "#3b1d8f", at: 0.4 },
-		{ id: "c", color: "#ff6b8b", at: 0.75 },
-		{ id: "d", color: "#ffe9c9", at: 1 },
-	],
-	folds: 0.7,
-	light: 0.8,
-};
-
-interface IGradientWords {
-	shapes: readonly string[];
-	effects: readonly string[];
-}
-
-const gradientsPart = (
-	origin: string,
-	gradients: IGradientWords,
-) => `## To make a gradient (flowing color, still or moving)
-
-Link to ${origin}/gradients for one to pull into shape by hand, or put one after \`${origin}/gradients/editor#\`, as JSON in base64url like a pattern's: \`v\` (${EXAMPLE_GRADIENT.v}), \`width\` and \`height\` in px, \`shape\` (${gradients.shapes.join(", ")}), \`seed\`, and \`colors\`, two to eight from dark to light, each with an \`id\`, a \`color\` and \`at\`, its place from 0 to 1. The rest needn't be given: \`size\` (0.25 to 4), \`turn\` in degrees, \`softness\`, \`folds\`, \`detail\`, \`light\`, \`film\` (a rainbow in the highlights) and \`grain\`, each 0 to 1, \`zoom\` (-1 to 1, how far it goes into itself as it plays, or out), \`loopSeconds\` (2 to 240), \`speed\` (0.1 to 4), and \`effects\`, a list such as \`[{ "id": "a", "kind": "flutes", "amount": 0.6, "size": 0.5 }]\`, the kind one of ${gradients.effects.join(", ")}; \`pattern\` also takes a \`pattern\`, a kind of pattern such as "hexagons", "arches" or "isometricCity", or the end of a pattern's link, and \`lamps\` a list of up to four \`lamps\`, each with an \`id\`, \`x\` and \`y\` from the picture's middle and up, a \`color\`, \`brightness\` (0 to 1) and \`reach\` (0.1 to 3); \`focus\` and \`rays\` take \`places\`, a list of one with an \`id\`, \`x\` and \`y\`. A \`mesh\` can have its colors put where you want them with \`spots\`, a list of up to 40, each with an \`id\`, \`x\` and \`y\` from the picture's middle and up (1 is about a third of its width), \`tone\` (which color, from 0 for the first to 1 for the last) and \`reach\` (how far it goes, 0.6 unless given). A second shape comes into it with \`moreShapes\`, a list of one, with an \`id\`, a \`shape\`, \`seed\`, \`size\` and \`turn\` (both against the first), \`amount\` (0 to 1) and \`meets\`: "over" for lying over the first, "under" for a form under it as under cloth, "light" for its light on it, "melt" for one becoming the other. Shining cloth is laid over any of them with \`ribbons\`, a list of up to eight, each with an \`id\`, a \`path\` of 2 to 120 places \`[x, y]\` from the picture's middle and up, a \`width\` (0.03 to 1, 0.17 unless given), \`tone\` (which color, as for spots), \`twist\` (0 to 1), \`isClosed\` for one without ends and \`text\`, up to 40 letters it writes along its path in place of lying there plain (joined small letters, figures and ! ? . , - ' & ♥); where they cross they go over and under in turn, and with \`rewind\` at 1 they draw themselves as the loop plays. A loop goes on through more of them with \`others\`, a list of up to five more gradients, each with an \`id\` and settings as above but no size or \`loopSeconds\`. For example:
-
-\`\`\`json
-${JSON.stringify(EXAMPLE_GRADIENT, null, 2)}
-\`\`\`
-
-is ${origin}/gradients/editor#${patternLinkOf(EXAMPLE_GRADIENT)}
-
-`;
-
 /** The short index a language model reads first: what the app is and where the rest is. */
 export const agentIndex = (
 	origin: string,
@@ -167,7 +131,7 @@ export const agentIndex = (
 
 > ${APP_TAGLINE_OUTSIDE}
 
-${APP_NAME} is an editor for vector art and pixel art in the browser. A drawing is one JSON document: shapes made of points and edges, fills for the surfaces they close, effects and keyframes. A document you write opens in the editor with File → Open, by dropping the file on the canvas, or from the start page.
+${APP_NAME} is an editor for vector art and pixel art in the browser, with a generator of patterns${gradients ? " and one of gradients" : ""} beside it. Each has a part of its own below, and needs nothing from the others. A drawing is one JSON document: shapes made of points and edges, fills for the surfaces they close, effects and keyframes. A document you write opens in the editor with File → Open, by dropping the file on the canvas, or from the start page.
 
 ## To draw something
 
@@ -233,14 +197,14 @@ ${JSON.stringify(EXAMPLE_SLICE, null, 2)}
 
 is ${origin}/patterns/slice#${patternLinkOf(EXAMPLE_SLICE)}
 
-${gradients ? gradientsPart(origin, gradients) : ""}## What it can be saved as
+${gradients ? gradientsPart(origin, gradients, patternLinkOf(EXAMPLE_GRADIENT)) : ""}## What it can be saved as
 
 You write the drawing or the link; the person saves the file, from Export in the editor's File menu or on the patterns page. Tell them which fits what it's for:
 
 - PNG, a still at any of several sizes, for a screen or a chat (Copy as PNG puts it straight on the clipboard). SVG, a still that scales to any size, and can say how wide it is in mm, cm or inches.
 - PDF, on paper of any size, for a printer or a print shop, with bleed and crop marks or as a poster over several sheets: Print… (Ctrl+P). Let what touches the picture's edge reach past it, so there's something to trim.
 - GIF, Video (MP4 or WebM), Animated SVG (vectors that play in a browser) and Sprite sheet (every frame in one PNG, for a game) hold the loop, so they're for what moves.
-- On the patterns page also Copy as CSS: the pattern as a \`background\` rule, a still.
+- On the patterns page also Copy as CSS: the pattern as a \`background\` rule, a still.${gradients ? "\n- A gradient has its own, which are under it above: no SVG, PDF or CSS." : ""}
 
 ## Worked examples
 

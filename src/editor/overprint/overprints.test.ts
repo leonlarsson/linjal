@@ -297,7 +297,7 @@ describe("a print's link", () => {
 	});
 
 	test("is what the index for programs says it is", () => {
-		const index = agentIndex("https://example.com", [], [], [], { shapes: [], effects: [] });
+		const index = agentIndex("https://example.com", [], [], [], null);
 		const [, link] = index.match(/\/patterns\/overprint#([\w-]+)/) ?? [];
 		const print = overprintFromLink(link);
 		expect(print?.inks.map(({ color }) => color)).toEqual(

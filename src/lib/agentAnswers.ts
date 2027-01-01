@@ -11,6 +11,7 @@ export const AGENT_PATHS = {
 	schema: "/schema.json",
 	check: "/api/check",
 	starters: "/api/starters",
+	gradients: "/gradients.txt",
 	pixelGuide: "/pixel-art.md",
 	pixelBlocks: "/api/pixel-blocks",
 	pixelPalettes: "/api/pixel-palettes",

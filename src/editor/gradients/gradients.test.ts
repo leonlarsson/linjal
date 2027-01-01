@@ -37,7 +37,7 @@ import {
 import { GRADIENT_SHAPE_LIST, gradientShapeOf } from "#/doc/gradients/gradientShapes";
 import { spotsOf } from "#/doc/gradients/gradientSpots";
 import { patternKindOf } from "#/doc/patterns/kinds/kinds";
-import { EXAMPLE_GRADIENT } from "#/lib/agentGuide";
+import { EXAMPLE_GRADIENT } from "#/lib/gradientGuide";
 import { TAU, type TVec } from "#/lib/math";
 
 import {
