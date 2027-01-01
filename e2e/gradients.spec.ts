@@ -961,6 +961,31 @@ test("a word is written as it's typed, and over one that's there", async ({ page
 	await expect.poll(textsNow).toEqual(["morning"]);
 });
 
+test("picking an effect that's on shows its settings, and only Remove takes it away", async ({
+	page,
+}) => {
+	await page.goto("/gradients/editor#lilac-hills");
+	await page.getByRole("button", { name: "Effects" }).click();
+	const tile = (name: string) =>
+		page.getByRole("group", { name: "Effects" }).getByRole("button", { name });
+	const kinds = async () =>
+		(await kept(page))?.effects?.map(({ kind }: { kind: string }) => kind) ?? [];
+	await tile("Downpour").click();
+	await tile("Puddle").click();
+	await expect.poll(kinds).toEqual(["downpour", "puddle"]);
+
+	await tile("Downpour, on").click();
+	await expect(page.getByRole("group", { name: "Downpour" })).toBeVisible();
+	await tile("Downpour, on").click();
+	await tile("Downpour, on").press("Enter");
+	await expect(tile("Downpour, on")).toHaveAttribute("aria-pressed", "true");
+	await expect(tile("Puddle, on")).toHaveAttribute("aria-pressed", "false");
+	expect(await kinds()).toEqual(["downpour", "puddle"]);
+
+	await page.getByRole("button", { name: "Remove", exact: true }).click();
+	await expect.poll(kinds).toEqual(["puddle"]);
+});
+
 test("a lamp is moved over the picture by hand and by the keyboard, and lights it from there", async ({
 	page,
 }) => {

@@ -3,6 +3,7 @@ import type { ReactNode, Ref } from "react";
 
 import { AddressButton } from "./AddressButton";
 import { releaseFocusAfterPointerClick } from "./focus";
+import { Icon } from "./Icon";
 import { Tooltip } from "./Tooltip";
 
 import styles from "./PictureTile.module.css";
@@ -17,6 +18,8 @@ interface IPictureTileProps {
 	/** What a screen reader says, when that's more than the name. */
 	label?: string;
 	isPicked: boolean;
+	/** Whether it's in use, where several can be and only one of them is picked. */
+	isOn?: boolean;
 	tabIndex?: number;
 	href?: string;
 	onPick: () => void;
@@ -31,6 +34,7 @@ export const PictureTile = ({
 	about,
 	label,
 	isPicked,
+	isOn,
 	href,
 	tabIndex,
 	onPick,
@@ -39,11 +43,21 @@ export const PictureTile = ({
 		ref,
 		tabIndex,
 		className: styles.tile,
-		"aria-label": label ?? (hidesName && typeof name === "string" ? name : undefined),
+		"aria-label":
+			label ??
+			(typeof name !== "string" ? undefined : isOn ? `${name}, on` : hidesName ? name : undefined),
 		"aria-pressed": isPicked,
 		children: (
 			<>
-				<span className={styles.picture}>{children}</span>
+				<span className={styles.picture}>
+					{children}
+
+					{isOn && (
+						<span className={styles.on}>
+							<Icon name="check" size={12} />
+						</span>
+					)}
+				</span>
 
 				{!hidesName && <span className={styles.name}>{name}</span>}
 			</>
