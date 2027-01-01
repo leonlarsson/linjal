@@ -1,9 +1,7 @@
 #!/usr/bin/env node
 /**
- * Writes the pictures of the ready-made gradients, the link previews of their pages, and what each looks like.
- * Name some by their ids to bake only those, `preview` for the one of the gradients' own pages,
- * `loops` for the loops', or `cards` for one of every gradient.
- * It needs the dev server.
+ * Writes the gradients' pictures, their link previews and what each looks like. It needs the dev server.
+ * Name what to bake: ids, `preview` (the gradients' own pages), `loops`, or `cards` (one of every gradient).
  * `CHROMIUM_ARGS` opens a window with those, where that's what it takes to draw on the graphics card.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
