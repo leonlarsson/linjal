@@ -264,6 +264,8 @@ export type TSecondShape = z.output<typeof SecondShapeSchema>;
 
 /** What a gradient looks like, whatever its size. */
 const LOOK = {
+	/** How fast it moves. One by itself plays that much sooner; in a loop each has its own, and as long as before. */
+	speed: SpeedSchema.default(1),
 	shape: z.enum(GRADIENT_SHAPES).default("drape"),
 	seed: z.number().int().min(0).max(1e9).default(1),
 	colors: z.array(GradientColorSchema).min(2).max(MOST_COLORS).refine(hasOwnIds, OWN_IDS),
@@ -331,8 +333,6 @@ export const GradientSchema = z.object({
 	followsDay: z.boolean().default(false),
 	/** How many seconds until it's back where it began. */
 	loopSeconds: z.number().min(2).max(LONGEST_LOOP).default(USUAL_LOOP),
-	/** How fast all of it plays, what falls over it as well. */
-	speed: SpeedSchema.default(1),
 	/** Those the loop goes on through, in turn, before it's back at this one. */
 	others: z
 		.array(z.object({ id: ItemIdSchema, ...LOOK }))

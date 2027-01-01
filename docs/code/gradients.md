@@ -140,6 +140,7 @@ On the way from one to the next (`momentAt()`) everything they share is halfway 
 Both shapes are drawn from that, and the lighter of them counts for more in each place, so it looks like one picture changing and not like two on top of each other.
 
 How long a loop takes is `loopSeconds` over `speed` (`playedSecondsOf()`), which is what anything that plays or saves it goes by.
+In a loop of several each has a `speed` of its own, for how fast it moves while it's there, and the loop takes as long as before (`swayedAt()`).
 A shape that's too quick in the usual twelve seconds says how long it takes as it comes (`seconds` in `gradientShapes.ts`, as Clouds do).
 
 Another one taken in hand is no step of undo, and the picture flows there round the loop.

@@ -1,7 +1,7 @@
 import { stepsUpTo } from "#/doc/gradients/gradientBends";
 import { carriedAlong } from "#/doc/gradients/gradientCarried";
 import { gazeAt, gazeOfTilt } from "#/doc/gradients/gradientGaze";
-import { alongLoop, zoomedAt } from "#/doc/gradients/gradientLoop";
+import { alongLoop, swayedAt, zoomedAt } from "#/doc/gradients/gradientLoop";
 import { ribbonPlaces, ribbonsDrawn } from "#/doc/gradients/gradientRibbons";
 import { lookedBack, trailLength } from "#/doc/gradients/gradientTrails";
 import { wovenOrder } from "#/doc/gradients/gradientWeave";
@@ -23,6 +23,7 @@ export const PLAY_PAGE_PARTS = {
 	latticeOf: createLattice,
 	stepsOf: stepsUpTo,
 	alongOf: alongLoop,
+	swayedOf: swayedAt,
 	gazeOf: gazeAt,
 	tiltedTo: gazeOfTilt,
 	zoomOf: zoomedAt,

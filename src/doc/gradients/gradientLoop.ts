@@ -30,20 +30,57 @@ const MIXED = [
 
 export const countInLoop = ({ others }: TGradient) => others.length + 1;
 
-/** How long a loop takes to play, in seconds. */
-export const playedSecondsOf = ({ loopSeconds, speed }: Pick<TGradient, "loopSeconds" | "speed">) =>
-	loopSeconds / speed;
+/** How long a loop takes to play, in seconds: in one with several only what moves is faster, not the loop. */
+export const playedSecondsOf = ({
+	loopSeconds,
+	speed,
+	others,
+}: Pick<TGradient, "loopSeconds" | "speed" | "others">) =>
+	others.length > 0 ? loopSeconds : loopSeconds / speed;
+
+/** How fast each one of a loop moves, or 1 for one by itself: that one's loop is shorter instead. */
+export const speedsOf = ({ speed, others }: TGradient) =>
+	others.length > 0 ? [speed, ...others.map((one) => one.speed)] : [1];
 
 /**
  * How often everything sways there and back while a loop goes round.
  * One with several is longer, and would hardly move if it swayed only once.
  */
-export const swaysOf = (gradient: TGradient) =>
-	Math.max(Math.round(countInLoop(gradient) * 0.75), 1);
+export const swaysOf = (gradient: TGradient) => {
+	const speeds = speedsOf(gradient);
+	const mean = speeds.reduce((sum, speed) => sum + speed, 0) / speeds.length;
+
+	return Math.max(Math.round(countInLoop(gradient) * 0.75 * mean), 1);
+};
+
+/**
+ * How far everything has swayed at a share of the way round a loop, in whole sways by its end.
+ * It goes faster while a faster one is there, and changes little by little on the way to the next.
+ * It names nothing outside itself: a web page a gradient is saved as holds this function as it is.
+ */
+export const swayedAt = (time: number, speeds: number[], sways: number) => {
+	// As in alongLoop(): how much of its turn each one stays as it is.
+	const stays = 0.26;
+	const along = (time - Math.floor(time)) * speeds.length;
+	const which = Math.min(Math.floor(along), speeds.length - 1);
+	const at = along - which;
+	const part = Math.min(Math.max((at - stays / 2) / (1 - stays), 0), 1);
+	// How much of the next one's speed there was so far: what alongLoop() says, added up.
+	const next =
+		(1 - stays) * part ** 4 * (part * (part - 3) + 2.5) + Math.max(at - 1 + stays / 2, 0);
+	const speedOf = (i: number) => speeds[i % speeds.length];
+	const all = speeds.reduce((sum, speed) => sum + speed, 0);
+	const before = speeds
+		.slice(0, which)
+		.reduce((sum, speed, i) => sum + (speed + speedOf(i + 1)) / 2, 0);
+	const now = speedOf(which) * (at - next) + speedOf(which + 1) * next;
+
+	return (Math.floor(time) + (before + now) / all) * sways;
+};
 
 /** All of a loop, from the one in hand on, each as a gradient of its own. */
 export const allInLoop = (gradient: TGradient): TGradient[] => {
-	const { width, height, loopSeconds, speed, followsDay, others } = gradient;
+	const { width, height, loopSeconds, followsDay, others } = gradient;
 
 	return [
 		gradient,
@@ -52,7 +89,6 @@ export const allInLoop = (gradient: TGradient): TGradient[] => {
 			width,
 			height,
 			loopSeconds,
-			speed,
 			followsDay,
 			others: [],
 			place: 0,
@@ -65,7 +101,6 @@ export const ownLookOf = ({
 	width: _w,
 	height: _h,
 	loopSeconds: _s,
-	speed: _v,
 	followsDay: _f,
 	others: _o,
 	place: _p,

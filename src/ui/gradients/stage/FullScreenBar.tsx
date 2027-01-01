@@ -10,6 +10,7 @@ interface IFullScreenBarProps {
 	isPlaying: boolean;
 	onPlay: () => void;
 	speed: number;
+	speedLabel: string;
 	onSpeed: (speed: number) => void;
 	onLeave: () => void;
 }
@@ -20,6 +21,7 @@ export const FullScreenBar = ({
 	isPlaying,
 	onPlay,
 	speed,
+	speedLabel,
 	onSpeed,
 	onLeave,
 }: IFullScreenBarProps) => (
@@ -31,7 +33,7 @@ export const FullScreenBar = ({
 			onClick={onPlay}
 		/>
 
-		<SpeedMenu speed={speed} onChange={onSpeed} side="bottom" />
+		<SpeedMenu speed={speed} label={speedLabel} onChange={onSpeed} side="bottom" />
 
 		<IconButton
 			icon="close"

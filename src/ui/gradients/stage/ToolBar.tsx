@@ -37,6 +37,7 @@ interface IToolBarProps {
 	isPlaying: boolean;
 	onPlay: () => void;
 	speed: number;
+	speedLabel: string;
 	onSpeed: (speed: number) => void;
 	onFullScreen: () => void;
 	/** Has it go on into others over the whole screen. */
@@ -63,6 +64,7 @@ export const ToolBar = ({
 	isPlaying,
 	onPlay,
 	speed,
+	speedLabel,
 	onSpeed,
 	onFullScreen,
 	onRoam,
@@ -132,7 +134,7 @@ export const ToolBar = ({
 						onClick={onPlay}
 					/>
 
-					<SpeedMenu speed={speed} onChange={onSpeed} />
+					<SpeedMenu speed={speed} label={speedLabel} onChange={onSpeed} />
 
 					<IconButton
 						icon="music"

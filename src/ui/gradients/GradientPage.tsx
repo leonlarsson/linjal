@@ -321,6 +321,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 		{ enabled: !hasDialog },
 	);
 	const togglePlaying = () => setIsPlaying((plays) => !plays);
+	const speedLabel = gradient.others.length > 0 ? "Speed of this gradient" : "Speed";
 	const setSpeed = (speed: number) => change({ ...gradient, speed });
 	const canPlay = !hasDialog && !showsVariations;
 	useHotkeys([
@@ -456,6 +457,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 										isPlaying={isPlaying}
 										onPlay={togglePlaying}
 										speed={gradient.speed}
+										speedLabel={speedLabel}
 										onSpeed={setSpeed}
 										onLeave={leave}
 									/>
@@ -505,6 +507,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 										isPlaying={isPlaying}
 										onPlay={togglePlaying}
 										speed={gradient.speed}
+										speedLabel={speedLabel}
 										onSpeed={setSpeed}
 										onFullScreen={enter}
 										onRoam={startRoaming}
