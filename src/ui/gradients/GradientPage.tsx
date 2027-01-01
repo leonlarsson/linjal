@@ -1,5 +1,12 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
-import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+	type CSSProperties,
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 
 import { atHour } from "#/doc/gradients/gradientDay";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
@@ -193,6 +200,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 	const isTouch = useMediaQuery("(hover: none)");
 	const { isFull, isAwake, enter, leave } = useFullScreen();
 	const ownSize = { width: gradient.width, height: gradient.height };
+	const timeNow = useCallback(() => live.current?.seenNow().time, []);
 	const { isRoaming } = roam;
 	const startRoaming = () => {
 		// It goes on listening to the room, but not to one that was paused.
@@ -321,7 +329,6 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 		{ enabled: !hasDialog },
 	);
 	const togglePlaying = () => setIsPlaying((plays) => !plays);
-	const speedLabel = gradient.others.length > 0 ? "Speed of this gradient" : "Speed";
 	const setSpeed = (speed: number) => change({ ...gradient, speed });
 	const canPlay = !hasDialog && !showsVariations;
 	useHotkeys([
@@ -456,8 +463,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 										isAwake={isAwake}
 										isPlaying={isPlaying}
 										onPlay={togglePlaying}
-										speed={gradient.speed}
-										speedLabel={speedLabel}
+										speed={isAlone ? gradient.speed : null}
 										onSpeed={setSpeed}
 										onLeave={leave}
 									/>
@@ -474,6 +480,9 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 												setIsPlaying(false);
 												goOnFrom({ ...now, picture });
 											}}
+											onSpeed={setPicture}
+											isPlaying={isPlaying}
+											timeNow={timeNow}
 											onVary={() => {
 												setIsPlaying(false);
 												setShowsVariations(true);
@@ -506,8 +515,7 @@ const GradientInHand = ({ opening }: { opening: ReturnType<typeof openingIn> }) 
 										onClear={() => setPicture({ ...gradient, [cleared]: [] })}
 										isPlaying={isPlaying}
 										onPlay={togglePlaying}
-										speed={gradient.speed}
-										speedLabel={speedLabel}
+										speed={isAlone ? gradient.speed : null}
 										onSpeed={setSpeed}
 										onFullScreen={enter}
 										onRoam={startRoaming}

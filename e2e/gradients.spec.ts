@@ -401,10 +401,11 @@ test("changing one of a loop while it plays goes to that one, to see what's chan
 	await page.getByRole("textbox", { name: "Loop length" }).fill("20");
 	await page.keyboard.press("Enter");
 	await expect.poll(async () => (await kept(page))?.loopSeconds).toBe(20);
-	await page.getByRole("button", { name: "Speed of this gradient, 1×" }).click();
+	await page.getByRole("button", { name: /^Speed of 1: .*, 1×$/ }).click();
 	await page.getByRole("menuitemradio", { name: "0.5×" }).click();
-	await expect.poll(async () => (await kept(page))?.speed).toBe(0.5);
-	expect((await kept(page))?.others?.[0].speed ?? 1).toBe(1);
+	await expect.poll(async () => (await kept(page))?.others?.[0].speed).toBe(0.5);
+	expect((await kept(page))?.speed ?? 1).toBe(1);
+	await expect(page.getByRole("button", { name: /^Speed of 2: .*, 1×$/ })).toBeVisible();
 	await expect(pause).toBeVisible();
 	await page.getByRole("textbox", { name: "Contrast" }).fill("20");
 	await page.keyboard.press("Enter");

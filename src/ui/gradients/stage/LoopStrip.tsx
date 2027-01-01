@@ -1,11 +1,21 @@
 import { useEffect, useRef } from "react";
 
 import type { TGradient } from "#/doc/gradients/gradientSchema";
-import { isLoopFull, rowOf, withAnother, withInHand, withoutInHand } from "#/editor/gradients/loop";
+import {
+	isLoopFull,
+	rowOf,
+	withAnother,
+	withInHand,
+	withoutInHand,
+	withSpeedAt,
+} from "#/editor/gradients/loop";
 import { nameOfGradient } from "#/editor/gradients/readyGradients";
 
 import { Button, IconButton, PictureTile, useKeepsFocus } from "../../kit";
+import { SpeedMenu } from "../../timeline/SpeedMenu";
 import { SmallGradient } from "../SmallGradient";
+
+import { useShownInLoop } from "./useShownInLoop";
 
 import styles from "./LoopStrip.module.css";
 
@@ -14,12 +24,26 @@ interface ILoopStripProps {
 	onChange: (gradient: TGradient) => void;
 	/** Another of them taken in hand, which changes nothing in the picture. */
 	onTurn: (gradient: TGradient) => void;
+	/** The same loop with one of it faster or slower, which there's only to see as it plays. */
+	onSpeed: (gradient: TGradient) => void;
+	isPlaying: boolean;
+	/** How far round the loop it is. */
+	timeNow: () => number | undefined;
 	/** Shows the variations of the one in hand. */
 	onVary: () => void;
 }
 
 /** The gradients a loop goes through, over the picture: one is in hand, and there's room for more. */
-export const LoopStrip = ({ gradient, onChange, onTurn, onVary }: ILoopStripProps) => {
+export const LoopStrip = ({
+	gradient,
+	onChange,
+	onTurn,
+	onSpeed,
+	isPlaying,
+	timeNow,
+	onVary,
+}: ILoopStripProps) => {
+	const shown = useShownInLoop(gradient, isPlaying, timeNow);
 	const strip = useRef<HTMLDivElement>(null);
 	const bar = useRef<HTMLDivElement>(null);
 	useKeepsFocus(bar, "button");
@@ -49,19 +73,31 @@ export const LoopStrip = ({ gradient, onChange, onTurn, onVary }: ILoopStripProp
 		<div ref={bar} className={styles.strip} role="toolbar" aria-label="Loop">
 			<div ref={strip} className={styles.row}>
 				{row.map((one, place) => (
-					<PictureTile
+					<div
 						// biome-ignore lint/suspicious/noArrayIndexKey: its place is all that's its own.
 						key={place}
-						hidesName
-						name={nameOfGradient(one)}
-						label={`${place + 1}: ${nameOfGradient(one)}`}
-						isPicked={place === gradient.place}
-						onPick={() => onTurn(withInHand(gradient, place))}
+						className={styles.one}
+						data-shown={place === shown || undefined}
 					>
-						<span className={styles.picture}>
-							<SmallGradient gradient={one} width={112} height={72} />
-						</span>
-					</PictureTile>
+						<PictureTile
+							hidesName
+							name={nameOfGradient(one)}
+							label={`${place + 1}: ${nameOfGradient(one)}`}
+							isPicked={place === gradient.place}
+							onPick={() => onTurn(withInHand(gradient, place))}
+						>
+							<span className={styles.picture}>
+								<SmallGradient gradient={one} width={112} height={72} />
+							</span>
+						</PictureTile>
+
+						<SpeedMenu
+							speed={one.speed}
+							label={`Speed of ${place + 1}: ${nameOfGradient(one)}`}
+							side="bottom"
+							onChange={(speed) => onSpeed(withSpeedAt(gradient, place, speed))}
+						/>
+					</div>
 				))}
 			</div>
 

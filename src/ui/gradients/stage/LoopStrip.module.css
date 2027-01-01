@@ -32,6 +32,31 @@
 	flex: none;
 }
 
+/* One of them, with how fast it moves under it. */
+.one {
+	--bar-control-height: 22px;
+	--bar-control-font: var(--text-label);
+
+	position: relative;
+	display: grid;
+	justify-items: center;
+	gap: 4px;
+}
+
+/* The one there is to see as it plays, which needn't be the one in hand. */
+.one[data-shown]::before {
+	position: absolute;
+	z-index: 1;
+	top: 29px;
+	left: 4px;
+	width: 48px;
+	height: 3px;
+	border-radius: var(--radius-pill);
+	outline: 1px solid rgb(0 0 0 / 0.5);
+	background: #fff;
+	content: "";
+}
+
 .picture {
 	display: block;
 	width: 56px;
@@ -45,5 +70,9 @@
 		--bar-control-height: 38px;
 
 		top: 12px;
+	}
+
+	.one {
+		--bar-control-height: 30px;
 	}
 }

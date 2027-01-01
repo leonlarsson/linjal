@@ -141,6 +141,7 @@ Both shapes are drawn from that, and the lighter of them counts for more in each
 
 How long a loop takes is `loopSeconds` over `speed` (`playedSecondsOf()`), which is what anything that plays or saves it goes by.
 In a loop of several each has a `speed` of its own, for how fast it moves while it's there, and the loop takes as long as before (`swayedAt()`).
+It's set under each one in the strip (`LoopStrip`), where a white line marks the one there is to see as it plays.
 A shape that's too quick in the usual twelve seconds says how long it takes as it comes (`seconds` in `gradientShapes.ts`, as Clouds do).
 
 Another one taken in hand is no step of undo, and the picture flows there round the loop.

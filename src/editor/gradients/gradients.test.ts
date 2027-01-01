@@ -60,7 +60,15 @@ import { anotherGradient, rearranged, recolored, thrownAgain, withShape } from "
 import { HERO_GRADIENTS, WALL_GRADIENTS } from "./heroes";
 import { heroOf, loopOfHeroes } from "./heroGradients";
 import { lampsOf, withAnotherLamp, withLamp, withoutLamp } from "./lamps";
-import { inPlaceOf, loopThrough, rowOf, withAnother, withInHand, withoutInHand } from "./loop";
+import {
+	inPlaceOf,
+	loopThrough,
+	rowOf,
+	withAnother,
+	withInHand,
+	withoutInHand,
+	withSpeedAt,
+} from "./loop";
 import { broughtFrom, patternInColorsOf, patternSettingsOf } from "./patternOfGradient";
 import { PICKED_THROWS } from "./pickedThrows";
 import {
@@ -402,6 +410,9 @@ describe("a loop through several gradients", () => {
 		const slow = { ...loop, speed: 0.5 };
 		expect(rowOf(withAnother(slow, second)).map(({ speed }) => speed)).toEqual([0.5, 1, 1, 1]);
 		expect(withInHand(slow, 1).speed).toBe(1);
+		expect(rowOf(withSpeedAt(withInHand(slow, 1), 2, 4)).map(({ speed }) => speed)).toEqual([
+			0.5, 1, 4,
+		]);
 		expect(inPlaceOf(slow, second).speed).toBe(0.5);
 		expect(withoutInHand(more)).toEqual(loop);
 		expect(seeds(withoutInHand(withInHand(loop, 0)))).toEqual([second.seed, third.seed]);

@@ -43,6 +43,18 @@ export const rowOf = (gradient: TGradient) => {
 export const withInHand = (gradient: TGradient, place: number) =>
 	loopOf(rowOf(gradient), place, gradient.loopSeconds);
 
+/** The same loop with one of it faster or slower, and the same one in hand. */
+export const withSpeedAt = (gradient: TGradient, place: number, speed: number): TGradient => {
+	const after = mod(place - gradient.place, countInLoop(gradient));
+
+	return after === 0
+		? { ...gradient, speed }
+		: {
+				...gradient,
+				others: gradient.others.map((one, i) => (i === after - 1 ? { ...one, speed } : one)),
+			};
+};
+
 /** Each keeps the time it had, however many there come to be. */
 const secondsFor = ({ loopSeconds }: TGradient, from: number, to: number) =>
 	from < 2 || to < 2 ? loopSeconds : clamp(Math.round((loopSeconds * to) / from), 2, LONGEST_LOOP);
