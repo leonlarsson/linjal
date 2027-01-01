@@ -61,7 +61,7 @@ const GROUPS: { name: string; sliders: ISlider[] }[] = [
 				key: "loopSeconds",
 				label: "Loop length",
 				min: 2,
-				max: 60,
+				max: 120,
 				unit: "s",
 			},
 		],

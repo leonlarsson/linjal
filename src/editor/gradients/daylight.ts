@@ -1,5 +1,6 @@
 import { skyFor } from "#/doc/gradients/gradientDay";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
+import { usualSecondsOf } from "#/doc/gradients/gradientShapes";
 
 import { loopThrough } from "./loop";
 
@@ -17,7 +18,7 @@ export const inLightOf = (gradient: TGradient, hour: number): TGradient => ({
 /** The same gradient from dawn to night, as a loop. */
 export const throughDay = (gradient: TGradient): TGradient => ({
 	...loopThrough(STOPS.map((hour) => ({ ...inLightOf(gradient, hour), others: [], place: 0 }))),
-	loopSeconds: DAY_SECONDS,
+	loopSeconds: Math.max(DAY_SECONDS, usualSecondsOf(gradient.shape) * 2),
 });
 
 const sameColors = (one: TGradient, other: TGradient) =>

@@ -1,4 +1,4 @@
-import type { TGradient, TGradientShape } from "./gradientSchema";
+import { type TGradient, type TGradientShape, USUAL_LOOP } from "./gradientSchema";
 
 type TRange = readonly [number, number];
 
@@ -19,6 +19,8 @@ interface IGradientShape {
 	names?: Partial<Record<"folds" | "detail" | "light" | "softness", string>>;
 	/** What it's first made with, where that isn't what every gradient is. */
 	starts?: Partial<TGradient>;
+	/** How long its loop is as it comes, in seconds, where the usual one is too quick for it. */
+	seconds?: number;
 }
 
 export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
@@ -383,6 +385,7 @@ export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
 		id: "clouds",
 		name: "Clouds",
 		line: "A sea of clouds from above",
+		seconds: 40,
 		throws: {
 			size: [0.65, 1.2],
 			turn: [-8, 8],
@@ -712,3 +715,7 @@ export const SMOOTH_SHAPES = GRADIENT_SHAPE_LIST.filter(({ isExtra }) => !isExtr
 
 export const gradientShapeOf = (id: TGradientShape) =>
 	GRADIENT_SHAPE_LIST.find((shape) => shape.id === id) ?? GRADIENT_SHAPE_LIST[0];
+
+/** How long a loop of a shape is as it comes, in seconds. */
+export const usualSecondsOf = (id: string) =>
+	GRADIENT_SHAPE_LIST.find((shape) => shape.id === id)?.seconds ?? USUAL_LOOP;

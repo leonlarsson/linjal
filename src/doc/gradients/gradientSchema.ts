@@ -318,6 +318,10 @@ const LOOK = {
 	zoom: z.number().min(-1).max(1).default(0),
 };
 
+/** How long a loop is as it comes, and the longest it can be, in seconds. */
+export const USUAL_LOOP = 12;
+export const LONGEST_LOOP = 240;
+
 export const GradientSchema = z.object({
 	width: z.number().int().min(16).max(16384).default(1920),
 	height: z.number().int().min(16).max(16384).default(1200),
@@ -325,7 +329,7 @@ export const GradientSchema = z.object({
 	/** Whether it has the sky's colors at the hour it's looked at, in place of its own. */
 	followsDay: z.boolean().default(false),
 	/** How many seconds until it's back where it began. */
-	loopSeconds: z.number().min(2).max(60).default(12),
+	loopSeconds: z.number().min(2).max(LONGEST_LOOP).default(USUAL_LOOP),
 	/** Those the loop goes on through, in turn, before it's back at this one. */
 	others: z
 		.array(z.object({ id: ItemIdSchema, ...LOOK }))

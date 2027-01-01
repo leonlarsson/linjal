@@ -1,5 +1,5 @@
 import { GradientSchema, type TGradient } from "#/doc/gradients/gradientSchema";
-import { gradientShapeOf } from "#/doc/gradients/gradientShapes";
+import { gradientShapeOf, usualSecondsOf } from "#/doc/gradients/gradientShapes";
 
 import READY from "./readyGradients.json";
 
@@ -16,6 +16,7 @@ export interface IReadyGradient {
 interface IWrittenGradient {
 	id: string;
 	name: string;
+	shape: string;
 	isExtra?: boolean;
 	colors: string[];
 	ribbons?: { way: string }[];
@@ -31,6 +32,7 @@ export const READY_GRADIENTS: IReadyGradient[] = WRITTEN.map(
 		name,
 		isExtra,
 		gradient: GradientSchema.parse({
+			loopSeconds: usualSecondsOf(settings.shape),
 			...settings,
 			colors: colors.map((one, i) => {
 				const [color, at] = one.split(" ");
