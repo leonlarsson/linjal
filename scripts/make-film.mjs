@@ -36,15 +36,27 @@ const ffmpeg = (options, write) =>
 			code === 0 ? done() : fail(new Error(`ffmpeg ended with ${code}.`)),
 		);
 		run.stdin.on("error", () => {});
-		Promise.resolve(write?.(run.stdin)).then(() => run.stdin.end(), fail);
+		Promise.resolve(write?.(run.stdin)).then(
+			() => run.stdin.end(),
+			(error) => {
+				run.kill();
+				fail(error);
+			},
+		);
 	});
 
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 const work = mkdtempSync(join(tmpdir(), "film-"));
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+const browser = await chromium.launch({
+	executablePath: process.env.CHROMIUM,
+	headless: !process.env.CHROMIUM_ARGS,
+	args: process.env.CHROMIUM_ARGS?.split(" "),
+});
 
 const openPage = async () => {
 	const page = await browser.newPage();
+	// The dev server asks for a reload after an edit, which would end the film halfway.
+	await page.routeWebSocket(/.*/, () => {});
 	// Any address will do, and this one has nothing of the app's running on it.
 	await page.goto(`${baseURL}/robots.txt`).catch(() => {
 		throw new Error(`No dev server at ${baseURL}. Start one with \`pnpm dev\`.`);

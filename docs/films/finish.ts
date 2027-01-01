@@ -5,7 +5,8 @@ import bloom from "../../examples/patterns/night-bloom.json";
 import rooftops from "../../examples/patterns/rooftops.json";
 import soundcheck from "../../examples/patterns/soundcheck.json";
 import violetHour from "../../examples/patterns/violet-hour.json";
-import { easeInOut, easeOut, type IFilm } from "../../scripts/film/film";
+import { easeInOut, easeOut } from "../../scripts/film/easing";
+import type { IFilm } from "../../scripts/film/film";
 
 /** Sizes the pixels go through: up until nothing can be made out, and down to where they stay. */
 const PIXEL_SIZES = [8, 14, 24, 40, 64, 90, 64, 40, 24, 16, 12];
