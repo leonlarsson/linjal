@@ -79,7 +79,7 @@ const PAGE_CARDS = [
 	{
 		id: "home",
 		file: "og",
-		line: "Free vector art editor<br>and pattern generator",
+		line: "Free editor for vector art,<br>patterns and gradients",
 	},
 	{
 		id: "editor",

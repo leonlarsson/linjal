@@ -31,7 +31,7 @@ export const previewMeta = ({
 export const APP_PREVIEW_IMAGE = {
 	path: "/og.jpg",
 	isLarge: true,
-	alt: `${APP_NAME}, a free vector art editor and pattern generator: a sun, half of it drawn in lines and points, half filled with patterns`,
+	alt: `${APP_NAME}, a free editor for vector art, patterns and gradients: a sun, half of it drawn in lines and points, half filled with patterns`,
 };
 
 /** The editor's, which shared documents show too. */
