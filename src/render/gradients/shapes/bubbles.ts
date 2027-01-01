@@ -5,24 +5,17 @@ vec3 shape(vec2 p) {
 	vec3 c = at(0.38 + 0.26 * bent.y + 0.24 * noise(bent * 0.55, 233));
 	int count = 5 + int(detail * 13.0);
 	float fine = 1.5 / (unit * size);
-	int i = 0;
-	// Goes from one that's here to the next: small and far ones first, so the large ones are in front.
-	do {
-		float f, near, blur;
-		vec2 q;
-		bool isHere;
-		do {
-			f = float(i);
-			near = (f + 0.5) / float(count);
-			float r = mix(0.09, 0.78, near * near) * (0.75 + 0.5 * chanceOf(i, 234, 18));
-			vec2 m = (vec2(chanceOf(i, 235, 18), chanceOf(i, 236, 18)) * 2.0 - 1.0) * vec2(2.0, 1.35);
-			m += 0.16 * sway * vec2(sin(turn + f * 2.1) - sin(f * 2.1), cos(turn + f * 1.3) - cos(f * 1.3));
-			q = (p - m) / r;
-			blur = fine / r + softness * 0.28 * abs(near - 0.6);
-			// However it wobbles, it's no larger than this.
-			isHere = length(q) * (1.0 - 0.075 * folds) < 1.0 + blur;
-			i++;
-		} while (!isHere && i < count);
+	// Small and far ones first, so the large ones are in front.
+	for (int i = 0; i < count; i++) {
+		float f = float(i);
+		float near = (f + 0.5) / float(count);
+		float r = mix(0.09, 0.78, near * near) * (0.75 + 0.5 * chanceOf(i, 234, 18));
+		vec2 m = (vec2(chanceOf(i, 235, 18), chanceOf(i, 236, 18)) * 2.0 - 1.0) * vec2(2.0, 1.35);
+		m += 0.16 * sway * vec2(sin(turn + f * 2.1) - sin(f * 2.1), cos(turn + f * 1.3) - cos(f * 1.3));
+		vec2 q = (p - m) / r;
+		float blur = fine / r + softness * 0.28 * abs(near - 0.6);
+		// However it wobbles, it's no larger than this.
+		bool isHere = length(q) * (1.0 - 0.075 * folds) < 1.0 + blur;
 
 		if (isHere) {
 			q *= 1.0 + 0.07 * folds * noise(q * 0.9 + f * 3.0, 237);
@@ -40,6 +33,6 @@ vec3 shape(vec2 p) {
 			q3 += shine() * light * (1.1 * lamp + 0.32 * behind + 0.2 * rim * rim * smoothstep(-0.4, 0.9, q.y)) * (0.35 + 0.65 * high + 0.3);
 			c = mix(c, q3, inside);
 		}
-	} while (i < count);
+	}
 	return c;
 }`;

@@ -33,7 +33,8 @@ vec3 shape(vec2 p) {
 
 	// The nearest first: what's behind a full one is never worked out.
 	// On to the next that reaches up here is a loop of its own, which is quicker without a graphics card.
-	int i = 0;
+	// Counted from what differs by pixel: some graphics cards take a plain 0 for the same in a whole block.
+	int i = p.x > 1e6 ? 1 : 0;
 	do {
 		float f, far, calm, fine, body, edge;
 		vec2 w;

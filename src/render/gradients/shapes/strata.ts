@@ -36,34 +36,30 @@ vec3 shape(vec2 p) {
 	float left = 1.0;
 	float beside = 9.0;
 
-	int i = 0;
-	// Goes from one that's here to the next, the nearest first: what's behind a wall is never worked out.
-	do {
-		float f, side, d, depth, blur, covers, shaded;
-		vec3 wall;
-		bool isLast;
-		do {
-			f = float(i);
-			isLast = i == 7;
-			side = (i & 1) == 0 ? first : -first;
-			float off = 1.3 - 0.19 * f + 0.25 * (chanceOf(i, 476, 8) - 0.5);
-			wall = isLast ? vec3(1.4 + 0.7 * side * q.x, 0.7 * side, 0.2) : within(q, i, side, off);
-			d = wall.x;
-			depth = 0.45 - 0.3 * f;
-			blur = fine + softness * (0.22 * sq(depth + 0.85) + 0.05 * sq(softness));
-			covers = isLast ? 1.0 : smoothstep(-blur, blur, d);
-			shaded = beside;
-			beside = min(beside, max(-d, 0.0));
-			i++;
-		} while (covers <= 0.0 && i < 8);
+	// The nearest first: what's behind a wall is never worked out.
+	for (int i = 0; i < 8 && left >= 0.004; i++) {
+		float f = float(i);
+		bool isLast = i == 7;
+		float side = (i & 1) == 0 ? first : -first;
+		float off = 1.3 - 0.19 * f + 0.25 * (chanceOf(i, 476, 8) - 0.5);
+		vec3 wall = isLast ? vec3(1.4 + 0.7 * side * q.x, 0.7 * side, 0.2) : within(q, i, side, off);
+		float d = wall.x;
+		float depth = 0.45 - 0.3 * f;
+		float blur = fine + softness * (0.22 * sq(depth + 0.85) + 0.05 * sq(softness));
+		float covers = isLast ? 1.0 : smoothstep(-blur, blur, d);
+		float shaded = beside;
+		beside = min(beside, max(-d, 0.0));
 
-		int which = i - 1;
+		if (covers <= 0.0) {
+			continue;
+		}
+
 		vec2 lean = wall.yz;
-		vec3 hollow = carved(q, which);
+		vec3 hollow = carved(q, i);
 		float u = hollow.x;
 		vec2 swell = hollow.yz;
 		// Fine layers of rock lie through all of a wall, so where it's hollow they bend round that.
-		vec2 lie = vec2(0.3 * (chanceOf(which, 477, 8) - 0.5), (chanceOf(which, 478, 8) > 0.5 ? 1.0 : -1.0) * mix(0.12, 0.42, chanceOf(which, 479, 8)));
+		vec2 lie = vec2(0.3 * (chanceOf(i, 477, 8) - 0.5), (chanceOf(i, 478, 8) > 0.5 ? 1.0 : -1.0) * mix(0.12, 0.42, chanceOf(i, 479, 8)));
 		float bed = 0.62 * d + 0.34 * u + dot(lie, q);
 		// Some of them are thick and some thin, and whole parts are worn smooth.
 		float worn = noise(q * 0.9 + f * 4.0, 474);
@@ -97,7 +93,7 @@ vec3 shape(vec2 p) {
 		tone += left * covers * t;
 		thick += left * covers * bed;
 		left *= 1.0 - covers;
-	} while (i < 8 && left >= 0.004);
+	}
 
 	vec3 c = at(tone) + shine() * light * 0.5 * pow(clamp(tone, 0.0, 1.1), 6.0);
 	return c * mix(vec3(1.0), 0.5 + 1.1 * rainbow(thick * 1.2 + tone * 0.4), film * 0.8 * smoothstep(0.1, 0.6, tone));
