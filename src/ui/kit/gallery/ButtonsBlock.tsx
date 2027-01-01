@@ -231,7 +231,6 @@ export const ButtonsBlock = () => {
 						key={name}
 						name={name}
 						isPicked={name === picked}
-						isOn={name === "Another"}
 						onPick={() => setPicked(name)}
 					>
 						<span className={styles.tilePicture} />

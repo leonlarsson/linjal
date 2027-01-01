@@ -2,9 +2,9 @@ import { useState } from "react";
 
 import { GRADIENT_EFFECT_LIST } from "#/doc/gradients/gradientEffects";
 import type { TGaze } from "#/doc/gradients/gradientGaze";
-import type { TGradientEffectKind } from "#/doc/gradients/gradientSchema";
+import type { TGradientEffect, TGradientEffectKind } from "#/doc/gradients/gradientSchema";
 import { placeName } from "#/editor/gradients/effectPlaces";
-import { effectIn, withEffect } from "#/editor/gradients/effects";
+import { effectIn, withEffect, withoutEffect } from "#/editor/gradients/effects";
 
 import { PictureTile } from "../../kit";
 import { SmallGradient } from "../SmallGradient";
@@ -24,7 +24,46 @@ const FROM_ASIDE: TGaze = [0.9, 0.3];
 export const EffectShelf = ({ gradient, onChange, lamp, onLamp }: IGradientShelfProps) => {
 	const [last, setLast] = useState<TGradientEffectKind | null>(null);
 	const effects = gradient.effects.filter(({ kind }) => kind !== "pattern");
+	// What one was set to when it was turned off, for when it's turned on again.
+	const [wereSetTo, setWereSetTo] = useState<Partial<Record<TGradientEffectKind, TGradientEffect>>>(
+		{},
+	);
 	const inHand = effects.find(({ kind }) => kind === last) ?? effects.at(-1);
+
+	const withOneMore = (id: TGradientEffectKind) => {
+		const { id: _id, ...wasSetTo } = wereSetTo[id] ?? {};
+
+		return withEffect(gradient, id, wasSetTo);
+	};
+
+	/** Shows the settings of one, which is turned on if it isn't yet. */
+	const pick = (id: TGradientEffectKind) => {
+		setLast(id);
+		const isOn = effectIn(gradient, id) !== undefined;
+		const next = isOn ? gradient : withOneMore(id);
+		const effect = effectIn(next, id);
+
+		if (!isOn) {
+			onChange(next);
+		}
+
+		if (effect && effect.places.length > 0) {
+			onLamp?.(placeName(effect, effect.places[0]));
+		}
+	};
+
+	const toggle = (id: TGradientEffectKind) => {
+		const effect = effectIn(gradient, id);
+
+		if (!effect) {
+			pick(id);
+
+			return;
+		}
+
+		setWereSetTo({ ...wereSetTo, [id]: effect });
+		onChange(withoutEffect(gradient, id));
+	};
 
 	return (
 		<TilesAndSettings
@@ -51,23 +90,11 @@ export const EffectShelf = ({ gradient, onChange, lamp, onLamp }: IGradientShelf
 						name={name}
 						isPicked={inHand?.kind === id}
 						isOn={isOn}
-						onPick={() => {
-							// One that's on is only taken in hand: Remove is what takes it away.
-							setLast(id);
-							const next = isOn ? gradient : withEffect(gradient, id);
-							const effect = effectIn(next, id);
-
-							if (!isOn) {
-								onChange(next);
-							}
-
-							if (effect && effect.places.length > 0) {
-								onLamp?.(placeName(effect, effect.places[0]));
-							}
-						}}
+						onToggle={() => toggle(id)}
+						onPick={() => pick(id)}
 					>
 						<SmallGradient
-							gradient={isOn ? gradient : withEffect(gradient, id)}
+							gradient={isOn ? gradient : withOneMore(id)}
 							gaze={id === "depth" ? FROM_ASIDE : undefined}
 						/>
 					</PictureTile>

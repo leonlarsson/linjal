@@ -18,8 +18,9 @@ interface IPictureTileProps {
 	/** What a screen reader says, when that's more than the name. */
 	label?: string;
 	isPicked: boolean;
-	/** Whether it's in use, where several can be and only one of them is picked. */
+	/** Whether it's in use, for one with a checkbox on its corner: several can be, and only one is picked. */
 	isOn?: boolean;
+	onToggle?: () => void;
 	tabIndex?: number;
 	href?: string;
 	onPick: () => void;
@@ -34,7 +35,8 @@ export const PictureTile = ({
 	about,
 	label,
 	isPicked,
-	isOn,
+	isOn = false,
+	onToggle,
 	href,
 	tabIndex,
 	onPick,
@@ -43,21 +45,11 @@ export const PictureTile = ({
 		ref,
 		tabIndex,
 		className: styles.tile,
-		"aria-label":
-			label ??
-			(typeof name !== "string" ? undefined : isOn ? `${name}, on` : hidesName ? name : undefined),
+		"aria-label": label ?? (hidesName && typeof name === "string" ? name : undefined),
 		"aria-pressed": isPicked,
 		children: (
 			<>
-				<span className={styles.picture}>
-					{children}
-
-					{isOn && (
-						<span className={styles.on}>
-							<Icon name="check" size={12} />
-						</span>
-					)}
-				</span>
+				<span className={styles.picture}>{children}</span>
 
 				{!hidesName && <span className={styles.name}>{name}</span>}
 			</>
@@ -74,6 +66,27 @@ export const PictureTile = ({
 			}}
 		/>
 	);
+
+	if (onToggle) {
+		return (
+			<div className={styles.withToggle}>
+				{button}
+
+				<BaseButton
+					className={styles.toggle}
+					role="checkbox"
+					aria-checked={isOn}
+					aria-label={`${label ?? name} on`}
+					onClick={(event) => {
+						onToggle();
+						releaseFocusAfterPointerClick(event);
+					}}
+				>
+					<span className={styles.box}>{isOn && <Icon name="check" size={14} />}</span>
+				</BaseButton>
+			</div>
+		);
+	}
 
 	return hidesName || about ? (
 		<Tooltip label={name} about={about}>

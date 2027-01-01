@@ -12,24 +12,10 @@
 }
 
 .picture {
-	position: relative;
 	display: block;
 	border-radius: var(--tile-radius, var(--radius-sm));
 	outline: 1px solid var(--border-strong);
 	outline-offset: -1px;
-}
-
-.on {
-	position: absolute;
-	top: 3px;
-	right: 3px;
-	display: grid;
-	place-items: center;
-	width: 16px;
-	height: 16px;
-	border-radius: var(--radius-sm);
-	background: var(--accent);
-	color: var(--accent-contrast);
 }
 
 .name {
@@ -61,4 +47,54 @@
 .tile:focus-visible .picture {
 	outline: 2px solid var(--focus-ring);
 	outline-offset: 1px;
+}
+
+.withToggle {
+	position: relative;
+	display: grid;
+	min-width: 0;
+}
+
+/* Larger than the box it shows, so it's easy to hit without picking the tile. */
+.toggle {
+	all: unset;
+	position: absolute;
+	top: 0;
+	right: 0;
+	display: grid;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	cursor: pointer;
+}
+
+/* It lies on a picture of any color: light in a dark ring. */
+.box {
+	display: grid;
+	place-items: center;
+	box-sizing: border-box;
+	width: 18px;
+	height: 18px;
+	border: 1.5px solid #fff;
+	border-radius: var(--radius-sm);
+	outline: 1px solid rgb(0 0 0 / 0.5);
+	background: rgb(0 0 0 / 0.45);
+	color: var(--accent-contrast);
+}
+
+.toggle:focus-visible .box {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 1px;
+}
+
+.toggle:hover .box {
+	background: rgb(0 0 0 / 0.75);
+}
+
+.toggle[aria-checked="true"] .box {
+	background: var(--accent);
+}
+
+.toggle[aria-checked="true"]:hover .box {
+	background: var(--accent-hover);
 }
