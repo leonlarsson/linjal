@@ -36,6 +36,7 @@ import {
 	flowKind,
 	truchetKind,
 } from "../marks/markKinds";
+import { metroKind } from "../metro/metroKind";
 import { midCenturyKind } from "../midCentury/midCenturyKind";
 import { nuIndustrialKind } from "../nuIndustrial/nuIndustrialKind";
 import { oneLineKind } from "../oneLine/oneLineKind";
@@ -134,6 +135,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 	blackHoleKind,
 	marblingKind,
 	mapKind,
+	metroKind,
 	fluxKind,
 	wireframeKind,
 ];

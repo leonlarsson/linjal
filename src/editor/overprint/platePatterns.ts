@@ -403,6 +403,13 @@ export const PLATE_PATTERNS: IPlatePattern[] = [
 			traceWidth: 0.5,
 		},
 	}),
+	plate("junction", "Junction", "lines", {
+		kind: "metro",
+		variant: "sixty",
+		size: 110,
+		count: 7,
+		metro: { ...DEFAULT_PATTERN.metro, lineWidth: 0.25 },
+	}),
 	plate("ravine", "Ravine", "bold", {
 		kind: "carved",
 		variant: "winding",

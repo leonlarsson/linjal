@@ -5,6 +5,7 @@ import { movesOf } from "../engraving/engravingLook";
 import { screensAsShown, whyFoldedIsStill } from "../folded/foldedSettings";
 import { patternKindOf } from "../kinds/kinds";
 import { whyNoMapFlow } from "../map/map";
+import { whyNoTrains } from "../metro/metroSettings";
 import { whyMidCenturyIsStill } from "../midCentury/midCenturySettings";
 import { whyPetalsAreStill } from "../petals/petalsSettings";
 import { hasLife } from "../pixelLand/pixelDealt";
@@ -160,6 +161,10 @@ export const whyNoFlow = (settings: TPatternSettings) => {
 		].includes(settings.kind)
 	) {
 		return null;
+	}
+
+	if (settings.kind === "metro") {
+		return whyNoTrains(settings);
 	}
 
 	if (settings.kind === "map") {

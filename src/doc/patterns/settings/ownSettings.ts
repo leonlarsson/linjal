@@ -53,6 +53,7 @@ import { HEAT_GROUPS } from "../heatMap/heatSettings";
 import { LIGHT_BAR_GROUPS } from "../lightBars/lightBarSettings";
 import { MAP_GROUPS } from "../map/mapSettings";
 import { MARBLING_GROUPS } from "../marbling/marblingSettings";
+import { METRO_GROUPS } from "../metro/metroSettings";
 import { MID_CENTURY_GROUPS } from "../midCentury/midCenturySettings";
 import { NU_INDUSTRIAL_GROUPS } from "../nuIndustrial/nuIndustrialSettings";
 import { ONE_LINE_GROUPS } from "../oneLine/oneLineSettings";
@@ -107,6 +108,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	wireframe: WIREFRAME_GROUPS,
 	marbling: MARBLING_GROUPS,
 	map: MAP_GROUPS,
+	metro: METRO_GROUPS,
 	circuitBoard: CIRCUIT_GROUPS,
 	turing: TURING_GROUPS,
 };
@@ -170,6 +172,7 @@ export const OWN_KEYS = [
 	"blackHole",
 	"marbling",
 	"map",
+	"metro",
 	"circuitBoard",
 	"turing",
 ] as const;

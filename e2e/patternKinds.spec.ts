@@ -1,3 +1,4 @@
+import type { TMetro } from "#/doc/patterns/metro/metroSchema";
 import type { TMidCentury } from "#/doc/patterns/midCentury/midCenturySchema";
 
 import { expect, pickPatternKind, read, test } from "./editor";
@@ -321,4 +322,40 @@ test("Mid-century's shapes are added, dragged on the picture and taken away", as
 
 	await page.getByRole("button", { name: `Remove star ${pieces.length}` }).click();
 	await expect.poll(async () => (await own()).pieces.length).toBe(pieces.length - 1);
+});
+
+test("A Metro's hubs are dragged, added and removed, and a line of one's own goes through them", async ({
+	page,
+}) => {
+	const picture = { v: 38, pattern: { kind: "metro", seed: 3 }, width: 960, height: 540 };
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await onCleanPatternsPage(page);
+	const metro = async () =>
+		((await keptPattern(page)).pattern as { metro?: Partial<TMetro> } | undefined)?.metro;
+	await page.getByText("All", { exact: true }).last().click();
+
+	await page.getByRole("button", { name: "Add hub" }).click();
+	await expect.poll(async () => (await metro())?.dealsHubs).toBe(false);
+	const many = (await metro())?.hubs?.length ?? 0;
+	expect(many).toBeGreaterThan(1);
+
+	await page.getByRole("button", { name: "Add line" }).click();
+	await expect.poll(async () => (await metro())?.lines?.[0]?.hubIds).toHaveLength(2);
+	await page.getByRole("button", { name: "Go on to another hub" }).click();
+	await expect.poll(async () => (await metro())?.lines?.[0]?.hubIds).toHaveLength(3);
+
+	await page.getByRole("button", { name: "Add river" }).click();
+	await expect.poll(async () => (await metro())?.rivers).toHaveLength(1);
+
+	await page.getByRole("button", { name: "Place on picture" }).first().click();
+	const first = page.getByRole("button", { name: "Hub 1 on the picture" });
+	await first.hover();
+	const box = await page.getByLabel("The pattern", { exact: true }).boundingBox();
+	await page.mouse.down();
+	await page.mouse.move((box?.x ?? 0) + 90, (box?.y ?? 0) + 80, { steps: 4 });
+	await page.mouse.up();
+	await expect.poll(async () => (await metro())?.hubs?.[0]?.x).toBeLessThan(0.2);
+	await page.keyboard.press("Delete");
+	await expect.poll(async () => (await metro())?.hubs?.length).toBe(many - 1);
+	await page.keyboard.press("Escape");
 });

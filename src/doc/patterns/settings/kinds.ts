@@ -36,6 +36,8 @@ export interface IOwnNumber<T = TPatternSettings> extends IOwnSetting<T> {
 	/** The range its slider has, as the field shows it (`by` times the setting). */
 	min: number;
 	max: number;
+	/** Where its slider ends just now, short of `max`, when another setting leaves it no more room. */
+	mostNow?: (settings: T) => number;
 	step: number;
 	suffix?: string;
 	/** So far on it's the same again, as an hour is after 24: the field shows it as less than that. */

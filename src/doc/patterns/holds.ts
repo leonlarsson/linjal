@@ -133,6 +133,7 @@ const withLayoutOf = (from: TPatternSettings, to: TPatternSettings): TPatternSet
 		blackHole,
 		map,
 		circuitBoard,
+		metro,
 		turing,
 	} = to;
 
@@ -171,6 +172,7 @@ const withLayoutOf = (from: TPatternSettings, to: TPatternSettings): TPatternSet
 		blackHole,
 		map,
 		circuitBoard,
+		metro,
 		turing,
 		size: samePlaceIn(
 			from.size,

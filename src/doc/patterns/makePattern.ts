@@ -32,6 +32,7 @@ import { takesOutlines } from "./lines";
 import { map } from "./map/map";
 import { marbling } from "./marbling/marbling";
 import { blobsIn, bubblesIn, dotsIn } from "./marks/marks";
+import { metro } from "./metro/metroPattern";
 import { midCentury } from "./midCentury/midCentury";
 import { nuIndustrialIn } from "./nuIndustrial/nuIndustrial";
 import { oneLineIn } from "./oneLine/oneLine";
@@ -149,6 +150,7 @@ const OTHERS: Partial<Record<TPatternKind, (options: TPattern, wrap?: IWrap) => 
 	midCentury,
 	marbling,
 	map,
+	metro,
 	petals,
 };
 

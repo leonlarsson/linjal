@@ -5,20 +5,15 @@ import { clamp, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import { codeOf } from "../nuIndustrial/codes";
 import { type TPattern } from "../patternSchema";
-import { noiseField } from "../shared/noise";
+import { bendingOf } from "../shared/bending";
+import { cornersOfRoute, lengthOfLine, partOfLine, roundedLine } from "../shared/lattice";
 import { turnedAbout } from "../shared/outlines";
 import { backdropOf } from "../shared/outlinesShape";
 import { arcOf, type IRect, makePen } from "../shared/pen";
 import { markColorsOf, rampOf } from "../shared/shares";
 
 import { boardFor } from "./boardLaid";
-import {
-	cornersOfRoute,
-	type IRoute,
-	lengthOfLine,
-	partOfLine,
-	roundedLine,
-} from "./circuitRoutes";
+import type { IRoute } from "./circuitRoutes";
 
 /** What each color of a set is for; a set of few does more with each. */
 export const circuitInks = (colors: string[]) => {
@@ -57,30 +52,16 @@ export const circuitDrawn = (options: TPattern): IPatternMade => {
 	});
 	const whole: IRect = { x: box.minX, y: box.minY, width, height };
 
-	const [meltX, meltY] = [31, 32].map((by) => noiseField(seed + by, unit * 0.55, 0.15));
-	const reach = Math.hypot(width, height) / 2;
 	const isBent = own.melt > 0 || own.bulge !== 0;
-	const bentAt = (at: TVec): TVec => {
-		let [x, y] = at;
-
-		if (own.melt > 0) {
-			const drift = Math.sin(time * TAU) * unit * 0.02;
-			const far = own.melt * unit * 0.55;
-			[x, y] = [
-				x + (meltX(at[0] + drift, at[1]) - 0.5) * far,
-				y + (meltY(at[0], at[1] + drift) - 0.5) * far,
-			];
-		}
-
-		if (own.bulge !== 0) {
-			const [dx, dy] = [x - middle[0], y - middle[1]];
-			const far = Math.min(Math.hypot(dx, dy) / reach, 1);
-			const by = 1 + own.bulge * 0.75 * (1 - far * far);
-			[x, y] = [middle[0] + dx * by, middle[1] + dy * by];
-		}
-
-		return [x, y];
-	};
+	const bentAt = bendingOf({
+		melt: own.melt,
+		bulge: own.bulge,
+		seed,
+		unit,
+		middle,
+		reach: Math.hypot(width, height) / 2,
+		time,
+	});
 	const onPage = (at: TVec) => turnedAbout(at, middle, turn);
 
 	const [isSides, isEnds] = [

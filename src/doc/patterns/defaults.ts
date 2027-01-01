@@ -18,6 +18,7 @@ import { HeatSchema } from "./heatMap/heatSchema";
 import { LightBarsSchema } from "./lightBars/lightBarSchema";
 import { MapSchema } from "./map/mapSchema";
 import { MarblingSchema } from "./marbling/marblingSchema";
+import { MetroSchema } from "./metro/metroSchema";
 import { MidCenturySchema } from "./midCentury/midCenturySchema";
 import { NuIndustrialSchema } from "./nuIndustrial/nuIndustrialSchema";
 import { OneLineSchema } from "./oneLine/oneLineSchema";
@@ -108,6 +109,7 @@ export const DEFAULT_PATTERN: Omit<TPattern, "box"> = {
 	midCentury: MidCenturySchema.parse({}),
 	marbling: MarblingSchema.parse({}),
 	map: MapSchema.parse({}),
+	metro: MetroSchema.parse({}),
 	petals: PetalsSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",

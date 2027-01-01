@@ -703,6 +703,21 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(29, [2, 5, 9, 14]),
 		related: ["contours", "ridgelines", "readouts", "isometricCity"],
 	},
+	metro: {
+		slug: "metro",
+		word: "Metro",
+		paragraphs: [
+			"Metro maps of cities that don't exist: bright lines run side by side, part and meet again, with invented station names and trains on the move.",
+		],
+		examples: [
+			{ id: "all-lines-running" },
+			{ id: "last-train-home" },
+			{ id: "river-crossing" },
+			{ id: "main-line-in-ink" },
+		],
+		throws: thrownAsOf(38, [3, 19, 10, 12]),
+		related: ["circuitBoard", "map", "oneLine"],
+	},
 	flux: {
 		slug: "flux",
 		word: "Flux",

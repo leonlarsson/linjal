@@ -72,6 +72,13 @@ import { MAP_PIECE_NAMES } from "../map/map";
 import { MAP_PIECE_SETTINGS, placedMapOf } from "../map/mapSettings";
 import type { TInkTouch } from "../marbling/marblingSchema";
 import { INK_TOUCH_NAMES, INK_TOUCH_SETTINGS, placedTouchesOf } from "../marbling/marblingSettings";
+import {
+	METRO_HUB_SETTINGS,
+	METRO_LINE_SETTINGS,
+	METRO_RIVER_SETTINGS,
+	placedHubsOf,
+	placedRiversOf,
+} from "../metro/metroPlaced";
 import type { TMidCenturyPiece } from "../midCentury/midCenturySchema";
 import {
 	MID_CENTURY_CUT_SETTINGS,
@@ -251,6 +258,8 @@ export const placedListsOf = (settings: TPatternSettings, picture = FULL_HD): IP
 			return [placedTouchesOf(settings)];
 		case "map":
 			return [placedMapOf(settings)];
+		case "metro":
+			return [placedHubsOf(settings, picture), placedRiversOf(settings)];
 		case "figures":
 			return [placedFigureCardsOf(settings, picture)];
 		case "readouts":
@@ -369,6 +378,9 @@ const ITEM_LISTS: Record<
 		itemOf: (item) => CIRCUIT_PART_NAMES[(item as TCircuitPart).kind],
 		settings: CIRCUIT_PART_SETTINGS,
 	},
+	"metro.hubs": { item: "Hub", settings: METRO_HUB_SETTINGS },
+	"metro.rivers": { item: "River", settings: METRO_RIVER_SETTINGS },
+	"metro.lines": { item: "Line", settings: METRO_LINE_SETTINGS },
 	"map.pieces": {
 		item: "Place",
 		itemOf: (item) => MAP_PIECE_NAMES[(item as TMapPiece).kind],

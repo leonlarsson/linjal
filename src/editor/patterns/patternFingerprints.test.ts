@@ -49,6 +49,12 @@ import { MapSchema } from "#/doc/patterns/map/mapSchema";
 import { MAP_PIECE_SETTINGS } from "#/doc/patterns/map/mapSettings";
 import { InkTouchSchema } from "#/doc/patterns/marbling/marblingSchema";
 import { INK_TOUCH_SETTINGS } from "#/doc/patterns/marbling/marblingSettings";
+import {
+	METRO_HUB_SETTINGS,
+	METRO_LINE_SETTINGS,
+	METRO_RIVER_SETTINGS,
+} from "#/doc/patterns/metro/metroPlaced";
+import { MetroSchema } from "#/doc/patterns/metro/metroSchema";
 import { MidCenturySchema } from "#/doc/patterns/midCentury/midCenturySchema";
 import {
 	MID_CENTURY_CUT_SETTINGS,
@@ -120,7 +126,7 @@ import {
 	patternToLink,
 } from "./patternLink";
 
-const FINGERPRINTS_VERSION = 37;
+const FINGERPRINTS_VERSION = 38;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -445,6 +451,31 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 			bulge: 0.2,
 			drawn: 0.8,
 			traceLength: 12,
+		},
+	}),
+	...(kind === "metro" && {
+		variant: "interchange",
+		size: 26,
+		count: 9,
+		flowShift: 0.13,
+		metro: {
+			...DEFAULT_PATTERN.metro,
+			togetherness: 0,
+			straightness: 0.4,
+			endsInside: 0.3,
+			zoneVariety: 0.4,
+			styledShare: 0.4,
+			stationShare: 0.5,
+			nameShare: 0.4,
+			trainShare: 0.5,
+			glow: 0.3,
+			bulge: 0.15,
+			melt: 0.2,
+			slip: 0.2,
+			unravel: 0.3,
+			relief: 0.3,
+			zoneCount: 2,
+			rivers: [{ id: "r1", x: 0.5, y: 0.5, angle: 20, width: 0.05, bend: 0.4 }],
 		},
 	}),
 	...(kind === "map" && {
@@ -943,6 +974,19 @@ const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSett
 		return { ...settings, size: 10, circuitBoard };
 	}
 
+	if (path === "metro.drawn") {
+		return { ...settings, metro: { ...settings.metro, drawn: 0.4 } };
+	}
+
+	if (path === "metro.lineWidth") {
+		// Lines side by side are as wide as there's room for before this is at its most.
+		return { ...settings, metro: { ...settings.metro, lineWidth: 0.05, mostTogether: 2 } };
+	}
+
+	if (path === "metro.nameSize") {
+		return { ...settings, metro: { ...settings.metro, nameShare: 1, zoneCount: 0 } };
+	}
+
 	if (path === "turing.dotGap") {
 		// Only dots have one.
 		return { ...settings, turing: { ...settings.turing, drawnAs: "dots" } };
@@ -1199,6 +1243,40 @@ const CIRCUIT_PART_ITEMS = CIRCUIT_PART_SETTINGS.map((setting) => ({
 		}),
 	}),
 }));
+
+const METRO_ITEMS = (
+	[
+		["hubs", "h2", METRO_HUB_SETTINGS],
+		["lines", "l1", METRO_LINE_SETTINGS],
+		["rivers", "r1", METRO_RIVER_SETTINGS],
+	] as const
+).flatMap(([list, id, settings]) => {
+	const own = {
+		hubs: [
+			{ id: "h1", x: 0.25, y: 0.3 },
+			{ id: "h2", x: 0.7, y: 0.35 },
+			{ id: "h3", x: 0.45, y: 0.75 },
+		],
+		lines: [{ id: "l1", hubIds: ["h1", "h2", "h3"] }],
+		rivers: [{ id: "r1" }],
+	};
+
+	return settings.map((setting) => ({
+		item: `metro.${list}`,
+		id,
+		setting,
+		showing: (patch: object): TPatternSettings => ({
+			...withSomeOfAll("metro"),
+			count: 4,
+			metro: MetroSchema.parse({
+				...own,
+				dealsHubs: false,
+				nameShare: 1,
+				[list]: own[list].map((one) => (one.id === id ? { ...one, ...patch } : one)),
+			}),
+		}),
+	}));
+});
 
 const MAP_PIECE_ITEMS = MAP_PIECE_SETTINGS.map((setting) => ({
 	item: "map.pieces",
@@ -2043,6 +2121,7 @@ const PICTURES: [string, IPatternPicture][] = [
 		...WIREFRAME_ITEMS,
 		...INK_TOUCH_ITEMS,
 		...CIRCUIT_PART_ITEMS,
+		...METRO_ITEMS,
 		...TURING_PLACE_ITEMS,
 	].flatMap(({ setting, item, showing }) =>
 		(setting.type === "choice"
@@ -2383,6 +2462,13 @@ const VERSION_21_GRIDS: [number, string][] = [
 	[1, "ed95751cd548a3da"],
 	[7, "fadef87653bd2727"],
 	[99, "7ed4f47872cc9613"],
+];
+
+/** Grids of version 37 links, as they drew then: before Metro. */
+const VERSION_37_GRIDS: [number, string][] = [
+	[1, "d259bccafae3d26c"],
+	[7, "dd6db793a42ae3ac"],
+	[99, "e9f3f460ac954243"],
 ];
 
 /** Grids of version 34 links, as they drew then: before Marbling. */
@@ -6090,6 +6176,75 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting petals.lightAngle at 0.15": "a1305803c4c5e4ea",
 	"setting petals.lightAngle at 0.4": "24d181d509af81c1",
 	"setting petals.lightAngle at 0.85": "a1305803c4c5e4ea",
+	"kind metro at 0.15": "7b1b903ff82078bf",
+	"kind metro at 0.4": "c9cd5b4b7cb5838c",
+	"kind metro at 0.85": "7b1b903ff82078bf",
+	"setting metro.lineWidth at 0.15": "cdd77287202d9976",
+	"setting metro.lineWidth at 0.4": "a4815366fb866b01",
+	"setting metro.lineWidth at 0.85": "cdd77287202d9976",
+	"setting metro.bundleGap at 0.15": "a24d5db936bae7e6",
+	"setting metro.bundleGap at 0.4": "dc6bc48bf2990668",
+	"setting metro.bundleGap at 0.85": "a24d5db936bae7e6",
+	"setting metro.cornerRounding at 0.15": "ce57c775835474cf",
+	"setting metro.cornerRounding at 0.4": "3bf2eba5379a3241",
+	"setting metro.cornerRounding at 0.85": "ce57c775835474cf",
+	"setting metro.styledShare at 0.15": "199d27646ff1b57e",
+	"setting metro.styledShare at 0.4": "051bcfb7351cdfb5",
+	"setting metro.styledShare at 0.85": "199d27646ff1b57e",
+	"setting metro.stationShare at 0.15": "199d27646ff1b57e",
+	"setting metro.stationShare at 0.4": "51b13d8924756a8f",
+	"setting metro.stationShare at 0.85": "199d27646ff1b57e",
+	"setting metro.stationSize at 0.15": "696a098e6921aec1",
+	"setting metro.stationSize at 0.4": "1ee3ac7736f192d5",
+	"setting metro.stationSize at 0.85": "696a098e6921aec1",
+	"setting metro.interchangeSize at 0.15": "8c91f66270e03dbf",
+	"setting metro.interchangeSize at 0.4": "82af31fb9986f6a2",
+	"setting metro.interchangeSize at 0.85": "8c91f66270e03dbf",
+	"setting metro.nameShare at 0.15": "199d27646ff1b57e",
+	"setting metro.nameShare at 0.4": "8350439bafa84abb",
+	"setting metro.nameShare at 0.85": "199d27646ff1b57e",
+	"setting metro.nameSize at 0.15": "2004c9c3b1a83f61",
+	"setting metro.nameSize at 0.4": "1adf6c6663c5c5a1",
+	"setting metro.nameSize at 0.85": "2004c9c3b1a83f61",
+	"setting metro.riverStrength at 0.15": "bae457a1c845b559",
+	"setting metro.riverStrength at 0.4": "64e274b61fbfd9d7",
+	"setting metro.riverStrength at 0.85": "bae457a1c845b559",
+	"setting metro.zoneStrength at 0.15": "29ca144c3ffbc09a",
+	"setting metro.zoneStrength at 0.4": "3776ef5037cdc4fc",
+	"setting metro.zoneStrength at 0.85": "29ca144c3ffbc09a",
+	"setting metro.trainShare at 0.15": "199d27646ff1b57e",
+	"setting metro.trainShare at 0.4": "c48adab108cbb591",
+	"setting metro.trainShare at 0.85": "199d27646ff1b57e",
+	"setting metro.trainLength at 0.15": "b01d019da2abd6c6",
+	"setting metro.trainLength at 0.4": "c814691cbf2012aa",
+	"setting metro.trainLength at 0.85": "b01d019da2abd6c6",
+	"setting metro.glow at 0.15": "b8646799c57f023b",
+	"setting metro.glow at 0.4": "7c1768b460248cb4",
+	"setting metro.glow at 0.85": "b8646799c57f023b",
+	"setting metro.drawn at 0.15": "629da6f6d821e5a1",
+	"setting metro.drawn at 0.4": "4f5df05197b7dab6",
+	"setting metro.drawn at 0.85": "629da6f6d821e5a1",
+	"setting metro.bulge at 0.15": "07cd43a8fbe5a051",
+	"setting metro.bulge at 0.4": "5ee1fa32adbb78ed",
+	"setting metro.bulge at 0.85": "07cd43a8fbe5a051",
+	"setting metro.melt at 0.15": "04bb189fec845ab7",
+	"setting metro.melt at 0.4": "27d4a15367122d08",
+	"setting metro.melt at 0.85": "04bb189fec845ab7",
+	"setting metro.slip at 0.15": "9794404ed5fef5d9",
+	"setting metro.slip at 0.4": "f678cc605ce7e04a",
+	"setting metro.slip at 0.85": "9794404ed5fef5d9",
+	"setting metro.unravel at 0.15": "8fe16b529a47293f",
+	"setting metro.unravel at 0.4": "850a56530fc5be98",
+	"setting metro.unravel at 0.85": "8fe16b529a47293f",
+	"setting metro.relief at 0.15": "d420403b52a5a358",
+	"setting metro.relief at 0.4": "5c9356265824b267",
+	"setting metro.relief at 0.85": "d420403b52a5a358",
+	"setting metro.hubs size at 0.15": "df78dce16be61c1d",
+	"setting metro.hubs size at 0.4": "2aac3f4ae6f03a91",
+	"setting metro.hubs size at 0.85": "df78dce16be61c1d",
+	"setting metro.lines width at 0.15": "b538e18fb273df0c",
+	"setting metro.lines width at 0.4": "d2da0c0e4a17ee1b",
+	"setting metro.lines width at 0.85": "b538e18fb273df0c",
 };
 
 /** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */
@@ -6437,6 +6592,7 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 		...WIREFRAME_ITEMS,
 		...INK_TOUCH_ITEMS,
 		...CIRCUIT_PART_ITEMS,
+		...METRO_ITEMS,
 		...TURING_PLACE_ITEMS,
 	].flatMap(({ setting, item, id, showing }): (typeof MOVING)[number][] =>
 		setting.type === "number" && isKeyframable(showing({}), `${item}.${id}.${setting.path}`)
@@ -6913,6 +7069,7 @@ describe("what links draw", () => {
 					[32, VERSION_32_GRIDS],
 					[33, VERSION_33_GRIDS],
 					[34, VERSION_34_GRIDS],
+					[37, VERSION_37_GRIDS],
 				] as const
 			).flatMap(([v, grids]) =>
 				grids.map(([seed, fingerprint]) => [v, seed, fingerprint] as const),

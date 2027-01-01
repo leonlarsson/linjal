@@ -8,8 +8,7 @@ import {
 import { thousandths } from "#/lib/math";
 
 import { type TPattern } from "../patternSchema";
-
-import { type TLatticeName } from "./circuitRoutes";
+import { type TLatticeName } from "../shared/lattice";
 
 interface ICircuitLook {
 	label: string;

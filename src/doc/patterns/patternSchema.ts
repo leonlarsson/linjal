@@ -23,6 +23,7 @@ import { HeatSchema } from "./heatMap/heatSchema";
 import { LightBarsSchema } from "./lightBars/lightBarSchema";
 import { MapSchema } from "./map/mapSchema";
 import { MarblingSchema } from "./marbling/marblingSchema";
+import { MetroSchema } from "./metro/metroSchema";
 import { MidCenturySchema } from "./midCentury/midCenturySchema";
 import { NuIndustrialSchema } from "./nuIndustrial/nuIndustrialSchema";
 import { OneLineSchema } from "./oneLine/oneLineSchema";
@@ -103,6 +104,7 @@ export const PATTERN_KIND_IDS = [
 	"midCentury",
 	"marbling",
 	"map",
+	"metro",
 	"wireframe",
 	"petals",
 ] as const;
@@ -314,6 +316,7 @@ export const PatternSchema = z.object({
 	midCentury: MidCenturySchema.prefault({}),
 	marbling: MarblingSchema.prefault({}),
 	map: MapSchema.prefault({}),
+	metro: MetroSchema.prefault({}),
 	petals: PetalsSchema.prefault({}),
 	/**
 	 * The box is one tile.

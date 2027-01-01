@@ -31,6 +31,7 @@ const NEVER_REPEATS: Partial<Record<TKind, string>> = {
 	glassLights: "Glass lights is of a few pieces of glass in the dark, whose edges never meet.",
 	turing: "What grows at one edge knows nothing of the other, so its edges never meet.",
 	circuitBoard: "A trace that leaves at one edge comes in at none, so its edges never meet.",
+	metro: "A line that leaves at one edge comes in at none, so its edges never meet.",
 	map: "A map is one piece of land, whose edges never meet.",
 	flux: "Flux is one picture of light, whose edges never meet.",
 	carved: "It's one stretch of land, whose edges never meet.",

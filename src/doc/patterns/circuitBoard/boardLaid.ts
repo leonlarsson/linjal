@@ -2,9 +2,10 @@ import { type TCircuitPart } from "#/doc/patterns/circuitBoard/circuitSchema";
 import { clamp, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import { type TPattern } from "../patternSchema";
+import { type ILattice, LATTICES, stepTowards } from "../shared/lattice";
 import { coverOfTurned, middleOf, turnedAbout } from "../shared/outlines";
 
-import { type ILattice, type IStart, LATTICES, routesOf, stepTowards } from "./circuitRoutes";
+import { type IStart, routesOf } from "./circuitRoutes";
 import { styleOfCircuit } from "./circuitStyles";
 
 const MOST_PLACES = 26_000;

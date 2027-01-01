@@ -322,6 +322,10 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Powder coated](https://linjal.app/patterns/circuit-board/powder-coated)** (Circuit board, Modules, 10 s): White on white, told apart by its shadow.
 - **[Radiator](https://linjal.app/patterns/circuit-board/radiator)** (Circuit board, Windings, 12 s): Traces that run back and forth, colored by how long they are.
 - **[Slow whirlpool](https://linjal.app/patterns/circuit-board/slow-whirlpool)** (Circuit board, Vortex, 12 s): Traces run round the chip instead of away from it.
+- **[All lines running](https://linjal.app/patterns/metro/all-lines-running)** (Metro, Interchange): Twelve lines in seven colors, each stop marked and most of them named.
+- **[Last train home](https://linjal.app/patterns/metro/last-train-home)** (Metro, Orbital, 12 s): Trains run along a ring and the lines that cross it, glowing on near-black.
+- **[Main line in ink](https://linjal.app/patterns/metro/main-line-in-ink)** (Metro, Corridor): One dark ink on paper: five lines down the middle and thin ones off to the sides.
+- **[River crossing](https://linjal.app/patterns/metro/river-crossing)** (Metro, A few lines): Three wide lines and one interchange over a river, with room round them.
 - **[No reception](https://linjal.app/patterns/flux/no-reception)** (Flux, Broken, 14 s): Four pictures torn off and stuck together, on tape that slips.
 - **[Red strings](https://linjal.app/patterns/flux/red-strings)** (Flux, Strings, 14 s): Rows of strings, each caught at every moment of its swing.
 - **[Solar storm](https://linjal.app/patterns/flux/solar-storm)** (Flux, Flare, 14 s): One great arch of light on the edge of a sun.

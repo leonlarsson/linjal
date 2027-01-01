@@ -1,0 +1,51 @@
+{
+	"name": "Last train home",
+	"note": "Trains run along a ring and the lines that cross it, glowing on near-black.",
+	"v": 38,
+	"pattern": {
+		"kind": "metro",
+		"variant": "orbital",
+		"seed": 2,
+		"size": 78,
+		"count": 9,
+		"colors": [
+			"#05070d",
+			"#ff4d4d",
+			"#3aa0ff",
+			"#31d08a",
+			"#ffc93c",
+			"#b57bff",
+			"#ff8a3d"
+		],
+		"metro": {
+			"trainShare": 1,
+			"trainLength": 2.5,
+			"glow": 0.35,
+			"stationMark": "dot"
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

@@ -16,11 +16,23 @@ export const INKED = "marbling.progress";
 
 /** What says how much of it is there, on the kinds that grow. */
 export const growthOf = ({ kind }: Pick<TPatternSettings, "kind">) =>
-	kind === "growth" ? GROWN : kind === "marbling" ? INKED : GROWTH;
+	kind === "growth"
+		? GROWN
+		: kind === "marbling"
+			? INKED
+			: kind === "metro"
+				? "metro.drawn"
+				: GROWTH;
 
 /** How much of what grows is there, on the kinds that do. */
-export const grownShareOf = ({ kind, growth, botanical, marbling }: TPatternSettings) =>
-	kind === "growth" ? growth.grown : kind === "marbling" ? marbling.progress : botanical.growth;
+export const grownShareOf = ({ kind, growth, botanical, marbling, metro }: TPatternSettings) =>
+	kind === "growth"
+		? growth.grown
+		: kind === "marbling"
+			? marbling.progress
+			: kind === "metro"
+				? metro.drawn
+				: botanical.growth;
 
 /**
  * When in a round of growing what's there stops waiting, has gone back, and sets out again.
@@ -100,6 +112,15 @@ export const BREATHS: Partial<Record<TPatternSettings["kind"], IBreath>> = {
 		amount: 40,
 		step: 0.01,
 		most: 0.9,
+	},
+	metro: {
+		path: "metro.bulge",
+		hint: "The middle of the map swells towards you, and sinks back.",
+		seconds: 10,
+		amount: 14,
+		step: 0.005,
+		most: 1,
+		adds: true,
 	},
 	map: {
 		path: "map.seaLevel",
