@@ -10,6 +10,8 @@ import { labOf, lightOfLab } from "#/lib/color";
 import { gradientCode } from "./gradientPages";
 import type { IPlayedGradient } from "./playPage";
 
+const STILL = { stirs: null, scrolls: null };
+
 const readyOne = (id: string) => {
 	const ready = READY_GRADIENTS.find((one) => one.id === id);
 
@@ -26,7 +28,7 @@ const playedIn = (code: string): IPlayedGradient =>
 describe("a gradient as a web page", () => {
 	it("is told where lamps are on the way to one that's lit, not only once it's there", async () => {
 		const loop = loopThrough([readyOne("low-orbit"), readyOne("hellebore")]);
-		const [first] = playedIn(await gradientCode(loop, { isStirred: false })).all;
+		const [first] = playedIn(await gradientCode(loop, STILL)).all;
 		const halfway = first.way[Math.floor(first.way.length / 2)].finish;
 		expect(halfway.lampPlaces).toBeDefined();
 		expect(halfway.lampPlaces.slice(0, 2)).not.toEqual([0, 0]);
@@ -34,10 +36,10 @@ describe("a gradient as a web page", () => {
 
 	it("draws a second shape too, and says nothing of one where there is none", async () => {
 		const one = readyOne("low-orbit");
-		const plain = await gradientCode(one, { isStirred: false });
-		const code = await gradientCode(withSecondShape(one, "mercury"), { isStirred: false });
+		const plain = await gradientCode(one, STILL);
+		const code = await gradientCode(withSecondShape(one, "mercury"), STILL);
 		expect(playedIn(code).all[0].second).toBeDefined();
-		const withPlume = await gradientCode(withSecondShape(one, "plume"), { isStirred: false });
+		const withPlume = await gradientCode(withSecondShape(one, "plume"), STILL);
 		expect(playedIn(withPlume).all[0].second?.own.known.values.length).toBeGreaterThan(0);
 		expect(code.length - plain.length).toBeGreaterThan(5000);
 		expect(plain).not.toContain("pageMeetings");
@@ -46,7 +48,7 @@ describe("a gradient as a web page", () => {
 	it("has the color that's kept at every hour, when it goes by the clock", async () => {
 		const own = { ...readyOne("low-orbit"), followsDay: true };
 		const { id, color } = own.colors[3];
-		const { day } = playedIn(await gradientCode(withKept(own, id, true), { isStirred: false }));
+		const { day } = playedIn(await gradientCode(withKept(own, id, true), STILL));
 		const light = lightOfLab(labOf(color));
 		const nearestIn = (ramp: number[]) =>
 			Math.min(
@@ -63,12 +65,12 @@ describe("a gradient as a web page", () => {
 
 	it("has what draws an effect only where one of its loop has that, and what it needs with it", async () => {
 		const plain = readyOne("low-orbit");
-		const plainCode = await gradientCode(plain, { isStirred: false });
+		const plainCode = await gradientCode(plain, STILL);
 		expect(playedIn(plainCode).overs).toEqual([]);
 		expect(plainCode).not.toContain("overs: { lays");
 
 		const loop = loopThrough([plain, withEffect(withEffect(plain, "rain"), "focus")]);
-		const code = await gradientCode(loop, { isStirred: false });
+		const code = await gradientCode(loop, STILL);
 		const { overs, all } = playedIn(code);
 		expect(overs.map(({ kind, small }) => [kind, small !== null])).toEqual([
 			["focus", true],
@@ -79,9 +81,7 @@ describe("a gradient as a web page", () => {
 	});
 
 	it("has the numbers its shape looks up, as many as the shader has room for", async () => {
-		const { shapes, all } = playedIn(
-			await gradientCode(readyOne("milkweed"), { isStirred: false }),
-		);
+		const { shapes, all } = playedIn(await gradientCode(readyOne("milkweed"), STILL));
 		const [, room] = shapes[0].match(/uniform vec4 known\[(\d+)\]/) ?? [];
 		expect(all[0].shapeUniforms.known.by).toBe(4);
 		expect(all[0].shapeUniforms.known.values).toHaveLength(Number(room) * 4);
