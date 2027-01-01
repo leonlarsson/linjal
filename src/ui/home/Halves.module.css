@@ -1,6 +1,7 @@
 /*
  * The first screen: the patterns' half, wider for someone new, beside the editor's.
- * The page gives the colors: --ground and --ink for the one, --paper and --paper-ink for the other.
+ * With the gradients between them they're three, each as wide as the others.
+ * The page gives each its colors: --ground and --ink, --middle and --middle-ink, --paper and --paper-ink.
  */
 .halves {
 	display: grid;
@@ -14,6 +15,11 @@
 	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
+.halves[data-three] {
+	grid-template-rows: minmax(0, 1fr) auto;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .half {
 	--under: var(--ground);
 	--words: var(--ink);
@@ -25,9 +31,20 @@
 	color: var(--words);
 }
 
+/* Their words begin at one height, however many lines each has. */
+.halves[data-three] .half {
+	grid-row: span 2;
+	grid-template-rows: subgrid;
+}
+
 .half[data-half="editor"] {
 	--under: var(--paper);
 	--words: var(--paper-ink);
+}
+
+.half[data-half="gradients"] {
+	--under: var(--middle);
+	--words: var(--middle-ink);
 }
 
 .four,
@@ -188,6 +205,8 @@
 }
 
 .words {
+	display: flex;
+	flex-direction: column;
 	min-width: 0;
 	padding: 20px var(--edge) 28px;
 }
@@ -269,6 +288,8 @@
 .acts {
 	display: flex;
 	flex-wrap: wrap;
+	/* At the foot, in line with those beside them. */
+	margin-top: auto;
 	gap: 10px;
 }
 
@@ -309,6 +330,24 @@
 	outline-offset: 3px;
 }
 
+/* Three side by side, each with two or three buttons. */
+@media (max-width: 1700px) {
+	.halves[data-three] :is(.main, .other) {
+		padding: 0 14px;
+	}
+}
+
+@media (min-width: 1101px) and (max-width: 1400px) {
+	.halves[data-three] .acts {
+		gap: 6px;
+	}
+
+	.halves[data-three] :is(.main, .other) {
+		padding: 0 9px;
+		font-size: 14px;
+	}
+}
+
 /* Too narrow for the last document's three buttons in one row beside a column. */
 @media (max-width: 1100px) {
 	.halves,
@@ -322,10 +361,36 @@
 	}
 }
 
+/* Too narrow for three: the editor's goes under the other two, its pictures side by side. */
+@media (min-width: 761px) and (max-width: 1100px) {
+	.halves[data-three] {
+		grid-template-rows: minmax(0, 1fr) auto minmax(0, 340px) auto;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		height: auto;
+	}
+
+	.halves[data-three] .half:not([data-half="editor"]) > :first-child {
+		height: max(calc(100cqh - 400px), 300px);
+	}
+
+	.halves[data-three] .half[data-half="editor"] {
+		grid-column: 1 / -1;
+	}
+
+	.halves[data-three] .two {
+		grid-template-rows: minmax(0, 1fr);
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
 /* A phone on its side. */
 @media (min-width: 761px) and (max-height: 500px) {
 	.halves {
 		height: max(calc(100cqh - 20px), 300px);
+	}
+
+	.halves[data-three] .half:not([data-half="editor"]) > :first-child {
+		height: max(calc(100cqh - 130px), 200px);
 	}
 
 	.words {
@@ -360,14 +425,21 @@
 /* A phone: one half after the other, and the other documents in a row under the last. */
 @media (max-width: 760px) {
 	.halves,
-	.halves[data-returning] {
+	.halves[data-returning],
+	.halves[data-three] {
 		grid-template-rows: none;
 		grid-template-columns: minmax(0, 1fr);
 		height: auto;
 	}
 
-	.half {
+	.half,
+	.halves[data-three] .half {
+		grid-row: auto;
 		grid-template-rows: auto auto;
+	}
+
+	.half[data-half="gradients"] .last {
+		grid-template-rows: min(74cqw, 460px);
 	}
 
 	.four {

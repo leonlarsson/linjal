@@ -3,12 +3,14 @@ import { type CSSProperties, useRef, useState } from "react";
 import { PATTERN_EXAMPLES } from "#/editor/examples/patternExamples";
 import { startFromFiles } from "#/editor/importing";
 import { shownThisVisit } from "#/editor/patterns/startPatterns";
+import { GRADIENTS_ARE_LISTED } from "#/lib/app";
 
 import { useKeptDocs } from "../dialogs/useKeptDocs";
 import { useFileDrop } from "../shell/useFileDrop";
 
 import { AskAgent } from "./AskAgent";
 import { EditorHalf } from "./EditorHalf";
+import { GradientsHalf } from "./GradientsHalf";
 import { HomeBar } from "./HomeBar";
 import { KeptDocuments } from "./KeptDocuments";
 import { NewSizes } from "./NewSizes";
@@ -29,7 +31,7 @@ export const HomeScreen = () => {
 	const { kept, read } = useKeptDocs();
 	const { isDropping, dropHandlers } = useFileDrop(startFromFiles);
 	const { examples, colors } = shownThisVisit(PATTERN_EXAMPLES);
-	const { ground, ink, paper, paperInk } = colors;
+	const { ground, ink, middle, middleInk, paper, paperInk } = colors;
 	const [showsAll, setShowsAll] = useState(false);
 	const documents = useRef<HTMLElement>(null);
 	const page = useRef<HTMLElement>(null);
@@ -63,6 +65,7 @@ export const HomeScreen = () => {
 				style={
 					{
 						...{ "--ground": ground, "--ink": ink },
+						...{ "--middle": middle, "--middle-ink": middleInk },
 						...{ "--paper": paper, "--paper-ink": paperInk },
 					} as CSSProperties
 				}
@@ -71,8 +74,14 @@ export const HomeScreen = () => {
 				{/* A moment, until it's known whether there's a document to come back to. */}
 				{kept && (
 					<>
-						<div className={halves.halves} data-returning={kept.length > 0 || undefined}>
+						<div
+							className={halves.halves}
+							data-returning={kept.length > 0 || undefined}
+							data-three={GRADIENTS_ARE_LISTED || undefined}
+						>
 							<PatternsHalf examples={examples} />
+
+							{GRADIENTS_ARE_LISTED && <GradientsHalf />}
 
 							<EditorHalf kept={kept} onSeeAll={seeAll} onChange={() => void readAgain()} />
 						</div>

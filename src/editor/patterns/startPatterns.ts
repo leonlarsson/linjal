@@ -81,6 +81,9 @@ export interface IStartColors {
 	/** Under the patterns' half, and the words on it. */
 	ground: string;
 	ink: string;
+	/** Under the gradients', and the words on it. */
+	middle: string;
+	middleInk: string;
 	/** Under the editor's half and the rest of the page, and the words on it. */
 	paper: string;
 	paperInk: string;
@@ -88,12 +91,42 @@ export interface IStartColors {
 
 /** Any of them goes with any patterns. Another is another entry. */
 export const START_COLORS: IStartColors[] = [
-	{ id: "garden", ground: "#10201c", ink: "#f2dcc0", paper: "#e8c7a0", paperInk: "#1b1430" },
-	{ id: "city", ground: "#2a1145", ink: "#ffd9cc", paper: "#ffc2ae", paperInk: "#2a1145" },
-	{ id: "studio", ground: "#20150d", ink: "#f3d9ac", paper: "#d9cdb8", paperInk: "#20150d" },
-	{ id: "orbit", ground: "#141a2e", ink: "#ffdcae", paper: "#f9ab55", paperInk: "#141a2e" },
-	{ id: "current", ground: "#0c2a35", ink: "#e6ddfa", paper: "#cbbaf0", paperInk: "#22123f" },
-	{ id: "signal", ground: "#251a47", ink: "#ffd5c8", paper: "#f5afc3", paperInk: "#251a47" },
+	{
+		id: "garden",
+		...{ ground: "#10201c", ink: "#f2dcc0" },
+		...{ middle: "#8fb39a", middleInk: "#10201c" },
+		...{ paper: "#e8c7a0", paperInk: "#1b1430" },
+	},
+	{
+		id: "city",
+		...{ ground: "#2a1145", ink: "#ffd9cc" },
+		...{ middle: "#c3a5ee", middleInk: "#2a1145" },
+		...{ paper: "#ffc2ae", paperInk: "#2a1145" },
+	},
+	{
+		id: "studio",
+		...{ ground: "#20150d", ink: "#f3d9ac" },
+		...{ middle: "#e0a458", middleInk: "#20150d" },
+		...{ paper: "#d9cdb8", paperInk: "#20150d" },
+	},
+	{
+		id: "orbit",
+		...{ ground: "#141a2e", ink: "#ffdcae" },
+		...{ middle: "#ffdcae", middleInk: "#141a2e" },
+		...{ paper: "#f9ab55", paperInk: "#141a2e" },
+	},
+	{
+		id: "current",
+		...{ ground: "#0c2a35", ink: "#e6ddfa" },
+		...{ middle: "#8fcfc9", middleInk: "#0c2a35" },
+		...{ paper: "#cbbaf0", paperInk: "#22123f" },
+	},
+	{
+		id: "signal",
+		...{ ground: "#251a47", ink: "#ffd5c8" },
+		...{ middle: "#ffd5c8", middleInk: "#251a47" },
+		...{ paper: "#f5afc3", paperInk: "#251a47" },
+	},
 ];
 
 /** The ids of what a visit showed. */

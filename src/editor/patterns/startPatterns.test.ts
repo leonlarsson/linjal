@@ -42,8 +42,10 @@ describe("the start page's patterns", () => {
 		}
 	});
 
-	it.each(START_COLORS)("$id has words that can be read", ({ ground, ink, paper, paperInk }) => {
+	it.each(START_COLORS)("$id has words that can be read", (colors) => {
+		const { ground, ink, middle, middleInk, paper, paperInk } = colors;
 		expect(contrastOf(ground, ink)).toBeGreaterThan(7);
+		expect(contrastOf(middle, middleInk)).toBeGreaterThan(7);
 		expect(contrastOf(paper, paperInk)).toBeGreaterThan(7);
 	});
 });

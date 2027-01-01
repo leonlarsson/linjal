@@ -10,9 +10,8 @@ import {
 import { tileOfExample } from "#/editor/patterns/pageFiles";
 import { nextToShow, showThese } from "#/editor/patterns/startPatterns";
 
-import { Icon, Tooltip } from "../kit";
-
 import { PatternLink } from "./PatternLink";
+import { RandomizeButton } from "./RandomizeButton";
 
 import styles from "./Halves.module.css";
 
@@ -103,18 +102,7 @@ export const PatternsHalf = ({ examples }: { examples: IPatternExample[] }) => {
 						<PatternLink className={styles.nameLink}>Patterns</PatternLink>
 					</h1>
 
-					<Tooltip label="Randomize">
-						<button
-							type="button"
-							className={styles.randomize}
-							aria-label="Randomize"
-							onPointerEnter={prepare}
-							onFocus={prepare}
-							onClick={() => void randomize()}
-						>
-							<Icon name="dice" size={22} />
-						</button>
-					</Tooltip>
+					<RandomizeButton label="Randomize" onPrepare={prepare} onClick={() => void randomize()} />
 				</div>
 
 				<p className={styles.about}>
