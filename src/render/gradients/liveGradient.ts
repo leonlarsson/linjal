@@ -1,5 +1,7 @@
 import { gazeAt, looksDeep, type TGaze } from "#/doc/gradients/gradientGaze";
 import {
+	allInLoop,
+	alongLoop,
 	bentAlike,
 	countInLoop,
 	meetAlike,
@@ -139,6 +141,28 @@ export interface ISeenNow {
 	time: number;
 	heard: IHeard | null;
 }
+
+const isSame = (one: TGradient, other: TGradient) =>
+	one.seed === other.seed && one.shape === other.shape;
+
+/** Whether another of the same loop is in hand, rather than the one in hand being at another place of it. */
+const isTurned = (from: TGradient, to: TGradient) => {
+	const all = allInLoop(from);
+
+	return to.place !== from.place && isSame(all[mod(to.place - from.place, all.length)], to);
+};
+
+/** Where in a loop it shows what it did before its gradients got other times or places. */
+const stillAt = (time: number, before: TGradient, after: TGradient) => {
+	const [was, is] = [staysOf(before), staysOf(after)];
+	const { which, by } = alongLoop(time, was);
+	const shown = (which + Math.round(by)) % was.length;
+	const now = allInLoop(after).findIndex((one) => isSame(one, allInLoop(before)[shown]));
+
+	return now < 0 || now === shown
+		? sameMomentIn(time, was, is)
+		: mod(time - middleOf(was, shown) + middleOf(is, now), 1);
+};
 
 /**
  * A gradient on a canvas on the page, which goes from what it was to what it's set to.
@@ -386,7 +410,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			engine.prepareFor(gradient);
 			comesBack = (count > 1 || comesBack) && !isPlaying && !isBentAsOne;
 
-			if (target && isOfLoop && gradient.place !== target.place) {
+			if (target && isOfLoop && isTurned(target, gradient)) {
 				// Another of the same loop is in hand: it's gone round to from where it was.
 				time = mod(time - middleOf(staysOf(target), mod(gradient.place - target.place, count)), 1);
 				target = gradient;
@@ -398,7 +422,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 			}
 
 			if (target && isOfLoop) {
-				time = sameMomentIn(time, staysOf(target), staysOf(gradient));
+				time = stillAt(time, target, gradient);
 			} else if (target && count !== countInLoop(target)) {
 				time = 0;
 			}

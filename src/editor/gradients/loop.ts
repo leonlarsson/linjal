@@ -43,6 +43,19 @@ export const rowOf = (gradient: TGradient) => {
 export const withInHand = (gradient: TGradient, place: number) =>
 	loopOf(rowOf(gradient), place, gradient.loopSeconds);
 
+/** The same loop with one of it at another place in the row, and the same one in hand. */
+export const withMovedTo = (gradient: TGradient, from: number, to: number): TGradient => {
+	const places = rowOf(gradient).map((_, place) => place);
+	places.splice(to, 0, ...places.splice(from, 1));
+	const row = rowOf(gradient);
+
+	return loopOf(
+		places.map((place) => row[place]),
+		places.indexOf(gradient.place),
+		gradient.loopSeconds,
+	);
+};
+
 /** The same loop with something of one of it set, and the same one in hand. */
 const withSetAt = (
 	gradient: TGradient,

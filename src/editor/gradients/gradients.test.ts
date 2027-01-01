@@ -69,6 +69,7 @@ import {
 	secondsIn,
 	withAnother,
 	withInHand,
+	withMovedTo,
 	withoutInHand,
 	withSecondsAt,
 	withSpeedAt,
@@ -439,6 +440,14 @@ describe("a loop through several gradients", () => {
 			const wanted = speeds[which] * (1 - by) + speeds[(which + 1) % 3] * by;
 			expect(rateAt(time) / sways / 3).toBeCloseTo(wanted / 6, 2);
 		}
+	});
+
+	it("has one put at another place, with its time, and the same one in hand", () => {
+		const moved = withMovedTo(withSecondsAt(withInHand(loop, 1), 0, 20), 0, 2);
+		expect(seeds(moved)).toEqual([second.seed, third.seed, first.seed]);
+		expect([moved.seed, moved.place]).toEqual([second.seed, 0]);
+		expect(secondsIn(moved)[2]).toBe(20);
+		expect(seeds(withMovedTo(moved, 2, 0))).toEqual(seeds(loop));
 	});
 
 	it("has each for its own time, and the others keep theirs", () => {
