@@ -22,6 +22,7 @@ import { lightBarsLook } from "./lightBars/lightLook";
 import { drawsLines, linesOf } from "./lines";
 import { mapLook } from "./map/map";
 import { marblingLook } from "./marbling/marblingLook";
+import { metroLook } from "./metro/metroLooks";
 import { midCenturyLook } from "./midCentury/midCenturyLook";
 import { withOneLineLook } from "./oneLine/oneLineLooks";
 import { opArtLook } from "./opArt/opArtLook";
@@ -256,6 +257,10 @@ const withOwnLook = (
 
 	if (thrown.kind === "circuitBoard") {
 		return circuitLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+
+	if (thrown.kind === "metro") {
+		return metroLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 
 	if (thrown.kind === "flux") {

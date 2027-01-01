@@ -1,0 +1,37 @@
+{
+	"name": "All lines running",
+	"note": "Twelve lines in seven colors, each stop marked and most of them named.",
+	"v": 38,
+	"pattern": {
+		"kind": "metro",
+		"variant": "interchange",
+		"seed": 12,
+		"size": 62,
+		"count": 12,
+		"colors": [
+			"#f7f4ec",
+			"#d6282f",
+			"#0a5fb4",
+			"#0b8a4b",
+			"#f4b719",
+			"#6c3a93",
+			"#12a0b4",
+			"#1d2026"
+		],
+		"metro": {
+			"nameShare": 0.8,
+			"loopCount": 0,
+			"rivers": [
+				{
+					"id": "r1",
+					"y": 0.62,
+					"angle": 0,
+					"width": 0.05,
+					"bend": 0.6
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

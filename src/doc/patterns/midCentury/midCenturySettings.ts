@@ -2,7 +2,7 @@ import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 import type { ISize } from "#/lib/size";
 import { FULL_HD } from "#/lib/size";
 
-import { type IPlacedList, insideMargin, percent } from "../settings/items";
+import { boxInPicture, type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 import { placedEdits } from "../settings/placedEdits";
 
@@ -137,18 +137,12 @@ export const MID_CENTURY_CUT_SETTINGS: TOwnSetting<TMidCenturyCut>[] = [
 	...place,
 ];
 
-const boxFor = (settings: TPatternSettings, picture: ISize) => {
-	const { width, height } = insideMargin(settings, picture);
-
-	return { minX: 0, minY: 0, maxX: width, maxY: height };
-};
-
 /** The shapes in a picture of a size, which says where the seed puts them. */
 export const midCenturyPiecesAt = (settings: TPatternSettings, picture = FULL_HD) =>
-	piecesIn({ ...settings, box: boxFor(settings, picture) });
+	piecesIn({ ...settings, box: boxInPicture(settings, picture) });
 
 export const midCenturyCutsAt = (settings: TPatternSettings, picture = FULL_HD) =>
-	cutsIn({ ...settings, box: boxFor(settings, picture) });
+	cutsIn({ ...settings, box: boxInPicture(settings, picture) });
 
 const NEW_PIECES: Partial<Record<TPieceShape, Partial<TMidCenturyPiece>>> = {
 	leaf: { size: 0.8, proportion: 0.45, bend: 0.1 },

@@ -6,6 +6,7 @@ import { EngravingForms, EngravingLights } from "./EngravingLists";
 import { FoldedScreens } from "./FoldedLists";
 import { Ribbons, Rosettes } from "./GuillocheLists";
 import { Hotspots } from "./HeatLists";
+import { MetroHubs, MetroRivers } from "./MetroLists";
 import { MidCenturyCuts, MidCenturyPieces } from "./MidCenturyLists";
 import { LineShapes } from "./OneLineLists";
 import { Tunnels, Warps } from "./OpArtLists";
@@ -69,6 +70,8 @@ export const PLACED_LISTS = {
 	inkTouches: InkTouches,
 	mapPieces: MapPieces,
 	circuitParts: CircuitParts,
+	metroHubs: MetroHubs,
+	metroRivers: MetroRivers,
 	turingPlaces: TuringPlaces,
 	blooms: Blooms,
 };

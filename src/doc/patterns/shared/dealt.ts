@@ -55,6 +55,15 @@ const DEALT: Partial<Record<TPatternSettings["kind"], IDealt>> = {
 		goesByStyle: true,
 		goesByCount: true,
 	},
+	metro: {
+		group: "metro",
+		deals: "dealsHubs",
+		list: "hubs",
+		// Lines name the hubs they go through, so they go with them.
+		also: [{ deals: "dealsHubs", list: "lines" }],
+		goesByStyle: true,
+		goesByCount: false,
+	},
 	wireframe: {
 		group: "wireframe",
 		deals: "dealsThings",

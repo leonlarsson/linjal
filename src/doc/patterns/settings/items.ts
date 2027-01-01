@@ -14,6 +14,7 @@ export const percent = <T = TPatternSettings>(
 			IOwnNumber<T>,
 			| "min"
 			| "max"
+			| "mostNow"
 			| "step"
 			| "thrown"
 			| "thrownOften"
@@ -116,6 +117,8 @@ export interface IPlacedList extends IItemList {
 		| "asciiScenes"
 		| "turingPlaces"
 		| "circuitParts"
+		| "metroHubs"
+		| "metroRivers"
 		| "coralPieces"
 		| "fluxParts"
 		| "carvedPillars"
@@ -171,4 +174,11 @@ export const insideMargin = ({ margin }: TPatternSettings, { width, height }: IS
 	const taken = Math.max(Math.min(margin, width / 2 - 1, height / 2 - 1), 0) * 2;
 
 	return { width: width - taken, height: height - taken };
+};
+
+/** The box a pattern is made in, in a picture of a size. */
+export const boxInPicture = (settings: TPatternSettings, picture: ISize) => {
+	const { width, height } = insideMargin(settings, picture);
+
+	return { minX: 0, minY: 0, maxX: width, maxY: height };
 };

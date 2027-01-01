@@ -1,0 +1,24 @@
+{
+	"name": "Main line in ink",
+	"note": "One dark ink on paper: five lines down the middle and thin ones off to the sides.",
+	"v": 38,
+	"pattern": {
+		"kind": "metro",
+		"variant": "corridor",
+		"seed": 10,
+		"size": 76,
+		"count": 9,
+		"colors": [
+			"#f4efe4",
+			"#15181e"
+		],
+		"metro": {
+			"styledShare": 0.45,
+			"lineStyle": "striped",
+			"interchangeMark": "ring",
+			"stationMark": "bar"
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

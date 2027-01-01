@@ -68,6 +68,8 @@ interface IPenOptions {
 	groupId: string;
 	origin: TVec;
 	glow: { strength: number; radius: number };
+	/** How far past a whole number of pieces a bent line still has that many, where lengths are whole. */
+	slack?: number;
 }
 
 interface IGathered {
@@ -203,7 +205,7 @@ export const textWidth = (
 	[...words].reduce((sum, one) => sum + (letterWidth(one, face) + spacing) * size, 0) -
 	spacing * size;
 
-export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
+export const makePen = ({ groupId, origin, glow, slack = 0 }: IPenOptions) => {
 	const all = new Map<string, IGathered>();
 	let areas = 0;
 	let count = 0;
@@ -289,7 +291,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 
 			for (let i = 0; i < ends.length - 1; i++) {
 				const [[ax, ay], [bx, by_]] = [ends[i], ends[i + 1]];
-				const pieces = clamp(Math.ceil(Math.hypot(bx - ax, by_ - ay) / 7), 1, 200);
+				const pieces = clamp(Math.ceil(Math.hypot(bx - ax, by_ - ay) / 7 - slack), 1, 200);
 
 				for (let j = 0; j < pieces; j++) {
 					bent.push(by([lerp(ax, bx, j / pieces), lerp(ay, by_, j / pieces)]));
@@ -392,7 +394,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 	const shownWhole = (outline: TVec[], by: (at: TVec) => TVec) =>
 		outline.flatMap(([ax, ay], i) => {
 			const [bx, by_] = outline[(i + 1) % outline.length];
-			const pieces = clamp(Math.ceil(Math.hypot(bx - ax, by_ - ay) / 7), 1, 200);
+			const pieces = clamp(Math.ceil(Math.hypot(bx - ax, by_ - ay) / 7 - slack), 1, 200);
 
 			return Array.from({ length: pieces }, (_, j) =>
 				by([lerp(ax, bx, j / pieces), lerp(ay, by_, j / pieces)]),

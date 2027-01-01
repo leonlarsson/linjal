@@ -6,8 +6,9 @@ import { makePattern } from "#/doc/patterns/makePattern";
 import type { TVec } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
+import { LATTICES, partOfLine, roundedLine } from "../shared/lattice";
 
-import { LATTICES, partOfLine, roundedLine, routesOf } from "./circuitRoutes";
+import { routesOf } from "./circuitRoutes";
 
 const optionsOf = (circuitBoard: object, more: Partial<TPattern> = {}): TPattern => ({
 	...DEFAULT_PATTERN,

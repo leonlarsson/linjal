@@ -82,6 +82,19 @@ const LEFT_OUT = [
 	"pattern.lightBars.rows.*.pace",
 	"pattern.turing.layerCount",
 	"pattern.circuitBoard.lightRounds",
+	// A line goes another way at every other value of these, with nothing between.
+	...["togetherness", "straightness", "endsInside", "zoneVariety"].map(
+		(name) => `pattern.metro.${name}`,
+	),
+	...["hubs.*.x", "hubs.*.y", "rivers.*.x", "rivers.*.y", "rivers.*.angle"].map(
+		(name) => `pattern.metro.${name}`,
+	),
+	...["rivers.*.width", "rivers.*.bend"].map((name) => `pattern.metro.${name}`),
+	"pattern.metro.trainRounds",
+	"pattern.metro.mostTogether",
+	"pattern.metro.loopCount",
+	"pattern.metro.zoneCount",
+	"pattern.metro.zoneStops",
 	"pattern.map.climb",
 	"pattern.flux.ghostCount",
 	"pattern.flux.slipCount",

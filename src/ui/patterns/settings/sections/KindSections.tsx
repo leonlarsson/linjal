@@ -15,6 +15,7 @@ import { Folds, Hatches } from "../lists/EngravingLists";
 import { FoldedFillings } from "../lists/FoldedLists";
 import { GuillocheBorders, GuillocheFields } from "../lists/GuillocheLists";
 import { Connections } from "../lists/HeatLists";
+import { MetroLines } from "../lists/MetroLists";
 import { LinesBeside } from "../lists/OneLineLists";
 import { PLACED_LISTS } from "../lists/placedLists";
 import type { IOrbsProps } from "../lists/RidgelineLists";
@@ -286,6 +287,27 @@ const SECTIONS: (IPlacedSection | IListSection)[] = [
 		list: "mapPieces",
 		foldId: "map-pieces-list",
 		keywords: "hill volcano crater town airfield flag cross x target zone compass place add move",
+		summary: inPicture,
+		inSimple: "section",
+	},
+	{
+		list: "metroHubs",
+		foldId: "metro-hubs-list",
+		keywords: "interchange station middle center place add move",
+		summary: inPicture,
+		inSimple: "section",
+	},
+	{
+		kind: "metro",
+		List: MetroLines,
+		foldId: "metro-lines-list",
+		keywords: "own line through hubs route color add",
+		title: () => "Own lines",
+	},
+	{
+		list: "metroRivers",
+		foldId: "metro-rivers-list",
+		keywords: "water bend width place add move",
 		summary: inPicture,
 		inSimple: "section",
 	},

@@ -624,6 +624,23 @@ The board is laid out unturned, larger than the picture, and kept for the last f
 Lights are parts of a trace from its start to past its end (`lightEnd()`), so a loop closes with nothing special at 0.
 Everything goes through the shared pen, one shape to a color and level.
 
+## Metro
+
+Where: `doc/patterns/metro/metro.ts`, `doc/patterns/metro/metroRoutes.ts`, `doc/patterns/metro/metroBundles.ts`.
+
+Metro is a map of made-up lines over a lattice of places (`metroGridOf()`, on the lattices it shares with Circuit board), told by whole numbers so every browser lays out the same one.
+It's laid out in steps, each a file: the hubs the style deals (`hubsOf()`), which of them each line goes through (`metroLines.ts`), the cheapest way there (`metroRoutesOf()`), and how lines on one track lie side by side (`bundlesOf()`).
+A route is paid for by its steps, bends, lines it parts from and places it crowds (`COSTS`), so a look that's wrong is mostly a cost that's wrong.
+One search may take a tenth of `MOST_WORK` at most, and a share is kept for the lines still to come (`KEPT_SHARE`), or a line with no way to go, or a ring with its many searches, would leave none for the rest.
+Lines on one track keep their order and their slots from interchange to interchange.
+Where they can't, an interchange is made for it, and the change of slots is under its marker; too near another, they drift over in sight.
+
+`metroLayoutFor()` keeps the last few layouts by the settings that change them, so what moves must not be among those: trains, `drawn`, widths, how large a hub is, how a line looks and everything that bends the map are done as it's drawn.
+Names are placed last, where nothing is in their way (`metroNames.ts`), from syllables of our own: no real station, city or operator is ever named.
+Zones (`metroZones.ts`, `metroBands.ts`) go by how many stops out they are, with straight sides along the lattice's ways; notches and round ones looked wrong beside the lines.
+Rivers run the lattice's ways too, between its rows, so none lies along under a line.
+Hubs are the style's until one is moved or a line of one's own names one (`dealsHubs`); a handle stays where it's put, with the hub at the nearest place.
+
 ## Readouts
 
 Where: `doc/patterns/readouts/readouts.ts`, `doc/patterns/readouts/instruments.ts`, `doc/patterns/shared/pen.ts`.
