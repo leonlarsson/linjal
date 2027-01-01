@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Writes the gradients' pictures, their link previews and what each looks like. It needs the dev server.
+ * Writes the gradients' pictures, link previews and site map, and what each looks like. It needs the dev server.
  * Name what to bake: ids, `preview` (the gradients' own pages), `loops`, or `cards` (one of every gradient).
  * `CHROMIUM_ARGS` opens a window with those, where that's what it takes to draw on the graphics card.
  */
@@ -18,6 +18,7 @@ const wanted = process.argv.slice(2);
 /** Which is on the link preview of the gradients' own pages: dark where the words are. */
 const ON_PREVIEW = "opera-curtain";
 
+const SITE_MAP = `${ROOT}public/sitemap.xml`;
 const TONES = `${ROOT}src/editor/gradients/readyTones.json`;
 
 const browser = await chromium.launch({
@@ -29,10 +30,10 @@ await page.goto(`${baseURL}/robots.txt`);
 
 const bytesOf = (address) => Buffer.from(address.split(",")[1], "base64");
 
-const { app, ids, gradients, loops, heroes, wall, start, startPicture } = await page.evaluate(
+const { app, url, ids, gradients, loops, heroes, wall, start, startPicture } = await page.evaluate(
 	async () => {
 		const { READY_GRADIENTS } = await import("/src/editor/gradients/readyGradients.ts");
-		const { APP_NAME } = await import("/src/lib/app.ts");
+		const { APP_NAME, APP_URL } = await import("/src/lib/app.ts");
 		const { READY_LOOPS } = await import("/src/editor/gradients/readyLoops.ts");
 		const { HERO_GRADIENTS, WALL_GRADIENTS } = await import("/src/editor/gradients/heroes.ts");
 		const { START_GRADIENTS, START_PICTURE } = await import(
@@ -41,6 +42,7 @@ const { app, ids, gradients, loops, heroes, wall, start, startPicture } = await 
 
 		return {
 			app: APP_NAME,
+			url: APP_URL,
 			ids: READY_GRADIENTS.map(({ id }) => id),
 			gradients: READY_GRADIENTS.map(({ id, name }) => ({ id, name, through: [id] })),
 			loops: READY_LOOPS.map(({ id, name, through }) => ({ id, name, through })),
@@ -123,16 +125,33 @@ if (wanted.length === 0 || wanted.includes("preview")) {
 const card = await browser.newPage({ viewport: CARD_SIZE });
 mkdirSync(CARDS, { recursive: true });
 
-// A gradient's own is made only when it's asked for: there are many.
 for (const { id, name, through } of [
 	...loops.filter(({ id }) => isWanted(id) || wanted.includes("loops")),
-	...(wanted.includes("cards") ? gradients : []),
+	...gradients.filter(({ id }) => isWanted(id) || wanted.includes("cards")),
 ]) {
 	const picture = await sideBySide(through);
 	await card.setContent(exampleCard({ app, within: "Gradients", name, picture }));
 	await card.evaluate(() => document.fonts.ready);
-	await card.screenshot({ path: `${CARDS}${id}.jpg`, type: "jpeg", quality: 70 });
+	await card.screenshot({ path: `${CARDS}${id}.jpg`, type: "jpeg", quality: 54 });
 }
+
+// Every gradient's and loop's page is in the site map with its card, after the patterns'.
+const lineOf = (path, file) =>
+	`\t<url><loc>${url}${path}</loc><image:image><image:loc>${url}${file}</image:loc></image:image></url>`;
+const lines = readFileSync(SITE_MAP, "utf8")
+	.split("\n")
+	.filter((line) => !line.includes(`<loc>${url}/gradients`));
+const after = lines.findLastIndex((line) => line.includes(`<loc>${url}/patterns`)) + 1;
+lines.splice(
+	after,
+	0,
+	lineOf("/gradients", "/og-gradients.jpg"),
+	`\t<url><loc>${url}/gradients/examples</loc></url>`,
+	...[...loops, ...gradients].map(({ id }) =>
+		lineOf(`/gradients/${id}`, `/og-gradients/${id}.jpg`),
+	),
+);
+writeFileSync(SITE_MAP, lines.join("\n"));
 
 // Which are dark, light and vivid is written down anew each time, whichever were baked.
 const seen = await page.evaluate(

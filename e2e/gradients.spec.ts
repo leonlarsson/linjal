@@ -141,8 +141,8 @@ test("a gradient's page says what it is, and what's done to it there comes along
 }) => {
 	const html = await (await request.get("/gradients/pink-lemonade")).text();
 	expect(html).toContain("<title>Pink lemonade, a free gradient");
-	expect(html).toContain("https://linjal.app/gradients/pink-lemonade.webp");
-	expect((await request.get("/gradients/pink-lemonade.webp")).ok()).toBe(true);
+	expect(html).toContain("https://linjal.app/og-gradients/pink-lemonade.jpg");
+	expect((await request.get("/og-gradients/pink-lemonade.jpg")).ok()).toBe(true);
 	await page.goto("/gradients/nope");
 	await expect(page).toHaveURL(/\/gradients\/examples$/);
 

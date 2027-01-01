@@ -59,10 +59,8 @@ export const wordsOfReadyPage = (ready: TReady): IWordsOfPage => {
 	return {
 		title: `${name}, a free gradient`,
 		description: `${word} gradient in ${colors}. Save it in any size as PNG, video or GIF for a wallpaper or a background, or make your own from it.`,
-		// The picture its tiles have: one more of each would be as much again to keep and to send.
 		image: {
-			path: `/gradients/${ready.id}.webp`,
-			size: { width: 640, height: 400 },
+			path: `/og-gradients/${ready.id}.jpg`,
 			alt: `${word} gradient in ${colors}`,
 		},
 	};
