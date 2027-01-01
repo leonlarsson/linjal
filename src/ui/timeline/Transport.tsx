@@ -16,6 +16,7 @@ import {
 	fitKeysToLoop,
 	keysPastEnd,
 	setLoopLength,
+	setSpeed,
 	stepFrame,
 	togglePlaying,
 } from "#/editor/commands/loopLength";
@@ -40,6 +41,7 @@ import {
 
 import { ClipMenu } from "./ClipMenu";
 import { draggedKey, watchDraggedKey } from "./KeyMark";
+import { SpeedMenu } from "./SpeedMenu";
 
 import styles from "./Timeline.module.css";
 
@@ -176,6 +178,7 @@ export const Transport = ({ query, onQueryChange }: ITransportProps) => {
 	const isFolded = useEditor((s) => s.preferences.isTimelineFolded);
 	const duration = useEditor((s) => s.doc.animation.duration);
 	const framesPerSecond = useEditor((s) => s.doc.animation.framesPerSecond);
+	const speed = useEditor((s) => s.doc.animation.speed ?? 1);
 	const commit = useEditor((s) => s.commit);
 	const doc = useEditor((s) => s.doc);
 	const pastEnd = keysPastEnd(doc);
@@ -216,6 +219,8 @@ export const Transport = ({ query, onQueryChange }: ITransportProps) => {
 				shortcut="."
 				onClick={() => stepFrame(1)}
 			/>
+
+			<SpeedMenu speed={speed} onChange={setSpeed} />
 
 			<Readout />
 

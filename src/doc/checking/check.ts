@@ -320,7 +320,7 @@ const summaryOf = (doc: TDoc) => {
 			doc.groups.reduce((total, group) => total + group.effects.length, 0),
 		tracks: doc.animation.tracks.length,
 		keyframes: doc.animation.tracks.reduce((total, track) => total + track.keys.length, 0),
-		loopSeconds: doc.animation.duration,
+		loopSeconds: doc.animation.duration / (doc.animation.speed ?? 1),
 	};
 };
 

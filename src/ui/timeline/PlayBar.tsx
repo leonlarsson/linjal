@@ -4,6 +4,8 @@ import { onSlider } from "#/editor/asking/typing";
 
 import { Button, PlainSlider, Tooltip } from "../kit";
 
+import { SpeedMenu } from "./SpeedMenu";
+
 import styles from "./PlayBar.module.css";
 
 interface IPlayBarProps {
@@ -12,6 +14,9 @@ interface IPlayBarProps {
 	time: number;
 	duration: number;
 	onScrub: (time: number) => void;
+	speed?: number;
+	/** Sets how fast it plays, where that can be changed. */
+	onSpeed?: (speed: number) => void;
 	/** The frames a second the playhead rests on: an arrow key moves it one, with Shift ten. */
 	frameRate?: number;
 	hasShortcut?: boolean;
@@ -25,6 +30,8 @@ export const PlayBar = ({
 	time,
 	duration,
 	onScrub,
+	speed = 1,
+	onSpeed,
 	frameRate = 30,
 	hasShortcut = true,
 	keyTimes,
@@ -55,6 +62,8 @@ export const PlayBar = ({
 					</Button>
 				</Tooltip>
 			</span>
+
+			{onSpeed && <SpeedMenu speed={speed} onChange={onSpeed} />}
 
 			<span className={styles.scrub}>
 				<PlainSlider

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { SpeedSchema } from "#/doc/animation/speed";
 import { ColorSchema, hasOwnIds, ItemIdSchema, OWN_IDS } from "#/doc/schema/values";
 
 /** What a gradient can be shaped as. */
@@ -267,6 +268,8 @@ export type TSecondShape = z.output<typeof SecondShapeSchema>;
 
 /** What a gradient looks like, whatever its size. */
 const LOOK = {
+	/** How fast it moves. One by itself plays that much sooner; in a loop each has its own, and as long as before. */
+	speed: SpeedSchema.default(1),
 	shape: z.enum(GRADIENT_SHAPES).default("drape"),
 	seed: z.number().int().min(0).max(1e9).default(1),
 	colors: z.array(GradientColorSchema).min(2).max(MOST_COLORS).refine(hasOwnIds, OWN_IDS),
@@ -322,6 +325,10 @@ const LOOK = {
 	zoom: z.number().min(-1).max(1).default(0),
 };
 
+/** How long a loop is as it comes, and the longest it can be, in seconds. */
+export const USUAL_LOOP = 12;
+export const LONGEST_LOOP = 240;
+
 export const GradientSchema = z.object({
 	width: z.number().int().min(16).max(16384).default(1920),
 	height: z.number().int().min(16).max(16384).default(1200),
@@ -329,7 +336,7 @@ export const GradientSchema = z.object({
 	/** Whether it has the sky's colors at the hour it's looked at, in place of its own. */
 	followsDay: z.boolean().default(false),
 	/** How many seconds until it's back where it began. */
-	loopSeconds: z.number().min(2).max(60).default(12),
+	loopSeconds: z.number().min(2).max(LONGEST_LOOP).default(USUAL_LOOP),
 	/** Those the loop goes on through, in turn, before it's back at this one. */
 	others: z
 		.array(z.object({ id: ItemIdSchema, ...LOOK }))

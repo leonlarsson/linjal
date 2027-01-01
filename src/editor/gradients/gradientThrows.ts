@@ -7,7 +7,7 @@ import {
 	type TGradientLamp,
 	type TGradientShape,
 } from "#/doc/gradients/gradientSchema";
-import { gradientShapeOf, SMOOTH_SHAPES } from "#/doc/gradients/gradientShapes";
+import { gradientShapeOf, SMOOTH_SHAPES, usualSecondsOf } from "#/doc/gradients/gradientShapes";
 import { keptIn, roundKept, tasteOfColors } from "#/doc/gradients/keptColors";
 import { palettesRound } from "#/doc/gradients/ownPalettes";
 import { lightnessOf } from "#/lib/color";
@@ -516,6 +516,7 @@ export const anotherGradient = (
 		shape,
 		...settingsFor(shape, chance),
 		colors: colorsFor(shape, chance, keptIn({ colors })),
+		loopSeconds: usualSecondsOf(shape),
 		zoom,
 	});
 
@@ -533,5 +534,9 @@ export const withShape = (gradient: TGradient, shape: TGradientShape): TGradient
 		}),
 	);
 
-	return { ...gradient, ...kept, ...starts, shape };
+	const isUsual =
+		gradient.others.length === 0 && gradient.loopSeconds === usualSecondsOf(gradient.shape);
+	const loopSeconds = isUsual ? usualSecondsOf(shape) : gradient.loopSeconds;
+
+	return { ...gradient, ...kept, ...starts, shape, loopSeconds };
 };

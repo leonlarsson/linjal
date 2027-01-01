@@ -42,7 +42,7 @@ export interface IPatternExampleFile {
 	note?: string;
 	formerIds?: string[];
 	pattern?: { kind?: string; variant?: string; colors?: string[]; repeats?: boolean };
-	motion?: { duration?: number; tracks?: unknown[] };
+	motion?: { duration?: number; speed?: number; tracks?: unknown[] };
 }
 
 /** The color of an artboard nothing is drawn on. */
@@ -68,7 +68,9 @@ export const exampleOf = (id: string, file: IPatternExampleFile): IPatternExampl
 	const entry = patternKindOf(kind);
 	const variant = file.pattern?.variant;
 	const colors = file.pattern?.colors ?? DEFAULT_PATTERN.colors;
-	const seconds = file.motion?.tracks?.length ? (file.motion.duration ?? STILL.duration) : 0;
+	const seconds = file.motion?.tracks?.length
+		? (file.motion.duration ?? STILL.duration) / (file.motion.speed ?? 1)
+		: 0;
 	const name = nameOfExample(id, file.name);
 	const moves = seconds > 0;
 	let read: Pick<IPatternExample, "settings" | "motion"> | null = null;
@@ -136,7 +138,7 @@ export const rowOfExamples = (
 
 /**
  * The example a pattern is just as it came, or null.
- * Its loop's length aside, which in the editor is the document's.
+ * Its loop's length aside, which in the editor is the document's, and how fast it plays.
  * Without a motion (a grid's tile) its settings alone say.
  */
 export const exampleInHand = (
@@ -152,7 +154,9 @@ export const exampleInHand = (
 				one.kind === settings.kind &&
 				JSON.stringify(one.settings) === held &&
 				(!motion ||
-					JSON.stringify(withDuration(motion, one.motion.duration)) === JSON.stringify(one.motion)),
+					JSON.stringify(
+						withDuration({ ...motion, speed: one.motion.speed }, one.motion.duration),
+					) === JSON.stringify(one.motion)),
 		) ?? null
 	);
 };

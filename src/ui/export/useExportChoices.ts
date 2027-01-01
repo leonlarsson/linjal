@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 
 import { clipTimesOf } from "#/doc/animation/clips";
-import { retimeDoc } from "#/doc/animation/retime";
+import { atOwnSpeed } from "#/doc/animation/retime";
 import { pixelSizeIn } from "#/doc/pixels/picture/shape";
 import type { TDoc } from "#/doc/schema";
 import { fitsInCanvas } from "#/render/exports/canvasLimits";
@@ -95,13 +95,14 @@ export const useExportChoices = (whole: TDoc, playhead: number, wants?: TWantedE
 		? Math.max(Math.round(inches * dotsPerInch), 1) / whole.width
 		: Number.parseFloat(scaleText);
 	const speed = Number.parseFloat(speedText);
+	const played = speed * (whole.animation.speed ?? 1);
 	// Kept from one drawing of this form to the next.
 	// The preview starts over whenever its document is another one.
-	const retimed = useMemo(() => retimeDoc(whole, 1 / speed), [whole, speed]);
+	const retimed = useMemo(() => atOwnSpeed(whole, speed), [whole, speed]);
 	const doc = format.isAnimated ? retimed : whole;
 	const rates = frameRatesOf(format.id, doc);
 	const rate = pickedRates[format.id] ?? defaultFrameRateOf(format.id, doc);
-	const [from, to] = [range.start / speed, range.end / speed];
+	const [from, to] = [range.start / played, range.end / played];
 	const span = useMemo(
 		() => spanOf(doc, { start: from, end: to, playback }),
 		[doc, from, to, playback],

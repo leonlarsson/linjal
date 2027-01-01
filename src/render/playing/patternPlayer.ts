@@ -95,6 +95,8 @@ interface IPart<TImage> {
 	animation: TDoc["animation"];
 	duration: number;
 	framesPerSecond: number;
+	/** And in a second of the loop's own, which are more of them when it's slowed down. */
+	steps: number;
 	count: number;
 	keys: (string | undefined)[];
 	head: number;
@@ -243,7 +245,7 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 		}
 
 		const { group } = part.of;
-		const pattern = posePatternOf(part, group, frame / part.framesPerSecond);
+		const pattern = posePatternOf(part, group, frame / part.steps);
 		const values = part.tracks.map(({ property }) => [property, readPath({ pattern }, property)]);
 		const key = `${sourceOf(part.of.group.pattern as TPattern)}|${JSON.stringify(values)}`;
 		part.keys[frame] = key;
@@ -287,7 +289,8 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 	const partOf = (doc: TDoc, of: IStandingPattern): IPart<TImages> => {
 		const { id, pattern } = of.group;
 		const { animation } = doc;
-		const { duration, framesPerSecond } = animation;
+		const { duration, framesPerSecond, speed = 1 } = animation;
+		const steps = framesPerSecond / speed;
 		const tracks = tracksOfShape(doc, id).filter(
 			(track) => track.keys.length > 0 && isPatternTrack(track.property),
 		);
@@ -296,6 +299,7 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 			known?.of.group.pattern === pattern &&
 			known.duration === duration &&
 			known.framesPerSecond === framesPerSecond &&
+			known.steps === steps &&
 			known.tracks.length === tracks.length &&
 			known.tracks.every((track, i) => track === tracks[i]);
 
@@ -305,9 +309,9 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 			return known;
 		}
 
-		const count = Math.max(Math.ceil(duration * framesPerSecond - 1e-6), 1);
+		const count = Math.max(Math.ceil(duration * steps - 1e-6), 1);
 		const keys = new Array(count);
-		const loop = { of, tracks, animation, duration, framesPerSecond, count, keys };
+		const loop = { of, tracks, animation, duration, framesPerSecond, steps, count, keys };
 
 		if (known) {
 			return Object.assign(known, loop, { keptStep: 1, wholeAt: -1 });
@@ -516,7 +520,7 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 
 	const ask = (doc: TDoc, part: IPart<TImages>, at: number) => {
 		const { place, placeKey, of, packing } = part;
-		const pattern = posePatternOf(doc, of.group, at / part.framesPerSecond);
+		const pattern = posePatternOf(doc, of.group, at / part.steps);
 
 		if (!place || !pattern) {
 			return;
@@ -710,7 +714,7 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 				exactAt = null;
 			}
 
-			exactAt ??= part.head / part.framesPerSecond;
+			exactAt ??= part.head / part.steps;
 			const started = now();
 			part.shown = drawnHere(doc, part, view, exactAt);
 			part.ownCost = now() - started;
@@ -765,7 +769,7 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 			}
 
 			for (const part of playing) {
-				part.head = Math.min(Math.round(time * part.framesPerSecond), part.count - 1);
+				part.head = Math.min(Math.round(time * part.steps), part.count - 1);
 			}
 
 			isShowing = takesOver(playing);

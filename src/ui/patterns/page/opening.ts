@@ -43,7 +43,7 @@ export const openingOf = (): IOpening => {
 			fromLink,
 			isUnreadable: false,
 			linked: isLink ? fromLink : null,
-			startsAt: opensAt * (fromLink.motion?.duration ?? 0),
+			startsAt: (opensAt * (fromLink.motion?.duration ?? 0)) / (fromLink.motion?.speed ?? 1),
 			isNewcomer: !inHand && (!isLink || isFromHere),
 		};
 	}

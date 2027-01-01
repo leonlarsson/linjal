@@ -27,6 +27,7 @@ export const SavedTiles = ({ saved, gradient, onChange }: ISavedTilesProps) => {
 			{saved.map((one) => {
 				const name = nameOfGradient(one.gradient);
 				const isLoop = one.gradient.others.length > 0;
+				const isWhole = isLoop || gradient.others.length === 0;
 
 				return (
 					<div key={one.id} className={styles.saved} data-saved="">
@@ -34,7 +35,7 @@ export const SavedTiles = ({ saved, gradient, onChange }: ISavedTilesProps) => {
 							name={name}
 							label={isLoop ? `${name}, a loop` : undefined}
 							isPicked={one.link === inHand}
-							onPick={() => onChange(isLoop ? one.gradient : inPlaceOf(gradient, one.gradient))}
+							onPick={() => onChange(isWhole ? one.gradient : inPlaceOf(gradient, one.gradient))}
 						>
 							<SmallGradient gradient={one.gradient} />
 						</PictureTile>

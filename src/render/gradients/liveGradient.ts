@@ -1,5 +1,5 @@
 import { gazeAt, looksDeep, type TGaze } from "#/doc/gradients/gradientGaze";
-import { bentAlike, countInLoop, meetAlike } from "#/doc/gradients/gradientLoop";
+import { bentAlike, countInLoop, meetAlike, playedSecondsOf } from "#/doc/gradients/gradientLoop";
 import { areSameRibbons } from "#/doc/gradients/gradientRibbons";
 import {
 	MOST_SPOTS,
@@ -245,7 +245,7 @@ export const createLiveGradient = (canvas: HTMLCanvasElement) => {
 		last = now;
 
 		if (isPlaying) {
-			time = (time + (ms / 1000 / target.loopSeconds) * (heardLast?.speed ?? 1)) % 1;
+			time = (time + (ms / 1000 / playedSecondsOf(target)) * (heardLast?.speed ?? 1)) % 1;
 		}
 
 		if (comesBack && !isPlaying) {

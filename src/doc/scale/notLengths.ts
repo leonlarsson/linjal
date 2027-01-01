@@ -1438,6 +1438,7 @@ export const NOT_LENGTHS = {
 		"animation.clips.*.start",
 		"animation.clips.*.end",
 		"animation.framesPerSecond",
+		"animation.speed",
 		"animation.readyMotions.*.amount",
 		"animation.readyMotions.*.length",
 		"animation.readyMotions.*.startTime",

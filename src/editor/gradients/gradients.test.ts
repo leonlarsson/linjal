@@ -10,7 +10,18 @@ import {
 } from "#/doc/gradients/gradientBends";
 import { GRADIENT_PALETTES } from "#/doc/gradients/gradientColors";
 import { gazeAt, gazeOfTilt, looksDeep } from "#/doc/gradients/gradientGaze";
-import { gradientBetween, momentAt, stepsAt, zoomedAt, zooms } from "#/doc/gradients/gradientLoop";
+import {
+	alongLoop,
+	gradientBetween,
+	momentAt,
+	playedSecondsOf,
+	speedsOf,
+	stepsAt,
+	swayedAt,
+	swaysOf,
+	zoomedAt,
+	zooms,
+} from "#/doc/gradients/gradientLoop";
 import { meshOf } from "#/doc/gradients/gradientOfPicture";
 import { colorAt, rampPixels } from "#/doc/gradients/gradientRamp";
 import {
@@ -49,7 +60,15 @@ import { anotherGradient, rearranged, recolored, thrownAgain, withShape } from "
 import { HERO_GRADIENTS, WALL_GRADIENTS } from "./heroes";
 import { heroOf, loopOfHeroes } from "./heroGradients";
 import { lampsOf, withAnotherLamp, withLamp, withoutLamp } from "./lamps";
-import { inPlaceOf, loopThrough, rowOf, withAnother, withInHand, withoutInHand } from "./loop";
+import {
+	inPlaceOf,
+	loopThrough,
+	rowOf,
+	withAnother,
+	withInHand,
+	withoutInHand,
+	withSpeedAt,
+} from "./loop";
 import { broughtFrom, patternInColorsOf, patternSettingsOf } from "./patternOfGradient";
 import { PICKED_THROWS } from "./pickedThrows";
 import {
@@ -388,8 +407,33 @@ describe("a loop through several gradients", () => {
 		]);
 		expect(more.place).toBe(1);
 		expect(more.loopSeconds).toBe(36);
+		const slow = { ...loop, speed: 0.5 };
+		expect(rowOf(withAnother(slow, second)).map(({ speed }) => speed)).toEqual([0.5, 1, 1, 1]);
+		expect(withInHand(slow, 1).speed).toBe(1);
+		expect(rowOf(withSpeedAt(withInHand(slow, 1), 2, 4)).map(({ speed }) => speed)).toEqual([
+			0.5, 1, 4,
+		]);
+		expect(inPlaceOf(slow, second).speed).toBe(0.5);
 		expect(withoutInHand(more)).toEqual(loop);
 		expect(seeds(withoutInHand(withInHand(loop, 0)))).toEqual([second.seed, third.seed]);
+	});
+
+	it("moves each at its own speed, and ends where it began", () => {
+		const loop = { ...loopThrough([first, second, third]), speed: 4 };
+		const [speeds, sways] = [speedsOf(loop), swaysOf(loop)];
+		const rateAt = (time: number) =>
+			(swayedAt(time + 0.0001, speeds, sways) - swayedAt(time, speeds, sways)) / 0.0001;
+		expect(speeds).toEqual([4, 1, 1]);
+		expect(playedSecondsOf(loop)).toBe(loop.loopSeconds);
+		expect(rateAt(0.01) / rateAt(1 / 3)).toBeCloseTo(4, 1);
+		expect(swayedAt(0, speeds, sways)).toBe(0);
+		expect(swayedAt(0.9999999, speeds, sways)).toBeCloseTo(sways, 4);
+
+		for (let time = 0.005; time < 1; time += 0.01) {
+			const { which, by } = alongLoop(time, 3);
+			const wanted = speeds[which] * (1 - by) + speeds[(which + 1) % 3] * by;
+			expect(rateAt(time) / sways / 3).toBeCloseTo(wanted / 6, 2);
+		}
 	});
 
 	it("keeps its others when the one in hand is thrown anew, and in a link", () => {

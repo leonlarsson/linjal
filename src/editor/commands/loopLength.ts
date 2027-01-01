@@ -1,5 +1,6 @@
 import { retimedClips } from "#/doc/animation/clips";
 import { retimed } from "#/doc/animation/retime";
+import { keptSpeed } from "#/doc/animation/speed";
 import { paced } from "#/doc/pixels/picture/frames";
 import type { TDoc } from "#/doc/schema";
 import { clamp } from "#/lib/math";
@@ -61,6 +62,15 @@ export const setLoopLength = (seconds: number) => {
 	const now = editor();
 	now.setTime(stretches ? (now.time * length) / before : now.time);
 };
+
+/** Sets how fast the loop plays, with its length and every keyframe as they are. */
+export const setSpeed = (speed: number) =>
+	editor().commit(
+		(doc) => {
+			doc.animation.speed = keptSpeed(speed);
+		},
+		{ coalesce: "animation-speed" },
+	);
 
 /** Squeezes every keyframe into the loop, so the last one lands on its end. */
 export const fitKeysToLoop = () => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { keyTimesOf, STILL, settingsAt } from "#/doc/patterns/motion/patternMotion";
 import type { IPatternPicture } from "#/editor/patterns/patternLink";
@@ -41,6 +41,8 @@ interface ILoopPlayBarProps {
 	isPlaying: boolean;
 	onPlayingChange: (isPlaying: boolean) => void;
 	keyTimes: number[];
+	speed: number;
+	onSpeed?: (speed: number) => void;
 }
 
 const LoopPlayBar = ({ clock, duration, ...bar }: ILoopPlayBarProps) => {
@@ -89,11 +91,17 @@ const useDragged = () => {
  * A pattern picture that may move, played.
  * The patterns page, a short link's view and a playing example go by it.
  */
-export const usePatternPlayback = (picture: IPatternPicture, startsAt = 0) => {
+export const usePatternPlayback = (
+	picture: IPatternPicture,
+	startsAt = 0,
+	onSpeed?: (speed: number) => void,
+) => {
 	const { settings, grid } = picture;
 	const motion = picture.motion ?? STILL;
 	const moves = !grid.enabled && motion.tracks.length > 0;
-	const { duration } = motion;
+	const { speed = 1 } = motion;
+	// The clock goes by how long it takes to play, and the playhead by the loop's own seconds.
+	const duration = motion.duration / speed;
 	const [clock] = useState(() => newPlayClock(startsAt));
 	const [time, followTime] = useState(startsAt);
 	const [isPlaying, setPlaying] = useState(false);
@@ -102,7 +110,13 @@ export const usePatternPlayback = (picture: IPatternPicture, startsAt = 0) => {
 	// And while a setting is dragged: each step is another loop, of which only this frame is made.
 	const { isDragged, noteEdit } = useDragged();
 	const runs = isPlaying && moves && !isHeld && !isDragged;
-	const playhead = moves ? Math.min(time, duration) : 0;
+	const playhead = moves ? Math.min(time * speed, motion.duration) : 0;
+	// At another speed it goes on from the same place in the loop.
+	const lastSpeed = useRef(speed);
+	useLayoutEffect(() => {
+		clock.set((clock.now() * lastSpeed.current) / speed);
+		lastSpeed.current = speed;
+	}, [clock, speed]);
 	useEffect(() => clock.listen(() => followTime(followedTimeOf(clock))), [clock]);
 	useEffect(() => {
 		if (!runs) {
@@ -157,7 +171,13 @@ export const usePatternPlayback = (picture: IPatternPicture, startsAt = 0) => {
 				? {
 						count: Math.max(Math.round(duration * PLAYED_FRAME_RATE), 1),
 						pictureAt: (frame) =>
-							posedAt(settingsAt(settings, motion, Math.min(frame / PLAYED_FRAME_RATE, duration))),
+							posedAt(
+								settingsAt(
+									settings,
+									motion,
+									Math.min((frame / PLAYED_FRAME_RATE) * speed, motion.duration),
+								),
+							),
 						clock,
 					}
 				: undefined,
@@ -169,7 +189,9 @@ export const usePatternPlayback = (picture: IPatternPicture, startsAt = 0) => {
 			isPlaying={isPlaying}
 			onPlayingChange={setPlaying}
 			duration={duration}
-			keyTimes={keyTimesOf(motion)}
+			keyTimes={keyTimesOf(motion).map((at) => at / speed)}
+			speed={speed}
+			onSpeed={onSpeed}
 		/>
 	);
 
@@ -177,7 +199,7 @@ export const usePatternPlayback = (picture: IPatternPicture, startsAt = 0) => {
 		motion,
 		moves,
 		playhead,
-		setTime: (next: number) => clock.set(next),
+		setTime: (next: number) => clock.set(next / speed),
 		isPlaying,
 		setPlaying,
 		isHeld,

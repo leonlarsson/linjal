@@ -1,5 +1,5 @@
 import { GradientSchema, type TGradient } from "#/doc/gradients/gradientSchema";
-import { gradientShapeOf } from "#/doc/gradients/gradientShapes";
+import { gradientShapeOf, usualSecondsOf } from "#/doc/gradients/gradientShapes";
 
 import READY from "./readyGradients.json";
 
@@ -16,6 +16,7 @@ export interface IReadyGradient {
 interface IWrittenGradient {
 	id: string;
 	name: string;
+	shape: string;
 	isExtra?: boolean;
 	colors: string[];
 	ribbons?: { way: string }[];
@@ -31,6 +32,7 @@ export const READY_GRADIENTS: IReadyGradient[] = WRITTEN.map(
 		name,
 		isExtra,
 		gradient: GradientSchema.parse({
+			loopSeconds: usualSecondsOf(settings.shape),
 			...settings,
 			colors: colors.map((one, i) => {
 				const [color, at] = one.split(" ");
@@ -51,7 +53,15 @@ export const SMOOTH_GRADIENTS = READY_GRADIENTS.filter(({ isExtra }) => !isExtra
 
 /** The same settings, whatever size they're drawn at and whatever loop they're in. */
 const settingsOf = (gradient: TGradient) => {
-	const { width: _w, height: _h, others: _o, place: _p, loopSeconds: _s, ...settings } = gradient;
+	const {
+		width: _w,
+		height: _h,
+		others: _o,
+		place: _p,
+		loopSeconds: _s,
+		speed: _v,
+		...settings
+	} = gradient;
 
 	return JSON.stringify(settings);
 };

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { playedSecondsOf } from "#/doc/gradients/gradientLoop";
 import type { TGradient } from "#/doc/gradients/gradientSchema";
 import type { ITimeLapse } from "#/editor/gradients/timeLapse";
 import { prefersCalm } from "#/lib/calm";
@@ -35,7 +36,7 @@ export const FilmPreview = ({
 	const [isPaused, setIsPaused] = useState(prefersCalm);
 	/** How far into the playing it is, in ms, kept while it's paused. */
 	const played = useRef(0);
-	const seconds = lapse?.seconds ?? part?.seconds ?? gradient.loopSeconds;
+	const seconds = lapse?.seconds ?? part?.seconds ?? playedSecondsOf(gradient);
 	useEffect(() => {
 		const context = canvas.current?.getContext("2d");
 

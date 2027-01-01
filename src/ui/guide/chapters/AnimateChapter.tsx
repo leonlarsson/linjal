@@ -16,8 +16,9 @@ export const AnimateChapter = () => (
 			<p>
 				Changing <b>Length</b> moves every keyframe with it, so a longer loop plays everything
 				slower and a shorter one faster. Turn off <b>Stretch keyframes with length</b> (the link
-				button beside Length) to keep keyframes at their times and add room after them instead. To
-				slow down or speed up only a file you export, set <b>Speed</b> in the Export dialog.
+				button beside Length) to keep keyframes at their times and add room after them instead.
+				<b>Speed</b>, beside Play, slows all of it down or speeds it up and leaves the keyframes as
+				they are. To do that to only a file you export, set <b>Speed</b> in the Export dialog.
 			</p>
 		</Topic>
 

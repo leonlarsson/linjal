@@ -39,3 +39,10 @@ export const retimeDoc = (doc: TDoc, factor: number): TDoc => {
 		},
 	};
 };
+
+/** The document with its loop as long as it takes to play, `by` times as fast as it does. */
+export const atOwnSpeed = (doc: TDoc, by = 1): TDoc => {
+	const { speed = 1, ...animation } = doc.animation;
+
+	return retimeDoc(speed === 1 ? doc : { ...doc, animation }, 1 / (speed * by));
+};

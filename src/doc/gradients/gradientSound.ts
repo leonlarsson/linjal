@@ -1,6 +1,7 @@
 import { clamp, lerp, TAU } from "#/lib/math";
 
 import { RIPPLE } from "./gradientBends";
+import { playedSecondsOf } from "./gradientLoop";
 import { BEND_KINDS, type TGradient } from "./gradientSchema";
 
 /** How a gradient moves to sound: what's heard in a song, and what each part of a sound does. */
@@ -301,6 +302,6 @@ export const heardBy = (
 
 	return {
 		...movedBy(gradient, { low, mid, high, beats }, followed),
-		time: (flowed / gradient.loopSeconds) % 1,
+		time: (flowed / playedSecondsOf(gradient)) % 1,
 	};
 };
