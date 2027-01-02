@@ -52,6 +52,7 @@ const CARRIES_PLAIN: TGradientShape[] = [
 	"cocoon",
 	"delta",
 	"lens",
+	"fringe",
 ];
 /** How often those are in one hue. */
 const PLAIN = 0.2;
@@ -70,6 +71,7 @@ const WITHOUT_LEAPING: TGradientShape[] = [
 	"cellophane",
 	"pool",
 	"smoke",
+	"fringe",
 ];
 /** Sets that come out gray or brown on nearly every shape: there to be picked, and never thrown. */
 const NEVER_THROWN = ["harbor", "cactus", "champagne", "cinder", "terracotta"];

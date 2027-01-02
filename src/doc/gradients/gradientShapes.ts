@@ -608,6 +608,23 @@ export const GRADIENT_SHAPE_LIST: IGradientShape[] = [
 		names: { softness: "Blur", folds: "Bend", detail: "Split colors", light: "Glow" },
 	},
 	{
+		id: "fringe",
+		name: "Fringe",
+		line: "Bending light that ends in rows of dots",
+		throws: {
+			size: [0.75, 1.5],
+			turn: [-180, 180],
+			softness: [0.3, 0.9],
+			folds: [0.35, 0.9],
+			detail: [0.15, 0.85],
+			light: [0.55, 0.95],
+			grain: [0.2, 0.45],
+		},
+		suits: ["deep"],
+		names: { softness: "Melt", folds: "Bend", detail: "Count", light: "Glow" },
+		starts: { grain: 0.3 },
+	},
+	{
 		id: "crystal",
 		name: "Crystal",
 		isExtra: true,

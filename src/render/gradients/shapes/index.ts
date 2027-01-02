@@ -20,6 +20,7 @@ import { ECHO } from "./echo";
 import { EMBER } from "./ember";
 import { FADE } from "./fade";
 import { FILAMENT } from "./filament";
+import { FRINGE } from "./fringe";
 import { GLEAM } from "./gleam";
 import { GLOBE } from "./globe";
 import { HAZE } from "./haze";
@@ -92,6 +93,7 @@ const SHAPES: Record<TGradientShape, string> = {
 	cocoon: COCOON,
 	delta: DELTA,
 	lens: LENS,
+	fringe: FRINGE,
 };
 
 /** What stays in its place as a shape zooms, for one that has no middle of its own. */

@@ -307,6 +307,15 @@ Up to five large round bodies, from the farthest to the nearest, each laid over 
 A body has its own light, that comes from about the same side for all of them: its edge is sharp there, with light gathered inside it, and goes off into nothing on the other side.
 All lie in one plane that's bent a little, and each sways by itself.
 
+### Fringe
+
+Where: `render/gradients/shapes/fringe.ts`.
+
+A band of light along a curve (`course()`), and rows of dots straight across it, so they fan out wherever it bends.
+For every place `laid()` finds how far along the curve it is and how far off. Past the middle of a bend rows would meet, so there they go on side by side.
+Dots are round in the picture however rows crowd together, and grow into the glow on one side: long and thin first, then one light.
+The long rays are the strength of the rows told smoothly along the curve, and not more dots, which would end in cut edges.
+
 ### Another shape
 
 1. Add its id at the end of `GRADIENT_SHAPES`, and its entry to `GRADIENT_SHAPE_LIST`.
